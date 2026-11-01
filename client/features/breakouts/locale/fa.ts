@@ -18,6 +18,14 @@ const words: Words<typeof en> = {
     since: (minutes: number): string => `خبر ${String(minutes)} دقیقه پیش`,
     now: 'هم‌زمان با خبر',
   },
+  /** §105, PROPOSED — BRK-2's stamp on a #plan. */
+  outcome: {
+    FOLLOWED: 'ادامه داد',
+    STOPPED: 'ادامه نداد',
+    FAILED: 'شکست کاذب',
+    NO_TRIGGER: 'فعال نشد',
+    max: (r: string): string => `حداکثر ${r}R`,
+  },
   link: {
     line: (time: string): string => `پیوند خودکار به #analysis ساعت ${time}`,
     undo: 'برداشتن',

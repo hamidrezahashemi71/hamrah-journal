@@ -1,15 +1,13 @@
-import { occurredAtFor } from '../../shared/broker-clock.ts'
-import { brokerDayOfUnix, brokerNowUnix } from '../../shared/broker-day.ts'
+import { brokerNowUnix } from '../../shared/broker-day.ts'
 import { BREAKOUT_RULES, rowsWhenReady } from '../../shared/breakout/rules.ts'
 import { breakoutOf, type BreakoutInput } from '../../shared/breakout/snapshot.ts'
 import { getCardKind } from '../../shared/card-kinds/index.ts'
-import { clockBasis, offsetFor, type Measurement } from '../../shared/clock-history.ts'
+import { clockBasis, type Measurement } from '../../shared/clock-history.ts'
 import { currenciesOf, minutesFromNearestRelease } from '../../shared/news/calendar.ts'
 import { NO_FIGURES, type BreakoutFigures, type BreakoutSnapshot } from '../../shared/schemas/breakout.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { M1_SECONDS, M5_SECONDS } from '../../shared/sp2l/bars.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
-import { brokerSecondsOf } from '../../shared/trade-stamps/broker-wall.ts'
 import type { Db } from '../db/connection.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import { getAccount } from '../repository/accounts.ts'
@@ -21,6 +19,7 @@ import type { Watched } from '../signals/pass.ts'
 import { readWindow } from '../signals/read.ts'
 import type { OhlcBarsSource } from '../terminal/bars-source.ts'
 import { firstInputsOf, type FirstInputs } from './inputs.ts'
+import { brokerMomentOf } from './moment.ts'
 
 /**
  * **BRK-1's pass** (D-872) — one more on the server's one loop (D-386), beside the condition engine and mounted as it is,
@@ -94,7 +93,7 @@ export function createBreakoutPass(deps: BreakoutPassDeps): BreakoutPass {
     const symbol = inputs?.symbol ?? null
     const instrument = symbol === null ? null : getInstrument(deps.db, card.account_id, symbol)
     if (inputs === null || symbol === null || instrument === null) { fill(card.id, NO_FIGURES, null, at); return null }
-    const moment = momentOf(card, snapshot, offsets)
+    const moment = brokerMomentOf(card, snapshot, offsets)
     if (moment === null) return 'wait'
     return { snapshot, card, inputs: { ...inputs, symbol }, ...moment, priceScale: instrument.price_scale }
   }
@@ -152,21 +151,6 @@ export function createBreakoutPass(deps: BreakoutPassDeps): BreakoutPass {
     look,
     changedAt: () => changed,
   }
-}
-
-/**
- * **The moment, on the broker's clock — or null while it cannot be known yet.** A kind whose moment is its entry (the
- * #trade) is read at MetaTrader's own stamp, exactly, and waits for it; any other at its stored instant, placed by the
- * offset of its own broker date. Either way the clock must have been measured on or after that date.
- */
-function momentOf(card: Card, snapshot: BreakoutSnapshot, offsets: readonly Measurement[]): { readonly asOf: number; readonly asOfIso: string } | null {
-  const [first, ...rest] = offsets
-  if (first === undefined) return null
-  const atEntry = getCardKind(card.kind).breakout === 'at-entry'
-  if (atEntry && card.mt5_broker_time === null) return null
-  const asOf = brokerSecondsOf({ occurred_at: snapshot.as_of, mt5_broker_time: atEntry ? card.mt5_broker_time : null }, offsets)
-  if (asOf === null || !offsets.some((measured) => measured.broker_day >= brokerDayOfUnix(asOf))) return null
-  return { asOf, asOfIso: atEntry ? occurredAtFor(asOf, offsetFor(asOf, [first, ...rest]).offset_minutes) : snapshot.as_of }
 }
 
 /**

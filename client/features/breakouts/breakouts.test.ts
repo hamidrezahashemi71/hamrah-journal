@@ -10,8 +10,9 @@ import { clockTime } from '../cards/time.ts'
 import { AutoLinkLine } from './AutoLinkLine.tsx'
 import { BreakoutLine } from './BreakoutLine.tsx'
 import { BreakoutsContext, byCard } from './breakouts.ts'
-import { breakoutLine } from './line.ts'
+import { breakoutLine, outcomeText } from './line.ts'
 import { BREAKOUT_WORDS } from './locale/index.ts'
+import { OutcomeBadge } from './OutcomeBadge.tsx'
 
 /**
  * **A breakout snapshot as he reads it** (BRK-1, D-873): the brief's one line — the parts it can say, in its order, a part
@@ -78,5 +79,33 @@ describe('on the card', () => {
     expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: null } }))).toBe('') // after his undo
     expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: 'b1a2b3c4-0000-4000-8000-000000000001' } }))).toBe('') // he chose another
     expect(inDay([snapshot({ auto_analysis_card_id: null })], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS } }))).toBe('') // his own
+  })
+})
+
+describe('the outcome badge (BRK-2, D-876)', () => {
+  const stamped = (brk_outcome: NonNullable<BreakoutSnapshot['brk_outcome']>, mfe: number | null): BreakoutSnapshot =>
+    snapshot({ brk_outcome, brk_outcome_at: '2026-11-02T00:30:00+03:30', brk_mfe_r_hundredths: mfe, brk_atr_at_stamp_scaled: 4844 })
+
+  it('says nothing until the plan is stamped', () => {
+    expect(outcomeText(FULL, fa)).toBeNull()
+    expect(outcomeText(null, fa)).toBeNull()
+  })
+
+  it.each([
+    ['FOLLOWED', 235, 'ادامه داد · حداکثر 2.35R', 'followed through · max 2.35R'],
+    ['STOPPED', 40, 'ادامه نداد · حداکثر 0.40R', 'did not follow through · max 0.40R'],
+    ['FAILED', 0, 'شکست کاذب · حداکثر 0.00R', 'false break · max 0.00R'],
+    ['NO_TRIGGER', null, 'فعال نشد', 'not triggered'],
+  ] as const)('says %s with its best move, Latin, to hundredths — none when it never triggered', (outcome, mfe, farsi, english) => {
+    expect(outcomeText(stamped(outcome, mfe), fa)).toBe(farsi)
+    expect(outcomeText(stamped(outcome, mfe), en)).toBe(english)
+  })
+
+  it('is one quiet tag on the card, no control — and nothing before the stamp', () => {
+    const markup = inDay([stamped('FOLLOWED', 235)], [], createElement(OutcomeBadge, { cardId: PLAN }))
+    expect(markup).toContain('data-breakout-outcome="FOLLOWED"')
+    expect(markup).toContain('ادامه داد · حداکثر 2.35R')
+    expect(markup).not.toMatch(/<button|<input|<select/)
+    expect(inDay([FULL], [], createElement(OutcomeBadge, { cardId: PLAN }))).toBe('')
   })
 })

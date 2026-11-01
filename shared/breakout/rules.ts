@@ -20,6 +20,12 @@ export const BREAKOUT_RULES = {
   freshSeconds: 15 * 60,
   /** How far back the M1 read reaches for 120 rows — a weekend and its two sessions. */
   lookbackSeconds: 3 * 86_400,
+  /**
+   * BRK-2's stamp (the brief; the owner's rulings of 2026-11-01, D-876) — N, "a setting", is this number, never a field
+   * he types: a changed N makes every frozen stamp before it incomparable. Bars are M5, the trigger's bar the first of
+   * each window (R2); the follow-through mark is 1.5R of the plan's own stop.
+   */
+  outcome: { followBars: 24, failBars: 3, followR: { num: 3, den: 2 } },
 } as const
 
 export type BreakoutRules = typeof BREAKOUT_RULES

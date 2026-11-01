@@ -26,6 +26,7 @@ export type BreakoutSession = z.infer<typeof BreakoutSessionSchema>
 
 export const BREAKOUT_OUTCOMES = ['NO_TRIGGER', 'FAILED', 'FOLLOWED', 'STOPPED'] as const
 export const BreakoutOutcomeSchema = z.enum(BREAKOUT_OUTCOMES)
+export type BreakoutOutcome = z.infer<typeof BreakoutOutcomeSchema>
 
 const BP = 10_000
 const CountSchema = z.int().nonnegative()
@@ -78,8 +79,11 @@ export const BreakoutSnapshotSchema = z.strictObject({
   if (levelled !== (row.brk_level_scaled !== null)) say('a level goes with a source that names one')
   if (row.brk_touch_count !== null && row.brk_level_scaled === null) say('touches are counted at a level')
   if (row.brk_level_scaled !== null && row.price_scale === null) say('a price is read at its scale')
-  if (row.brk_atr_scaled !== null && row.price_scale === null) say('ATR is read at its scale')
+  if ((row.brk_atr_scaled !== null || row.brk_atr_at_stamp_scaled !== null) && row.price_scale === null) say('ATR is read at its scale')
   if ((row.brk_outcome === null) !== (row.brk_outcome_at === null)) say('an outcome goes with its instant')
+  // BRK-2 (D-879, `data-integrity-reviewer` m2) — held here, not in 0054's DDL: a backup's damaged row is refused on restore.
+  if (row.brk_outcome !== null && row.brk_computed_at === null) say('a pending snapshot holds no outcome')
+  if (row.brk_outcome === null && (row.brk_mfe_r_hundredths !== null || row.brk_atr_at_stamp_scaled !== null)) say('an outcome\'s figures go with it')
   if (row.auto_analysis_card_id === row.card_id) say('a card is not linked to itself')
 })
 export type BreakoutSnapshot = z.infer<typeof BreakoutSnapshotSchema>

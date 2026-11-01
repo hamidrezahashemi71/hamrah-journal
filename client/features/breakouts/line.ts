@@ -24,6 +24,16 @@ export function breakoutLine(snapshot: BreakoutSnapshot | null, words: Words<typ
   return parts.length === 0 ? words.unknown : `${words.lead} ${parts.join(' · ')}`
 }
 
+/**
+ * **BRK-2's stamp as the plan card's quiet badge** (D-876) — «ادامه داد · حداکثر 2.35R». Pure. Null until the plan is
+ * stamped (its broker day not over, or a plan with no R, which never is). No best move for a plan that never triggered.
+ */
+export function outcomeText(snapshot: BreakoutSnapshot | null, words: Words<typeof en>): string | null {
+  if (snapshot?.brk_outcome == null) return null
+  const verdict = words.outcome[snapshot.brk_outcome]
+  return snapshot.brk_mfe_r_hundredths === null ? verdict : `${verdict} · ${words.outcome.max(formatScaled(snapshot.brk_mfe_r_hundredths, 100))}`
+}
+
 function newsPart(minutes: number, words: Words<typeof en>): string {
   if (minutes === 0) return words.news.now
   return minutes < 0 ? words.news.ahead(-minutes) : words.news.since(minutes)

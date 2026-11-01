@@ -82,9 +82,47 @@ export interface HypoInput {
   readonly bars: { readonly price_scale: number; readonly bars: readonly ExcursionBar[] } | null
 }
 
-type Side = 'below' | 'above' | 'at'
+export type Side = 'below' | 'above' | 'at'
 
-const sideOf = (bar: ExcursionBar, level: number): Side => (bar.high_scaled < level ? 'below' : bar.low_scaled > level ? 'above' : 'at')
+export const sideOf = (bar: ExcursionBar, level: number): Side => (bar.high_scaled < level ? 'below' : bar.low_scaled > level ? 'above' : 'at')
+
+/** The bar that first reached the entry: its range `held` it, or it was `through` it — in at its open (a gap). */
+export interface EntryReached {
+  readonly index: number
+  readonly how: 'held' | 'through'
+}
+
+/**
+ * **The entry first** — the first bar whose range holds the entry, or that is found on the other side of it from where
+ * price started (a gap through it). Null when none reaches it. Price starts on the first bar's side unless the caller
+ * knows better: BRK-2's outcome stamp walks the same rule from the price at the plan's save (D-877, D-879).
+ */
+export function entryReachedAt(bars: readonly ExcursionBar[], entry: number, started?: Exclude<Side, 'at'>): EntryReached | null {
+  const first = bars[0]
+  if (first === undefined) return null
+  const startedOn = started ?? sideOf(first, entry)
+  for (const [index, bar] of bars.entries()) {
+    const side = sideOf(bar, entry)
+    if (side === 'at') return { index, how: 'held' }
+    if (side !== startedOn) return { index, how: 'through' }
+  }
+  return null
+}
+
+/** The levels a bar after the entry is judged by. */
+export interface TouchLevels {
+  readonly long: boolean
+  readonly target: number
+  readonly stop: number
+}
+
+/** **The first touch's test** — LONG: a high at or above the target, a low at or below the stop; SHORT mirrored. */
+export function touchesOf(bar: ExcursionBar, { long, target, stop }: TouchLevels): { readonly target: boolean; readonly stop: boolean } {
+  return {
+    target: long ? bar.high_scaled >= target : bar.low_scaled <= target,
+    stop: long ? bar.low_scaled <= stop : bar.high_scaled >= stop,
+  }
+}
 
 /** Levels on the sides a plan puts them: LONG stop < entry < target, SHORT mirrored. */
 function levelsOf(plan: HypoPlan): { long: boolean; entry: number; stop: number; target: number } | null {
@@ -105,30 +143,20 @@ export function hypoOutcomeOf(input: HypoInput): HypoReading {
   const { from, to, closed } = input.window
   if (read.bars.some((bar) => bar.time < from || bar.time > to)) return { ok: false, reason: 'bar-outside-window' }
 
-  const { long, entry, stop, target } = levels
-  const hitsTarget = (bar: ExcursionBar): boolean => (long ? bar.high_scaled >= target : bar.low_scaled <= target)
-  const hitsStop = (bar: ExcursionBar): boolean => (long ? bar.low_scaled <= stop : bar.high_scaled >= stop)
-
   const bars = [...read.bars].sort((one, other) => one.time - other.time)
-  const startedOn = sideOf(bars[0] as ExcursionBar, entry)
-  let entered = false
-  for (const bar of bars) {
-    const target_ = hitsTarget(bar)
-    const stop_ = hitsStop(bar)
-    if (!entered) {
-      const side = sideOf(bar, entry)
-      if (side === 'at') {
-        entered = true
-        // The entry and a level in one bar: which came first is not in the bar.
-        if (target_ || stop_) return { ok: true, outcome: 'AMBIGUOUS', bar_time: bar.time }
-        continue
-      }
-      if (side === startedOn) continue
-      entered = true // through the entry between two bars: in at this bar's open
+  const reached = entryReachedAt(bars, levels.entry)
+  for (const [index, bar] of bars.entries()) {
+    if (reached === null || index < reached.index) continue
+    const touched = touchesOf(bar, levels)
+    if (index === reached.index && reached.how === 'held') {
+      // The entry and a level in one bar: which came first is not in the bar.
+      if (touched.target || touched.stop) return { ok: true, outcome: 'AMBIGUOUS', bar_time: bar.time }
+      continue
     }
-    if (target_ && stop_) return { ok: true, outcome: 'AMBIGUOUS', bar_time: bar.time }
-    if (target_) return { ok: true, outcome: 'TARGET', bar_time: bar.time }
-    if (stop_) return { ok: true, outcome: 'STOP', bar_time: bar.time }
+    // Through the entry between two bars: in at this bar's open, so it is judged whole.
+    if (touched.target && touched.stop) return { ok: true, outcome: 'AMBIGUOUS', bar_time: bar.time }
+    if (touched.target) return { ok: true, outcome: 'TARGET', bar_time: bar.time }
+    if (touched.stop) return { ok: true, outcome: 'STOP', bar_time: bar.time }
   }
   return closed ? { ok: true, outcome: 'NEITHER', bar_time: to } : { ok: false, reason: 'undecided' }
 }

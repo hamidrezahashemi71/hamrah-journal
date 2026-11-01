@@ -16,6 +16,18 @@ const en = {
     since: (minutes: number): string => `${String(minutes)} min after news`,
     now: 'news now',
   },
+  /**
+   * BRK-2's stamp on a #plan, once its broker day is over (D-876, §105 PROPOSED): what price did after it, and the best
+   * move a position from its entry would have had — «max», never read as his result. STOPPED is also "neither in the
+   * window" (the owner's ruling R1), so it says "did not follow through".
+   */
+  outcome: {
+    FOLLOWED: 'followed through',
+    STOPPED: 'did not follow through',
+    FAILED: 'false break',
+    NO_TRIGGER: 'not triggered',
+    max: (r: string): string => `max ${r}R`,
+  },
   /** The plan the journal linked to an #analysis by itself, with its one-press undo (the brief's item 3). */
   link: {
     line: (time: string): string => `Linked automatically to the #analysis of ${time}`,

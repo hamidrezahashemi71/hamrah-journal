@@ -6,6 +6,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* BRK-2's stamp: a quiet outlined tag, the AuthorBadge's look — it marks the plan and competes with nothing. */
+.outcome {
+  display: inline-block;
+  padding-inline: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
 .link {
   display: flex;
   flex-wrap: wrap;

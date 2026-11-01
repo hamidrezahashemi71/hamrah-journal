@@ -6,31 +6,30 @@ import { describe, expect, it } from 'vitest'
 import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
 
 /**
- * **A breakout snapshot is written once and filled once — held by the source** (BRK-1, D-870; no trigger, 0029's reason).
+ * **A breakout snapshot is written once, filled once and stamped once — held by the source** (BRK-1, D-870; BRK-2, D-878;
+ * no trigger, 0029's reason).
  *
  * Every statement in `server/` that rewrites a `breakout_snapshots` row — UPDATE, DELETE, INSERT OR REPLACE, REPLACE INTO,
- * an upsert's DO UPDATE — is refused, but one: the fill in `server/repository/breakout-snapshots.ts`, and only while its
- * `WHERE` names `brk_computed_at IS NULL`. The cascades (the card's permanent delete, the account's) take rows by schema,
- * not by statement. BRK-2's stamp, when it comes, joins this list with its own `brk_outcome IS NULL`.
+ * an upsert's DO UPDATE — is refused, but two, both in `server/repository/breakout-snapshots.ts`: BRK-1's fill, only while
+ * its `WHERE` names `brk_computed_at IS NULL`, and BRK-2's stamp, only while its `WHERE` names `brk_outcome IS NULL` on a
+ * filled row. The cascades (the card's permanent delete, the account's) take rows by schema, not by statement.
  */
 const TABLE = 'breakout_snapshots'
 const REWRITE = new RegExp(`\\b(?:UPDATE\\s+(?:OR\\s+\\w+\\s+)?|DELETE\\s+FROM\\s+|INSERT\\s+OR\\s+REPLACE\\s+INTO\\s+|REPLACE\\s+INTO\\s+)${TABLE}\\b[^\`]*`, 'gi')
 const UPSERT = new RegExp(`\\bINTO\\s+${TABLE}\\b[^;\`]*?\\bDO\\s+UPDATE\\b`, 'i')
-const FILL = /^UPDATE breakout_snapshots SET \$\{sets\} WHERE card_id = @card_id AND brk_computed_at IS NULL$/
+const HOME = 'server/repository/breakout-snapshots.ts: '
+const FILL = 'UPDATE breakout_snapshots SET ${sets} WHERE card_id = @card_id AND brk_computed_at IS NULL'
+const STAMP = 'UPDATE breakout_snapshots SET brk_outcome = @brk_outcome, brk_outcome_at = @brk_outcome_at, brk_mfe_r_hundredths = @brk_mfe_r_hundredths, brk_atr_at_stamp_scaled = @brk_atr_at_stamp_scaled WHERE card_id = @card_id AND brk_outcome IS NULL AND brk_computed_at IS NOT NULL'
 
 const rewritesIn = (source: string): string[] => [...source.matchAll(REWRITE)].map((match) => match[0].trim())
 
-describe('breakout_snapshots is written once and filled once', () => {
-  it('has no rewrite of a row anywhere in server/ but the one fill, and that only of a pending row', () => {
+describe('breakout_snapshots is written once, filled once and stamped once', () => {
+  it('has no rewrite of a row anywhere in server/ but the one fill of a pending row and the one stamp of an unstamped one', () => {
     const found = sourceFilesUnder('server').filter((path) => !path.includes('.test.')).flatMap((path) => {
       const source = readFileSync(join(ROOT, path), 'utf8')
       return [...rewritesIn(source).map((statement) => `${path}: ${statement}`), ...(UPSERT.test(source) ? [`${path}: an upsert`] : [])]
     })
-    expect(found.map((line) => line.replace(/^server\/repository\/breakout-snapshots\.ts: /, ''))).toEqual([
-      'UPDATE breakout_snapshots SET ${sets} WHERE card_id = @card_id AND brk_computed_at IS NULL',
-    ])
-    expect(found[0]?.startsWith('server/repository/breakout-snapshots.ts: ')).toBe(true)
-    expect(FILL.test(found[0]?.replace('server/repository/breakout-snapshots.ts: ', '') ?? '')).toBe(true)
+    expect([...found].sort()).toEqual([`${HOME}${FILL}`, `${HOME}${STAMP}`].sort())
   })
 
   it.each([
