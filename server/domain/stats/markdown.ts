@@ -37,7 +37,7 @@ function execution(report: StatsReport): string[] {
     `- Trades: ${String(e.trades_n)} (${String(report.open_n)} open); from a plan: ${String(e.from_plan_n)} of ${String(e.trades_n)}`,
     `- Followed the plan: yes ${String(e.adherence.yes)} · partly ${String(e.adherence.partly)} · no ${String(e.adherence.no)} · not answered ${String(e.adherence.unanswered)}`,
     `- Closes: ${String(e.exits.closes_n)} — by his rule ${String(e.exits.by_plan_n)} · other ${String(e.exits.other_n)} · reason not read ${String(e.exits.unread_n)}${reasons === '' ? '' : ` (${reasons})`}`,
-    `- Filled under a sizing-panel gate row: ${String(e.gated_n)} of ${String(e.trades_n)} trades (${String(e.gate_rows_n)} rows)`,
+    `- Entered despite a panel warning: ${String(e.gated_n)} of ${String(e.trades_n)} trades (${String(e.gate_rows_n)} rows)`,
     `- Mistake tags: ${String(e.mistakes_n)} · ${e.mistakes_per_trade_hundredths === null ? '—' : formatScaled(e.mistakes_per_trade_hundredths, HUNDREDTHS)} per trade`,
     `- Setup outside the account's list: ${String(e.setup_outside_n)} of ${String(e.setup_known_n)} read`,
     '',

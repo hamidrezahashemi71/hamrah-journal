@@ -1,5 +1,5 @@
 /**
- * «آمار» — the statistics page (STATS-1A, D-893) — `FARSI_COPY_REVIEW.md` §108, **PROPOSED, for the owner's ruling**.
+ * «آمار» — the statistics page (STATS-1A, D-893) — `FARSI_COPY_REVIEW.md` §108, **APPROVED by the owner, 2026-11-02**.
  * Labels and figures only: no sentence on this page advises (the brief's standing rule). Figures arrive formatted,
  * Latin (UX rule 5); money comes first and R after it, always beside it (R5).
  */
@@ -21,7 +21,7 @@ const en = {
       `Followed the plan? yes ${String(yes)} · partly ${String(partly)} · no ${String(no)} · not answered ${String(none)}`,
     exits: (byPlan: number, closes: number, other: number, unread: number): string =>
       `Closes by my rule: ${String(byPlan)} of ${String(closes)} · other ${String(other)} · reason not known ${String(unread)}`,
-    gates: (gated: number, n: number, rows: number): string => `Filled under a sizing-panel gate row: ${String(gated)} of ${String(n)} (${String(rows)} rows)`,
+    gates: (gated: number, n: number, rows: number): string => `Entered despite a panel warning: ${String(gated)} of ${String(n)} (${String(rows)} rows)`,
     mistakes: (perTrade: string, total: number, n: number): string => `Mistakes per trade: ${perTrade} (${String(total)} tags, n ${String(n)})`,
     outside: (outside: number, read: number): string => `Setup outside the account’s list: ${String(outside)} of ${String(read)}`,
   },
@@ -45,7 +45,9 @@ const en = {
     /** The chart's title is the question it answers (UI_DESIGN_SYSTEM §6). */
     question: 'Where does the account stand, and how near did it come to the firm’s limits?',
     legend: {
-      balance: 'Balance', equity: 'Lowest equity of the day', bound: 'hollow: the worst case of positions open together',
+      balance: 'Balance', equity: 'Lowest equity of the day', bound: '≤ worst case',
+      /** The hollow point's hint (§108 Q2): what the bound is, and that the day's real equity went no lower. */
+      boundHint: 'Estimated from the trades’ worst moves — the day’s real equity went no lower than this',
       peak: 'Peak', r31: 'Total limit (R31)', r30: 'Daily limit (R30)',
     },
     profitFactor: (value: string, n: number): string => `Profit factor ${value} (n ${String(n)})`,

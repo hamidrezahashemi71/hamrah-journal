@@ -68,6 +68,15 @@ describe('the statistics page as drawn', () => {
     expect(block).toContain('Mistakes per trade: 0.31 (4 tags, n 13)')
   })
 
+  it('says §108 as ruled: «ورود با وجود هشدار پنل», and the hollow point «≤ بدترین حالت» with its hint', () => {
+    expect(text(html(REPORT, 'fa'))).toContain('ورود با وجود هشدار پنل: 2 از 13 (3 ردیف)')
+    expect(text(html())).toContain('Entered despite a panel warning: 2 of 13 (3 rows)')
+    const legend = html(REPORT, 'fa').split('data-equity-chart')[1] ?? ''
+    expect(legend).toContain('data-info-hint')
+    expect(text(legend)).toContain('≤ بدترین حالت')
+    expect(text(legend)).toContain('برآورد از بدترین حرکت معامله‌ها — اکوئیتی واقعی روز از این پایین‌تر نرفته است')
+  })
+
   it('shows no R without its money beside it — and the check itself catches an R alone', () => {
     const markup = html()
     expect([...markup.matchAll(/data-cell=/g)].length).toBeGreaterThan(10)

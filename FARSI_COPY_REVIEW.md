@@ -4105,7 +4105,7 @@ lines show on today's tab only, under the news, once the weekly pass has run; no
   such day's close (`pyramid_run.py`'s `mdd`, ported as it is — D-886). Keep the word, or «حداکثر افت»? **Ruled
   2026-11-02: «افت» stands.**
 
-## 108. STATS-1A — «آمار», the statistics page, part 1 (STATS-1A, D-893 … D-903) — **PROPOSED, for the owner's ruling**
+## 108. STATS-1A — «آمار», the statistics page, part 1 (STATS-1A, D-893 … D-903) — **APPROVED by the owner, 2026-11-02** (STATS-1B's brief: "Q1: Latin digits stand — «1.3–2.0 بازهٔ شروع». Q2: the line is «کمترین اکوئیتی روز»; the hollow worst-case point is labelled «≤ بدترین حالت» with the tooltip «برآورد از بدترین حرکت معامله‌ها — اکوئیتی واقعی روز از این پایین‌تر نرفته است». Q3: gate rows overridden reads «ورود با وجود هشدار پنل» (replaces the proposed wording). Q4: the small-samples HEADING is «نمونه‌های کم»; the per-cell label stays «نمونه کم».")
 
 His brief (2026-11-02) names the blocks in his own words — «اجرای پلن», «چه چیزی کار می‌کند», «چه چیزی هزینه داشت»,
 «منحنی اکوئیتی», «روز بعد از سقف جدید», «ذخیرهٔ CSV» — and the caption «۱.۳–۲.۰ بازهٔ شروع»; «نمونه کم» is §107's, «مکانیکی»
@@ -4133,7 +4133,7 @@ Labels and figures only: no sentence on the page advises (the brief's standing r
 | `execution.fromPlan` | From a plan: 4 of 13 | از پلن: 4 از 13 — *proposed* |
 | `execution.adherence` | Followed the plan? yes 3 · partly 1 · no 1 · not answered 8 | طبق پلن بودم؟ بله 3 · تا حدی 1 · نه 1 · بی‌پاسخ 8 — *proposed* (the answers §48's) |
 | `execution.exits` | Closes by my rule: 5 of 12 · other 6 · reason not known 1 | خروج طبق قانون: 5 از 12 · دیگر 6 · دلیل نامعلوم 1 — *proposed* («خروج طبق قانون» GREEN-3's) |
-| `execution.gates` | Filled under a sizing-panel gate row: 2 of 13 (3 rows) | ورود زیر ردیف هشدار پنل حجم: 2 از 13 (3 ردیف) — *proposed* |
+| `execution.gates` | Entered despite a panel warning: 2 of 13 (3 rows) | ورود با وجود هشدار پنل: 2 از 13 (3 ردیف) — *his, 2026-11-02 (Q3)* |
 | `execution.mistakes` | Mistakes per trade: 0.31 (4 tags, n 13) | اشتباه در هر معامله: 0.31 (4 برچسب، n 13) — *proposed* |
 | `execution.outside` | Setup outside the account's list: 1 of 9 | ستاپ خارج از فهرست حساب: 1 از 9 — *proposed* |
 
@@ -4160,7 +4160,8 @@ The tag is pickable on a #trade like the other eleven.
 |---|---|---|
 | `equity.title` | Equity curve | منحنی اکوئیتی — *his* |
 | `equity.question` | the chart's title, a question (UI_DESIGN_SYSTEM §6): Where does the account stand, and how near did it come to the firm's limits? | حساب کجا ایستاده و چقدر به حدهای پراپ نزدیک شد؟ — *proposed* |
-| `equity.legend.*` | Balance · Lowest equity of the day · Peak · Total limit (R31) · Daily limit (R30) · hollow: the worst case of positions open together | موجودی · کمترین اکوئیتی روز · سقف · حد کل (R31) · حد روزانه (R30) · توخالی: بدترین حالت پوزیشن‌های هم‌زمان — *proposed* |
+| `equity.legend.*` | Balance · Lowest equity of the day · Peak · Total limit (R31) · Daily limit (R30) · ≤ worst case | موجودی · کمترین اکوئیتی روز · سقف · حد کل (R31) · حد روزانه (R30) · ≤ بدترین حالت — *approved*; «کمترین اکوئیتی روز» and «≤ بدترین حالت» *his, 2026-11-02 (Q2)* |
+| `equity.legend.boundHint` | the hollow point's (i), in the shelf's `InfoHint` (DS §3): Estimated from the trades’ worst moves — the day’s real equity went no lower than this | برآورد از بدترین حرکت معامله‌ها — اکوئیتی واقعی روز از این پایین‌تر نرفته است — *his, 2026-11-02 (Q2)* |
 | `equity.profitFactor` · `noLoss` | Profit factor 2.00 (n 12) · Profit factor: no loss (n 3) | ضریب سود 2.00 (n 12) · ضریب سود: بدون زیان (n 3) — *proposed* |
 | `equity.caption` | 1.3–2.0 starting range | 1.3–2.0 بازهٔ شروع — *his, in Latin digits (Q1)* |
 | `equity.drawdown` · `ofPeak` | Max drawdown: −7.06 USD · −1.50R · 0.07% of the peak · 4 trades | بیشترین افت: −7.06 USD · −1.50R · 0.07% از سقف · 4 معامله — *proposed* |
@@ -4181,9 +4182,14 @@ The tag is pickable on a #trade like the other eleven.
 
 **Questions for the owner**
 - Q1: the brief's caption «۱.۳–۲.۰ بازهٔ شروع» is written «1.3–2.0 بازهٔ شروع» — Latin digits, as every figure in the
-  journal (UX rule 5). Keep?
+  journal (UX rule 5). Keep? **Ruled 2026-11-02: Latin digits stand** — already so; record only.
 - Q2: «کمترین اکوئیتی روز» for the equity line (your ruling R1: the day's lowest equity from the MAE readings), and the
-  hollow point's «توخالی: بدترین حالت پوزیشن‌های هم‌زمان» — or other words?
+  hollow point's «توخالی: بدترین حالت پوزیشن‌های هم‌زمان» — or other words? **Ruled 2026-11-02: the line is «کمترین
+  اکوئیتی روز»; the hollow point is «≤ بدترین حالت», its tooltip «برآورد از بدترین حرکت معامله‌ها — اکوئیتی واقعی روز از
+  این پایین‌تر نرفته است»** — the (i) of the shelf's `InfoHint` beside the legend's word (help text, keyboard-reachable;
+  DS §3 forbids a native `title=`); nothing added inside the chart's SVG.
 - Q3: «ورود زیر ردیف هشدار پنل حجم» for "gate rows overridden" (a trade filled while a ✖/⚠ row of the sizing panel stood:
-  Q1, «روز تمام شده», «حس جبران؟», «تاچ اول») — or a shorter word of yours?
+  Q1, «روز تمام شده», «حس جبران؟», «تاچ اول») — or a shorter word of yours? **Ruled 2026-11-02: «ورود با وجود هشدار
+  پنل»** (English "Entered despite a panel warning", `stats.md` the same).
 - Q4: «نمونه‌های کم» (plural) as the small samples' heading, with «نمونه کم» in each cell — or «نمونه کم» for both?
+  **Ruled 2026-11-02: «نمونه‌های کم» the heading, «نمونه کم» each cell** — already so; record only.

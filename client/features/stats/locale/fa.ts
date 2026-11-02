@@ -2,9 +2,11 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * `FARSI_COPY_REVIEW.md` §108 — **PROPOSED, for the owner's ruling** (STATS-1A). The brief's own words are his:
- * «اجرای پلن», «چه چیزی کار می‌کند», «چه چیزی هزینه داشت», «منحنی اکوئیتی», «روز بعد از سقف جدید», «ذخیرهٔ CSV»; «نمونه کم»
- * is §107's, «مکانیکی» §106's. The rest is proposed. Figures Latin (UX rule 5) — the caption too.
+ * `FARSI_COPY_REVIEW.md` §108 — **APPROVED by the owner, 2026-11-02** (STATS-1B item 00): Q1 Latin digits stand
+ * («1.3–2.0 بازهٔ شروع»); Q2 «کمترین اکوئیتی روز», the hollow point «≤ بدترین حالت» with its hint; Q3 «ورود با وجود
+ * هشدار پنل»; Q4 «نمونه‌های کم» the heading, «نمونه کم» each cell. The brief's own words are his: «اجرای پلن», «چه چیزی
+ * کار می‌کند», «چه چیزی هزینه داشت», «منحنی اکوئیتی», «روز بعد از سقف جدید», «ذخیرهٔ CSV»; «نمونه کم» is §107's,
+ * «مکانیکی» §106's. Figures Latin (UX rule 5) — the caption too.
  */
 const fa: Words<typeof en> = {
   title: 'آمار',
@@ -22,7 +24,7 @@ const fa: Words<typeof en> = {
       `طبق پلن بودم؟ بله ${String(yes)} · تا حدی ${String(partly)} · نه ${String(no)} · بی‌پاسخ ${String(none)}`,
     exits: (byPlan: number, closes: number, other: number, unread: number): string =>
       `خروج طبق قانون: ${String(byPlan)} از ${String(closes)} · دیگر ${String(other)} · دلیل نامعلوم ${String(unread)}`,
-    gates: (gated: number, n: number, rows: number): string => `ورود زیر ردیف هشدار پنل حجم: ${String(gated)} از ${String(n)} (${String(rows)} ردیف)`,
+    gates: (gated: number, n: number, rows: number): string => `ورود با وجود هشدار پنل: ${String(gated)} از ${String(n)} (${String(rows)} ردیف)`,
     mistakes: (perTrade: string, total: number, n: number): string => `اشتباه در هر معامله: ${perTrade} (${String(total)} برچسب، n ${String(n)})`,
     outside: (outside: number, read: number): string => `ستاپ خارج از فهرست حساب: ${String(outside)} از ${String(read)}`,
   },
@@ -45,7 +47,8 @@ const fa: Words<typeof en> = {
     title: 'منحنی اکوئیتی',
     question: 'حساب کجا ایستاده و چقدر به حدهای پراپ نزدیک شد؟',
     legend: {
-      balance: 'موجودی', equity: 'کمترین اکوئیتی روز', bound: 'توخالی: بدترین حالت پوزیشن‌های هم‌زمان',
+      balance: 'موجودی', equity: 'کمترین اکوئیتی روز', bound: '≤ بدترین حالت',
+      boundHint: 'برآورد از بدترین حرکت معامله‌ها — اکوئیتی واقعی روز از این پایین‌تر نرفته است',
       peak: 'سقف', r31: 'حد کل (R31)', r30: 'حد روزانه (R30)',
     },
     profitFactor: (value: string, n: number): string => `ضریب سود ${value} (n ${String(n)})`,

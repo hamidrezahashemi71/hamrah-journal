@@ -1,6 +1,7 @@
 import { formatMinor } from '../../../../shared/money.ts'
 import type { EquityPoint } from '../../../../shared/schemas/stats.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
+import { InfoHint } from '../../../design/index.ts'
 import { STATS_WORDS } from '../locale/index.ts'
 import { drawEquity, SIZE } from './geometry.ts'
 import styles from './Equity.module.css'
@@ -58,7 +59,7 @@ export function EquityChart({ points, currency }: { points: readonly EquityPoint
         {drawing.bounds.length > 0 && (
           <li>
             <svg className={styles.swatch} viewBox="0 0 24 8" aria-hidden="true"><circle className={styles.bound} cx={12} cy={4} r={3} /></svg>
-            {words.legend.bound}
+            {words.legend.bound} <InfoHint id="stats-bound-hint" text={words.legend.boundHint} />
           </li>
         )}
       </ul>
