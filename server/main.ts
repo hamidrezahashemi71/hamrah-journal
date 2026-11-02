@@ -15,8 +15,7 @@ import { readClientBuild, readGitCommit } from './build-id.ts'
 import { createApp } from './http/app.ts'
 import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
-import { mountDayReview } from './http/day-review-routes.ts'
-import { folderOpenerFor } from './export/open-folder.ts'
+import { mountReview } from './http/review-mount.ts'
 import { mountTerminal } from './http/terminal.ts'
 import { createCalendarSource } from './live/calendar-source.ts'
 import { mountLiveGuard } from './live/mount.ts'
@@ -105,7 +104,7 @@ const db = openDb(DB_FILE)
  *
  * Here rather than inside `migrate()` so a temp database in a test copies nothing: `makeTempDb` has no
  * data to lose and 500 integration tests should not each write an image. Every real journal goes through
- * this one call, because `main.ts` is the only thing that opens `DB_FILE`.
+ * this one call, because `main.ts` is the only thing that opens `DB_FILE` to write (readers open it read-only, D-898).
  */
 /**
  * **And a start never upgrades an existing journal** (`migrate-policy.ts`, D-290's correction).
@@ -171,8 +170,8 @@ const newId = (): string => crypto.randomUUID()
 const calendar = createCalendarSource({ files: createNotifyFiles(notifyFolder(process.env)) })
 const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, origin: CLIENT_URL, afterWrite: () => { dailyBackup.afterWrite() }, ...alertOutputsFor(INSTANCE), commissionFree: INSTANCE === 'SIM', instance: INSTANCE, instruments, hostNowMs: SIM?.hostNowMs ?? (() => Date.now()), extraPasses: SIM?.passes })
 
-// The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241).
-mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env), calendar, mode: INSTANCE, slippagePoints: SIM?.slippagePoints })
+// The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241). With it, the statistics (D-898).
+mountReview(app, { source: terminal, db, dbFile: DB_FILE, dataRoot: DATA_ROOT, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, env: process.env, calendar, mode: INSTANCE, slippagePoints: SIM?.slippagePoints })
 
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 

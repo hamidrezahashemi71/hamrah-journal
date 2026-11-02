@@ -133,3 +133,12 @@ export const dayLoss = dayLossPricedBy({ pnl: pnlEffectMinor, balance: balanceEf
 export function balanceAtDayStart(initialBalanceMinor: number, cards: readonly DayLossInput[], day: string): number {
   return dayLoss(initialBalanceMinor, cards, day).balance_at_day_start_minor
 }
+
+/**
+ * **The balance a day closed on** (STATS-1A, D-895) — the opening balance plus every balance effect filed under the day
+ * or an earlier one: `balanceAtDayStart`'s sum, the day's own cards included. Deposits too, as the header's balance:
+ * this is a balance, never a P/L (D-340). By `day`, never by `occurred_at`. The equity curve's balance line.
+ */
+export function balanceAtDayEnd(initialBalanceMinor: number, cards: readonly DayLossInput[], day: string): number {
+  return effects(cards.filter((card) => card.day <= day)).reduce((balance, { minor }) => balance + minor, initialBalanceMinor)
+}

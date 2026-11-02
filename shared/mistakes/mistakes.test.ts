@@ -16,9 +16,10 @@ const card = (more: { id?: string; mt5_position_ticket?: string | null; mistake_
 const fired = (rule: string, subject = 'POSITION:7') => ({ rule, subject })
 
 describe('the mistake registry', () => {
-  it('holds the eleven of the brief, each id once, and proposes only by a rule the guard has', () => {
+  it('holds the eleven of the brief and RES-1’s PRE_SPEND (STATS-1A, D-901), each id once, and proposes only by a rule the guard has', () => {
     expect(MISTAKE_IDS).toEqual([
       'ENTERED_EARLY', 'CHASED', 'NO_STOP', 'MOVED_STOP', 'EXITED_EARLY', 'IGNORED_EXIT_PLAN', 'OVERSIZED', 'REVENGE', 'OUTSIDE_HOURS', 'IGNORED_NEWS', 'ADDED_TO_LOSER',
+      'PRE_SPEND',
     ])
     expect(new Set(MISTAKE_IDS).size).toBe(MISTAKE_IDS.length)
     for (const mistake of MISTAKES) if (mistake.proposedBy !== null) expect(RULE_IDS).toContain(mistake.proposedBy)

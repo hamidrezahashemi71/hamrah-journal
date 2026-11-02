@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { dayLimitCheck } from '../../shared/day-limit.ts'
-import { balanceAtDayStart, dayLoss, type DayLossInput } from './balance.ts'
+import { balanceAtDayEnd, balanceAtDayStart, dayLoss, type DayLossInput } from './balance.ts'
 
 /**
  * A day's realised result and the balance it started from (14, D-205). **Worked by hand**, from a $10,000.00 opening:
@@ -125,5 +125,15 @@ describe('balanceAtDayStart', () => {
   it('is the balance the day began with — not the balance after it, and not today’s', () => {
     expect(balanceAtDayStart(OPENING, RESULTS, '2026-09-16')).toBe(1_015_000)
     expect(balanceAtDayStart(OPENING, RESULTS, '2026-09-15')).toBe(OPENING)
+  })
+})
+
+/** The equity curve's balance (STATS-1A, D-895): the day's own cards in, a deposit too — and the next day's start. */
+describe('balanceAtDayEnd', () => {
+  it('is the balance the day closed on, by where each card is filed — deposits included, a later day not', () => {
+    const cards = [...RESULTS, deposit('deposit-1', '2026-09-16', 500_000)]
+    expect(balanceAtDayEnd(OPENING, cards, '2026-09-16')).toBe(1_015_000 - 37_550 + 500_000)
+    expect(balanceAtDayEnd(OPENING, cards, '2026-09-16')).toBe(balanceAtDayStart(OPENING, cards, '2026-09-17'))
+    expect(balanceAtDayEnd(OPENING, [], '2026-09-16')).toBe(OPENING)
   })
 })

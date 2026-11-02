@@ -37,12 +37,16 @@ export const UNIT = {
   minutes: 'integer minutes',
   seconds: 'integer seconds',
   count: 'integer count',
+  bp: 'integer basis points (500 = 5.00 %)',
   yn: 'Y or N',
   mode: 'WORK or SIM',
   currency: 'ISO currency code',
 } as const
 
-/** Who played the row (SIM-4, D-882) — the last column of every view (C6): a mechanical row is never counted as his. */
+/**
+ * Who played the row (SIM-4, D-882): a mechanical row is never counted as his. The last column of every view when SIM-4
+ * added it; a column added since follows it (C6: new columns go at the end, so no column ever moves).
+ */
 export const ACTOR: ColumnDoc = {
   name: 'actor', unit: 'OWNER or MECHANICAL', origin: 'frozen', nullMeans: 'never empty',
   source: 'sim_players (0055): a row of the simulator\'s mechanical player\'s twin account is MECHANICAL, every other OWNER',

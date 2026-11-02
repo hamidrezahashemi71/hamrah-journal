@@ -13,6 +13,7 @@ import { RemindersProvider } from '../features/reminders/RemindersProvider.tsx'
 import { SettingsListsProvider } from '../features/settings/SettingsListsProvider.tsx'
 import { SettingsCategories } from '../features/settings/SettingsCategories.tsx'
 import { monthOf } from '../features/journal/month.ts'
+import { StatsPage } from '../features/stats/StatsPage.tsx'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
 import { SIM_WORDS } from '../features/sim/locale/index.ts'
 import { isSim } from '../features/sim/simClock.ts'
@@ -168,6 +169,8 @@ function Journal() {
           <div className={styles.page} aria-busy="true" data-date-veiled />
         ) : route.name === 'terminal' ? (
           <TerminalPage accountId={route.accountId} row={route.row} />
+        ) : route.name === 'stats' ? (
+          <StatsPage accountId={route.accountId} />
         ) : route.name === 'archived' ? (
           <ArchivedPage />
         ) : route.name === 'settings' ? (

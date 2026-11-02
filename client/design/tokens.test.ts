@@ -124,6 +124,33 @@ describe.each(THEMES)('the $theme palette', ({ theme }) => {
     })
   })
 
+  /**
+   * **The equity chart's lines** (STATS-1A, D-900): non-text marks, so SC 1.4.11's 3:1 on the grounds the page sits on,
+   * in both themes; and never a money colour — the R31/R30 lines are the caution's rust, not the loss red.
+   */
+  describe('the equity chart', () => {
+    const LINES = ['--chart-balance', '--chart-equity', '--chart-peak', '--chart-limit'] as const
+    it.each(LINES.flatMap((line) => ['--bg-page', '--bg-surface'].map((ground) => ({ line, ground }))))('$line is at least 3:1 on $ground', ({ line, ground }) => {
+      expect(resolveColour(properties, line), `${line} must resolve to a colour`).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(contrastRatio(colour(line), colour(ground))).toBeGreaterThanOrEqual(3)
+    })
+
+    it.each(LINES)('%s is neither profit nor loss', (line) => {
+      expect([colour('--profit'), colour('--loss')]).not.toContain(colour(line))
+    })
+
+    /** No new hue (law 8): three lines are the text's own neutrals, and the one toned line is the caution's quiet rust. */
+    it('brings no hue of its own', () => {
+      expect(['--chart-balance', '--chart-equity', '--chart-peak'].map(colour)).toEqual(['--text-primary', '--text-secondary', '--text-faint'].map(colour))
+      expect(colour('--chart-limit')).toBe(colour('--caution'))
+      expect(saturation(colour('--chart-limit'))).toBeLessThanOrEqual(saturation(colour('--profit')) / 2)
+    })
+
+    it('draws its grid in the hairline every surface already uses', () => {
+      expect(colour('--chart-grid')).toBe(colour('--border'))
+    })
+  })
+
   describe('the tokens a second theme moved out of the components', () => {
     it.each(['--bg-page', '--bg-surface', '--bg-raised'])('the focus ring is at least 3:1 on %s', (ground) => {
       expect(contrastRatio(colour('--focus-ring'), colour(ground))).toBeGreaterThanOrEqual(3)

@@ -1,13 +1,15 @@
 import type { DayRulesToday } from '../../../shared/schemas/day-mood.ts'
 import type { Mood } from '../../../shared/schemas/day-mood.ts'
 import { WARNED_ENTRY, type EntryType } from '../../../shared/schemas/entry-type.ts'
+import type { DayGateKey } from '../../../shared/day-mood/gates-at.ts'
 
 /**
  * **The sizing panel's gate rows** (GREEN-2 Q1; GREEN-3 A, B, D) — pure, and every one a warning: the size is still
  * given under them (owner's brief: "warns, never blocks"). `shut` (✖) is a day his own rule closed; `warn` (⚠) a
  * caution about this entry. The text carries its own mark, so a row reads the same to a screen reader as on screen.
+ * The keys are `gatesAt`'s one list (STATS-1A, D-894), which says which of them stood at a trade's fill.
  */
-export type GateKey = 'Q1' | 'DAY_END' | 'MISSED_URGE' | 'FIRST_TOUCH'
+export type GateKey = DayGateKey
 
 export interface GateRow {
   readonly key: GateKey

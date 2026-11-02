@@ -67,6 +67,9 @@ before first render (stored choice, else `prefers-color-scheme`). With no script
 | `--mood-steady` / `-heated` / `-low` | mood tones (FIELD-1F) | olive / `#b4978e` / secondary | olive / `#82584a` / secondary | MoodControl |
 | `--caution` | a ⚠ gate row (GREEN-3) — never the loss red | `#b4978e` | `#82584a` | sizing panel |
 | `--practice` | the simulator, and only it (SIM-3, D-758) | `#b692b0` | `#7a4a70` | TransportBar, SimShell, DayPicker |
+| `--chart-balance` / `-equity` / `-peak` | the equity chart's three lines (STATS-1A, D-900) — solid, dashed, dotted | = `--text-primary` / `-secondary` / `-faint` | follow | `stats/charts/` |
+| `--chart-limit` | the chart's R31 (long dash) and R30 (one level per day) lines — never the loss red | = `--caution` | follow | `stats/charts/` |
+| `--chart-grid` | the chart's hairlines | = `--border` | follow | `stats/charts/` |
 | `--kind-analysis…balance` | card-kind hashtags (registry-named) | 6 low-chroma hues | deepened | CardShell `--kind-accent` |
 | `--tag-*` (8) | his tag chips' border and dot, never text (3:1) | palette hues | deepened | Tags |
 | `--star` | ★ on a starred card | `#c8a45c` | `#7a5a1e` | card marks |
@@ -346,9 +349,13 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin
   digits, axes labelled with units (`R`, `%`, `USD`), **n on every cell or tile**, below the minimum n a muted «نمونه کم»
   with no value; no dual y-axes, no pies; a chart's title is the question it answers; charts consume analytics reads
-  (ANALYTICS-1) and compute nothing. Chart internals are on the CSS lint allowlist (`charts/` path). **Chart colours are
-  specified here, as tokens with their `tokens.test.ts` rows, when STATS-1 builds the first chart** (§8 Q8) — none
-  exist before then.
+  (ANALYTICS-1) and compute nothing. Chart internals are on the CSS lint allowlist (`charts/` path). **Chart colours
+  are the five `--chart-*` tokens of §2.1** (STATS-1A, D-900; §8 Q8): no new hue — three lines are the text's own
+  neutrals, the limits are the caution's rust — each line also told apart by its dash and named in a legend in words
+  (law 1); `tokens.test.ts` holds each at 3:1 on the page and the surface. A hand-drawn SVG, no chart library; a
+  value not known breaks a line rather than being guessed. The page's order is one list (`stats/sections.ts`):
+  «اجرای پلن» first (Toma A), the curve, «چه چیزی کار می‌کند», then «چه چیزی هزینه داشت» (G-RES), the small samples,
+  the missed setups, and the exports; STATS-1B's blocks hold their places there and draw nothing.
 - **Simulator**: every SIM view wears the `--practice` band and transport bar; the journal never does — the hue says
   "this is not the real journal", the words say it too.
 - **«متاتریدر» (TERM-1, D-833)**: titled «آیا همه‌چیز وصل است؟». The status checklist of §4 first — account ↔

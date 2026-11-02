@@ -10,9 +10,9 @@ import { folderOf } from '../domain/day-export/names.ts'
 import { writeFolderWhole } from '../export/write-package.ts'
 import { countAccountsOfType, countAccountsOtherThan, getAccount, listAccounts } from '../repository/accounts.ts'
 import { datasetCsv } from './csv.ts'
-import { DERIVERS, readDatasets, type Derivers } from './datasets.ts'
+import type { Derivers } from './datasets.ts'
 import { dataDictionary, SCHEMA_VERSION } from './dictionary.ts'
-import { installAnalyticsViews } from './install.ts'
+import { readAnalyticsOn } from './read.ts'
 
 /** Why an export was not written — said in a sentence, and nothing was written. */
 export class AnalyticsRefused extends Error {}
@@ -63,11 +63,9 @@ export function exportAnalytics(request: AnalyticsRequest): AnalyticsWritten {
   const name = `analytics-${account === null ? 'all' : folderOf(account, listAccounts(db))}-${to ?? today}`
   refuseOtherMode(path.join(root, name), mode)
 
-  installAnalyticsViews(db)
-  // ONE snapshot for every read (data-integrity-reviewer): this process runs beside his journal server, whose sync may
-  // write between two of the export's queries. A deferred read transaction pins one WAL snapshot, so a frozen `stop`
-  // and the derived `r` beside it always come from the same instant. Allowed on a read-only connection; writes nothing.
-  const datasets = db.transaction(() => readDatasets(db, { accountId, ...range }, request.derivers ?? DERIVERS))()
+  // ONE snapshot for every read (data-integrity-reviewer): this runs beside his journal server, whose sync may write
+  // between two of the export's queries — `readAnalyticsOn` reads them all in one deferred transaction (D-898).
+  const datasets = readAnalyticsOn(db, { accountId, ...range }, request.derivers)
   fs.mkdirSync(root, { recursive: true })
   writeFolderWhole(root, name, request.tempName, (temporary) => {
     for (const dataset of datasets) fs.writeFileSync(path.join(temporary, `${dataset.view}.csv`), datasetCsv(dataset), 'utf8')

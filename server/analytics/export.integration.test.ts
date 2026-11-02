@@ -131,8 +131,8 @@ describe('the analytics export', () => {
   })
 
   it('refuses to write when a view row has no derived row (red-proof of the cross-check)', () => {
-    const dropOne = { ...DERIVERS, trades: (input: Parameters<typeof DERIVERS.trades>[0]) => {
-      const rows = DERIVERS.trades(input)
+    const dropOne = { ...DERIVERS, trades: (...args: Parameters<typeof DERIVERS.trades>) => {
+      const rows = DERIVERS.trades(...args)
       rows.delete(seeded.trades.loss.id)
       return rows
     } }

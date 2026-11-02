@@ -4,6 +4,7 @@ import { setupName } from '../../domain/day-export/csv.ts'
 import type { DayReviewInput } from '../../domain/day-review/input.ts'
 import { planFacts } from '../../domain/day-review/plans.ts'
 import { tradeFacts } from '../../domain/day-review/trades.ts'
+import { dayBalanceCells, type AccountReads } from './account.ts'
 import { blankToNull, countCell, hundredthsCell, moneyCell, type Cells } from './cells.ts'
 
 /**
@@ -26,8 +27,11 @@ export function derivePlans(input: DayReviewInput): Map<string, Cells> {
   return rows
 }
 
-/** **The day's sums, as the daily review counts them** (`tradeFacts`) — net beside Σ R, never one without the other (R5). */
-export function deriveDay(input: DayReviewInput): Cells {
+/**
+ * **The day's sums, as the daily review counts them** (`tradeFacts`) — net beside Σ R, never one without the other (R5) —
+ * and, since STATS-1A, its balance and the firm's two limits (`dayBalanceCells`, D-895).
+ */
+export function deriveDay(input: DayReviewInput, account: AccountReads): Cells {
   const trades = tradeFacts(input)
   return {
     trades_n: countCell(trades.n),
@@ -35,5 +39,6 @@ export function deriveDay(input: DayReviewInput): Cells {
     net: moneyCell(trades.net_minor),
     r_sum: hundredthsCell(trades.r_sum_hundredths),
     r_n: countCell(trades.r_n),
+    ...dayBalanceCells(account, input.day),
   }
 }

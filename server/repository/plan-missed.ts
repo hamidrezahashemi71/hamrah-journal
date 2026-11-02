@@ -84,16 +84,21 @@ export function setHypoOutcome(db: Db, cardId: string, outcome: HypoOutcome, bar
   return info.changes === 1
 }
 
+// The marks that open «حس جبران؟». A plan the morning's sweep marked (PLAN-SWEEP, D-705) is yesterday's setup decided
+// today, not a setup he just watched go: it never opens it. His own «از دست رفت» on today's plan still does.
+// Only the sweep's mark still in force is left out (M7): taken back and marked again by him, it is his.
+const URGE_MARKS = `FROM cards AS card WHERE card.account_id = ? AND card.missed_at IS NOT NULL AND ${visible('live', 'card')}
+                 AND NOT EXISTS (SELECT 1 FROM plan_sweeps AS sweep WHERE sweep.card_id = card.id AND ${SWEEP_IN_FORCE})`
+
 /** The latest «از دست رفت» of the account's live plans, or null — what the urge window is measured from (D-685). */
 export function lastMissedAt(db: Db, accountId: string): string | null {
-  const row = db
-    // A plan the morning's sweep marked (PLAN-SWEEP, D-705) is yesterday's setup decided today, not a setup he just
-    // watched go: it never opens «حس جبران؟». His own «از دست رفت» on today's plan still does.
-    // Only the sweep's mark still in force is left out (M7): taken back and marked again by him, it is his.
-    .prepare(`SELECT MAX(card.missed_at) AS at FROM cards AS card WHERE card.account_id = ? AND card.missed_at IS NOT NULL AND ${visible('live', 'card')}
-                 AND NOT EXISTS (SELECT 1 FROM plan_sweeps AS sweep WHERE sweep.card_id = card.id AND ${SWEEP_IN_FORCE})`)
-    .get(accountId) as { at: string | null }
+  const row = db.prepare(`SELECT MAX(card.missed_at) AS at ${URGE_MARKS}`).get(accountId) as { at: string | null }
   return row.at
+}
+
+/** Every such mark of the account, oldest first — what `gatesAt` reads the window at a past fill from (D-894). */
+export function listUrgeMarks(db: Db, accountId: string): string[] {
+  return (db.prepare(`SELECT card.missed_at AS at ${URGE_MARKS} ORDER BY card.missed_at, card.id`).all(accountId) as { at: string }[]).map((row) => row.at)
 }
 
 /** The account's live missed plans of a day, in the order written — the day review's and day.md's. */

@@ -1,12 +1,14 @@
 import type { Db } from '../db/connection.ts'
 import type { DayReviewInput } from '../domain/day-review/input.ts'
 import { readDayReviewInput } from '../http/day-review-input.ts'
+import { readAccountReads } from './account-reads.ts'
 import { BREAKOUT_COLUMNS } from './columns/breakouts.ts'
 import type { ColumnDoc } from './columns/column.ts'
 import { DAY_COLUMNS } from './columns/days.ts'
 import { PLAN_COLUMNS } from './columns/plans.ts'
 import { SIGNAL_COLUMNS } from './columns/signals.ts'
 import { TRADE_COLUMNS } from './columns/trades.ts'
+import type { AccountReads } from './derive/account.ts'
 import type { Cells } from './derive/cells.ts'
 import { deriveDay, derivePlans } from './derive/plans-and-days.ts'
 import { deriveTrades } from './derive/trades.ts'
@@ -26,11 +28,14 @@ export interface Dataset {
   readonly rows: readonly (readonly (string | null)[])[]
 }
 
-/** The derived half of each card-row dataset, from one day's input. Injected only by the test that proves the cross-check. */
+/**
+ * The derived half of each card-row dataset, from one day's input and its account's reads (`readAccountReads`, once
+ * per account). Injected only by the test that proves the cross-check.
+ */
 export interface Derivers {
-  readonly trades: (input: DayReviewInput) => Map<string, Cells>
+  readonly trades: (input: DayReviewInput, account: AccountReads) => Map<string, Cells>
   readonly plans: (input: DayReviewInput) => Map<string, Cells>
-  readonly day: (input: DayReviewInput) => Cells
+  readonly day: (input: DayReviewInput, account: AccountReads) => Cells
 }
 
 export const DERIVERS: Derivers = { trades: deriveTrades, plans: derivePlans, day: deriveDay }
@@ -54,9 +59,13 @@ export function readDatasets(db: Db, scope: Scope, derivers: Derivers = DERIVERS
 
   const days = select('v_days', 'ORDER BY account_id, journal_day')
   const derived = new Map<string, { trades: Map<string, Cells>; plans: Map<string, Cells>; day: Cells }>()
+  const accounts = new Map<string, AccountReads>()
   for (const day of days) {
-    const input = readDayReviewInput(db, text(day.account_id), text(day.journal_day))
-    derived.set(dayKey(day), { trades: derivers.trades(input), plans: derivers.plans(input), day: derivers.day(input) })
+    const accountId = text(day.account_id)
+    const account = accounts.get(accountId) ?? readAccountReads(db, accountId)
+    accounts.set(accountId, account)
+    const input = readDayReviewInput(db, accountId, text(day.journal_day))
+    derived.set(dayKey(day), { trades: derivers.trades(input, account), plans: derivers.plans(input), day: derivers.day(input, account) })
   }
   const of = (row: ViewRow) => {
     const found = derived.get(dayKey(row))

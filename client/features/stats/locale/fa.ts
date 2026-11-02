@@ -1,0 +1,76 @@
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * `FARSI_COPY_REVIEW.md` §108 — **PROPOSED, for the owner's ruling** (STATS-1A). The brief's own words are his:
+ * «اجرای پلن», «چه چیزی کار می‌کند», «چه چیزی هزینه داشت», «منحنی اکوئیتی», «روز بعد از سقف جدید», «ذخیرهٔ CSV»; «نمونه کم»
+ * is §107's, «مکانیکی» §106's. The rest is proposed. Figures Latin (UX rule 5) — the caption too.
+ */
+const fa: Words<typeof en> = {
+  title: 'آمار',
+  from: 'از',
+  to: 'تا',
+  loadError: (why: string): string => `آمار خوانده نشد: ${why}`,
+  empty: 'در این بازه معامله‌ای نیست — بازه را بزرگ‌تر کنید، یا اول یک #trade ثبت کنید.',
+  mode: { SIM: 'شبیه‌ساز', MECHANICAL: 'مکانیکی' },
+  small: 'نمونه کم',
+  noR: 'بدون R',
+  execution: {
+    title: 'اجرای پلن',
+    fromPlan: (from: number, n: number): string => `از پلن: ${String(from)} از ${String(n)}`,
+    adherence: (yes: number, partly: number, no: number, none: number): string =>
+      `طبق پلن بودم؟ بله ${String(yes)} · تا حدی ${String(partly)} · نه ${String(no)} · بی‌پاسخ ${String(none)}`,
+    exits: (byPlan: number, closes: number, other: number, unread: number): string =>
+      `خروج طبق قانون: ${String(byPlan)} از ${String(closes)} · دیگر ${String(other)} · دلیل نامعلوم ${String(unread)}`,
+    gates: (gated: number, n: number, rows: number): string => `ورود زیر ردیف هشدار پنل حجم: ${String(gated)} از ${String(n)} (${String(rows)} ردیف)`,
+    mistakes: (perTrade: string, total: number, n: number): string => `اشتباه در هر معامله: ${perTrade} (${String(total)} برچسب، n ${String(n)})`,
+    outside: (outside: number, read: number): string => `ستاپ خارج از فهرست حساب: ${String(outside)} از ${String(read)}`,
+  },
+  works: 'چه چیزی کار می‌کند',
+  costs: 'چه چیزی هزینه داشت',
+  mistakes: 'اشتباه‌ها',
+  smallTitle: 'نمونه‌های کم',
+  none: 'در این بازه نیست.',
+  columns: { cell: 'خانه', sum: 'جمع', perTrade: 'هر معامله' },
+  dimension: {
+    setup: 'ستاپ', entry_type: 'نوع ورود', entry_mood: 'حال هنگام ورود', session: 'سشن', plan_age: 'سن پلن',
+    since_loss: 'فاصله از آخرین زیان', trade_no: 'معاملهٔ چندم روز', exit_reason: 'خروج', after_peak: 'روز بعد از سقف جدید',
+  },
+  key: {
+    notSaid: 'ثبت نشده', NO_PLAN: 'بدون پلن', LT10: 'کمتر از 10 دقیقه', '10_60': '10 تا 60 دقیقه', GT60: 'بیش از 60 دقیقه',
+    LT15: 'کمتر از 15 دقیقه', GE15: '15 دقیقه یا بیشتر', NONE: 'بدون زیان قبلی', MIXED: 'چندگانه', YES: 'بله', NO: 'نه',
+    tradeNo: (n: string): string => `معاملهٔ ${n}`, tradeLater: 'معاملهٔ 3 به بعد',
+  },
+  equity: {
+    title: 'منحنی اکوئیتی',
+    question: 'حساب کجا ایستاده و چقدر به حدهای پراپ نزدیک شد؟',
+    legend: {
+      balance: 'موجودی', equity: 'کمترین اکوئیتی روز', bound: 'توخالی: بدترین حالت پوزیشن‌های هم‌زمان',
+      peak: 'سقف', r31: 'حد کل (R31)', r30: 'حد روزانه (R30)',
+    },
+    profitFactor: (value: string, n: number): string => `ضریب سود ${value} (n ${String(n)})`,
+    noLoss: (n: number): string => `ضریب سود: بدون زیان (n ${String(n)})`,
+    caption: '1.3–2.0 بازهٔ شروع',
+    drawdown: 'بیشترین افت',
+    ofPeak: (pct: string, n: number): string => `${pct} از سقف · ${String(n)} معامله`,
+    streak: 'طولانی‌ترین زنجیرهٔ زیان',
+    trades: (n: number): string => `${String(n)} معامله`,
+    worstDay: 'بدترین روز',
+    noneYet: 'ندارد',
+  },
+  missed: {
+    title: 'ستاپ‌های از دست رفته',
+    line: (n: number, target: number, stop: number, neither: number, ambiguous: number, unread: number): string =>
+      `${String(n)} از دست رفته — به هدف ${String(target)} · به حد ضرر ${String(stop)} · هیچ‌کدام ${String(neither)} · نامعلوم ${String(ambiguous)} · خوانده نشده ${String(unread)}`,
+  },
+  exports: {
+    csv: 'ذخیرهٔ CSV',
+    csvDone: 'ذخیره شد در',
+    csvNone: 'پوشه‌ای انتخاب نشد — چیزی نوشته نشد.',
+    csvRefused: (why: string): string => `ذخیره نشد: ${why}`,
+    aiDone: (days: number): string => `${String(days)} روز و آمار بازه نوشته شد در`,
+    failed: (why: string): string => `انجام نشد: ${why}`,
+  },
+}
+
+export default fa

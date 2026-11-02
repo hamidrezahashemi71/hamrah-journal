@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+
+import { StatsReportSchema } from '../../../shared/schemas/stats.ts'
+import { ACCOUNT, ACCOUNT_ID, day, tables, trade } from '../../test-support/stats-tables.ts'
+import { statsOf } from './report.ts'
+import { StatsRefused } from './rows.ts'
+
+const D1 = '2026-10-20'
+const scope = { account: ACCOUNT, from: D1, to: D1 }
+
+describe('one account, one mode, one actor — never merged (SIM-D3, D-882)', () => {
+  it('refuses a row of another mode, of another account, or two actors in one read', () => {
+    expect(() => statsOf(tables({ days: [day(D1, { mode: 'SIM' })] }), scope)).toThrow(StatsRefused)
+    expect(() => statsOf(tables({ days: [day(D1, { account_id: '7d1b2c3e-0000-4000-8000-000000000002' })] }), scope)).toThrow(StatsRefused)
+    expect(() => statsOf(tables({ days: [day(D1)], trades: [trade(D1, '09:00', { actor: 'MECHANICAL' })] }), scope)).toThrow(StatsRefused)
+  })
+
+  it('reads a SIM account in its own mode, and the mechanical player’s account as his — labelled so', () => {
+    const sim = { ...ACCOUNT, mode: 'SIM' } as const
+    expect(statsOf(tables({ days: [day(D1, { mode: 'SIM', actor: 'MECHANICAL' })] }), { ...scope, account: sim })).toMatchObject({ mode: 'SIM', actor: 'MECHANICAL' })
+    expect(statsOf(tables({}), scope)).toMatchObject({ account_id: ACCOUNT_ID, mode: 'WORK', actor: 'OWNER', closed_n: 0 })
+  })
+})
+
+describe('«اجرای پلن» — the block the page opens with (Toma, amendment A)', () => {
+  it('counts every trade of the range, open or closed, with its n', () => {
+    const trades = [
+      trade(D1, '09:00', { net: '5.00', from_plan_card_id: 'p', plan_adherence: 'YES', exit_reason: 'TARGET', exit_why: '-', gates_at_fill: 'Q1 FIRST_TOUCH', setup_outside: 'N' }),
+      trade(D1, '09:10', { net: '-5.00', plan_adherence: 'PARTLY', exit_reason: 'OTHER OTHER', exit_why: 'FEAR -', mistake_tags: 'CHASED OVERSIZED', setup_outside: 'Y' }),
+      trade(D1, '09:20', { net: '1.00', exit_reason: '-', exit_why: '-', mistake_tags: 'PRE_SPEND' }),
+      trade(D1, '09:30', { state: 'open', closed_at: null, closed_day: null, plan_adherence: 'NO', gates_at_fill: 'DAY_END' }),
+    ]
+    expect(statsOf(tables({ days: [day(D1)], trades }), scope).execution).toEqual({
+      trades_n: 4, from_plan_n: 1,
+      adherence: { yes: 1, partly: 1, no: 1, unanswered: 1 },
+      exits: { closes_n: 4, by_plan_n: 1, other_n: 2, unread_n: 1, by_reason: [{ reason: 'TARGET', n: 1 }, { reason: 'FEAR', n: 1 }, { reason: 'OTHER', n: 1 }] },
+      gated_n: 2, gate_rows_n: 3,
+      mistakes_n: 3, mistakes_per_trade_hundredths: 75,
+      setup_outside_n: 1, setup_known_n: 2,
+    })
+  })
+})
+
+/** Every key holding an R figure, and whether its object holds the money beside it (R5, the brief's amendment E). */
+function rKeysWithoutMoney(value: unknown, at = '$'): string[] {
+  if (Array.isArray(value)) return value.flatMap((one, index) => rKeysWithoutMoney(one, `${at}[${String(index)}]`))
+  if (value === null || typeof value !== 'object') return []
+  const object = value as Record<string, unknown>
+  const own = Object.keys(object).flatMap((key) => {
+    if (key === 'r_n') return []
+    if (key === 'r_hundredths') return 'net_minor' in object ? [] : [`${at}.${key}`]
+    return /(^|_)r(_|$)|r_sum/.test(key) ? [`${at}.${key} (an R named apart from r_hundredths)`] : []
+  })
+  return [...own, ...Object.entries(object).flatMap(([key, child]) => rKeysWithoutMoney(child, `${at}.${key}`))]
+}
+
+describe('dollars lead, R follows — no R figure without its money beside it (R5)', () => {
+  it('holds for the schema: every R property sits beside a net_minor', () => {
+    const schema = z.toJSONSchema(StatsReportSchema) as Record<string, unknown>
+    const shapes = (node: unknown): unknown[] => {
+      if (Array.isArray(node)) return node.flatMap(shapes)
+      if (node === null || typeof node !== 'object') return []
+      const object = node as Record<string, unknown>
+      const here = typeof object.properties === 'object' && object.properties !== null ? [Object.fromEntries(Object.keys(object.properties).map((key) => [key, true]))] : []
+      return [...here, ...Object.values(object).flatMap(shapes)]
+    }
+    expect(shapes(schema).flatMap((shape) => rKeysWithoutMoney(shape))).toEqual([])
+    expect(shapes(schema).some((shape) => 'r_hundredths' in (shape as object))).toBe(true)
+  })
+
+  it('holds for a report with every figure present, and the walk itself fails on an R alone', () => {
+    const trades = Array.from({ length: 6 }, (_, index) => trade(D1, `09:0${String(index)}`, { net: index % 2 === 0 ? '3.00' : '-2.00', r: index % 2 === 0 ? '0.30' : '-0.20', setup: 'SP2L@1.0', mae_money: '-1.00' }))
+    const report = statsOf(tables({ days: [day(D1, { net: '3.00', r_sum: '0.30', r_n: '6', r30_limit_bp: '500', r31_limit_bp: '1200' })], trades }), scope)
+    expect(report.equity.max_drawdown).not.toBeNull()
+    expect(StatsReportSchema.parse(report)).toEqual(report)
+    expect(rKeysWithoutMoney(report)).toEqual([])
+    expect(rKeysWithoutMoney({ cell: { r_hundredths: 30, r_n: 1 } })).toEqual(['$.cell.r_hundredths'])
+    expect(rKeysWithoutMoney({ r_sum: 30 })).toHaveLength(1)
+  })
+})

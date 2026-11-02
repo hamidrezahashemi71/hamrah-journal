@@ -46,5 +46,10 @@ export const TRADE_COLUMNS: readonly ColumnDoc[] = [
   { name: 'leg_index', unit: UNIT.count, source: 'cards.leg_index, 1 for the first leg', origin: 'frozen', nullMeans: 'not a pyramid leg' },
   { name: 'grade', unit: 'A, B or C (D-837)', source: 'cards.grade — its plan’s, copied once when the two were linked (D-837)', origin: 'frozen', nullMeans: 'no graded plan' },
   { name: 'plan_invalidated_at', unit: UNIT.utc, source: 'invalidated_at of the plan it was recorded from (SIG-A engine, D-860) — before the exit: invalidated before exit; empty or after: held', origin: 'frozen', nullMeans: 'no plan, or its invalidation never fired' },
-  ACTOR, // who played the row (SIM-4) — last, as every new column is (C6)
+  ACTOR, // who played the row (SIM-4)
+  // STATS-1A (D-894, D-895) — after `actor`, as every new column is (C6).
+  { name: 'plan_adherence', unit: 'YES, PARTLY or NO', source: 'cards.plan_adherence — his «طبق پلن بودم؟» on the #trade', origin: 'frozen', nullMeans: 'not answered — never read as NO' },
+  { name: 'gates_at_fill', unit: 'Q1, DAY_END, MISSED_URGE or FIRST_TOUCH, space-separated', source: 'gatesAt (shared/day-mood/gates-at.ts): the sizing panel’s rows that stood at the fill — the tab’s moods and «پایان روز» set by then, his urge marks, its live plan’s entry type — by his rules as they stand now', origin: 'derived', nullMeans: 'no row stood at the fill' },
+  { name: 'closed_at', unit: UNIT.instant, source: 'tradeOutcome: the occurred_at of the latest card that settles it', origin: 'derived', nullMeans: 'open: no close yet' },
+  { name: 'closed_day', unit: UNIT.day, source: 'tradeOutcome: the journal day that latest settling card is filed under', origin: 'derived', nullMeans: 'open: no close yet' },
 ]

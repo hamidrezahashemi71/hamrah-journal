@@ -1,0 +1,67 @@
+import { formatMinor } from '../../../../shared/money.ts'
+import type { EquityPoint } from '../../../../shared/schemas/stats.ts'
+import { useWords } from '../../../app/locale/useWords.ts'
+import { STATS_WORDS } from '../locale/index.ts'
+import { drawEquity, SIZE } from './geometry.ts'
+import styles from './Equity.module.css'
+
+type Line = 'balance' | 'equity' | 'peak' | 'r31' | 'r30'
+
+/**
+ * **«منحنی اکوئیتی» — balance and the day's lowest equity in one chart, with the peak and the firm's two limits**
+ * (Toma, the brief's amendment B; D-897, D-900). Hand-drawn SVG, no chart library. **Left to right in both languages**,
+ * Latin figures, one y-axis in the account's currency, no second axis (UI_DESIGN_SYSTEM §6). Each line is told apart
+ * by its dash as well as its tone, and named in the legend in words (law 1); a day whose lowest equity is not known
+ * breaks the line rather than being guessed, and a worst-case point is hollow.
+ */
+export function EquityChart({ points, currency }: { points: readonly EquityPoint[]; currency: string }) {
+  const words = useWords(STATS_WORDS).equity
+  const drawing = drawEquity(points)
+  if (drawing === null) return null
+  const legend: readonly { line: Line; label: string; shown: boolean }[] = [
+    { line: 'balance', label: words.legend.balance, shown: true },
+    { line: 'equity', label: words.legend.equity, shown: drawing.equity.length > 0 },
+    { line: 'peak', label: words.legend.peak, shown: true },
+    { line: 'r31', label: words.legend.r31, shown: drawing.r31.length > 0 },
+    { line: 'r30', label: words.legend.r30, shown: drawing.r30.length > 0 },
+  ]
+  return (
+    <figure className={styles.figure} data-equity-chart>
+      <figcaption className={styles.question}>{words.question}</figcaption>
+      <div className={styles.frame} dir="ltr" data-chart-ltr>
+        <svg className={styles.chart} viewBox={`0 0 ${String(SIZE.width)} ${String(SIZE.height)}`} role="img" aria-label={words.question}>
+          {drawing.yTicks.map((tick) => (
+            <g key={`y${String(tick.y)}`}>
+              <line className={styles.grid} x1={SIZE.left} x2={SIZE.width - SIZE.right} y1={tick.y} y2={tick.y} />
+              <text className={styles.tick} x={SIZE.left - 6} y={tick.y + 4} textAnchor="end">{formatMinor(tick.minor)}</text>
+            </g>
+          ))}
+          <text className={styles.unit} x={4} y={SIZE.top + 10}>{currency}</text>
+          {drawing.xTicks.map((tick, index) => (
+            <text key={tick.day} className={styles.tick} x={tick.x} y={SIZE.height - 6} textAnchor={drawing.xTicks.length === 1 ? 'middle' : index === 0 ? 'start' : 'end'} data-x-tick={tick.day}>{tick.day}</text>
+          ))}
+          {drawing.r31.map((points31) => <polyline key={`r31${points31}`} className={`${styles.line} ${styles.r31}`} points={points31} />)}
+          {drawing.r30.map((path) => <path key={path} className={`${styles.line} ${styles.r30}`} d={path} />)}
+          <polyline className={`${styles.line} ${styles.peak}`} points={drawing.peak} />
+          {drawing.equity.map((run) => <polyline key={`eq${run}`} className={`${styles.line} ${styles.equity}`} points={run} />)}
+          {drawing.bounds.map((mark) => <circle key={`b${String(mark.x)}`} className={styles.bound} cx={mark.x} cy={mark.y} r={3} />)}
+          <polyline className={`${styles.line} ${styles.balance}`} points={drawing.balance} />
+        </svg>
+      </div>
+      <ul className={styles.legend}>
+        {legend.filter((item) => item.shown).map((item) => (
+          <li key={item.line}>
+            <svg className={styles.swatch} viewBox="0 0 24 8" aria-hidden="true"><line className={`${styles.line} ${styles[item.line]}`} x1={0} x2={24} y1={4} y2={4} /></svg>
+            {item.label}
+          </li>
+        ))}
+        {drawing.bounds.length > 0 && (
+          <li>
+            <svg className={styles.swatch} viewBox="0 0 24 8" aria-hidden="true"><circle className={styles.bound} cx={12} cy={4} r={3} /></svg>
+            {words.legend.bound}
+          </li>
+        )}
+      </ul>
+    </figure>
+  )
+}

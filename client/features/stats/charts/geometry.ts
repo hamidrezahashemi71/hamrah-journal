@@ -1,0 +1,63 @@
+import type { EquityPoint } from '../../../../shared/schemas/stats.ts'
+
+/**
+ * **The equity chart's drawing, in whole pixels** (STATS-1A, D-900) — projection only: every value is the report's
+ * (UI_DESIGN_SYSTEM §6: charts compute nothing). One y-axis, in the account's money; days left to right in both
+ * languages. Integer arithmetic: a coordinate is `Math.round` of integers, so no money ever passes through a float.
+ */
+export const SIZE = { width: 560, height: 200, left: 72, right: 8, top: 8, bottom: 22 } as const
+
+export interface Mark {
+  readonly x: number
+  readonly y: number
+}
+
+export interface Drawing {
+  readonly balance: string
+  /** Each run of days whose lowest equity is known, as one polyline; a day not known breaks it. */
+  readonly equity: readonly string[]
+  /** Its points that are the worst case of overlapping positions — drawn hollow. */
+  readonly bounds: readonly Mark[]
+  readonly peak: string
+  readonly r31: readonly string[]
+  /** R30's floor is each day's own level: one short level per day, never a line between two days. */
+  readonly r30: readonly string[]
+  readonly yTicks: readonly { readonly y: number; readonly minor: number }[]
+  readonly xTicks: readonly { readonly x: number; readonly day: string }[]
+}
+
+const plotWidth = SIZE.width - SIZE.left - SIZE.right
+const plotHeight = SIZE.height - SIZE.top - SIZE.bottom
+
+export function drawEquity(points: readonly EquityPoint[]): Drawing | null {
+  if (points.length === 0) return null
+  const values = points.flatMap((point) => [point.balance_minor, point.peak_minor, point.equity_low_minor, point.r31_floor_minor, point.r30_floor_minor].filter((value) => value !== null))
+  const top = Math.max(...values)
+  const bottom = Math.min(...values)
+  const spanMinor = Math.max(1, top - bottom)
+  const y = (valueMinor: number): number => SIZE.top + Math.round(((top - valueMinor) * plotHeight) / spanMinor)
+  const x = (index: number): number => SIZE.left + (points.length === 1 ? Math.round(plotWidth / 2) : Math.round((index * plotWidth) / (points.length - 1)))
+  const half = points.length === 1 ? 12 : Math.max(2, Math.round(plotWidth / (2 * (points.length - 1))))
+  const line = (marks: readonly Mark[]): string => marks.map((mark) => `${String(mark.x)},${String(mark.y)}`).join(' ')
+
+  const runs = (pick: (point: EquityPoint) => number | null): string[] => {
+    const found: Mark[][] = [[]]
+    points.forEach((point, index) => {
+      const value = pick(point)
+      if (value === null) found.push([])
+      else found.at(-1)?.push({ x: x(index), y: y(value) })
+    })
+    return found.filter((run) => run.length > 0).map(line)
+  }
+
+  return {
+    balance: line(points.map((point, index) => ({ x: x(index), y: y(point.balance_minor) }))),
+    equity: runs((point) => point.equity_low_minor),
+    bounds: points.flatMap((point, index) => (point.bound && point.equity_low_minor !== null ? [{ x: x(index), y: y(point.equity_low_minor) }] : [])),
+    peak: line(points.map((point, index) => ({ x: x(index), y: y(point.peak_minor) }))),
+    r31: runs((point) => point.r31_floor_minor),
+    r30: points.flatMap((point, index) => (point.r30_floor_minor === null ? [] : [`M${String(x(index) - half)} ${String(y(point.r30_floor_minor))} H${String(x(index) + half)}`])),
+    yTicks: [top, bottom + Math.round((top - bottom) / 2), bottom].map((minor) => ({ y: y(minor), minor })),
+    xTicks: (points.length === 1 ? [0] : [0, points.length - 1]).map((index) => ({ x: x(index), day: points[index]?.day ?? '' })),
+  }
+}

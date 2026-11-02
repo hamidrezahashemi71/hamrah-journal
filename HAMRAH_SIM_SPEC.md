@@ -163,7 +163,8 @@ never the real Common folder):
   (`server/sim/instance.ts`), and its start refuses every collision of SIM-D2/D5/D6 before the port or the database;
   the recorder's folder is `HAMRAH_RECORDER_FOLDER` in SIM; migration 0045 admits SIM and the write routes take it only
   in SIM, and only it there; his journal refuses to start on, or restore, a SIM account, and the simulator refuses a
-  backup of his accounts; `trades.csv` ends in `mode`. STATS (SIM-D4) is STATS-1's — no statistics view exists yet.
+  backup of his accounts; `trades.csv` ends in `mode`. STATS (SIM-D4) is STATS-1's: since STATS-1A (D-893) a SIM account's «آمار» reads its own
+  rows in mode SIM, and a report holding two modes or two actors is refused (`server/domain/stats/rows.ts`, `whoOf`).
 - **SIM-D8 — the SIM journal's clock is the replay's** (D-735): `server/sim/sim-time.ts` (a preload only `pnpm sim`
   passes) and the SIM page's `browser-clock.js` make `Date.now()` and the no-argument `new Date()` T less the broker's
   offset; nothing of his journal's code changes for it, and his page is served byte for byte.

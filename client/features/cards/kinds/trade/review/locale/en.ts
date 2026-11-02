@@ -32,6 +32,7 @@ const words = {
     OUTSIDE_HOURS: 'Outside my hours',
     IGNORED_NEWS: 'Ignored news',
     ADDED_TO_LOSER: 'Added to a loser',
+    PRE_SPEND: 'Pre-spent unearned profit',
   },
   /** The one-click proposal on a card whose position a guard rule alerted on. Never applied by anything but the click. */
   propose: (tag: string, rule: string): ReactNode => `Tag “${tag}” (${rule})`,

@@ -4104,3 +4104,86 @@ lines show on today's tab only, under the news, once the weekly pass has run; no
 - Q4: «افت» is the reference's own max drawdown: close-to-close over the days with a trade, the peak taken from the first
   such day's close (`pyramid_run.py`'s `mdd`, ported as it is — D-886). Keep the word, or «حداکثر افت»? **Ruled
   2026-11-02: «افت» stands.**
+
+## 108. STATS-1A — «آمار», the statistics page, part 1 (STATS-1A, D-893 … D-903) — **PROPOSED, for the owner's ruling**
+
+His brief (2026-11-02) names the blocks in his own words — «اجرای پلن», «چه چیزی کار می‌کند», «چه چیزی هزینه داشت»,
+«منحنی اکوئیتی», «روز بعد از سقف جدید», «ذخیرهٔ CSV» — and the caption «۱.۳–۲.۰ بازهٔ شروع»; «نمونه کم» is §107's, «مکانیکی»
+§106's, «خروجی برای AI» the day review's (§59), «طبق پلن بودم؟»'s answers «بله · تا حدی · نه» §48's. Every other word
+below is proposed. Figures Latin (UX rule 5 — `no-locale-digits.test.ts` refuses «۱.۳»); money first, R after it (R5).
+Labels and figures only: no sentence on the page advises (the brief's standing rule). Part 2's blocks have no word yet.
+
+**The page** (`client/features/stats/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the sidebar item and the page's title | Statistics | آمار — *proposed* |
+| `from` · `to` | the range's two date boxes | From · To | از · تا — *proposed* |
+| `loadError` | the report could not be read | The statistics could not be read: … | آمار خوانده نشد: … — *proposed* |
+| `empty` | a range with no trade — what to do next (UX rule 8) | No trade in this range — widen the range, or record a #trade first. | در این بازه معامله‌ای نیست — بازه را بزرگ‌تر کنید، یا اول یک #trade ثبت کنید. — *proposed* |
+| `mode.SIM` · `mode.MECHANICAL` | the badge over a SIM account's, or the mechanical player's, report | Simulator · Mechanical player | شبیه‌ساز · مکانیکی — *proposed* · *§106* |
+| `small` | a cell under five trades, in place of its figures | small sample | نمونه کم — *§107* |
+| `noR` | where a trade had no stop to measure R by | no R | بدون R — *proposed* |
+
+**«اجرای پلن»** — the block the page opens with
+
+| key | English | Farsi |
+|---|---|---|
+| `execution.title` | Plan execution | اجرای پلن — *his* |
+| `execution.fromPlan` | From a plan: 4 of 13 | از پلن: 4 از 13 — *proposed* |
+| `execution.adherence` | Followed the plan? yes 3 · partly 1 · no 1 · not answered 8 | طبق پلن بودم؟ بله 3 · تا حدی 1 · نه 1 · بی‌پاسخ 8 — *proposed* (the answers §48's) |
+| `execution.exits` | Closes by my rule: 5 of 12 · other 6 · reason not known 1 | خروج طبق قانون: 5 از 12 · دیگر 6 · دلیل نامعلوم 1 — *proposed* («خروج طبق قانون» GREEN-3's) |
+| `execution.gates` | Filled under a sizing-panel gate row: 2 of 13 (3 rows) | ورود زیر ردیف هشدار پنل حجم: 2 از 13 (3 ردیف) — *proposed* |
+| `execution.mistakes` | Mistakes per trade: 0.31 (4 tags, n 13) | اشتباه در هر معامله: 0.31 (4 برچسب، n 13) — *proposed* |
+| `execution.outside` | Setup outside the account's list: 1 of 9 | ستاپ خارج از فهرست حساب: 1 از 9 — *proposed* |
+
+**The cells** — «چه چیزی کار می‌کند», «چه چیزی هزینه داشت», the mistakes, the small samples
+
+| key | English | Farsi |
+|---|---|---|
+| `works` · `costs` | What works · What cost | چه چیزی کار می‌کند · چه چیزی هزینه داشت — *his* |
+| `mistakes` · `smallTitle` · `none` | Mistakes · Small samples · None in this range. | اشتباه‌ها · نمونه‌های کم · در این بازه نیست. — *proposed* |
+| `columns.cell` · `.sum` · `.perTrade` | Cell · Total · Per trade | خانه · جمع · هر معامله — *proposed* (`n` stays n) |
+| `dimension.*` | Setup · Entry · Mood at entry · Session · Plan age · Since the last loss · Trade of the day · Exit · Day after a new peak | ستاپ · نوع ورود · حال هنگام ورود · سشن · سن پلن · فاصله از آخرین زیان · معاملهٔ چندم روز · خروج · روز بعد از سقف جدید — *proposed*, the last *his* |
+| `key.*` | not recorded · no plan · under 10 min · 10–60 min · over 60 min · under 15 min · 15 min or more · no loss before it · mixed · yes · no · trade 2 · trade 3 or later | ثبت نشده · بدون پلن · کمتر از 10 دقیقه · 10 تا 60 دقیقه · بیش از 60 دقیقه · کمتر از 15 دقیقه · 15 دقیقه یا بیشتر · بدون زیان قبلی · چندگانه · بله · نه · معاملهٔ 2 · معاملهٔ 3 به بعد — *proposed* |
+
+An entry type, an exit reason, a mood and a session are named in the words their chips and lines already use
+(`VALUE_LABELS`, `MOOD_LABELS`, the #trade's stamps line); a setup by his own name.
+
+**The mistake registry** (`client/features/cards/kinds/trade/review/locale/{en,fa}.ts`) — RES-1 item 1, entered now (the
+owner's ruling R3, 2026-11-02): `mistake.PRE_SPEND` — Pre-spent unearned profit — پیش‌خرج سود نیامده — *his (RES-1 brief)*.
+The tag is pickable on a #trade like the other eleven.
+
+**«منحنی اکوئیتی»**
+
+| key | English | Farsi |
+|---|---|---|
+| `equity.title` | Equity curve | منحنی اکوئیتی — *his* |
+| `equity.question` | the chart's title, a question (UI_DESIGN_SYSTEM §6): Where does the account stand, and how near did it come to the firm's limits? | حساب کجا ایستاده و چقدر به حدهای پراپ نزدیک شد؟ — *proposed* |
+| `equity.legend.*` | Balance · Lowest equity of the day · Peak · Total limit (R31) · Daily limit (R30) · hollow: the worst case of positions open together | موجودی · کمترین اکوئیتی روز · سقف · حد کل (R31) · حد روزانه (R30) · توخالی: بدترین حالت پوزیشن‌های هم‌زمان — *proposed* |
+| `equity.profitFactor` · `noLoss` | Profit factor 2.00 (n 12) · Profit factor: no loss (n 3) | ضریب سود 2.00 (n 12) · ضریب سود: بدون زیان (n 3) — *proposed* |
+| `equity.caption` | 1.3–2.0 starting range | 1.3–2.0 بازهٔ شروع — *his, in Latin digits (Q1)* |
+| `equity.drawdown` · `ofPeak` | Max drawdown: −7.06 USD · −1.50R · 0.07% of the peak · 4 trades | بیشترین افت: −7.06 USD · −1.50R · 0.07% از سقف · 4 معامله — *proposed* |
+| `equity.streak` · `trades` | Longest losing streak: 2 trades · −7.06 USD · −1.50R | طولانی‌ترین زنجیرهٔ زیان: 2 معامله · −7.06 USD · −1.50R — *proposed* |
+| `equity.worstDay` · `noneYet` | Worst day: 2026-10-20 · +2.36 USD · +0.50R · none | بدترین روز · ندارد — *proposed* |
+
+**The missed setups, and the exports**
+
+| key | English | Farsi |
+|---|---|---|
+| `missed.title` | Missed setups | ستاپ‌های از دست رفته — *proposed* («از دست رفت» GREEN-3's) |
+| `missed.line` | 2 missed — to the target 1 · to the stop 0 · neither 0 · unclear 0 · not read 1 | 2 از دست رفته — به هدف 1 · به حد ضرر 0 · هیچ‌کدام 0 · نامعلوم 0 · خوانده نشده 1 — *proposed* |
+| `exports.csv` | Save CSV | ذخیرهٔ CSV — *his* |
+| `exports.csvDone` | Saved in <folder> | ذخیره شد در <folder> — *proposed* |
+| `exports.csvNone` | No folder chosen — nothing was written. | پوشه‌ای انتخاب نشد — چیزی نوشته نشد. — *proposed* |
+| `exports.csvRefused` · `failed` | Not saved: … · Not done: … | ذخیره نشد: … · انجام نشد: … — *proposed* |
+| `exports.aiDone` | 7 days and the range's statistics written in <folder> | 7 روز و آمار بازه نوشته شد در <folder> — *proposed* |
+
+**Questions for the owner**
+- Q1: the brief's caption «۱.۳–۲.۰ بازهٔ شروع» is written «1.3–2.0 بازهٔ شروع» — Latin digits, as every figure in the
+  journal (UX rule 5). Keep?
+- Q2: «کمترین اکوئیتی روز» for the equity line (your ruling R1: the day's lowest equity from the MAE readings), and the
+  hollow point's «توخالی: بدترین حالت پوزیشن‌های هم‌زمان» — or other words?
+- Q3: «ورود زیر ردیف هشدار پنل حجم» for "gate rows overridden" (a trade filled while a ✖/⚠ row of the sizing panel stood:
+  Q1, «روز تمام شده», «حس جبران؟», «تاچ اول») — or a shorter word of yours?
+- Q4: «نمونه‌های کم» (plural) as the small samples' heading, with «نمونه کم» in each cell — or «نمونه کم» for both?

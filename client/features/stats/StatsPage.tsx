@@ -1,0 +1,88 @@
+import { useState, type ReactNode } from 'react'
+
+import type { Account } from '../../../shared/schemas/account.ts'
+import type { StatsReport } from '../../../shared/schemas/stats.ts'
+import { localDay } from '../../../shared/time.ts'
+import { readLastAccount } from '../../app/landing.ts'
+import { useWords } from '../../app/locale/useWords.ts'
+import { useResource } from '../../app/useResource.ts'
+import { Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
+import { listAccounts } from '../accounts/api.ts'
+import { ExecutionBlock, EquityBlock, MissedBlock } from './Blocks.tsx'
+import { CellTable, MistakeTable, SmallSamples } from './CellTables.tsx'
+import { readStats } from './api.ts'
+import { STATS_WORDS } from './locale/index.ts'
+import { STATS_SECTIONS, type DrawnSectionId } from './sections.ts'
+import { StatsExports } from './StatsExports.tsx'
+import styles from './Stats.module.css'
+
+/**
+ * **«آمار» — the statistics page** (STATS-1A, D-893; `#/stats?account=:id`). One account — the one the address names,
+ * else the sidebar's — over a range of journal days, by default its whole life to today: two date boxes, no presets
+ * (scope-warden's cut). Everything on it is the server's report of ANALYTICS-1's datasets (`readStats`); the page
+ * draws and computes nothing. Re-read when the account or the range changes.
+ */
+export function StatsPage({ accountId }: { readonly accountId: string | null }) {
+  const accounts = useResource(listAccounts, [])
+  const words = useWords(STATS_WORDS)
+  const listed = accounts.data?.filter((account) => account.archived_at === null) ?? []
+  const wanted = accountId ?? readLastAccount(() => window.localStorage)
+  const account = listed.find((one) => one.id === wanted) ?? listed[0] ?? null
+  return (
+    <div className={styles.page}>
+      <Toolbar title={account === null ? words.title : `${words.title} — ${account.name}`} />
+      <div className={styles.body}>
+        {accounts.error !== null ? <p className={styles.error} role="alert">{words.loadError(accounts.error)}</p>
+          : account === null ? <Skeleton variant="sync-rows" label={words.title} />
+          : <AccountStats key={account.id} account={account} />}
+      </div>
+    </div>
+  )
+}
+
+function AccountStats({ account }: { account: Account }) {
+  const words = useWords(STATS_WORDS)
+  const [from, setFrom] = useState(account.opened_on)
+  const [to, setTo] = useState(localDay())
+  const valid = from !== '' && to !== '' && from <= to
+  const report = useResource((signal) => (valid ? readStats(account.id, from, to, signal) : Promise.resolve(null)), [account.id, from, to])
+  return (
+    <>
+      <div className={styles.range} data-stats-range>
+        <Field label={words.from}>{({ id }) => <TextInput id={id} type="date" dir="ltr" value={from} max={to} onChange={(event) => { setFrom(event.target.value) }} />}</Field>
+        <Field label={words.to}>{({ id }) => <TextInput id={id} type="date" dir="ltr" value={to} min={from} onChange={(event) => { setTo(event.target.value) }} />}</Field>
+      </div>
+      {report.error !== null ? <p className={styles.error} role="alert">{words.loadError(report.error)}</p>
+        : report.data === null || report.loading ? <Skeleton variant="sync-rows" label={words.title} />
+        : <StatsBody report={report.data} />}
+      {valid && <StatsExports accountId={account.id} from={from} to={to} />}
+    </>
+  )
+}
+
+/** **The report, in the page's one order** (`sections.ts`); part 2's places draw nothing yet. */
+export function StatsBody({ report }: { report: StatsReport }) {
+  const words = useWords(STATS_WORDS)
+  if (report.execution.trades_n === 0) return <p className={styles.quiet} data-stats-empty>{words.empty}</p>
+  const draw: Record<DrawnSectionId, () => ReactNode> = {
+    execution: () => <ExecutionBlock report={report} />,
+    equity: () => <EquityBlock report={report} />,
+    works: () => <CellTable id="works" title={words.works} cells={report.works} currency={report.currency} />,
+    costs: () => (
+      <>
+        <CellTable id="costs" title={words.costs} cells={report.costs} currency={report.currency} />
+        <MistakeTable rows={report.mistakes} currency={report.currency} />
+      </>
+    ),
+    small: () => <SmallSamples cells={report.small} />,
+    missed: () => <MissedBlock report={report} />,
+  }
+  return (
+    <div className={styles.report} data-stats-mode={report.mode} data-stats-actor={report.actor}>
+      {(report.mode === 'SIM' || report.actor === 'MECHANICAL') && (
+        <p className={styles.badge}>{report.actor === 'MECHANICAL' ? words.mode.MECHANICAL : words.mode.SIM}</p>
+      )}
+      {STATS_SECTIONS.map((section) => (section.part === 1 ? <div key={section.id}>{draw[section.id]()}</div> : null))}
+    </div>
+  )
+}

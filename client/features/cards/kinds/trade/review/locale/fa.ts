@@ -33,6 +33,7 @@ const words: Words<typeof en> = {
     OUTSIDE_HOURS: 'بیرون از ساعت‌های مجاز',
     IGNORED_NEWS: 'نادیده گرفتن خبر',
     ADDED_TO_LOSER: 'افزایش حجم روی معاملهٔ بازنده',
+    PRE_SPEND: 'پیش‌خرج سود نیامده', // his, RES-1 brief (FARSI_COPY_REVIEW §108)
   },
   propose: (tag: string, rule: string): ReactNode => sentence('برچسب خطا «', tag, '» (', ltr(rule), ')'),
   proposeError: 'برچسب خطا ذخیره نشد.',

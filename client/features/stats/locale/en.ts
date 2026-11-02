@@ -1,0 +1,77 @@
+/**
+ * «آمار» — the statistics page (STATS-1A, D-893) — `FARSI_COPY_REVIEW.md` §108, **PROPOSED, for the owner's ruling**.
+ * Labels and figures only: no sentence on this page advises (the brief's standing rule). Figures arrive formatted,
+ * Latin (UX rule 5); money comes first and R after it, always beside it (R5).
+ */
+const en = {
+  title: 'Statistics',
+  from: 'From',
+  to: 'To',
+  loadError: (why: string): string => `The statistics could not be read: ${why}`,
+  /** Nothing in the range: says what to do next (UX rule 8). */
+  empty: 'No trade in this range — widen the range, or record a #trade first.',
+  mode: { SIM: 'Simulator', MECHANICAL: 'Mechanical player' },
+  /** A cell under five trades: its n, and this — no figure (UI_DESIGN_SYSTEM §6). */
+  small: 'small sample',
+  noR: 'no R',
+  execution: {
+    title: 'Plan execution',
+    fromPlan: (from: number, n: number): string => `From a plan: ${String(from)} of ${String(n)}`,
+    adherence: (yes: number, partly: number, no: number, none: number): string =>
+      `Followed the plan? yes ${String(yes)} · partly ${String(partly)} · no ${String(no)} · not answered ${String(none)}`,
+    exits: (byPlan: number, closes: number, other: number, unread: number): string =>
+      `Closes by my rule: ${String(byPlan)} of ${String(closes)} · other ${String(other)} · reason not known ${String(unread)}`,
+    gates: (gated: number, n: number, rows: number): string => `Filled under a sizing-panel gate row: ${String(gated)} of ${String(n)} (${String(rows)} rows)`,
+    mistakes: (perTrade: string, total: number, n: number): string => `Mistakes per trade: ${perTrade} (${String(total)} tags, n ${String(n)})`,
+    outside: (outside: number, read: number): string => `Setup outside the account’s list: ${String(outside)} of ${String(read)}`,
+  },
+  works: 'What works',
+  costs: 'What cost',
+  mistakes: 'Mistakes',
+  smallTitle: 'Small samples',
+  none: 'None in this range.',
+  columns: { cell: 'Cell', sum: 'Total', perTrade: 'Per trade' },
+  dimension: {
+    setup: 'Setup', entry_type: 'Entry', entry_mood: 'Mood at entry', session: 'Session', plan_age: 'Plan age',
+    since_loss: 'Since the last loss', trade_no: 'Trade of the day', exit_reason: 'Exit', after_peak: 'Day after a new peak',
+  },
+  key: {
+    notSaid: 'not recorded', NO_PLAN: 'no plan', LT10: 'under 10 min', '10_60': '10–60 min', GT60: 'over 60 min',
+    LT15: 'under 15 min', GE15: '15 min or more', NONE: 'no loss before it', MIXED: 'mixed', YES: 'yes', NO: 'no',
+    tradeNo: (n: string): string => `trade ${n}`, tradeLater: 'trade 3 or later',
+  },
+  equity: {
+    title: 'Equity curve',
+    /** The chart's title is the question it answers (UI_DESIGN_SYSTEM §6). */
+    question: 'Where does the account stand, and how near did it come to the firm’s limits?',
+    legend: {
+      balance: 'Balance', equity: 'Lowest equity of the day', bound: 'hollow: the worst case of positions open together',
+      peak: 'Peak', r31: 'Total limit (R31)', r30: 'Daily limit (R30)',
+    },
+    profitFactor: (value: string, n: number): string => `Profit factor ${value} (n ${String(n)})`,
+    noLoss: (n: number): string => `Profit factor: no loss (n ${String(n)})`,
+    /** Toma's early band, the brief's caption — the only caption of part 1. */
+    caption: '1.3–2.0 starting range',
+    drawdown: 'Max drawdown',
+    ofPeak: (pct: string, n: number): string => `${pct} of the peak · ${String(n)} trades`,
+    streak: 'Longest losing streak',
+    trades: (n: number): string => `${String(n)} trades`,
+    worstDay: 'Worst day',
+    noneYet: 'none',
+  },
+  missed: {
+    title: 'Missed setups',
+    line: (n: number, target: number, stop: number, neither: number, ambiguous: number, unread: number): string =>
+      `${String(n)} missed — to the target ${String(target)} · to the stop ${String(stop)} · neither ${String(neither)} · unclear ${String(ambiguous)} · not read ${String(unread)}`,
+  },
+  exports: {
+    csv: 'Save CSV',
+    csvDone: 'Saved in',
+    csvNone: 'No folder chosen — nothing was written.',
+    csvRefused: (why: string): string => `Not saved: ${why}`,
+    aiDone: (days: number): string => `${String(days)} days and the range’s statistics written in`,
+    failed: (why: string): string => `Not done: ${why}`,
+  },
+}
+
+export default en

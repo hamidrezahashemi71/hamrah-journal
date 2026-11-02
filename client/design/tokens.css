@@ -176,6 +176,14 @@
   /* The simulator's band and transport bar (SIM-3, D-758): every SIM view wears it, his journal never does. */
   --practice: var(--orchid);
   --mood-low: var(--text-secondary);
+  /* The statistics page's equity chart (STATS-1A, D-900; UI_DESIGN_SYSTEM §6). No new hue: each line follows a token
+     the page already has, so both themes follow on their own, and no line wears profit or loss — the chart looks the
+     same on a red day and a green one (law 1, law 8). Told apart by dash and legend words too, never by colour alone. */
+  --chart-balance: var(--text-primary);
+  --chart-equity: var(--text-secondary);
+  --chart-peak: var(--text-faint);
+  --chart-limit: var(--caution);
+  --chart-grid: var(--border);
   /* His tags' eight chip colours (FIELD-1D, D-596): a chip's border and dot, never its text — the palette's own hues and
      the kind accents, so a tag never brings a new colour to the page. Held to 3:1 on every ground by `tokens.test.ts`. */
   --tag-jade: var(--jade);

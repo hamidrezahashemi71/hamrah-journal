@@ -474,6 +474,16 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > by the day sync's engine, read-only to him, marked «مکانیکی», and labelled `actor = MECHANICAL` in every analytics
 > view; one quiet line in the bar says its played day. Still out: the comparison report («مکانیکی در برابر من» is
 > STATS-1's), any alert or toast of it, and the player outside the simulator.
+>
+> **A statistics page is in, by the owner's STATS-1 brief and its amendments, and his plan-mode rulings of 2026-11-02**
+> (STATS-1A, D-893 … D-903): «آمار», one account over a range of journal days, computed on every read from ANALYTICS-1's
+> datasets alone and stored nowhere — «اجرای پلن», the cells of what worked and what cost (expectancy and R-sum by the
+> brief's nine dimensions, every cell with its n, under five trades its n alone), the mistake table, the equity curve
+> (balance, the day's lowest equity from the MAE readings, the peak, R31 and R30) with profit factor, the largest fall,
+> the longest losing streak and the worst day, and the missed setups; money leads every R (R5). «ذخیرهٔ CSV» is the
+> analytics export into a folder Windows' dialog asks for; «خروجی برای AI» on the page adds the range's `stats.md`.
+> **Still out:** any recommendation text; anything stored; WORK and SIM, or his rows and the mechanical player's, in one
+> report; part 2's blocks (Jeff's 2×2, the skill scores, BRK-3's two blocks, «مکانیکی در برابر من», speed) until STATS-1B.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

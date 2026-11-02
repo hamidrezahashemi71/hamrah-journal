@@ -29,6 +29,9 @@ export const MISTAKES = [
   { id: 'OUTSIDE_HOURS', proposedBy: 'R7' },
   { id: 'IGNORED_NEWS', proposedBy: null },
   { id: 'ADDED_TO_LOSER', proposedBy: 'R10' },
+  // RES-1 item 1, entered by STATS-1A (owner's ruling R3, 2026-11-02; D-901): «چاله کندن» — counting money that does not
+  // exist yet (CHARTER_GOAL_G-RES §2). No rule measures it, so it is never proposed.
+  { id: 'PRE_SPEND', proposedBy: null },
 ] as const satisfies readonly MistakeDefinition[]
 
 export type MistakeId = (typeof MISTAKES)[number]['id']

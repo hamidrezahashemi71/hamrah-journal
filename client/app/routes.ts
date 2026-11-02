@@ -36,11 +36,14 @@ export type Route =
    * on another names both; `row`: the row it opens on — the root-cause line's button opens it on the instruments.
    */
   | { name: 'terminal'; accountId: string | null; row: 'instruments' | null }
+  /** «آمار» — the statistics page (STATS-1A, D-893), of one account: the one the address names, else the sidebar's. */
+  | { name: 'stats'; accountId: string | null }
   | { name: 'unknown' }
 
 /**
  * `#/accounts` · `#/accounts/:id/:month` · `#/accounts/:id/:month?day=YYYY-MM-DD` · `#/terminal` · `#/archived` ·
- * `#/settings` · `#/settings/:category` · `#/settings/:category?account=:id` · `#/backups` (= `#/settings/backup`)
+ * `#/settings` · `#/settings/:category` · `#/settings/:category?account=:id` · `#/backups` (= `#/settings/backup`) ·
+ * `#/stats?account=:id`
  *
  * Anything malformed resolves to `unknown` rather than throwing: a hand-edited URL should land
  * on a "not found" screen, not a blank page with an exception behind it.
@@ -62,6 +65,7 @@ export function parseRoute(hash: string, veil: DateVeil = null): Route {
   if (segments.length === 0) return { name: 'accounts' }
   if (segments[0] === 'terminal') return segments.length === 1 ? terminalRoute(new URLSearchParams(query)) : { name: 'unknown' }
   if (segments[0] === 'archived') return segments.length === 1 ? { name: 'archived' } : { name: 'unknown' }
+  if (segments[0] === 'stats') return segments.length === 1 ? { name: 'stats', accountId: accountParam(new URLSearchParams(query)) } : { name: 'unknown' }
   if (segments[0] === 'backups') return segments.length === 1 ? { name: 'settings', category: 'backup', accountId: null } : { name: 'unknown' }
   if (segments[0] === 'settings') {
     const category = segments[1] ?? DEFAULT_CATEGORY
@@ -107,8 +111,15 @@ export function routeToHash(route: Route, veil: DateVeil = null): string {
   if (route.name === 'month') return monthHash(route.accountId, route.month, route.day)
   if (route.name === 'terminal') return terminalHash(route)
   if (route.name === 'archived') return '#/archived'
+  if (route.name === 'stats') return route.accountId === null ? '#/stats' : `#/stats?account=${encodeURIComponent(route.accountId)}`
   if (route.name === 'settings') return `#/settings/${route.category}${route.accountId === null ? '' : `?account=${encodeURIComponent(route.accountId)}`}`
   return '#/accounts'
+}
+
+/** `?account=` — empty or absent is none. */
+function accountParam(query: URLSearchParams): string | null {
+  const accountId = query.get('account')
+  return accountId === null || accountId === '' ? null : accountId
 }
 
 /** `#/terminal?account=:id&row=instruments` — each part only when it is there; any other `row` is no row. */

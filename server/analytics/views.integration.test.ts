@@ -6,6 +6,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { DAY, seedAnalyticsJournal } from '../test-support/analytics-journal.ts'
 import { makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { readAccountReads } from './account-reads.ts'
 import { BREAKOUT_COLUMNS } from './columns/breakouts.ts'
 import type { ColumnDoc } from './columns/column.ts'
 import { DAY_COLUMNS } from './columns/days.ts'
@@ -80,10 +81,11 @@ describe('the data dictionary', () => {
   it('documents every derived column, and no other', () => {
     const { account } = seedAnalyticsJournal(temp.db)
     const input = readDayReviewInput(temp.db, account.id, DAY)
+    const reads = readAccountReads(temp.db, account.id)
     const keysOf = (rows: ReadonlyMap<string, object>): string[] => [...new Set([...rows.values()].flatMap((row) => Object.keys(row)))].sort()
-    expect(keysOf(DERIVERS.trades(input))).toEqual(names(TRADE_COLUMNS, 'derived'))
+    expect(keysOf(DERIVERS.trades(input, reads))).toEqual(names(TRADE_COLUMNS, 'derived'))
     expect(keysOf(DERIVERS.plans(input))).toEqual(names(PLAN_COLUMNS, 'derived'))
-    expect(Object.keys(DERIVERS.day(input)).sort()).toEqual(names(DAY_COLUMNS, 'derived'))
+    expect(Object.keys(DERIVERS.day(input, reads)).sort()).toEqual(names(DAY_COLUMNS, 'derived'))
     expect(names(BREAKOUT_COLUMNS, 'derived')).toEqual([])
   })
 

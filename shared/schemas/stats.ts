@@ -1,0 +1,123 @@
+import { z } from 'zod'
+
+import { MISTAKE_IDS } from '../mistakes/index.ts'
+import { IdSchema, LocalDaySchema, MinorAmountSchema } from './primitives.ts'
+
+/**
+ * **The statistics page's report — STATS-1A** (D-893 … D-897). Computed on every read from ANALYTICS-1's datasets and
+ * stored nowhere. Its rules are this file's shape:
+ *
+ * - **Dollars lead, R follows (RESEARCH_RULES R5, the brief's amendment E).** An R figure exists only as the
+ *   `r_hundredths` of a `MoneyR` — beside the net it was measured from, over the same trades. No other key holds an R;
+ *   `stats.test.ts` walks the schema and the report for one.
+ * - **Every figure carries its n.** A cell under `STATS_MIN_N` trades is listed apart (`small`) and drawn with its n and
+ *   «نمونه کم» only (UI_DESIGN_SYSTEM §6; the owner's ruling R2 of 2026-11-02).
+ * - **Absence is null, never 0** — no R where no trade had a stop, no profit factor with no loss to divide by.
+ * - **One account, one mode, one actor**: WORK and SIM, his rows and the mechanical player's, are never in one report.
+ */
+export const STATS_MIN_N = 5
+
+const Count = z.int().nonnegative()
+
+/** Money and its R over the same trades: `r_hundredths` sums the `r_n` of them that had a stop; null when none had. */
+export const MoneyRSchema = z.strictObject({ net_minor: MinorAmountSchema, r_hundredths: z.int().nullable(), r_n: Count })
+export type MoneyR = z.infer<typeof MoneyRSchema>
+
+/** A group of closed trades: how many, their sum, and the mean per trade (rounded half away from zero; null with none). */
+export const AmountSchema = z.strictObject({ n: Count, sum: MoneyRSchema, per_trade: MoneyRSchema.nullable() })
+export type Amount = z.infer<typeof AmountSchema>
+
+export const DIMENSIONS = ['setup', 'entry_type', 'entry_mood', 'session', 'plan_age', 'since_loss', 'trade_no', 'exit_reason', 'after_peak'] as const
+export const DimensionSchema = z.enum(DIMENSIONS)
+export type Dimension = z.infer<typeof DimensionSchema>
+
+/** One cell: a dimension, its value (null: not said), and its trades. `key` is the value as the dataset spells it, or a bucket. */
+export const CellSchema = z.strictObject({ dimension: DimensionSchema, key: z.string().nullable(), amount: AmountSchema })
+export type Cell = z.infer<typeof CellSchema>
+
+export const ExecutionSchema = z.strictObject({
+  trades_n: Count,
+  from_plan_n: Count,
+  adherence: z.strictObject({ yes: Count, partly: Count, no: Count, unanswered: Count }),
+  /** Per close: by his rule (`EXITS_BY_RULE`), any other reason, and a close with no reason read. */
+  exits: z.strictObject({ closes_n: Count, by_plan_n: Count, other_n: Count, unread_n: Count, by_reason: z.array(z.strictObject({ reason: z.string(), n: z.int().positive() })) }),
+  /** Trades that filled under at least one sizing-panel row, and the rows counted. */
+  gated_n: Count,
+  gate_rows_n: Count,
+  mistakes_n: Count,
+  /** Tags per trade in hundredths; null with no trade. */
+  mistakes_per_trade_hundredths: z.int().nonnegative().nullable(),
+  setup_outside_n: Count,
+  /** The trades whose setup lock was read — `setup_outside_n` of how many. */
+  setup_known_n: Count,
+})
+export type Execution = z.infer<typeof ExecutionSchema>
+
+export const MistakeRowSchema = z.strictObject({ tag: z.enum(MISTAKE_IDS), amount: AmountSchema })
+
+/**
+ * One day of the curve. `equity_low_minor` is the day's lowest equity the MAE readings allow (the owner's ruling R1):
+ * null when a position of the day lacks a reading or spans the day's start or end; `bound` when positions overlapped,
+ * so their worst moves were added — the worst case of their readings, not a moment seen.
+ */
+export const EquityPointSchema = z.strictObject({
+  day: LocalDaySchema,
+  balance_minor: MinorAmountSchema,
+  equity_low_minor: MinorAmountSchema.nullable(),
+  bound: z.boolean(),
+  peak_minor: MinorAmountSchema,
+  r31_floor_minor: MinorAmountSchema.nullable(),
+  r30_floor_minor: MinorAmountSchema.nullable(),
+})
+export type EquityPoint = z.infer<typeof EquityPointSchema>
+
+export const EquitySchema = z.strictObject({
+  points: z.array(EquityPointSchema),
+  /** Gross win ÷ gross loss in hundredths, over `n` closed trades; null with no loss. */
+  profit_factor: z.strictObject({ hundredths: z.int().nonnegative().nullable(), n: Count, gross_win_minor: MinorAmountSchema, gross_loss_minor: MinorAmountSchema }),
+  /** The largest fall of closed P/L from a peak, in close order: its money and R, and % of the balance at the peak. */
+  max_drawdown: z.strictObject({ fall: MoneyRSchema, n: z.int().positive(), bp: z.int().nonnegative().nullable(), from_day: LocalDaySchema, to_day: LocalDaySchema }).nullable(),
+  losing_streak: z.strictObject({ n: z.int().positive(), total: MoneyRSchema }).nullable(),
+  worst_day: z.strictObject({ day: LocalDaySchema, total: MoneyRSchema }).nullable(),
+})
+export type Equity = z.infer<typeof EquitySchema>
+
+export const MissedSchema = z.strictObject({ n: Count, target: Count, stop: Count, neither: Count, ambiguous: Count, unread: Count })
+
+export const StatsReportSchema = z.strictObject({
+  account_id: IdSchema,
+  mode: z.enum(['WORK', 'SIM']),
+  actor: z.enum(['OWNER', 'MECHANICAL']),
+  currency: z.string(),
+  from: LocalDaySchema,
+  to: LocalDaySchema,
+  closed_n: Count,
+  open_n: Count,
+  execution: ExecutionSchema,
+  /** n ≥ STATS_MIN_N, net > 0, best first — «چه چیزی کار می‌کند». */
+  works: z.array(CellSchema),
+  /** n ≥ STATS_MIN_N, net ≤ 0, worst first — «چه چیزی هزینه داشت». */
+  costs: z.array(CellSchema),
+  /** Every registry tag, a trade in each of its tags' rows. */
+  mistakes: z.array(MistakeRowSchema),
+  /** Every cell under STATS_MIN_N trades — its n only is drawn. */
+  small: z.array(CellSchema),
+  equity: EquitySchema,
+  missed: MissedSchema,
+})
+export type StatsReport = z.infer<typeof StatsReportSchema>
+
+export const StatsRangeSchema = z.strictObject({ from: LocalDaySchema, to: LocalDaySchema })
+
+/** «ذخیرهٔ CSV»: written to the folder he picked; no folder picked; or refused, with the exporter's sentence. */
+export const CsvAnswerSchema = z.union([
+  z.strictObject({ ok: z.literal(true), folder: z.string(), rows: z.record(z.string(), Count) }),
+  z.strictObject({ ok: z.literal(false), picked: z.literal(false) }),
+  z.strictObject({ ok: z.literal(false), picked: z.literal(true), error: z.string() }),
+])
+export type CsvAnswer = z.infer<typeof CsvAnswerSchema>
+
+/** The weekly «خروجی برای AI»: the range's day packages and its `stats.md` folder, each relative to the export folder. */
+export type StatsExportAnswer =
+  | { readonly ok: true; readonly stats: string; readonly written: readonly string[]; readonly skipped: readonly string[] }
+  | { readonly ok: false; readonly error: string }

@@ -1,4 +1,5 @@
 import { contextAt } from '../../../shared/day-context/alignment.ts'
+import { gatesAt } from '../../../shared/day-mood/gates-at.ts'
 import { rHundredthsOf, tradeExcursion } from '../../../shared/excursion.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import { riskForVolumeMinor, type InstrumentSpec } from '../../../shared/risk.ts'
@@ -6,11 +7,12 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import { brokerWall } from '../../../shared/trade-stamps/broker-wall.ts'
 import { tradeStamps, type TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
-import { initialRiskMinor } from '../../../shared/trade-outcome.ts'
+import { initialRiskMinor, tradeOutcome } from '../../../shared/trade-outcome.ts'
 import { setupName } from '../../domain/day-export/csv.ts'
 import { STAMP_COLUMNS, stampCells } from '../../domain/day-export/stamp-text.ts'
 import type { DayReviewInput } from '../../domain/day-review/input.ts'
 import { tradeFacts } from '../../domain/day-review/trades.ts'
+import type { AccountReads } from './account.ts'
 import { blankToNull, hundredthsCell, moneyCell, type Cells } from './cells.ts'
 
 const HUNDREDTHS = 100
@@ -19,15 +21,16 @@ const HUNDREDTHS = 100
  * **The derived columns of the day's trades, keyed by card id** (D-793). Every figure is the one the card shows, from the
  * function that shows it — `tradeFacts` (net, R, excursion, setup), `tradeStamps`, `contextAt`, `brokerWall` — so the
  * export cannot disagree with the card or with `trades.csv`. Nothing is worked out a second way here; the two figures
- * this adds are the money of the excursion beside its R (R5) and the capture ratio, both in integers.
+ * this adds are the money of the excursion beside its R (R5) and the capture ratio, both in integers. STATS-1A added,
+ * after `actor`, the rows that stood at the fill (`gatesAt`) and when the trade closed (`tradeOutcome`'s closes).
  */
-export function deriveTrades(input: DayReviewInput): Map<string, Cells> {
+export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<string, Cells> {
   const stamps = tradeStamps(input.stamps)
   const rows = new Map<string, Cells>()
   for (const fact of tradeFacts(input).rows) {
     const card = input.cards.find((one) => one.id === fact.card_id)
     if (card === undefined) throw new Error(`trade ${fact.card_id} has facts but no card of the day`)
-    rows.set(card.id, tradeCells(card, fact, stamps.get(card.id) ?? null, input))
+    rows.set(card.id, { ...tradeCells(card, fact, stamps.get(card.id) ?? null, input), ...fillCells(card, input, account) })
   }
   return rows
 }
@@ -54,6 +57,23 @@ function tradeCells(card: Card, fact: TradeFactV4, stamps: TradeStamps | null, i
     setup_outside: stamps === null ? null : stamps.setup_outside ? 'Y' : 'N',
     context_in_force: contextAt(input.contexts, Date.parse(card.occurred_at))?.context ?? null,
   }
+}
+
+/**
+ * **What stood at the fill, and when it closed** (STATS-1A, D-894, D-895):
+ * - `gates_at_fill`: the sizing panel's rows that stood at the fill (`gatesAt`) — the tab's moods and «پایان روز», his
+ *   urge marks, the entry type of the live plan it was recorded from — by his rules as they stand. Empty: none stood.
+ * - `closed_at` / `closed_day`: the last settling card's instant and the day it is filed under; empty while open.
+ */
+function fillCells(card: Card, input: DayReviewInput, account: AccountReads): Cells {
+  const plan = card.from_plan_card_id === null ? undefined : input.linkedPlans.find((one) => one.id === card.from_plan_card_id)
+  const gates = gatesAt(new Date(card.occurred_at), {
+    moods: input.moods, endMoods: account.settings.end_moods, dayEndAt: input.dayEnd?.ended_at ?? null,
+    missedAts: account.urgeMarks, missedUrgeMinutes: account.settings.missed_urge_minutes, entryType: plan?.entry_type ?? null,
+  })
+  const outcome = tradeOutcome(card, input.settling.filter((one) => one.settles_card_id === card.id), definitionFor(input.instruments, card.symbol) ?? undefined)
+  const last = outcome.state === 'open' ? undefined : [...outcome.closes].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at)).at(-1)
+  return { gates_at_fill: blankToNull(gates.join(' ')), closed_at: last?.occurred_at ?? null, closed_day: last?.day ?? null }
 }
 
 /**

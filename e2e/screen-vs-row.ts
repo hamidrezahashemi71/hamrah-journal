@@ -264,6 +264,7 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     mistakeTick('Outside my hours', 'OUTSIDE_HOURS'),
     mistakeTick('Ignored news', 'IGNORED_NEWS'),
     mistakeTick('Added to a loser', 'ADDED_TO_LOSER'),
+    mistakeTick('Pre-spent unearned profit', 'PRE_SPEND'), // RES-1's tag, entered by STATS-1A (D-901)
   ],
   RESULT: [
     { key: 'Profit', columns: ['profit_minor'], screen: money, row: ({ row }) => row.profit_minor },

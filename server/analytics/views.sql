@@ -16,9 +16,9 @@
 -- No card kind is named here (ARCHITECTURE.md §3): `{{TRADE_KINDS}}` and `{{PLAN_KINDS}}` are filled in by
 -- `install.ts` from the registry, through the same `isTrade` / `isPlan` the derived half picks its rows with.
 --
--- `actor`, last in every view (C6), is ONE definition (`{{ACTOR}}`, `install.ts`): MECHANICAL for a row of the simulator's
--- mechanical player's twin account (SIM-4, `sim_players`, 0055), OWNER for every other — so a mechanical row is never
--- counted as his, in any view.
+-- `actor` is ONE definition (`{{ACTOR}}`, `install.ts`): MECHANICAL for a row of the simulator's mechanical player's twin
+-- account (SIM-4, `sim_players`, 0055), OWNER for every other — so a mechanical row is never counted as his, in any view.
+-- It was last in every view when SIM-4 added it; a column added since follows it (C6: no column ever moves).
 
 DROP VIEW IF EXISTS temp.v_trades_enriched;
 CREATE TEMP VIEW v_trades_enriched AS
@@ -54,7 +54,9 @@ SELECT
   c.grade                                                 AS grade,
   -- SIG-A engine (D-860): when its plan's invalidation fired, as an instant — beside the exit, "invalidated before exit" or "held".
   (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', e.fired_time - e.broker_offset_minutes * 60, 'unixepoch') FROM plan_condition_events e WHERE e.card_id = c.from_plan_card_id AND e.condition = 'INVALIDATION') AS plan_invalidated_at,
-  {{ACTOR}}                                               AS actor
+  {{ACTOR}}                                               AS actor,
+  -- STATS-1A (D-895): his «طبق پلن بودم؟», after `actor` as every new column is (C6).
+  c.plan_adherence                                        AS plan_adherence
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
