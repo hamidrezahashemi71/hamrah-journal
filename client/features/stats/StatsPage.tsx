@@ -9,11 +9,15 @@ import { useResource } from '../../app/useResource.ts'
 import { Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
 import { listAccounts } from '../accounts/api.ts'
 import { ExecutionBlock, EquityBlock, MissedBlock } from './Blocks.tsx'
+import { BreakoutAnticipation, MoveCapture } from './BreakoutBlocks.tsx'
 import { CellTable, MistakeTable, SmallSamples } from './CellTables.tsx'
 import { readStats } from './api.ts'
 import { STATS_WORDS } from './locale/index.ts'
-import { STATS_SECTIONS, type DrawnSectionId } from './sections.ts'
+import { ProcessBlock } from './ProcessBlock.tsx'
+import { STATS_SECTIONS, type StatsSectionId } from './sections.ts'
+import { SkillTiles } from './SkillTiles.tsx'
 import { StatsExports } from './StatsExports.tsx'
+import { SpeedBlock, VersusBlock } from './VersusSpeed.tsx'
 import styles from './Stats.module.css'
 
 /**
@@ -60,14 +64,18 @@ function AccountStats({ account }: { account: Account }) {
   )
 }
 
-/** **The report, in the page's one order** (`sections.ts`); part 2's places draw nothing yet. */
+/** **The report, in the page's one order** (`sections.ts`) — part 1's blocks and, since STATS-1B, the six it held places for. */
 export function StatsBody({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS)
   if (report.execution.trades_n === 0) return <p className={styles.quiet} data-stats-empty>{words.empty}</p>
-  const draw: Record<DrawnSectionId, () => ReactNode> = {
+  const draw: Record<StatsSectionId, () => ReactNode> = {
     execution: () => <ExecutionBlock report={report} />,
+    'jeff-2x2': () => <ProcessBlock report={report} />,
+    'skill-scores': () => <SkillTiles report={report} />,
     equity: () => <EquityBlock report={report} />,
     works: () => <CellTable id="works" title={words.works} cells={report.works} currency={report.currency} />,
+    'breakout-anticipation': () => <BreakoutAnticipation report={report} />,
+    'move-capture': () => <MoveCapture report={report} />,
     costs: () => (
       <>
         <CellTable id="costs" title={words.costs} cells={report.costs} currency={report.currency} />
@@ -76,13 +84,15 @@ export function StatsBody({ report }: { report: StatsReport }) {
     ),
     small: () => <SmallSamples cells={report.small} />,
     missed: () => <MissedBlock report={report} />,
+    'mechanical-vs-me': () => <VersusBlock report={report} />,
+    speed: () => <SpeedBlock report={report} />,
   }
   return (
     <div className={styles.report} data-stats-mode={report.mode} data-stats-actor={report.actor}>
       {(report.mode === 'SIM' || report.actor === 'MECHANICAL') && (
         <p className={styles.badge}>{report.actor === 'MECHANICAL' ? words.mode.MECHANICAL : words.mode.SIM}</p>
       )}
-      {STATS_SECTIONS.map((section) => (section.part === 1 ? <div key={section.id}>{draw[section.id]()}</div> : null))}
+      {STATS_SECTIONS.map((section) => <div key={section}>{draw[section]()}</div>)}
     </div>
   )
 }

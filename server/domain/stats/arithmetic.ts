@@ -18,6 +18,24 @@ export function scaledRatio(signed: number, factor: number, divisor: number): nu
   return signed < 0 && magnitude !== 0 ? -magnitude : magnitude
 }
 
+const BASIS_POINTS = 10_000
+
+/** `part` of `whole` in basis points, half away from zero; null of nothing (no share of an empty group). */
+export const shareBp = (part: number, whole: number): number | null => (whole === 0 ? null : scaledRatio(part, BASIS_POINTS, whole))
+
+/**
+ * **The median of integers** — the middle one, or for an even count the mean of the middle two, half away from zero
+ * (STATS-1B: capture, speed, the entry distance). Null of none.
+ */
+export function medianOf(values: readonly number[]): number | null {
+  if (values.length === 0) return null
+  const sorted = [...values].sort((a, b) => a - b)
+  const upper = sorted[Math.floor(sorted.length / 2)] ?? 0
+  if (sorted.length % 2 === 1) return upper
+  const lower = sorted[sorted.length / 2 - 1] ?? 0
+  return scaledRatio(lower + upper, 1, 2)
+}
+
 /** Money and R summed over the same figures — R over the ones that have one, and null when none has (R5). */
 export function sumOf(figures: readonly Figure[]): MoneyR {
   const inR = figures.flatMap((figure) => (figure.r_hundredths === null ? [] : [figure.r_hundredths]))

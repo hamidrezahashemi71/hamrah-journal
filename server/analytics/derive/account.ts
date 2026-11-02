@@ -24,7 +24,8 @@ export interface AccountReads {
  *   balance_end   = balance_start + Σ balance effect of the day's own cards (`balanceAtDayEnd`)
  *
  * By the day the cards are filed under, never by their instant (ARCHITECTURE §6's banner). R30/R31 are his Settings at
- * this read; a limit switched off is an empty cell, and its basis or mode still says what it would be judged by.
+ * this read; a limit switched off is an empty cell, and its basis or mode still says what it would be judged by. STATS-1B
+ * adds two more rules as they stand: his end moods (Q1) and R5's gap after a loss (D-906).
  */
 export function dayBalanceCells(account: AccountReads, day: string): Cells {
   const { balance_at_day_start_minor: start, day_net_minor: pnl } = dayLoss(account.initialBalanceMinor, account.balanceCards, day)
@@ -38,5 +39,7 @@ export function dayBalanceCells(account: AccountReads, day: string): Cells {
     r30_basis: settings.prop_daily_dd_basis,
     r31_limit_bp: countCell(settings.prop_total_dd_max_bp),
     r31_mode: settings.prop_total_dd_mode,
+    end_moods: settings.end_moods.length === 0 ? null : settings.end_moods.join(' '),
+    reentry_gap_min: countCell(settings.revenge_minutes),
   }
 }

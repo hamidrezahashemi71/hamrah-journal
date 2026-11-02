@@ -1,9 +1,16 @@
 import type { StatsReport } from '../../../shared/schemas/stats.ts'
+import { breakoutRows } from './breakout-rows.ts'
+import { breakoutsOf } from './breakouts.ts'
+import { captureOf } from './capture.ts'
 import { cellsOf, listsOf, mistakesOf, type ClosedTrade } from './cells.ts'
 import { afterPeakDays, equityPoints } from './equity.ts'
 import { executionOf } from './execution.ts'
 import { inCloseOrder, losingStreakOf, maxDrawdownOf, profitFactorOf, worstDayOf } from './figures.ts'
-import { dayRows, planRows, tradeRows, whoOf, type PlanRow, type Table, type Who } from './rows.ts'
+import { entryVerdictOf, processOf } from './process.ts'
+import { dayRows, planRows, tradeRows, whoOf, type DayRow, type PlanRow, type Table, type TradeRow, type Who } from './rows.ts'
+import { skillsOf, type SkillRules } from './skills.ts'
+import { speedOf } from './speed.ts'
+import { versusOf, type Pair } from './versus.ts'
 
 export interface StatsScope {
   readonly account: Omit<Who, 'actor'>
@@ -24,23 +31,45 @@ export function missedOf(plans: readonly PlanRow[]): StatsReport['missed'] {
   return counted
 }
 
+const closedOf = (trades: readonly TradeRow[]): ClosedTrade[] =>
+  trades.flatMap((trade) => (trade.closed && trade.net_minor !== null ? [{ ...trade, figure: { net_minor: trade.net_minor, r_hundredths: trade.r_hundredths } }] : []))
+
+/** Closed trades by the #plan they were recorded from. */
+function byPlan(closed: readonly ClosedTrade[]): Map<string, ClosedTrade[]> {
+  const groups = new Map<string, ClosedTrade[]>()
+  for (const trade of closed) if (trade.plan_card_id !== null) groups.set(trade.plan_card_id, [...(groups.get(trade.plan_card_id) ?? []), trade])
+  return groups
+}
+
+/** His rules as they stand — every day row holds the same (they are Settings at the read, D-895). */
+const rulesOf = (days: readonly DayRow[]): SkillRules => {
+  const last = days.at(-1)
+  return { end_moods: last?.end_moods ?? [], reentry_gap_min: last?.reentry_gap_min ?? null }
+}
+
 /**
- * **The statistics page's report, from ANALYTICS-1's datasets alone** (STATS-1A, D-893 … D-897) — the same tables the
- * export writes, as header and cells, so a parse of the CSVs gives the same report. `tables` reach back to the
- * account's first day: a peak, a carried position and "the previous day" need what came before the range; every
- * figure is then of the range's own trades and days (by the journal day a card is filed under, as the export's range).
+ * **The statistics page's report, from ANALYTICS-1's datasets alone** (STATS-1A, D-893 … D-897; STATS-1B, D-905 …
+ * D-907) — the same tables the export writes, as header and cells, so a parse of the CSVs gives the same report.
+ * `tables` reach back to the account's first day: a peak, a carried position, "the previous day" and a pyramid's leg 1
+ * need what came before the range; every figure is then of the range's own trades, plans and days (by the journal day a
+ * card is filed under, as the export's range). `pair`, for a SIM account beside the mechanical player, is read by
+ * «مکانیکی در برابر من» alone; no other figure sees it.
  */
-export function statsOf(tables: readonly Table[], scope: StatsScope): StatsReport {
+export function statsOf(tables: readonly Table[], scope: StatsScope, pair: Pair | null = null): StatsReport {
   const { from, to } = scope
   const who = whoOf(tables, scope.account)
   const inRange = (day: string): boolean => day >= from && day <= to
   const trades = tradeRows(tables)
   const days = dayRows(tables).sort((a, b) => (a.journal_day < b.journal_day ? -1 : 1))
   const rangeTrades = trades.filter((trade) => inRange(trade.journal_day))
-  const closed: ClosedTrade[] = rangeTrades.flatMap((trade) =>
-    trade.closed && trade.net_minor !== null ? [{ ...trade, figure: { net_minor: trade.net_minor, r_hundredths: trade.r_hundredths } }] : [])
+  const closed = closedOf(rangeTrades)
   const ordered = inCloseOrder(closed)
   const rangeDays = days.filter((day) => inRange(day.journal_day))
+  const rangePlans = planRows(tables).filter((plan) => inRange(plan.journal_day))
+  const planIds = new Set(rangePlans.map((plan) => plan.card_id))
+  const breakouts = breakoutRows(tables)
+  const closedFromPlan = byPlan(closedOf(trades))
+  const entryOf = entryVerdictOf(trades)
   return {
     ...who,
     from,
@@ -57,6 +86,12 @@ export function statsOf(tables: readonly Table[], scope: StatsScope): StatsRepor
       losing_streak: losingStreakOf(ordered),
       worst_day: worstDayOf(rangeDays),
     },
-    missed: missedOf(planRows(tables).filter((plan) => inRange(plan.journal_day))),
+    missed: missedOf(rangePlans),
+    process: processOf(closed, entryOf),
+    skills: skillsOf({ plans: rangePlans, breakouts: new Map(breakouts.map((row) => [row.card_id, row])), trades: rangeTrades, rules: rulesOf(days), entryOf }),
+    breakouts: breakoutsOf(breakouts.filter((row) => planIds.has(row.card_id) && row.outcome !== null), closedFromPlan),
+    capture: captureOf(closed),
+    versus: pair === null ? null : versusOf(pair, from, to),
+    speed: speedOf(rangePlans),
   }
 }

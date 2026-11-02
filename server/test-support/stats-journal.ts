@@ -80,7 +80,7 @@ function parseCsv(text: string): (string | null)[][] {
 
 /** An exported folder's datasets, read back from its CSV files alone. */
 export function tablesFromExport(folder: string): Table[] {
-  return ['v_trades_enriched', 'v_plans_enriched', 'v_days'].map((view) => {
+  return ['v_trades_enriched', 'v_plans_enriched', 'v_days', 'v_breakouts'].map((view) => {
     const [header, ...rows] = parseCsv(fs.readFileSync(path.join(folder, `${view}.csv`), 'utf8'))
     return { view, header: (header ?? []).map((name) => name ?? ''), rows }
   })

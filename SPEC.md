@@ -483,7 +483,14 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > the longest losing streak and the worst day, and the missed setups; money leads every R (R5). «ذخیرهٔ CSV» is the
 > analytics export into a folder Windows' dialog asks for; «خروجی برای AI» on the page adds the range's `stats.md`.
 > **Still out:** any recommendation text; anything stored; WORK and SIM, or his rows and the mechanical player's, in one
-> report; part 2's blocks (Jeff's 2×2, the skill scores, BRK-3's two blocks, «مکانیکی در برابر من», speed) until STATS-1B.
+> report.
+> **Part 2 is in, by the same brief and his plan-mode rulings of 2026-11-02** (STATS-1B, D-905 … D-908), in the places
+> part 1 held: Jeff's 2×2 (process right/broken × won/lost, every closed trade in one cell, his two captions), the three
+> monthly skill scores (IDEA · EXECUTION · PERFORMANCE, 0–100 from parts with n ≥ 5, «کمترین» on the lowest), BRK-3's
+> «پیش‌بینی بریک‌اوت» (every stamped plan, taken or not, by bucket of each BRK-1 figure) and «ضبط حرکت», «مکانیکی در برابر
+> من» (inside the simulator only: his trades beside the player's on the days it placed a plan, never merged) and the two
+> speed medians; the weekly `stats.md` carries them after «اجرای پلن». Still out besides the above: "legs with
+> precondition met" (no stored fact; measuring it is a schema change of its own), a stored score, and any word of advice.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

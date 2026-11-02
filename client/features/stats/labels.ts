@@ -1,4 +1,6 @@
+import { BREAKOUT_BUCKETS, type BreakoutDimension } from '../../../shared/breakout/buckets.ts'
 import { VALUE_LABELS } from '../../../shared/card-revisions/labels.ts'
+import { formatScaled } from '../../../shared/price.ts'
 import { MOOD_LABELS } from '../../../shared/day-mood/labels.ts'
 import { MoodSchema } from '../../../shared/schemas/day-mood.ts'
 import type { Cell, Dimension } from '../../../shared/schemas/stats.ts'
@@ -42,4 +44,34 @@ const BUCKETS = ['NO_PLAN', 'LT10', '10_60', 'GT60', 'LT15', 'GE15', 'NONE', 'YE
 function bucket(words: StatsWords, key: string): string | undefined {
   const known = BUCKETS.find((one) => one === key)
   return known === undefined ? undefined : words.key[known]
+}
+
+/** BRK-1's own words for an approach and a session (§104) — the breakout line's. */
+export interface BreakoutNames {
+  readonly approach: Readonly<Record<string, string>>
+  readonly session: Readonly<Record<string, string>>
+}
+
+const atr = (bp: number): string => formatScaled(Math.trunc(bp / 100), 100)
+const { compressionBp, roomEdgeHundredths, newsMinutes } = BREAKOUT_BUCKETS
+
+/**
+ * **What a breakout bucket is called** (STATS-1B, BRK-3 A) — its edges read from `BREAKOUT_BUCKETS`, the definitions the
+ * report buckets by, so the words cannot say a different edge from the figure; approach and session in BRK-1's words.
+ * Null — BRK-1 could not read the figure — is «نامعلوم». Pure: no hook.
+ */
+export function bucketLabel(dimension: BreakoutDimension, key: string | null, words: StatsWords, names: BreakoutNames): string {
+  if (key === null) return words.breakouts.key.unknown
+  const { key: say } = words.breakouts
+  const room = `${formatScaled(roomEdgeHundredths, 100)}R`
+  const of = (named: Readonly<Record<string, string>>): string | undefined => named[key]
+  const own: Record<BreakoutDimension, () => string | undefined> = {
+    compression: () => of({ TIGHT: say.TIGHT(atr(compressionBp.tightBelow)), MID: say.MID(atr(compressionBp.tightBelow), atr(compressionBp.looseAbove)), LOOSE: say.LOOSE(atr(compressionBp.looseAbove)) }),
+    touches: () => say.touches(key),
+    approach: () => of(names.approach),
+    session: () => of(names.session),
+    room: () => of({ SHORT: say.SHORT(room), ROOM: say.ROOM(room) }),
+    news: () => of({ NEAR: say.NEAR(String(newsMinutes)), FAR: say.FAR(String(newsMinutes)) }),
+  }
+  return own[dimension]() ?? key
 }

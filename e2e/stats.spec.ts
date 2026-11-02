@@ -30,7 +30,10 @@ test('the sidebar opens the account’s statistics, its blocks in the page’s o
   await expect(sidebar(page).getByRole('link', { name: 'Statistics', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { name: 'Plan execution' })).toBeVisible()
   const order = await page.locator('[data-stats-section]').evaluateAll((sections) => sections.map((section) => section.getAttribute('data-stats-section')))
-  expect(order).toEqual(['execution', 'equity', 'works', 'costs', 'mistakes', 'small', 'missed', 'exports'])
+  expect(order).toEqual([
+    'execution', 'jeff-2x2', 'skill-scores', 'equity', 'works', 'breakout-anticipation', 'move-capture', 'costs', 'mistakes', 'small', 'missed',
+    'mechanical-vs-me', 'speed', 'exports',
+  ])
 })
 
 test('the equity chart runs left to right in either direction, and «ذخیرهٔ CSV» answers without a dialog', async ({ page }, info) => {

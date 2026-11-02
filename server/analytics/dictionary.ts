@@ -1,4 +1,5 @@
 import type { JournalInstance } from '../../shared/sim/instance.ts'
+import { STATS_FORMULAS } from '../domain/stats/formulas.ts'
 import type { ColumnDoc } from './columns/column.ts'
 import type { Dataset } from './datasets.ts'
 
@@ -42,7 +43,23 @@ export function dataDictionary(datasets: readonly Dataset[], mode: JournalInstan
     `- R3 (no constant in price units), R4 (completed bars only) and R5 are in \`${RULES}\`; a column shaped by one cites it.`,
     '',
     ...datasets.flatMap((dataset) => section(dataset)),
+    ...formulas(),
   ].join('\n')
+}
+
+/** **The statistics page's figures** (STATS-1B, D-905 … D-907) — how each is made from the columns above. */
+function formulas(): string[] {
+  return [
+    '## The statistics page’s figures (STATS-1B)',
+    '',
+    'Computed on every read from the files above, stored nowhere. Money leads every R (R5); a figure of fewer than its',
+    'minimum n is its n and «نمونه کم» only. His rules are read as Settings stand at the export.',
+    '',
+    '| figure | how it is made |',
+    '|---|---|',
+    ...STATS_FORMULAS.map((line) => `| ${escape(line.figure)} | ${escape(line.formula)} |`),
+    '',
+  ]
 }
 
 function section(dataset: Dataset): string[] {

@@ -66,6 +66,61 @@ const fa: Words<typeof en> = {
     line: (n: number, target: number, stop: number, neither: number, ambiguous: number, unread: number): string =>
       `${String(n)} از دست رفته — به هدف ${String(target)} · به حد ضرر ${String(stop)} · هیچ‌کدام ${String(neither)} · نامعلوم ${String(ambiguous)} · خوانده نشده ${String(unread)}`,
   },
+  // STATS-1B — §109 PROPOSED. His: the two captions, «پیش‌بینی بریک‌اوت», «ضبط حرکت», «مکانیکی در برابر من», «کمترین»;
+  // «ادامه داد» and «فعال نشد» §105's, «فشردگی · تاچ · جا · خبر» §104's, «مکانیکی» §106's. The rest proposed.
+  process: {
+    title: 'فرایند × نتیجه',
+    right: 'فرایند درست',
+    broken: 'فرایند شکسته',
+    won: 'سود',
+    lost: 'زیان',
+    captionLost: 'زیان با فرایند درست = داده',
+    captionWon: 'سود با فرایند شکسته = خطر',
+    trades: (n: number): string => `معامله‌ها (${String(n)})`,
+  },
+  skills: {
+    title: 'سه مهارت، ماهانه',
+    name: { IDEA: 'ایده', EXECUTION: 'اجرا', PERFORMANCE: 'عملکرد' },
+    lowest: 'کمترین',
+  },
+  breakouts: {
+    title: 'پیش‌بینی بریک‌اوت',
+    stamped: (n: number, noTrigger: number, noTriggerWord: string): string => `پلن‌های مهرخورده: ${String(n)} · ${noTriggerWord}: ${String(noTrigger)}`,
+    columns: { bucket: 'دسته', triggered: 'فعال‌شده', followed: 'ادامه داد', taken: 'معامله‌های گرفته‌شده' },
+    dimension: { compression: 'فشردگی', touches: 'تاچ', approach: 'رویکرد', session: 'سشن', room: 'جا', news: 'خبر' },
+    key: {
+      TIGHT: (edge: string): string => `کمتر از ${edge}`,
+      MID: (low: string, high: string): string => `${low}–${high}`,
+      LOOSE: (edge: string): string => `بیش از ${edge}`,
+      touches: (n: string): string => `${n} تاچ`,
+      SHORT: (edge: string): string => `کمتر از ${edge}`,
+      ROOM: (edge: string): string => `${edge} یا بیشتر`,
+      NEAR: (minutes: string): string => `کمتر از ${minutes} دقیقه`,
+      FAR: (minutes: string): string => `${minutes} دقیقه یا بیشتر`,
+      unknown: 'نامعلوم',
+    },
+  },
+  capture: {
+    title: 'ضبط حرکت',
+    trades: (n: number): string => `معامله با خوانش حرکت: ${String(n)}`,
+    median: (pct: string, n: number): string => `میانهٔ ضبط: ${pct} (n ${String(n)})`,
+    available: 'بهترین حرکت‌ها',
+    realised: 'محقق‌شده',
+    givenBack: 'پس‌داده',
+  },
+  versus: {
+    title: 'مکانیکی در برابر من',
+    only: 'فقط روزهایی از شبیه‌ساز را مقایسه می‌کند که بازیکن مکانیکی در آن‌ها پلن گذاشت — در این بازه روزی نیست.',
+    days: (n: number): string => `روزهایی که بازیکن پلن گذاشت: ${String(n)}`,
+    me: 'من',
+    player: 'مکانیکی',
+  },
+  speed: {
+    title: 'سرعت',
+    analysisToPlan: 'تحلیل ← پلن',
+    planToSend: 'پلن ← ارسال',
+    median: (duration: string, n: number): string => `میانه ${duration} (n ${String(n)})`,
+  },
   exports: {
     csv: 'ذخیرهٔ CSV',
     csvDone: 'ذخیره شد در',

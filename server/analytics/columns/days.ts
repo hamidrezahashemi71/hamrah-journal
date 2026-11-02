@@ -25,4 +25,7 @@ export const DAY_COLUMNS: readonly ColumnDoc[] = [
   { name: 'r30_basis', unit: 'equity_sod or balance_sod', source: 'account_guard_settings.prop_daily_dd_basis — what R30 is a percentage of, as Settings stand', origin: 'derived', nullMeans: 'never empty' },
   { name: 'r31_limit_bp', unit: UNIT.bp, source: 'account_guard_settings.prop_total_dd_max_bp — R31, the firm’s total drawdown, as Settings stand', origin: 'derived', nullMeans: 'R31 is off' },
   { name: 'r31_mode', unit: 'static or trailing', source: 'account_guard_settings.prop_total_dd_mode — below the initial balance, or below R8’s closed-balance peak', origin: 'derived', nullMeans: 'never empty' },
+  // STATS-1B (D-906) — after `r31_mode` (C6); his rules as Settings stand, as R30/R31 above.
+  { name: 'end_moods', unit: 'CALM … BORED, space-separated', source: 'account_guard_settings.end_moods — the moods that close his day (Q1, the sizing panel’s mood row), as Settings stand at this export', origin: 'derived', nullMeans: 'none set' },
+  { name: 'reentry_gap_min', unit: UNIT.minutes, source: 'account_guard_settings.revenge_minutes — R5 «ورود زود پس از زیان», a new position this soon after a losing close, as Settings stand', origin: 'derived', nullMeans: 'R5 is off' },
 ]

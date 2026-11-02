@@ -1,18 +1,7 @@
 import { parseMoneyToMinor } from '../../../shared/money.ts'
+import { count, hundredths, integer, money, required, rowsOfView, StatsRefused, tokens, yesNo, type Table } from './read-cells.ts'
 
-/**
- * **A dataset as the statistics read it — the CSV's own header and cells** (STATS-1A, D-896). The page's report and
- * a parse of the exported files are the same input, so every figure on the page can be reproduced from the export
- * (UI_DESIGN_SYSTEM §9 P6). Pure: this folder reads no file and no table.
- */
-export interface Table {
-  readonly view: string
-  readonly header: readonly string[]
-  readonly rows: readonly (readonly (string | null)[])[]
-}
-
-/** Why a report was not made — said in a sentence; nothing is shown in its place. */
-export class StatsRefused extends Error {}
+export { StatsRefused, type Table } from './read-cells.ts'
 
 export interface TradeRow {
   readonly card_id: string
@@ -38,6 +27,17 @@ export interface TradeRow {
   readonly gates: readonly string[]
   readonly closed_at: string | null
   readonly closed_day: string | null
+  // STATS-1B (D-905 … D-907)
+  readonly plan_card_id: string | null
+  readonly lots_hundredths: number | null
+  readonly mfe_minor: number | null
+  readonly mfe_r_hundredths: number | null
+  readonly capture_hundredths: number | null
+  readonly pyramid_id: string | null
+  readonly leg_index: number | null
+  readonly entry_level_atr_hundredths: number | null
+  readonly entry_far: boolean | null
+  readonly panel_lots_hundredths: number | null
 }
 
 export interface DayRow {
@@ -53,12 +53,18 @@ export interface DayRow {
   readonly r30_basis: string
   readonly r31_bp: number | null
   readonly r31_mode: string
+  readonly end_moods: readonly string[]
+  readonly reentry_gap_min: number | null
 }
 
 export interface PlanRow {
+  readonly card_id: string
   readonly journal_day: string
   readonly missed_at: string | null
   readonly hypo_outcome: string | null
+  readonly grade: string | null
+  readonly analysis_to_plan_s: number | null
+  readonly plan_to_send_s: number | null
 }
 
 export interface Who {
@@ -68,59 +74,27 @@ export interface Who {
   readonly currency: string
 }
 
-type Cell = (name: string) => string | null
-
-/** The rows of one view, each read by column name; a column the view does not emit is refused, never read as empty. */
-function cellsOf(tables: readonly Table[], view: string): Cell[] {
-  const table = tables.find((one) => one.view === view)
-  if (table === undefined) throw new StatsRefused(`no ${view} dataset`)
-  return table.rows.map((row) => (name) => {
-    const index = table.header.indexOf(name)
-    if (index < 0) throw new StatsRefused(`${view} has no column ${name}`)
-    return row[index] ?? null
-  })
-}
-
-const HUNDREDTHS = /^(-?)(\d+)\.(\d{2})$/
-
-/** A two-place decimal (R) to integer hundredths — the export prints it so (`formatScaled`), digit by digit. */
-function hundredths(text: string | null): number | null {
-  if (text === null) return null
-  const match = HUNDREDTHS.exec(text)
-  if (match === null) throw new StatsRefused(`not a two-place figure: ${text}`)
-  const [, sign, whole = '0', fraction = '00'] = match
-  const value = Number(whole) * 100 + Number(fraction)
-  return sign === '-' && value !== 0 ? -value : value
-}
-
-const money = (text: string | null): number | null => (text === null ? null : parseMoneyToMinor(text))
-const integer = (text: string | null): number | null => {
-  if (text === null) return null
-  if (!/^-?\d+$/.test(text)) throw new StatsRefused(`not an integer: ${text}`)
-  return Number(text)
-}
-const tokens = (text: string | null): string[] => (text === null ? [] : text.split(' ').filter((token) => token !== ''))
-const required = (text: string | null, name: string): string => {
-  if (text === null) throw new StatsRefused(`${name} is empty`)
-  return text
-}
-const count = (text: string | null, name: string): number => {
-  const value = required(text, name)
-  if (!/^\d+$/.test(value)) throw new StatsRefused(`${name} is not a count: ${value}`)
-  return Number(value)
-}
-
 /**
  * **The account, mode and actor every row shares** — WORK and SIM, his rows and the mechanical player's, are never
  * read into one report (SIM-D3, D-882). Every row must be the named account's, in its mode and currency, and of one
- * actor; an account with no row yet is his (`OWNER`) in its own mode.
+ * actor; an account with no row yet is his (`OWNER`) in its own mode — or, for the mechanical player's twin before its
+ * first plan, `MECHANICAL` (`emptyAs`, STATS-1B: a twin holds no card until the detector fires; data-integrity-reviewer,
+ * M1). `v_breakouts` carries no currency, and is held to the rest by account, mode and actor (STATS-1B reads it).
  */
-export function whoOf(tables: readonly Table[], account: Omit<Who, 'actor'>): Who {
-  const rows = ['v_trades_enriched', 'v_plans_enriched', 'v_days'].flatMap((view) => cellsOf(tables, view))
+export function whoOf(tables: readonly Table[], account: Omit<Who, 'actor'>, emptyAs: Who['actor'] = 'OWNER'): Who {
+  const rows = ['v_trades_enriched', 'v_plans_enriched', 'v_days'].flatMap((view) => rowsOfView(tables, view))
   const seen = new Set(rows.map((cell) => [cell('account_id'), cell('mode'), cell('currency'), cell('actor')].join('|')))
   if (seen.size > 1) throw new StatsRefused(`the rows hold ${[...seen].join(', ')} — one account, one mode and one actor only`)
   const [only] = [...seen]
-  if (only === undefined) return { ...account, actor: 'OWNER' }
+  const who: Who = only === undefined ? { ...account, actor: emptyAs } : checked(only, account)
+  for (const cell of rowsOfView(tables, 'v_breakouts')) {
+    const row = [cell('account_id'), cell('mode'), cell('actor')].join('|')
+    if (row !== [who.account_id, who.mode, who.actor].join('|')) throw new StatsRefused(`a breakout row is ${row}, not ${who.account_id} in ${who.mode} as ${who.actor}`)
+  }
+  return who
+}
+
+function checked(only: string, account: Omit<Who, 'actor'>): Who {
   const [id, mode, currency, actor] = only.split('|')
   if (id !== account.account_id || mode !== account.mode || currency !== account.currency) {
     throw new StatsRefused(`the rows are ${only}, not account ${account.account_id} in ${account.mode} and ${account.currency}`)
@@ -130,7 +104,7 @@ export function whoOf(tables: readonly Table[], account: Omit<Who, 'actor'>): Wh
 }
 
 export function tradeRows(tables: readonly Table[]): TradeRow[] {
-  return cellsOf(tables, 'v_trades_enriched').map((cell) => ({
+  return rowsOfView(tables, 'v_trades_enriched').map((cell) => ({
     card_id: required(cell('card_id'), 'card_id'),
     journal_day: required(cell('journal_day'), 'journal_day'),
     occurred_at: required(cell('occurred_at'), 'occurred_at'),
@@ -149,16 +123,26 @@ export function tradeRows(tables: readonly Table[]): TradeRow[] {
     trade_no: integer(cell('trade_no')),
     session: cell('session'),
     entry_mood: cell('entry_mood'),
-    setup_outside: cell('setup_outside') === null ? null : cell('setup_outside') === 'Y',
+    setup_outside: yesNo(cell('setup_outside'), 'setup_outside'),
     plan_adherence: cell('plan_adherence'),
     gates: tokens(cell('gates_at_fill')),
     closed_at: cell('closed_at'),
     closed_day: cell('closed_day'),
+    plan_card_id: cell('from_plan_card_id'),
+    lots_hundredths: hundredths(cell('lots')),
+    mfe_minor: money(cell('mfe_money')),
+    mfe_r_hundredths: hundredths(cell('mfe_r')),
+    capture_hundredths: hundredths(cell('capture_pct')),
+    pyramid_id: cell('pyramid_id'),
+    leg_index: integer(cell('leg_index')),
+    entry_level_atr_hundredths: hundredths(cell('entry_level_atr')),
+    entry_far: yesNo(cell('entry_far'), 'entry_far'),
+    panel_lots_hundredths: hundredths(cell('panel_lots')),
   }))
 }
 
 export function dayRows(tables: readonly Table[]): DayRow[] {
-  return cellsOf(tables, 'v_days').map((cell) => ({
+  return rowsOfView(tables, 'v_days').map((cell) => ({
     journal_day: required(cell('journal_day'), 'journal_day'),
     net_minor: money(cell('net')),
     r_sum_hundredths: hundredths(cell('r_sum')),
@@ -171,13 +155,19 @@ export function dayRows(tables: readonly Table[]): DayRow[] {
     r30_basis: required(cell('r30_basis'), 'r30_basis'),
     r31_bp: integer(cell('r31_limit_bp')),
     r31_mode: required(cell('r31_mode'), 'r31_mode'),
+    end_moods: tokens(cell('end_moods')),
+    reentry_gap_min: integer(cell('reentry_gap_min')),
   }))
 }
 
 export function planRows(tables: readonly Table[]): PlanRow[] {
-  return cellsOf(tables, 'v_plans_enriched').map((cell) => ({
+  return rowsOfView(tables, 'v_plans_enriched').map((cell) => ({
+    card_id: required(cell('card_id'), 'card_id'),
     journal_day: required(cell('journal_day'), 'journal_day'),
     missed_at: cell('missed_at'),
     hypo_outcome: cell('hypo_outcome'),
+    grade: cell('grade'),
+    analysis_to_plan_s: integer(cell('analysis_to_plan_s')),
+    plan_to_send_s: integer(cell('plan_to_send_s')),
   }))
 }

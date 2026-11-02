@@ -17,6 +17,7 @@ import { StatsRefused } from '../domain/stats/rows.ts'
 import type { FolderPicker } from '../export/pick-folder.ts'
 import { writeFolderWhole } from '../export/write-package.ts'
 import { getAccount, listAccounts } from '../repository/accounts.ts'
+import { playerOf, twinOf } from '../repository/sim-players.ts'
 import { exportDays, type ExportDeps } from './day-export.ts'
 
 export interface StatsDeps extends ExportDeps {
@@ -34,11 +35,38 @@ const Params = z.strictObject({ id: IdSchema })
 /** Every read reaches back to the account's start: a peak and a carried position need what came before the range. */
 const ACCOUNT_START = '0000-01-01'
 
-/** The report of `from`…`to`, from the analytics datasets alone, on a read-only connection. */
-export function reportOf({ dbFile }: Pick<StatsDeps, 'dbFile'>, account: Account, from: string, to: string): StatsReport {
-  const datasets = withReadOnly(dbFile, (reader) => readAnalyticsOn(reader, { accountId: account.id, from: ACCOUNT_START, to }))
-  const mode = account.account_type === 'SIM' ? 'SIM' : 'WORK'
-  return statsOf(tablesOf(datasets), { account: { account_id: account.id, mode, currency: account.currency }, from, to })
+const whoOfAccount = (account: Account) => ({ account_id: account.id, mode: account.account_type === 'SIM' ? 'SIM' as const : 'WORK' as const, currency: account.currency })
+
+/**
+ * **His SIM account and the mechanical player's twin, from either side** (SIM-4, `sim_players`) — what «مکانیکی در برابر
+ * من» compares. Null for a WORK account, a SIM account whose player was never switched on, or a twin whose account of
+ * his was deleted (`of_account_id` NULL): the block then says what it compares, and shows nothing.
+ */
+function pairOf(db: StatsDeps['db'], account: Account): { mine: Account; player: Account } | null {
+  if (account.account_type !== 'SIM') return null
+  const marker = playerOf(db, account.id)
+  if (marker !== null) {
+    const mine = marker.of_account_id === null ? null : getAccount(db, marker.of_account_id)
+    return mine === null ? null : { mine, player: account }
+  }
+  const twin = twinOf(db, account.id)
+  const player = twin === null ? null : getAccount(db, twin.account_id)
+  return player === null ? null : { mine: account, player }
+}
+
+/**
+ * The report of `from`…`to`, from the analytics datasets alone, on a read-only connection. For a SIM account in a pair,
+ * the other side's datasets are read after it on the same connection — each side its own read, never one merged
+ * dataset (scope-warden's cut: no one-snapshot reader for the pair) — and handed to «مکانیکی در برابر من» alone.
+ */
+export function reportOf({ db, dbFile }: Pick<StatsDeps, 'db' | 'dbFile'>, account: Account, from: string, to: string): StatsReport {
+  const pair = pairOf(db, account)
+  return withReadOnly(dbFile, (reader) => {
+    const read = (one: Account) => tablesOf(readAnalyticsOn(reader, { accountId: one.id, from: ACCOUNT_START, to }))
+    const tables = read(account)
+    const side = (one: Account) => ({ account: whoOfAccount(one), tables: one.id === account.id ? tables : read(one) })
+    return statsOf(tables, { account: whoOfAccount(account), from, to }, pair === null ? null : { mine: side(pair.mine), player: side(pair.player) })
+  })
 }
 
 /**

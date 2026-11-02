@@ -3,6 +3,7 @@ import { ACTOR, IDENTITY, priceColumn, UNIT, type ColumnDoc } from './column.ts'
 const R5_NOTE = 'R5: report it beside its money column; Σ of this and Σ of the money can differ in sign'
 const STAMPS = 'tradeStamps (shared/trade-stamps/stamps.ts, GREEN-1) — as the card shows it'
 const NO_STAMP = 'the trade is not stamped (its day could not be read), or'
+const NOT_JUDGED = 'not judgeable: no plan, a plan not built by «ساخت #plan» (no level or ATR kept), no fill price, or a plan of another symbol'
 
 /** `v_trades_enriched` — one row per live #trade card, a pyramid leg being its own row. */
 export const TRADE_COLUMNS: readonly ColumnDoc[] = [
@@ -52,4 +53,8 @@ export const TRADE_COLUMNS: readonly ColumnDoc[] = [
   { name: 'gates_at_fill', unit: 'Q1, DAY_END, MISSED_URGE or FIRST_TOUCH, space-separated', source: 'gatesAt (shared/day-mood/gates-at.ts): the sizing panel’s rows that stood at the fill — the tab’s moods and «پایان روز» set by then, his urge marks, its live plan’s entry type — by his rules as they stand now', origin: 'derived', nullMeans: 'no row stood at the fill' },
   { name: 'closed_at', unit: UNIT.instant, source: 'tradeOutcome: the occurred_at of the latest card that settles it', origin: 'derived', nullMeans: 'open: no close yet' },
   { name: 'closed_day', unit: UNIT.day, source: 'tradeOutcome: the journal day that latest settling card is filed under', origin: 'derived', nullMeans: 'open: no close yet' },
+  // STATS-1B (D-905, D-906) — after `closed_day` (C6). Read from the plan's own derivation, `cards.plan_sources` (PLAN-3).
+  { name: 'entry_level_atr', unit: 'decimal string, multiples of ATR (2 places), floored', source: `entryDistanceOf (shared/plan-build/entry-far.ts): |this fill − the level its plan was built on| ÷ that plan's ATR — the plan builder's mean high − low of 14 closed M5 bars (D-836), not BRK-1's true range`, origin: 'derived', nullMeans: `${NOT_JUDGED} — never 0`, rule: 'R3' },
+  { name: 'entry_far', unit: UNIT.yn, source: 'entryFarOf (shared/plan-build/entry-far.ts), the «ورود دور از سطح پلن» rule applied to this fill: Y when more than K × that ATR from the level, K = entry_far_atr_hundredths as Settings stand at this export — so an older trade is judged by today\'s K, as setup_outside is by today\'s list', origin: 'derived', nullMeans: NOT_JUDGED },
+  { name: 'panel_lots', unit: UNIT.lots, source: 'its plan\'s plan_sources.lots_hundredths ÷ 100 — the sizing panel\'s lots at the plan\'s grade when «ساخت #plan» built it (D-838)', origin: 'derived', nullMeans: 'no plan, a plan not built by «ساخت #plan» or built for another symbol, or the panel did not size it' },
 ]

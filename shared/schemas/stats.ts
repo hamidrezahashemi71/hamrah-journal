@@ -2,6 +2,10 @@ import { z } from 'zod'
 
 import { MISTAKE_IDS } from '../mistakes/index.ts'
 import { IdSchema, LocalDaySchema, MinorAmountSchema } from './primitives.ts'
+import { BreakoutsSchema, CaptureSchema, ProcessSchema, SkillsSchema, SpeedSchema, VersusSchema } from './stats-blocks.ts'
+import { AmountSchema, CountSchema, MoneyRSchema } from './stats-figures.ts'
+
+export { AmountSchema, MoneyRSchema, STATS_MIN_N, type Amount, type MoneyR } from './stats-figures.ts'
 
 /**
  * **The statistics page's report — STATS-1A** (D-893 … D-897). Computed on every read from ANALYTICS-1's datasets and
@@ -14,18 +18,11 @@ import { IdSchema, LocalDaySchema, MinorAmountSchema } from './primitives.ts'
  *   «نمونه کم» only (UI_DESIGN_SYSTEM §6; the owner's ruling R2 of 2026-11-02).
  * - **Absence is null, never 0** — no R where no trade had a stop, no profit factor with no loss to divide by.
  * - **One account, one mode, one actor**: WORK and SIM, his rows and the mechanical player's, are never in one report.
+ *   «مکانیکی در برابر من» (STATS-1B) sets the two side by side, each read and checked alone — never one figure.
+ *
+ * The figures (`MoneyR`, `Amount`, `STATS_MIN_N`) are `stats-figures.ts`'s; STATS-1B's six blocks `stats-blocks.ts`'s.
  */
-export const STATS_MIN_N = 5
-
-const Count = z.int().nonnegative()
-
-/** Money and its R over the same trades: `r_hundredths` sums the `r_n` of them that had a stop; null when none had. */
-export const MoneyRSchema = z.strictObject({ net_minor: MinorAmountSchema, r_hundredths: z.int().nullable(), r_n: Count })
-export type MoneyR = z.infer<typeof MoneyRSchema>
-
-/** A group of closed trades: how many, their sum, and the mean per trade (rounded half away from zero; null with none). */
-export const AmountSchema = z.strictObject({ n: Count, sum: MoneyRSchema, per_trade: MoneyRSchema.nullable() })
-export type Amount = z.infer<typeof AmountSchema>
+const Count = CountSchema
 
 export const DIMENSIONS = ['setup', 'entry_type', 'entry_mood', 'session', 'plan_age', 'since_loss', 'trade_no', 'exit_reason', 'after_peak'] as const
 export const DimensionSchema = z.enum(DIMENSIONS)
@@ -104,6 +101,14 @@ export const StatsReportSchema = z.strictObject({
   small: z.array(CellSchema),
   equity: EquitySchema,
   missed: MissedSchema,
+  // STATS-1B (D-905 … D-907) — the six places part 1 held, in the page's order.
+  process: ProcessSchema,
+  skills: SkillsSchema,
+  breakouts: BreakoutsSchema,
+  capture: CaptureSchema,
+  /** «مکانیکی در برابر من» — null outside a SIM account in a live pair with the mechanical player. */
+  versus: VersusSchema.nullable(),
+  speed: SpeedSchema,
 })
 export type StatsReport = z.infer<typeof StatsReportSchema>
 

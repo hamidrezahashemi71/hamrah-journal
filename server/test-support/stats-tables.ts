@@ -1,3 +1,4 @@
+import { BREAKOUT_COLUMNS } from '../analytics/columns/breakouts.ts'
 import { DAY_COLUMNS } from '../analytics/columns/days.ts'
 import { PLAN_COLUMNS } from '../analytics/columns/plans.ts'
 import { TRADE_COLUMNS } from '../analytics/columns/trades.ts'
@@ -38,10 +39,22 @@ export function day(journalDay: string, cells: Cells = {}): Cells {
   }
 }
 
-export function tables(input: { trades?: readonly Cells[]; days?: readonly Cells[]; plans?: readonly Cells[] }): Table[] {
+/** A #plan of `day`, untaken, unless the cells say otherwise. */
+export function plan(day: string, cells: Cells = {}): Cells {
+  counter += 1
+  return { card_id: `p${String(counter).padStart(4, '0')}`, journal_day: day, occurred_at: `${day}T08:00:00Z`, state: 'open', trades_n: '0', ...cells }
+}
+
+/** A `v_breakouts` row of the card `cardId` (a plan's, for BRK-3), with BRK-1's figures and BRK-2's stamp as given. */
+export function breakout(cardId: string, day: string, cells: Cells = {}): Cells {
+  return { card_id: cardId, journal_day: day, kind: 'PLAN', as_of: `${day}T08:00:00Z`, ...cells }
+}
+
+export function tables(input: { trades?: readonly Cells[]; days?: readonly Cells[]; plans?: readonly Cells[]; breakouts?: readonly Cells[] }): Table[] {
   return [
     tableOf('v_trades_enriched', TRADE_COLUMNS.map((column) => column.name), input.trades ?? []),
     tableOf('v_plans_enriched', PLAN_COLUMNS.map((column) => column.name), input.plans ?? []),
     tableOf('v_days', DAY_COLUMNS.map((column) => column.name), input.days ?? []),
+    tableOf('v_breakouts', BREAKOUT_COLUMNS.map((column) => column.name), input.breakouts ?? []),
   ]
 }

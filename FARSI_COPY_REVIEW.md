@@ -4193,3 +4193,72 @@ The tag is pickable on a #trade like the other eleven.
   پنل»** (English "Entered despite a panel warning", `stats.md` the same).
 - Q4: «نمونه‌های کم» (plural) as the small samples' heading, with «نمونه کم» in each cell — or «نمونه کم» for both?
   **Ruled 2026-11-02: «نمونه‌های کم» the heading, «نمونه کم» each cell** — already so; record only.
+
+## 109. STATS-1B — «آمار», the statistics page, part 2 (STATS-1B, D-905 … D-908) — **PROPOSED, for the owner's ruling**
+
+His words from the briefs: the two captions «زیان با فرایند درست = داده» and «سود با فرایند شکسته = خطر», «پیش‌بینی بریک‌اوت»,
+«ضبط حرکت», «مکانیکی در برابر من», «کمترین»; «ادامه داد» and «فعال نشد» are §105's, «فشردگی · تاچ · جا · خبر» and BRK-1's
+approach and session names §104's, «مکانیکی» §106's, «نمونه کم» §107's. Every other word below is proposed. Figures Latin
+(UX rule 5); money first, R after it (R5); labels and figures only — on the 2×2 nothing but its labels and his captions.
+`client/features/stats/locale/{en,fa}.ts`.
+
+**«فرایند × نتیجه»** — Jeff's 2×2
+
+| key | English | Farsi |
+|---|---|---|
+| `process.title` | Process × outcome | فرایند × نتیجه — *proposed* |
+| `process.right` · `broken` · `won` · `lost` | Process right · Process broken · Won · Lost | فرایند درست · فرایند شکسته · سود · زیان — *proposed* (his brief's words) |
+| `process.captionLost` | Loss with the right process = data | زیان با فرایند درست = داده — *his* |
+| `process.captionWon` | Profit with a broken process = danger | سود با فرایند شکسته = خطر — *his* |
+| `process.trades` | the disclosure over a cell's trades: Trades (5) | معامله‌ها (5) — *proposed* |
+
+**The three skills**
+
+| key | English | Farsi |
+|---|---|---|
+| `skills.title` | Three skills, by month | سه مهارت، ماهانه — *proposed* |
+| `skills.name.*` | Idea · Execution · Performance | ایده · اجرا · عملکرد — *proposed* |
+| `skills.lowest` | lowest | کمترین — *his* |
+
+**«پیش‌بینی بریک‌اوت»** and **«ضبط حرکت»**
+
+| key | English | Farsi |
+|---|---|---|
+| `breakouts.title` | Breakout anticipation | پیش‌بینی بریک‌اوت — *his* |
+| `breakouts.stamped` | Plans stamped: 8 · not triggered: 1 | پلن‌های مهرخورده: 8 · فعال نشد: 1 — *proposed* («فعال نشد» §105's) |
+| `breakouts.columns.*` | Bucket · Triggered · Followed · Taken trades | دسته · فعال‌شده · ادامه داد · معامله‌های گرفته‌شده — *proposed* («ادامه داد» §105's) |
+| `breakouts.dimension.*` | Compression · Touches · Approach · Session · Room · News | فشردگی · تاچ · رویکرد · سشن · جا · خبر — *§104's*, «رویکرد» and «سشن» *proposed* |
+| `breakouts.key.*` | under 0.60 · 0.60–0.80 · over 0.80 · 2 touches · under 1.50R · 1.50R or more · under 15 min · 15 min or more · not known | کمتر از 0.60 · 0.60–0.80 · بیش از 0.80 · 2 تاچ · کمتر از 1.50R · 1.50R یا بیشتر · کمتر از 15 دقیقه · 15 دقیقه یا بیشتر · نامعلوم — *proposed*; every edge is printed from the constant the report buckets by, never typed in the copy |
+| `capture.title` | Move capture | ضبط حرکت — *his* |
+| `capture.trades` · `median` | Trades with an excursion reading: 6 · Median capture: 40.00% (n 5) | معامله با خوانش حرکت: 6 · میانهٔ ضبط: 40.00% (n 5) — *proposed* |
+| `capture.available` · `realised` · `givenBack` | Best moves · Realised · Given back | بهترین حرکت‌ها · محقق‌شده · پس‌داده — *proposed* |
+
+**«مکانیکی در برابر من»** and **speed**
+
+| key | English | Farsi |
+|---|---|---|
+| `versus.title` | Mechanical vs me | مکانیکی در برابر من — *his* |
+| `versus.only` | said on the block when there is nothing to compare: Compares only the simulator days on which the mechanical player placed a plan — none in this range. | فقط روزهایی از شبیه‌ساز را مقایسه می‌کند که بازیکن مکانیکی در آن‌ها پلن گذاشت — در این بازه روزی نیست. — *proposed* |
+| `versus.days` · `me` · `player` | Days the player placed a plan: 2 · Me · Mechanical player | روزهایی که بازیکن پلن گذاشت: 2 · من · مکانیکی — *proposed*, «مکانیکی» *§106's* |
+| `speed.title` · `analysisToPlan` · `planToSend` | Speed · Analysis → plan · Plan → send | سرعت · تحلیل ← پلن · پلن ← ارسال — *proposed* |
+| `speed.median` | median 3 min 30 s (n 6) | میانه 3 دقیقه 30 ثانیه (n 6) — *proposed* (the units the stop lines already use) |
+
+**The five definitions ruled with the plan (2026-11-02), set out here so the words and the arithmetic are read together**
+(scope-warden's must-fix: a formula the brief did not give is shown to him, never buried in code). Approving the plan
+ruled them; a change is a new ruling and the code follows it.
+- D1 — a skill's score is the mean of its parts that each have n ≥ 5, 0–100; no such part: its n and «نمونه کم».
+- D2 — IDEA's grade part is `50 + (A's follow-through % − C's) ÷ 2`, only with ≥ 5 triggered plans of A and of C.
+- D3 — a pyramid add takes its leg 1's entry verdict (the add sits off the level by design).
+- D4 — "size within the panel" is lots ≤ the panel's lots.
+- D5 — adherence is «بله» of the answered; «تا حدی» is not «بله».
+- Not measured: "legs with precondition met" — no stored fact says it per leg; it is in the DATA_DICTIONARY's text only.
+
+**Questions for the owner**
+- Q1: «فرایند × نتیجه» as the 2×2's title, with «فرایند درست / شکسته» and «سود / زیان» as its labels — or your words?
+- Q2: «ایده · اجرا · عملکرد» for IDEA · EXECUTION · PERFORMANCE, under «سه مهارت، ماهانه»?
+- Q3: «پلن‌های مهرخورده» (stamped by BRK-2) and «فعال‌شده» (triggered) in «پیش‌بینی بریک‌اوت» — or other words?
+- Q4: «بهترین حرکت‌ها · محقق‌شده · پس‌داده» for what the best moves offered, what was realised and what was given back?
+- Q5: «مکانیکی در برابر من»'s empty sentence, and «تحلیل ← پلن» / «پلن ← ارسال» for the two speeds?
+- Q6 (a definition, raised by `data-integrity-reviewer`, m4): PERFORMANCE's mood part counts a trade with **no mood set**
+  as clean (not one of your end moods), while the 2×2 counts every unknown as «فرایند شکسته». Keep it, or leave a trade with
+  no mood out of that part (its n then falls)?

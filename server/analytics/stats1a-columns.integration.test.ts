@@ -55,8 +55,10 @@ describe('the export’s STATS-1A columns', () => {
     expect(of(seeded.trades.noStop.id)).toMatchObject({ gates_at_fill: 'Q1' })
     expect(of(seeded.trades.bare.id)).toMatchObject({ gates_at_fill: 'Q1', closed_day: DAY })
     expect(of(urge.id)).toEqual({ gates_at_fill: 'MISSED_URGE', closed_at: '', closed_day: '', plan_adherence: '' })
-    // The last four columns follow `actor`, which stays where SIM-4 put it (C6: no column moves).
-    expect(Object.keys(trades[0] ?? {}).slice(-5)).toEqual(['actor', 'plan_adherence', 'gates_at_fill', 'closed_at', 'closed_day'])
+    // The four columns follow `actor`, which stays where SIM-4 put it (C6: no column moves); STATS-1B's come after them.
+    const keys = Object.keys(trades[0] ?? {})
+    expect(keys.slice(keys.indexOf('actor'), keys.indexOf('actor') + 5)).toEqual(['actor', 'plan_adherence', 'gates_at_fill', 'closed_at', 'closed_day'])
+    expect(keys.indexOf('actor')).toBe(keys.indexOf('plan_invalidated_at') + 1)
   })
 
   it('gives each day its balance by the day cards are filed under, and the firm’s two limits as Settings stand', () => {

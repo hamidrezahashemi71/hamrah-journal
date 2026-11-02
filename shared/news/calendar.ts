@@ -118,6 +118,13 @@ export function currenciesOf(symbol: string): string[] {
 export const NEWS_WEIGHT_WINDOW_MINUTES = 30
 
 /**
+ * SIG-A's news block: a signal within this many minutes either side of a high-impact release of its currencies is
+ * `news_blocked` (D-856). Here, not in `server/signals/`, since STATS-1B's breakout buckets read the same 15 minutes
+ * ("news < 15 min / ≥ 15 min", BRK-3) — one number, never a copy (D-907).
+ */
+export const NEWS_BLOCK_MINUTES = 15
+
+/**
  * **The currencies with a high-impact release within ±`windowMinutes` of now** — what w_news is read from (D-560).
  * Every release in the file counts, one he marked «نادیده» too: that is about being warned, and the weight is about
  * the size. The EA writes high-impact releases only, so nothing is filtered by impact here. Pure.

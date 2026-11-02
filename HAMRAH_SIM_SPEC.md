@@ -165,6 +165,8 @@ never the real Common folder):
   in SIM, and only it there; his journal refuses to start on, or restore, a SIM account, and the simulator refuses a
   backup of his accounts; `trades.csv` ends in `mode`. STATS (SIM-D4) is STATS-1's: since STATS-1A (D-893) a SIM account's «آمار» reads its own
   rows in mode SIM, and a report holding two modes or two actors is refused (`server/domain/stats/rows.ts`, `whoOf`).
+  Since STATS-1B (D-907) «مکانیکی در برابر من» sets his SIM account's closed trades beside its twin's on the days the
+  player placed a plan — each side's datasets read alone and checked by `whoOf`, two figures side by side, never one.
 - **SIM-D8 — the SIM journal's clock is the replay's** (D-735): `server/sim/sim-time.ts` (a preload only `pnpm sim`
   passes) and the SIM page's `browser-clock.js` make `Date.now()` and the no-argument `new Date()` T less the broker's
   offset; nothing of his journal's code changes for it, and his page is served byte for byte.

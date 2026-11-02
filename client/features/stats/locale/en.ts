@@ -66,6 +66,64 @@ const en = {
     line: (n: number, target: number, stop: number, neither: number, ambiguous: number, unread: number): string =>
       `${String(n)} missed — to the target ${String(target)} · to the stop ${String(stop)} · neither ${String(neither)} · unclear ${String(ambiguous)} · not read ${String(unread)}`,
   },
+  // STATS-1B (D-905 … D-907) — FARSI_COPY_REVIEW §109, PROPOSED. Labels and figures only; the 2×2's two captions are his.
+  process: {
+    title: 'Process × outcome',
+    right: 'Process right',
+    broken: 'Process broken',
+    won: 'Won',
+    lost: 'Lost',
+    /** His two captions (amendment C) — the only words on the block besides its labels. */
+    captionLost: 'Loss with the right process = data',
+    captionWon: 'Profit with a broken process = danger',
+    trades: (n: number): string => `Trades (${String(n)})`,
+  },
+  skills: {
+    title: 'Three skills, by month',
+    name: { IDEA: 'Idea', EXECUTION: 'Execution', PERFORMANCE: 'Performance' },
+    /** The month's lowest scored tile — his word, nothing more (amendment D). */
+    lowest: 'lowest',
+  },
+  breakouts: {
+    title: 'Breakout anticipation',
+    stamped: (n: number, noTrigger: number, noTriggerWord: string): string => `Plans stamped: ${String(n)} · ${noTriggerWord}: ${String(noTrigger)}`,
+    columns: { bucket: 'Bucket', triggered: 'Triggered', followed: 'Followed', taken: 'Taken trades' },
+    dimension: { compression: 'Compression', touches: 'Touches', approach: 'Approach', session: 'Session', room: 'Room', news: 'News' },
+    /** Each edge arrives from `BREAKOUT_BUCKETS`, formatted — never a number written here. */
+    key: {
+      TIGHT: (edge: string): string => `under ${edge}`,
+      MID: (low: string, high: string): string => `${low}–${high}`,
+      LOOSE: (edge: string): string => `over ${edge}`,
+      touches: (n: string): string => `${n} touches`,
+      SHORT: (edge: string): string => `under ${edge}`,
+      ROOM: (edge: string): string => `${edge} or more`,
+      NEAR: (minutes: string): string => `under ${minutes} min`,
+      FAR: (minutes: string): string => `${minutes} min or more`,
+      unknown: 'not known',
+    },
+  },
+  capture: {
+    title: 'Move capture',
+    trades: (n: number): string => `Trades with an excursion reading: ${String(n)}`,
+    median: (pct: string, n: number): string => `Median capture: ${pct} (n ${String(n)})`,
+    available: 'Best moves',
+    realised: 'Realised',
+    givenBack: 'Given back',
+  },
+  versus: {
+    title: 'Mechanical vs me',
+    /** Said on the block whenever there is nothing to compare (the brief: "says so on the block when empty"). */
+    only: 'Compares only the simulator days on which the mechanical player placed a plan — none in this range.',
+    days: (n: number): string => `Days the player placed a plan: ${String(n)}`,
+    me: 'Me',
+    player: 'Mechanical player',
+  },
+  speed: {
+    title: 'Speed',
+    analysisToPlan: 'Analysis → plan',
+    planToSend: 'Plan → send',
+    median: (duration: string, n: number): string => `median ${duration} (n ${String(n)})`,
+  },
   exports: {
     csv: 'Save CSV',
     csvDone: 'Saved in',

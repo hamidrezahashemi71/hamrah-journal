@@ -2,6 +2,7 @@ import { contextAt } from '../../../shared/day-context/alignment.ts'
 import { gatesAt } from '../../../shared/day-mood/gates-at.ts'
 import { rHundredthsOf, tradeExcursion } from '../../../shared/excursion.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
+import { entryDistanceOf, entryFarOf } from '../../../shared/plan-build/entry-far.ts'
 import { riskForVolumeMinor, type InstrumentSpec } from '../../../shared/risk.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { TradeFactV4 } from '../../../shared/schemas/day-review.ts'
@@ -22,7 +23,8 @@ const HUNDREDTHS = 100
  * function that shows it — `tradeFacts` (net, R, excursion, setup), `tradeStamps`, `contextAt`, `brokerWall` — so the
  * export cannot disagree with the card or with `trades.csv`. Nothing is worked out a second way here; the two figures
  * this adds are the money of the excursion beside its R (R5) and the capture ratio, both in integers. STATS-1A added,
- * after `actor`, the rows that stood at the fill (`gatesAt`) and when the trade closed (`tradeOutcome`'s closes).
+ * after `actor`, the rows that stood at the fill (`gatesAt`) and when the trade closed (`tradeOutcome`'s closes);
+ * STATS-1B the fill against its plan's own derivation (`planBuildCells`, PLAN-3's functions).
  */
 export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<string, Cells> {
   const stamps = tradeStamps(input.stamps)
@@ -30,7 +32,7 @@ export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<
   for (const fact of tradeFacts(input).rows) {
     const card = input.cards.find((one) => one.id === fact.card_id)
     if (card === undefined) throw new Error(`trade ${fact.card_id} has facts but no card of the day`)
-    rows.set(card.id, { ...tradeCells(card, fact, stamps.get(card.id) ?? null, input), ...fillCells(card, input, account) })
+    rows.set(card.id, { ...tradeCells(card, fact, stamps.get(card.id) ?? null, input), ...fillCells(card, input, account), ...planBuildCells(card, input, account) })
   }
   return rows
 }
@@ -74,6 +76,25 @@ function fillCells(card: Card, input: DayReviewInput, account: AccountReads): Ce
   const outcome = tradeOutcome(card, input.settling.filter((one) => one.settles_card_id === card.id), definitionFor(input.instruments, card.symbol) ?? undefined)
   const last = outcome.state === 'open' ? undefined : [...outcome.closes].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at)).at(-1)
   return { gates_at_fill: blankToNull(gates.join(' ')), closed_at: last?.occurred_at ?? null, closed_day: last?.day ?? null }
+}
+
+/**
+ * **The fill against the plan's own derivation** (STATS-1B, D-905, D-906) — what Jeff's 2×2 and the skill scores read:
+ * - `entry_level_atr` / `entry_far`: the fill's distance from the level the plan was built on, in that plan's ATR, by
+ *   PLAN-3's own two functions; `entry_far` by his K as it stands. Only a plan «ساخت #plan» built keeps a level and an
+ *   ATR, and only one of the trade's own symbol has a price on its scale — anything else cannot be judged: empty.
+ * - `panel_lots`: the sizing panel's lots the built plan kept.
+ */
+function planBuildCells(card: Card, input: DayReviewInput, account: AccountReads): Cells {
+  const plan = card.from_plan_card_id === null ? undefined : input.linkedPlans.find((one) => one.id === card.from_plan_card_id)
+  const sources = plan?.plan_sources ?? null
+  const own = sources !== null && sources.symbol === card.symbol ? sources : null
+  const distance = entryDistanceOf(card.entry_price_scaled, own)
+  return {
+    entry_level_atr: hundredthsCell(distance),
+    entry_far: distance === null ? null : entryFarOf(card.entry_price_scaled, own, account.settings.entry_far_atr_hundredths) === null ? 'N' : 'Y',
+    panel_lots: own?.lots_hundredths == null ? null : hundredthsCell(own.lots_hundredths),
+  }
 }
 
 /**

@@ -1,30 +1,13 @@
-import { formatMinorForInput } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
-import { STATS_MIN_N, type Amount, type Cell, type MoneyR, type StatsReport } from '../../../shared/schemas/stats.ts'
-
-const HUNDREDTHS = 100
-const PLAIN_SIGNS = /^-/
+import type { Cell, StatsReport } from '../../../shared/schemas/stats.ts'
+import { blocksMarkdown } from './markdown-blocks.ts'
+import { amountCells, HUNDREDTHS, moneyR, pct, plain } from './markdown-text.ts'
 
 /** The account as `day.md` names it — the name without the login, and the login masked to its last four (D-542). */
 export interface StatsHeading {
   readonly accountName: string
   readonly maskedLogin: string | null
 }
-
-const signed = (text: string): string => (text.startsWith('-') ? text.replace(PLAIN_SIGNS, '−') : `+${text}`)
-const money = (minor: number, currency: string): string => `${signed(formatMinorForInput(minor))} ${currency}`
-const plain = (minor: number, currency: string): string => `${formatMinorForInput(minor)} ${currency}`
-const pct = (bp: number | null): string => (bp === null ? 'not known' : `${formatScaled(bp, HUNDREDTHS)} %`)
-
-/** Money first, then its R and how many trades the R is of — never an R alone (R5). */
-const moneyR = (figure: MoneyR, currency: string): string =>
-  figure.r_hundredths === null ? `${money(figure.net_minor, currency)} · no R (no stop)` : `${money(figure.net_minor, currency)} · ${signed(formatScaled(figure.r_hundredths, HUNDREDTHS))}R (${String(figure.r_n)} with R)`
-
-/** n, then the money and R — or, under STATS_MIN_N trades, n and no figure (the owner's ruling R2). */
-const amountCells = (amount: Amount, currency: string): string =>
-  amount.n < STATS_MIN_N || amount.per_trade === null
-    ? `${String(amount.n)} | small sample | —`
-    : `${String(amount.n)} | ${moneyR(amount.sum, currency)} | ${moneyR(amount.per_trade, currency)}`
 
 const cellRow = (cell: Cell, currency: string): string => `| ${cell.dimension} | ${cell.key ?? 'not said'} | ${amountCells(cell.amount, currency)} |`
 
@@ -72,9 +55,10 @@ function equity(report: StatsReport): string[] {
 }
 
 /**
- * **`stats.md` — the weekly AI export's statistics** (the brief's no-terminal amendment; D-899): the page's own report in
- * the page's order, «اجرای پلن» first, in English as `day.md` is. Money leads every R (R5); a cell under five trades is
- * named with its n and no figure. No recommendation is written: there are labels and figures, nothing else.
+ * **`stats.md` — the weekly AI export's statistics** (the brief's no-terminal amendment; D-899): the page's own report,
+ * «اجرای پلن» first and STATS-1B's six blocks right after it (the brief), in English as `day.md` is. Money leads every R
+ * (R5); a cell under five trades is named with its n and no figure. No recommendation is written: there are labels and
+ * figures, nothing else.
  */
 export function statsMarkdown(report: StatsReport, heading: StatsHeading): string {
   const { currency } = report
@@ -85,6 +69,7 @@ export function statsMarkdown(report: StatsReport, heading: StatsHeading): strin
     `Mode ${report.mode}${report.actor === 'MECHANICAL' ? ', the mechanical player' : ''} · ${String(report.closed_n)} closed trades · money in ${currency}. Every figure is computed from the analytics views (ANALYTICS-1); money is the measure of record and R stands beside it (RESEARCH_RULES R5). n is closed trades.`,
     '',
     ...execution(report),
+    ...blocksMarkdown(report),
     ...table('What works (n ≥ 5, most money first)', report.works, currency),
     ...table('What cost (n ≥ 5, most lost first)', report.costs, currency),
     '## Mistakes',

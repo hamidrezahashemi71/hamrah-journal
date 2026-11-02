@@ -354,8 +354,12 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   neutrals, the limits are the caution's rust — each line also told apart by its dash and named in a legend in words
   (law 1); `tokens.test.ts` holds each at 3:1 on the page and the surface. A hand-drawn SVG, no chart library; a
   value not known breaks a line rather than being guessed. The page's order is one list (`stats/sections.ts`):
-  «اجرای پلن» first (Toma A), the curve, «چه چیزی کار می‌کند», then «چه چیزی هزینه داشت» (G-RES), the small samples,
-  the missed setups, and the exports; STATS-1B's blocks hold their places there and draw nothing.
+  «اجرای پلن» first (Toma A), Jeff's 2×2, the skill tiles, the curve, «چه چیزی کار می‌کند», «پیش‌بینی بریک‌اوت», «ضبط
+  حرکت», then «چه چیزی هزینه داشت» (G-RES), the small samples, the missed setups, «مکانیکی در برابر من», speed, and the
+  exports (STATS-1B filled its six places where part 1 held them, D-905). **The 2×2** is a table — labels and his two
+  captions only, each cell's trades behind a native `<details>`. **A skill tile** is its name, its 0–100 score (or
+  «نمونه کم») and n, on `--bg-surface` with a hairline; «کمترین» is the word AND the strong hairline, never the edge alone.
+  Help text beside a legend word is the shelf's `InfoHint` (§108's hollow point, D-904).
 - **Simulator**: every SIM view wears the `--practice` band and transport bar; the journal never does — the hue says
   "this is not the real journal", the words say it too.
 - **«متاتریدر» (TERM-1, D-833)**: titled «آیا همه‌چیز وصل است؟». The status checklist of §4 first — account ↔

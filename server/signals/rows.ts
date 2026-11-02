@@ -1,5 +1,5 @@
 import { contextAt } from '../../shared/day-context/alignment.ts'
-import { activeCurrencies, currenciesOf } from '../../shared/news/calendar.ts'
+import { activeCurrencies, currenciesOf, NEWS_BLOCK_MINUTES } from '../../shared/news/calendar.ts'
 import type { DayContext } from '../../shared/schemas/day-context.ts'
 import type { Signal } from '../../shared/schemas/signal.ts'
 import { brokerDayOfUnix } from '../../shared/broker-day.ts'
@@ -18,9 +18,8 @@ import type { WholeCalendar } from '../live/calendar-source.ts'
  * - **News** (item 3): a high-impact release of one of the symbol's currencies within ±15 minutes of the moment → 1.
  *   When the recorder's calendar is missing, or does not cover that half hour whole, or the symbol names no currency the
  *   calendar knows, the answer is unknown — NULL — never 0 (D-565: a day the file does not cover says nothing about that
- *   day's news).
+ *   day's news). The ±15 is `NEWS_BLOCK_MINUTES` (`shared/news/calendar.ts`), which BRK-3's buckets read too.
  */
-export const NEWS_BLOCK_MINUTES = 15
 
 export interface RowFacts {
   readonly accountId: string
