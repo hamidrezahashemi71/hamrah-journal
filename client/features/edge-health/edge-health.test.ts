@@ -7,7 +7,7 @@ import en from './locale/en.ts'
 import fa from './locale/fa.ts'
 
 /**
- * **SIG-C's lines, whole** (D-889; FARSI_COPY_REVIEW §107, proposed) — the brief's «سلامت لبه ۶۰ روز: +9.8R · ۱۱ روز ترند
+ * **SIG-C's lines, whole** (D-889; FARSI_COPY_REVIEW §107, approved 2026-11-02) — the brief's «سلامت لبه ۶۰ روز: +9.8R · ۱۱ روز ترند
  * · افت ۵.۱٪» in the journal's own figures (Latin, R and % to two places), «نمونه کم» under 8 trend days, the week's
  * gap only when the week holds a taken signal, and the #trade's backtest line.
  */

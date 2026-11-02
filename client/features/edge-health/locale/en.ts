@@ -1,5 +1,5 @@
 /**
- * SIG-C's lines (D-889) — `FARSI_COPY_REVIEW.md` §107, **PROPOSED, for the owner's ruling**. Calm, read by scanning
+ * SIG-C's lines (D-889) — `FARSI_COPY_REVIEW.md` §107, **APPROVED by the owner, 2026-11-02**. Calm, read by scanning
  * (UI_DESIGN_SYSTEM §9 S5); figures Latin (UX rule 5); the money beside R where the figure is his execution (R5).
  */
 const en = {

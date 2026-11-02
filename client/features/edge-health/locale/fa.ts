@@ -2,7 +2,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * §107 — **PROPOSED, for the owner's ruling** (SIG-C). His brief's line is «سلامت لبه ۶۰ روز: +9.8R · ۱۱ روز ترند · افت
+ * §107 — **APPROVED by the owner, 2026-11-02** (SIG-C; his rulings in STATS-1A's brief: every word stands). His brief's line is «سلامت لبه ۶۰ روز: +9.8R · ۱۱ روز ترند · افت
  * ۵.۱٪» and «نمونه کم»; the digits are Latin here (UX rule 5, `no-locale-digits.test.ts`), R and % to two places as
  * every other R in the journal. The rest is proposed.
  */
