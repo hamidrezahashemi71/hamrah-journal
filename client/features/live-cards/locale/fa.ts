@@ -1,6 +1,6 @@
 import type en from './en.ts'
 
-/** §110, PROPOSED. */
+/** §110, APPROVED 2026-11-03. */
 const words: typeof en = {
   draft: 'پیش‌نویس',
   draftHint: 'از ویرایش شما روی معاملهٔ باز ساخته شد؛ تا آن را ویرایش نکنید پیش‌نویس می‌ماند.',

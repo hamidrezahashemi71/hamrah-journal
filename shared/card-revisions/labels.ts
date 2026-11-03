@@ -93,7 +93,7 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   exit_why: { fa: 'دلیل خروج (من)', en: 'Exit reason (mine)' }, // PROPOSED
   grade: { fa: 'درجهٔ پلن', en: 'Plan grade' }, // §100, PROPOSED
   analysis_symbol: { fa: 'نماد', en: 'Symbol' }, // §104, the #analysis form's own word
-  live_of_card_id: { fa: 'معاملهٔ مربوط', en: 'Its trade' }, // §110, PROPOSED — `settles_card_id`'s words: the trade it is of
+  live_of_card_id: { fa: 'معاملهٔ مربوط', en: 'Its trade' }, // §110, APPROVED 2026-11-03 — `settles_card_id`'s words: the trade it is of
   [PLAN_CLOSURE_FIELD]: { fa: 'وضعیت پلن', en: 'Plan status' }, // PROPOSED
 }
 

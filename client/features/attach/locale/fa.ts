@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type en from './en.ts'
 
-/** §110, PROPOSED. «بازگردانی» and «بستن» are the deletion strip's own words (§17, §21); a count of seconds is isolated, as there. */
+/** §110, APPROVED 2026-11-03. «بازگردانی» and «بستن» are the deletion strip's own words (§17, §21); a count of seconds is isolated, as there. */
 const words: typeof en = {
   menuTitle: 'زیر کارتی بالاتر',
   menuNone: 'کارتی بالاتر برای قرار گرفتن زیرش نیست',

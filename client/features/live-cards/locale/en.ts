@@ -1,4 +1,4 @@
-/** A #live's own lines (LIVE-1) — `FARSI_COPY_REVIEW.md` §110, PROPOSED. */
+/** A #live's own lines (LIVE-1) — `FARSI_COPY_REVIEW.md` §110, APPROVED 2026-11-03. */
 const words = {
   /** P5: made by the journal, not yet touched by him. */
   draft: 'Draft',

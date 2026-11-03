@@ -4263,7 +4263,7 @@ ruled them; a change is a new ruling and the code follows it.
   as clean (not one of your end moods), while the 2×2 counts every unknown as «فرایند شکسته». Keep it, or leave a trade with
   no mood out of that part (its n then falls)?
 
-## 110. LIVE-1 + READ-1 — #live, one card under another, and the read screen (LIVE-1, AMENDMENT A, READ-1, D-910 … D-914) — **PROPOSED, for the owner's ruling**
+## 110. LIVE-1 + READ-1 — #live, one card under another, and the read screen (LIVE-1, AMENDMENT A, READ-1, D-910 … D-914) — **APPROVED by the owner, 2026-11-03** (MENTOR-1A's brief: "Q1–Q7 all stand exactly as proposed («حین معامله», «پیش‌نویس» + its hint, «زیر کارتی بالاتر» / «جدا کردن از کارت بالا», the nine refusal sentences, «خواندن», the format bar's words, and the no-selection line)." — D-915)
 
 His words from the briefs: «#live» (the hashtag, never translated), «دستی» (FIELD-1E's actor word, which a drop's link
 reads in the history), «2 کارت متصل». «بازگردانی» and «بستن» are §17's and §21's (the deletion strip), «یادداشت» §35's,

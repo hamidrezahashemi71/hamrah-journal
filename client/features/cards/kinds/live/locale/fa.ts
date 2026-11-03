@@ -1,6 +1,6 @@
 import type en from './en.ts'
 
-/** §110, PROPOSED. «یادداشت» is the form's own word for a note's text (§35). */
+/** §110, APPROVED 2026-11-03. «یادداشت» is the form's own word for a note's text (§35). */
 const words: typeof en = {
   label: 'حین معامله',
   note: 'یادداشت',

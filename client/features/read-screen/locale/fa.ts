@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type en from './en.ts'
 
-/** §110, PROPOSED; «2 کارت متصل» is his own (READ-1's brief). A count is isolated, so the line runs right to left. */
+/** §110, APPROVED 2026-11-03; «2 کارت متصل» is his own (READ-1's brief). A count is isolated, so the line runs right to left. */
 const words: typeof en = {
   attached: (count: number): ReactNode => sentence(ltr(String(count)), ' کارت متصل'),
   read: 'خواندن',

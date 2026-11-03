@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { AttachRefusal } from '../../../../shared/attach/rules.ts'
 
-/** One card drawn under an older one (LIVE-1 AMENDMENT A) — `FARSI_COPY_REVIEW.md` §110, PROPOSED. */
+/** One card drawn under an older one (LIVE-1 AMENDMENT A) — `FARSI_COPY_REVIEW.md` §110, APPROVED 2026-11-03. */
 const words = {
   /** The «…» menu's section: the cards above this one it may go under, ticked where it is. */
   menuTitle: 'Under a card above',

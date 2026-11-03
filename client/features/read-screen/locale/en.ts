@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** The read screen (READ-1) — `FARSI_COPY_REVIEW.md` §110, PROPOSED; «2 کارت متصل» is his. */
+/** The read screen (READ-1) — `FARSI_COPY_REVIEW.md` §110, APPROVED 2026-11-03; «2 کارت متصل» is his. */
 const words = {
   /** The header's note on a card with cards drawn under it — never drawn inline (ruling (c)). */
   attached: (count: number): ReactNode => `${String(count)} attached card${count === 1 ? '' : 's'}`,

@@ -1,6 +1,6 @@
 import type { KindWords } from '../../types.ts'
 
-/** `#live` (LIVE-1) — `FARSI_COPY_REVIEW.md` §110, PROPOSED. */
+/** `#live` (LIVE-1) — `FARSI_COPY_REVIEW.md` §110, APPROVED 2026-11-03. */
 const words = {
   label: 'Mid-trade',
   note: 'Note',

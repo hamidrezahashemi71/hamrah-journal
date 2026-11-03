@@ -48,7 +48,7 @@ const en = {
         count === 1 ? 'It stays, but loses that link' : 'They stay, but lose that link', ' once these are deleted for good.',
       ),
     changed: 'The day changed since this opened, so nothing was deleted. The numbers above are the day as it is now.',
-    /** LIVE-1 — §110, PROPOSED: a #live of these trades filed on another day goes with its trade (rule 6). */
+    /** LIVE-1 — §110, APPROVED 2026-11-03: a #live of these trades filed on another day goes with its trade (rule 6). */
     moments: (count: number): ReactNode =>
       sentence(ltr(String(count)), count === 1 ? ' #live of these trades, filed on another day, is' : ' #live cards of these trades, filed on other days, are', ' deleted with them for good.'),
     window: (seconds: number): ReactNode =>
@@ -99,7 +99,7 @@ const en = {
     balance: 'The balance does not change: it stopped counting this card when you deleted it.',
     /** FIELD-1C — §70, PROPOSED: its reminders go with it (rule 6). */
     reminders: (count: number): string => (count === 1 ? 'Its reminder is deleted too.' : `Its ${String(count)} reminders are deleted too.`),
-    /** LIVE-1 — §110, PROPOSED: a trade's #live cards go with it (rule 6). */
+    /** LIVE-1 — §110, APPROVED 2026-11-03: a trade's #live cards go with it (rule 6). */
     moments: (count: number): ReactNode => sentence('Its ', ltr(String(count)), ` #live card${count === 1 ? ' is' : 's are'} deleted too.`),
     /** The same dialog, speaking for a selection (day 17 §3). */
     manyTitle: (count: number): string => `Delete ${String(count)} cards permanently?`,
