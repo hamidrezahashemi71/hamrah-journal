@@ -4409,3 +4409,65 @@ isolated, as typed in the file. Figures Latin (UX rule 5).
 - Q7 (for your review of the drafts, not words): Toma's five (spec seeds 14–18) were given STRENGTH, WEAKNESS, STRENGTH,
   WEAKNESS, WEAKNESS; SMB's T1, T2 and T11 (about a trade already open) carry no trigger, the other twelve the closest
   code (D-917). Each is a DRAFT — correct any as you activate it.
+
+## 112. MENTOR-1B + SMB7 items 2–3 — the mentor's tips: the card, the window, «به‌دردبخور بود», the day's useful tips, the settings, the review's block (MENTOR-1B, D-921 … D-925) — **PROPOSED, for the owner's ruling**
+
+The spec's own words (§5): «چرا الان: …», «به‌دردبخور بود», «الان نه», «✓ ثبت شد», «همهٔ درس‌ها»، «حداکثر نکته در
+روز»، «فاصلهٔ تکرار»، «نکته‌های امروز». «بستن» is §21's. The trigger names are §111's (approved). Every other word below
+is proposed. Figures Latin (UX rule 5).
+
+**Why a tip was shown** — `shared/tips/reasons.ts` (`TIP_REASON_LABELS`: the eleven trigger names, and one more)
+
+| code | English | Farsi |
+|---|---|---|
+| `ROTATION` | From the mentor — the rotation's tips, which no moment of the day fires | نکتهٔ منتور — *proposed* |
+
+**His two answers and the close** — `shared/tips/words.ts` (`TIP_ANSWER_WORDS`: the page's tip card and the window's
+buttons say the same words)
+
+| key | English | Farsi |
+|---|---|---|
+| `useful` · `notNow` · `close` | Useful · Not now · Close | به‌دردبخور بود · الان نه · بستن — *the spec's · §21's* |
+
+**The tip in the page** — `client/features/tips/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `label` | The mentor's tip — the tip's name for a screen reader | نکتهٔ منتور — *proposed* |
+| `why` | Why now: Second loss today | چرا الان: ضرر دوم امروز — *the spec's* |
+| `answered` | ✓ Noted — a tip answered, folded to one line | ✓ ثبت شد — *the spec's* |
+| `allLessons` | All lessons → | همهٔ درس‌ها ← — *the spec's* |
+| `answerError` | The answer was not saved (a toast) | پاسخ ثبت نشد — *proposed* |
+| `liked.title` · `close` · `rail` | Today's useful tips · Fold today's useful tips | نکته‌های به‌دردبخور امروز · جمع کردن نکته‌های به‌دردبخور امروز — *proposed* |
+| `liked.empty` | None yet — a tip you mark useful collects here for the day. | هنوز هیچ — نکته‌ای که به‌دردبخور بزنید، برای امروز اینجا جمع می‌شود. — *proposed* |
+
+**Settings → «ژورنال» → «نکته‌ها»** — the same locale's `settings`
+
+| key | English | Farsi |
+|---|---|---|
+| `title` | Tips | نکته‌ها — *proposed* |
+| `maxPerDay` · `maxPerDayHint` | Most tips a day · 0 turns them off. «End-of-day mood» and «Second loss today» always come. | حداکثر نکته در روز · 0 یعنی خاموش. «حال پایان روز» و «ضرر دوم امروز» همیشه می‌آیند. — *the spec's · proposed* |
+| `repeatGap` | Days before a lesson repeats | فاصلهٔ تکرار (روز) — *the spec's, with its unit* |
+| `windowSeconds` | Seconds the tip's window stays | ماندن پنجرهٔ نکته (ثانیه) — *proposed* |
+| `desktop` · `desktopHint` | The mentor's tip in a window in the screen's corner · At random times, after you first open the journal that day; never while a dialog of the journal is open. | نکتهٔ منتور در پنجره‌ای در گوشهٔ صفحه · در زمان‌های تصادفی، پس از اولین باز کردن ژورنال در آن روز؛ هرگز وقتی پنجره‌ای از ژورنال باز است. — *proposed* |
+| `machine` | These are this computer's settings — not in a backup. Tips are never sent to Telegram. | این‌ها تنظیمات همین رایانه است — در پشتیبان نیست. نکته‌ها هرگز به تلگرام نمی‌روند. — *proposed* |
+| `loadError` · `saveError` · `error` | The tips' settings were not read. · …not saved · A whole number from 1 to 30. | تنظیمات نکته‌ها خوانده نشد. · …ذخیره نشد · عددی صحیح از 1 تا 30. — *proposed* |
+
+**The day review and «درس‌ها»** — the same locale's `review` and `lessons`
+
+| key | English | Farsi |
+|---|---|---|
+| `review.title` · `none` | Today's tips · No tip was shown that day. | نکته‌های امروز · آن روز نکته‌ای نشان داده نشد. — *the spec's · proposed* |
+| `review.answers.none` | not answered | بی‌پاسخ — *proposed* |
+| `lessons.week` | This week: 4 tips · 2 useful · 1 not now | این هفته: 4 نکته · 2 به‌دردبخور · 1 الان نه — *proposed* |
+| `lessons.row` | shown 3 · useful 1 — on each lesson's row | 3 بار · 1 به‌دردبخور — *proposed* |
+| `lessons.waiting` | Tips begin once T2 is active — «Do not look at your P&L during an active trade». | نکته‌ها با فعال شدن T2 شروع می‌شوند — «در معاملهٔ باز، به سود و زیان لحظه‌ای نگاه نکن». — *proposed* |
+
+**Questions for the owner**
+- Q1: «نکتهٔ منتور» — the rotation's «چرا الان», the review's reason for a rotation tip, and the tip's spoken name — or yours?
+- Q2: «نکته‌های به‌دردبخور امروز» for the box beside the day's cards (SMB7 item 3) — or «نکته‌های پسندیده» / yours?
+- Q3: the window's buttons are the two words, not thumbs (a word reads at a glance from across the desk; the page's card
+  has the thumbs with these words as their names) — keep, or thumbs in the window too?
+- Q4: «بی‌پاسخ» for a tip he did not answer, in the review's frozen list?
+- Q5: the settings block's four labels and the line «این‌ها تنظیمات همین رایانه است — در پشتیبان نیست…» — as proposed?
+- Q6: the T2 line on «درس‌ها» while the journal waits — as proposed?

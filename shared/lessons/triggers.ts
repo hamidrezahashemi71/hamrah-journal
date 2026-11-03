@@ -19,6 +19,7 @@ export const LESSON_SLOTS = [
   'TODAY_TOP', // at the top of today's page
   'DAY_REVIEW', // in the day review
   'WEEKLY_REVIEW', // on the weekly review page
+  'TOAST', // the mentor's rotation, in its own small window in the screen's corner (SMB7 item 2, MENTOR-1B)
 ] as const
 
 export type LessonSlot = (typeof LESSON_SLOTS)[number]
@@ -31,13 +32,17 @@ export interface LessonTriggerDefinition {
 }
 
 export const LESSON_TRIGGERS = [
-  { code: 'MOOD_END_OF_DAY', slot: 'MOOD_BANNER' }, // GREEN-2's Q1 banner is up
+  // Shown compact at the day's top (MENTOR-1B): Q1's banner is a strip stuck to the window's foot since D-665, and a tip
+  // under it would lie over the cards as he scrolls (UI_DESIGN_SYSTEM S5). MOOD_BANNER stays a code no tip is shown in.
+  { code: 'MOOD_END_OF_DAY', slot: 'TODAY_COMPACT' }, // GREEN-2's Q1 banner is up
   { code: 'SECOND_LOSS_TODAY', slot: 'RESULT_MOOD' }, // the broker day's 2nd losing #result closes
   { code: 'AFTER_LOSS', slot: 'RESULT_MOOD' }, // a losing #result closes, not the 2nd
   { code: 'PLANNED_WIN', slot: 'RESULT_MOOD' }, // a winning #result whose #trade has its plan and no mistake tag (amendment)
-  { code: 'NEAR_DAILY_CAP', slot: 'GUARD_STRIP' }, // risk used today ≥ 75 % of the daily budget
-  { code: 'TRADE_COUNT_REACHED', slot: 'GUARD_STRIP' }, // `max_trades_per_day` reached
-  { code: 'NO_PLAN_TRADE', slot: 'TRADE_CARD' }, // a fill with no plan behind it
+  // These three are shown compact at the day's top too (MENTOR-1B, scope-warden's cut — GUARD_STRIP and TRADE_CARD stay
+  // codes no tip is shown in yet): a slot is where a tip IS shown, which an impression records.
+  { code: 'NEAR_DAILY_CAP', slot: 'TODAY_COMPACT' }, // risk used today ≥ 75 % of the daily budget
+  { code: 'TRADE_COUNT_REACHED', slot: 'TODAY_COMPACT' }, // `max_trades_per_day` reached
+  { code: 'NO_PLAN_TRADE', slot: 'TODAY_COMPACT' }, // a fill with no plan behind it
   { code: 'NEWS_WINDOW', slot: 'TODAY_COMPACT' }, // ≤ 30 min to a high-impact event, no position open
   { code: 'PRE_SESSION', slot: 'TODAY_TOP' }, // the first open of the app on a broker day
   { code: 'GREEN_DAY_CLOSE', slot: 'DAY_REVIEW' }, // the review of a day with net R > 0 and no level-3 alert (amendment)
@@ -54,6 +59,19 @@ export const LessonTriggerSchema = z.enum(LESSON_TRIGGER_CODES)
 export function isLessonTrigger(code: string): code is LessonTrigger {
   return (LESSON_TRIGGER_CODES as readonly string[]).includes(code)
 }
+
+/**
+ * **Why a tip was shown — what an impression's `trigger_code` holds** (MENTOR-1B): a trigger of the table, or the mentor's
+ * calm rotation (SMB7 item 2), which is no moment of the day and so no trigger a lesson can be tagged with — a lesson's
+ * `triggers` stay `LessonTriggerSchema`, and only an impression may say `ROTATION`. Shape-held in SQL, so no migration.
+ */
+export const ROTATION = 'ROTATION'
+
+export const TIP_REASONS = [...LESSON_TRIGGER_CODES, ROTATION] as const
+
+export type TipReason = LessonTrigger | typeof ROTATION
+
+export const TipReasonSchema = z.enum(TIP_REASONS)
 
 /**
  * **Each trigger's name** — `FARSI_COPY_REVIEW.md` §111, APPROVED 2026-11-03. One table for the client's filter, chips and form

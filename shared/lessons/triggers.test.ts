@@ -19,10 +19,10 @@ describe('the trigger registry', () => {
     expect(new Set(LESSON_TRIGGER_CODES).size).toBe(LESSON_TRIGGER_CODES.length)
   })
 
-  it('gives each code the table’s slot, one of the slots an impression may record', () => {
+  it('gives each code the slot it is shown in — the table’s, but the four MENTOR-1B shows compact at the day’s top', () => {
     expect(Object.fromEntries(LESSON_TRIGGERS.map((trigger) => [trigger.code, trigger.slot]))).toEqual({
-      MOOD_END_OF_DAY: 'MOOD_BANNER', SECOND_LOSS_TODAY: 'RESULT_MOOD', AFTER_LOSS: 'RESULT_MOOD', PLANNED_WIN: 'RESULT_MOOD',
-      NEAR_DAILY_CAP: 'GUARD_STRIP', TRADE_COUNT_REACHED: 'GUARD_STRIP', NO_PLAN_TRADE: 'TRADE_CARD', NEWS_WINDOW: 'TODAY_COMPACT',
+      MOOD_END_OF_DAY: 'TODAY_COMPACT', SECOND_LOSS_TODAY: 'RESULT_MOOD', AFTER_LOSS: 'RESULT_MOOD', PLANNED_WIN: 'RESULT_MOOD',
+      NEAR_DAILY_CAP: 'TODAY_COMPACT', TRADE_COUNT_REACHED: 'TODAY_COMPACT', NO_PLAN_TRADE: 'TODAY_COMPACT', NEWS_WINDOW: 'TODAY_COMPACT',
       PRE_SESSION: 'TODAY_TOP', GREEN_DAY_CLOSE: 'DAY_REVIEW', WEEKLY_REVIEW: 'WEEKLY_REVIEW',
     })
     for (const trigger of LESSON_TRIGGERS) expect(LESSON_SLOTS).toContain(trigger.slot)

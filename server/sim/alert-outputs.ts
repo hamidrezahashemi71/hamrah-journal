@@ -1,6 +1,7 @@
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { TelegramStore } from '../live/telegram.ts'
 import { createToast, type Toast } from '../live/toast.ts'
+import { TIP_WINDOW_OFF, tipWindowFor, type TipWindow } from '../tips/window.ts'
 import { TELEGRAM_OFF } from './telegram-off.ts'
 
 /**
@@ -15,10 +16,14 @@ export interface AlertOutputs {
   readonly toast: Toast
   /** Undefined: the guard's own, read from `secrets/`. */
   readonly telegramStore: TelegramStore | undefined
+  /** The mentor's rotation window (MENTOR-1B): his journal's on Windows, never the simulator's or a test journal's. */
+  readonly tipWindow: TipWindow
 }
 
 export const TOAST_OFF: Toast = () => undefined
 
-export function alertOutputsFor(instance: JournalInstance): AlertOutputs {
-  return instance === 'SIM' ? { toast: TOAST_OFF, telegramStore: TELEGRAM_OFF } : { toast: createToast(), telegramStore: undefined }
+export function alertOutputsFor(instance: JournalInstance, env: NodeJS.ProcessEnv = process.env): AlertOutputs {
+  return instance === 'SIM'
+    ? { toast: TOAST_OFF, telegramStore: TELEGRAM_OFF, tipWindow: TIP_WINDOW_OFF }
+    : { toast: createToast(), telegramStore: undefined, tipWindow: tipWindowFor(env, instance) }
 }

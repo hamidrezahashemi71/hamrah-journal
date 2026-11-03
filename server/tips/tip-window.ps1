@@ -1,0 +1,147 @@
+# The mentor's tip, drawn as the journal draws it: a small window in the screen's lower corner (MENTOR-1B, SMB7 item 2;
+# the owner's ruling R1, 2026-11-03). Started by server/tips/window.ts; the words and the colours arrive in environment
+# variables, never in the command (D-397). Writes USEFUL or NOT_NOW on stdout when one is pressed, nothing when it
+# times out or is closed.
+#
+# - Never takes the focus: shown with ShowActivated off and WS_EX_NOACTIVATE, so a key typed into MetaTrader lands there.
+# - Calm: a 200 ms fade and a small rise in, the same fade out (--motion); none when Windows' animations are off. It
+#   stays HAMRAH_TIP_SECONDS, and the clock stops while the pointer is over it.
+# - ASCII only: Windows PowerShell 5.1 reads a file with no byte-order mark in the ANSI code page.
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+Add-Type -Namespace HamrahTip -Name Native -MemberDefinition @'
+[DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+[DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+'@
+
+[xml]$xaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True" ShowInTaskbar="False"
+        ShowActivated="False" ResizeMode="NoResize" SizeToContent="Height" Width="340" Opacity="0"
+        WindowStartupLocation="Manual" Left="-10000" Top="-10000" UseLayoutRounding="True" FontFamily="Vazirmatn, Segoe UI">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" Background="Transparent" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                    CornerRadius="2" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Border x:Name="Card" BorderThickness="1" CornerRadius="4" Padding="16,12,16,12">
+    <Border.RenderTransform><TranslateTransform x:Name="Shift" Y="8"/></Border.RenderTransform>
+    <StackPanel>
+      <DockPanel>
+        <Button x:Name="Close" DockPanel.Dock="Right" BorderThickness="0" Padding="6,0,6,2" Margin="8,0,0,0" VerticalAlignment="Top" Content="&#x2715;"/>
+        <TextBlock x:Name="Words" TextWrapping="Wrap" FontSize="15" LineHeight="25"/>
+      </DockPanel>
+      <DockPanel Margin="0,10,0,0">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="Useful" Padding="8,2,8,3"/>
+          <Button x:Name="NotNow" Padding="8,2,8,3" Margin="6,0,0,0"/>
+        </StackPanel>
+        <TextBlock x:Name="Mentor" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </StackPanel>
+  </Border>
+</Window>
+'@
+
+$window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
+function Part([string]$name) { $window.FindName($name) }
+function Brush([string]$hex) { (New-Object System.Windows.Media.BrushConverter).ConvertFromString($hex) }
+
+$rtl = $env:HAMRAH_TIP_RTL -eq '1'
+$seconds = [double]$env:HAMRAH_TIP_SECONDS
+$window.FlowDirection = if ($rtl) { 'RightToLeft' } else { 'LeftToRight' }
+$card = Part 'Card'
+$card.Background = Brush $env:HAMRAH_TIP_GROUND
+$card.BorderBrush = Brush $env:HAMRAH_TIP_EDGE
+# Each text in its own direction, as dir="auto" reads it (UX rule 5); a mentor's name keeps the start of its line.
+function Direction([string]$dir) { if ($dir -eq 'rtl') { 'RightToLeft' } elseif ($dir -eq 'ltr') { 'LeftToRight' } else { $window.FlowDirection } }
+$words = Part 'Words'
+$words.Text = $env:HAMRAH_TIP_TEXT
+$words.FlowDirection = Direction $env:HAMRAH_TIP_TEXT_DIR
+$words.Foreground = Brush $env:HAMRAH_TIP_INK
+$mentor = Part 'Mentor'
+$mentor.Text = $env:HAMRAH_TIP_MENTOR
+$mentor.FlowDirection = Direction $env:HAMRAH_TIP_MENTOR_DIR
+$mentor.HorizontalAlignment = 'Left'
+$mentor.Foreground = Brush $env:HAMRAH_TIP_QUIET
+foreach ($pair in @(@('Useful', $env:HAMRAH_TIP_USEFUL), @('NotNow', $env:HAMRAH_TIP_NOT_NOW), @('Close', $env:HAMRAH_TIP_CLOSE))) {
+  $button = Part $pair[0]
+  if ($pair[0] -ne 'Close') { $button.Content = $pair[1] }
+  $button.ToolTip = $pair[1]
+  [System.Windows.Automation.AutomationProperties]::SetName($button, $pair[1])
+  $button.Foreground = Brush $env:HAMRAH_TIP_INK
+  $button.BorderBrush = Brush $env:HAMRAH_TIP_EDGE
+  $button.Tag = Brush $env:HAMRAH_TIP_HOVER
+}
+
+$script:answered = $false
+$script:elapsed = 0.0
+$motion = [System.Windows.SystemParameters]::ClientAreaAnimation
+$timer = New-Object System.Windows.Threading.DispatcherTimer
+$timer.Interval = [TimeSpan]::FromMilliseconds(250)
+
+function Fade([double]$to, [scriptblock]$then) {
+  if (-not $motion) { $window.Opacity = $to; (Part 'Shift').Y = 0; if ($then) { & $then }; return }
+  $duration = New-Object System.Windows.Duration ([TimeSpan]::FromMilliseconds(200))
+  $ease = New-Object System.Windows.Media.Animation.CubicEase
+  $ease.EasingMode = 'EaseOut'
+  $fade = New-Object System.Windows.Media.Animation.DoubleAnimation ($to, $duration)
+  $fade.EasingFunction = $ease
+  if ($then) { $fade.Add_Completed($then) }
+  $window.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fade)
+  if ($to -gt 0) {
+    $rise = New-Object System.Windows.Media.Animation.DoubleAnimation (0, $duration)
+    $rise.EasingFunction = $ease
+    (Part 'Shift').BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, $rise)
+  }
+}
+
+function Leave([string]$answer) {
+  if ($script:answered) { return }
+  $script:answered = $true
+  $timer.Stop()
+  if ($answer -ne '') { [Console]::Out.Write($answer); [Console]::Out.Flush() }
+  Fade 0 { $window.Close() }
+}
+
+(Part 'Useful').Add_Click({ Leave 'USEFUL' })
+(Part 'NotNow').Add_Click({ Leave 'NOT_NOW' })
+(Part 'Close').Add_Click({ Leave '' })
+$timer.Add_Tick({
+  if (-not $window.IsMouseOver) { $script:elapsed += 0.25 }
+  if ($script:elapsed -ge $seconds) { Leave '' }
+})
+
+$window.Add_SourceInitialized({
+  $handle = (New-Object System.Windows.Interop.WindowInteropHelper $window).Handle
+  $style = [HamrahTip.Native]::GetWindowLong($handle, -20)
+  [void][HamrahTip.Native]::SetWindowLong($handle, -20, ($style -bor 0x08000080))
+})
+$window.Add_ContentRendered({
+  $area = [System.Windows.SystemParameters]::WorkArea
+  $window.Left = if ($rtl) { $area.Left + 16 } else { $area.Right - $window.ActualWidth - 16 }
+  $window.Top = $area.Bottom - $window.ActualHeight - 16
+  Fade 1 $null
+  $timer.Start()
+})
+$window.Add_Closed({ [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown() })
+$window.Show()
+[System.Windows.Threading.Dispatcher]::Run()

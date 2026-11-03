@@ -25,7 +25,8 @@ The laws, each binding — and §9's «Speed and precision» (S1–S6, P1–P6),
 1. **Redundancy — colour is never the only channel.** Profit/loss, a rule kept or broken, a mood, a state: colour plus at
    least one of sign (`+`/`−`), glyph (✖ ⚠ ✓), position, or words. A screen stripped to grey must still read. (D-140)
 2. **Badges are states, toasts are events.** Anything that asks for action is a persistent mark that survives a reload;
-   a toast only reports an action just completed and never carries information found nowhere else.
+   a toast only reports an action just completed and never carries information found nowhere else. **A tip is neither**:
+   it is the mentor's voice (MENTOR-1B) — inline in its slot, or his window in the screen's corner — §4 «Tip».
 3. **Numerals are Latin** in both locales (UX rule 5) — tabular where they align (`.tabular`). Persian digits only inside
    prose a model wrote.
 4. **4-px grid.** Space comes from the `--space-*` scale (§2.3); the 2-px ones get `--space-hairline` (§8 Q6–Q7, DS-2).
@@ -136,7 +137,7 @@ Source: `client/design/Button.tsx` · Exports: `Button`
 Source: `client/design/IconButton.tsx` · Exports: `IconButton`
 - Anatomy: a `Button` (`ghost`, or `danger` by `tone`) size `sm`, a 14-px drawn glyph (`edit` pencil, `delete` trash;
   `show` / `hide` eye and `copy` for a secret, D-846; `detach`, a broken link, to take a card out from under another,
-  LIVE-1), inside a `Tooltip`. `label` is required: it is the `aria-label`
+  LIVE-1; `like` / `dislike`, one thumb turned over, his two answers to a tip, MENTOR-1B), inside a `Tooltip`. `label` is required: it is the `aria-label`
   and the tooltip text (D-813).
 - Fits the fixed action slots (UX-1 rule 1, D-762). Keyboard: Tab stop, tooltip on focus. RTL: glyphs are symmetric.
 - Do: every row's edit/delete is this (`icon-actions.test.ts`). Don't: a text «ویرایش»/«حذف» button; an icon without label.
@@ -321,6 +322,25 @@ Source: `client/features/lessons/LessonsPage.tsx`, `client/features/lessons/Less
   the lines left out, or the lines to fix when nothing was imported — is inline (D-818), the press itself a toast.
 - Don't: a lesson made ACTIVE by anything but his press; a trigger named anywhere but the registry's table.
 
+### Tip (the mentor's voice)
+Source: `client/features/tips/TipCard.tsx`, `client/features/tips/TipsProvider.tsx`, `client/features/tips/LikedTips.tsx`, `client/features/tips/ReviewTips.tsx`, `server/tips/tip-window.ps1`
+- MENTOR-1B: a lesson of «درس‌ها» shown by `selectTip`'s fixed rules — **never a rule alert, never trade advice, never
+  over a card**. In the page it is inline, in a slot: `full` at the day's top (PRE_SESSION), `compact` — one quiet row —
+  for the day's other moments at the top and under the #result a loss or a planned win was, and in a reviewed green day.
+  Ground `--bg-raised`, a hairline, and a 4-px inline-start rule in `--border-strong` as its only mark; his words at
+  `--text-base`, `dir="auto"`; a hairline «mentor · kind» chip; «چرا الان: …» on the full one; his two answers as
+  `IconButton`s `like` / `dislike` (labels «به‌دردبخور بود» · «الان نه»). Answered, it folds to one line «✓ ثبت شد»;
+  a failed answer is an error toast and the buttons stay. No colour of its own; no motion of its own.
+- **The rotation's window** (SMB7 item 2, his rulings R1, R4): the mentor's calm voice at random times, in a small
+  window in the **screen's** lower inline-end corner (left in Farsi), drawn by the server with the app's own tokens
+  (`--bg-raised`, `--border-strong`, `--text-primary`, `--text-secondary`, `--bg-raised-hover`), each text in its own
+  direction; it never takes the focus, fades and rises in over `--motion` and out the same (none when Windows' animations
+  are off), stays the set seconds (default 30) and pauses while pointed at; «به‌دردبخور بود» · «الان نه» · ×. Never
+  while a dialog of the journal is open, nor a minute after; never in the simulator or a test journal.
+- **The day's useful tips** (SMB7 item 3): a `SideBox` beside the day's cards, today only — his liked tips, quiet.
+- Don't: a tip in the sticky foot (it would lie over the cards — S5); a tip that pulses, counts down or colours itself;
+  a tip from a model at display time; a tip as a toast of the event channel.
+
 ### Refetch after a write (the write bus)
 Source: `client/app/dayChanged.ts`, `client/features/live-guard/recorded.ts`
 - **Every write re-reads what the day view shows; no reload, ever** (D-845). The API function that sends the write
@@ -401,7 +421,8 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 - **Day view**: toolbar → month header → «وضعیت روز» accordion (§4) → day tabs (Gregorian + Jalali, today's rule) →
   cards in `CardShell` rows, single column ≤ `--column-max`, each card followed by the cards drawn under it (§4 «Nested
   cards»; a #live under its trade, «پیش‌نویس» until he touches it); a click on a card reads it (§4 «Read screen»), its
-  marks shown in the row; side column beside it when it fits; panels from sticky bars via `BelowBar`.
+  marks shown in the row; on today's tab the mentor's tips of its moments under its controls (§4 «Tip»); side column
+  beside it when it fits; panels from sticky bars via `BelowBar`.
 - **Settings**: the category page of §4 — `#/settings/<category>`; the account editor, the simulator's settings and
   the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821).
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin

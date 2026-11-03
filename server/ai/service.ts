@@ -1,6 +1,7 @@
-import { judgeAiGate, type AiPosition, type AiVerdict } from '../../shared/ai/gate.ts'
+import { judgeAiGate, type AiVerdict } from '../../shared/ai/gate.ts'
 import { daysLeft, type AiKeyStatus } from '../../shared/ai/key.ts'
 import type { AiMeter, AiQuestion, AiStreamEvent, AiToday } from '../../shared/ai/wire.ts'
+import { positionOf } from '../../shared/live-guard/position-of.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { AiMessage } from '../../shared/schemas/ai-thread.ts'
@@ -64,12 +65,6 @@ export interface AiDeps {
 export function keyStatusOf(keys: AiKeyStore, today: string): AiKeyStatus {
   const stored = keys.read()
   return stored === null ? { set: false } : { set: true, last4: stored.key.slice(-4), expires_on: stored.expires_on, days_left: daysLeft(today, stored.expires_on) }
-}
-
-/** Flat only when the guard is watching THIS account and counts no open position — unknown is never flat (WAIT-1). */
-function positionOf(status: GuardStatus, accountId: string): AiPosition {
-  if (status.state !== 'watching' || status.account_id !== accountId || status.open_positions === undefined) return 'UNKNOWN'
-  return status.open_positions === 0 ? 'FLAT' : 'OPEN'
 }
 
 function liveOf(status: GuardStatus, accountId: string): PackLive | null {

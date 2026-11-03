@@ -17,6 +17,7 @@ import type { Setup } from '../../../shared/schemas/setup.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { setupName, sourceText } from './csv.ts'
 import { closeCardFacts, closeFactLines, closeSections } from './close-text.ts'
+import { tipFactLines } from './tips-text.ts'
 import { historyLines } from './history-text.ts'
 import { liveFacts } from './live-text.ts'
 import { markedText } from './marks-text.ts'
@@ -179,6 +180,7 @@ export function factLines(facts: StoredDayFacts, currency: string): string[] {
     ...entryFactLines(facts), // v7 (GREEN-1)
     ...closeFactLines(facts), // v9 (GREEN-3)
     ...execFactLines(facts), // v10 (EXEC-1)
+    ...tipFactLines(facts), // v13 (MENTOR-1B)
   ]
 }
 

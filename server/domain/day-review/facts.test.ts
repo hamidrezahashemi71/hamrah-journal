@@ -307,7 +307,7 @@ describe('whether a day has changed since its snapshot', () => {
     const release = (value_id: string, ignored: boolean) => ({ value_id, name: `R${value_id}`, code: 'x', currency: 'USD', at_broker_unix: 0, at, ignored })
     expect(dayFacts(input({ news: { state: 'known', events: [release('1', false), release('2', true)] } })).news).toEqual({ state: 'known', events: [{ name: 'R1', currency: 'USD', at }] })
     expect(dayFacts(input()).news).toEqual({ state: 'unknown' })
-    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(12)
+    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(13)
   })
 
   it('is yes when the day’s context calls differ from the ones frozen', () => {

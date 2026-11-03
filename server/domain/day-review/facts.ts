@@ -49,6 +49,8 @@ export function dayFacts(input: DayReviewInput): DayFacts {
     survive: surviveFact(input),
     // WAIT-1 (D-790): the waiting-list tasks done that day, and their minutes — null when not read.
     waiting: input.waiting === undefined ? null : { done_n: input.waiting.done_n, minutes: input.waiting.minutes },
+    // MENTOR-1B: «نکته‌های امروز» — the day's tips as shown and answered; null when not read. Never an edit (below).
+    tips: input.tips === undefined ? null : input.tips.map(({ text_fa, mentor, reason, slot, shown_at, response }) => ({ text_fa, mentor, reason, slot, shown_at, response })),
   }
 }
 
@@ -67,9 +69,13 @@ export function dayFacts(input: DayReviewInput): DayFacts {
  * - each trade's `moves` (STOP-HIST-1) — the recorder's lines of a stop he moved, kept as the live guard reads them and
  *   by the owner's backfill: one arriving after the review is MetaTrader's record reaching the journal, not his edit.
  * - `rule_findings` (SURVIVE-1) — his Settings as they are now, not his day, exactly as `time` is.
+ * - `tips` (MENTOR-1B) — what the journal showed him and what he answered: a tip shown or answered after the review,
+ *   GREEN_DAY_CLOSE's among them, is not an edit of the day he reviewed.
  */
 export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   if (stored.facts_version === DAY_FACTS_VERSION) return canonical(stored) !== canonical(now)
+  // v13's `tips` (MENTOR-1B) is never compared (NOT_AN_EDIT), so a v12 snapshot is v13 without it.
+  if (stored.facts_version === 12) return canonical(stored) !== canonical({ ...now, facts_version: 12 })
   // v12's `waiting` (WAIT-1) no older snapshot held: read away — a task done later does not mark an older review changed.
   if (stored.facts_version === 11) return canonical(stored) !== canonical({ ...now, facts_version: 11, waiting: undefined })
   // v11's `survive` (SURVIVE-1) no older snapshot held: read away — a leg state is frozen, but an older review never saw it.
@@ -116,10 +122,11 @@ function asV8(now: DayFacts): Readonly<Record<string, unknown>> {
     sweep: undefined,
     survive: undefined, // v11
     waiting: undefined, // v12
+    tips: undefined, // v13
   }
 }
 
-const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window', 'news', 'moves', 'rule_findings'])
+const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window', 'news', 'moves', 'rule_findings', 'tips'])
 
 /** JSON with every object's keys in one order, so two equal facts are one string whatever order they were built in. */
 function canonical(value: unknown): string {

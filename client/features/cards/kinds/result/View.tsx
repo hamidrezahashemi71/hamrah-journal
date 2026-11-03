@@ -11,6 +11,7 @@ import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
 import { MarkedText } from '../../../text-marks/MarkedText.tsx'
+import { TipSlot } from '../../../tips/TipCard.tsx'
 
 /**
  * The only kind that moves the balance, and the only one that fills the rail.
@@ -70,6 +71,8 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       at the close — and only under a close of the whole position: a part closed leaves it open.
     */}
     {closedPartOf === null && <MoodAfterResult accountId={card.account_id} day={card.day} closedAt={card.occurred_at} />}
+    {/* The mentor's tip of this close's moment — the day's first or second loss, or a planned win (MENTOR-1B). */}
+    <TipSlot slot="RESULT_MOOD" variant="compact" cardId={card.id} />
     </>
   )
 }

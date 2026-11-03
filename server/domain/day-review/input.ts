@@ -17,6 +17,7 @@ import type { Setup } from '../../../shared/schemas/setup.ts'
 import type { StampInput } from '../../../shared/trade-stamps/stamps.ts'
 import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
 import type { FindingKey } from '../../../shared/schemas/survive.ts'
+import type { TipFact } from '../../../shared/schemas/tips-fact.ts'
 
 /**
  * **Everything a day's facts are computed from — read by the repository, handed in whole** (D-541). The functions in
@@ -68,6 +69,8 @@ export interface DayReviewInput {
   readonly ruleFindings?: readonly FindingKey[]
   /** The waiting-list tasks done on the day by his clock, and their minutes (WAIT-1, D-790); absent is not read — never "none". */
   readonly waiting?: { readonly done_n: number; readonly minutes: number }
+  /** The tips shown on the day on its account, in order (MENTOR-1B); absent is not read — never "none". */
+  readonly tips?: readonly TipFact[]
 }
 
 /** A plan: the kind that may be one of several scenarios. Asked of the registry, never by naming the kind. */

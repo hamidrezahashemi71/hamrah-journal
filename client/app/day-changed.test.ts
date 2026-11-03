@@ -33,6 +33,9 @@ const QUIET: Readonly<Record<string, string | undefined>> = {
   'client/features/sim-switch/api.ts#saveSimSettings': 'sim.json under the SIM root; the simulator’s own page restarts on it',
   'client/features/sim-switch/api.ts#saveSimPacks': 'packs.json under the SIM root',
   'client/features/sim/simClock.ts#controlSim': 'the replay’s clock: the simulator’s page follows it on its own channel (`hamrah-sim-clock`)',
+  'client/features/tips/api.ts#lookTips': 'sent only when a tip is due, and answers the tip it shows; announcing would make the day read again (MENTOR-1B)',
+  'client/features/tips/api.ts#reviewLook': 'the review’s look, the same: it answers the tip it shows',
+  'client/features/tips/api.ts#saveTipSettings': 'tips.json beside the journal, a preference of this machine; nothing the day view reads',
   'client/features/sim/simClock.ts#tradeSim': 'the replay opens a position; the guard records it and its poll announces (`guardChangeOf`)',
 }
 

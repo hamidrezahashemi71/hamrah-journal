@@ -16,6 +16,7 @@ import { SESSIONS_WORDS } from '../sessions/locale/index.ts'
 import { SIM_SWITCH_WORDS } from '../sim-switch/locale/index.ts'
 import { SURVIVE_WORDS } from '../survive/locale/index.ts'
 import { TAG_WORDS } from '../tags/locale/index.ts'
+import { TIPS_WORDS } from '../tips/locale/index.ts'
 import type { CategoryId } from './categories.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
 import { TELEGRAM_WORDS } from './telegram/locale/index.ts'
@@ -38,7 +39,7 @@ export const BLOCK_IDS = [
   'telegram', 'ai-key', 'executor-token',
   'ai-rules',
   'telegram-rules', 'condition-sound',
-  'setups', 'ai-sources', 'tags', 'session-notes', 'live-quote', 'local-clock', 'theme', 'language',
+  'setups', 'ai-sources', 'tags', 'session-notes', 'live-quote', 'local-clock', 'tips', 'theme', 'language',
   'backups',
   'sim-settings', 'sim-packs',
 ] as const
@@ -138,6 +139,11 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
   },
   'live-quote': { category: 'journal', save: 'category', settings: ['browser.quote_interval'], labels: from(LIVE_TRADE_WORDS, ({ settings: w }) => [w.title, w.every]) },
   'local-clock': { category: 'journal', save: 'category', settings: ['browser.local_clock'], labels: from(LOCAL_CLOCK_WORDS, (w) => [w.label]) },
+  // MENTOR-1B: the mentor's tips — this machine's `tips.json`, through the category's «ذخیره».
+  tips: {
+    category: 'journal', save: 'category', settings: prefixed('tips', ['max_per_day', 'repeat_gap_days', 'window_seconds', 'desktop']),
+    labels: from(TIPS_WORDS, ({ settings: w }) => [w.title, w.maxPerDay, w.repeatGap, w.windowSeconds, w.desktop]),
+  },
   theme: { category: 'journal', save: 'instant', settings: ['browser.theme'], labels: from(COMMON_WORDS, (w) => [w.preferences.theme]) },
   language: { category: 'journal', save: 'instant', settings: ['browser.language'], labels: from(COMMON_WORDS, (w) => [w.preferences.language]) },
   backups: { category: 'backup', save: 'rows', settings: ['list.backups'], labels: from(BACKUP_WORDS, (w) => [w.title]) },

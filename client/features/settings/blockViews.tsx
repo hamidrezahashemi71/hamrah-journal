@@ -26,6 +26,7 @@ import type { BlockId } from './registry.ts'
 import { SetupsSection } from './setups/SetupsSection.tsx'
 import { TelegramSection } from './telegram/TelegramSection.tsx'
 import { TelegramRulesSection } from './telegram-rules/TelegramRulesSection.tsx'
+import { TipSettingsBlock } from '../tips/TipSettingsBlock.tsx'
 
 /**
  * **What draws each block** (UX-6B, D-819) — a total record over `registry.ts`'s ids, so a block with nothing to draw it
@@ -50,6 +51,7 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   'session-notes': { View: SessionNotesSection, perAccount: false },
   'live-quote': { View: LiveQuoteSection, perAccount: false },
   'local-clock': { View: LocalClockSection, perAccount: false },
+  tips: { View: TipSettingsBlock, perAccount: false },
   theme: { View: ThemeBlock, perAccount: false },
   language: { View: LanguageBlock, perAccount: false },
   backups: { View: BackupsBlock, perAccount: false },

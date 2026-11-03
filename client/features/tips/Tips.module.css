@@ -1,0 +1,104 @@
+/*
+ * The mentor's tip in the page (MENTOR-1B, UI_DESIGN_SYSTEM §4 «Tip»): calm — no colour of its own, no shadow, no
+ * motion beyond the system's; a raised ground and one 4-px inline-start rule are its only marks. Logical properties only.
+ */
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.tip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+}
+
+.tip[data-variant='compact'] {
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+}
+
+.tip[data-variant='compact'] .text {
+  font-size: var(--text-sm);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.chip {
+  padding: var(--space-hairline) var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.why {
+  color: var(--text-faint);
+}
+
+.answers {
+  display: inline-flex;
+  gap: var(--space-hairline);
+  margin-inline-start: auto;
+}
+
+.link {
+  color: var(--text-secondary);
+}
+
+.answered {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.faint {
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+}
+
+/* The side column's box of the day's useful tips (SMB7 item 3): quiet and small. */
+.liked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.likedRow {
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--border-strong);
+  line-height: var(--leading-body);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-faint);
+}

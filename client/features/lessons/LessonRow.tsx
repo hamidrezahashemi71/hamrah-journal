@@ -2,6 +2,7 @@ import { TRIGGER_LABELS } from '../../../shared/lessons/triggers.ts'
 import type { Lesson, LessonStatus } from '../../../shared/schemas/lesson.ts'
 import { useLanguage, useWords } from '../../app/locale/useWords.ts'
 import { Button, IconButton } from '../../design/index.ts'
+import { TIPS_WORDS } from '../tips/locale/index.ts'
 import { LESSONS_WORDS } from './locale/index.ts'
 import styles from './Lessons.module.css'
 
@@ -14,13 +15,16 @@ const isLink = (ref: string): boolean => /^https?:\/\/\S+$/.test(ref)
  * from. Every state is a word (law 1). A DRAFT takes «فعال کردن» and «بایگانی», one press each (S2, D-918); every row
  * takes its edit. Drawn from data alone, so `lessons-render.test.ts` reads it as markup.
  */
-export function LessonRow({ lesson, busy, onEdit, onStatus }: {
+export function LessonRow({ lesson, busy, shown, onEdit, onStatus }: {
   lesson: Lesson
   busy: boolean
+  /** How often it was shown as a tip and marked useful (MENTOR-1B, R3) — absent: never shown. Descriptive only. */
+  shown?: { readonly shown: number; readonly useful: number } | undefined
   onEdit: () => void
   onStatus: (status: Extract<LessonStatus, 'ACTIVE' | 'ARCHIVED'>) => void
 }) {
   const words = useWords(LESSONS_WORDS)
+  const tipWords = useWords(TIPS_WORDS).lessons
   const language = useLanguage()
   return (
     <li className={styles.row} data-lesson-id={lesson.id} data-lesson-status={lesson.status}>
@@ -36,6 +40,7 @@ export function LessonRow({ lesson, busy, onEdit, onStatus }: {
           : <bdi className={styles.ref} dir="auto">{lesson.source_ref}</bdi>)}
         {lesson.from_card_id !== null && <span data-lesson-from-card>{words.row.fromCard}</span>}
         {lesson.from_day_review !== null && <span data-lesson-from-review>{words.row.fromReview(lesson.from_day_review)}</span>}
+        {shown !== undefined && <span className="tabular" data-lesson-shown>{tipWords.row(shown.shown, shown.useful)}</span>}
       </div>
       <div className={styles.actions}>
         {lesson.status === 'DRAFT' && (

@@ -41,6 +41,7 @@ import styles from './MonthPage.module.css'
 import { PlanExecutorScope } from '../plan-executor/PlanExecutorContext.tsx'
 import { StalePlans } from '../plan-sweep/StalePlans.tsx'
 import { useCardVariant } from '../sim/player/twin.ts'
+import { TipsAtTop } from '../tips/TipCard.tsx'
 
 /**
  * **The selected day's tab panel** — everything inside the panel `DayTabs` labels.
@@ -170,6 +171,7 @@ export function DayPanel({
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
+      {day !== null && day === today && <TipsAtTop />}{/* the mentor's tips of the day's moments (MENTOR-1B) */}
       {day !== null && <StalePlans accountId={accountId} onDecided={onClosureChange} />}{/* yesterday's open plans (PLAN-SWEEP) */}
       {/* «هشدار قیمت» (5L-D): today's tab only — an alert is about the price from now on; another day keeps its row's place (D-638). */}
       {day !== null && (day === today ? <PriceAlerts key={`price-alerts/${accountId}`} accountId={accountId} instruments={instruments} /> : <PriceAlertsReserved />)}

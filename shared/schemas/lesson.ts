@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { LessonSlotSchema, LessonTriggerSchema } from '../lessons/triggers.ts'
+import { LessonSlotSchema, LessonTriggerSchema, TipReasonSchema } from '../lessons/triggers.ts'
 import { IdSchema, IsoInstantSchema, LocalDaySchema } from './primitives.ts'
 
 /**
@@ -103,7 +103,11 @@ export const LessonStatusInputSchema = z.strictObject({ status: LessonStatusSche
 
 export const LESSON_RESPONSES = ['USEFUL', 'NOT_NOW'] as const
 
-/** One showing of a lesson — MENTOR-1B writes them; 1A carries them through a backup. */
+/**
+ * One showing of a lesson — MENTOR-1B writes them (`server/tips/`); a backup carries them. `trigger_code` is why it was
+ * shown: a trigger of the table or the mentor's rotation (`TipReasonSchema`) — a file from before 1B holds triggers only,
+ * which the wider list reads unchanged.
+ */
 export const LessonImpressionSchema = z
   .strictObject({
     id: IdSchema,
@@ -111,7 +115,7 @@ export const LessonImpressionSchema = z
     account_id: IdSchema,
     broker_day: LocalDaySchema,
     slot: LessonSlotSchema,
-    trigger_code: LessonTriggerSchema,
+    trigger_code: TipReasonSchema,
     shown_at: IsoInstantSchema,
     response: z.enum(LESSON_RESPONSES).nullable(),
     responded_at: IsoInstantSchema.nullable(),

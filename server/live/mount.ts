@@ -33,6 +33,8 @@ import { createTelegramSend, createTelegramStore, type TelegramStore } from './t
 import { rememberingPositions } from './last-positions.ts'
 import { createGuard } from './tick.ts'
 import type { Toast } from './toast.ts'
+import { mountTips } from '../tips/mount.ts'
+import { TIP_WINDOW_OFF, type TipWindow } from '../tips/window.ts'
 import { createReminderPass } from '../reminders/pass.ts'
 import { mountExecutor } from '../executor/mount.ts'
 import { createSweepPass } from '../plan-sweep/pass.ts'
@@ -72,6 +74,8 @@ export interface LiveGuardWiring {
   readonly telegramStore?: TelegramStore | undefined
   /** The Windows toast for level 2 and 3 alerts: createToast() in his journal, nothing in the simulator's (D-752). */
   readonly toast: Toast
+  /** The mentor's rotation window (MENTOR-1B): his journal's on Windows only (`alertOutputsFor`). */
+  readonly tipWindow?: TipWindow
   /** SIM only: its broker charges no commission, so the send gates may price a plan before the first deal (D-747). */
   readonly commissionFree?: boolean
   /** His journal or the simulator's: «گفت‌وگو» is off in the simulator — nothing is spent on a replayed day (D-803). */
@@ -111,7 +115,7 @@ export interface LoopPass {
  * **BRK-2's** (D-878) after it: each #plan's outcome stamped once its broker day is over — the later of the two is
  * `breakouts_at`, so the day view re-reads with no new field and nothing on the strip.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs, extraPasses = [] }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, tipWindow = TIP_WINDOW_OFF, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs, extraPasses = [] }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -143,7 +147,8 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
-  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt(), [breakouts, outcomes, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
+  const tips = mountTips({ app, db, dataRoot, newId, afterWrite, window: tipWindow, language: () => appLanguage.read(), status: () => (on ? guard.status() : { state: 'off' }) })
+  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt(), [breakouts, outcomes, tips, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
   app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId) }))
   app.route(EDGE_HEALTH_PATH, edgeHealthRoutes({ db }))
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
@@ -169,7 +174,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
   const sweep = createSweepPass({ db, newId })
   // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run.
-  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }, () => { outcomes.tick(new Date(), watchedOf(guardStatus())) }, () => { edge.tick(new Date(), watchedOf(guardStatus())) }, ...extraPasses.map((pass) => () => { pass.tick(new Date(), watchedOf(guardStatus())) })]
+  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }, () => { outcomes.tick(new Date(), watchedOf(guardStatus())) }, () => { edge.tick(new Date(), watchedOf(guardStatus())) }, () => { tips.tick(new Date(), watchedOf(guardStatus())) }, ...extraPasses.map((pass) => () => { pass.tick(new Date(), watchedOf(guardStatus())) })]
   startGuardLoop({
     tick: async () => {
       for (const pass of passes) {

@@ -15,6 +15,7 @@ import { SettingsCategories } from '../features/settings/SettingsCategories.tsx'
 import { monthOf } from '../features/journal/month.ts'
 import { StatsPage } from '../features/stats/StatsPage.tsx'
 import { LessonFormHost } from '../features/lessons/LessonFormHost.tsx'
+import { TipsProvider } from '../features/tips/TipsProvider.tsx'
 import { LessonsPage } from '../features/lessons/LessonsPage.tsx'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
 import { SIM_WORDS } from '../features/sim/locale/index.ts'
@@ -147,6 +148,8 @@ function Journal() {
       <RemindersProvider journal={restores}>
       {/* Today's day rules — Q1's gate and G8's veil — for every view (GREEN-2, D-666). */}
       <DayRulesProvider accountId={rulesAccount}>
+      {/* Today's tips of the mentor, for the day page's slots and its side column (MENTOR-1B) — the rules' account. */}
+      <TipsProvider accountId={rulesAccount}>
       {/* The one lesson form — the library's, a card's «تبدیل به درس» and a review answer's (MENTOR-1A, D-918). */}
       <LessonFormHost>
       <div className={styles.shell}>
@@ -199,6 +202,7 @@ function Journal() {
       </div>
       </div>
       </LessonFormHost>
+      </TipsProvider>
       </DayRulesProvider>
       </RemindersProvider>
       </SettingsListsProvider>

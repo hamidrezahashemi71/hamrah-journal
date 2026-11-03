@@ -15,6 +15,9 @@ import { LessonRow } from './LessonRow.tsx'
 import { LESSONS_WORDS } from './locale/index.ts'
 import { SEED_COUNT, SEED_FILES } from './seeds.ts'
 import styles from './Lessons.module.css'
+import type { TipCounts } from '../../../shared/tips/wire.ts'
+import { readTipCounts } from '../tips/api.ts'
+import { TipCountsLine } from '../tips/ReviewTips.tsx'
 
 /**
  * **«درس‌ها» — the lesson library** (MENTOR-1A, spec §5 "Lessons page"; D-918; `#/lessons`). The journal's one library:
@@ -27,6 +30,7 @@ export function LessonsPage() {
   const words = useWords(LESSONS_WORDS)
   const forms = useLessonForm()
   const lessons = useResource(listLessons, [], { refetch: 'on-day-change' })
+  const counts = useResource(readTipCounts, [], { refetch: 'on-day-change' }) // MENTOR-1B: the week's tips, each row's
   const [importing, setImporting] = useState<{ readonly initial: ImportOutcome | null } | null>(null)
   const seeds = useLessonImport()
   const openNew = (): void => { forms?.open({ mode: 'new' }) }
@@ -53,14 +57,14 @@ export function LessonsPage() {
               {seeds.outcome?.result === 'refused' && <ImportLines outcome={seeds.outcome} />}
             </div>
           )
-          : <Library lessons={lessons.data} onEdit={(lesson) => { forms?.open({ mode: 'edit', lesson }) }} />}
+          : <><TipCountsLine counts={counts.data} /><Library lessons={lessons.data} shown={counts.data?.lessons ?? {}} onEdit={(lesson) => { forms?.open({ mode: 'edit', lesson }) }} /></>}
       </div>
       {importing !== null && <ImportDialog initial={importing.initial} onClose={() => { setImporting(null) }} />}
     </div>
   )
 }
 
-function Library({ lessons, onEdit }: { lessons: readonly Lesson[]; onEdit: (lesson: Lesson) => void }) {
+function Library({ lessons, shown: counted, onEdit }: { lessons: readonly Lesson[]; shown: TipCounts['lessons']; onEdit: (lesson: Lesson) => void }) {
   const words = useWords(LESSONS_WORDS)
   const language = useLanguage()
   const say = useToast()
@@ -108,7 +112,7 @@ function Library({ lessons, onEdit }: { lessons: readonly Lesson[]; onEdit: (les
       {shown.length === 0 ? <p className={styles.muted}>{words.noneMatch}</p> : (
         <ul className={styles.list} data-lesson-list>
           {shown.map((lesson) => (
-            <LessonRow key={lesson.id} lesson={lesson} busy={busy === lesson.id} onEdit={() => { onEdit(lesson) }} onStatus={(next) => { void status(lesson, next) }} />
+            <LessonRow key={lesson.id} lesson={lesson} busy={busy === lesson.id} shown={counted[lesson.id]} onEdit={() => { onEdit(lesson) }} onStatus={(next) => { void status(lesson, next) }} />
           ))}
         </ul>
       )}

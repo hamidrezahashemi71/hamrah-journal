@@ -16,6 +16,8 @@ import { WAIT_WORDS } from '../wait/locale/index.ts'
 import { ReviewClose } from './close/ReviewClose.tsx'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import styles from './DayReview.module.css'
+import { TIPS_WORDS } from '../tips/locale/index.ts'
+import { ReviewTipLines } from '../tips/ReviewTips.tsx'
 
 /**
  * **The day's computed facts, to scan** (DAY-REVIEW-1, D-541) — the same block for the preview he reads before saving
@@ -33,6 +35,7 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
   const moods = useWords(DAY_MOOD_WORDS).names
   const survive = useWords(SURVIVE_WORDS).review
   const waiting = useWords(WAIT_WORDS).review
+  const tipWords = useWords(TIPS_WORDS).review
   const { trades, process, risk, plans, time } = facts
   const money = (minor: number | null): ReactNode => (minor === null ? words.notMeasured : <Money minor={minor} currency={currency} />)
   const of = (count: number): ReactNode => words.of(count, process.n)
@@ -154,6 +157,8 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
       {'waiting' in facts && facts.waiting !== null && facts.waiting.done_n > 0 && (
         <Row label={waiting.label} name="waiting">{waiting.line(facts.waiting.done_n, facts.waiting.minutes)}</Row>
       )}
+      {/* v13 (MENTOR-1B): «نکته‌های امروز» as frozen — none said as none; a snapshot that did not read them says nothing. */}
+      {'tips' in facts && facts.tips !== null && <Row label={tipWords.title} name="tips"><ReviewTipLines tips={facts.tips} /></Row>}
       {'survive' in facts && (
         <Row label={survive.rules} name="rules">
           {facts.survive.rule_findings === null ? survive.rulesUnread : facts.survive.rule_findings.length === 0 ? survive.rulesClean : survive.rulesOpen(String(facts.survive.rule_findings.length))}

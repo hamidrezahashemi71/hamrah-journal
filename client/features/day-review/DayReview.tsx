@@ -16,6 +16,7 @@ import { ReviewForm } from './ReviewForm.tsx'
 import { NoInstrumentLine, useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './DayReview.module.css'
 import { PromoteAnswer } from '../lessons/Promote.tsx'
+import { ReviewTipSlot } from '../tips/ReviewTips.tsx'
 
 /** Not a card kind — a review has tables of its own (0031) — but it wears the card's shell: a hashtag and a quiet accent. */
 const REVIEW_ROW = { hashtag: '#review', accent: 'kind-balance' } as const
@@ -183,6 +184,7 @@ function Reviewed({ accountId, day, currency, view, onSaved }: PartProps) {
             ))}
           </dl>
         )}
+        <ReviewTipSlot accountId={accountId} day={day} />{/* GREEN_DAY_CLOSE's tip, from the day's frozen facts (MENTOR-1B) */}
         {snapshot !== null && (
           <details className={styles.details}>
             <summary>{words.saved.facts}{view.snapshots_n > 1 && <> · {words.saved.snapshots(view.snapshots_n)}</>}</summary>
