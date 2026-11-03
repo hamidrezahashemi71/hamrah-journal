@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
-import { dialogClosed, openADay, pressCardAction, toastOf, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, pressCardAction, readScreen, toastOf, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -90,10 +90,11 @@ test('each of the four copies the number in the row, as a plain number, and the 
     await expect(page.locator('dialog'), `copying ${field} opened nothing`).toHaveCount(0)
   }
 
-  // The precondition that makes "opened nothing" mean something: the same card, clicked on a figure, does open.
+  // The precondition that makes "opened nothing" mean something: the same card, clicked on a figure, does open — to
+  // read it, since READ-1; Esc puts it away.
   await planRow(page).getByText('3371.30', { exact: true }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(readScreen(page)).toBeVisible()
+  await page.keyboard.press('Escape')
   await dialogClosed(page)
 })
 

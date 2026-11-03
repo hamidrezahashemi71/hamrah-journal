@@ -71,7 +71,15 @@ export const CARD_COLUMNS_OF_0057: readonly string[] = ['live_of_card_id', 'live
 
 /** A card as the table holds it **before migration 0057**, for the migration tests that stop at 0056 or earlier. */
 export function cardBefore0057(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0057.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0058(card)).filter(([column]) => !CARD_COLUMNS_OF_0057.includes(column)))
+}
+
+/** 0058's one (READ-1): his marks on the text. */
+export const CARD_COLUMNS_OF_0058: readonly string[] = ['body_marks']
+
+/** A card as the table holds it **before migration 0058**, for the migration tests that stop at 0057 or earlier. */
+export function cardBefore0058(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0058.includes(column)))
 }
 
 /**

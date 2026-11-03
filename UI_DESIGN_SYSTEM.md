@@ -73,6 +73,7 @@ before first render (stored choice, else `prefers-color-scheme`). With no script
 | `--kind-analysis…live` | card-kind hashtags (registry-named) | 7 low-chroma hues (`#live`'s the yellow-green gap, LIVE-1) | deepened | CardShell `--kind-accent` |
 | `--tag-*` (8) | his tag chips' border and dot, never text (3:1) | palette hues | deepened | Tags |
 | `--star` | ★ on a starred card | `#c8a45c` | `#7a5a1e` | card marks |
+| `--text-mark-amber` / `-olive` / `-rust` | his three colours on a card's words (READ-1, D-913) — text, 4.5:1 on surface and raised | = `--amber` / `--olive` / `--rust` | = their `-deep` | MarkedText, FormatBar |
 | `--focus-ring` | the one focus ring | `#ede7dd` | `#241f19` | `:focus-visible` |
 | `--accent-fill` / `--on-accent-fill` / `--accent-fill-hover` | primary button | bone / ink / `#fffaf2` | ink / paper / `#3c342a` | Button |
 | `--today-mark` | the rule under today's tab (3:1) | faint | faint | DayTabs |
@@ -196,7 +197,8 @@ Source: `client/design/Dialog.tsx` · Exports: `Dialog`
 - Rules (FIELD-1A, D-574): Esc and × close every modal; **while `dirty()` says yes they ask «تغییرات ذخیره نشده — بسته
   شود؟»** first («بستن» keeps a card's draft, «ادامهٔ ویرایش» returns). **A click beside a modal never closes it.**
   `closeButton="none"` only on that question itself. Sizes `standard` (≤ 32rem) / `viewer` / `chat` (≤ 44rem ×
-  80% of the window; its body fills it and scrolls inside — the «گفت‌وگو» panel, D-850).
+  80% of the window; its body fills it and scrolls inside — the «گفت‌وگو» panel, D-850) / `reader` (the whole window
+  less a margin; the head and the docked foot stay, the page inside scrolls — the read screen, D-914).
 - Don't: a hand-made modal; closing on backdrop click; losing typed text on close.
 
 ### CardShell (card header slot)
@@ -220,8 +222,8 @@ Source: `client/design/StepperInput.tsx` · Exports: `StepperInput`
 - A text number box + two step buttons (out of tab order); wheel steps only while focused; text, never a float.
 
 ### HeaderMenu
-Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuCheck`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuNote`, `HeaderMenuSeparator`
-- A card's «…» (Radix DropdownMenu, portalled above the sticky bar): tag ticks, one link out, overflowed actions.
+Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuAction`, `HeaderMenuCheck`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuNote`, `HeaderMenuSeparator`
+- A card's «…» (Radix DropdownMenu, portalled above the sticky bar): tag ticks, one link out, overflowed actions, and a command (`HeaderMenuAction`: «خواندن», READ-1).
 
 ### RecentChanges
 Source: `client/design/RecentChanges.tsx` · Exports: `RecentChanges`, `DisclosureButton`
@@ -282,6 +284,23 @@ Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/Attach
   (`detach`) on a card he drew under another; at once, with the deletion strip's look and fifteen seconds to undo (P5).
 - Every press says what it did: an attach a toast, a detach the strip, a refusal its reason in words.
 - Don't: a downward attach; moving a card in the day's order; a second drag handle on the card.
+
+### Read screen (one card, full-screen, to read)
+Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-screen/ReadScreen.tsx`, `client/features/read-screen/ReadPage.tsx`, `client/features/read-screen/FormatBar.tsx`, `client/features/text-marks/MarkedText.tsx`
+- READ-1 (D-914): a click on a card's surface opens it to READ — `Dialog` `reader`; the pencil still edits, and the
+  prose stays selectable (D-136). «خواندن» in the card's «…» (`HeaderMenuAction`) is the keyboard's way in.
+- One quiet meta line as the title: `#hashtag · HH:MM · symbol · ★ · tags`, and «N کارت متصل» when cards are drawn
+  under it — they are never drawn inline. The text at `--text-lg` in a 48rem column, a #live's event lines without
+  thumbnails, the screenshots large (up to 80rem); a press on one fills the page **inside the same dialog** (P4), and
+  a press or Esc gives the page back.
+- ←/→ by the page's direction (the viewer's convention) and a swipe (`swipeStepOf`) walk the day in `threadCards`'
+  order: a card, then its children, each on its own page, which starts at its top. Esc and × close it to the same place
+  on the page — the card he opened at the same height — and the keyboard to the «…» it came from.
+- **The formatting bar**, docked at the foot, ONE row (a second only on a narrow window): size (کوچک · عادی · بزرگ),
+  three tones + بی‌رنگ, پررنگ (`aria-pressed`). It acts on the words selected in the text and says so while none are;
+  a press keeps the selection. Saved at once; a failure puts the marks back with a toast. Ctrl+A selects the text
+  alone, so the bar works from the keyboard. A mark's size is a step either side of its text's own on the type scale.
+- Don't: any other formatting (lists, links, headings, fonts, alignment); the bar in the card form; a modal over it.
 
 ### Refetch after a write (the write bus)
 Source: `client/app/dayChanged.ts`, `client/features/live-guard/recorded.ts`
@@ -362,8 +381,8 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 
 - **Day view**: toolbar → month header → «وضعیت روز» accordion (§4) → day tabs (Gregorian + Jalali, today's rule) →
   cards in `CardShell` rows, single column ≤ `--column-max`, each card followed by the cards drawn under it (§4 «Nested
-  cards»; a #live under its trade, «پیش‌نویس» until he touches it); side column beside it when it fits; panels from
-  sticky bars via `BelowBar`.
+  cards»; a #live under its trade, «پیش‌نویس» until he touches it); a click on a card reads it (§4 «Read screen»), its
+  marks shown in the row; side column beside it when it fits; panels from sticky bars via `BelowBar`.
 - **Settings**: the category page of §4 — `#/settings/<category>`; the account editor, the simulator's settings and
   the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821).
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin

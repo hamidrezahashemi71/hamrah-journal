@@ -175,6 +175,9 @@ export async function dialogClosed(page: Page): Promise<void> {
   await expect(page.locator('dialog')).toHaveCount(0)
 }
 
+/** The read screen (READ-1): what a click on a card's surface opens since then — the card's pencil is the way to edit. */
+export const readScreen = (page: Page): Locator => page.locator('dialog:has([data-read-meta])')
+
 /**
  * What the browser computes for a token, normalised the same way a painted colour is — `toHaveCSS('color', …)` can then
  * hold an element to a token rather than to a literal. Lifted from `theme.spec.ts` on FIELD-1G, its second caller.

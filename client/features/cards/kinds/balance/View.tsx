@@ -9,6 +9,7 @@ import type { CardViewProps } from '../types.ts'
 import { BALANCE_KIND_WORDS } from './locale/index.ts'
 import shared from '../shared.module.css'
 import styles from './View.module.css'
+import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 
 /**
  * **A deposit or a withdrawal** (`#balance`, day 23B-4) — written by a sync, never by hand.
@@ -44,7 +45,7 @@ export function BalanceOperationView({ card, definition, balanceAfterMinor, acti
       {/* His own words on it (23B-5, D-360), as on every kind. */}
       {card.body !== '' && (
         <p className={shared.body} dir="auto" data-prose>
-          {card.body}
+          <MarkedText text={card.body} marks={card.body_marks} />
         </p>
       )}
     </CardShell>

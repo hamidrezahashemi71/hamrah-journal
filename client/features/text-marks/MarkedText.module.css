@@ -1,0 +1,29 @@
+/*
+ * His marks on a card's text (READ-1): bold, a size a step either side of the text's own on the type scale, and one of
+ * three quiet tones. A nested row's tokens step down already (`[data-nest]`), so a mark there steps from its own size;
+ * the read screen sets its own two steps (`--mark-down`, `--mark-up`). Semantic tokens only.
+ */
+
+.bold {
+  font-weight: var(--weight-semibold);
+}
+
+.small {
+  font-size: var(--mark-down, var(--text-sm));
+}
+
+.large {
+  font-size: var(--mark-up, var(--text-lg));
+}
+
+.amber {
+  color: var(--text-mark-amber);
+}
+
+.olive {
+  color: var(--text-mark-olive);
+}
+
+.rust {
+  color: var(--text-mark-rust);
+}

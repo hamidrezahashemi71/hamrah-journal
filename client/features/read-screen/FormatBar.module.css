@@ -1,0 +1,38 @@
+/*
+ * The read screen's formatting bar (READ-1): one row of three groups — size, colour, bold — wrapping to a second only on
+ * a narrow window. Each tone's name is written in its own tone (and named in words, law 1). Semantic tokens only.
+ */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-hairline);
+}
+
+.amber {
+  color: var(--text-mark-amber);
+}
+
+.olive {
+  color: var(--text-mark-olive);
+}
+
+.rust {
+  color: var(--text-mark-rust);
+}
+
+.bold {
+  font-weight: var(--weight-semibold);
+}
+
+.hint {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}

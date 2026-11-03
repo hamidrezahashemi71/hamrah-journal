@@ -22,14 +22,14 @@ import { SendButton } from '../plan-executor/SendButton.tsx'
 import { useDateVeil } from '../sim/dateVeil.ts'
 import { SweepNote } from '../plan-sweep/SweepNote.tsx'
 import { usePlanFromCard } from '../live-trade/planFromCard.ts'
-import { PlanOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
+import { cardOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
+import { ReadLayer, ReadMenuItem, useReading } from '../read-screen/ReadLayer.tsx'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { TagMenu } from '../tags/TagMenu.tsx'
 import { clickOpensCard } from './cardClick.ts'
 import { CardImages } from './images/CardImages.tsx'
 import type { CardFolds } from './fold/useCardFolds.ts'
-import type { CardSeed } from './kinds/types.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import { RowActions } from './RowActions.tsx'
 import { ConditionLines } from '../plan-conditions/ConditionLines.tsx'
@@ -101,10 +101,12 @@ interface CardListProps {
 }
 
 export function CardList(props: CardListProps) {
-  // Drawing a card under an older one (LIVE-1 AMENDMENT A) — never on the simulator player's cards (SIM-4).
+  // Drawing a card under an older one (LIVE-1 AMENDMENT A), and reading one (READ-1) — neither on the simulator player's cards (SIM-4).
   return (
     <AttachLayer cards={props.cards} enabled={props.variant !== 'mechanical'}>
-      <Rows {...props} />
+      <ReadLayer cards={props.cards} images={props.images} liveEvents={props.liveEvents} instruments={props.instruments} enabled={props.variant !== 'mechanical'}>
+        <Rows {...props} />
+      </ReadLayer>
     </AttachLayer>
   )
 }
@@ -136,6 +138,7 @@ function Rows({
   const planExecutor = usePlanExecutor()
   const dateVeil = useDateVeil()
   const nesting = useNesting()
+  const reading = useReading()
 
   return (
     <>
@@ -177,10 +180,10 @@ function Rows({
               // Drawn under the card above it, a step smaller, two steps at most (LIVE-1 AMENDMENT A).
               data-nest={visualDepth === 0 ? undefined : String(visualDepth)}
               {...nesting?.rowOf(card)}
-              // A mouse convenience over the Edit button, which stays the keyboard's way in — no role,
-              // no tabindex, nothing announced. What it ignores is `clickOpensCard`'s one check.
+              // A click on the card READS it (READ-1); the pencil still edits. A mouse convenience over «خواندن» in the
+              // «…» menu, the keyboard's way in — no role, no tabindex. What it ignores is `clickOpensCard`'s one check.
               onClick={(event) => {
-                if (!mechanical && clickOpensCard(event.target, window.getSelection())) onEdit(card)
+                if (clickOpensCard(event.target, window.getSelection())) reading?.read(card, 'surface')
               }}
             >
               <View
@@ -195,7 +198,7 @@ function Rows({
                 // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
                 // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — a send, never a save.
                 offer={!mechanical && recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton plan={card} /></> : undefined}
-                draw={mechanical ? undefined : drawOf(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
+                draw={mechanical ? undefined : cardOfferButtons(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
                 // A #live's event, and «پیش‌نویس» until he touches a card the journal made (LIVE-1, P5) — data decides.
                 event={event === undefined ? undefined : <LiveEventLines card={card} event={event} instruments={instruments} />}
                 draft={isUntouchedDraft(card.kind, edits) ? <DraftMark /> : undefined}
@@ -203,11 +206,11 @@ function Rows({
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },
                   // A single scenario's «ساخت #plan» on the folded row too: one press from the idea (PLAN-3, S2).
-                  summary: <><Summary card={card} />{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? drawOf(card.id, planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
+                  summary: <><Summary card={card} />{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? cardOfferButtons(card.id, planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595).
-                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<AttachMenuSection card={card} />} />, drag: nesting?.dragOf(card) }}
+                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><AttachMenuSection card={card} /></>} />, drag: nesting?.dragOf(card) }}
                 // Built here, placed by the kind. The list still names no kind; the View still
                 // decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (
@@ -237,14 +240,4 @@ function Rows({
       </ol>
     </>
   )
-}
-
-/**
- * «ساخت #plan» under a saved answer's card (PLAN-3), or under a card holding a scenario he wrote (UX-7 item 8, D-843) —
- * only where the day page can open a seeded plan form.
- */
-function drawOf(cardId: string, offer: CardPlanOffer | undefined, accountId: string, instruments: readonly Instrument[], onPlan: ((seed: CardSeed) => void) | undefined) {
-  if (offer === undefined || onPlan === undefined) return undefined
-  const source = offer.message_id === null ? { card_id: cardId } : { message_id: offer.message_id }
-  return <PlanOfferButtons accountId={accountId} source={source} offer={offer.offer} instruments={instruments} onPlan={onPlan} />
 }

@@ -18,9 +18,15 @@ import styles from './LiveEventLines.module.css'
  * **What a #live was born from, on its card** (LIVE-1) — what his save changed on the trade, field by field with its
  * values (the history's own label table and value words, so the card, its trade's history and `day.md` say it one way),
  * the screenshots it pasted, and — when its trade is filed on another day — which trade. Built by the list from the day
- * read's `live_events`, placed by the kind (D-040): the list names no kind.
+ * read's `live_events`, placed by the kind (D-040): the list names no kind. `media` is explicit (rule 12): the read screen
+ * draws the event's screenshots large itself, so its lines come without the thumbnails (READ-1; P4).
  */
-export function LiveEventLines({ card, event, instruments }: { card: Card; event: LiveEvent; instruments: readonly Instrument[] }) {
+export function LiveEventLines({ card, event, instruments, media = 'thumbnails' }: {
+  card: Card
+  event: LiveEvent
+  instruments: readonly Instrument[]
+  media?: 'thumbnails' | 'none'
+}) {
   const words = useWords(LIVE_WORDS)
   const language = useLanguage()
   const { setups } = useSettingsLists()
@@ -50,7 +56,7 @@ export function LiveEventLines({ card, event, instruments }: { card: Card; event
           ))}
         </ul>
       )}
-      {event.images.length > 0 && <CardImages images={event.images} />}
+      {media === 'thumbnails' && event.images.length > 0 && <CardImages images={event.images} />}
     </div>
   )
 }

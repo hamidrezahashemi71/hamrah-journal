@@ -14,6 +14,7 @@ import { BreakoutLine } from '../../../breakouts/BreakoutLine.tsx'
 import { TradeGapLine } from '../../../edge-health/TradeGapLine.tsx'
 import { StopLines } from './stops/StopLines.tsx'
 import styles from '../shared.module.css'
+import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 
 /**
  * The entry itself. What it earned is a Result, not a Trade.
@@ -68,7 +69,7 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
       <LiveTrade card={card} instruments={instruments} currency={currency} />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
-          {card.body}
+          <MarkedText text={card.body} marks={card.body_marks} />
         </p>
       )}
     </CardShell>

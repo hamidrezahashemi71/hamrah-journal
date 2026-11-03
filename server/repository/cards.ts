@@ -6,7 +6,7 @@ import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
 import { MISSED_COLUMNS, VERDICT_INPUTS } from '../../shared/schemas/missed-facts.ts'
 import type { Db } from '../db/connection.ts'
-import { clearBuild, PLAN_BUILD_COLUMNS, refuseLinkedGradeEdit, unbuiltIfMoved } from './card-build.ts'
+import { clearBuild, PLAN_BUILD_COLUMNS, refuseLinkedGradeEdit, unbuiltIfMoved, withMarksFollowing } from './card-build.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
 import { assertDrawnAllowed, assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { appendRevision, AS_RECORDED, type AsRecorded, type WrittenBy } from './card-revisions.ts'
@@ -230,7 +230,7 @@ export function updateCard(
   const writable = Object.fromEntries(
     Object.entries(patch).filter(([column]) => !NEVER_UPDATED.includes(column)),
   )
-  const { row, rebuilt } = unbuiltIfMoved(current, { ...current, ...writable, updated_at: updatedAt }) // a built plan moved keeps no derivation (PLAN-3)
+  const { row, rebuilt } = unbuiltIfMoved(current, withMarksFollowing(current, { ...current, ...writable, updated_at: updatedAt })) // a built plan moved keeps no derivation (PLAN-3); his marks follow his text (READ-1)
   const parsed = CardSchema.parse(row)
   // A missed plan's verdict was read from these (GREEN-3): one of them changed, it is cleared, to be read again.
   const stale = parsed.hypo_outcome !== null && VERDICT_INPUTS.some((column) => parsed[column] !== current[column])

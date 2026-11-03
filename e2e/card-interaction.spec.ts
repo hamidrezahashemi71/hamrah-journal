@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import type { CardImage } from '../shared/schemas/card-image.ts'
-import { blur, dialogClosed, GIF_BASE64, openADay, pasteImage, PNG_BASE64, storedImagesOfFirstCard } from './helpers.ts'
+import { blur, dialogClosed, GIF_BASE64, openADay, pasteImage, PNG_BASE64, readScreen, storedImagesOfFirstCard } from './helpers.ts'
 
 /**
  * **The screenshot viewer and click-to-open — one interaction model.** `PHASE2_CARD_INTERACTION_SPEC.md`.
@@ -60,10 +60,12 @@ test('a click on a screenshot opens the full image in a viewer, and does not ope
   await expect(viewerOf(page, first)).toHaveAttribute('src', `/media/${first.file_path}`)
   await expect(page.locator('dialog')).toHaveCount(1)
   await expect(cardForm(page)).toHaveCount(0)
+  await expect(readScreen(page)).toHaveCount(0)
 
   // A click inside the viewer is not a click on the card behind it, although React bubbles it there.
   await viewerOf(page, first).click()
   await expect(cardForm(page)).toHaveCount(0)
+  await expect(readScreen(page), 'nor the read screen (READ-1)').toHaveCount(0)
 })
 
 test('← and → move within the card, Esc closes, and focus returns to the screenshot that opened it', async ({ page }) => {
@@ -101,7 +103,7 @@ test('a digit pressed over the viewer starts nothing behind it', async ({ page }
   await expect(viewerOf(page, first)).toBeVisible()
 })
 
-test('a click on the card opens it — and a click that ends a text selection opens nothing', async ({ page }) => {
+test('a click on the card opens it to read — and a click that ends a text selection opens nothing', async ({ page }) => {
   await aCardWithTwoScreenshots(page)
   const box = await page.locator('ol > li').getByText(BODY).boundingBox()
   const hashtag = await page.locator('ol > li').getByText('#analysis', { exact: true }).boundingBox()
@@ -131,9 +133,10 @@ test('a click on the card opens it — and a click that ends a text selection op
 
   // A plain click elsewhere on the card opens it: pressing down outside the selection collapses it first.
   // (A click back ON the selected words does not collapse it before `click` fires in Chromium, so that
-  // click opens nothing either — he is still reading — and the next one opens the card.)
+  // click opens nothing either — he is still reading — and the next one opens the card.) It opens to READ
+  // since READ-1: the pencil is the way to edit (the keyboard test below).
   await page.locator('ol > li time').first().click()
-  await expect(cardForm(page)).toBeVisible()
+  await expect(readScreen(page)).toBeVisible()
 })
 
 test('a double-click on a word in the body selects it and opens nothing', async ({ page }) => {
@@ -153,9 +156,9 @@ test('a double-click on a word in the body selects it and opens nothing', async 
   expect(after.dialogs, 'a double-click on a word opened the card').toBe(0)
   expect(after.selected, 'the double-click selected the word').toBe('London')
 
-  // The rest of the card is still the opening surface.
+  // The rest of the card is still the opening surface — to read it (READ-1).
   await page.locator('ol > li time').first().click()
-  await expect(cardForm(page)).toBeVisible()
+  await expect(readScreen(page)).toBeVisible()
 })
 
 test('the card opens from the keyboard, and the card surface is never in the tab order', async ({ page }) => {

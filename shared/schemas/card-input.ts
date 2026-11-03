@@ -113,7 +113,7 @@ const CARD_REMINDER = { reminder: ReminderInputSchema.nullable().optional() }
  * Out of the create and the patch alike, so no save of the form can set or clear it; the repository's UPDATE leaves the
  * column out too, so that is not a property of who calls (D-087).
  */
-const STAR = { starred: true } as const
+const STAR = { starred: true, body_marks: true } as const // and his marks on the text (READ-1, 0058): their own route, as ★'s
 
 /** **«از دست رفت» is its own press** (0043, GREEN-3): out of the create and the patch, as ★ is (`missed-facts.ts`). */
 const MISSED = { missed_at: true, hypo_outcome: true, hypo_at: true } as const satisfies Record<(typeof MISSED_COLUMNS)[number], true>

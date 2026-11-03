@@ -4304,3 +4304,22 @@ reads in the history), «2 کارت متصل». «بازگردانی» and «ب�
 - Q2: «پیش‌نویس» for a #live you have not touched yet, with its hint — or another word?
 - Q3: «زیر کارتی بالاتر» as the «…» menu's section, and «جدا کردن از کارت بالا» for the detach button?
 - Q4: the nine refusal sentences — each says why a drop did not land; words as proposed, or yours?
+
+**The read screen** — `client/features/read-screen/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `read` | Read — the card's «…» command, the keyboard's way to the read screen | خواندن — *proposed* |
+| `attached` | the meta line on a card with cards drawn under it: 2 attached cards | 2 کارت متصل — *his own* |
+| `bar` | Format the selected words — the bar's name for a screen reader | قالب کلمه‌های انتخاب‌شده — *proposed* |
+| `size` · `small` · `normal` · `large` | Size · Small · Normal · Large | اندازه · کوچک · عادی · بزرگ — *proposed* |
+| `tone` · `amber` · `olive` · `rust` · `none` | Colour · Amber · Olive · Rust · No colour — each name written in its own colour | رنگ · کهربایی · زیتونی · آجری · بی‌رنگ — *proposed* |
+| `bold` | Bold | پررنگ — *proposed* |
+| `select` | while nothing is selected: Select words in the text to format them. | برای قالب‌بندی، کلمه‌هایی از متن را انتخاب کنید. — *proposed* |
+| `saveError` | The formatting was not saved (a toast; the marks go back) | قالب ذخیره نشد — *proposed* |
+| `back` · `image` | a screenshot filling the page: Back to the card · Image 2 | بازگشت به کارت · تصویر 2 — *proposed* |
+
+- Q5: «خواندن» as the «…» command that opens the read screen — or your word?
+- Q6: the bar's words — «اندازه: کوچک · عادی · بزرگ», «رنگ: کهربایی · زیتونی · آجری · بی‌رنگ», «پررنگ» — as proposed, or yours?
+  (The three colours are the journal's own quiet tones; their names are the palette's.)
+- Q7: «برای قالب‌بندی، کلمه‌هایی از متن را انتخاب کنید.» as the bar's line while nothing is selected?

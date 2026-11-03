@@ -73,6 +73,7 @@ export function copyCard(db: Db, mediaRoot: string, { sourceId, accountId, day, 
     profit_minor: null,
     loss_minor: null,
     ...copyPayloadOf(source),
+    body_marks: source.body_marks, // his marks with his text, which the copy carries verbatim (READ-1)
     id: newId(),
     account_id: accountId,
     day,

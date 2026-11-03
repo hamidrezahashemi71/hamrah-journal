@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
-import { dialogClosed, openADay, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, readScreen, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -85,10 +85,11 @@ test('a trade copies each of the four as the number in its row, and the card sta
     await expect(page.locator('dialog'), `copying ${field} opened nothing`).toHaveCount(0)
   }
 
-  // The precondition that makes "opened nothing" mean something: the same card, clicked on a figure, does open.
+  // The precondition that makes "opened nothing" mean something: the same card, clicked on a figure, does open — to
+  // read it, since READ-1; Esc puts it away.
   await tradeRow(page).getByText('4403.54', { exact: true }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(readScreen(page)).toBeVisible()
+  await page.keyboard.press('Escape')
   await dialogClosed(page)
 })
 

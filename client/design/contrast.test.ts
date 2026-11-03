@@ -36,6 +36,9 @@ const INK = [
   '--mood-low',
   '--caution',
   '--practice',
+  '--text-mark-amber', // READ-1: his three mark tones
+  '--text-mark-olive',
+  '--text-mark-rust',
   ...CARD_KIND_LIST.map((kind) => `--${kind.accent}`),
 ] as const
 

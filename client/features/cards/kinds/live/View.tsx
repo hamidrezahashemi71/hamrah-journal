@@ -2,6 +2,7 @@ import { CardShell } from '../../../../design/index.ts'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
+import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 
 /**
  * **A moment of an open trade** (`#live`, LIVE-1) — made by the journal when he edited the trade by hand, drawn under it.
@@ -23,7 +24,7 @@ export function LiveView({ card, definition, actions, dateNote, media, fold, mar
     >
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
-          {card.body}
+          <MarkedText text={card.body} marks={card.body_marks} />
         </p>
       )}
       {event}

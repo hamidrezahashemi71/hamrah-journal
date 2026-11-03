@@ -77,6 +77,15 @@ export function HeaderMenuLink({ href, children }: { href: string; children: Rea
   )
 }
 
+/** A command: the menu closes and it runs — «خواندن», the keyboard's way to the read screen (READ-1). */
+export function HeaderMenuAction({ onSelect, children, ...data }: { onSelect: () => void; children: ReactNode } & Record<`data-${string}`, string>) {
+  return (
+    <Menu.Item className={styles.item} onSelect={onSelect} {...data}>
+      {children}
+    </Menu.Item>
+  )
+}
+
 /** A line of text — an empty state, or a save that failed. */
 export function HeaderMenuNote({ children, role }: { children: ReactNode; role?: 'alert' }) {
   return <p className={styles.note} role={role}>{children}</p>

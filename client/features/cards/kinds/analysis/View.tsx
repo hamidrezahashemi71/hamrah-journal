@@ -7,6 +7,7 @@ import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
 import { ScenarioRows } from './scenario/ScenarioRows.tsx'
+import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 
 /**
  * Chart reading. The timeframe is the one piece of metadata worth the space in the header — and, on a reading an AI
@@ -32,7 +33,7 @@ export function AnalysisView({ card, definition, actions, dateNote, media, fold,
     >
       {prose !== '' && (
         <p className={styles.body} dir="auto" data-prose>
-          {prose}
+          <MarkedText text={prose} marks={card.body.startsWith(prose) ? card.body_marks : null} />
         </p>
       )}
       {/* His own scenario (UX-7 item 8, D-844), as rows — the block in the body is the parser's, never shown. */}

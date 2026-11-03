@@ -1,0 +1,101 @@
+/*
+ * The read screen (READ-1): his text at reading size in a reading column, his screenshots as large as the window lets
+ * them be. The page is the scroller — the dialog's body is not (`Dialog.module.css` `.reader`) — so each card's page
+ * starts at its top. Semantic tokens only.
+ */
+
+.page {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  padding-block-end: var(--space-4);
+  /* A mark's size steps from the reading size, one place either way on the scale (`MarkedText.module.css`). */
+  --mark-down: var(--text-base);
+  --mark-up: var(--text-xl);
+}
+
+.page[hidden] {
+  display: none;
+}
+
+.page > * {
+  inline-size: 100%;
+  max-inline-size: 48rem;
+}
+
+.text {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Wider than the text: a chart is read for its detail. */
+.page > .images {
+  max-inline-size: 80rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shot {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-media);
+  cursor: zoom-in;
+}
+
+.shot img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 75dvh;
+  object-fit: contain;
+}
+
+/* One screenshot filling the page, at its own pixels at most — never upscaled (the viewer's rule, 11d). */
+.frame {
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: var(--bg-media);
+  cursor: zoom-out;
+}
+
+.frame img {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+}
+
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+.hashtag {
+  color: var(--kind-accent);
+  font-weight: var(--weight-medium);
+}
+
+.star {
+  color: var(--star);
+}

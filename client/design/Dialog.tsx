@@ -59,8 +59,9 @@ interface DialogProps {
    * - `viewer` — as wide as what it shows, up to the window. A screenshot held to a form's width is a
    *   thumbnail again, which is the one thing the screenshot viewer exists not to be.
    * - `chat` — sized like a desktop chat (UX-7 item 5): the body fills it and scrolls inside, the head and foot stay.
+   * - `reader` — the read screen (READ-1): the whole window less a margin; the body scrolls, the foot is docked.
    */
-  size?: 'standard' | 'viewer' | 'chat'
+  size?: 'standard' | 'viewer' | 'chat' | 'reader'
   /** Keys for the dialog's own content — the viewer's ← and →. `Esc` stays the element's own. */
   onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void
   children: ReactNode
@@ -132,7 +133,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={`${styles.dialog} ${size === 'viewer' ? styles.viewer : size === 'chat' ? styles.chat : ''}`}
+      className={`${styles.dialog} ${size === 'standard' ? '' : styles[size]}`}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           // A key a box inside already took (its own `Esc`) is not a close. Radix's menus stop theirs before it

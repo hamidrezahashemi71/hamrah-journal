@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { PlanOffer } from '../../../shared/plan-build/offer.ts'
+import type { CardPlanOffer, PlanOffer } from '../../../shared/plan-build/offer.ts'
 import type { Derivation } from '../../../shared/plan-build/derive.ts'
 import type { PlanBuildFacts } from '../../../shared/plan-build/facts.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
@@ -87,4 +87,14 @@ export function PlanOfferButtons({ accountId, source, offer, instruments, onPlan
       ))}
     </ul>
   )
+}
+
+/**
+ * «ساخت #plan» under a saved answer's card (PLAN-3), or under a card holding a scenario he wrote (UX-7 item 8, D-843) —
+ * only where the day page can open a seeded plan form. Moved here from `CardList` (READ-1), for its length ceiling.
+ */
+export function cardOfferButtons(cardId: string, offer: CardPlanOffer | undefined, accountId: string, instruments: readonly Instrument[], onPlan: ((seed: CardSeed) => void) | undefined) {
+  if (offer === undefined || onPlan === undefined) return undefined
+  const source = offer.message_id === null ? { card_id: cardId } : { message_id: offer.message_id }
+  return <PlanOfferButtons accountId={accountId} source={source} offer={offer.offer} instruments={instruments} onPlan={onPlan} />
 }

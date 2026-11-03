@@ -87,6 +87,7 @@ export const COLUMN_NAMES = [
   'live_of_card_id', // 0057
   'live_revision_id',
   'attached_to_card_id',
+  'body_marks', // 0058
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')
@@ -99,7 +100,7 @@ export const COLUMNS = COLUMN_NAMES.join(', ')
  *
  * Text that is not JSON is handed on as it is, for `CardSchema` to refuse by name — never swallowed into a null.
  */
-const JSON_COLUMNS = ['checklist_answers', 'mistake_tags', 'plan_sources'] as const
+const JSON_COLUMNS = ['checklist_answers', 'mistake_tags', 'plan_sources', 'body_marks'] as const
 
 function decoded(value: unknown): unknown {
   if (typeof value !== 'string') return value

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { dialogClosed, openADay, pasteImage, PNG_BASE64, toastOf, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, pasteImage, PNG_BASE64, readScreen, toastOf, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -10,8 +10,8 @@ import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-
  * the folded state. What it holds:
  *
  * - each kind folds to the line that still says what it is, and everything below that line goes;
- * - **the chevron folds and opens nothing, and the header beside it still opens the card** (§4) — the code already
- *   did the right thing through `OWN_CLICK_SELECTOR`, and this is what holds it there;
+ * - **the chevron folds and opens nothing, and the header beside it still opens the card** (§4) — to read it, since
+ *   READ-1 — the code already did the right thing through `OWN_CLICK_SELECTOR`, and this is what holds it there;
  * - the chevron is a keyboard control with a correct `aria-expanded` and an `aria-controls` that resolves;
  * - Fold all / Unfold all act now; a day always opens folded, with nothing stored (day 17 §5);
  * - the chevron sits at the header's trailing edge in both directions.
@@ -147,20 +147,20 @@ test('the chevron folds and opens nothing; the header beside it still opens the 
   await expect(chevron(note)).toHaveAttribute('aria-expanded', 'true')
   await expect(anyDialog(page), 'the chevron opened the editor').toHaveCount(0)
 
-  // The gesture he uses most: a click on the header, beside the chevron, opens the card.
+  // The gesture he uses most: a click on the header, beside the chevron, opens the card — to read it (READ-1).
   await note.getByText('#note', { exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeVisible()
-  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(readScreen(page)).toBeVisible()
+  await page.keyboard.press('Escape')
   await dialogClosed(page)
 
   // Folded, the header still opens it — and so does the line that stayed.
   await fold(page, note)
   await note.getByText('#note', { exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeVisible()
-  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(readScreen(page)).toBeVisible()
+  await page.keyboard.press('Escape')
   await dialogClosed(page)
   await note.getByText('Surface words', { exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeVisible()
+  await expect(readScreen(page)).toBeVisible()
 })
 
 test('the copy icons in an unfolded plan still open nothing', async ({ page, context }) => {

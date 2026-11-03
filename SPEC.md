@@ -504,6 +504,18 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > event; the day review reaches it through the evening pack, which is `day.md`. **Still out:** a #live from anything
 > but his own edit; a downward attach; reordering the day; a #live on a #plan; a stored "draft" state; any statistic
 > over #live cards.
+>
+> **The read screen, and three marks on his words, are in by the owner's READ-1 decision (2026-11-02) and its rulings**
+> (D-913, D-914; migration 0058, handed over). A click on a card's surface opens it full-screen to READ — his text at
+> reading size, his screenshots large, one quiet meta line (`#hashtag · HH:MM · symbol · ★ · tags`, and «N کارت متصل»
+> when cards are drawn under it) — and the pencil still edits; «خواندن» in the card's «…» is the keyboard's way in.
+> ←/→ and a swipe walk the day in the feed's order, a card's children right after it, each on its own screen and never
+> inline; Esc and × give the page back where it was. A one-row bar at the foot sets **size (small · normal · large), one
+> of three quiet colours, and bold** on the words he selected; the marks are stored beside the text, never in it, shown
+> in the feed, carried by `day.md` (`**…**`, `[…]{.large .rust}`) and by a backup, and they follow the words through
+> an edit. **Still out:** every other kind of formatting — lists, links, headings, fonts, alignment, toolbars in the
+> form — so the fence's "rich-text editor" stays out beyond these three; a mark inside a scenario's block; a mark in
+> the card form (it stays plain text).
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

@@ -1,10 +1,13 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
+import { z } from 'zod'
 
 import { CardStarInputSchema, CardTagsInputSchema, TagCreateSchema, TagPatchSchema } from '../../shared/schemas/tag.ts'
+import { MarksSchema } from '../../shared/text-marks/marks.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { setMarks } from '../repository/card-marks.ts'
 import { setStarred } from '../repository/card-star.ts'
 import { createTag, listTags, setCardTags, updateTag } from '../repository/tags.ts'
 
@@ -44,5 +47,14 @@ export function tagRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: 
     .put('/cards/:id/starred', zValidator('json', CardStarInputSchema), (c) => {
       const card = setStarred(db, c.req.param('id'), c.req.valid('json').starred)
       return card === null ? c.json(notFound, 404) : c.json({ starred: card.starred })
+    })
+    /**
+     * His size, colour and bold on the text, from the read screen (READ-1) — not a card edit either, as ★ is not. `body` is
+     * the text the offsets were counted in; a card's text changed since is refused (`setMarks`).
+     */
+    .put('/cards/:id/marks', zValidator('json', z.strictObject({ marks: MarksSchema.nullable(), body: z.string() })), (c) => {
+      const { marks, body } = c.req.valid('json')
+      const card = setMarks(db, c.req.param('id'), marks, body)
+      return card === null ? c.json(notFound, 404) : c.json({ body_marks: card.body_marks })
     })
 }

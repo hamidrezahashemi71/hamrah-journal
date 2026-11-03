@@ -19,6 +19,7 @@ import { setupName, sourceText } from './csv.ts'
 import { closeCardFacts, closeFactLines, closeSections } from './close-text.ts'
 import { historyLines } from './history-text.ts'
 import { liveFacts } from './live-text.ts'
+import { markedText } from './marks-text.ts'
 import { threadedSections } from './nesting-text.ts'
 import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { propFactLines } from './prop-text.ts'
@@ -198,7 +199,7 @@ function cardSection(card: Card, input: DayExport): string[] {
     `### ${card.occurred_at.slice(11, 16)} ${getCardKind(card.kind).hashtag}${marks(card, input)}`,
     '',
     ...(facts.length === 0 ? [] : [...facts.map((fact) => `- ${fact}`), '']),
-    ...(card.body.trim() === '' ? [] : [card.body.trim(), '']),
+    ...(card.body.trim() === '' ? [] : [markedText(card.body, card.body_marks).trim(), '']), // his marks on it (READ-1)
     ...(input.images[card.id] ?? []).flatMap((file) => [`![](images/${file})`, '']),
     ...historyLines(card, input.revisions[card.id] ?? [], input.localTime),
   ]

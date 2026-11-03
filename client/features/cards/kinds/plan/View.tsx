@@ -17,6 +17,7 @@ import { REVIEW_WORDS } from '../trade/review/locale/index.ts'
 import { setupName } from '../trade/review/setupName.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
+import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 
 /**
  * The commitment, before the fact. What he intended — never what happened; that is a Trade.
@@ -74,7 +75,7 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, mar
       {offer !== undefined && <p className={styles.fact} data-plan-offer>{offer}</p>}
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
-          {card.body}
+          <MarkedText text={card.body} marks={card.body_marks} />
         </p>
       )}
     </CardShell>

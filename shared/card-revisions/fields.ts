@@ -18,6 +18,7 @@ import type { Card } from '../schemas/card.ts'
  *   symbol change that clears them (`card-build.ts`) is the line that says so.
  * - `live_revision_id`: which of its trade's revisions a #live was born from — bookkeeping, written once (0057);
  * - `attached_to_card_id`: the card this one is drawn under — his drag, its own route, as ★ (0057, AMENDMENT A).
+ * - `body_marks`: his size, colour and bold on the text — presentation, its own route, as ★ (0058, READ-1).
  *
  * Everything else is watched, his columns and the broker facts a sync fills alike.
  */
@@ -25,7 +26,7 @@ export const UNTRACKED_FIELDS = [
   'id', 'account_id', 'kind', 'created_at', 'updated_at', 'sort_index', 'deleted_at', 'starred', 'balance_at_plan_minor',
   'scenario_group_id', 'missed_at', 'hypo_outcome', 'hypo_at',
   'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
-  'live_revision_id', 'attached_to_card_id',
+  'live_revision_id', 'attached_to_card_id', 'body_marks',
 ] as const satisfies readonly (keyof Card)[]
 
 export const TRACKED_FIELDS = [

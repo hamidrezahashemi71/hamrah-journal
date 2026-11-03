@@ -7,6 +7,7 @@ import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosing
 import { assertExcursionIsWhole, EXCURSION_PAYLOAD } from './excursion-facts.ts'
 import { EntryTypeSchema } from './entry-type.ts'
 import { assertNestingIsWhole, ATTACHMENT_PAYLOAD, LIVE_PAYLOAD } from './live-facts.ts'
+import { marksMisfit, MarksSchema } from '../text-marks/marks.ts'
 import { assertExitPriceHasItsScale, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
 import { ExitWhySchema } from './exit-why.ts'
 import { assertHypoIsWhole, MISSED_PAYLOAD } from './missed-facts.ts'
@@ -190,6 +191,11 @@ export const CardRowSchema = z.strictObject({
   /** LIVE-1 (0057): a #live's trade and the revision it was born from; any card's place under another (`live-facts.ts`). */
   ...LIVE_PAYLOAD,
   ...ATTACHMENT_PAYLOAD,
+  /**
+   * READ-1 (0058): his size, colour and bold on runs of the text, every kind's (`text-marks/marks.ts`); never in a patch.
+   * None is spelled one way — an empty list (a hand-made backup's) is read as null (`data-integrity-reviewer`, READ-1).
+   */
+  body_marks: MarksSchema.nullable().default(null).transform((marks) => (marks === null || marks.length === 0 ? null : marks)),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -232,6 +238,8 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertHypoIsWhole(row, ctx)
   assertPlanBuildIsWhole(row, ctx)
   assertNestingIsWhole(row, ctx)
+  const misfit = marksMisfit(row.body, row.body_marks)
+  if (misfit !== null) ctx.addIssue({ code: 'custom', path: ['body_marks'], message: misfit })
 })
 
 export type Card = z.infer<typeof CardSchema>

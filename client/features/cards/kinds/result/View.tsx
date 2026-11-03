@@ -10,6 +10,7 @@ import { Veiled } from '../../../day-rules/Veiled.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
+import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 
 /**
  * The only kind that moves the balance, and the only one that fills the rail.
@@ -60,7 +61,7 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       <ExitWhyLine card={card} />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
-          {card.body}
+          <MarkedText text={card.body} marks={card.body_marks} />
         </p>
       )}
     </CardShell>

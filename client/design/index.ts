@@ -12,7 +12,7 @@ export { DisclosureButton, RecentChanges, type ChangeRow } from './RecentChanges
 export { Field, Select, TextArea, TextInput, type FieldHelp } from './Field.tsx'
 export { IconButton, type IconName, type IconTone } from './IconButton.tsx'
 export { InfoHint } from './InfoHint.tsx'
-export { HeaderMenu, HeaderMenuCheck, HeaderMenuLabel, HeaderMenuLink, HeaderMenuNote, HeaderMenuSeparator } from './HeaderMenu.tsx'
+export { HeaderMenu, HeaderMenuAction, HeaderMenuCheck, HeaderMenuLabel, HeaderMenuLink, HeaderMenuNote, HeaderMenuSeparator } from './HeaderMenu.tsx'
 export { StepperInput } from './StepperInput.tsx'
 export { PERCENT_STEP, type StepSpec } from './stepper/stepText.ts'
 export { NO_VALUE, SelectMenu, type SelectMenuItem } from './SelectMenu.tsx'
