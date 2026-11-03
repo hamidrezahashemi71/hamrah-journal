@@ -17,7 +17,7 @@ import type { TerminalSource } from '../schemas/terminal.ts'
  * actually runs is worth more than never renumbering. It is also as cheap as it will ever be —
  * four cards had been written when this changed.
  */
-export const CARD_KIND_IDS = ['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE', 'BALANCE'] as const
+export const CARD_KIND_IDS = ['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE', 'BALANCE', 'LIVE'] as const
 
 export type CardKindId = (typeof CARD_KIND_IDS)[number]
 
@@ -73,8 +73,12 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    * form, and may edit it; `sync-only`: only a sync writes it (`#balance`), so it has no place in the picker and the
    * create route refuses it; an edit may change his text and nothing the broker wrote (23B-5, D-360,
    * `refuseSyncOnlyEdit`). A variant, not a flag (rule 12).
+   *
+   * `automatic` (LIVE-1, 0057): the journal makes it from something he did — a `#live` from his edit of an open trade —
+   * so, as a sync-only kind, it is in neither the picker nor the create route, and an edit changes his text and images
+   * only.
    */
-  readonly entry: 'form' | 'sync-only'
+  readonly entry: 'form' | 'sync-only' | 'automatic'
   /**
    * **Whether a card of this kind can be copied and pasted as a new one** (UX-4, D-469) — `whole`: its text, its own
    * fields and every image, to any day of any account; `never`: it holds something a second card must not — money, a
@@ -156,6 +160,19 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    * not which execution answers it — so it rides the form's ordinary patch.
    */
   readonly drawnFrom: CardKindId | null
+  /**
+   * **The kind whose card a card of this kind annotates while it is open**, through `live_of_card_id` — TRADE on LIVE
+   * (LIVE-1, 0057) — or null. The fourth link column, with the other three's promise (`index.test.ts`): declared
+   * exactly when this names a kind. Born with the card and never changed: the server writes it from the trade he was
+   * editing. **Not `linkedFrom`**: what reads that reads "is a trade recorded from a plan".
+   */
+  readonly liveOf: CardKindId | null
+  /**
+   * **Whether his own edit of an open card of this kind is filed as a moment of it** (LIVE-1, owner's rulings
+   * 2026-11-02 14:35) — `live-while-open`: an edit he makes by hand while the position is open makes a card of the kind
+   * whose `liveOf` names this one; `none`: never. The #trade only — what actually happens in MetaTrader; a #plan never.
+   */
+  readonly annotated: 'live-while-open' | 'none'
   /**
    * **The MetaTrader objects a card of this kind may be filled from** — `['ORDER', 'POSITION']` on
    * `#plan`, empty everywhere else today (day 18, D-233/D-235). `#trade` and `#result` take `DEAL` in

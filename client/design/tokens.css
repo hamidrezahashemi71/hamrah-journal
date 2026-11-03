@@ -96,6 +96,10 @@
      compete with the five, and none near `--profit` or `--loss`, since it is neither. 6.39:1 on `--bg-raised`, inside
      the band the others occupy. */
   --kind-balance: #a5a9b3;
+  /* `#live` (LIVE-1): a moment of an open trade — a muted yellow-green, the one hue gap left between `#trade`'s ochre
+     and `#note`'s sage: of the trade's family, not its colour, and nowhere near `--loss` or the simulator's orchid.
+     6.37:1 on `--bg-raised`, inside the band the others occupy. */
+  --kind-live: #a9ad6e;
 
   /* ── Semantic colour ────────────────────────────────────────────────────────────────── */
 
@@ -282,6 +286,8 @@
   --column-max: 600px;
   --feed-inline-size: 260px;
   --feed-room: 280px;
+  /* A card's screenshot thumbnail — one step smaller on a card drawn under another (`[data-nest]` below). */
+  --thumb-inline-size: 9rem;
 
   /* ── Motion. Felt, not seen. ────────────────────────────────────────────────────────── */
 
@@ -304,6 +310,28 @@
   --scrollbar-track: var(--bg-surface);
 
   color-scheme: dark;
+}
+
+/*
+ * ── A card drawn under another is smaller (LIVE-1 AMENDMENT A, owner's binding intent 4) ──────────────────────────
+ *
+ * Inside a nested row of the day the type steps down one place on the scale — the scale's own values, so nothing is off
+ * it — and the thumbnail with it; a second level steps down again, to the scale's floor (11 px). Every text in the row
+ * reads its size through these tokens, so a kind's View needs nothing to follow. The feed caps the indent at two levels
+ * (`threadCards`), so there is no third.
+ */
+[data-nest='1'] {
+  --text-lg: 0.9375rem;
+  --text-base: 0.8125rem;
+  --text-sm: 0.6875rem;
+  --thumb-inline-size: 7.25rem;
+}
+
+[data-nest='2'] {
+  --text-lg: 0.8125rem;
+  --text-base: 0.6875rem;
+  --text-sm: 0.6875rem;
+  --thumb-inline-size: 5.75rem;
 }
 
 /*
@@ -421,6 +449,7 @@
   --kind-result: #5c4a80;
   --kind-note: #3f6b48;
   --kind-balance: #545b69;
+  --kind-live: #5e5d1e;
 
   color-scheme: light;
 }

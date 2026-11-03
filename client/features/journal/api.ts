@@ -2,6 +2,7 @@ import type { AccountPerformance } from '../../../server/domain/performance.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
 import type { ClosedParts } from '../../../shared/closed-part.ts'
 import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
@@ -100,6 +101,8 @@ export interface DayView {
   breakouts?: BreakoutSnapshot[]
   /** Each of the day's trades taken from a shadow signal, its backtest beside it (SIG-C, D-889); absent from an older server. */
   reconciliations?: SignalReconciliation[]
+  /** What each #live of the day was born from — its trade's revision, keyed by the #live's id (LIVE-1); absent from an older server. */
+  live_events?: Record<string, LiveEvent>
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

@@ -99,6 +99,7 @@ function DeleteDayDialog({ accountId, day, deletion }: Omit<DeleteDayCardsProps,
         <>
           <p className={styles.line}>{words.body(shown.ids.length, shown.images)}</p>
           {shown.linked_elsewhere > 0 && <p className={styles.line}>{words.linked(shown.linked_elsewhere)}</p>}
+          {shown.live_elsewhere > 0 && <p className={styles.line} data-moments-line>{words.moments(shown.live_elsewhere)}</p>}
           <p className={styles.line}>{words.scope}</p>
           <p className={styles.warning}>{words.window(DELETE_WINDOW_MS / 1000)}</p>
         </>

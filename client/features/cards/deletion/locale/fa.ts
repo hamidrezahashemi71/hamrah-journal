@@ -52,6 +52,8 @@ const fa = {
         'می‌مانند، ولی وقتی این‌ها برای همیشه حذف شوند آن پیوند را از دست می‌دهند.',
       ),
     changed: 'روز از وقتی این پنجره باز شد تغییر کرد، پس چیزی حذف نشد. عددهای بالا وضع کنونی روز است.',
+    moments: (count: number): ReactNode =>
+      sentence(ltr(String(count)), ' کارت ', ltr('#live'), ' از این معامله‌ها که در روزهای دیگر ثبت شده، همراهشان برای همیشه حذف می‌شود.'),
     window: (seconds: number): ReactNode =>
       sentence('تا ', ltr(String(seconds)), ' ثانیه می‌توانید بازگردانی کنید؛ بعد از آن با تصویرهایشان برای همیشه حذف می‌شوند.'),
     confirm: (count: number): string => `حذف ${String(count)} کارت`,
@@ -91,6 +93,7 @@ const fa = {
       sentence(ltr(String(count)), ' کارت نتیجهٔ حذف‌شده هم مال همین معامله است؛ اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
     balance: 'موجودی تغییر نمی‌کند: از وقتی این کارت را حذف کردید، دیگر در آن حساب نمی‌شود.',
     reminders: (count: number): string => (count === 1 ? 'یادآورش هم حذف می‌شود.' : `${String(count)} یادآورش هم حذف می‌شوند.`),
+    moments: (count: number): ReactNode => sentence(ltr(String(count)), ' کارت ', ltr('#live'), 'ش هم حذف می‌شود.'),
     // Proposed for the owner's ruling — `FARSI_COPY_REVIEW.md` §21 (day 17 §3).
     manyTitle: (count: number): string => `${count} کارت برای همیشه حذف شوند؟`,
     manyImages: (cards: number, images: number): ReactNode =>

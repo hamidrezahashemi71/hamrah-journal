@@ -53,6 +53,13 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   // FIELD-1C (0035): the message of a ring that already happened on a live note; filed in the bin since, its retry still goes.
   'server/repository/reminders.ts#subjectOfRing': 'a ring happened while the note was live; its retry is not taken back by the bin',
   'server/repository/ai-sources.ts#IN_USE': 'a deleted card still names its AI source: the table refuses the delete, and the count agrees with it',
+  // LIVE-1 (0057): the predicate itself reads the bin — a #live is live only while its trade is not in it.
+  'server/repository/card-visibility.ts#visible': "the predicate's own subquery: a #live's trade in the bin hides the #live with it",
+  'server/repository/deleted-cards.ts#liveImagePaths': "a trade's #live cards in every state: the CASCADE destroys them all, so all their files go",
+  'server/repository/rb-check.ts#readRbFacts': 'reads a journal before 0014 (D-329): 0007’s soft delete as that schema had it — visible() names 0057’s column',
+  'server/repository/card-attachments.ts#attachmentChain': 'a loop is a loop in every state: the chain upward reads cards in the bin too (LIVE-1)',
+  'server/repository/card-attachments.ts#putBackNesting': "a restore's second pass: every card it put back, in whatever state the file holds it",
+  'server/repository/deleted-cards.ts#countLiveMoments': "the #live cards a trade's destruction takes, in every state — the dialog's true count (rule 6)",
 }
 
 interface CardsQuery {

@@ -1,4 +1,5 @@
 import { pnlEffectMinor } from '../../../shared/card-kinds/balance.ts'
+import { isUntouchedDraft } from '../../../shared/card-kinds/draft.ts'
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import { hasPosition } from '../../../shared/card-kinds/position.ts'
 import { formatMinorForInput } from '../../../shared/money.ts'
@@ -11,11 +12,14 @@ import type { DayReview, DayReviewSnapshot, LevelMoveFact, StoredDayFacts } from
 import type { NewsFact } from '../../../shared/schemas/day-facts.ts'
 import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
 import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
+import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { setupName, sourceText } from './csv.ts'
 import { closeCardFacts, closeFactLines, closeSections } from './close-text.ts'
 import { historyLines } from './history-text.ts'
+import { liveFacts } from './live-text.ts'
+import { threadedSections } from './nesting-text.ts'
 import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { propFactLines } from './prop-text.ts'
 import { entryFactLines, execFactLines, stampLine } from './stamp-text.ts'
@@ -53,6 +57,8 @@ export interface DayExport {
   readonly tags: Readonly<Record<string, readonly string[]>>
   /** Each card's edit history, by card id, and the local clock its times are read on (FIELD-1E, D-607). */
   readonly revisions: Readonly<Record<string, readonly CardRevision[]>>
+  /** What each #live of the day was born from, by its id (LIVE-1) — its event's lines, with values. */
+  readonly liveEvents: Readonly<Record<string, LiveEvent>>
   /** Each trade's entry stamps, by card id — computed now, as the cards' own line is (GREEN-1, D-659). */
   readonly stamps: Readonly<Record<string, TradeStamps>>
   readonly localTime: (at: string) => string
@@ -99,7 +105,7 @@ export function dayMarkdown(input: DayExport): string {
     ...reviewSection(input),
     '## Cards, in time order',
     '',
-    ...(input.cards.length === 0 ? ['No cards.', ''] : input.cards.flatMap((card) => cardSection(card, input))),
+    ...(input.cards.length === 0 ? ['No cards.', ''] : threadedSections(input.cards, (card) => cardSection(card, input))),
     ...threadSection(input.thread, input.localTime),
     '## Files',
     '',
@@ -198,10 +204,11 @@ function cardSection(card: Card, input: DayExport): string[] {
   ]
 }
 
-/** ★ when he starred it, then his tags as `[tag]` in his order — nothing for a card with neither (FIELD-1D, D-597). */
+/** ★ when he starred it, then his tags as `[tag]` in his order (FIELD-1D, D-597); "(draft)" on a #live he has not touched (P5). */
 function marks(card: Card, input: DayExport): string {
   const tags = (input.tags[card.id] ?? []).map((label) => `[${label}]`)
-  return [...(card.starred === 1 ? ['★'] : []), ...tags].map((mark) => ` ${mark}`).join('')
+  const draft = isUntouchedDraft(card.kind, (input.revisions[card.id] ?? []).filter((revision) => revision.seq > 0).length)
+  return [...(card.starred === 1 ? ['★'] : []), ...tags, ...(draft ? ['(draft)'] : [])].map((mark) => ` ${mark}`).join('')
 }
 
 /** What a card's columns say, asked column by column — so a kind that gains a column gains a line, and none is named. */
@@ -228,6 +235,7 @@ function cardFacts(card: Card, input: DayExport): string[] {
     ...(card.exit_price_scaled === null || card.exit_price_scale === null ? [] : [`Exit price: ${formatScaled(card.exit_price_scaled, card.exit_price_scale)}${card.exit_reason === null ? '' : ` (${card.exit_reason})`}`]),
     ...closeCardFacts(card, plan, input.missedIds), // GREEN-3: entry type, missed and its verdict, his exit reason
     ...conditionFacts(input.conditions.filter((event) => event.card_id === card.id)), // SIG-A engine: the plan's rules that fired
+    ...liveFacts(card, input.liveEvents[card.id], input), // LIVE-1: what the #live's save changed, with its values
   ]
 }
 

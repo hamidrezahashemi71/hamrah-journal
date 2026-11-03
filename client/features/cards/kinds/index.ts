@@ -8,6 +8,10 @@ import { BalanceForm } from './balance/Form.tsx'
 import balanceEn from './balance/locale/en.ts'
 import balanceFa from './balance/locale/fa.ts'
 import { BalanceOperationView } from './balance/View.tsx'
+import { LiveForm } from './live/Form.tsx'
+import liveEn from './live/locale/en.ts'
+import liveFa from './live/locale/fa.ts'
+import { LiveView } from './live/View.tsx'
 import { NoteForm } from './note/Form.tsx'
 import noteEn from './note/locale/en.ts'
 import noteFa from './note/locale/fa.ts'
@@ -54,6 +58,8 @@ export const CARD_KIND_UI = {
   NOTE: { entry: 'form', View: NoteView, Form: NoteForm, Summary: FirstLine, words: { en: noteEn, fa: noteFa } },
   // A deposit or a withdrawal (23B-4): written by a sync only; its form edits his text and images (23B-5, D-360).
   BALANCE: { entry: 'sync-only', View: BalanceOperationView, Form: BalanceForm, Summary: NoLine, words: { en: balanceEn, fa: balanceFa } },
+  // A moment of an open trade (LIVE-1): made by the journal from his edit; its form edits his text and images (D-360).
+  LIVE: { entry: 'automatic', View: LiveView, Form: LiveForm, Summary: FirstLine, words: { en: liveEn, fa: liveFa } },
 } as const satisfies Record<CardKindId, CardKindUi>
 
 export function getCardKindUi(id: CardKindId): CardKindUi {

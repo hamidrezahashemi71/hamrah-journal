@@ -1,6 +1,5 @@
-import { isCopyable } from '../../../shared/card-kinds/copy.ts'
-import { offersReminder } from '../../../shared/card-kinds/reminder.ts'
-import { offersPriceAlert } from '../../../shared/card-kinds/price-alert.ts'
+import { threadCards } from '../../../shared/attach/thread.ts'
+import { isUntouchedDraft } from '../../../shared/card-kinds/draft.ts'
 import { getCardKind, kindRecordedFrom } from '../../../shared/card-kinds/index.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
@@ -8,8 +7,12 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
 import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
+import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { AttachLayer, useNesting } from '../attach/AttachLayer.tsx'
+import { AttachMenuSection } from '../attach/AttachControls.tsx'
 import { CardHistory } from '../card-history/CardHistory.tsx'
+import { DraftMark, LiveEventLines } from '../live-cards/LiveEventLines.tsx'
 import { shortDayLabel } from '../journal/month.ts'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
 import { MissedButton, MissedLine } from '../missed-plan/MissedPlan.tsx'
@@ -18,24 +21,17 @@ import { usePlanExecutor } from '../plan-executor/PlanExecutorContext.tsx'
 import { SendButton } from '../plan-executor/SendButton.tsx'
 import { useDateVeil } from '../sim/dateVeil.ts'
 import { SweepNote } from '../plan-sweep/SweepNote.tsx'
-import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
-import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
 import { usePlanFromCard } from '../live-trade/planFromCard.ts'
 import { PlanOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
-import { PriceAlertButton } from '../price-alerts/PriceAlertButton.tsx'
-import { ReminderButton } from '../reminders/ReminderButton.tsx'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { TagMenu } from '../tags/TagMenu.tsx'
-import { CardActions } from './CardActions.tsx'
 import { clickOpensCard } from './cardClick.ts'
-import { CopyCardButton } from './copy/CopyCardButton.tsx'
-import { RecordButton } from './RecordButton.tsx'
 import { CardImages } from './images/CardImages.tsx'
 import type { CardFolds } from './fold/useCardFolds.ts'
 import type { CardSeed } from './kinds/types.ts'
 import { getCardKindUi } from './kinds/index.ts'
-import { MistakeProposals } from './kinds/trade/review/MistakeProposals.tsx'
+import { RowActions } from './RowActions.tsx'
 import { ConditionLines } from '../plan-conditions/ConditionLines.tsx'
 import { CARDS_WORDS } from './locale/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
@@ -44,7 +40,7 @@ import { MechanicalBadge } from '../sim/player/MechanicalBadge.tsx'
 import type { CardListVariant } from '../sim/player/twin.ts'
 
 /**
- * A day's cards, in order.
+ * A day's cards, in order — each card, then the cards drawn under it (`threadCards`, LIVE-1 AMENDMENT A).
  *
  * **There is not one card-kind name in this file, and there must never be.** It looks a
  * definition up in the shared registry and a View up in the client registry, and renders
@@ -98,11 +94,22 @@ interface CardListProps {
   planOffers?: Readonly<Record<string, CardPlanOffer>> | undefined
   /** The day's plans' rules that fired (SIG-A engine, D-860) — one calm line each on the plan's card. */
   planConditions?: readonly PlanConditionEvent[] | undefined
+  /** What each #live was born from (LIVE-1) — its event's lines on its card; data decides, no kind named. */
+  liveEvents?: Readonly<Record<string, LiveEvent>> | undefined
   /** His cards, or the simulator's player's (SIM-4): «مکانیکی» where his actions would be, nothing of his on them (P5). */
   variant?: CardListVariant | undefined
 }
 
-export function CardList({
+export function CardList(props: CardListProps) {
+  // Drawing a card under an older one (LIVE-1 AMENDMENT A) — never on the simulator player's cards (SIM-4).
+  return (
+    <AttachLayer cards={props.cards} enabled={props.variant !== 'mechanical'}>
+      <Rows {...props} />
+    </AttachLayer>
+  )
+}
+
+function Rows({
   cards,
   images,
   balances,
@@ -120,6 +127,7 @@ export function CardList({
   revisionCounts,
   planOffers,
   planConditions,
+  liveEvents,
   variant = 'own',
 }: CardListProps) {
   const mechanical = variant === 'mechanical'
@@ -127,13 +135,14 @@ export function CardList({
   const onPlan = usePlanFromCard()
   const planExecutor = usePlanExecutor()
   const dateVeil = useDateVeil()
+  const nesting = useNesting()
 
   return (
     <>
       {/* An ordered list, because that is what a day of a journal is: the order carries meaning and
           the count is worth announcing. Each View renders an <article> inside its <li>. */}
       <ol className={styles.list}>
-        {cards.map((card) => {
+        {threadCards(cards).map(({ card, visualDepth }) => {
           const definition = getCardKind(card.kind)
           const { View, Summary } = getCardKindUi(card.kind)
           const folded = folds.isFolded(card.id)
@@ -155,6 +164,7 @@ export function CardList({
           const more = planExecutor.ordersOf(card.id).length > 0 || planExecutor.sweepOf(card.id) !== null || fired.length > 0
           const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine planId={card.id} /><ConditionLines events={fired} /></>
           const edits = revisionCounts?.[card.id] ?? 0
+          const event = liveEvents?.[card.id]
 
           return (
             <li
@@ -164,6 +174,9 @@ export function CardList({
               className={kept?.has(card.id) === true ? `${styles.item} ${styles.kept}` : styles.item}
               data-filter-kept={kept?.has(card.id) === true ? '' : undefined}
               title={kept?.has(card.id) === true ? keptHint : undefined}
+              // Drawn under the card above it, a step smaller, two steps at most (LIVE-1 AMENDMENT A).
+              data-nest={visualDepth === 0 ? undefined : String(visualDepth)}
+              {...nesting?.rowOf(card)}
               // A mouse convenience over the Edit button, which stays the keyboard's way in — no role,
               // no tabindex, nothing announced. What it ignores is `clickOpensCard`'s one check.
               onClick={(event) => {
@@ -183,6 +196,9 @@ export function CardList({
                 // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — a send, never a save.
                 offer={!mechanical && recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton plan={card} /></> : undefined}
                 draw={mechanical ? undefined : drawOf(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
+                // A #live's event, and «پیش‌نویس» until he touches a card the journal made (LIVE-1, P5) — data decides.
+                event={event === undefined ? undefined : <LiveEventLines card={card} event={event} instruments={instruments} />}
+                draft={isUntouchedDraft(card.kind, edits) ? <DraftMark /> : undefined}
                 fold={{
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },
@@ -191,29 +207,19 @@ export function CardList({
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595).
-                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} /> }}
+                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<AttachMenuSection card={card} />} />, drag: nesting?.dragOf(card) }}
                 // Built here, placed by the kind. The list still names no kind; the View still
                 // decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (
-                  <CardActions
-                    // «ثبت معامله» stays on the header whenever anything fits; the rest may go to «…» (D-762).
-                    {...(recordsAs !== null ? { primary: <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(card) }} /> } : {})}
+                  <RowActions
+                    card={card}
+                    recordsAs={recordsAs}
+                    instruments={instruments}
+                    onRecord={() => { onRecord(card) }}
                     onEdit={() => { onEdit(card) }}
                     onDelete={() => { onDelete(card) }}
-                  >
-                    {/* An open plan holding no order may be withdrawn; one holding an order is closed by MetaTrader (D-359). */}
-                    {recordsAs !== null && card.mt5_ticket === null && <WithdrawButton cardId={card.id} onChanged={onClosureChange} />}
-                    {/* A recorded trade one open plan of his fits: one click names it (5L-B-fix) — the actions stay on a folded card. */}
-                    <LinkPlanButton card={card} />
-                    {/* Words and screenshots can go into another day or account whole; the registry says which kinds (UX-4). */}
-                    {isCopyable(card.kind) && <CopyCardButton card={card} />}
-                    {/* «هشدار قیمت» from a card that names a level before the price gets there; the registry says which (5L-D). */}
-                    {offersPriceAlert(card.kind) && <PriceAlertButton card={card} instruments={instruments} onSet={onClosureChange} />}
-                    {/* «یادآور» on a card that can remind him later; the registry says which — a #note (FIELD-1C). */}
-                    {offersReminder(card.kind) && <ReminderButton card={card} />}
-                    {/* A mistake the guard already measured on this card's position: one click tags it, never anything else (session 6). */}
-                    <MistakeProposals card={card} />
-                  </CardActions>
+                    onClosureChange={onClosureChange}
+                  />
                 )}
                 // Only on the rare row whose instant falls on another date than its tab. Ordering
                 // and the balance rail are by instant (D-026), so a date nothing shows is a row

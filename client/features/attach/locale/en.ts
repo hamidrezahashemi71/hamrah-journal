@@ -1,0 +1,31 @@
+import type { ReactNode } from 'react'
+
+import type { AttachRefusal } from '../../../../shared/attach/rules.ts'
+
+/** One card drawn under an older one (LIVE-1 AMENDMENT A) — `FARSI_COPY_REVIEW.md` §110, PROPOSED. */
+const words = {
+  /** The «…» menu's section: the cards above this one it may go under, ticked where it is. */
+  menuTitle: 'Under a card above',
+  menuNone: 'No card above it to go under',
+  /** `HH:MM #kind — its first words`. */
+  option: (time: string, hashtag: string, firstLine: string) => (firstLine === '' ? `${time} ${hashtag}` : `${time} ${hashtag} — ${firstLine}`),
+  detach: 'Detach from the card above',
+  attached: 'Drawn under the card above',
+  detached: (seconds: number): ReactNode => `Detached · ${String(seconds)} s`,
+  undo: 'Undo',
+  dismiss: 'Close',
+  saveError: 'Not saved',
+  refused: {
+    SELF: 'A card is never drawn under itself.',
+    PLACED_BY_LINK: 'A #live stays under its own trade.',
+    DELETED: 'That card is in the bin.',
+    OTHER_ACCOUNT: 'Only under a card of the same account.',
+    OTHER_DAY: 'Only under a card of the same day.',
+    NOT_ABOVE: 'Only onto an older card, above it.',
+    CYCLE: 'That card is itself under this one.',
+    LINK_ELSEWHERE: 'This trade already answers another plan.',
+    LINK_NOT_HIS: 'That link is set by the sync, not by a drag.',
+  } satisfies Record<AttachRefusal, string>,
+}
+
+export default words

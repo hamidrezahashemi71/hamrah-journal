@@ -63,7 +63,26 @@ export const CARD_COLUMNS_OF_0054: readonly string[] = ['analysis_symbol']
 
 /** A card as the table holds it **before migration 0054**, for the migration tests that stop at 0053 or earlier. */
 export function cardBefore0054(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0054.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0057(card)).filter(([column]) => !CARD_COLUMNS_OF_0054.includes(column)))
+}
+
+/** 0057's three (LIVE-1): a #live's trade and revision, and the card any card is drawn under. */
+export const CARD_COLUMNS_OF_0057: readonly string[] = ['live_of_card_id', 'live_revision_id', 'attached_to_card_id']
+
+/** A card as the table holds it **before migration 0057**, for the migration tests that stop at 0056 or earlier. */
+export function cardBefore0057(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0057.includes(column)))
+}
+
+/**
+ * **A card written into a journal that stops at 0054…0056** — the migration tests of 0055 and 0056 wrote through
+ * `createCard`, which since 0057 names columns those journals do not have. Raw, as the table held it.
+ */
+export function insertCardBefore0057(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): Card {
+  const row = cardBefore0057(rowOfCard(card))
+  const columns = Object.keys(row)
+  db.prepare(`INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`).run(row)
+  return card
 }
 
 /**

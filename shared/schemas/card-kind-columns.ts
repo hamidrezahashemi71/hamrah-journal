@@ -1,6 +1,7 @@
 import { AUTHORSHIP_COLUMNS } from './card-authorship.ts'
 import { EXCURSION_COLUMNS } from './excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from './exit-facts.ts'
+import { LIVE_COLUMNS } from './live-facts.ts'
 import { MISSED_COLUMNS } from './missed-facts.ts'
 import { PLAN_BUILD_COLUMNS } from './plan-rules.ts'
 import { SCENARIO_COLUMNS } from './scenario.ts'
@@ -45,4 +46,5 @@ export const KIND_CONDITIONAL_COLUMNS = [
   'entry_type', 'exit_why', ...MISSED_COLUMNS, // 0043
   'grade', ...PLAN_BUILD_COLUMNS, // 0051
   'analysis_symbol', // 0054
+  ...LIVE_COLUMNS, // 0057 — `attached_to_card_id` is every kind's
 ] as const

@@ -12,6 +12,8 @@ import { getCard } from '../repository/cards.ts'
 import { countRemindersOfCard } from '../repository/reminders.ts'
 import {
   countLinkedCards,
+  countLiveImages,
+  countLiveMoments,
   countSettlingCards,
   deleteCard,
   deleteCardPermanently,
@@ -122,9 +124,10 @@ export function deletedCardRoutes({ db, now, newId, mediaRoot, backupsRoot }: De
       const card = getCardInAnyState(db, id)
       if (card === null || card.deleted_at === null) return c.json(notFound, 404)
       return c.json({
-        images: countImagesByCard(db, id),
+        images: countImagesByCard(db, id) + countLiveImages(db, id), // its #live cards' too: the delete removes them (LIVE-1)
         linked: countLinkedCards(db, id),
         settled: countSettlingCards(db, id),
+        moments: countLiveMoments(db, id), // its #live cards, which go with it (LIVE-1)
         reminders: countRemindersOfCard(db, id),
         backups: backupsHoldingCard(backupsRoot, id),
       })

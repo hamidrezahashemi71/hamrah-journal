@@ -31,6 +31,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'server/repository/card-build.ts': 'clears a built plan’s derivation inside `updateCard`’s own write, whose revision records the side or symbol change; the derivation is not watched (PLAN-3)',
   'server/test-support/cards-before-0026.ts': 'test support: rows written raw into an older schema, which has no history table',
   'server/db/post-steps.ts': '0054’s backfill: a column the migration adds, filled once with the symbol of the answer the journal already held — not an edit of his (D-871)',
+  'server/repository/card-attachments.ts': 'a card drawn under another — structure, not an edit, as ★ (LIVE-1, AMENDMENT A); the link a drop sets is written by its own writer, which appends',
 }
 
 function sqlStrings(source: ts.SourceFile): string[] {

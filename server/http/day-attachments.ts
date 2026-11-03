@@ -20,6 +20,7 @@ import { listOrdersOfPlans } from '../repository/executor-orders.ts'
 import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.ts'
 import { breakoutsOfCards } from '../repository/breakout-snapshots.ts'
 import { reconciliationsOfTrades } from '../repository/signal-reconciliations.ts'
+import { liveEventsOf } from './live-events.ts'
 import { stampsOfDay } from './trade-stamps-input.ts'
 
 /**
@@ -50,6 +51,7 @@ import { stampsOfDay } from './trade-stamps-input.ts'
  *   number in the broker's day, the session, his mood (GREEN-1, D-653) — keyed by card id, and stored nowhere.
  * - `plan_conditions`: the rules of the day's plans that fired, whatever day each fired on (SIG-A engine, D-860) — one
  *   calm line each on the plan's card.
+ * - `live_events`: what each #live of the day was born from — its trade's revision (LIVE-1, `live-events.ts`).
  *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
@@ -80,6 +82,7 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     // EXEC-1: each plan's requests to the executor, newest first — the card's status line and its «لغو سفارش».
     executor_orders: listOrdersOfPlans(db, ids),
     plan_conditions: listPlanConditionsOfPlans(db, ids),
+    live_events: liveEventsOf(db, accountId, dayCards), // LIVE-1: each #live's event — what his save changed and pasted
     // BRK-1: each card's breakout snapshot, and the analysis link the journal made — one calm line each (D-873).
     breakouts: breakoutsOfCards(db, ids),
     // SIG-C: each of the day's trades taken from a shadow signal, its backtest beside it — the #trade's one line (D-889).

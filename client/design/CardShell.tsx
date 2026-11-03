@@ -1,6 +1,6 @@
 import * as Collapsible from '@radix-ui/react-collapsible'
 import { useDirection } from '@radix-ui/react-direction'
-import { Children, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Children, useRef, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 
 import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
 import { CardOverflowContext, useActionFit } from './cardOverflow.tsx'
@@ -74,6 +74,17 @@ export interface CardMarks {
   star: ReactNode
   chips: ReactNode
   menu: ReactNode
+  /**
+   * **The kind chip as the card's drag handle** (LIVE-1 AMENDMENT A) — present on a card he may draw under an older one.
+   * The chip is the one part of a header that is always there and never squeezed (D-762), and nothing else on the card
+   * becomes draggable, so his text stays selectable (D-136). The keyboard's way is the «…» menu.
+   */
+  drag?: ChipDrag | undefined
+}
+
+export interface ChipDrag {
+  onDragStart: (event: DragEvent<HTMLElement>) => void
+  onDragEnd: () => void
 }
 
 /**
@@ -124,7 +135,12 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
             isolates it and adds no character to the text (D-155).
           */}
           {marks?.star}
-          <span className={styles.hashtag} ref={chip} data-card-chip>
+          <span
+            className={styles.hashtag}
+            ref={chip}
+            data-card-chip
+            {...(marks?.drag === undefined ? {} : { draggable: true, onDragStart: marks.drag.onDragStart, onDragEnd: marks.drag.onDragEnd, 'data-card-drag': '' })}
+          >
             <bdi dir="ltr">{kind.hashtag}</bdi>
           </span>
           {meta !== undefined && <span className={styles.meta}>{meta}</span>}

@@ -145,6 +145,13 @@ export function latestRevisionId(db: Db, cardId: string): number | null {
   return row?.id ?? null
 }
 
+/** These revisions, by id — the events a day's #live cards were born from (LIVE-1); an id with no row is not answered. */
+export function listRevisionsByIds(db: Db, ids: readonly number[]): CardRevision[] {
+  if (ids.length === 0) return []
+  const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM card_revisions WHERE id IN (${ids.map(() => '?').join(', ')})`).all(...ids)
+  return rows.map(revisionOfRow)
+}
+
 /** A card's history, newest first — creation included, last. */
 export function listRevisions(db: Db, cardId: string): CardRevision[] {
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM card_revisions WHERE card_id = ? ORDER BY seq DESC`).all(cardId)

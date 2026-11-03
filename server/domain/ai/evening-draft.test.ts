@@ -41,7 +41,7 @@ const input: DayReviewInput = {
 }
 const dayExport: DayExport = {
   day: DAY, accountName: 'FeneFX', maskedLogin: '…6938', currency: 'USD', cards, plans: [plan], images: {},
-  priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {},
+  priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, liveEvents: {}, stamps: {},
   localTime: (instant) => instant.slice(11, 16), dayEnd: null, missedIds: new Set([missed.id]), review: null, snapshot: null, changedAfterReview: false,
   thread: [{ role: 'USER', body: 'ورود دوم درست بود؟', gate: 'ANY', outcome: null, created_at: at('15:40') }],
   conditions: [],

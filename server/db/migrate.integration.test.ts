@@ -125,9 +125,12 @@ describe('migrations', () => {
       'idx_card_tags_tag', // 0036
       'idx_cards_account_day',
       'idx_cards_analysis', // 0030
+      'idx_cards_attached_to', // 0057
       'idx_cards_author_source', // 0029
       'idx_cards_definition', // 0027
       'idx_cards_from_plan',
+      'idx_cards_live_of', // 0057
+      'idx_cards_live_revision', // 0057
       'idx_cards_scenario_group', // 0030
       'idx_cards_settles',
       'idx_cards_setup', // 0029

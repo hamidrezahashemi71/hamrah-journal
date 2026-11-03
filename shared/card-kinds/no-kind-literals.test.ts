@@ -51,6 +51,18 @@ const SANCTIONED = [
 ]
 
 /**
+ * **Words that spell a kind's id and are not the kind** (LIVE-1, 0057): `#live`'s id is `LIVE`, which an account type
+ * and the executor's heartbeat mode spelled first. Exact — a file and the whole literal — so the kind named anywhere
+ * else in those files is still caught; and asserted below, so an entry that stops matching leaves this list.
+ */
+const HOMONYMS: readonly { readonly path: string; readonly text: string; readonly is: string }[] = [
+  { path: 'shared/schemas/primitives.ts', text: 'LIVE', is: 'an account type: a live account, against a demo one' },
+  { path: 'shared/executor/protocol.ts', text: 'LIVE', is: "the executor's heartbeat mode: it sends, against DRY_RUN" },
+  { path: 'client/features/accounts/AccountFields.tsx', text: 'LIVE', is: "an account type, the form's option" },
+]
+const isHomonym = (path: string, text: string): boolean => HOMONYMS.some((one) => one.path === path && one.text === text)
+
+/**
  * Tests are exempt, and deliberately so.
  *
  * A test that asserts a RESULT card moves the balance is *about* RESULT — naming it is the entire
@@ -156,7 +168,7 @@ function findLeaks(): Leak[] {
       )
 
       for (const text of literalTextIn(source)) {
-        if (KIND_PATTERN.test(text)) leaks.push({ path, text })
+        if (KIND_PATTERN.test(text) && !isHomonym(path, text)) leaks.push({ path, text })
       }
     }
   }
@@ -175,6 +187,14 @@ describe('no card kind is named outside the registry', () => {
     ).toEqual([])
     // A whole-tree AST walk: the same allowance as `no-float-money.test.ts`'s, for the same reason (EXEC-1, D-711).
   }, 60_000)
+
+  /** Each homonym is still a literal of its file — an entry that matches nothing any more is stale and leaves the list. */
+  it('keeps no homonym that no longer occurs', () => {
+    for (const { path, text } of HOMONYMS) {
+      const source = ts.createSourceFile(path, readFileSync(join(ROOT, path), 'utf8'), ts.ScriptTarget.Latest, false, path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+      expect(literalTextIn(source), `${path} no longer holds ${JSON.stringify(text)}`).toContain(text)
+    }
+  })
 
   /**
    * A guard that cannot fail is not a guard, and this one is more machinery than most — an AST

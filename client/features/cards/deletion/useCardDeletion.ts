@@ -7,6 +7,7 @@ import { deleteCardPermanently, restoreCard } from './api.ts'
 import { DELETION_WORDS } from './locale/index.ts'
 import {
   DELETE_WINDOW_MS,
+  destroyedOnTheirOwn,
   dismissIn,
   dueBatches,
   secondsLeft,
@@ -112,7 +113,7 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
     void (async () => {
       let failed = false
       for (const batch of due) {
-        for (const card of batch.cards) {
+        for (const card of destroyedOnTheirOwn(batch.cards)) {
           try {
             await deleteCardPermanently(card.id)
           } catch {

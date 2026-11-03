@@ -22,6 +22,11 @@ export interface DayDeletionCounts {
    * (`ON DELETE SET NULL`, write-once columns) — `data-integrity-reviewer`, UX-1.
    */
   linked_elsewhere: number
+  /**
+   * **#live cards filed on another day, of a trade of this one** (LIVE-1, 0057), in any state — an overnight position he
+   * annotated the next morning. Not marked; destroyed with their trade by CASCADE when the window runs out (rule 6).
+   */
+  live_elsewhere: number
 }
 
 export function countDayDeletion(db: Db, accountId: string, day: string): DayDeletionCounts {
@@ -43,7 +48,24 @@ export function countDayDeletion(db: Db, accountId: string, day: string): DayDel
           AND NOT (o.account_id = @accountId AND o.day = @day AND ${visible('live', 'o')})`,
     )
     .get({ accountId, day }) as { linked: number }
-  return { ids: rows.map((row) => row.id), images, linked_elsewhere: linked }
+  const moments = liveElsewhere(db, accountId, day)
+  return { ids: rows.map((row) => row.id), images: images + moments.images, linked_elsewhere: linked, live_elsewhere: moments.cards }
+}
+
+/**
+ * The #live cards of the day's trades that are not themselves among the day's cards — every state (`live_elsewhere`) —
+ * and their images, which their trade's destruction removes with them (rule 6; `data-integrity-reviewer`'s M2).
+ */
+function liveElsewhere(db: Db, accountId: string, day: string): { cards: number; images: number } {
+  return db
+    .prepare(
+      `WITH elsewhere AS (
+         SELECT o.id FROM cards o
+          WHERE o.live_of_card_id IN (SELECT id FROM cards WHERE account_id = @accountId AND day = @day AND ${visible('live')})
+            AND NOT (o.account_id = @accountId AND o.day = @day AND ${visible('live', 'o')}))
+       SELECT COUNT(*) AS cards, (SELECT COUNT(*) FROM card_images WHERE card_id IN (SELECT id FROM elsewhere)) AS images FROM elsewhere`,
+    )
+    .get({ accountId, day }) as { cards: number; images: number }
 }
 
 /**

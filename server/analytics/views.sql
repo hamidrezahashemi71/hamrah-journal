@@ -129,7 +129,10 @@ SELECT
   e.ended_by                                              AS day_end_by,
   e.ended_at                                              AS day_end_at,
   {{ACTOR}}                                               AS actor
-FROM (SELECT DISTINCT account_id, day FROM cards WHERE deleted_at IS NULL) d
+-- A day is a journal day while it holds a card the page shows: a #live whose trade is in the bin is hidden with it (LIVE-1).
+FROM (SELECT DISTINCT account_id, day FROM cards
+       WHERE deleted_at IS NULL
+         AND (live_of_card_id IS NULL OR live_of_card_id NOT IN (SELECT id FROM cards WHERE deleted_at IS NOT NULL))) d
 JOIN accounts a ON a.id = d.account_id
 LEFT JOIN day_ends e ON e.account_id = d.account_id AND e.broker_day = d.day;
 

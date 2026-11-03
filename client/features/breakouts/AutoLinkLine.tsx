@@ -14,14 +14,17 @@ import styles from './Breakouts.module.css'
  * **«پیوند خودکار به #analysis …» and its one-press undo** (BRK-1, the brief's item 3, D-870) — on a #plan while its link
  * is still the one the journal made when he saved it. «برداشتن» unlinks the card (a normal edit, in its history); the
  * snapshot keeps its record of what the journal did. No dialog (the brief): the press says what it did (S4).
+ *
+ * Once he has drawn the plan under that analysis himself (LIVE-1 AMENDMENT A: his drop sets the link, «دستی»), the link
+ * is his, and the line no longer says the journal made it.
  */
-export function AutoLinkLine({ card }: { card: Pick<Card, 'id' | 'analysis_card_id'> }) {
+export function AutoLinkLine({ card }: { card: Pick<Card, 'id' | 'analysis_card_id' | 'attached_to_card_id'> }) {
   const words = useWords(BREAKOUT_WORDS)
   const say = useToast()
   const [busy, setBusy] = useState(false)
   const auto = useBreakout(card.id)?.auto_analysis_card_id ?? null
   const analysis = useDayCards().find((one) => one.id === auto)
-  if (auto === null || card.analysis_card_id !== auto || analysis === undefined) return null
+  if (auto === null || card.analysis_card_id !== auto || card.attached_to_card_id === auto || analysis === undefined) return null
 
   const unlink = async (): Promise<void> => {
     setBusy(true)

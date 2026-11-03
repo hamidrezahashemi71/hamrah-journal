@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { TerminalSide, TicketNamespace } from '../schemas/terminal.ts'
 import { analysisKind } from './analysis.ts'
 import { balanceOperationKind } from './balance-operation.ts'
+import { liveKind } from './live.ts'
 import { noteKind } from './note.ts'
 import { planKind } from './plan.ts'
 import { resultKind } from './result.ts'
@@ -27,6 +28,7 @@ export const CARD_KINDS = {
   RESULT: resultKind,
   NOTE: noteKind,
   BALANCE: balanceOperationKind,
+  LIVE: liveKind,
 } as const satisfies Record<CardKindId, CardKindDefinition>
 
 /** The definitions in display order — what a list or a toolbar iterates. */
@@ -34,8 +36,8 @@ export const CARD_KIND_LIST: readonly CardKindDefinition[] = CARD_KIND_IDS.map((
 
 /**
  * **The kinds he writes himself** (23B-4), in display order — what the new-card picker shows and the digits are drawn
- * from. A kind only a sync writes (`entry: 'sync-only'`, the `#balance` kind) is in neither, and since it is registered
- * last, no digit of the five he learned moved.
+ * from. A kind only a sync writes (`entry: 'sync-only'`, the `#balance` kind) or the journal makes (`automatic`, the
+ * `#live` kind, LIVE-1) is in neither, and since both are registered last, no digit of the five he learned moved.
  */
 export const WRITABLE_KIND_LIST: readonly CardKindDefinition[] = CARD_KIND_LIST.filter((definition) => definition.entry === 'form')
 
@@ -75,8 +77,10 @@ export function kindSettledBy(targetId: CardKindId): CardKindDefinition | null {
 /**
  * **How far down the chain of links a kind sits** (23B-1c): 0 for a kind that points at nothing, otherwise one
  * more than the deepest kind it may point at — through `linkedFrom` (`from_plan_card_id`), `settles`
- * (`settles_card_id`) or `drawnFrom` (`analysis_card_id`, 0030), the registry's three link columns and nothing else.
- * An analysis is 0, a plan drawn from it 1, a trade recorded from that plan 2, a result settling that trade 3.
+ * (`settles_card_id`), `drawnFrom` (`analysis_card_id`, 0030) or `liveOf` (`live_of_card_id`, 0057), the registry's
+ * four link columns and nothing else. An analysis is 0, a plan drawn from it 1, a trade recorded from that plan 2, a
+ * result settling that trade and a #live of it 3. `attached_to_card_id` is not one: it joins any two cards, so a
+ * restore writes it in a second pass, after every card is in (`restore-links.ts`).
  *
  * Read by restore, which inserts cards in this order so every link meets a card already there, and by the
  * registry's test that the links form no cycle — which is also what keeps this recursion finite.
@@ -86,10 +90,19 @@ export function kindLinkDepth(id: CardKindId): number {
   return targets.length === 0 ? 0 : 1 + Math.max(...targets.map(kindLinkDepth))
 }
 
-/** The kinds a card of this kind may point at, through any of the three link columns. */
+/** The kinds a card of this kind may point at, through any of the four link columns. */
 export function linkTargetsOf(id: CardKindId): CardKindId[] {
-  const { linkedFrom, settles, drawnFrom } = CARD_KINDS[id]
-  return [linkedFrom, settles, drawnFrom].filter((target) => target !== null)
+  const { linkedFrom, settles, drawnFrom, liveOf } = CARD_KINDS[id]
+  return [linkedFrom, settles, drawnFrom, liveOf].filter((target) => target !== null)
+}
+
+/**
+ * **The kind that files his edits of an open card of this kind** — a #live, of a trade — or null. `liveOf` read
+ * backwards, the way `kindRecordedFrom` reads `linkedFrom`, and only for a kind whose `annotated` says so (LIVE-1).
+ */
+export function kindAnnotating(targetId: CardKindId): CardKindDefinition | null {
+  if (CARD_KINDS[targetId].annotated !== 'live-while-open') return null
+  return CARD_KIND_LIST.find((definition) => definition.liveOf === targetId) ?? null
 }
 
 /**

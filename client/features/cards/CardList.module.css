@@ -47,3 +47,50 @@
 .list > li:last-child > * {
   border-bottom: none;
 }
+
+/*
+ * A card drawn under an older one (LIVE-1 AMENDMENT A): indented a step per level — two at most (`threadCards`) — with an
+ * elbow in the gutter from the card above and an arrowhead at the parent's end. One step smaller on the type scale too,
+ * which `tokens.css` does for the whole row (`[data-nest]`). Logical properties, so it mirrors in Farsi by itself.
+ */
+.item[data-nest] {
+  position: relative;
+  padding-inline-start: calc(var(--space-6) * var(--nest-steps));
+}
+
+.item[data-nest='1'] {
+  --nest-steps: 1;
+}
+
+.item[data-nest='2'] {
+  --nest-steps: 2;
+}
+
+.item[data-nest]::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--space-6) * (var(--nest-steps) - 1) + var(--space-2));
+  block-size: var(--space-4);
+  inline-size: var(--space-3);
+  border-inline-start: 1px solid var(--text-faint);
+  border-block-end: 1px solid var(--text-faint);
+  pointer-events: none;
+}
+
+.item[data-nest]::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--space-6) * (var(--nest-steps) - 1) + var(--space-2) - var(--space-1));
+  border-inline: var(--space-1) solid transparent;
+  border-block-end: var(--space-1) solid var(--text-faint);
+  pointer-events: none;
+}
+
+/* Where a dragged card may land — only on a card above it (`attachRefusal`); anywhere else the browser says no. */
+.item[data-drop-target] {
+  outline: 1px dashed var(--border-control);
+  outline-offset: calc(var(--space-hairline) * -1);
+}
+

@@ -15,7 +15,7 @@
 }
 
 .item {
-  width: 9rem;
+  width: var(--thumb-inline-size);
   max-width: 100%;
 }
 

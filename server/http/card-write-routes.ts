@@ -14,6 +14,7 @@ import { inheritPlanGrade } from '../repository/card-link.ts'
 import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
 import { applyCardReminder } from '../repository/reminders.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
+import { fileLiveMoment } from './live-moment.ts'
 import { setRevisionHeader } from './revision-header.ts'
 
 /**
@@ -45,6 +46,7 @@ export function createCardNow(db: Db, input: Omit<z.infer<typeof CreateCardInput
     loss_minor: input.loss_minor ?? null,
     balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
     deleted_at: null, settles_card_id: null, starred: 0, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375)
+    live_of_card_id: null, live_revision_id: null, attached_to_card_id: null, // a #live is born, never sent; a drag nests (LIVE-1)
     sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
     id: newId(),
     created_at: at,
@@ -101,6 +103,9 @@ export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; n
       const updated = db.transaction(() => {
         const written = cards.updateCard(db, id, withPosition, stamp(), BY_OWNER)
         if (written !== null) applyCardReminder(db, written, reminder, now(), newId)
+        // His edit of an open trade is a moment of it, filed as a #live in the same transaction (LIVE-1).
+        const opened = latestRevisionId(db, id)
+        if (written !== null && opened !== held) fileLiveMoment(db, { cardId: id, revisionId: opened, written: BY_OWNER }, { now, newId })
         return written
       })()
       if (updated === null) return c.json(notFound, 404)

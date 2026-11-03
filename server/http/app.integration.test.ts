@@ -5,7 +5,7 @@ import { createCardImage } from '../repository/card-images.ts'
 import { CARD_KIND_LIST, WRITABLE_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
 import type { Card } from '../../shared/schemas/card.ts'
-import { SYNC_ONLY_STOP_COLUMNS } from '../../shared/schemas/card-input.ts'
+import { NESTING_COLUMNS, SYNC_ONLY_STOP_COLUMNS } from '../../shared/schemas/card-input.ts'
 import { COPY_ORIGIN_COLUMNS } from '../../shared/schemas/card-authorship.ts'
 import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
@@ -386,7 +386,7 @@ describe('cards', () => {
 // three exit facts (0024, D-460) and a trade's four excursion figures (0026, D-475), which are MetaTrader's. Nor a
 // plan's either/or group (0030), which only the scenario route writes.
 // `starred` (0036) is in no request body: ★ has its own route (D-594).
-const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id', 'mt5_position_ticket', 'scenario_group_id', 'starred', ...MISSED_COLUMNS, ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
+const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id', 'mt5_position_ticket', 'scenario_group_id', 'starred', ...NESTING_COLUMNS, ...MISSED_COLUMNS, ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
 
 /** A legal create body for any kind, built from that kind's own schema and stripped of the above. */
 function createBodyFor(accountId: string, definition: CardKindDefinition): Record<string, unknown> {

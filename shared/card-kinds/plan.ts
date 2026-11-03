@@ -108,6 +108,8 @@ export const planKind = {
   settles: null,
   /** A plan is the commitment made from a chart read; two alternatives may come from one (PLAN-1). */
   drawnFrom: 'ANALYSIS',
+  liveOf: null,
+  annotated: 'none',
   /**
    * **A pending order and an open position, and those two only** (`PHASE2_MT5_FILL_SPEC.md` §11).
    *

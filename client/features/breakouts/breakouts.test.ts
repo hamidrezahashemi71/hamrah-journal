@@ -73,12 +73,14 @@ describe('on the card', () => {
 
   it('offers the undo only while the link is the one the journal made', () => {
     const analysis = { id: ANALYSIS, occurred_at: '2026-11-01T11:20:00+03:30' }
-    const auto = inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS } }))
+    const auto = inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS, attached_to_card_id: null } }))
     expect(auto).toContain(`پیوند خودکار به #analysis ساعت ${clockTime(analysis.occurred_at)}`)
     expect(auto).toContain('data-auto-link-undo')
-    expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: null } }))).toBe('') // after his undo
-    expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: 'b1a2b3c4-0000-4000-8000-000000000001' } }))).toBe('') // he chose another
-    expect(inDay([snapshot({ auto_analysis_card_id: null })], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS } }))).toBe('') // his own
+    expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: null, attached_to_card_id: null } }))).toBe('') // after his undo
+    expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: 'b1a2b3c4-0000-4000-8000-000000000001', attached_to_card_id: null } }))).toBe('') // he chose another
+    expect(inDay([snapshot({ auto_analysis_card_id: null })], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS, attached_to_card_id: null } }))).toBe('') // his own
+    // LIVE-1 AMENDMENT A: he drew the plan under that analysis himself — the link is his («دستی»), no longer the journal's.
+    expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS, attached_to_card_id: ANALYSIS } }))).toBe('')
   })
 })
 

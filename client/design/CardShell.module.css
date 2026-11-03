@@ -125,6 +125,11 @@
   font-weight: var(--weight-medium);
 }
 
+/* A chip he can drag onto an older card (LIVE-1 AMENDMENT A): the hand says so; nothing else on the card moves. */
+.hashtag[data-card-drag] {
+  cursor: grab;
+}
+
 .meta {
   min-inline-size: 0;
   overflow: hidden;

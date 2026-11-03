@@ -491,6 +491,19 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > من» (inside the simulator only: his trades beside the player's on the days it placed a plan, never merged) and the two
 > speed medians; the weekly `stats.md` carries them after «اجرای پلن». Still out besides the above: "legs with
 > precondition met" (no stored fact; measuring it is a schema change of its own), a stored score, and any word of advice.
+>
+> **The day told in order: #live and one card drawn under another are in, by the owner's LIVE-1 decision and its
+> AMENDMENT A (2026-11-02 14:27–14:42) and his rulings recorded with them** (D-910 … D-912; migration 0057, handed over).
+> A **#live** card — the seventh kind — is filed when he edits an OPEN #trade by hand (a comment, a field, a screenshot):
+> the text he added, and what the save changed and pasted, read from the edit history; drawn under its trade; a draft
+> («پیش‌نویس») until he touches it (P5). A sync, the guard, an automatic screenshot, a restore or a #plan never makes one.
+> **Any card dragged UP onto an older one is drawn under it** — indented, smaller, with a connector, two levels of indent
+> at most; a drag down is refused; where the two kinds already have a link (a plan's #analysis; a trade's plan, once)
+> the drop sets it, every other pair is narrative; one press takes it out, with the deletion window's fifteen seconds.
+> `day.md` carries the nesting as structure (a child's section quoted inside its parent's) and each #live with its
+> event; the day review reaches it through the evening pack, which is `day.md`. **Still out:** a #live from anything
+> but his own edit; a downward attach; reordering the day; a #live on a #plan; a stored "draft" state; any statistic
+> over #live cards.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

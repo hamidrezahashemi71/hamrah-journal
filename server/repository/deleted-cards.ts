@@ -117,9 +117,11 @@ export function deleteCardPermanently(
 ): { images: number } | null {
   refuseOwnerOnTwinCard(db, id, 'owner')
   const remove = db.transaction((cardId: string) => {
-    const paths = db
-      .prepare('SELECT file_path, thumb_path FROM card_images WHERE card_id = ?')
-      .all(cardId) as { file_path: string; thumb_path: string | null }[]
+    // Its own images and its #live cards' — the 0057 CASCADE takes those rows with it, so their files go too (rule 5).
+    const paths = [
+      ...(db.prepare('SELECT file_path, thumb_path FROM card_images WHERE card_id = ?').all(cardId) as { file_path: string; thumb_path: string | null }[]),
+      ...liveImagePaths(db, cardId),
+    ]
 
     // Before the row goes: its ticket is what tells a sync he removed this card (0022, 5L-B).
     keepTicketOfDestroyedCard(db, cardId)
@@ -138,6 +140,28 @@ export function deleteCardPermanently(
     }
   }
   return { images: paths.length }
+}
+
+/**
+ * **The image files of a trade's #live cards, in every state** (LIVE-1, 0057) — a #live is a moment of its trade and
+ * goes with it by CASCADE whether it was live, in the bin, or hidden with its trade, so its files are read before the
+ * row goes and unlinked after, as the trade's own are. Unfiltered on purpose (`cards-visibility.test.ts`).
+ */
+function liveImagePaths(db: Db, tradeId: string): { file_path: string; thumb_path: string | null }[] {
+  return db
+    .prepare('SELECT file_path, thumb_path FROM card_images WHERE card_id IN (SELECT id FROM cards WHERE live_of_card_id = ?)')
+    .all(tradeId) as { file_path: string; thumb_path: string | null }[]
+}
+
+/** **How many of their images go with them** — the dialog's image count is the files the delete removes (rule 6; M2). */
+export function countLiveImages(db: Db, tradeId: string): number {
+  return liveImagePaths(db, tradeId).length
+}
+
+/** **How many #live cards destroying this trade destroys with it** — every state, as above; the dialog says so (rule 6). */
+export function countLiveMoments(db: Db, tradeId: string): number {
+  const row = db.prepare('SELECT COUNT(*) AS moments FROM cards WHERE live_of_card_id = ?').get(tradeId) as { moments: number }
+  return row.moments
 }
 
 /** The cards recorded from this one, or drawn from it — each loses its link, for good, if this card is destroyed. */

@@ -12,6 +12,7 @@ import { useDateVeil } from '../../sim/dateVeil.ts'
 import { getCardKindUi } from '../kinds/index.ts'
 import { clockTime, instantDateOf } from '../time.ts'
 import { deleteCardPermanently, readPermanentLoss, readPermanentLossOf, type PermanentLoss } from './api.ts'
+import { destroyedOnTheirOwn } from './deletionWindow.ts'
 import { DELETION_WORDS } from './locale/index.ts'
 import styles from '../DeleteCardDialog.module.css'
 
@@ -74,7 +75,7 @@ export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDele
     setDeleting(true)
     let failure: unknown = null
     let destroyed = 0
-    for (const each of cards) {
+    for (const each of destroyedOnTheirOwn(cards)) {
       try {
         await deleteCardPermanently(each.id)
         destroyed += 1
@@ -193,6 +194,7 @@ function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
             </>
           )}
       {loss.reminders > 0 && <p className={styles.line} data-reminders-line>{words.reminders(loss.reminders)}</p>}
+      {loss.moments > 0 && <p className={styles.line} data-moments-line>{words.moments(loss.moments)}</p>}
       {movesBalance && <p className={styles.line}>{words.balance}</p>}
       <p className={styles.line} data-backups-line>
         {oldest === null

@@ -1,0 +1,10 @@
+import type en from './en.ts'
+
+/** §110, PROPOSED. «یادداشت» is the form's own word for a note's text (§35). */
+const words: typeof en = {
+  label: 'حین معامله',
+  note: 'یادداشت',
+  locked: 'زمان و معامله‌اش همان لحظه‌ای است که ثبت شد؛ متنش با شماست.',
+}
+
+export default words

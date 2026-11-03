@@ -84,6 +84,9 @@ export const COLUMN_NAMES = [
   'leg2_condition',
   'exit_by_minute',
   'analysis_symbol', // 0054
+  'live_of_card_id', // 0057
+  'live_revision_id',
+  'attached_to_card_id',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

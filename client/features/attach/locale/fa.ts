@@ -1,0 +1,30 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import type en from './en.ts'
+
+/** §110, PROPOSED. «بازگردانی» and «بستن» are the deletion strip's own words (§17, §21); a count of seconds is isolated, as there. */
+const words: typeof en = {
+  menuTitle: 'زیر کارتی بالاتر',
+  menuNone: 'کارتی بالاتر برای قرار گرفتن زیرش نیست',
+  option: (time: string, hashtag: string, firstLine: string) => (firstLine === '' ? `${time} ${hashtag}` : `${time} ${hashtag} — ${firstLine}`),
+  detach: 'جدا کردن از کارت بالا',
+  attached: 'زیر کارت بالا قرار گرفت',
+  detached: (seconds: number): ReactNode => sentence('جدا شد · ', ltr(String(seconds)), ' ثانیه'),
+  undo: 'بازگردانی',
+  dismiss: 'بستن',
+  saveError: 'ذخیره نشد',
+  refused: {
+    SELF: 'کارت زیر خودش قرار نمی‌گیرد.',
+    PLACED_BY_LINK: '#live زیر معاملهٔ خودش می‌ماند.',
+    DELETED: 'آن کارت در سطل است.',
+    OTHER_ACCOUNT: 'فقط زیر کارتی از همین حساب.',
+    OTHER_DAY: 'فقط زیر کارتی از همین روز.',
+    NOT_ABOVE: 'فقط روی کارتی قدیمی‌تر، بالاتر از آن.',
+    CYCLE: 'آن کارت خودش زیر این کارت است.',
+    LINK_ELSEWHERE: 'این معامله از قبل به پلن دیگری وصل است.',
+    LINK_NOT_HIS: 'این پیوند را همگام‌سازی می‌گذارد، نه کشیدن.',
+  },
+}
+
+export default words

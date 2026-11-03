@@ -72,6 +72,13 @@ export interface CardViewProps {
   fold?: CardFold | undefined
   /** His ★, his tags' chips and the «…» menu (FIELD-1D) — built by the list, handed straight to `CardShell`, like `fold`. */
   marks?: CardMarks | undefined
+  /**
+   * **What a #live was born from** (LIVE-1) — built by the list from the day read's `live_events`, placed by the kind under
+   * its text. Data decides which cards have one, as `draw`; the list names no kind.
+   */
+  event?: React.ReactNode
+  /** **«پیش‌نویس»** on a card the journal made and he has not touched (P5) — built by the list, placed in the header's meta. */
+  draft?: React.ReactNode
 }
 
 /**
@@ -221,6 +228,8 @@ export type CardKindUi = CardKindUiCommon & (
    */
   /** Written by a sync only (23B-4); since 23B-5 its form edits his text and images, never the broker's facts (D-360). */
   | { entry: 'sync-only'; Form: (props: CardFormProps) => React.ReactNode }
+  /** Made by the journal from his edit (`#live`, LIVE-1): no picker, no digit; its form edits his text and images only. */
+  | { entry: 'automatic'; Form: (props: CardFormProps) => React.ReactNode }
 )
 
 interface CardKindUiCommon {

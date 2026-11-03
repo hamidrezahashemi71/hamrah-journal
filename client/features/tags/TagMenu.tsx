@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { tagLabel } from '../../../shared/schemas/tag.ts'
 import { useWords } from '../../app/locale/useWords.ts'
@@ -14,8 +14,9 @@ import { TAG_WORDS } from './locale/index.ts'
  * Every active tag of the account, and any archived one this card already carries, marked «بایگانی‌شده» — so it can be
  * taken off and never put on another (the server says the same, `setCardTags`). Each tick sends the card's whole new set
  * at once and leaves the menu open; it is not a card edit (D-594). With no tags yet, the menu says where to make them.
+ * `more` is another feature's section after his tags — where the card is drawn under (LIVE-1 AMENDMENT A).
  */
-export function TagMenu({ cardId }: { cardId: string }) {
+export function TagMenu({ cardId, more }: { cardId: string; more?: ReactNode }) {
   const words = useWords(TAG_WORDS)
   const tags = useDayTags()
   const stored = tags.byCard[cardId] ?? []
@@ -55,6 +56,7 @@ export function TagMenu({ cardId }: { cardId: string }) {
       ))}
       <HeaderMenuSeparator />
       <HeaderMenuLink href={routeToHash({ name: 'settings', category: 'journal', accountId: null })}>{words.manage}</HeaderMenuLink>
+      {more}
     </HeaderMenu>
   )
 }

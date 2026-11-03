@@ -1,0 +1,38 @@
+/*
+ * A #live's event on its card (LIVE-1): quiet, dense lines under its text — what his save changed on the trade, with its
+ * values — then the screenshots it pasted. Semantic tokens and logical properties only.
+ */
+
+.event {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.of {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-hairline);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
+.label {
+  color: var(--text-faint);
+}
+
+.draft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}

@@ -18,6 +18,7 @@ import { listAccountsWithBalance } from './account-balance.ts'
 import { backupRoutes } from './backups.ts'
 import { cardImageRoutes } from './card-image-routes.ts'
 import { cardRevisionRoutes } from './card-revision-routes.ts'
+import { attachRoutes } from './attach-routes.ts'
 import { cardWriteRoutes } from './card-write-routes.ts'
 import { clockNoticeRoutes } from './clock-notice.ts'
 import { accountRoutes } from './account-routes.ts'
@@ -216,8 +217,8 @@ export function createApp({
       })
     })
 
-    /** Writing a card — and a #note's reminder with it, in one transaction — `card-write-routes.ts` (FIELD-1C). */
-    .route('/api', cardWriteRoutes({ db, now, newId }))
+    /** Writing a card — and a #note's reminder with it, in one transaction — `card-write-routes.ts` (FIELD-1C); drawing one under another (LIVE-1). */
+    .route('/api', cardWriteRoutes({ db, now, newId })).route('/api', attachRoutes({ db, now }))
     /** Deleting a card (and its counts), restoring it, and a day's deleted cards — `deleted-cards.ts` (14e, D-218). */
     .route('/api', deletedCardRoutes({ db, now, newId, mediaRoot, backupsRoot }))
     /** The one-time notice that the broker's clock moved — `clock-notice.ts` (23B-4). */
@@ -234,7 +235,6 @@ export function createApp({
     /** A card's images — attach, reorder, remove — each joining its save's revision — `card-image-routes.ts` (D-604). */
     .route('/api', cardImageRoutes({ db, now, newId, mediaRoot }))
     .route('/api', cardRevisionRoutes({ db })) // a card's edit history, read when opened (FIELD-1E, D-606)
-
     /** Backup and restore (SPEC.md §2) — `backups.ts`, mounted here (D-215). */
     .route('/api/backups', backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyBackup, instance }))
 

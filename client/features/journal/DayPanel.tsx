@@ -220,6 +220,7 @@ export function DayPanel({
           onClosureChange={onClosureChange}
           planOffers={dayView.data.plan_offers}
           planConditions={dayView.data.plan_conditions}
+          liveEvents={dayView.data.live_events}
           variant={variant}
         />
         </PlanExecutorScope></DayTagsContext.Provider>

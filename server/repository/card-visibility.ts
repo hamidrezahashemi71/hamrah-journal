@@ -25,8 +25,16 @@ export type Visibility = 'live' | 'deleted'
 /**
  * `deleted_at IS NULL`, or `alias.deleted_at IS NOT NULL` — interpolated straight into the SQL. Only the literals in
  * this function reach the statement; `alias` is always a constant in the calling file, never input.
+ *
+ * **A #live goes to the bin with its trade, and comes back with it** (LIVE-1, rule 5: deleted "so it can be restored
+ * whole"). It is a moment of that trade, so while the trade is in the bin it is on no page, in no count, in nothing a
+ * live read sees — and nothing is written to it: the trade's undo or restore is all it takes to bring both back, and
+ * the trade's permanent delete takes it by the 0057 CASCADE (`deleted-cards.ts` unlinks its files first). It is not
+ * itself in the bin's list: the trade stands for both.
  */
 export function visible(state: Visibility, alias?: string): string {
-  const column = alias === undefined ? 'deleted_at' : `${alias}.deleted_at`
-  return state === 'live' ? `${column} IS NULL` : `${column} IS NOT NULL`
+  const of = (column: string): string => (alias === undefined ? column : `${alias}.${column}`)
+  if (state === 'deleted') return `${of('deleted_at')} IS NOT NULL`
+  // The column is read outside the subquery, so it binds to the caller's own row, aliased or not; the binned ids are one set.
+  return `${of('deleted_at')} IS NULL AND (${of('live_of_card_id')} IS NULL OR ${of('live_of_card_id')} NOT IN (SELECT id FROM cards AS live_trade WHERE live_trade.deleted_at IS NOT NULL))`
 }

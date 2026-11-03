@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import {
   DELETE_WINDOW_MS,
+  destroyedOnTheirOwn,
   dismissIn,
   dueBatches,
   secondsLeft,
@@ -136,5 +137,16 @@ describe('withoutBatch', () => {
     const [first] = batches
     if (first === undefined) throw new Error('a window')
     expect(withoutBatch(batches, first).map((batch) => batch.place)).toEqual(['today'])
+  })
+})
+
+describe('destroyedOnTheirOwn — LIVE-1 (`data-integrity-reviewer`, m3)', () => {
+  it('leaves out a #live whose trade is destroyed in the same go — the CASCADE takes it — and keeps every other card', () => {
+    const trade = { id: 't', live_of_card_id: null }
+    const itsLive = { id: 'l', live_of_card_id: 't' }
+    const otherLive = { id: 'm', live_of_card_id: 'elsewhere' }
+    const note = { id: 'n', live_of_card_id: null }
+    expect(destroyedOnTheirOwn([trade, itsLive, otherLive, note]).map((one) => one.id)).toEqual(['t', 'm', 'n'])
+    expect(destroyedOnTheirOwn([itsLive]).map((one) => one.id)).toEqual(['l']) // its trade not in this go: asked for itself
   })
 })

@@ -128,7 +128,7 @@ export function assertDrawnAllowed(db: Db, row: Card, links: LinkTargets): void 
   if (refusal !== null) throw new CardLinkRefused(refusal)
 }
 
-/** A card he may not edit: its kind is written by a sync only (23B-4). */
+/** A card he may not edit: its kind is written by a sync only (23B-4), or made by the journal from his edit (LIVE-1). */
 export class CardNotEditable extends WriteRefused {
   override name = 'CardNotEditable'
 }
@@ -142,13 +142,18 @@ const SYNC_ONLY_EDITABLE: readonly string[] = ['body']
  * kind", D-360). A patch that would CHANGE any column but `body` is refused by name; one that repeats a stored value
  * changes nothing and passes, so a form that sends its time back unchanged is not refused for it. `amount_minor` is not
  * in the update input's omit list, so this is its guard. Passed the card `updateCard` read, and handed it back.
+ *
+ * A #live (`entry: 'automatic'`, LIVE-1) is held the same way: it is the moment the journal filed — its time, its trade —
+ * and his to write on, not to re-date.
  */
 export function refuseSyncOnlyEdit(card: Card | null, patch: Readonly<Record<string, unknown>>): Card | null {
-  if (card === null || getCardKind(card.kind).entry !== 'sync-only') return card
+  const entry = card === null ? 'form' : getCardKind(card.kind).entry
+  if (card === null || entry === 'form') return card
   const stored: Readonly<Record<string, unknown>> = card
   const changed = Object.keys(patch).filter((column) => !SYNC_ONLY_EDITABLE.includes(column) && patch[column] !== stored[column])
   if (changed.length > 0) {
-    throw new CardNotEditable(`a ${getCardKind(card.kind).hashtag} card keeps what MetaTrader wrote — only its text is edited, not ${changed.join(', ')}`)
+    const keeper = entry === 'sync-only' ? 'what MetaTrader wrote' : 'the moment the journal filed'
+    throw new CardNotEditable(`a ${getCardKind(card.kind).hashtag} card keeps ${keeper} — only its text is edited, not ${changed.join(', ')}`)
   }
   return card
 }

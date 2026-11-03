@@ -111,6 +111,7 @@ describe('two steps, never one', () => {
       images: 2,
       linked: { live: 0, deleted: 0 },
       settled: { live: 0, deleted: 0 },
+      moments: 0, // its #live cards (LIVE-1) — none on this one
       reminders: 0,
       backups: { holding: 0, kept: 7, oldest: null },
     })

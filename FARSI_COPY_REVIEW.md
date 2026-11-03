@@ -4262,3 +4262,45 @@ ruled them; a change is a new ruling and the code follows it.
 - Q6 (a definition, raised by `data-integrity-reviewer`, m4): PERFORMANCE's mood part counts a trade with **no mood set**
   as clean (not one of your end moods), while the 2×2 counts every unknown as «فرایند شکسته». Keep it, or leave a trade with
   no mood out of that part (its n then falls)?
+
+## 110. LIVE-1 + READ-1 — #live, one card under another, and the read screen (LIVE-1, AMENDMENT A, READ-1, D-910 … D-914) — **PROPOSED, for the owner's ruling**
+
+His words from the briefs: «#live» (the hashtag, never translated), «دستی» (FIELD-1E's actor word, which a drop's link
+reads in the history), «2 کارت متصل». «بازگردانی» and «بستن» are §17's and §21's (the deletion strip), «یادداشت» §35's,
+«معاملهٔ مربوط» §72's. Every other word below is proposed. Figures Latin (UX rule 5).
+
+**#live** — `client/features/cards/kinds/live/locale`, `client/features/live-cards/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `label` | Mid-trade — the kind's name where a sentence names it («حذف کارت …») | حین معامله — *proposed* |
+| `note` | Note — its form's text box | یادداشت — *§35's* |
+| `locked` | Its time and its trade are the moment the journal filed; the text is yours. | زمان و معامله‌اش همان لحظه‌ای است که ثبت شد؛ متنش با شماست. — *proposed* |
+| `draft` · `draftHint` | Draft · Made from your edit of the open trade; it stays a draft until you edit it. | پیش‌نویس · از ویرایش شما روی معاملهٔ باز ساخته شد؛ تا آن را ویرایش نکنید پیش‌نویس می‌ماند. — *proposed* |
+| `tradeOf` | on a #live filed on another day than its trade: Of the trade of 2026-11-01 22:10 | از معاملهٔ 2026-11-01 22:10 — *proposed* |
+| history `live_of_card_id` | Its trade | معاملهٔ مربوط — *§72's* (`settles_card_id`'s words) |
+| `permanent.moments` | Its 2 #live cards are deleted too. | 2 کارت #liveش هم حذف می‌شود. — *proposed* |
+| `wholeDay.moments` | 1 #live of these trades, filed on another day, is deleted with them for good. | 1 کارت #live از این معامله‌ها که در روزهای دیگر ثبت شده، همراهشان برای همیشه حذف می‌شود. — *proposed* |
+
+**One card under another** — `client/features/attach/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `menuTitle` · `menuNone` | Under a card above · No card above it to go under | زیر کارتی بالاتر · کارتی بالاتر برای قرار گرفتن زیرش نیست — *proposed* |
+| `option` | 10:00 #note — its first words | 10:00 #note — اولین کلمه‌هایش — *the card's own time, hashtag and words* |
+| `detach` | Detach from the card above | جدا کردن از کارت بالا — *proposed* |
+| `attached` | Drawn under the card above | زیر کارت بالا قرار گرفت — *proposed* |
+| `detached` · `undo` · `dismiss` | Detached · 12 s · Undo · Close | جدا شد · 12 ثانیه · بازگردانی · بستن — *proposed*; the last two *§17's, §21's* |
+| `saveError` | Not saved | ذخیره نشد — *the app's own* |
+| `refused.NOT_ABOVE` | Only onto an older card, above it. | فقط روی کارتی قدیمی‌تر، بالاتر از آن. — *proposed* |
+| `refused.OTHER_DAY` · `OTHER_ACCOUNT` | Only under a card of the same day. · …of the same account. | فقط زیر کارتی از همین روز. · فقط زیر کارتی از همین حساب. — *proposed* |
+| `refused.SELF` · `DELETED` · `CYCLE` | A card is never drawn under itself. · That card is in the bin. · That card is itself under this one. | کارت زیر خودش قرار نمی‌گیرد. · آن کارت در سطل است. · آن کارت خودش زیر این کارت است. — *proposed* |
+| `refused.PLACED_BY_LINK` | A #live stays under its own trade. | #live زیر معاملهٔ خودش می‌ماند. — *proposed* |
+| `refused.LINK_ELSEWHERE` | This trade already answers another plan. | این معامله از قبل به پلن دیگری وصل است. — *proposed* |
+| `refused.LINK_NOT_HIS` | That link is set by the sync, not by a drag. | این پیوند را همگام‌سازی می‌گذارد، نه کشیدن. — *proposed* |
+
+**Questions for the owner**
+- Q1: «حین معامله» as the kind's name in a sentence (the hashtag stays «#live») — or your word?
+- Q2: «پیش‌نویس» for a #live you have not touched yet, with its hint — or another word?
+- Q3: «زیر کارتی بالاتر» as the «…» menu's section, and «جدا کردن از کارت بالا» for the detach button?
+- Q4: the nine refusal sentences — each says why a drop did not land; words as proposed, or yours?

@@ -7,6 +7,7 @@ import {
   CardKindIdSchema,
   getCardKind,
   isCardKindId,
+  kindAnnotating,
   kindFilledFrom,
   kindLinkDepth,
   kindRecordedFrom,
@@ -24,9 +25,14 @@ import { CARD_KIND_IDS, type CardKindId } from './types.ts'
  */
 describe('the card-kind registry', () => {
   /** The order is Part 2 §9's lifecycle, with the catch-all last. See the note in `types.ts`. */
-  /** The sixth (23B-4) is registered last, so no digit of the five he writes moved. */
-  it('holds exactly the six kinds, in display order', () => {
-    expect([...CARD_KIND_IDS]).toEqual(['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE', 'BALANCE'])
+  /** The sixth (23B-4) and the seventh (LIVE-1) are registered last, so no digit of the five he writes moved. */
+  it('holds exactly the seven kinds, in display order', () => {
+    expect([...CARD_KIND_IDS]).toEqual(['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE', 'BALANCE', 'LIVE'])
+  })
+
+  /** A #live is made by the journal from his edit (LIVE-1): like the #balance, it has no picker and no digit. */
+  it('lets exactly one kind be made by the journal, and none of the two be written from the picker', () => {
+    expect(CARD_KIND_LIST.filter((kind) => kind.entry === 'automatic').map((kind) => kind.id)).toEqual(['LIVE'])
   })
 
   /** Only `#balance` is written by a sync alone; every kind he writes has a form (23B-4). */
@@ -44,7 +50,7 @@ describe('the card-kind registry', () => {
 
   it('renders each hashtag as the lowercase of its id, and never repeats one', () => {
     const hashtags = CARD_KIND_LIST.map((kind) => kind.hashtag)
-    expect(hashtags).toEqual(['#analysis', '#plan', '#trade', '#result', '#note', '#balance'])
+    expect(hashtags).toEqual(['#analysis', '#plan', '#trade', '#result', '#note', '#balance', '#live'])
     expect(new Set(hashtags).size).toBe(hashtags.length)
   })
 
@@ -196,8 +202,8 @@ describe('the card-kind registry', () => {
    */
   it('lets every link point at a strictly shallower kind', () => {
     for (const kind of CARD_KIND_LIST) {
-      // All three link columns, read through the one function the depth itself is computed from (0030).
-      expect(linkTargetsOf(kind.id), kind.id).toEqual([kind.linkedFrom, kind.settles, kind.drawnFrom].filter((target) => target !== null))
+      // All four link columns, read through the one function the depth itself is computed from (0030, 0057).
+      expect(linkTargetsOf(kind.id), kind.id).toEqual([kind.linkedFrom, kind.settles, kind.drawnFrom, kind.liveOf].filter((target) => target !== null))
       for (const target of linkTargetsOf(kind.id)) {
         expect(kindLinkDepth(target), `${kind.id} → ${target}`).toBeLessThan(kindLinkDepth(kind.id))
       }
@@ -223,9 +229,26 @@ describe('the card-kind registry', () => {
   /** An analysis, the plan drawn from it, the trade recorded from that plan, the result settling that trade (0030). */
   it('places an analysis, its plan, the plan’s trade and the result settling it at depths 0, 1, 2 and 3', () => {
     expect([kindLinkDepth('ANALYSIS'), kindLinkDepth('PLAN'), kindLinkDepth('TRADE'), kindLinkDepth('RESULT')]).toEqual([0, 1, 2, 3])
+    // A #live is a moment of a trade (0057): one deeper, so a restore puts its trade back first.
+    expect(kindLinkDepth('LIVE')).toBe(3)
     expect([kindLinkDepth('NOTE'), kindLinkDepth('BALANCE')]).toEqual([0, 0])
     expect(kindSettledBy('TRADE')?.id).toBe('RESULT')
     expect(kindSettledBy('PLAN')).toBeNull()
+  })
+
+  /**
+   * **`liveOf` is a promise about a column**, as the other three are about theirs (0057): a kind that named the trade it
+   * annotates without declaring `live_of_card_id` would have the link forced NULL; and only the #trade is annotated, by
+   * the kind whose `liveOf` names it (owner's ruling 2026-11-02 14:35: #plan never has one).
+   */
+  it('makes exactly a #live a moment of a #trade, declaring live_of_card_id exactly then — and annotates the #trade alone', () => {
+    expect(CARD_KIND_LIST.filter((kind) => kind.liveOf !== null).map((kind) => [kind.id, kind.liveOf])).toEqual([['LIVE', 'TRADE']])
+    for (const kind of CARD_KIND_LIST) {
+      expect(Object.hasOwn(kind.schema.shape, 'live_of_card_id'), `${kind.id}: liveOf is ${String(kind.liveOf)}`).toBe(kind.liveOf !== null)
+    }
+    expect(CARD_KIND_LIST.filter((kind) => kind.annotated !== 'none').map((kind) => kind.id)).toEqual(['TRADE'])
+    expect(kindAnnotating('TRADE')?.id).toBe('LIVE')
+    expect(kindAnnotating('PLAN')).toBeNull()
   })
 
   it('lets exactly one kind be drawn from another: a PLAN, from an ANALYSIS', () => {

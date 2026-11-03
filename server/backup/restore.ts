@@ -7,6 +7,7 @@ import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles, resolveMediaPath } from '../media/storage.ts'
 import { countJournal, deleteAllAccounts } from '../repository/accounts.ts'
 import { listAllOffsets, putBackOffset } from '../repository/broker-clock-offsets.ts'
+import { putBackNesting, unnested } from '../repository/card-attachments.ts'
 import { createCardImage, listAllCardImages } from '../repository/card-images.ts'
 import { AS_RECORDED } from '../repository/card-revisions.ts'
 import { putBackRevisionRows } from './restore-revisions.ts'
@@ -205,7 +206,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
       deleteAllAccounts(db)
       const cards = putBackAccounts(db, journal, now) // with its definitions (0027), and the setups and AI sources (0029)
       // 'as-recorded': a live trade may point at a plan he deleted, and that link is what the soft delete keeps (D-218).
-      for (const card of linkedCardsLast(cards)) createCard(db, card, 'as-recorded')
+      for (const card of linkedCardsLast(cards)) createCard(db, unnested(card), 'as-recorded') // nesting after the revisions
       for (const image of journal.card_images) createCardImage(db, image, AS_RECORDED)
       // Closed plans after their cards; the file's own only — they belong to cards, which the file replaces (D-359).
       for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)
@@ -214,6 +215,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
       putBackGuardRows(db, journal)
       putBackTagRows(db, journal) // his tags, then the cards' (0036)
       putBackRevisionRows(db, journal) // every card's history, a revision 0 for a card the file has none for (0037)
+      putBackNesting(db, cards) // what each card is drawn under, and a #live's revision — now that all of both are in (0057)
       putBackSessionNotes(db, journal) // his session notes, when the file holds them (0039)
       putBackExecutorRows(db, journal) // the executor's ledger and the sweep's decisions, after their cards (0044)
       putBackAiThreads(db, journal) // «گفت‌وگو»'s days, after the cards a saved answer names (0048)

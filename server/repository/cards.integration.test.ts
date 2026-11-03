@@ -16,10 +16,11 @@ import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import {
   makeAccount,
   makeCard,
-  makeCardOfKind,
   makeResultCard,
   makeTradeCard,
 } from '../test-support/fixtures.ts'
+import { insertCardOfKind } from '../test-support/card-of-kind.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 let temp: TempDb
@@ -277,10 +278,9 @@ describe('listBalanceAffectingCards', () => {
     const expected = CARD_KIND_LIST.filter((kind) => kind.balanceTerms.length > 0).map((kind) => kind.id)
 
     // One card of every kind the registry declares, built from the kind's own schema so a fifth
-    // kind needs nothing added here either.
-    for (const kind of CARD_KIND_LIST) {
-      createCard(temp.db, makeCardOfKind(accountId, kind), { by: 'owner' })
-    }
+    // kind needs nothing added here either — a #live as a moment of the trade already written (0057).
+    const written = new Map<string, Card>()
+    for (const kind of CARD_KIND_LIST) written.set(kind.id, insertCardOfKind(temp.db, accountId, kind, written))
 
     const selected = listBalanceAffectingCards(temp.db, accountId).map((card) => card.kind)
 

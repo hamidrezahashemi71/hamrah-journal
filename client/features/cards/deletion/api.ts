@@ -11,6 +11,8 @@ export interface DayDeletionCounts {
   images: number
   /** Cards on other days (or deleted) linked to one of these — each loses that link when they are destroyed. */
   linked_elsewhere: number
+  /** #live cards of its trades filed on other days — destroyed with their trade when these are (LIVE-1, rule 6). */
+  live_elsewhere: number
 }
 
 export async function readDayDeletionCounts(accountId: string, day: string, signal: AbortSignal): Promise<DayDeletionCounts> {
@@ -43,6 +45,8 @@ export interface PermanentLoss {
   settled: { live: number; deleted: number }
   /** Its reminders (0035, FIELD-1C), done ones too: they go with it. */
   reminders: number
+  /** Its #live cards (0057, LIVE-1), in every state: a trade's moments go with it. */
+  moments: number
   /** How many kept backups still hold it, of how many kept, and when the oldest of them was taken. */
   backups: { holding: number; kept: number; oldest: string | null }
 }
@@ -70,13 +74,14 @@ export async function readPermanentLossOf(ids: readonly string[], signal: AbortS
       linked: { live: total.linked.live + loss.linked.live, deleted: total.linked.deleted + loss.linked.deleted },
       settled: { live: total.settled.live + loss.settled.live, deleted: total.settled.deleted + loss.settled.deleted },
       reminders: total.reminders + loss.reminders,
+      moments: total.moments + loss.moments,
       backups: {
         holding: Math.max(total.backups.holding, loss.backups.holding),
         kept: Math.max(total.backups.kept, loss.backups.kept),
         oldest: oldestOf(total.backups.oldest, loss.backups.oldest),
       },
     }),
-    { images: 0, linked: { live: 0, deleted: 0 }, settled: { live: 0, deleted: 0 }, reminders: 0, backups: { holding: 0, kept: 0, oldest: null } },
+    { images: 0, linked: { live: 0, deleted: 0 }, settled: { live: 0, deleted: 0 }, reminders: 0, moments: 0, backups: { holding: 0, kept: 0, oldest: null } },
   )
 }
 

@@ -242,7 +242,7 @@ describe('day.md', () => {
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {}, localTime: (at) => `L${at.slice(0, 16)}`, dayEnd: null, missedIds: new Set(), review, snapshot, changedAfterReview: false, thread: [], conditions: [],
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, liveEvents: {}, stamps: {}, localTime: (at) => `L${at.slice(0, 16)}`, dayEnd: null, missedIds: new Set(), review, snapshot, changedAfterReview: false, thread: [], conditions: [],
   }
   const text = dayMarkdown(base)
 

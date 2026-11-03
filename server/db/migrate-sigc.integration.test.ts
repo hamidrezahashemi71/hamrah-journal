@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { EdgeHealthSchema, SignalReconciliationSchema } from '../../shared/schemas/edge-health.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
 import { addEdgeHealth, latestEdgeHealth } from '../repository/edge-health.ts'
 import { addReconciliation, reconciliationsOfTrades } from '../repository/signal-reconciliations.ts'
+import { insertCardBefore0057 } from '../test-support/cards-before-0026.ts'
 import { INSTANT, makeAccount, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -37,6 +37,14 @@ const apply = (): void => {
   expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 }
 
+/** 0056 and every migration after it: the bin's reads are today's repository, which names 0057's columns (LIVE-1). */
+const applyToToday = (): void => {
+  apply()
+  const after = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql') && file > MIGRATION).sort()
+  for (const file of after) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
+  expect(migrateDeliberately(journal, scratch)).toEqual(after)
+}
+
 const insert = (table: string, row: Record<string, unknown>): void => {
   const columns = Object.keys(row)
   journal.prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`).run(row)
@@ -56,7 +64,7 @@ beforeEach(() => {
     e1_scaled: 4_161_815, sl_scaled: 4_155_245, tp_scaled: 4_174_954, atr_scaled: 6_570, price_scale: 1000, broker_offset_minutes: 180,
     context_in_force: 'UP', news_blocked: 0, status: 'SHADOW', detected_at: INSTANT,
   })
-  tradeId = createCard(journal, makeTradeCard(accountId), 'as-recorded').id
+  tradeId = insertCardBefore0057(journal, makeTradeCard(accountId)).id
 })
 
 afterEach(() => {
@@ -177,13 +185,13 @@ describe('signal_reconciliations — every rule held by the table, and refused b
   it('holds one per signal and one per trade — the repository says the second was not new', () => {
     expect(addReconciliation(journal, SignalReconciliationSchema.parse(reconciliationRow()))).toBe(true)
     expect(addReconciliation(journal, SignalReconciliationSchema.parse(reconciliationRow({ gap_minor: -4_550, reconciled_at: '2026-11-02T08:00:00+03:30' })))).toBe(false)
-    const other = createCard(journal, makeTradeCard(accountId), 'as-recorded').id
+    const other = insertCardBefore0057(journal, makeTradeCard(accountId)).id
     expect(() => { insert('signal_reconciliations', reconciliationRow({ trade_card_id: other })) }).toThrow(/UNIQUE constraint failed/)
   })
 })
 
 describe('both go with what they are about', () => {
-  beforeEach(apply)
+  beforeEach(applyToToday)
 
   it('the account takes both, and nothing is left behind', () => {
     insert('edge_health', edgeRow())

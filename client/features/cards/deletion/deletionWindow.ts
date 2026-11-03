@@ -87,6 +87,16 @@ export function withoutBatch(batches: readonly DeleteBatch[], batch: DeleteBatch
   return batches.filter((each) => each !== batch)
 }
 
+/**
+ * **The cards a destroy must ask for itself** (LIVE-1; `data-integrity-reviewer`'s m3): a #live whose trade is destroyed
+ * in the same go goes with it by the 0057 CASCADE, so asking for it again would answer 404 and report a failure that did
+ * not happen. Everything else, each on its own terms.
+ */
+export function destroyedOnTheirOwn<T extends Pick<Card, 'id' | 'live_of_card_id'>>(cards: readonly T[]): T[] {
+  const ids = new Set(cards.map((card) => card.id))
+  return cards.filter((card) => card.live_of_card_id === null || !ids.has(card.live_of_card_id))
+}
+
 /** Whole seconds still on the clock, never below zero. */
 export function secondsLeft(batch: DeleteBatch, now: number): number {
   return Math.max(0, Math.ceil((batch.endsAt - now) / 1000))

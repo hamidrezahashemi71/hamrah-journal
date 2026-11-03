@@ -12,7 +12,8 @@ import { exportJournal, takeBackup } from '../backup/export.ts'
 import { restoreBackup } from '../backup/restore.ts'
 import { listAllCardImages } from '../repository/card-images.ts'
 import { createCard as insertCard, listAllCards } from '../repository/cards.ts'
-import { CARD_COLUMNS_OF_0025, makeCardOfKind, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
+import { insertCardOfKind } from '../test-support/card-of-kind.ts'
+import { CARD_COLUMNS_OF_0025, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
 
@@ -253,17 +254,20 @@ describe('POST /api/cards/:id/copy — what it refuses, leaving nothing behind',
    */
   it.each(CARD_KIND_LIST.filter((kind) => !isCopyable(kind.id)).map((kind) => [kind.hashtag, kind] as const))('refuses a %s card', async (hashtag, kind) => {
     const from = await account('Alpari demo')
-    const source = insertCard(temp.db, makeCardOfKind(from.id, kind), { by: 'owner' })
+    // A #live is written with the trade it is a moment of (0057) — the journal holds exactly those before the paste.
+    const source = insertCardOfKind(temp.db, from.id, kind)
+    const before = listAllCards(temp.db).map((one) => one.id)
+    expect(before).toContain(source.id)
 
     const response = await paste(source.id, from.id, '2026-10-12')
 
     expect(response.status).toBe(400)
     expect(await response.json()).toEqual({ error: `a ${hashtag} card cannot be copied` })
-    expect(listAllCards(temp.db).map((one) => one.id)).toEqual([source.id])
+    expect(listAllCards(temp.db).map((one) => one.id)).toEqual(before)
   })
 
-  it('names the four kinds that cannot be copied, so the list above is not empty by accident', () => {
-    expect(CARD_KIND_LIST.filter((kind) => !isCopyable(kind.id)).map((kind) => kind.hashtag)).toEqual(['#plan', '#trade', '#result', '#balance'])
+  it('names the five kinds that cannot be copied, so the list above is not empty by accident', () => {
+    expect(CARD_KIND_LIST.filter((kind) => !isCopyable(kind.id)).map((kind) => kind.hashtag)).toEqual(['#plan', '#trade', '#result', '#balance', '#live'])
   })
 
   it('answers 404 for a deleted card, a destroyed one, and one that never was', async () => {

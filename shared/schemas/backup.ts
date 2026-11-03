@@ -217,7 +217,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
     }
   })
 
-  for (const issue of cardLinkIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a trade's plan, a result's trade — `backup-card-links.ts`
+  for (const issue of cardLinkIssues(backup.cards, backup.card_revisions ?? [])) ctx.addIssue({ code: 'custom', ...issue }) // a trade's plan, a result's trade — `backup-card-links.ts`
 
   backup.card_images.forEach((image, index) => {
     if (!cardIds.has(image.card_id)) {

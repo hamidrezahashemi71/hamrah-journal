@@ -6,6 +6,7 @@ import { KIND_CONDITIONAL_COLUMNS } from './card-kind-columns.ts'
 import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
 import { assertExcursionIsWhole, EXCURSION_PAYLOAD } from './excursion-facts.ts'
 import { EntryTypeSchema } from './entry-type.ts'
+import { assertNestingIsWhole, ATTACHMENT_PAYLOAD, LIVE_PAYLOAD } from './live-facts.ts'
 import { assertExitPriceHasItsScale, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
 import { ExitWhySchema } from './exit-why.ts'
 import { assertHypoIsWhole, MISSED_PAYLOAD } from './missed-facts.ts'
@@ -186,6 +187,9 @@ export const CardRowSchema = z.strictObject({
   ...PLAN_BUILD_PAYLOAD,
   /** BRK-1 (0054): the symbol an #analysis reads, when the journal can know it — his to change (D-871). */
   analysis_symbol: SymbolSchema.nullable().default(null),
+  /** LIVE-1 (0057): a #live's trade and the revision it was born from; any card's place under another (`live-facts.ts`). */
+  ...LIVE_PAYLOAD,
+  ...ATTACHMENT_PAYLOAD,
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -227,6 +231,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertExcursionIsWhole(row, ctx)
   assertHypoIsWhole(row, ctx)
   assertPlanBuildIsWhole(row, ctx)
+  assertNestingIsWhole(row, ctx)
 })
 
 export type Card = z.infer<typeof CardSchema>

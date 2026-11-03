@@ -70,7 +70,7 @@ before first render (stored choice, else `prefers-color-scheme`). With no script
 | `--chart-balance` / `-equity` / `-peak` | the equity chart's three lines (STATS-1A, D-900) — solid, dashed, dotted | = `--text-primary` / `-secondary` / `-faint` | follow | `stats/charts/` |
 | `--chart-limit` | the chart's R31 (long dash) and R30 (one level per day) lines — never the loss red | = `--caution` | follow | `stats/charts/` |
 | `--chart-grid` | the chart's hairlines | = `--border` | follow | `stats/charts/` |
-| `--kind-analysis…balance` | card-kind hashtags (registry-named) | 6 low-chroma hues | deepened | CardShell `--kind-accent` |
+| `--kind-analysis…live` | card-kind hashtags (registry-named) | 7 low-chroma hues (`#live`'s the yellow-green gap, LIVE-1) | deepened | CardShell `--kind-accent` |
 | `--tag-*` (8) | his tag chips' border and dot, never text (3:1) | palette hues | deepened | Tags |
 | `--star` | ★ on a starred card | `#c8a45c` | `#7a5a1e` | card marks |
 | `--focus-ring` | the one focus ring | `#ede7dd` | `#241f19` | `:focus-visible` |
@@ -111,7 +111,10 @@ Numbers that align use `.tabular` (`tnum`). `html { font-size: 16px }` fixes the
 - **Elevation**: none as shadows. Depth is a ground step (`--bg-surface` → `--bg-raised`) and, for a modal only,
   `--backdrop`. The only `box-shadow`s are inset rules (`--news`, `--today-mark`).
 - **Layout**: `--column-max` 600 px; side feed `--feed-inline-size` 260 px, drawn only with `--feed-room` 280 px spare
-  (measured, not a breakpoint — D-625).
+  (measured, not a breakpoint — D-625); a card's thumbnail `--thumb-inline-size` 9 rem.
+- **A nested row** (`[data-nest='1'|'2']`, LIVE-1 AMENDMENT A 4): inside a card drawn under another, the type steps down
+  one place on the scale — `--text-base` 13 px, then 11 px; `--text-sm` and `--text-lg` with it — and the thumbnail to
+  7.25 rem, then 5.75 rem. The scale's own values: nothing is off it.
 - **Motion**: `--motion-fast` 120 ms, `--motion` 200 ms, `--ease-out`; both 0 under `prefers-reduced-motion`.
 
 ---
@@ -131,7 +134,8 @@ Source: `client/design/Button.tsx` · Exports: `Button`
 ### IconButton
 Source: `client/design/IconButton.tsx` · Exports: `IconButton`
 - Anatomy: a `Button` (`ghost`, or `danger` by `tone`) size `sm`, a 14-px drawn glyph (`edit` pencil, `delete` trash;
-  `show` / `hide` eye and `copy` for a secret, D-846), inside a `Tooltip`. `label` is required: it is the `aria-label`
+  `show` / `hide` eye and `copy` for a secret, D-846; `detach`, a broken link, to take a card out from under another,
+  LIVE-1), inside a `Tooltip`. `label` is required: it is the `aria-label`
   and the tooltip text (D-813).
 - Fits the fixed action slots (UX-1 rule 1, D-762). Keyboard: Tab stop, tooltip on focus. RTL: glyphs are symmetric.
 - Do: every row's edit/delete is this (`icon-actions.test.ts`). Don't: a text «ویرایش»/«حذف» button; an icon without label.
@@ -204,6 +208,8 @@ Source: `client/design/CardShell.tsx` · Exports: `CardShell`
   as it; what does not fit goes to «…» (`cardOverflow.tsx`, `actionFit.ts`), still mounted. The chevron's place is kept
   even with nothing to fold.
 - RTL: the hashtag is `<bdi dir="ltr">`; the chevron glyph comes from `useDirection()`. Never branches on kind (rule 7).
+- **The kind chip is the card's drag handle** when the list gives `marks.drag` (LIVE-1 AMENDMENT A): `draggable`, a grab
+  cursor, the whole card as the drag image. Nothing else on a card turns draggable, so its text stays selectable (D-136).
 
 ### SelectMenu
 Source: `client/design/SelectMenu.tsx` · Exports: `SelectMenu`, `NO_VALUE`
@@ -263,6 +269,19 @@ Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/Cha
   which stays editable — only sending waits. Esc / × close it (the question is a draft already); open or closed is
   remembered per browser (`hamrah.aiPanel`, closed by default). «ساخت #plan» closes it before the plan form opens (P4).
 - Don't: a greyed composer for a closed gate; a panel over the plan form.
+
+### Nested cards (one card drawn under an older one)
+Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/AttachControls.tsx`, `client/features/cards/CardList.tsx`
+- LIVE-1 AMENDMENT A (D-912): a card dragged by its kind chip onto a card **above** it is drawn under it; a drop below is
+  not prevented, so the browser says no. The row: indented a `--space-6` step per level (two at most), an elbow in the
+  gutter from the card above with its arrowhead at the parent's end (`--text-faint`), and a step smaller (`[data-nest]`).
+  Logical properties only, so it mirrors by itself. A row that would take the drop shows a dashed `--border-control`.
+- The order is `threadCards`' — a parent, then its children in their own time — the same in the feed, the read screen's
+  walk and `day.md`. A #live is placed by its trade and never dragged.
+- Keyboard: the card's «…» lists the cards above it may go under, ticked where it is. **Detach** is an `IconButton`
+  (`detach`) on a card he drew under another; at once, with the deletion strip's look and fifteen seconds to undo (P5).
+- Every press says what it did: an attach a toast, a detach the strip, a refusal its reason in words.
+- Don't: a downward attach; moving a card in the day's order; a second drag handle on the card.
 
 ### Refetch after a write (the write bus)
 Source: `client/app/dayChanged.ts`, `client/features/live-guard/recorded.ts`
@@ -342,8 +361,9 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 ## 6. Page patterns
 
 - **Day view**: toolbar → month header → «وضعیت روز» accordion (§4) → day tabs (Gregorian + Jalali, today's rule) →
-  cards in `CardShell` rows, single column ≤ `--column-max`; side column beside it when it fits; panels from sticky bars
-  via `BelowBar`.
+  cards in `CardShell` rows, single column ≤ `--column-max`, each card followed by the cards drawn under it (§4 «Nested
+  cards»; a #live under its trade, «پیش‌نویس» until he touches it); side column beside it when it fits; panels from
+  sticky bars via `BelowBar`.
 - **Settings**: the category page of §4 — `#/settings/<category>`; the account editor, the simulator's settings and
   the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821).
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin

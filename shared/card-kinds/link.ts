@@ -143,6 +143,40 @@ export function drawnLinkRefusal(card: DrawnCard, target: LinkTarget | null): st
   return null
 }
 
+/** Just enough of a card to judge the card it says it is a moment of. */
+export interface LiveOfCard {
+  readonly id: string
+  readonly kind: CardKindId
+  readonly account_id: string
+  readonly live_of_card_id: string | null
+}
+
+/**
+ * **Which card a card may be a moment of** (0057, LIVE-1) — the fourth link column, read off `liveOf`: a #live is of a
+ * #trade of its own account. The DDL holds that only a #live carries one, always, and that it names a real card; what
+ * it cannot see is that card's kind and account. The writer takes it from the trade being edited (`live-cards.ts`), so
+ * the caller that can be wrong is a backup — the validator asks before a restore.
+ */
+export function liveLinkRefusal(card: LiveOfCard, target: LinkTarget | null): string | null {
+  const linkedId = card.live_of_card_id
+  if (linkedId === null) return null
+
+  const definition = getCardKind(card.kind)
+  const label = definition.label.toLowerCase()
+  const source = definition.liveOf
+  if (source === null) return `a ${label} is not a moment of another card`
+
+  const sourceLabel = getCardKind(source).label.toLowerCase()
+  if (linkedId === card.id) return `a ${label} cannot be a moment of itself`
+  if (target === null) return `the ${sourceLabel} this ${label} is a moment of (${linkedId}) does not exist`
+  if (target.kind !== source) {
+    return `a ${label} can only be a moment of a ${sourceLabel}, and ${linkedId} is a ${getCardKind(target.kind).label.toLowerCase()}`
+  }
+  if (target.account_id !== card.account_id) return `the ${sourceLabel} ${linkedId} belongs to a different account`
+
+  return null
+}
+
 /** **The cards a `kind` may be drawn from** — the candidates its `analysis_card_id` may point at; none for a kind that names none. */
 export function drawnCandidates<T extends { readonly kind: CardKindId }>(cards: readonly T[], kind: CardKindId): T[] {
   const source = getCardKind(kind).drawnFrom

@@ -22,6 +22,7 @@ import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import { readDayReviewInput } from './day-review-input.ts'
+import { liveEventsOf } from './live-events.ts'
 import { newsDayOf } from './news-day-routes.ts'
 
 export interface ExportDeps {
@@ -92,10 +93,12 @@ export function readDayExport({ db, calendar }: Pick<ExportDeps, 'db' | 'calenda
   const tags = Object.fromEntries(Object.entries(byCard).map(([cardId, ids]) => [cardId, ids.flatMap((id) => labels.get(id) ?? [])]))
   const images: PackageImage[] = []
   const named: Record<string, string[]> = {}
+  // A #live's screenshots are its trade's, from its event (LIVE-1) — copied once, even when its trade is filed on another day.
+  const liveEvents = liveEventsOf(db, account.id, input.cards)
   for (const card of input.cards) {
-    for (const image of stored[card.id] ?? []) {
+    for (const image of [...(stored[card.id] ?? []), ...(liveEvents[card.id]?.images ?? [])]) {
       const file = path.posix.basename(image.file_path)
-      images.push({ mediaPath: image.file_path, file })
+      if (!images.some((one) => one.mediaPath === image.file_path)) images.push({ mediaPath: image.file_path, file })
       ;(named[card.id] ??= []).push(file)
     }
   }
@@ -120,7 +123,7 @@ export function readDayExport({ db, calendar }: Pick<ExportDeps, 'db' | 'calenda
     markdown: {
       day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
       cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts, moods: input.moods, news: facts.news,
-      moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, stamps, localTime: localDateTime,
+      moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, liveEvents, stamps, localTime: localDateTime,
       dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
       thread: threadOf(db, account.id, day),
       conditions: listPlanConditionsOfPlans(db, input.cards.map((card) => card.id)), // SIG-A engine (D-860)

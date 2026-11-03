@@ -314,6 +314,8 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     { key: 'figure:Ticket', columns: ['mt5_ticket'], screen: (text) => (blank(text) ? null : `DEAL:${text}`), row: ({ row }) => row.mt5_ticket },
     { key: 'figure:Broker time', columns: ['mt5_broker_time'], screen: (text) => (blank(text) ? null : text.replace(' ', 'T')), row: ({ row }) => row.mt5_broker_time },
   ],
+  /** **Edited for his text only** (LIVE-1): the journal makes a #live from his edit of an open trade; its form edits the body. */
+  LIVE: [asIs('Note', 'body')],
 }
 
 /** Columns every row has that no form shows, and why each is fine unshown. */
@@ -325,12 +327,17 @@ const STRUCTURAL: Record<string, string> = {
   created_at: 'audit',
   updated_at: 'audit',
   starred: 'his ★, a toggle on the card header, never a field of the form (0036, D-594)',
+  attached_to_card_id: 'the card it is drawn under — his drag, or a #live’s birth; never a field of the form (0057, LIVE-1)',
 }
 
 /** Declared columns that are deliberately not a field, per kind. */
 const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
   ANALYSIS: COPY_ORIGIN_NOT_SHOWN,
   NOTE: COPY_ORIGIN_NOT_SHOWN,
+  LIVE: {
+    live_of_card_id: 'the trade it is a moment of — written at its birth from the trade he edited, never a field (0057, LIVE-1)',
+    live_revision_id: 'the trade’s revision it was born from — the server’s, never a field (0057, LIVE-1)',
+  },
   PLAN: {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through Risk amount and the Risk figure',
     risk_input_mode: 'which of the two risk boxes he typed last — display only, it has no box (§11)',

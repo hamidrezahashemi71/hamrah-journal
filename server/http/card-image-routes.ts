@@ -10,6 +10,7 @@ import * as cardImages from '../repository/card-images.ts'
 import { latestRevisionId, type WrittenBy } from '../repository/card-revisions.ts'
 import * as cards from '../repository/cards.ts'
 import { ImageOrderSchema, RequestRefused, readUpload, type FormEntry, type Upload } from './images.ts'
+import { fileLiveMoment } from './live-moment.ts'
 import { setRevisionHeader } from './revision-header.ts'
 
 /**
@@ -68,20 +69,27 @@ export function cardImageRoutes({ db, now, newId, mediaRoot }: { db: Db; now: ()
           written.push(thumbPath)
         }
 
-        const image = cardImages.createCardImage(db, {
-          id,
-          card_id: cardId,
-          file_path: filePath,
-          thumb_path: thumbPath,
-          original_name: readName(form.get('original_name')),
-          mime_type: original.mimeType,
-          // Measured, never taken from the client: the row records what was actually written.
-          byte_size: original.bytes.byteLength,
-          width: readDimension(form.get('width')),
-          height: readDimension(form.get('height')),
-          sort_index: nextSortIndex(cardImages.getMaxImageSortIndex(db, cardId)),
-          created_at: at,
-        }, ofSave(form.get('revision_id')))
+        const saving = ofSave(form.get('revision_id'))
+        const image = db.transaction(() => {
+          const created = cardImages.createCardImage(db, {
+            id,
+            card_id: cardId,
+            file_path: filePath,
+            thumb_path: thumbPath,
+            original_name: readName(form.get('original_name')),
+            mime_type: original.mimeType,
+            // Measured, never taken from the client: the row records what was actually written.
+            byte_size: original.bytes.byteLength,
+            width: readDimension(form.get('width')),
+            height: readDimension(form.get('height')),
+            sort_index: nextSortIndex(cardImages.getMaxImageSortIndex(db, cardId)),
+            created_at: at,
+          }, saving)
+          // A screenshot that opened a revision of its own — not one joining his save's — is a moment of an open trade (LIVE-1).
+          const opened = latestRevisionId(db, cardId)
+          if (opened !== saving.join) fileLiveMoment(db, { cardId, revisionId: opened, written: saving }, { now, newId })
+          return created
+        })()
         setRevisionHeader(c, latestRevisionId(db, cardId))
         return c.json(image, 201)
       } catch (cause: unknown) {

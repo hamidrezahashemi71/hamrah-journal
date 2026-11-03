@@ -13,7 +13,7 @@ import { Tooltip } from './Tooltip.tsx'
  * and a spec or a screen reader finds it by the same word the text button had. A confirmation before a delete stays the
  * caller's, unchanged.
  */
-export type IconName = 'edit' | 'delete' | 'show' | 'hide' | 'copy'
+export type IconName = 'edit' | 'delete' | 'show' | 'hide' | 'copy' | 'detach'
 export type IconTone = 'neutral' | 'danger'
 
 interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children' | 'aria-label' | 'title'> {
@@ -66,6 +66,14 @@ const STROKES: Readonly<Record<IconName, ReactNode>> = {
     <>
       <rect x="9" y="9" width="11" height="11" rx="2" />
       <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+    </>
+  ),
+  // A link broken in two — a card taken out from under another (LIVE-1 AMENDMENT A).
+  detach: (
+    <>
+      <path d="M10 14 8.5 15.5a3 3 0 0 1-4.2-4.2L6 9.6" />
+      <path d="m14 10 1.5-1.5a3 3 0 0 1 4.2 4.2L18 14.4" />
+      <path d="M8 4v3M4 8h3M16 20v-3M20 16h-3" />
     </>
   ),
 }

@@ -2,7 +2,6 @@ import type { BalanceCard } from '../../shared/card-kinds/balance.ts'
 import { CARD_KIND_LIST, type CardKindId } from '../../shared/card-kinds/index.ts'
 import type { BalanceColumn } from '../../shared/card-kinds/types.ts'
 import type { Db } from '../db/connection.ts'
-import { visible } from './card-visibility.ts'
 
 /**
  * **What D-312's check reads — and only reads** (day 23B-1b). The owner runs it on his own journal before migration
@@ -61,6 +60,12 @@ export interface RbFacts {
   balanceCards: RbBalanceCard[]
 }
 
+/**
+ * A journal **before 0014** is what this reads (D-329), so its soft delete is 0007's, written here as that schema had it:
+ * `visible()` now names 0057's `live_of_card_id`, which such a journal does not have (`cards-visibility.test.ts`).
+ */
+const LIVE_IN_0013 = 'deleted_at IS NULL'
+
 export function readRbFacts(db: Db): RbFacts {
   const accounts = db
     .prepare('SELECT id, name, currency, initial_balance_minor FROM accounts ORDER BY name, id')
@@ -70,7 +75,7 @@ export function readRbFacts(db: Db): RbFacts {
     .prepare(
       `SELECT id, kind, account_id, day, occurred_at, mt5_ticket, symbol, commission_minor, swap_minor,
               NULL AS profit_minor, NULL AS loss_minor FROM cards
-       WHERE kind IN (${slots(COST_KINDS)}) AND ${visible('live')}
+       WHERE kind IN (${slots(COST_KINDS)}) AND ${LIVE_IN_0013}
          AND (commission_minor IS NOT NULL OR swap_minor IS NOT NULL)
        ORDER BY account_id, day, occurred_at, id`,
     )
@@ -80,7 +85,7 @@ export function readRbFacts(db: Db): RbFacts {
     .prepare(
       `SELECT id, kind, account_id, day, occurred_at, mt5_ticket, profit_minor, loss_minor, commission_minor, swap_minor,
               substr(body, 1, 60) AS body_start
-       FROM cards WHERE kind IN (${slots(BALANCE_KINDS)}) AND ${visible('live')}
+       FROM cards WHERE kind IN (${slots(BALANCE_KINDS)}) AND ${LIVE_IN_0013}
        ORDER BY account_id, day, occurred_at, id`,
     )
     .all(...BALANCE_KINDS) as RbBalanceCard[]

@@ -5,6 +5,7 @@ import type { COPY_ORIGIN_COLUMNS } from './card-authorship.ts'
 import { CardRowSchema } from './card.ts'
 import type { EXCURSION_COLUMNS } from './excursion-facts.ts'
 import type { EXIT_FACT_COLUMNS } from './exit-facts.ts'
+import { NESTING } from './live-facts.ts'
 import type { MISSED_COLUMNS } from './missed-facts.ts'
 import type { PLAN_BUILD_COLUMNS } from './plan-rules.ts'
 import { patchOf } from './patch.ts'
@@ -125,6 +126,7 @@ const PLAN_BUILD = {
   plan_sources: true, invalidation_kind: true, invalidation_level_scaled: true, at_1r_action: true, leg2_condition: true, exit_by_minute: true,
 } as const satisfies Record<(typeof PLAN_BUILD_COLUMNS)[number], true>
 
+export { NESTING_COLUMNS } from './live-facts.ts' // out of the create, the patch and the UPDATE (LIVE-1, `live-facts.ts`)
 export const CreateCardInputSchema = CardRowSchema.omit({
   id: true,
   sort_index: true,
@@ -148,6 +150,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   ...EXCURSION,
   ...STAR,
   ...MISSED,
+  ...NESTING,
 }).partial({
   day: true,
   occurred_at: true,
@@ -159,10 +162,9 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   // A trade's grade is its plan's, copied once at the link (PLAN-3, D-837) — never sent: an outcome is never graded after it.
   path: ['grade'],
   message: 'a card linked to a plan takes its grade from the plan',
-}).refine((input) => CARD_KINDS[input.kind].entry === 'form', {
-  // A kind only a sync writes (the `#balance` kind, 23B-4) has no form, so no request may create one (owner's ruling).
-  path: ['kind'],
-  message: 'this kind is written by a sync only',
+}).superRefine((input, ctx) => { // a kind with no form — the sync's (#balance, 23B-4) or the journal's (#live, LIVE-1): never sent
+  const { entry } = CARD_KINDS[input.kind]
+  if (entry !== 'form') ctx.addIssue({ code: 'custom', path: ['kind'], message: entry === 'sync-only' ? 'this kind is written by a sync only' : 'this kind is made by the journal from an edit, never written from a form' })
 })
 
 /**
@@ -233,6 +235,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   ...STAR,
   ...MISSED,
   ...PLAN_BUILD,
+  ...NESTING,
 })).extend(CARD_REMINDER)
 
 /**
