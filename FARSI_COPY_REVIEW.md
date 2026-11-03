@@ -4194,7 +4194,7 @@ The tag is pickable on a #trade like the other eleven.
 - Q4: «نمونه‌های کم» (plural) as the small samples' heading, with «نمونه کم» in each cell — or «نمونه کم» for both?
   **Ruled 2026-11-02: «نمونه‌های کم» the heading, «نمونه کم» each cell** — already so; record only.
 
-## 109. STATS-1B — «آمار», the statistics page, part 2 (STATS-1B, D-905 … D-908) — **PROPOSED, for the owner's ruling**
+## 109. STATS-1B — «آمار», the statistics page, part 2 (STATS-1B, D-905 … D-908) — **APPROVED by the owner, 2026-11-03** (LIVE-1 + READ-1's brief: "Q1–Q5: every proposed word stands as written. Q6: a trade with NO mood set is EXCLUDED from PERFORMANCE's mood part (its n falls); an unknown is never counted as clean." — D-909)
 
 His words from the briefs: the two captions «زیان با فرایند درست = داده» and «سود با فرایند شکسته = خطر», «پیش‌بینی بریک‌اوت»,
 «ضبط حرکت», «مکانیکی در برابر من», «کمترین»; «ادامه داد» and «فعال نشد» are §105's, «فشردگی · تاچ · جا · خبر» and BRK-1's

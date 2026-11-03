@@ -60,14 +60,18 @@ function execution(trades: readonly TradeRow[], entryOf: SkillInput['entryOf']):
   ]
 }
 
-/** **PERFORMANCE** — the clean share of each: no panel row at the fill, size within the panel (D4), a mood not of his end moods, outside R5's gap. */
+/**
+ * **PERFORMANCE** — the clean share of each: no panel row at the fill, size within the panel (D4), a mood not of his end
+ * moods — of the trades with a mood set, never counting an unknown as clean (ruling Q6) — outside R5's gap.
+ */
 function performance(trades: readonly TradeRow[], rules: SkillRules): SkillComponentFigure[] {
   const sized = trades.flatMap((trade) => (trade.lots_hundredths === null || trade.panel_lots_hundredths === null ? [] : [{ lots: trade.lots_hundredths, panel: trade.panel_lots_hundredths }]))
+  const moods = trades.flatMap((trade) => (trade.entry_mood === null ? [] : [trade.entry_mood]))
   const gap = rules.reentry_gap_min
   return [
     part('no_panel_row', count(trades, (trade) => trade.gates.length === 0), trades.length),
     part('within_panel', count(sized, (one) => one.lots <= one.panel), sized.length),
-    part('mood_not_end', count(trades, (trade) => trade.entry_mood === null || !rules.end_moods.includes(trade.entry_mood)), trades.length),
+    part('mood_not_end', count(moods, (mood) => !rules.end_moods.includes(mood)), moods.length),
     gap === null
       ? { id: 'outside_gap', value_bp: null, n: 0 }
       : part('outside_gap', count(trades, (trade) => trade.since_last_loss_min === null || trade.since_last_loss_min >= gap), trades.length),

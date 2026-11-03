@@ -36,7 +36,7 @@ export const STATS_FORMULAS: readonly Formula[] = [
   { figure: 'PERFORMANCE', formula: 'n = the month’s trades, open or closed; each part is the clean share, so higher is better' },
   { figure: 'no_panel_row', formula: `PERFORMANCE: trades with gates_at_fill empty ÷ trades, ${SHARE}` },
   { figure: 'within_panel', formula: `PERFORMANCE: lots ≤ panel_lots ÷ trades with both (ruling D4: under the panel is not a deviation), ${SHARE}` },
-  { figure: 'mood_not_end', formula: `PERFORMANCE: entry_mood empty or not one of v_days.end_moods ÷ trades, ${SHARE}` },
+  { figure: 'mood_not_end', formula: `PERFORMANCE: entry_mood not one of v_days.end_moods ÷ trades with an entry_mood, ${SHARE}; a trade with entry_mood empty is left out, never counted clean (the owner’s ruling Q6), so its n falls and D1’s n ≥ ${String(STATS_MIN_N)} applies to what is left` },
   { figure: 'outside_gap', formula: `PERFORMANCE: since_last_loss_min empty or ≥ v_days.reentry_gap_min ÷ trades, ${SHARE}; not measured when R5 is off. since_last_loss_min is the same broker day’s latest losing close only` },
   { figure: 'breakouts (BRK-3 A)', formula: `the range’s plans BRK-2 has stamped, taken or not; per bucket of each BRK-1 figure the triggered ones (FOLLOWED, FAILED, STOPPED), FOLLOWED ÷ triggered, and the closed trades recorded from them (from_plan_card_id): n, Σ and per-trade net · R. A bucket with no triggered plan is not listed; an empty figure is «نامعلوم», its own bucket; ${SMALL}` },
   { figure: 'compression', formula: `brk_compression_bp < ${ofAtr(compressionBp.tightBelow)} · ${ofAtr(compressionBp.tightBelow)}–${ofAtr(compressionBp.looseAbove)} · > ${ofAtr(compressionBp.looseAbove)} of ATR` },

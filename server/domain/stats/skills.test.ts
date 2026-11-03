@@ -52,8 +52,9 @@ describe('the three skill scores, monthly', () => {
       { skill: 'IDEA', n: 12, score: 62, lowest: true, components: [{ id: 'follow_through', value_bp: 5000, n: 12 }, { id: 'grade_edge', value_bp: 7334, n: 11 }] },
       // EXECUTION: «بله» 5 of 7 answered = 7143; within K×ATR 4 of 6 judged = 6667; by rule 4 of 7 closes read = 5714 → 65.08 → 65
       { skill: 'EXECUTION', n: 8, score: 65, lowest: false, components: [{ id: 'adherence', value_bp: 7143, n: 7 }, { id: 'near_level', value_bp: 6667, n: 6 }, { id: 'exits_by_rule', value_bp: 5714, n: 7 }] },
-      // PERFORMANCE: no panel row 6/8 = 7500; within the panel 3/5 = 6000; mood not an end mood 5/8 = 6250; outside R5's 15 min 7/8 = 8750 → 71.25 → 71
-      { skill: 'PERFORMANCE', n: 8, score: 71, lowest: false, components: [{ id: 'no_panel_row', value_bp: 7500, n: 8 }, { id: 'within_panel', value_bp: 6000, n: 5 }, { id: 'mood_not_end', value_bp: 6250, n: 8 }, { id: 'outside_gap', value_bp: 8750, n: 8 }] },
+      // PERFORMANCE: no panel row 6/8 = 7500; within the panel 3/5 = 6000; mood not an end mood 3 of the 6 with a mood = 5000
+      // (ruling Q6: the two with none are left out); outside R5's 15 min 7/8 = 8750 → 68.125 → 68
+      { skill: 'PERFORMANCE', n: 8, score: 68, lowest: false, components: [{ id: 'no_panel_row', value_bp: 7500, n: 8 }, { id: 'within_panel', value_bp: 6000, n: 5 }, { id: 'mood_not_end', value_bp: 5000, n: 6 }, { id: 'outside_gap', value_bp: 8750, n: 8 }] },
     ])
     // the judged distances 0.20 · 0.30 · 0.40 · 0.45 · 1.20 · 2.00 → the middle two's mean 0.425 → 0.43
     expect(october?.entry_distance).toEqual({ median_atr_hundredths: 43, n: 6 })
@@ -72,8 +73,10 @@ describe('the three skill scores, monthly', () => {
         lots: index < 3 ? '0.10' : null, panel_lots: index < 3 ? (index === 0 ? '0.10' : '0.05') : null,
       })),
     }), { account: ACCOUNT, from: OCT, to: OCT }).skills[0]?.tiles
-    // within the panel 1 of 3 is not counted: (10000 + 10000 + 8000) ÷ 3 = 93.33 → 93 — counted it would be 78
-    expect(five(RULES)?.map((tile) => [tile.skill, tile.score, tile.lowest])).toEqual([['IDEA', null, false], ['EXECUTION', 100, false], ['PERFORMANCE', 93, true]])
+    // within the panel 1 of 3 is not counted, nor the mood part — no trade has a mood, so its n is 0 (ruling Q6):
+    // (10000 + 8000) ÷ 2 = 90 — counted, the within part's 3333 would make it 71
+    expect(five(RULES)?.map((tile) => [tile.skill, tile.score, tile.lowest])).toEqual([['IDEA', null, false], ['EXECUTION', 100, false], ['PERFORMANCE', 90, true]])
+    expect(five(RULES)?.[2]?.components.find((one) => one.id === 'mood_not_end')).toEqual({ id: 'mood_not_end', value_bp: null, n: 0 })
     expect(five({ ...RULES, reentry_gap_min: null })?.[2]?.components.at(-1)).toEqual({ id: 'outside_gap', value_bp: null, n: 0 })
   })
 })
