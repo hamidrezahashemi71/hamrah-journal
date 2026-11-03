@@ -6,9 +6,10 @@ import type { Route } from '../routes.ts'
  * `routes.ts` warns that active-route matching is React Router arriving badly. This is not URL matching: it is a total
  * function over the nine route names the parser already produced, and the compiler holds it total — a tenth route
  * cannot be added without answering here (the eighth, `played`, is the simulator's veiled day: the journal, SIM-3d;
- * the ninth, `stats`, STATS-1A's page). The threshold for taking the dependency moves to nested routes or loaders.
+ * the ninth, `stats`, STATS-1A's page; the tenth, `lessons`, MENTOR-1A's). The threshold for taking the dependency moves to
+ * nested routes or loaders.
  */
-export type Section = 'journal' | 'accounts' | 'archived' | 'terminal' | 'stats' | 'backups' | 'settings' | null
+export type Section = 'journal' | 'accounts' | 'archived' | 'terminal' | 'stats' | 'lessons' | 'backups' | 'settings' | null
 
 const SECTION: Readonly<Record<Exclude<Route['name'], 'settings'>, Section>> = {
   month: 'journal',
@@ -17,6 +18,7 @@ const SECTION: Readonly<Record<Exclude<Route['name'], 'settings'>, Section>> = {
   archived: 'archived',
   terminal: 'terminal',
   stats: 'stats',
+  lessons: 'lessons',
   unknown: null,
 }
 

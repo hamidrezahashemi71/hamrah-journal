@@ -18,6 +18,7 @@ describe('sectionOf', () => {
     ['#/archived', 'archived'],
     ['#/terminal', 'terminal'],
     ['#/stats?account=x', 'stats'],
+    ['#/lessons', 'lessons'],
     ['#/nowhere', null],
   ] as const)('%s is %s', (hash, section) => {
     expect(sectionOf(parseRoute(hash))).toBe(section)

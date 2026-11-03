@@ -6,6 +6,7 @@ import { ACCOUNTS_WORDS } from '../../features/accounts/locale/index.ts'
 import { BACKUP_WORDS } from '../../features/backup/locale/index.ts'
 import { SETTINGS_WORDS } from '../../features/settings/locale/index.ts'
 import { STATS_WORDS } from '../../features/stats/locale/index.ts'
+import { LESSONS_WORDS } from '../../features/lessons/locale/index.ts'
 import { CALCULATOR_WORDS } from '../../features/calculator/locale/index.ts'
 import { monthOf } from '../../features/journal/month.ts'
 import { TERMINAL_WORDS } from '../../features/terminal/locale/index.ts'
@@ -60,6 +61,7 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator, draw
   const backup = useWords(BACKUP_WORDS)
   const settings = useWords(SETTINGS_WORDS)
   const stats = useWords(STATS_WORDS)
+  const lessons = useWords(LESSONS_WORDS)
   // Re-read on every move: an archive or a new account changes the switcher, and nothing else would tell it.
   const hash = routeToHash(route)
   const accounts = useResource(listAccounts, [hash, journal])
@@ -109,6 +111,7 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator, draw
       <ul className={styles.items}>
         <Item section="journal" current={section} href={journalHash} label={words.journal} />
         <Item section="stats" current={section} href={shown === null ? null : routeToHash({ name: 'stats', accountId: shown.id })} label={stats.title} />
+        <Item section="lessons" current={section} href={routeToHash({ name: 'lessons' })} label={lessons.title} />
         <Item section="accounts" current={section} href="#/accounts" label={accountsWords.title} />
         <Item section="archived" current={section} href="#/archived" label={accountsWords.archived.title} />
         <Item section="terminal" current={section} href="#/terminal" label={terminal.title} />

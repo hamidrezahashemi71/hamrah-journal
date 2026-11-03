@@ -18,7 +18,7 @@ import { putBackAccounts } from './restore-accounts.ts'
 import { putBackGuardRows } from './restore-guard.ts'
 import { putBackTagRows } from './restore-tags.ts'
 import { putBackExecutorRows, refuseLosingLiveOrders } from './restore-executor.ts'
-import { putBackSessionNotes } from './restore-session-notes.ts'
+import { lessonLinksOf, putBackJournalLists } from './restore-journal-lists.ts'
 import { putBackWaitTasks } from './restore-wait-tasks.ts'
 import { putBackAiThreads } from './restore-ai-threads.ts'
 import { putBackSigaEngineRows } from './restore-siga-engine.ts'
@@ -184,6 +184,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
   // The broker clock's history cascades with the accounts the transaction deletes. Read it first, so a restore keeps
   // every measurement of an account it puts back — even from a backup taken before the history existed (D-351).
   const measurements = listAllOffsets(db)
+  const lessonLinks = lessonLinksOf(db) // each lesson's card: the wipe SET NULLs it, and a file from before 0059 holds none (D-917)
   const newPaths = mediaPathsOf(journal.card_images)
 
   // ── 2. Snapshot what is about to be destroyed ─────────────────────────────────────────────
@@ -205,8 +206,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
     db.transaction(() => {
       deleteAllAccounts(db)
       const cards = putBackAccounts(db, journal, now) // with its definitions (0027), and the setups and AI sources (0029)
-      // 'as-recorded': a live trade may point at a plan he deleted, and that link is what the soft delete keeps (D-218).
-      for (const card of linkedCardsLast(cards)) createCard(db, unnested(card), 'as-recorded') // nesting after the revisions
+      for (const card of linkedCardsLast(cards)) createCard(db, unnested(card), 'as-recorded') // 'as-recorded': a live trade may point at a plan he deleted, the link the soft delete keeps (D-218); nesting after the revisions
       for (const image of journal.card_images) createCardImage(db, image, AS_RECORDED)
       // Closed plans after their cards; the file's own only — they belong to cards, which the file replaces (D-359).
       for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)
@@ -216,7 +216,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
       putBackTagRows(db, journal) // his tags, then the cards' (0036)
       putBackRevisionRows(db, journal) // every card's history, a revision 0 for a card the file has none for (0037)
       putBackNesting(db, cards) // what each card is drawn under, and a #live's revision — now that all of both are in (0057)
-      putBackSessionNotes(db, journal) // his session notes, when the file holds them (0039)
+      putBackJournalLists(db, journal, lessonLinks) // his session notes (0039) and lesson library (0059), when the file holds them — after the cards
       putBackExecutorRows(db, journal) // the executor's ledger and the sweep's decisions, after their cards (0044)
       putBackAiThreads(db, journal) // «گفت‌وگو»'s days, after the cards a saved answer names (0048)
       putBackSigaEngineRows(db, journal) // what plans' rules met, and the labels — after their cards, signals and answers (0053)

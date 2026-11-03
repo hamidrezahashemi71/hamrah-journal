@@ -516,6 +516,25 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > an edit. **Still out:** every other kind of formatting — lists, links, headings, fonts, alignment, toolbars in the
 > form — so the fence's "rich-text editor" stays out beyond these three; a mark inside a scenario's block; a mark in
 > the card form (it stays plain text).
+>
+> **A lesson library is in, by the owner's MENTOR-1 slot (2026-10-21) and his MENTOR-1A brief and plan-mode rulings of
+> 2026-11-03** (D-916 … D-919; migration 0059, handed over). The spec's own fence (`HAMRAH_MENTOR_LIBRARY_SPEC.md` §2),
+> written here for D-183's reason: *a lesson library enters scope, narrowly — owner-written lessons with a source,
+> triggers and tags, plus an append-only log of when a lesson was shown and how he responded. A tip is a lesson shown by
+> a fixed, deterministic rule. Tips never block, never appear while a position is open, never contain trade advice (no
+> entries, exits, sizes, directions), and never come from a model at display time.*
+> - **IN (MENTOR-1A)**: «درس‌ها» on the rail — the journal's one library of lessons in his words, each with its mentor,
+>   its kind of source and source, its triggers from a fixed registry of eleven codes (`shared/lessons/triggers.ts`, no
+>   selection logic), strength or weakness (the spec's 21-Oct amendment, merged by his ruling), pinned or not, and a
+>   status (active · draft · archived); filters by mentor, words, trigger and status; a form with a 280-character
+>   counter; «تبدیل به درس» on a #note, an #analysis, a #result and a saved day-review answer, the lesson keeping that
+>   source; a markdown import that writes drafts only, all or nothing, refusing an unknown trigger code at its line; the
+>   suggested lessons — the spec's 23 and Jeff Holden's (SMB) 15 — bundled, in one press, as drafts. Both tables are in
+>   a backup; the impressions' table is append-only in the schema and written by nothing yet.
+> - **Still OUT**: showing a lesson as a tip, choosing one, or writing an impression (MENTOR-1B — and SMB7's toast and
+>   T2's first-tip rule with it); tags on a lesson (a third table); deleting a lesson (1C's «discard», with its undo);
+>   «تبدیل به درس» on a #trade and its «درس: …» line; a Settings list of mentors; a lesson drafted by Claude (1C); any
+>   statistic over lessons; a lesson made ACTIVE by anything but his press.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

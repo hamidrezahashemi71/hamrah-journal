@@ -26,6 +26,7 @@ import { deletedCardRoutes } from './deleted-cards.ts'
 import { planRoutes } from './plans.ts'
 import { reminderRoutes } from './reminder-routes.ts'
 import { waitTaskRoutes } from './wait-task-routes.ts'
+import { lessonRoutes } from './lesson-routes.ts'
 import { settingsRoutes } from './settings-routes.ts'
 import { tagRoutes } from './tag-routes.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
@@ -227,9 +228,8 @@ export function createApp({
     .route('/api', planRoutes({ db, now, newId }))
     /** An account's counts and its month, archiving it and putting it back — `account-routes.ts` (UX-1 item 4, D-366). */
     .route('/api', accountRoutes({ db, now, mediaRoot }))
-    /** The Settings page's two lists, setups and AI sources — `settings-routes.ts` (SET-1, 0029). */
-    .route('/api', settingsRoutes({ db, now, newId }))
-    .route('/api', reminderRoutes({ db, now, newId })).route('/api', waitTaskRoutes({ db, now, newId })) // reminders (FIELD-1C, D-587); «فهرست انتظار» (WAIT-1, D-785)
+    .route('/api', settingsRoutes({ db, now, newId })) // the Settings page's two lists, setups and AI sources (SET-1, 0029)
+    .route('/api', reminderRoutes({ db, now, newId })).route('/api', waitTaskRoutes({ db, now, newId })).route('/api', lessonRoutes({ db, now, newId })) // reminders (FIELD-1C, D-587); «فهرست انتظار» (WAIT-1, D-785); «درس‌ها» (MENTOR-1A, D-917)
     /** His tags, a card's tags and its ★ — none of them a card edit — `tag-routes.ts` (FIELD-1D, D-593, D-594). */
     .route('/api', tagRoutes({ db, now, newId }))
     /** A card's images — attach, reorder, remove — each joining its save's revision — `card-image-routes.ts` (D-604). */

@@ -32,6 +32,13 @@ const apply = (): void => {
   expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 }
 
+/** Every migration after 0052: today's account delete counts what they add (0059's lessons, MENTOR-1A). */
+const applyTheRest = (): void => {
+  const after = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql') && file > MIGRATION).sort()
+  for (const file of after) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
+  expect(migrateDeliberately(journal, scratch)).toEqual(after)
+}
+
 beforeEach(() => {
   temp = makeTempDb()
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-0052-'))
@@ -169,6 +176,7 @@ describe('both go with their account', () => {
   it('are removed by the account delete, and nothing else is left behind', () => {
     insert('signals', signalRow())
     insert('context_proposals', proposalRow())
+    applyTheRest() // the rows written at 0052, the journal brought to today, whose delete the account goes through
     expect(deleteAccount(journal, temp.mediaRoot, accountId)).not.toBeNull()
     expect(journal.prepare('SELECT (SELECT COUNT(*) FROM signals) AS s, (SELECT COUNT(*) FROM context_proposals) AS p').get()).toEqual({ s: 0, p: 0 })
     expect(journal.pragma('foreign_key_check')).toEqual([])

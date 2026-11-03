@@ -302,6 +302,25 @@ Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-scree
   alone, so the bar works from the keyboard. A mark's size is a step either side of its text's own on the type scale.
 - Don't: any other formatting (lists, links, headings, fonts, alignment); the bar in the card form; a modal over it.
 
+### Lesson library («درس‌ها»)
+Source: `client/features/lessons/LessonsPage.tsx`, `client/features/lessons/LessonRow.tsx`, `client/features/lessons/LessonForm.tsx`, `client/features/lessons/LessonFormHost.tsx`, `client/features/lessons/ImportDialog.tsx`
+- MENTOR-1A (D-918): a page of the rail, `#/lessons`, the journal's one library. Filters on one block above the list:
+  the mentors as a `ChipGroup` («name · N», counted in the status shown, before the words), a search box (the fold of
+  `client/app/locale/fold.ts` — «ی»/«ي», «ک»/«ك», ZWNJ never decide), a native `Select` of the triggers («همهٔ
+  محرک‌ها», «بدون محرک», the registry's eleven) and the statuses as a `ChipGroup`; «N از M» beside them.
+- A row: his words first at `--text-base`, then one quiet line — the status word when not active, «mentor · kind» in
+  a hairline chip, strength or weakness in words, «★ سنجاق‌شده», the triggers as hairline chips, the source (a link
+  only when it is a web address), «از کارت» / «از مرور روز …». Every state a word (law 1); no colour of its own.
+- A DRAFT takes «فعال کردن» and «بایگانی», one press each (S2: "reject a draft in one press"); every row its edit
+  `IconButton`. **No delete** until MENTOR-1C's «discard» brings it with P5's undo.
+- **One form for the app** (`LessonFormHost`, above every page): the page's «درس جدید» (and bare `N` on the page), the
+  edit, a card's «…» «تبدیل به درس» and a review answer's. A `Dialog` with the dirty question and Ctrl+Enter; the text
+  one line with the day review's counter («N مانده»); triggers a `fieldset` of checkboxes (the card filter's — a
+  `ChipGroup` is single choice); polarity a `ChipGroup` with **no default** — the save stays off until he says.
+- «وارد کردن…»: the bundled suggested lessons in one press, or picked markdown files; what the press left — the count,
+  the lines left out, or the lines to fix when nothing was imported — is inline (D-818), the press itself a toast.
+- Don't: a lesson made ACTIVE by anything but his press; a trigger named anywhere but the registry's table.
+
 ### Refetch after a write (the write bus)
 Source: `client/app/dayChanged.ts`, `client/features/live-guard/recorded.ts`
 - **Every write re-reads what the day view shows; no reload, ever** (D-845). The API function that sends the write
@@ -399,6 +418,8 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   captions only, each cell's trades behind a native `<details>`. **A skill tile** is its name, its 0–100 score (or
   «نمونه کم») and n, on `--bg-surface` with a hairline; «کمترین» is the word AND the strong hairline, never the edge alone.
   Help text beside a legend word is the shelf's `InfoHint` (§108's hollow point, D-904).
+- **Lessons page (MENTOR-1A)**: toolbar («درس‌ها», «درس جدید», «وارد کردن…») → the filters → the rows, in one column
+  ≤ `--column-max`; empty, one line of what to do next and «درس‌های پیشنهادی (38)» (§4 «Lesson library»).
 - **Simulator**: every SIM view wears the `--practice` band and transport bar; the journal never does — the hue says
   "this is not the real journal", the words say it too.
 - **«متاتریدر» (TERM-1, D-833)**: titled «آیا همه‌چیز وصل است؟». The status checklist of §4 first — account ↔

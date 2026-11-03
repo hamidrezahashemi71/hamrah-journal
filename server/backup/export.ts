@@ -32,6 +32,8 @@ import { listAllExecutorOrders } from '../repository/executor-orders.ts'
 import { listAllPlanSweeps } from '../repository/plan-sweeps.ts'
 import { listSessionNotes } from '../repository/session-notes.ts'
 import { listAllWaitTasks } from '../repository/wait-tasks.ts'
+import { listAllLessons } from '../repository/lessons.ts'
+import { listAllImpressions } from '../repository/lesson-impressions.ts'
 import { listAllAiMessages, listAllAiThreads } from '../repository/ai-threads.ts'
 import { listAllContextProposals } from '../repository/context-proposals.ts'
 import { listAllSignals } from '../repository/signals.ts'
@@ -108,18 +110,16 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     tags: listAllTags(db), // 0036
     card_tags: listAllCardTags(db),
     card_revisions: listAllRevisions(db), // 0037
-    session_notes: listSessionNotes(db), // 0039
-    wait_tasks: listAllWaitTasks(db), // 0047
-    ai_threads: listAllAiThreads(db), // 0048
-    ai_messages: listAllAiMessages(db), // 0048
+    session_notes: listSessionNotes(db), wait_tasks: listAllWaitTasks(db), // 0039, 0047
+    ai_threads: listAllAiThreads(db), ai_messages: listAllAiMessages(db), // 0048
     signals: listAllSignals(db), // 0052
     context_proposals: listAllContextProposals(db), // 0052
     plan_condition_events: listAllPlanConditionEvents(db), // 0053
     ai_quality_labels: listAllQualityLabels(db), breakout_snapshots: listAllBreakoutSnapshots(db), // 0053, 0054
     sim_players: listAllSimPlayers(db), mechanical_plays: listAllMechanicalPlays(db), // 0055 — the simulator's mechanical player
     edge_health: listAllEdgeHealth(db), signal_reconciliations: listAllReconciliations(db), // 0056 — SIG-C
-    executor_orders: listAllExecutorOrders(db), // 0044
-    plan_sweeps: listAllPlanSweeps(db),
+    executor_orders: listAllExecutorOrders(db), plan_sweeps: listAllPlanSweeps(db), // 0044
+    lessons: listAllLessons(db), lesson_impressions: listAllImpressions(db), // 0059 — MENTOR-1A's library and its log
   })
 }
 

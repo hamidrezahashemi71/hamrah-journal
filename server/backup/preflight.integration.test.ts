@@ -153,6 +153,9 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_edge_health_2: 'one run per (account, symbol, period_to) — the run loop',
   sqlite_autoindex_signal_reconciliations_1: 'signal_reconciliations.signal_id — one per signal, the reconciliation loop',
   sqlite_autoindex_signal_reconciliations_2: 'signal_reconciliations.trade_card_id — one per trade, the reconciliation loop',
+  // 0059 (MENTOR-1A). Both tables are in `journal.json`, pre-flighted by `lessonIssues` (backup-lessons.ts).
+  sqlite_autoindex_lessons_1: 'lessons.id — the lesson loop, one id once',
+  sqlite_autoindex_lesson_impressions_1: 'lesson_impressions.id — the impression loop, one id once',
 }
 
 function uniqueIndexes(): string[] {

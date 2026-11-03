@@ -1,6 +1,7 @@
 import type { Language } from '../../app/language.ts'
 import { CATEGORY_IDS, type CategoryId } from './categories.ts'
 import { BLOCK_IDS, BLOCKS, type BlockEntry, type BlockId } from './registry.ts'
+import { foldForSearch } from '../../app/locale/fold.ts'
 
 /**
  * **The search box over the nav** (UX-6B, `UI_DESIGN_SYSTEM.md` §4): which blocks hold a label containing what he
@@ -15,17 +16,14 @@ export interface SearchResult {
   readonly first: CategoryId | null
 }
 
-const normal = (text: string): string =>
-  text.toLocaleLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/‌/g, '').replace(/\s+/g, ' ').trim()
-
 export function searchSettings(
   query: string,
   language: Language,
   shown: (id: BlockId, entry: BlockEntry) => boolean = () => true,
 ): SearchResult {
-  const wanted = normal(query)
+  const wanted = foldForSearch(query)
   if (wanted === '') return { blocks: null, categories: null, first: null }
-  const blocks = new Set(BLOCK_IDS.filter((id) => shown(id, BLOCKS[id]) && BLOCKS[id].labels(language).some((label) => normal(label).includes(wanted))))
+  const blocks = new Set(BLOCK_IDS.filter((id) => shown(id, BLOCKS[id]) && BLOCKS[id].labels(language).some((label) => foldForSearch(label).includes(wanted))))
   const categories = new Set([...blocks].map((id) => BLOCKS[id].category))
   return { blocks, categories, first: CATEGORY_IDS.find((category) => categories.has(category)) ?? null }
 }

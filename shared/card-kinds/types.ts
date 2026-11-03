@@ -101,6 +101,12 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly reminder: 'offered' | 'none'
   /**
+   * **Whether a card of this kind offers «تبدیل به درس»** (MENTOR-1A, D-918) — `offered`: its «…» opens the lesson form
+   * with its text, and the lesson keeps the card as its source (`lessons.from_card_id`); `none`: no such command. A
+   * #note, an #analysis and a #result, by the owner's brief; a #trade's is deferred by his plan-mode ruling (2026-11-03).
+   */
+  readonly lesson: 'offered' | 'none'
+  /**
    * **Whether a card of this kind may hold a scenario of his own** (UX-7 item 8, D-843) — `offered`: «افزودن سناریو» in
    * its form writes the fenced block into its body, the card draws it as rows, and the day read offers «ساخت #plan»
    * from it as from a saved answer; `none`: a block in its body is text. Only the #analysis, where an idea is written.

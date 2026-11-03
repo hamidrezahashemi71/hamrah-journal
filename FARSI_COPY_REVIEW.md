@@ -4323,3 +4323,89 @@ reads in the history), «2 کارت متصل». «بازگردانی» and «ب�
 - Q6: the bar's words — «اندازه: کوچک · عادی · بزرگ», «رنگ: کهربایی · زیتونی · آجری · بی‌رنگ», «پررنگ» — as proposed, or yours?
   (The three colours are the journal's own quiet tones; their names are the palette's.)
 - Q7: «برای قالب‌بندی، کلمه‌هایی از متن را انتخاب کنید.» as the bar's line while nothing is selected?
+
+## 111. MENTOR-1A — «درس‌ها», the lesson library: the page, the form, the import, «تبدیل به درس» (MENTOR-1A, D-916 … D-919) — **PROPOSED, for the owner's ruling**
+
+His words from the brief: «درس‌ها», «تبدیل به درس». The spec's: «درس جدید», «پیش‌نویس» (as a status), «شروع روز
+معاملاتی». «N مانده» is the day review's counter (§59), «N از M» the card filter's (§71, his words). Every other word
+below is proposed. A file's own keys and codes (`mentor`, `triggers`, `BOGUS`) stay Latin inside a Farsi sentence,
+isolated, as typed in the file. Figures Latin (UX rule 5).
+
+**The triggers** — `shared/lessons/triggers.ts` (`TRIGGER_LABELS`, one table for the filter, the chips and the form)
+
+| code | English | Farsi |
+|---|---|---|
+| `MOOD_END_OF_DAY` | End-of-day mood | حال پایان روز — *proposed* |
+| `SECOND_LOSS_TODAY` | Second loss today | ضرر دوم امروز — *proposed* |
+| `AFTER_LOSS` | After a loss | بعد از ضرر — *proposed* |
+| `PLANNED_WIN` | A planned win | سود با پلن — *proposed* |
+| `NEAR_DAILY_CAP` | Near the daily cap | نزدیک سقف روزانه — *proposed* |
+| `TRADE_COUNT_REACHED` | Trade count reached | سقف تعداد معامله — *proposed* |
+| `NO_PLAN_TRADE` | A trade with no plan | معامله بدون پلن — *proposed* («بدون پلن» his) |
+| `NEWS_WINDOW` | News window | پنجرهٔ خبر — *proposed* (the spec's seed 8 says it) |
+| `PRE_SESSION` | Start of the trading day | شروع روز معاملاتی — *the spec's* (its tip card's «چرا الان») |
+| `GREEN_DAY_CLOSE` | End of a green day | پایان روز سبز — *proposed* |
+| `WEEKLY_REVIEW` | Weekly review | مرور هفتگی — *proposed* |
+
+**The page** — `client/features/lessons/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `title` · `newLesson` · `import` | Lessons · New lesson · Import… | درس‌ها · درس جدید · وارد کردن… — *his · the spec's · proposed* |
+| `empty` | No lesson yet. Write one with «New lesson» (N), or bring in the suggested lessons — they arrive as drafts for you to review. | هنوز درسی نیست. با «درس جدید» (N) یکی بنویسید، یا درس‌های پیشنهادی را بیاورید — به‌صورت پیش‌نویس می‌آیند تا مرورشان کنید. — *proposed* |
+| `seeds` | Suggested lessons (38) | درس‌های پیشنهادی (38) — *proposed* |
+| `noneMatch` · `shown` | No lesson matches these filters. · 12 of 38 | درسی با این فیلترها نیست. · 12 از 38 — *proposed · §71's* |
+| `loadError` | The lessons were not read: … | درس‌ها خوانده نشد: … — *proposed* |
+| `filters.*` | Mentor · Search the lessons · Trigger · Any trigger · No trigger · Status | منتور · جست‌وجو در درس‌ها · محرک · همهٔ محرک‌ها · بدون محرک · وضعیت — *proposed* |
+| `statuses.*` | Active · Draft · Archived | فعال · پیش‌نویس · بایگانی — *proposed* |
+| `polarities.*` | Strength · Weakness | نقطهٔ قوت · نقطهٔ ضعف — *proposed* |
+| `sourceKinds.*` | Mentor · Book · Video · Study · My journal · Written by Claude | منتور · کتاب · ویدیو · مطالعه · ژورنال خودم · نوشتهٔ Claude — *proposed* |
+| `row.*` | Pinned · From a card · From the review of 2026-10-20 · Make active · Archive · Edit the lesson | سنجاق‌شده · از کارت · از مرور روز 2026-10-20 · فعال کردن · بایگانی · ویرایش درس — *proposed* |
+| `status.*` (toasts) | Lesson made active · Lesson archived · Lesson back to draft · Not changed: … | درس فعال شد · درس بایگانی شد · درس به پیش‌نویس برگشت · تغییر نکرد: … — *proposed* |
+
+**The form** — the same locale's `form`
+
+| key | English | Farsi |
+|---|---|---|
+| `titleNew` · `titleEdit` · `titlePromote` | New lesson · Edit the lesson · Make it a lesson | درس جدید · ویرایش درس · تبدیل به درس — *the spec's · proposed · his* |
+| `text` · `left` | The lesson, in your words · 37 left | درس، به زبان خودتان · 37 مانده — *proposed · §59's* |
+| `detail` · `mentor` · `sourceKind` · `sourceRef` | Note · Mentor · Kind of source · Source | توضیح · منتور · نوع منبع · منبع — *proposed* |
+| `sourceRefHint` | Book and chapter, video and minute, a file or a link | کتاب و فصل، ویدیو و دقیقه، فایل یا لینک — *proposed* |
+| `triggers` · `polarity` · `polarityMissing` | When it applies · A strength or a weakness · Say whether it is a strength or a weakness. | کِی به کار می‌آید · نقطهٔ قوت یا ضعف · بگویید نقطهٔ قوت است یا ضعف. — *proposed* |
+| `status` · `pinned` | Status · Pinned — in the start-of-day rotation | وضعیت · سنجاق — در چرخش شروع روز — *proposed* |
+| `fromCard` · `fromReview` | From a card — it stays its source. · From the review of 2026-10-20 — it stays its source. | از کارت — منبعش می‌ماند. · از مرور روز 2026-10-20 — منبعش می‌ماند. — *proposed* |
+| `save` · `saved` · `notSaved` | Save · Lesson saved · The lesson was not saved: … | ذخیره · درس ذخیره شد · درس ذخیره نشد: … — *the app's · proposed* |
+| `promote` | Make it a lesson — on a card's «…», and beside a saved review answer | تبدیل به درس — *his* |
+
+**The import** — the same locale's `importDialog`
+
+| key | English | Farsi |
+|---|---|---|
+| `title` · `pick` | Import lessons · Choose a file… | وارد کردن درس‌ها · انتخاب فایل… — *proposed* |
+| `seedsHint` | From the spec and Jeff Holden (SMB). They arrive as drafts; a lesson the library holds is left out. | از مشخصات و Jeff Holden (SMB). به‌صورت پیش‌نویس می‌آیند؛ درسی که در کتابخانه هست دوباره نمی‌آید. — *proposed* |
+| `format` | A markdown file: one lesson to a «- » line, its fields indented under it. | فایل markdown: هر درس یک خطِ «- »، و فیلدهایش با تورفتگی زیر آن. — *proposed* |
+| `imported` · `skippedIn` | 36 imported as drafts · 2 already in the library · Left out, already there — spec-seeds.md, lines 9, 17 | 36 درس به‌صورت پیش‌نویس وارد شد · 2 تا از قبل در کتابخانه بود · نیامد، چون هست — spec-seeds.md، خط‌های 9، 17 — *proposed* |
+| `refused` · `at` | Nothing was imported. Fix these lines and import again: · mine.md, line 5 | چیزی وارد نشد. این خط‌ها را درست کنید و دوباره وارد کنید: · mine.md، خط 5 — *proposed* |
+| `errors.UNKNOWN_TRIGGER` · `UNKNOWN_LINE` | an unknown trigger code BOGUS · an unknown field status / a line that is neither a lesson nor a field: … | کد محرک ناشناخته BOGUS · فیلد ناشناخته status / خطی که نه درس است نه فیلد: … — *proposed* |
+| `errors.UNKNOWN_VALUE` · `MISSING` · `TOO_LONG` | an unknown kind PODCAST · no mentor · text is 281 characters — too long | مقدار ناشناخته برای kind: PODCAST · mentor ندارد · text 281 نویسه است — بیش از اندازه — *proposed* |
+| `errors.FIELD_WITHOUT_LESSON` · `NO_LESSONS` | source is under no lesson · no lesson in the file | source زیر هیچ درسی نیست · هیچ درسی در فایل نیست — *proposed* |
+| `notRead` · `notImported` | The file could not be read. · Not imported: … | فایل خوانده نشد. · وارد نشد: … — *proposed* |
+
+**The account's delete** (`accounts/locale` `delete.lessons`) — rule 6, when the account holds lessons of its own
+
+| key | English | Farsi |
+|---|---|---|
+| `delete.lessons` | It also deletes 2 lessons of its own. | این کار 2 درسِ خود حساب را هم حذف می‌کند. — *proposed* (the waiting list's sentence, §90) |
+
+**Questions for the owner**
+- Q1: «منتور» for a lesson's mentor (filter, chip, form, and the MENTOR source kind) — or «استاد» / «مربی» / your word?
+- Q2: «نقطهٔ قوت» / «نقطهٔ ضعف» for a lesson's polarity, and «نقطهٔ قوت یا ضعف» as the form's question?
+- Q3: the eleven trigger names above — as proposed, or yours? (`PRE_SESSION`'s is the spec's own.)
+- Q4: «فعال کردن» and «بایگانی» as a draft's two one-press buttons; «درس‌های پیشنهادی (38)» for the bundled seeds?
+- Q5: «ژورنال خودم» and «نوشتهٔ Claude» for the OWN_JOURNAL and CLAUDE source kinds?
+- Q6 (the seeds, not the app's words): the spec's seeds 3, 4, 5, 9, 19 and 21 keep its Persian digits («۳ برابر», «۲ از ۲»,
+  «۱R» …). The app writes figures Latin (UX rule 5), but these are lesson texts you approved once. Keep them as written,
+  or make them Latin before you import? (They arrive verbatim; you can edit each draft.)
+- Q7 (for your review of the drafts, not words): Toma's five (spec seeds 14–18) were given STRENGTH, WEAKNESS, STRENGTH,
+  WEAKNESS, WEAKNESS; SMB's T1, T2 and T11 (about a trade already open) carry no trigger, the other twelve the closest
+  code (D-917). Each is a DRAFT — correct any as you activate it.

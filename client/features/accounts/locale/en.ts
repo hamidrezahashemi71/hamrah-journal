@@ -119,6 +119,8 @@ const en = {
     /** WAIT-1 — `FARSI_COPY_REVIEW.md` §90, PROPOSED: the account's own waiting-list tasks (rule 6). */
     waitTasks: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'waiting-list task')), ' of its own.'),
     aiDays: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'day')), ' of conversation with Claude.'),
+    /** MENTOR-1A — §111, PROPOSED: an account's own lessons go with it; the journal's library stays (rule 6). */
+    lessons: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'lesson')), ' of its own.'),
     error: 'Could not delete the account.',
   },
 }

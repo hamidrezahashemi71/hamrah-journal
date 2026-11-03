@@ -38,6 +38,7 @@ export const liveKind = {
   copy: 'never',
   priceAlert: 'none',
   reminder: 'none',
+  lesson: 'none',
   scenario: 'none',
   breakout: 'none',
   balanceTerms: [],

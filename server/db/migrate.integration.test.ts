@@ -67,6 +67,8 @@ describe('migrations', () => {
       'executor_orders', // 0044
       'instrument_confirmation_history', // 0015
       'instruments',
+      'lesson_impressions', // 0059
+      'lessons', // 0059
       'mechanical_plays', // 0055
       'news_ignores', // 0032
       'plan_closures', // 0015
@@ -142,6 +144,9 @@ describe('migrations', () => {
       'idx_executor_orders_account', // 0044
       'idx_executor_orders_plan', // 0044
       'idx_images_card',
+      'idx_lesson_impressions_account_day', // 0059
+      'idx_lesson_impressions_lesson', // 0059
+      'idx_lessons_from_card', // 0059
       'idx_level_moves_position', // 0034
       'idx_mechanical_plays_day', // 0055
       'idx_plan_condition_events_day', // 0053

@@ -36,6 +36,8 @@ export interface AccountChildCounts {
   /** Its own waiting-list tasks (0047, WAIT-1) — never the journal's, which belong to no account and stay. */
   wait_tasks: number
   ai_days: number
+  /** Its own lessons (0059, MENTOR-1A) — never the journal's library, which belongs to no account and stays. */
+  lessons: number
 }
 
 export interface AccountInput {

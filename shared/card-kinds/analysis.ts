@@ -33,6 +33,7 @@ export const analysisKind = {
   copy: 'whole',
   priceAlert: 'offered',
   reminder: 'none',
+  lesson: 'offered',
   /** His own scenario, written by «افزودن سناریو» into the body (UX-7 item 8, D-843). */
   scenario: 'offered',
   breakout: 'none',

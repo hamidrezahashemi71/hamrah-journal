@@ -14,6 +14,8 @@ import { SettingsListsProvider } from '../features/settings/SettingsListsProvide
 import { SettingsCategories } from '../features/settings/SettingsCategories.tsx'
 import { monthOf } from '../features/journal/month.ts'
 import { StatsPage } from '../features/stats/StatsPage.tsx'
+import { LessonFormHost } from '../features/lessons/LessonFormHost.tsx'
+import { LessonsPage } from '../features/lessons/LessonsPage.tsx'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
 import { SIM_WORDS } from '../features/sim/locale/index.ts'
 import { isSim } from '../features/sim/simClock.ts'
@@ -145,6 +147,8 @@ function Journal() {
       <RemindersProvider journal={restores}>
       {/* Today's day rules — Q1's gate and G8's veil — for every view (GREEN-2, D-666). */}
       <DayRulesProvider accountId={rulesAccount}>
+      {/* The one lesson form — the library's, a card's «تبدیل به درس» and a review answer's (MENTOR-1A, D-918). */}
+      <LessonFormHost>
       <div className={styles.shell}>
       <Sidebar
         route={route}
@@ -171,6 +175,8 @@ function Journal() {
           <TerminalPage accountId={route.accountId} row={route.row} />
         ) : route.name === 'stats' ? (
           <StatsPage accountId={route.accountId} />
+        ) : route.name === 'lessons' ? (
+          <LessonsPage />
         ) : route.name === 'archived' ? (
           <ArchivedPage />
         ) : route.name === 'settings' ? (
@@ -192,6 +198,7 @@ function Journal() {
         <MoodGateBanner accountId={rulesAccount} />
       </div>
       </div>
+      </LessonFormHost>
       </DayRulesProvider>
       </RemindersProvider>
       </SettingsListsProvider>

@@ -24,6 +24,7 @@ import { SweepNote } from '../plan-sweep/SweepNote.tsx'
 import { usePlanFromCard } from '../live-trade/planFromCard.ts'
 import { cardOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
 import { ReadLayer, ReadMenuItem, useReading } from '../read-screen/ReadLayer.tsx'
+import { PromoteMenuItem } from '../lessons/Promote.tsx'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { TagMenu } from '../tags/TagMenu.tsx'
@@ -210,7 +211,7 @@ function Rows({
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595).
-                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><AttachMenuSection card={card} /></>} />, drag: nesting?.dragOf(card) }}
+                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /></>} />, drag: nesting?.dragOf(card) }}
                 // Built here, placed by the kind. The list still names no kind; the View still
                 // decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (
