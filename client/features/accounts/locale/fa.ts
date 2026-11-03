@@ -107,7 +107,7 @@ const fa = {
     waitTasks: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} کار فهرست انتظارِ`), ' خود حساب را هم حذف می‌کند.'),
     // PROPOSED, for the owner's ruling (FARSI_COPY_REVIEW §91).
     aiDays: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} روز گفت‌وگو با Claude`), ' را هم حذف می‌کند.'),
-    // PROPOSED — FARSI_COPY_REVIEW §111 (MENTOR-1A).
+    // APPROVED 2026-11-03 — FARSI_COPY_REVIEW §111 (MENTOR-1A).
     lessons: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} درسِ`), ' خود حساب را هم حذف می‌کند.'),
     error: 'حساب حذف نشد.',
   },

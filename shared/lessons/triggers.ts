@@ -56,7 +56,7 @@ export function isLessonTrigger(code: string): code is LessonTrigger {
 }
 
 /**
- * **Each trigger's name** — `FARSI_COPY_REVIEW.md` §111, PROPOSED. One table for the client's filter, chips and form
+ * **Each trigger's name** — `FARSI_COPY_REVIEW.md` §111, APPROVED 2026-11-03. One table for the client's filter, chips and form
  * (and MENTOR-1B's "why now"), in `shared/` as `MOOD_LABELS` is, so no two places name a trigger differently.
  */
 export const TRIGGER_LABELS: Readonly<Record<LessonTrigger, { readonly fa: string; readonly en: string }>> = {

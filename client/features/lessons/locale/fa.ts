@@ -6,7 +6,7 @@ import type en from './en.ts'
 import type { Why } from './en.ts'
 
 /**
- * §111, PROPOSED. «درس‌ها» and «تبدیل به درس» are his (the brief), «درس جدید» the spec's, «N مانده» the day review's
+ * §111, APPROVED 2026-11-03. «درس‌ها» and «تبدیل به درس» are his (the brief), «درس جدید» the spec's, «N مانده» the day review's
  * counter (§59), «N از M» the filter's (§71, his words). A file's own keys and codes stay Latin inside a sentence,
  * isolated, as typed in the file. Figures Latin (UX rule 5).
  */

@@ -10,7 +10,7 @@ export interface Why {
 
 /**
  * «درس‌ها» — the lesson library, its form, its import and «تبدیل به درس» (MENTOR-1A) — `FARSI_COPY_REVIEW.md` §111,
- * PROPOSED. A trigger's name is the registry's (`shared/lessons/triggers.ts`), not here. Figures are Latin.
+ * APPROVED 2026-11-03. A trigger's name is the registry's (`shared/lessons/triggers.ts`), not here. Figures are Latin.
  */
 const en = {
   title: 'Lessons',

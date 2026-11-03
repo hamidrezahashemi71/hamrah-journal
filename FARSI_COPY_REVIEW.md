@@ -4324,7 +4324,7 @@ reads in the history), «2 کارت متصل». «بازگردانی» and «ب�
   (The three colours are the journal's own quiet tones; their names are the palette's.)
 - Q7: «برای قالب‌بندی، کلمه‌هایی از متن را انتخاب کنید.» as the bar's line while nothing is selected?
 
-## 111. MENTOR-1A — «درس‌ها», the lesson library: the page, the form, the import, «تبدیل به درس» (MENTOR-1A, D-916 … D-919) — **PROPOSED, for the owner's ruling**
+## 111. MENTOR-1A — «درس‌ها», the lesson library: the page, the form, the import, «تبدیل به درس» (MENTOR-1A, D-916 … D-919) — **APPROVED by the owner, 2026-11-03** (MENTOR-1B's brief: "Q1–Q5: every proposed word stands («منتور», «نقطهٔ قوت/ضعف», the eleven trigger names, «فعال کردن»/«بایگانی»/«درس‌های پیشنهادی (38)», «ژورنال خودم»/«نوشتهٔ Claude»). Q6: the seeds keep their Persian digits verbatim — lesson text is not a UI figure. Q7: the draft polarities and trigger mappings stand for his review at activation — no change." — D-920)
 
 His words from the brief: «درس‌ها», «تبدیل به درس». The spec's: «درس جدید», «پیش‌نویس» (as a status), «شروع روز
 معاملاتی». «N مانده» is the day review's counter (§59), «N از M» the card filter's (§71, his words). Every other word

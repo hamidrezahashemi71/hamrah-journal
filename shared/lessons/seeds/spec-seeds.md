@@ -1,7 +1,7 @@
 # Seed lessons — HAMRAH_MENTOR_LIBRARY_SPEC.md §7 (27 Oct), merged with its 21-Oct amendment (owner, 2026-11-03).
 # 1–18 are the 27-Oct table (14–18: Michael Toma); 19–23 are the amendment's five strength lessons (its 14–18).
 # Polarity: the amendment's list for 1–13 and 19–23; Toma's 14–18 proposed (S, W, S, W, W) for his review.
-# Texts verbatim — 3, 4, 5, 9, 19 and 21 keep the spec's Persian digits (FARSI_COPY_REVIEW §111 asks whether they stay).
+# Texts verbatim — 3, 4, 5, 9, 19 and 21 keep the spec's Persian digits (FARSI_COPY_REVIEW §111 Q6: they stay).
 # Every lesson lands as a DRAFT.
 # Format: `- text`, then its fields indented under it (D-917).
 
