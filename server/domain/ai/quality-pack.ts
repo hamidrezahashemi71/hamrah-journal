@@ -10,8 +10,8 @@ import type { ContextProposalRow, Signal } from '../../../shared/schemas/signal.
  * **The blind quality call's pack** (SIG-A engine, D-860; the owner's ruling: a label from what was known before entry,
  * never with the outcome in view). Pure: what goes in is all Claude is told.
  *
- * Each shadow signal as its row was kept at the key bar's close, each #plan **as he first saved it** (its revision 0,
- * read by the caller) with the context call in force then — and the day's 09:30 proposal, which is of 09:30. **Never**
+ * Each shadow signal as its row was kept at the key bar's close, each #plan **as he first saved it** (its revision 0, and
+ * the six columns «ساخت #plan» wrote once with it — read by the caller) with the context call in force then — and the day's 09:30 proposal, which is of 09:30. **Never**
  * a fill, a result, a closure, a rule that fired, a later edit, `day.md` or the thread: those are what a label is to be
  * measured against (STATS-1), so a label that saw them would be hindsight. Times on the broker's clock; prices at their
  * scale, Latin. At most `QUALITY_ITEMS_MAX` items, signals first, each in time order.

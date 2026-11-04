@@ -1,6 +1,5 @@
+import type { TrackedField } from '../../shared/card-revisions/fields.ts'
 import { contextAt } from '../../shared/day-context/alignment.ts'
-import { PlanSourcesSchema } from '../../shared/schemas/plan-sources.ts'
-import { At1rActionSchema, InvalidationKindSchema, Leg2ConditionSchema } from '../../shared/schemas/plan-rules.ts'
 import { DirectionSchema } from '../../shared/schemas/primitives.ts'
 import type { RevisionValue } from '../../shared/schemas/card-revision.ts'
 import type { Db } from '../db/connection.ts'
@@ -18,6 +17,12 @@ import { listSignalsOfDay } from '../repository/signals.ts'
  * it** (its revision 0), never as it stands now — a stop moved after the fill, a grade changed after the loss, must not
  * reach the label. A plan with no revision 0 to read is left out, never guessed. `brokerOffsetMinutes` places a save on
  * the broker's clock, as the bars are.
+ *
+ * **What «ساخت #plan» wrote with it is read from its row** (D-932): `plan_sources` and the five rule columns are written
+ * once, by the create, and never tracked (`UNTRACKED_FIELDS`), so revision 0 never holds them — the row's value is the
+ * value as first saved, as no UPDATE writes them (`NEVER_UPDATED`). A side or symbol change after the save clears all six
+ * (`clearBuild`): then nothing is left to say of them, and they are absent, never reconstructed. `value` takes a tracked
+ * column only, so an untracked one cannot be read from revision 0 again.
  */
 const str = (value: RevisionValue | undefined): string | null => (typeof value === 'string' ? value : null)
 const num = (value: RevisionValue | undefined): number | null => (typeof value === 'number' && Number.isInteger(value) ? value : null)
@@ -35,11 +40,9 @@ export function qualityInput(db: Db, accountId: string, day: string, brokerOffse
   const plans: PlanAtSave[] = listPlansSavedBetween(db, accountId, dayStart, dayStart + 86_400).filter((card) => !labelled.cards.has(card.id)).flatMap((card) => {
     const first = firstValuesOf(db, card.id)
     if (first === null) return []
-    const value = (field: string): RevisionValue | undefined => first.values.get(field)
+    const value = (field: TrackedField): RevisionValue | undefined => first.values.get(field)
     const symbol = str(value('symbol'))
     const savedMs = Date.parse(first.at)
-    const rule = parsedOr(InvalidationKindSchema, value('invalidation_kind'))
-    const level = num(value('invalidation_level_scaled'))
     return [{
       card_id: card.id,
       written: Math.floor(savedMs / 1000) + brokerOffsetMinutes * 60,
@@ -51,11 +54,11 @@ export function qualityInput(db: Db, accountId: string, day: string, brokerOffse
       target_scaled: num(value('target_price_scaled')),
       grade: str(value('grade')),
       entry_type: str(value('entry_type')),
-      family: parsedOr(PlanSourcesSchema, value('plan_sources'))?.family ?? null,
-      invalidation: rule === null || level === null ? null : { rule, level_scaled: level },
-      at_1r: parsedOr(At1rActionSchema, value('at_1r_action')),
-      leg2: parsedOr(Leg2ConditionSchema, value('leg2_condition')),
-      exit_by: hhmm(num(value('exit_by_minute'))),
+      family: card.plan_sources?.family ?? null,
+      invalidation: card.invalidation_kind === null || card.invalidation_level_scaled === null ? null : { rule: card.invalidation_kind, level_scaled: card.invalidation_level_scaled },
+      at_1r: card.at_1r_action,
+      leg2: card.leg2_condition,
+      exit_by: hhmm(card.exit_by_minute),
       context: contextAt(calls, savedMs)?.context ?? null,
     }]
   })

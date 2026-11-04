@@ -8,6 +8,7 @@ import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
+import type { PlanSources } from '../../shared/schemas/plan-sources.ts'
 import type { Signal } from '../../shared/schemas/signal.ts'
 import { qualityPack } from '../domain/ai/quality-pack.ts'
 import { createAccount } from '../repository/accounts.ts'
@@ -38,7 +39,8 @@ import { qualityInput } from './quality-input.ts'
  *
  * Red-proofs, each run against this file alone: the plan read as it stands instead of its revision 0 (the blindness case
  * saw the moved stop); the session check removed (the 15:12 case ran); the labelled filter dropped (the second call asked
- * again); the `listAiMessages` filter removed (the record showed in the thread) — each turned a case below red.
+ * again); the `listAiMessages` filter removed (the record showed in the thread); the six PLAN-3 columns read from revision
+ * 0 again, which never holds them (the built plan's line lost its family and rules, D-932) — each turned a case below red.
  */
 const KEY = 'sk-ant-api03-SENTINEL0000aaaa1111bbbb2222cccc3333'
 const LOGIN = 96_938
@@ -130,6 +132,26 @@ describe('the pack is blind', () => {
     addDayContext(temp.db, { id: newId(), account_id: account.id, day: DAY, context: 'RANGE', set_at: `${DAY}T15:00:00+03:30`, note: '' })
 
     expect(qualityPack(qualityInput(temp.db, account.id, DAY, OFFSET)).text).toBe(before)
+  })
+
+  it('carries what «ساخت #plan» wrote with a plan — from its row, where it is written once — and none of it once a side change cleared it', () => {
+    // PLAN-3's derivation of a LONG on yesterday's low at 4153.000, its structure 3.000 below (`assertPlanBuildIsWhole`).
+    const sources: PlanSources = {
+      symbol: 'XAUUSD', direction: 'LONG', atr_scaled: 6_570, family: 'SP2L', level: { source: 'PREV_DAY_LOW', scaled: 4_153_000 }, structure_scaled: 4_150_000,
+      stop: null, target: null, lots_hundredths: null, grade: { rule: 'B', reason: 'RANGE' }, proposal: null,
+    }
+    const built = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
+      id: newId(), day: DAY, occurred_at: `${DAY}T12:30:00+03:30`, created_at: '2026-10-28T09:00:00.000Z', symbol: 'XAUUSD', direction: 'LONG',
+      entry_price_scaled: 4_153_000, stop_price_scaled: 4_148_000, target_price_scaled: 4_170_000, grade: 'B', plan_sources: sources,
+      invalidation_kind: 'M5_CLOSE_BEYOND', invalidation_level_scaled: 4_150_000, at_1r_action: 'PARTIAL_BREAKEVEN', leg2_condition: 'FRESH_M5_SIGNAL', exit_by_minute: 1_020,
+    }), BY_OWNER)
+    const line = (): string | undefined => qualityPack(qualityInput(temp.db, account.id, DAY, OFFSET)).text.split('\n').find((row) => row.startsWith('P2 '))
+    expect(line()).toBe('P2 · XAUUSD buy · written 11:00 · entry 4153.000 · stop 4148.000 · target 4170.000 · grade B · context in force: up · setup family SP2L · '
+      + 'invalidation: an M5 close beyond 4150.000 · at 1R: partial, then break-even · leg 2: only on a fresh M5 signal in direction · out by 17:00 his clock')
+
+    // Turned to the other side after the save: the derivation is cleared (`clearBuild`), and nothing is left to say of it.
+    updateCard(temp.db, built.id, { direction: 'SHORT', stop_price_scaled: 4_158_000, target_price_scaled: 4_140_000 }, `${DAY}T15:00:00+03:30`, BY_OWNER)
+    expect(line()).toBe('P2 · XAUUSD buy · written 11:00 · entry 4153.000 · stop 4148.000 · target 4170.000 · grade B · context in force: up')
   })
 })
 
