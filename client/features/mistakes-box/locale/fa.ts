@@ -2,8 +2,8 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * §113, PROPOSED. «خرید» and «فروش» are the guard's own (§61), «برای باز کردن بزنید» the position feed's rail (§74); the
- * rest proposed. Figures Latin (UX rule 5).
+ * §113, APPROVED 2026-11-04. «خرید» and «فروش» are the guard's own (§61), «برای باز کردن بزنید» the position feed's
+ * rail (§74). Figures Latin (UX rule 5).
  */
 const words: Words<typeof en> = {
   title: 'اشتباه‌های این روز',

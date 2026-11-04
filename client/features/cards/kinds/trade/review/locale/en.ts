@@ -39,7 +39,7 @@ const words = {
   proposeError: 'The tag was not saved.',
   /**
    * A mistake the journal reads off a closed trade's own stored facts (SMB7-A, D-928) — one press records it, «No» never
-   * asks again on this card. `FARSI_COPY_REVIEW.md` §113, PROPOSED. Figures Latin; ×ATR and R as the plan form says them.
+   * asks again on this card. `FARSI_COPY_REVIEW.md` §113, APPROVED 2026-11-04. Figures Latin; ×ATR and R as the plan form says them.
    */
   suggest: {
     label: 'Suggested mistake',

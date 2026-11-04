@@ -1,5 +1,5 @@
 /**
- * The day's mistakes box (SMB7-A, D-928) — `FARSI_COPY_REVIEW.md` §113, PROPOSED. A tag's words are the trade review's
+ * The day's mistakes box (SMB7-A, D-928) — `FARSI_COPY_REVIEW.md` §113, APPROVED 2026-11-04. A tag's words are the trade review's
  * (`cards/kinds/trade/review/locale`), so the box and the card never name a mistake differently.
  */
 const en = {

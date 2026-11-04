@@ -37,7 +37,7 @@ const words: Words<typeof en> = {
   },
   propose: (tag: string, rule: string): ReactNode => sentence('برچسب خطا «', tag, '» (', ltr(rule), ')'),
   proposeError: 'برچسب خطا ذخیره نشد.',
-  // SMB7-A (§113, PROPOSED): «ثبت این اشتباه» is his (the brief), «گشاد شد» his too (STOP-HIST-1, §67); the rest proposed.
+  // SMB7-A (§113, APPROVED 2026-11-04): «ثبت این اشتباه» is his (the brief), «گشاد شد» his too (STOP-HIST-1, §67).
   suggest: {
     label: 'اشتباه پیشنهادی',
     ask: (tag: string): string => `${tag}؟`,

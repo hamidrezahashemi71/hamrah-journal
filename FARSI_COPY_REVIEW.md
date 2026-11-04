@@ -1700,10 +1700,10 @@ The words are in `client/features/cards/kinds/trade/review/locale/fa.ts`, and fo
 | `adherence.label` | the plan question | Did I follow my plan? | طبق پلنم عمل کردم؟ |
 | `mistakes.label` | over the multi-select | Mistakes | اشتباه‌ها |
 | `mistake.ENTERED_EARLY` | a mistake tag | Entered early | ورود زودهنگام |
-| `mistake.CHASED` | | Chased / entered late | دنبال قیمت دویدن / ورود دیرهنگام |
+| `mistake.CHASED` | | Chased / entered late | دنبال قیمت دویدن / ورود دیرهنگام — *replaced by §113 (Q1, 2026-11-04): «ورود با تعقیب قیمت»* |
 | `mistake.NO_STOP` | | No stop, or stop set late | بدون حد ضرر، یا حد ضرر دیرهنگام |
 | `mistake.MOVED_STOP` | | Moved stop away | دور کردن حد ضرر |
-| `mistake.EXITED_EARLY` | | Exited early (fear) | خروج زودهنگام (ترس) |
+| `mistake.EXITED_EARLY` | | Exited early (fear) | خروج زودهنگام (ترس) — *replaced by §113 (Q1, 2026-11-04): «خروج زودهنگام», the «(ترس)» gone* |
 | `mistake.IGNORED_EXIT_PLAN` | | Ignored exit plan | نادیده گرفتن برنامهٔ خروج |
 | `mistake.OVERSIZED` | | Oversized | حجم بیش از حد |
 | `mistake.REVENGE` | **his words** | Revenge / overtrading | معاملهٔ انتقامی / بیش‌معامله‌گری |
@@ -4472,7 +4472,7 @@ buttons say the same words)
 - Q5: the settings block's four labels and the line «این‌ها تنظیمات همین رایانه است — در پشتیبان نیست…» — as proposed?
 - Q6: the T2 line on «درس‌ها» while the journal waits — as proposed?
 
-## 113. SMB7-A — the journal suggests three of Holden's mistakes on a closed #trade, and «اشتباه‌های این روز» beside the day's cards (SMB7-A, D-927 … D-930) — **PROPOSED, for the owner's ruling**
+## 113. SMB7-A — the journal suggests three of Holden's mistakes on a closed #trade, and «اشتباه‌های این روز» beside the day's cards (SMB7-A, D-927 … D-930) — **APPROVED by the owner, 2026-11-04** (the quality-input FIX's brief: "Q1 his words replace §48's and «(ترس)» goes; Q2 «نه» stands; Q3 MOVED_STOP keeps «دور کردن حد ضرر»; Q4 the three evidence lines stand; Q5 «اشتباه‌های این روز» stands." — D-931)
 
 His words from the brief: «ثبت این اشتباه», «ورود با تعقیب قیمت», «خروج زودهنگام» (and «نگه‌داشتن ضرر», see Q3). «گشاد
 شد» is his STOP-HIST-1 word (§67); «خرید» / «فروش» the guard's (§61); «برای باز کردن بزنید» the position feed's rail
