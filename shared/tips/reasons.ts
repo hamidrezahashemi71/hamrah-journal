@@ -58,7 +58,7 @@ export const TIP_REASON_RULES: Readonly<Record<TipReason, TipReasonRule>> = {
 
 /**
  * **Each reason's words** — the registry's trigger names (§111, approved) and the rotation's (`FARSI_COPY_REVIEW.md`
- * §112, PROPOSED): the tip card's «چرا الان», the day review's block and `day.md` read this one table.
+ * §112, APPROVED 2026-11-03): the tip card's «چرا الان», the day review's block and `day.md` read this one table.
  */
 export const TIP_REASON_LABELS: Readonly<Record<TipReason, { readonly fa: string; readonly en: string }>> = {
   ...TRIGGER_LABELS,

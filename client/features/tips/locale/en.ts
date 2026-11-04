@@ -1,7 +1,7 @@
 import { TIP_ANSWER_WORDS } from '../../../../shared/tips/words.ts'
 
 /**
- * The mentor's tips (MENTOR-1B) — `FARSI_COPY_REVIEW.md` §112, PROPOSED. A reason's name is `TIP_REASON_LABELS`'
+ * The mentor's tips (MENTOR-1B) — `FARSI_COPY_REVIEW.md` §112, APPROVED 2026-11-03. A reason's name is `TIP_REASON_LABELS`'
  * (`shared/tips/reasons.ts`), and the two answers and the close are `TIP_ANSWER_WORDS`', the window's too — not here.
  */
 const en = {

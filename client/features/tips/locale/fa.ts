@@ -3,9 +3,9 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * §112, PROPOSED. «چرا الان»، «✓ ثبت شد»، «همهٔ درس‌ها»، «حداکثر نکته در روز»، «فاصلهٔ تکرار» و «نکته‌های امروز» are the
- * spec's own (§5); «به‌دردبخور بود» and «الان نه» the spec's tip card's, through `TIP_ANSWER_WORDS`. Every other word is
- * proposed. Figures Latin (UX rule 5).
+ * §112, APPROVED 2026-11-03. «چرا الان»، «✓ ثبت شد»، «همهٔ درس‌ها»، «حداکثر نکته در روز»، «فاصلهٔ تکرار» و «نکته‌های امروز» are the
+ * spec's own (§5); «به‌دردبخور بود» and «الان نه» the spec's tip card's, through `TIP_ANSWER_WORDS`. Every other word was
+ * proposed, and stands (Q1–Q6). Figures Latin (UX rule 5).
  */
 const fa: Words<typeof en> = {
   label: 'نکتهٔ منتور',

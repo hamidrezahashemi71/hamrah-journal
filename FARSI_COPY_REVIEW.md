@@ -4410,7 +4410,7 @@ isolated, as typed in the file. Figures Latin (UX rule 5).
   WEAKNESS, WEAKNESS; SMB's T1, T2 and T11 (about a trade already open) carry no trigger, the other twelve the closest
   code (D-917). Each is a DRAFT — correct any as you activate it.
 
-## 112. MENTOR-1B + SMB7 items 2–3 — the mentor's tips: the card, the window, «به‌دردبخور بود», the day's useful tips, the settings, the review's block (MENTOR-1B, D-921 … D-925) — **PROPOSED, for the owner's ruling**
+## 112. MENTOR-1B + SMB7 items 2–3 — the mentor's tips: the card, the window, «به‌دردبخور بود», the day's useful tips, the settings, the review's block (MENTOR-1B, D-921 … D-925) — **APPROVED by the owner, 2026-11-03** (SMB7-A's brief: "Q1–Q6 every proposed word stands («نکتهٔ منتور», «نکته‌های به‌دردبخور امروز», words-not-thumbs in the window, «بی‌پاسخ», the settings labels and the this-computer line, the T2 waiting line)." — D-926)
 
 The spec's own words (§5): «چرا الان: …», «به‌دردبخور بود», «الان نه», «✓ ثبت شد», «همهٔ درس‌ها»، «حداکثر نکته در
 روز»، «فاصلهٔ تکرار»، «نکته‌های امروز». «بستن» is §21's. The trigger names are §111's (approved). Every other word below
