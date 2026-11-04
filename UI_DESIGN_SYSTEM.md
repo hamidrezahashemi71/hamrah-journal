@@ -262,7 +262,9 @@ Source: `client/features/day-status/DayStatus.tsx`, `client/features/backup/Back
 Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/SideColumn.tsx`
 - `SideBox` (D-636): an `<aside>` with a heading and a fold button, or, folded, a rail button (icon + count) — each with
   `aria-expanded` and a label. Each box remembers its own fold. The column is drawn only when it fits (D-625).
-- Users: position feed, sessions, wait list («گفت‌وگو» left for its own button, D-850). Don't: a box with its own chrome.
+- Users, in order: the mistakes box (SMB7-A, only when a trade carries a core tag) with the day's useful tips under it,
+  then sessions, wait list, position feed, shadow signals («گفت‌وگو» left for its own button, D-850). Don't: a box with
+  its own chrome.
 
 ### Chat panel («گفت‌وگو»)
 Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/ChatPanel.tsx`
@@ -337,7 +339,8 @@ Source: `client/features/tips/TipCard.tsx`, `client/features/tips/TipsProvider.t
   direction; it never takes the focus, fades and rises in over `--motion` and out the same (none when Windows' animations
   are off), stays the set seconds (default 30) and pauses while pointed at; «به‌دردبخور بود» · «الان نه» · ×. Never
   while a dialog of the journal is open, nor a minute after; never in the simulator or a test journal.
-- **The day's useful tips** (SMB7 item 3): a `SideBox` beside the day's cards, today only — his liked tips, quiet.
+- **The day's useful tips** (SMB7 item 3): a `SideBox` beside the day's cards, today only — his liked tips, quiet —
+  directly under the mistakes box (SMB7-A, R4).
 - Don't: a tip in the sticky foot (it would lie over the cards — S5); a tip that pulses, counts down or colours itself;
   a tip from a model at display time; a tip as a toast of the event channel.
 
@@ -406,6 +409,19 @@ Source: `client/features/plan-build/PlanBuildParts.tsx`, `client/features/plan-b
   shows none. Its 1R line is the card's own entry and stop. An entry far from its level is a ⚠ row beside the plan
   gates (`ENTRY_FAR`), never one of them (P3).
 - Don't: a source only in a tooltip; a label on an empty box; a plan figure with neither a source nor «دستی».
+
+### Mistake suggestion and the mistakes box (SMB7-A)
+Source: `client/features/cards/kinds/trade/review/MistakeSuggestion.tsx`, `client/features/mistakes-box/MistakesBox.tsx`
+- **The suggestion** — a mistake a closed #trade's own facts suggest (D-927): one row per tag on `--bg-raised`, a
+  hairline, and a 3-px inline-start rule in `--caution`. The tag's words as a question, **«ثبت این اشتباه» the one
+  primary `sm` Button**, «نه» a ghost beside it. Two named layouts: `folded` (the folded card's one line, no evidence) and
+  `full` (the evidence after the question, `--text-secondary`). Either answer is remembered in this browser; a failed
+  save is a toast and the row stays. Never applied without his press; never on an open trade.
+- **The mistakes box** — «اشتباه‌های این روز», the side column's first box, drawn only when a trade of the day shown
+  carries a `core` tag: a row per trade (time · side · symbol), each tag at `--text-lg`, semibold, in `--caution` with
+  its ⚠, behind a 3-px `--caution` rule; a press goes to the card. Folded: a ⚠ rail with the count.
+- Don't: the loss red, a filled surface or motion for either (a reminder, never an alarm — law 1, law 8); a tag
+  applied by the journal; a suggestion stacked in a dialog (P4).
 
 ---
 

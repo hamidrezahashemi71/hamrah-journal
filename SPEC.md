@@ -549,6 +549,17 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 >   table); deleting a lesson (1C's «discard», with its undo); «تبدیل به درس» on a #trade and its «درس: …» line; a
 >   Settings list of mentors; a lesson drafted by Claude (1C); any statistic over lessons beyond the counts above; a
 >   lesson made ACTIVE by anything but his press.
+> - **IN (SMB7-A, SMB7 items 4 and 7a, D-927 …)**: three mistakes the journal reads off a closed #trade's own stored
+>   facts and suggests in one press — CHASED (a fill beyond its built plan's level, on the late side, by more than K ×
+>   ATR, PLAN-3's figures), EXITED_EARLY (a last close by hand short of the plan's target, or 1.5R, that the plan's BRK-2
+>   stamp shows reached after he was out) and MOVED_STOP (the card's own red «گشاد شد» rows) — the existing ids, no new
+>   one; derived on every read and stored nowhere, his press the ordinary tag save; «نه» remembered in this browser; and
+>   «اشتباه‌های این روز», the side column's first box when a trade of the day carries one of the three, the day's useful
+>   tips under it.
+> - **Still OUT**: a chase or an early exit judged on a trade with no plan (no reading after its exit is stored); a
+>   suggestion on an open trade; a tag applied without his press; a suggestion's answer in the journal file; R16's own
+>   offer changed; the box on a window too narrow for the side column; any statistic over suggestions; SMB7 items 5, 6
+>   and 8 (context, the pre-market routine, the identity).
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

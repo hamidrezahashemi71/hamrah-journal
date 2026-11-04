@@ -21,6 +21,7 @@ import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.t
 import { breakoutsOfCards } from '../repository/breakout-snapshots.ts'
 import { reconciliationsOfTrades } from '../repository/signal-reconciliations.ts'
 import { liveEventsOf } from './live-events.ts'
+import { suspectsOfDay } from './mistake-suspects-input.ts'
 import { stampsOfDay } from './trade-stamps-input.ts'
 
 /**
@@ -33,6 +34,9 @@ import { stampsOfDay } from './trade-stamps-input.ts'
  *   settled card's id (UX-2, D-382). A card nothing settles has no key.
  * - `mistake_proposals`: the mistake tags a live-guard alert offers on the day's trades (session 6) — derived here from
  *   the alerts that name each card's position, **on any day**, and stored nowhere. He applies one by a click, or not.
+ * - `mistake_suspects`: the mistake tags a closed trade's own stored facts suggest — a fill far past its plan's level, an
+ *   exit before the move its plan then made, a stop moved away (SMB7-A, D-927) — derived here and stored nowhere; one
+ *   press writes the tag, and nothing else does.
  *
  * - `exit_slippage`: the slippage of every card on screen that settles another and was a stop or a target fill
  *   (EXIT-PRICE part 1, D-462) — the day's own, and the ones in `settlements` — keyed by the settling card's id,
@@ -89,7 +93,8 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     reconciliations: [...reconciliationsOfTrades(db, ids).values()],
     // PLAN-3: what each saved #analysis offers «ساخت #plan» — read from the answer it was saved from, or (UX-7 item 8)
     // from the scenario he wrote in the card itself; stored nowhere.
-    plan_offers: planOffersOf(answersSavedAs(db, accountId, ids), dayCards) }
+    plan_offers: planOffersOf(answersSavedAs(db, accountId, ids), dayCards),
+    mistake_suspects: suspectsOfDay(db, accountId, dayCards, { settlements, levelMoves: level_moves, offered: mistake_proposals }) }
 }
 
 function planOffersOf(answers: readonly AnswerToBuild[], cards: readonly Card[]): Record<string, CardPlanOffer> {

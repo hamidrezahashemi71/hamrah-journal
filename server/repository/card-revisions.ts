@@ -152,6 +152,13 @@ export function listRevisionsByIds(db: Db, ids: readonly number[]): CardRevision
   return rows.map(revisionOfRow)
 }
 
+/** **Each card's creation — its revision 0 — in one query** (SMB7-A, D-927); a card with none is not in the answer. */
+export function listCreationsByCards(db: Db, cardIds: readonly string[]): CardRevision[] {
+  if (cardIds.length === 0) return []
+  const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM card_revisions WHERE seq = 0 AND card_id IN (${cardIds.map(() => '?').join(', ')})`).all(...cardIds)
+  return rows.map(revisionOfRow)
+}
+
 /** A card's history, newest first — creation included, last. */
 export function listRevisions(db: Db, cardId: string): CardRevision[] {
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM card_revisions WHERE card_id = ? ORDER BY seq DESC`).all(cardId)

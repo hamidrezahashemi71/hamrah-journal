@@ -23,10 +23,10 @@ const words: Words<typeof en> = {
   mistakes: { label: 'اشتباه‌ها' },
   mistake: {
     ENTERED_EARLY: 'ورود زودهنگام',
-    CHASED: 'دنبال قیمت دویدن / ورود دیرهنگام',
+    CHASED: 'ورود با تعقیب قیمت', // SMB7-A: his brief's words (§113)
     NO_STOP: 'بدون حد ضرر، یا حد ضرر دیرهنگام',
     MOVED_STOP: 'دور کردن حد ضرر',
-    EXITED_EARLY: 'خروج زودهنگام (ترس)',
+    EXITED_EARLY: 'خروج زودهنگام', // SMB7-A: his brief's words (§113)
     IGNORED_EXIT_PLAN: 'نادیده گرفتن برنامهٔ خروج',
     OVERSIZED: 'حجم بیش از حد',
     REVENGE: 'معاملهٔ انتقامی / بیش‌معامله‌گری',
@@ -37,6 +37,19 @@ const words: Words<typeof en> = {
   },
   propose: (tag: string, rule: string): ReactNode => sentence('برچسب خطا «', tag, '» (', ltr(rule), ')'),
   proposeError: 'برچسب خطا ذخیره نشد.',
+  // SMB7-A (§113, PROPOSED): «ثبت این اشتباه» is his (the brief), «گشاد شد» his too (STOP-HIST-1, §67); the rest proposed.
+  suggest: {
+    label: 'اشتباه پیشنهادی',
+    ask: (tag: string): string => `${tag}؟`,
+    accept: 'ثبت این اشتباه',
+    dismiss: 'نه',
+    chase: (multiple: string, k: string): string => `ورود ${multiple}×ATR فراتر از سطح پلن (مرز ${k}×ATR)`,
+    earlyExit: {
+      TARGET: (r: string): string => `خروج دستی؛ بعد از خروج، پلن به هدفش رسید (${r}R)`,
+      FOLLOW_MARK: (r: string): string => `خروج دستی؛ بعد از خروج، پلن به ${r}R رسید`,
+    },
+    stopWidened: (count: string): string => `حد ضرر ${count} بار گشاد شد`,
+  },
   line: {
     setup: (name: string): ReactNode => sentence('ستاپ ', ltr(name)),
     setupInherited: (name: string, from: string): ReactNode => sentence('ستاپ ', ltr(name), ' (', from, ')'),

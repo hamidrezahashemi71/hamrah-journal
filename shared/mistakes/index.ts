@@ -11,27 +11,39 @@ import type { RuleId } from '../live-guard/facts.ts'
  * at break-even — which is not strictly "a loser". A tag with no rule is never proposed.
  *
  * An id is never reused or renamed once a card may hold it.
+ *
+ * **SMB7-A (D-927)**: `suspectedBy` is `proposedBy`'s twin for what the journal itself reads off a closed #trade's stored
+ * facts (`./suspects/`) — offered in one press, never applied without it. `core` marks a tag that names one of Jeff
+ * Holden's seven mistakes (`reviews/MENTOR_NOTES_SMB_7mistakes.md`): #3 chasing, and #6's two halves — an exit before
+ * the move and a stop moved away — which the day's side column surfaces whenever a trade carries one. The owner's
+ * plan-mode ruling R1: these three ids already said the brief's CHASED_ENTRY, EARLY_EXIT and HELD_LOSER, so none was
+ * added.
  */
+export const SUSPECT_RULES = ['CHASE', 'EARLY_EXIT', 'STOP_WIDENED'] as const
+export type SuspectRule = (typeof SUSPECT_RULES)[number]
+
 export interface MistakeDefinition {
   readonly id: string
   readonly proposedBy: RuleId | null
+  readonly suspectedBy: SuspectRule | null
+  readonly core: boolean
 }
 
 export const MISTAKES = [
-  { id: 'ENTERED_EARLY', proposedBy: null },
-  { id: 'CHASED', proposedBy: null },
-  { id: 'NO_STOP', proposedBy: 'R3' },
-  { id: 'MOVED_STOP', proposedBy: 'R16' },
-  { id: 'EXITED_EARLY', proposedBy: null },
-  { id: 'IGNORED_EXIT_PLAN', proposedBy: null },
-  { id: 'OVERSIZED', proposedBy: 'R4' },
-  { id: 'REVENGE', proposedBy: 'R5' },
-  { id: 'OUTSIDE_HOURS', proposedBy: 'R7' },
-  { id: 'IGNORED_NEWS', proposedBy: null },
-  { id: 'ADDED_TO_LOSER', proposedBy: 'R10' },
+  { id: 'ENTERED_EARLY', proposedBy: null, suspectedBy: null, core: false },
+  { id: 'CHASED', proposedBy: null, suspectedBy: 'CHASE', core: true },
+  { id: 'NO_STOP', proposedBy: 'R3', suspectedBy: null, core: false },
+  { id: 'MOVED_STOP', proposedBy: 'R16', suspectedBy: 'STOP_WIDENED', core: true },
+  { id: 'EXITED_EARLY', proposedBy: null, suspectedBy: 'EARLY_EXIT', core: true },
+  { id: 'IGNORED_EXIT_PLAN', proposedBy: null, suspectedBy: null, core: false },
+  { id: 'OVERSIZED', proposedBy: 'R4', suspectedBy: null, core: false },
+  { id: 'REVENGE', proposedBy: 'R5', suspectedBy: null, core: false },
+  { id: 'OUTSIDE_HOURS', proposedBy: 'R7', suspectedBy: null, core: false },
+  { id: 'IGNORED_NEWS', proposedBy: null, suspectedBy: null, core: false },
+  { id: 'ADDED_TO_LOSER', proposedBy: 'R10', suspectedBy: null, core: false },
   // RES-1 item 1, entered by STATS-1A (owner's ruling R3, 2026-11-02; D-901): «چاله کندن» — counting money that does not
   // exist yet (CHARTER_GOAL_G-RES §2). No rule measures it, so it is never proposed.
-  { id: 'PRE_SPEND', proposedBy: null },
+  { id: 'PRE_SPEND', proposedBy: null, suspectedBy: null, core: false },
 ] as const satisfies readonly MistakeDefinition[]
 
 export type MistakeId = (typeof MISTAKES)[number]['id']

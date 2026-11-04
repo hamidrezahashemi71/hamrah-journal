@@ -8,6 +8,7 @@ import { OutcomeLine } from './outcome/OutcomeLine.tsx'
 import { EntryTypeLine } from '../../../entry-type/EntryTypeLine.tsx'
 import { LiveTrade } from '../../../live-trade/LiveTrade.tsx'
 import { PyramidLine } from './pyramid/PyramidFields.tsx'
+import { MistakeSuggestions } from './review/MistakeSuggestion.tsx'
 import { ReviewLine } from './review/ReviewLine.tsx'
 import { StampLine } from './stamps/StampLine.tsx'
 import { BreakoutLine } from '../../../breakouts/BreakoutLine.tsx'
@@ -59,6 +60,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
       <PyramidLine card={card} />
       {/* Setup · plan · mistakes, with a dash where he has not answered — so a missing tag is seen by scanning (session 6). */}
       <ReviewLine card={card} />
+      {/* A mistake its own stored facts suggest, once closed (SMB7-A): one press records the tag, «نه» never asks again. */}
+      <MistakeSuggestions card={card} layout="full" />
       {/* Its plan's entry type (GREEN-3 A) — read through the link, never copied. */}
       <EntryTypeLine card={card} />
       {/* How it ended, from the cards that settle it — derived, never stored (UX-2, D-382). */}

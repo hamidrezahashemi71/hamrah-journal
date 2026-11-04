@@ -43,3 +43,39 @@
   font-size: var(--text-sm);
   color: var(--text-primary);
 }
+
+/*
+ * A mistake the journal suggests (SMB7-A, D-928): a calm row with one way in — the question in words and the caution
+ * rule at its start carry it (law 1), never the loss red, no motion of its own. The primary button is the one press;
+ * «نه» sits quiet beside it. Folded, it is one line; open, the evidence follows the question and wraps under it.
+ */
+.suggestions {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+}
+
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--caution);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.ask {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.why {
+  flex: 1 1 12rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}

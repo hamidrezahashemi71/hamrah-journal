@@ -61,7 +61,7 @@ test('a trade is tagged in its form, its folded row says setup · plan · mistak
   await box(page, 'داخل پنجرهٔ زمانی (09:30 تا 12:00 نیویورک)').selectOption({ label: 'No' })
   await box(page, 'Did I follow my plan?').selectOption({ label: 'Partly' })
   await box(page, 'Moved stop away').check()
-  await box(page, 'Chased / entered late').check()
+  await box(page, 'Chased the entry').check()
   await dialog(page).getByRole('button', { name: 'Save changes' }).click()
   await dialogClosed(page)
 

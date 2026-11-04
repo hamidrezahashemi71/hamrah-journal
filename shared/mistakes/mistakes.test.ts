@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { RULE_IDS } from '../live-guard/facts.ts'
-import { MISTAKE_IDS, mistakeProposals, MISTAKES } from './index.ts'
+import { MISTAKE_IDS, mistakeProposals, MISTAKES, SUSPECT_RULES } from './index.ts'
 
 /**
  * **The mistake registry, and the tags the guard's alerts offer** (session 6, the brief's item 4). Pure: the cards and
@@ -29,6 +29,19 @@ describe('the mistake registry', () => {
     expect(Object.fromEntries(MISTAKES.flatMap((mistake) => (mistake.proposedBy === null ? [] : [[mistake.proposedBy, mistake.id]])))).toEqual({
       R3: 'NO_STOP', R16: 'MOVED_STOP', R4: 'OVERSIZED', R5: 'REVENGE', R7: 'OUTSIDE_HOURS', R10: 'ADDED_TO_LOSER',
     })
+  })
+
+  it('SMB7-A: the journal’s three rules suggest the three tags that already said them (R1), each rule owned once', () => {
+    expect(Object.fromEntries(MISTAKES.flatMap((mistake) => (mistake.suspectedBy === null ? [] : [[mistake.suspectedBy, mistake.id]])))).toEqual({
+      CHASE: 'CHASED', EARLY_EXIT: 'EXITED_EARLY', STOP_WIDENED: 'MOVED_STOP',
+    })
+    // Every rule has exactly one registry owner, and nothing names a rule there is not (scope-warden's redirect).
+    for (const rule of SUSPECT_RULES) expect(MISTAKES.filter((mistake) => mistake.suspectedBy === rule), rule).toHaveLength(1)
+    expect(MISTAKES.every((mistake) => mistake.suspectedBy === null || (SUSPECT_RULES as readonly string[]).includes(mistake.suspectedBy))).toBe(true)
+  })
+
+  it('SMB7-A: the core tags — Holden’s #3 chasing and #6’s two halves — are exactly the three the journal suggests', () => {
+    expect(MISTAKES.filter((mistake) => mistake.core).map((mistake) => mistake.id)).toEqual(['CHASED', 'MOVED_STOP', 'EXITED_EARLY'])
   })
 })
 

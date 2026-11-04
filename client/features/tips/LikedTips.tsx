@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
 import type { ShownTip } from '../../../shared/tips/wire.ts'
-import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { readOpen, writeOpen } from '../side-column/foldMemory.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import { TIPS_WORDS } from './locale/index.ts'
 import styles from './Tips.module.css'
@@ -11,37 +11,21 @@ import styles from './Tips.module.css'
  * **The day's useful tips, beside its cards** (SMB7 item 3; the owner's ruling: "liked tips of the day are collected and
  * shown on the main journal page beside the trade card … quiet and small") — a box of the side column, today only,
  * folded or open as he left it. Its tips are the day's look (`TipsProvider`), handed in by `DaySideColumn`, so a drawn
- * column asks for nothing a narrow window does not (D-857). SMB7 item 4's mistakes icon does not exist yet; when it is
- * built beside the trade card, this box moves under it (D-row).
+ * column asks for nothing a narrow window does not (D-857). Since SMB7-A it sits directly under the mistakes box, at
+ * the column's head, as ruled (R4, D-928).
  */
 const STORAGE_KEY = 'hamrah.likedTips'
-
-function readOpen(storage: () => ReadableStorage): boolean {
-  try {
-    return storage().getItem(STORAGE_KEY) !== 'folded'
-  } catch {
-    return true
-  }
-}
-
-function writeOpen(storage: () => WritableStorage, open: boolean): void {
-  try {
-    storage().setItem(STORAGE_KEY, open ? 'open' : 'folded')
-  } catch {
-    // The browser refused: the box still opens or folds, and is open again on the next load.
-  }
-}
 
 /** The day's tips he marked useful, in the order shown — what the box lists and its rail counts. */
 export const likedOf = (tips: readonly ShownTip[]): ShownTip[] => tips.filter((tip) => tip.response === 'USEFUL')
 
 export function LikedTipsBox({ tips }: { tips: readonly ShownTip[] }) {
   const words = useWords(TIPS_WORDS).liked
-  const [open, setOpen] = useState(() => readOpen(() => window.localStorage))
+  const [open, setOpen] = useState(() => readOpen(STORAGE_KEY, () => window.localStorage))
   const liked = likedOf(tips)
   return (
     <SideBox marker="data-liked-tips" title={words.title} closeLabel={words.close} railLabel={words.rail} open={open}
-      onToggle={(next) => { writeOpen(() => window.localStorage, next); setOpen(next) }}
+      onToggle={(next) => { writeOpen(STORAGE_KEY, () => window.localStorage, next); setOpen(next) }}
       railCount={liked.length > 0 ? <span className="tabular">{liked.length}</span> : null}
       railIcon={<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9h3Z" /><path d="M7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6a2 2 0 0 1-2 1.7H7" /></svg>}>
       <LikedList tips={tips} />

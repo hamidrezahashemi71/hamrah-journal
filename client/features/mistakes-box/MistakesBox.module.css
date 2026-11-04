@@ -1,0 +1,51 @@
+/*
+ * «اشتباه‌های این روز» (SMB7-A, D-928): a box of the side column (`side-column/SideBox`, which draws the heading, fold and
+ * rail). Its rows are dense, as the position feed's are; each tag is large and in the caution tone with its ⚠ and its
+ * words — a reminder that is seen, never an alarm (law 1, law 8): no loss red, no motion, no filled surface.
+ */
+.warn {
+  color: var(--caution);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.go {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-hairline);
+  inline-size: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-inline-start: 3px solid var(--caution);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.go:hover {
+  background: var(--bg-hover);
+}
+
+.trade {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.tag {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--caution);
+}

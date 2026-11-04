@@ -8,7 +8,7 @@ import styles from './SideColumn.module.css'
  * browser under its own key; this draws either state and says which on `marker` (`open` / `folded`).
  */
 export function SideBox({ marker, title, closeLabel, railLabel, railIcon, railCount, open, onToggle, children }: {
-  marker: 'data-position-feed' | 'data-sessions-box' | 'data-wait-box' | 'data-signals-box' | 'data-liked-tips'
+  marker: 'data-position-feed' | 'data-sessions-box' | 'data-wait-box' | 'data-signals-box' | 'data-liked-tips' | 'data-mistakes-box'
   title: string
   closeLabel: string
   railLabel: string

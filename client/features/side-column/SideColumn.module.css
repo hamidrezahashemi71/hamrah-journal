@@ -31,7 +31,8 @@
 .box[data-sessions-box='folded'],
 .box[data-wait-box='folded'],
 .box[data-signals-box='folded'],
-.box[data-liked-tips='folded'] {
+.box[data-liked-tips='folded'],
+.box[data-mistakes-box='folded'] {
   align-self: flex-start;
 }
 

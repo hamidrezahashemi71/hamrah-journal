@@ -7,6 +7,7 @@ import type { ClosedParts } from '../../../shared/closed-part.ts'
 import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
+import type { MistakeSuspect } from '../../../shared/mistakes/suspects/index.ts'
 import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
@@ -72,6 +73,11 @@ export interface DayView {
   settlements: Record<string, Card[]>
   /** The mistake tags the live guard's alerts offer on this day's trades (session 6) — derived on the read, stored nowhere. */
   mistake_proposals: MistakeProposal[]
+  /**
+   * The mistake tags a closed trade's own stored facts suggest (SMB7-A, D-927) — derived on the read, stored nowhere;
+   * absent from an older server.
+   */
+  mistake_suspects?: MistakeSuspect[]
   /**
    * The slippage of each stop or target fill on screen — this day's results and the ones in `settlements` — keyed by
    * the settling card's id (EXIT-PRICE part 1, D-462). Derived on the read, stored nowhere; absent from an older server.

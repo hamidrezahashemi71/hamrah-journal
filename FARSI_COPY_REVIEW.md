@@ -4471,3 +4471,49 @@ buttons say the same words)
 - Q4: «بی‌پاسخ» for a tip he did not answer, in the review's frozen list?
 - Q5: the settings block's four labels and the line «این‌ها تنظیمات همین رایانه است — در پشتیبان نیست…» — as proposed?
 - Q6: the T2 line on «درس‌ها» while the journal waits — as proposed?
+
+## 113. SMB7-A — the journal suggests three of Holden's mistakes on a closed #trade, and «اشتباه‌های این روز» beside the day's cards (SMB7-A, D-927 … D-930) — **PROPOSED, for the owner's ruling**
+
+His words from the brief: «ثبت این اشتباه», «ورود با تعقیب قیمت», «خروج زودهنگام» (and «نگه‌داشتن ضرر», see Q3). «گشاد
+شد» is his STOP-HIST-1 word (§67); «خرید» / «فروش» the guard's (§61); «برای باز کردن بزنید» the position feed's rail
+(§74). Every other word below is proposed. Figures Latin (UX rule 5); ×ATR and R as the plan form and the outcome line
+print them.
+
+**Two registry words change** (his ruling R1: the existing ids CHASED and EXITED_EARLY are the tags the journal suggests,
+so no id was added) — `client/features/cards/kinds/trade/review/locale`
+
+| id | English | Farsi | was |
+|---|---|---|---|
+| `CHASED` | Chased the entry | ورود با تعقیب قیمت — *his* | دنبال قیمت دویدن / ورود دیرهنگام (§48) |
+| `EXITED_EARLY` | Exited early | خروج زودهنگام — *his* | خروج زودهنگام (ترس) (§48) |
+| `MOVED_STOP` | Moved stop away | دور کردن حد ضرر — *unchanged, see Q3* | — |
+
+**The suggestion on the #trade card** — the same locale's `suggest`
+
+| key | English | Farsi |
+|---|---|---|
+| `label` | Suggested mistake — the row's name for a screen reader | اشتباه پیشنهادی — *proposed* |
+| `ask` | Chased the entry? — the tag's words as a question | ورود با تعقیب قیمت؟ — *proposed form* |
+| `accept` · `dismiss` | Record this mistake · No | ثبت این اشتباه · نه — *his · proposed* |
+| `chase` | Filled 1.60×ATR past the plan's level (line 0.50×ATR) | ورود 1.60×ATR فراتر از سطح پلن (مرز 0.50×ATR) — *proposed* |
+| `earlyExit.TARGET` | Closed by hand; after the exit the plan reached its target (2.00R) | خروج دستی؛ بعد از خروج، پلن به هدفش رسید (2.00R) — *proposed* |
+| `earlyExit.FOLLOW_MARK` | Closed by hand; after the exit the plan reached 1.50R — a plan with no target | خروج دستی؛ بعد از خروج، پلن به 1.50R رسید — *proposed* |
+| `stopWidened` | The stop widened 2× | حد ضرر 2 بار گشاد شد — *proposed* |
+
+**The box beside the day's cards** — `client/features/mistakes-box/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `title` · `close` | This day's mistakes · Fold this day's mistakes | اشتباه‌های این روز · جمع کردن اشتباه‌های این روز — *proposed* |
+| `rail` | This day's mistakes — 2. Press to open. | اشتباه‌های این روز — 2. برای باز کردن بزنید. — *proposed* |
+| `goTo` | Go to the trade of 10:42 | رفتن به معاملهٔ 10:42 — *proposed* |
+
+**Questions for the owner**
+- Q1: «ورود با تعقیب قیمت» and «خروج زودهنگام» replace §48's words for CHASED and EXITED_EARLY everywhere (the review's
+  ticks, the card line, the statistics' table) — the «(ترس)» goes, since the journal now suggests the tag without knowing
+  why he closed. Keep, or keep «(ترس)»?
+- Q2: the question form «ورود با تعقیب قیمت؟» with «ثبت این اشتباه» and «نه» — or «نه، اشتباه نبود» / yours for «نه»?
+- Q3: MOVED_STOP keeps «دور کردن حد ضرر» — what the journal measured (a stop moved to the worse side). Or his brief's
+  «نگه‌داشتن ضرر», the mistake it stands for?
+- Q4: the three evidence lines (`chase`, `earlyExit`, `stopWidened`) — as proposed?
+- Q5: «اشتباه‌های این روز» for the box — or «اشتباه‌های امروز» (it shows on any day you open) / yours?
