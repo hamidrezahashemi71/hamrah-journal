@@ -1,0 +1,61 @@
+/*
+ * Under the prep card «پرپ خودکار ۰۹:۳۰» (PREP-1): SIG-A's line, the warning, the four levels and «تأیید پرپ». Compact
+ * rows read by scanning (UX rule 9); tokens only (DS-1); figures tabular (P1). The warning is the caution ink — a
+ * defect to look at, never red or green semantics.
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.line {
+  margin: 0;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.warning {
+  margin: 0;
+  color: var(--caution);
+  font-size: var(--text-sm);
+}
+
+.levels {
+  margin: 0;
+  padding-inline-start: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hairline);
+}
+
+.level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--border);
+}
+
+.done {
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+}

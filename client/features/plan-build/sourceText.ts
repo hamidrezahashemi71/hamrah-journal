@@ -1,10 +1,9 @@
-import type { ZoneSource } from '../../../shared/ai/morning.ts'
 import type { EntryFar } from '../../../shared/plan-build/entry-far.ts'
 import { oneRFrom } from '../../../shared/plan-build/formulas.ts'
 import type { FigureSource } from '../../../shared/plan-build/sources.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
-import type { LevelSource } from '../../../shared/schemas/plan-sources.ts'
+import type { LevelSource, PackLevelName } from '../../../shared/schemas/plan-sources.ts'
 import type PlanBuildWordsOf from './locale/en.ts'
 
 type PlanBuildWords = typeof PlanBuildWordsOf
@@ -15,7 +14,8 @@ type PlanBuildWords = typeof PlanBuildWordsOf
  */
 export interface Namer {
   readonly words: PlanBuildWords
-  readonly zone: Readonly<Record<ZoneSource, string>>
+  /** Every level a plan may be built on: the morning card's six, and the prep indicator's opening range (PREP-1). */
+  readonly zone: Readonly<Record<PackLevelName, string>>
 }
 
 const hundredths = (value: number): string => formatScaled(value, 100)

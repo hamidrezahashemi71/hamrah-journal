@@ -19,6 +19,8 @@ import { noteMorning, type MorningNotes } from './morning-notes.ts'
 import { claudeSourceOf } from './save.ts'
 import { judge, type AiDeps } from './service.ts'
 import { streamedWhole } from './streamed.ts'
+import { withPrep } from '../domain/ai/morning-prep.ts'
+import { prepPackOf } from '../prep/morning.ts'
 
 /**
  * **The morning card: one call, one #analysis, or a one-line reason** (AI-1B, D-805…D-807). Auto at the first allowed
@@ -61,7 +63,7 @@ export async function makeMorningCard(deps: MorningDeps, account: Account): Prom
 
   const read = await readMorningPack(deps.db, deps.bars, account, at)
   if (!read.ok) return refuse({ reason: read.reason, figure: read.detail })
-  const pack = read.pack
+  const pack = withPrep(read.pack, prepPackOf(deps.db, account.id, day, read.pack.symbol)) // PREP-1, R3: read only
 
   const model = getGuardSettings(deps.db, account.id).ai_model
   const request = { model, system: MORNING_SYSTEM_PROMPT, turns: [{ role: 'user' as const, content: [{ type: 'text' as const, text: morningPackText(pack) }] }] }

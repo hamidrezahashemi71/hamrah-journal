@@ -19,9 +19,11 @@ import { DirectionSchema, ScaledPriceSchema, SymbolSchema, VolumeLotsSchema } fr
 /**
  * The bar pack's named levels, as a stored derivation names them — **a frozen copy, never the morning card's list**
  * (`data-integrity-reviewer`, PLAN-3): every read of a card parses this column, so a source renamed for the morning card
- * must not make a built plan unreadable. Today it is AI-1B's six; a later name is added here, never renamed.
+ * must not make a built plan unreadable. AI-1B's six, then the prep indicator's opening range (PREP-1, D-941) — a
+ * later name is added here, never renamed. A prep plan's PDH and PDL are `PREV_DAY_*`: the same fact, by his day end.
  */
-export const PACK_LEVEL_NAMES = ['PREV_DAY_HIGH', 'PREV_DAY_LOW', 'SESSION_HIGH', 'SESSION_LOW', 'TESTED_HIGH', 'TESTED_LOW'] as const
+export const PACK_LEVEL_NAMES = ['PREV_DAY_HIGH', 'PREV_DAY_LOW', 'SESSION_HIGH', 'SESSION_LOW', 'TESTED_HIGH', 'TESTED_LOW', 'OR_HIGH', 'OR_LOW'] as const
+export type PackLevelName = (typeof PACK_LEVEL_NAMES)[number]
 
 /** A level of the bar pack by name, or another closed D1/H1 bar's high or low (a scenario's price that is no candidate). */
 export const LEVEL_SOURCES = [...PACK_LEVEL_NAMES, 'PACK_BAR'] as const

@@ -13,9 +13,10 @@ import styles from './PlanBuild.module.css'
 import { rulesLines, sourceText, type Namer } from './sourceText.ts'
 import type { PlanBuildForm } from './usePlanBuildForm.ts'
 
-/** The words a label is written in: §100's, and the morning card's names for the levels. */
+/** The words a label is written in: §100's, the morning card's names for the levels, and the prep's two (§115). */
 export function useNamer(): Namer {
-  return { words: useWords(PLAN_BUILD_WORDS), zone: useWords(AI_CHAT_WORDS).morning.sources }
+  const words = useWords(PLAN_BUILD_WORDS)
+  return { words, zone: { ...useWords(AI_CHAT_WORDS).morning.sources, ...words.prepLevel } }
 }
 
 /**

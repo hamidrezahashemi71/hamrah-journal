@@ -1,0 +1,330 @@
+//+------------------------------------------------------------------+
+//| PrepSelfTest.mq5 - HamrahPrep's arithmetic on fixtures (PREP-1,  |
+//| spec sec. 8 F1-F5, sec. 9; D-937). A script: drag it onto the   |
+//| XAUUSD chart. It draws nothing and places nothing.               |
+//|                                                                  |
+//| Runs the indicator's own functions (HamrahPrep.mqh) on:          |
+//|   F1  2026-11-09 from this chart's history, against his hand     |
+//|       numbers - SKIPPED when the chart has no such history       |
+//|   F2  SIG-A's own fixture day (PrepFixtures.mqh)                 |
+//|   F3  59 window bars -> unknown, no file                         |
+//|   F4  bars at and after 09:30 change nothing (R4) - and the same |
+//|       input with the window end one bar later DOES change it, so |
+//|       F4 is a test that can fail (its red-proof, built in)       |
+//|   F5  a second run writes the same bytes; one alert per approach |
+//|   B1  01:00 inside the window, 00:55 and 09:30 outside           |
+//|   B2  day end 23:55 vs midnight; Monday's previous day is Friday |
+//|   B3  a frozen day is stale once its broker day has ended        |
+//| One line per case in the Experts tab, and the same lines in      |
+//|   Common\Files\HamrahJournal\prep\selftest\selftest-result.txt   |
+//| (the journal reads only prep\*.csv, never this folder). Copy     |
+//| that folder to indicator\tests\selftest-output\ in the journal.  |
+//+------------------------------------------------------------------+
+#property copyright "Hamrah journal"
+#property version   "1.00"
+#property description "Runs Hamrah Prep's arithmetic on fixtures F1-F5. Draws and places nothing."
+
+#include <HamrahJournal\HamrahPrep.mqh>
+#include <HamrahJournal\PrepFixtures.mqh>
+
+const string SELFTEST_DIR = "HamrahJournal\\prep\\selftest\\";
+
+string g_lines[];
+int    g_cases = 0;
+int    g_failures = 0;
+
+void Report(const string name, const string verdict, const string detail)
+  {
+   g_cases++;
+   if(verdict == "FAIL")
+      g_failures++;
+   int n = ArraySize(g_lines);
+   ArrayResize(g_lines, n + 1);
+   g_lines[n] = "v1," + name + "," + verdict + "," + detail;
+   PrintFormat("PrepSelfTest: %s - %s %s", name, verdict, detail);
+  }
+
+void Check(const string name, const bool pass, const string detail)
+  {
+   Report(name, pass ? "PASS" : "FAIL", detail);
+  }
+
+//+------------------------------------------------------------------+
+//| Fixture builders - synthetic bars at 2 digits (points of 0.01)   |
+//+------------------------------------------------------------------+
+void Add(PrepBar &a[], const long t, const long o, const long h, const long l, const long c)
+  {
+   int n = ArraySize(a);
+   ArrayResize(a, n + 1);
+   a[n].t = t;
+   a[n].o = o;
+   a[n].h = h;
+   a[n].l = l;
+   a[n].c = c;
+  }
+
+void Append(PrepBar &to[], const PrepBar &from[])
+  {
+   for(int i = 0; i < ArraySize(from); i++)
+      Add(to, from[i].t, from[i].o, from[i].h, from[i].l, from[i].c);
+  }
+
+void Config(PrepConfig &c)
+  {
+   c.or_start_min = 60;
+   c.or_end_min = 570;
+   c.day_end_min = 1435;
+   c.ratio_min_bp = 6000;
+   c.atr_mult_h = 300;
+   c.atr_period = 14;
+   c.round_step_pts = 5000;
+   c.touch_tol_h = 100;
+   c.lookback_hours = 48;
+   c.min_bars = 60;
+  }
+
+//| A whole broker day of quiet M5 bars, 00:00-23:50, around `mid`,  |
+//| with its high and low on two named bars.                         |
+void QuietDay(PrepBar &a[], const long day, const long mid, const long high, const long low)
+  {
+   for(long t = day; t < day + PREP_DAY - 300; t += 300)
+     {
+      long h = (t == day + 12 * 3600) ? high : mid + 100;
+      long l = (t == day + 15 * 3600) ? low : mid - 100;
+      Add(a, t, mid, h, l, mid);
+     }
+  }
+
+//| `count` M5 bars from 01:00: a slow climb from 400000 to 401000,  |
+//| the window's high 405000 at 04:00 and low 398000 at 06:40.       |
+void Window(PrepBar &a[], const long day, const int count)
+  {
+   for(int i = 0; i < count; i++)
+     {
+      long t = day + 3600 + i * 300;
+      long o = 400000 + (1000 * i) / 102;
+      long c = 400000 + (1000 * (i + 1)) / 102;
+      long h = (t == day + 4 * 3600) ? 405000 : PrepMax(o, c) + 100;
+      long l = (t == day + 6 * 3600 + 2400) ? 398000 : PrepMin(o, c) - 100;
+      Add(a, t, o, h, l, c);
+     }
+  }
+
+//| M1 bars 07:00-09:29 of the day, quiet, ranges of 100 points.     |
+void Minutes(PrepBar &a[], const long day)
+  {
+   for(long t = day + 7 * 3600; t < day + 9 * 3600 + 1800; t += 60)
+      Add(a, t, 401000, 401050, 400950, 401000);
+  }
+
+//| The standard synthetic Tuesday: Monday quiet (PDH 410000, PDL    |
+//| 395000), Tuesday's 102 window bars, its morning minutes.         |
+void Tuesday(const long day, PrepBar &m5[], PrepBar &m1[])
+  {
+   ArrayResize(m5, 0);
+   ArrayResize(m1, 0);
+   QuietDay(m5, day - PREP_DAY, 400000, 410000, 395000);
+   Window(m5, day, 102);
+   Minutes(m1, day);
+  }
+
+string CsvOf(const PrepConfig &cfg, const PrepBar &m5[], const PrepBar &m1[], const long day)
+  {
+   PrepResult r;
+   PrepCompute(cfg, m5, m1, day, r);
+   return(PrepCsv(r, cfg, "XAUUSD", 2));
+  }
+
+//+------------------------------------------------------------------+
+void OnStart()
+  {
+   long tuesday = (long)D'2026.11.10';
+   PrepConfig cfg;
+   Config(cfg);
+   PrepBar m5[];
+   PrepBar m1[];
+   Tuesday(tuesday, m5, m1);
+
+   F1(cfg);
+   F2(cfg);
+
+   // F3: 59 window bars - unknown, and no file at all.
+   PrepBar few[];
+   QuietDay(few, tuesday - PREP_DAY, 400000, 410000, 395000);
+   Window(few, tuesday, 59);
+   PrepResult r3;
+   bool known3 = PrepCompute(cfg, few, m1, tuesday, r3);
+   Check("F3", !known3 && r3.m5_bars == 59 && PrepCsv(r3, cfg, "XAUUSD", 2) == "", StringFormat("known=%s bars=%d", known3 ? "yes" : "no", r3.m5_bars));
+
+   // F4 (R4): bars at and after 09:30, however wild, change nothing; the window end one bar later does.
+   string base = CsvOf(cfg, m5, m1, tuesday);
+   PrepBar m5x[];
+   PrepBar m1x[];
+   Append(m5x, m5);
+   Append(m1x, m1);
+   for(long t = tuesday + 570 * 60; t <= tuesday + 580 * 60; t += 300)
+      Add(m5x, t, 401000, 999999, 1, 2);
+   for(long t = tuesday + 570 * 60; t <= tuesday + 580 * 60; t += 60)
+      Add(m1x, t, 401000, 999999, 1, 2);
+   PrepConfig later = cfg;
+   later.or_end_min = cfg.or_end_min + 5;
+   PrepResult ra;
+   PrepResult rm;
+   PrepCompute(cfg, m5, m1, tuesday, ra);
+   PrepCompute(later, m5x, m1x, tuesday, rm);
+   Check("F4", base != "" && CsvOf(cfg, m5x, m1x, tuesday) == base, "bars at and after 09:30 change nothing");
+   Check("F4-red-proof", ra.known && rm.known && rm.or_h != ra.or_h && rm.atr1_sum != ra.atr1_sum,
+         StringFormat("the window end one bar later reads the 09:30 bar: OR-H %s -> %s - F4 can fail", PrepFixed(ra.or_h, 2), PrepFixed(rm.or_h, 2)));
+
+   F5(cfg, m5, m1, tuesday);
+
+   // B1: 01:00 inside, 00:55 and 09:30 outside - the window's high is the 01:00 bar's.
+   PrepBar b1[];
+   QuietDay(b1, tuesday - PREP_DAY, 400000, 410000, 395000);
+   Add(b1, tuesday + 3300, 401000, 999000, 400000, 401000);   // 00:55
+   PrepBar w1[];
+   Window(w1, tuesday, 102);
+   w1[0].h = 406000;                                          // 01:00
+   Append(b1, w1);
+   Add(b1, tuesday + 570 * 60, 401000, 888000, 400000, 401000); // 09:30
+   PrepResult r1;
+   PrepCompute(cfg, b1, m1, tuesday, r1);
+   Check("B1", r1.known && r1.or_h == 406000 && r1.m5_bars == 102, StringFormat("OR-H %s; %d bars", PrepFixed(r1.or_h, 2), r1.m5_bars));
+
+   // B2: a 23:55 bar is the next day's with a 23:55 day end, the same day's at midnight; Monday's previous day is Friday.
+   PrepBar b2[];
+   Append(b2, m5);
+   Add(b2, tuesday - 300, 400000, 777000, 399000, 400000);   // Monday 23:55
+   PrepConfig midnight = cfg;
+   midnight.day_end_min = 0;
+   PrepResult r2a;
+   PrepResult r2b;
+   PrepCompute(cfg, b2, m1, tuesday, r2a);
+   PrepCompute(midnight, b2, m1, tuesday, r2b);
+   Check("B2-day-end", r2a.pdh == 410000 && r2b.pdh == 777000, StringFormat("PDH at 23:55 %s; at midnight %s", PrepFixed(r2a.pdh, 2), PrepFixed(r2b.pdh, 2)));
+   long monday = tuesday - PREP_DAY;
+   PrepBar b2m[];
+   PrepBar b2m1[];
+   QuietDay(b2m, monday - 3 * PREP_DAY, 400000, 420000, 390000);     // Friday
+   Add(b2m, monday - 2 * PREP_DAY + 3600, 400000, 999999, 1, 400000); // a Saturday bar: no day's
+   Window(b2m, monday, 102);
+   Minutes(b2m1, monday);
+   PrepResult r2m;
+   PrepCompute(cfg, b2m, b2m1, monday, r2m);
+   Check("B2-monday", r2m.known && r2m.pdh == 420000 && r2m.pdl == 390000, StringFormat("PDH %s PDL %s", PrepFixed(r2m.pdh, 2), PrepFixed(r2m.pdl, 2)));
+
+   // B3: frozen at Tuesday; current at 10:00, stale from 23:55 (the day end) and on Wednesday.
+   bool b3 = PrepIsCurrent(tuesday, tuesday + 10 * 3600, 1435) && !PrepIsCurrent(tuesday, tuesday + 1435 * 60, 1435)
+             && !PrepIsCurrent(tuesday, tuesday + PREP_DAY + 7200, 1435) && !PrepIsCurrent(0, tuesday + 10 * 3600, 1435);
+   Check("B3", b3, "a frozen day is drawn only while its broker day lasts");
+
+   WriteResult();
+  }
+
+//+------------------------------------------------------------------+
+//| F1 - 2026-11-09 from this chart's own history (spec sec. 8)      |
+//+------------------------------------------------------------------+
+long Pts(const double price) { return((long)MathRound(price / _Point)); }
+
+bool Near(const long got, const double want, const double tolerance) { return(PrepAbs(got - Pts(want)) <= Pts(tolerance)); }
+
+void F1(const PrepConfig &base)
+  {
+   long day = (long)D'2026.11.09';
+   long or_end = day + base.or_end_min * 60;
+   MqlRates m5r[];
+   MqlRates m1r[];
+   if(StringFind(_Symbol, "XAU") < 0 || CopyRates(_Symbol, PERIOD_M5, (datetime)(day - 9 * PREP_DAY), (datetime)(or_end - 1), m5r) <= 0
+      || CopyRates(_Symbol, PERIOD_M1, (datetime)(or_end - 48 * 3600 - 900), (datetime)(or_end - 1), m1r) <= 0)
+     {
+      Report("F1", "SKIPPED", "no 2026-11-09 XAUUSD history on this chart");
+      return;
+     }
+   PrepConfig cfg = base;
+   cfg.round_step_pts = Pts(50);
+   PrepBar m5[];
+   PrepBar m1[];
+   PrepBarsOf(m5r, _Point, m5);
+   PrepBarsOf(m1r, _Point, m1);
+   PrepResult r;
+   if(!PrepCompute(cfg, m5, m1, day, r))
+     {
+      Report("F1", "SKIPPED", "2026-11-09 not computable here: " + r.why);
+      return;
+     }
+   string server = AccountInfoString(ACCOUNT_SERVER);
+   long atr5 = r.atr5_sum / cfg.atr_period;
+   Check("F1-prices", Near(r.open_first, 4061.66, 0.01) && Near(r.close_last, 4095.87, 0.01) && Near(r.or_h, 4134.19, 0.01) && Near(r.or_l, 4053.82, 0.01)
+         && Near(r.pdh, 4107.05, 0.01) && Near(r.pdl, 4025.89, 0.01),
+         StringFormat("%s: open %s close %s OR-H %s OR-L %s PDH %s PDL %s", server, PrepFixed(r.open_first, _Digits), PrepFixed(r.close_last, _Digits),
+                      PrepFixed(r.or_h, _Digits), PrepFixed(r.or_l, _Digits), PrepFixed(r.pdh, _Digits), PrepFixed(r.pdl, _Digits)));
+   Check("F1-context", r.label == "RANGE" && PrepAbs(r.ratio_bp - 4257) <= 100 && PrepAbs(r.move_h - 801) <= 25 && Near(atr5, 4.27, 0.05) && !r.has_mm,
+         StringFormat("%s ratio %s move %s ATR5 %s", r.label, PrepFixed(r.ratio_bp, 4), PrepFixed(r.move_h, 2), PrepFixed(atr5, _Digits)));
+   Check("F1-round", r.rn_above == Pts(4100) && r.rn_below == Pts(4050), StringFormat("RN %s and %s", PrepFixed(r.rn_above, _Digits), PrepFixed(r.rn_below, _Digits)));
+   Check("F1-touches", r.t_pdh >= 1 && r.t_orh == 2 && r.t_orl == 1, StringFormat("PDH x%d OR-H x%d OR-L x%d (his: at least 1; 2; 1)", r.t_pdh, r.t_orh, r.t_orl));
+  }
+
+//+------------------------------------------------------------------+
+//| F2 - SIG-A's own fixture day: the label and figures, exactly      |
+//+------------------------------------------------------------------+
+void F2(const PrepConfig &cfg)
+  {
+   PrepBar w[];
+   for(int i = 0; i + 4 < ArraySize(PREP_F2_BARS); i += 5)
+      Add(w, PREP_F2_BARS[i], PREP_F2_BARS[i + 1], PREP_F2_BARS[i + 2], PREP_F2_BARS[i + 3], PREP_F2_BARS[i + 4]);
+   PrepResult r;
+   ZeroMemory(r);
+   bool known = PrepContextOf(cfg, w, r);
+   bool exact = r.ratio_bp == PREP_F2_RATIO_BP && r.move_h == PREP_F2_MOVE_H;
+   Check("F2", known && ArraySize(w) == PREP_F2_BARS_N && r.label == PREP_F2_LABEL && PrepAbs(r.ratio_bp - PREP_F2_RATIO_BP) <= 100,
+         StringFormat("%s ratio %s move %s - SIG-A %s %s %s (%s)", r.label, PrepFixed(r.ratio_bp, 4), PrepFixed(r.move_h, 2), PREP_F2_LABEL,
+                      PrepFixed(PREP_F2_RATIO_BP, 4), PrepFixed(PREP_F2_MOVE_H, 2), exact ? "exact" : "within 0.01"));
+  }
+
+//+------------------------------------------------------------------+
+//| F5 - a second run, the same bytes; one alert per approach        |
+//+------------------------------------------------------------------+
+void F5(const PrepConfig &cfg, const PrepBar &m5[], const PrepBar &m1[], const long day)
+  {
+   string first = CsvOf(cfg, m5, m1, day);
+   Check("F5-bytes", first != "" && CsvOf(cfg, m5, m1, day) == first, "a re-init writes identical bytes");
+   long levels[4] = {410000, 395000, 405000, 398000};
+   long dist = 100;
+   PrepAlerts s;
+   int fired[];
+   PrepAlertsInit(s, levels, 405000 - 50, dist);                // re-attached with the price beside OR-H
+   int at_init = PrepAlertsStep(s, levels, 405000 - 50, dist, fired);
+   int away = PrepAlertsStep(s, levels, 405000 - 300, dist, fired);
+   int back = PrepAlertsStep(s, levels, 405000 - 80, dist, fired);
+   int back_level = back == 1 ? fired[0] : -1;
+   int again = PrepAlertsStep(s, levels, 405000 - 60, dist, fired);
+   Check("F5-alerts", at_init == 0 && away == 0 && back == 1 && back_level == 2 && again == 0,
+         StringFormat("at init %d; away %d; back %d (level %d); again %d", at_init, away, back, back_level, again));
+  }
+
+//+------------------------------------------------------------------+
+void WriteResult()
+  {
+   FolderCreate("HamrahJournal", FILE_COMMON);
+   FolderCreate("HamrahJournal\\prep", FILE_COMMON);
+   FolderCreate("HamrahJournal\\prep\\selftest", FILE_COMMON);
+   string text = StringFormat("#hamrah-prep-selftest v1,%I64d,%s,%s,%s\n", AccountInfoInteger(ACCOUNT_LOGIN), _Symbol, AccountInfoString(ACCOUNT_SERVER),
+                              TimeToString(TimeTradeServer(), TIME_DATE | TIME_SECONDS));
+   for(int i = 0; i < ArraySize(g_lines); i++)
+      text += g_lines[i] + "\n";
+   text += StringFormat("#end,%d,%d\n", g_cases, g_failures);
+   int handle = FileOpen(SELFTEST_DIR + "selftest-result.txt", FILE_WRITE | FILE_BIN | FILE_COMMON | FILE_SHARE_READ | FILE_SHARE_WRITE);
+   if(handle == INVALID_HANDLE)
+      PrintFormat("PrepSelfTest: selftest-result.txt could not be written (error %d).", GetLastError());
+   else
+     {
+      uchar bytes[];
+      int n = StringToCharArray(text, bytes, 0, StringLen(text), CP_UTF8);
+      uint written = FileWriteArray(handle, bytes, 0, n);
+      FileClose(handle);
+      if((int)written != n)
+         PrintFormat("PrepSelfTest: selftest-result.txt written short (%d of %d bytes).", written, n);
+     }
+   PrintFormat("PrepSelfTest: %d cases, %d failed. Results: selftest-result.txt in the Common folder, HamrahJournal - prep - selftest.", g_cases, g_failures);
+  }
+//+------------------------------------------------------------------+

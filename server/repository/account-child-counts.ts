@@ -28,6 +28,8 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * already counted, written by the weekly pass, not by him — they go with the account by cascade.
  * Since 0059 an account's own lessons (MENTOR-1A) — never the journal's, which belong to no account and stay. Never a
  * lesson's impressions: a log of what the journal showed on the account, not something he wrote (as SIG-C's rows).
+ * Never PREP-1's runs or their levels (0061): the indicator's readings of the bars, which his MetaTrader folder can give
+ * again, beside a card already counted — they go with the account by cascade (D-938).
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db

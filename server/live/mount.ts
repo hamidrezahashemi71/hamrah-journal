@@ -48,6 +48,9 @@ import { createBreakoutPass } from '../breakouts/pass.ts'
 import { createConditionPass } from '../plan-conditions/pass.ts'
 import { createSignalPass, watchedOf, type Watched } from '../signals/pass.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
+import { createPrepFiles, prepFolder } from '../prep/files.ts'
+import { createPrepPass } from '../prep/pass.ts'
+import { PREP_PATH, prepRoutes } from '../http/prep-routes.ts'
 
 export interface LiveGuardWiring {
   readonly app: Hono
@@ -145,10 +148,13 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // SIG-C (D-888): the declared candidate's weekly run and the taken signals' reconciliation — silent, off in the simulator.
   const edge = createEdgeHealthPass({ db, bars: ohlc, newId, sim: instance === 'SIM' })
   const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
+  // PREP-1 (D-939): the indicator's 09:30 files, read on the same tick — the run, its levels and the card, once; off in SIM.
+  const prep = createPrepPass({ db, files: createPrepFiles(prepFolder(env)), calendar, status: () => (on ? guard.status() : { state: 'off' as const }), now: () => new Date(), newId, sim: instance === 'SIM' })
+  app.route(PREP_PATH, prepRoutes({ db, now: () => new Date() }))
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
   const tips = mountTips({ app, db, dataRoot, newId, afterWrite, window: tipWindow, language: () => appLanguage.read(), status: () => (on ? guard.status() : { state: 'off' }) })
-  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt(), [breakouts, outcomes, tips, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
+  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt(), [breakouts, outcomes, tips, prep, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
   app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId) }))
   app.route(EDGE_HEALTH_PATH, edgeHealthRoutes({ db }))
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
@@ -174,7 +180,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
   const sweep = createSweepPass({ db, newId })
   // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run.
-  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }, () => { outcomes.tick(new Date(), watchedOf(guardStatus())) }, () => { edge.tick(new Date(), watchedOf(guardStatus())) }, () => { tips.tick(new Date(), watchedOf(guardStatus())) }, ...extraPasses.map((pass) => () => { pass.tick(new Date(), watchedOf(guardStatus())) })]
+  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }, () => { outcomes.tick(new Date(), watchedOf(guardStatus())) }, () => { edge.tick(new Date(), watchedOf(guardStatus())) }, () => { tips.tick(new Date(), watchedOf(guardStatus())) }, () => { prep.tick() }, ...extraPasses.map((pass) => () => { pass.tick(new Date(), watchedOf(guardStatus())) })]
   startGuardLoop({
     tick: async () => {
       for (const pass of passes) {

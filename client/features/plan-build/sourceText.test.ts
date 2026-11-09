@@ -13,7 +13,7 @@ import { clockOfMinute, entryFarText, rulesLines, sourceText, type Namer } from 
  * Red-proof, against this file alone: `rulesLines` reading the 1R price as `entry + (entry − stop)` with the sides
  * swapped turned the SHORT case red.
  */
-const NAMER: Namer = { words, zone: en.morning.sources }
+const NAMER: Namer = { words, zone: { ...en.morning.sources, ...words.prepLevel } }
 
 describe('sourceText', () => {
   it('names each source the way the brief writes it', () => {
@@ -26,10 +26,12 @@ describe('sourceText', () => {
     expect(sourceText({ from: 'PANEL' }, NAMER)).toBe('panel')
     expect(sourceText({ from: 'RULE', reason: 'NEWS' }, NAMER)).toBe('rule: near news')
     expect(sourceText({ from: 'MANUAL' }, NAMER)).toBe('manual')
+    // A prep plan's entry on the opening range (PREP-1, §115).
+    expect(sourceText({ from: 'LEVEL', source: 'OR_HIGH' }, NAMER)).toBe('from OR high (01:00–09:30)')
   })
 
   it('says «دستی» in Farsi, with its figures Latin', () => {
-    expect(sourceText({ from: 'MANUAL' }, { words: fa, zone: en.morning.sources })).toBe('دستی')
+    expect(sourceText({ from: 'MANUAL' }, { words: fa, zone: NAMER.zone })).toBe('دستی')
     expect(entryFarText({ atr_multiple_hundredths: 140 }, fa)).toBe('ورود دور از سطح پلن (1.40×ATR)')
   })
 })

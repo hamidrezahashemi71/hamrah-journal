@@ -21,6 +21,7 @@ const facts = (changed: Partial<AiGateFacts> = {}): AiGateFacts => ({
   allowedFromMinute: 9 * 60 + 30,
   allowedToMinute: 17 * 60,
   dayEnded: false,
+  prepMorning: false,
   alert: null,
   nowMs: NOW,
   ...changed,
@@ -75,5 +76,19 @@ describe('judgeAiGate', () => {
     expect(judgeAiGate(facts({ key: { set: false }, position: 'OPEN' }))).toEqual({ open: false, reason: 'NO_KEY' })
     expect(judgeAiGate(facts({ key: { set: true, last4: 'abcd', expires_on: '2026-10-27', days_left: -1 } }))).toEqual({ open: false, reason: 'KEY_EXPIRED' })
     expect(judgeAiGate(facts({ key: { set: true, last4: 'abcd', expires_on: '2026-10-28', days_left: 0 } }))).toMatchObject({ open: true })
+  })
+})
+
+describe('the prep card opens the morning (PREP-1, R3)', () => {
+  it('opens MORNING with no allowed hours, and inside them, while the prep card is up before 10:30 broker', () => {
+    expect(judgeAiGate(facts({ allowedFromMinute: null, allowedToMinute: null, prepMorning: true }))).toEqual({ open: true, gate: 'MORNING', planCardId: null })
+    expect(judgeAiGate(facts({ localMinute: 10 * 60, prepMorning: true }))).toEqual({ open: true, gate: 'MORNING', planCardId: null })
+  })
+
+  it('opens nothing the rules before it shut: a position, the budget, the simulator, no key', () => {
+    expect(judgeAiGate(facts({ prepMorning: true, position: 'OPEN' }))).toEqual({ open: false, reason: 'POSITION' })
+    expect(judgeAiGate(facts({ prepMorning: true, used: 50_000 }))).toEqual({ open: false, reason: 'BUDGET' })
+    expect(judgeAiGate(facts({ prepMorning: true, sim: true }))).toEqual({ open: false, reason: 'SIM' })
+    expect(judgeAiGate(facts({ prepMorning: true, key: { set: false } }))).toEqual({ open: false, reason: 'NO_KEY' })
   })
 })

@@ -375,6 +375,20 @@ describe('day.md', () => {
     expect(dayMarkdown({ ...base, snapshot: { ...snapshot, facts: v4 } })).not.toContain('- Mood:')
   })
 
+  /** PREP-1 (D-942): the day fact «پرپ انجام شد», after the mood and before the day's end — none on a day with no prep. */
+  it('writes the prep fact, what it lacks, and the cross-check warning — and no section on a day the indicator wrote none', () => {
+    expect(text).not.toContain('## Prep')
+    const done = dayMarkdown({ ...base, prep: [{ symbol: 'XAUUSD', fact: { done: true }, cross: { state: 'agree' } }] })
+    expect(done).toContain('## Prep (پرپ)\n\nپرپ انجام شد: بله\n\n')
+    expect(done.indexOf('## Mood')).toBeLessThan(done.indexOf('## Prep'))
+    expect(done.indexOf('## Prep')).toBeLessThan(done.indexOf('## Day end'))
+    const lacking = dayMarkdown({ ...base, prep: [{ symbol: 'XAUUSD', fact: { done: false, missing: ['CONTEXT', 'PLANS'] }, cross: { state: 'differ', delta_bp: 230, labels_differ: false } }] })
+    expect(lacking).toContain('## Prep (پرپ)\n\nپرپ انجام شد: نه — ساختار روز تعیین نشد، هیچ #plan ی نوشته نشد\nاختلاف محاسبه با اندیکاتور — یکی خطا دارد\n\n')
+    // Two symbols' prep (data-integrity-reviewer): each line names its own, so neither speaks for the other.
+    const two = dayMarkdown({ ...base, prep: [{ symbol: 'US30', fact: { done: true }, cross: { state: 'none' } }, { symbol: 'XAUUSD', fact: { done: false, missing: ['CONFIRM'] }, cross: { state: 'differ', delta_bp: 0, labels_differ: true } }] })
+    expect(two).toContain('## Prep (پرپ)\n\nUS30: پرپ انجام شد: بله\nXAUUSD: پرپ انجام شد: نه — «تأیید پرپ» زده نشد\nXAUUSD: اختلاف محاسبه با اندیکاتور — یکی خطا دارد\n\n')
+  })
+
   /** WRAP-2 (D-566): «روز خبر: CPI 16:00» — in the header as the calendar reads it now, in the review as it was frozen. */
   it('says the news day in the header — its releases at his time, no news, or unknown — and the frozen one in the review', () => {
     const cpi = { name: 'CPI m/m', currency: 'USD', at: `${DAY}T16:00:00+03:30` }

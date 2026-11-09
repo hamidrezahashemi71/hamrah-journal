@@ -14,8 +14,11 @@ const en = {
     NO_LOGIN: 'the broker’s clock has not been measured for this account.',
     NO_SYMBOL: 'this account has no definition of the symbol.',
     NO_BARS: 'MetaTrader’s bars were not read.',
+    NO_PREP: 'this prep card’s levels are not in the journal.',
     UNREACHABLE: 'the journal did not answer.',
   },
+  /** The prep indicator's opening range, named beside a prep plan's entry (PREP-1, §115). */
+  prepLevel: { OR_HIGH: 'OR high (01:00–09:30)', OR_LOW: 'OR low (01:00–09:30)' },
   /** The label beside each prefilled figure (P2). */
   source: {
     level: (name: string): string => `from ${name}`,
@@ -32,6 +35,7 @@ const en = {
     NO_ATR: 'No stop: fewer than 14 closed M5 bars to measure ATR.',
     NOT_POSITIVE: 'No stop: the buffer would put it below zero.',
     NO_NEXT_LEVEL: 'No target: the price pack has no next level.',
+    AFTER_TRIGGER: 'Stop and target after the trigger — their rules are in the plan’s text.',
   },
   atrHint: 'ATR: the mean range of the last 14 closed M5 bars (high − low).',
   grade: {

@@ -2,6 +2,7 @@ import type { ZoneSource } from '../../../shared/ai/morning.ts'
 import { brokerDayStart, DAY_SECONDS } from '../../../shared/broker-day.ts'
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { formatScaled } from '../../../shared/price.ts'
+import { prepPackLines, type PrepPackLevel } from './morning-prep.ts'
 
 /**
  * **The morning card's bar pack: D1 and H1, closed bars only** (AI-1B, D-805, D-806). Pure — `now` arrives as a
@@ -56,6 +57,8 @@ export interface MorningPack {
   readonly prices: ReadonlySet<number>
   /** ATR(14, M5) of the same read (PLAN-3) — no price, so not in `prices`; the morning card does not print it. */
   readonly atrScaled: number | null
+  /** The day's prep levels, when the indicator wrote them (PREP-1, `morning-prep.ts`) — printed, and in `prices`. */
+  readonly prep?: readonly PrepPackLevel[]
 }
 
 /** The bars of width `size` that have CLOSED by `nowBroker`, oldest first. A forming bar is never returned (R4). */
@@ -177,5 +180,6 @@ export function morningPackText(pack: MorningPack): string {
     '## Candidate zones (source · level · band low–high)',
     ...(pack.candidates.length === 0 ? ['none'] : pack.candidates.map((zone) =>
       `${zone.source}${zone.n === null ? '' : ` x${String(zone.n)}`} · ${price(zone.level)} · ${price(zone.low)}–${price(zone.high)}`)),
+    ...prepPackLines(pack),
   ].join('\n')
 }

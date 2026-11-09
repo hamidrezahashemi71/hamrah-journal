@@ -28,6 +28,7 @@ import { contextLine, entryFactLines, execFactLines, stampLine, type ContextByCa
 import { conditionFacts } from './condition-text.ts'
 import { movesLine } from './moves-text.ts'
 import { threadSection, type ThreadLine } from './thread-text.ts'
+import { prepSection, type PrepExport } from './prep-text.ts'
 
 const HUNDREDTHS = 100
 const NOT_MEASURED = 'not measured'
@@ -65,6 +66,7 @@ export interface DayExport {
   readonly stamps: Readonly<Record<string, TradeStamps>>
   /** Each trade's five context answers, by card id — written once after it opened (SMB7-B, D-935); none, never asked. */
   readonly contextAnswers?: ContextByCard
+  /** The day's prep fact and its cross-check (PREP-1, D-942) — none on a day the indicator wrote no prep for. */ readonly prep?: readonly PrepExport[]
   readonly localTime: (at: string) => string
   /** «پایان روز» on this day, read now (GREEN-3, D-683). */
   readonly dayEnd: DayEnd | null
@@ -105,6 +107,7 @@ export function dayMarkdown(input: DayExport): string {
     '',
     ...contextSection(input.contexts, input.localTime),
     ...moodSection(input.moods, input.localTime),
+    ...prepSection(input.prep), // PREP-1: «پرپ انجام شد», after the mood and before the day's end
     ...closeSections(input.cards, input.missedIds, input.dayEnd, input.localTime), // GREEN-3
     ...reviewSection(input),
     '## Cards, in time order',

@@ -1,0 +1,100 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { INDICATOR_SOURCES, indicatorViolations, type IndicatorRule } from './indicator-guard.ts'
+import { ROOT } from './source-files.ts'
+
+/**
+ * **«Hamrah Prep» reads, draws, alerts and writes its one file — and nothing else** (PREP-1, spec §1, D-944). Each rule
+ * seen to fire and seen not to fire on its near-miss (the recorder's and executor's pattern, D-236), then the scan over
+ * the real indicator, with a floor so green never means "scanned nothing". No test here can run MQL5 (D-314).
+ *
+ * Red-proof, against this file alone: a `SendNotification(text);` planted in `indicator/HamrahPrep.mq5` — "the real
+ * indicator, its include, its self-test and its fixture" failed on P2.
+ */
+const FILE = 'indicator/HamrahPrep.mq5'
+const rulesIn = (source: string): IndicatorRule[] => [...new Set(indicatorViolations(FILE, source).map((violation) => violation.rule))].sort()
+
+describe('P1 — a trade name, or a library this scan cannot read', () => {
+  it.each([
+    ['an order sent', 'OrderSend(request, result);'],
+    ['the trade class', 'CTrade trade;'],
+    ['a request held', 'MqlTradeRequest request;'],
+    ['a trade action', 'int a = TRADE_ACTION_DEAL;'],
+    ['a market buy named in a comment', '// never Buy here'],
+    ['the standard library', '#include <Expert\\Expert.mqh>'],
+    ['the trade library', '#include <Trade\\Trade.mqh>'],
+  ])('fires on %s', (_label, source) => {
+    expect(rulesIn(source)).toContain('P1')
+  })
+
+  it.each([
+    ['its own include', '#include <HamrahJournal\\HamrahPrep.mqh>'],
+    ['the self-test’s fixture', '#include <HamrahJournal\\PrepFixtures.mqh>'],
+    ['a name that merely starts with Buy', 'long BuyLevel = 0;'],
+    ['an alert', 'Alert("HP: price near PDH");'],
+  ])('does not fire on %s', (_label, source) => {
+    expect(rulesIn(source)).toEqual([])
+  })
+})
+
+describe('P2, P3 — a way out, or a file written any other way', () => {
+  it.each([
+    ['the network', 'WebRequest("GET", url, "", 5000, data, result, headers);', 'P2'],
+    ['a push', 'SendNotification(text);', 'P2'],
+    ['a DLL', '#import "user32.dll"', 'P2'],
+    ['a file removed', 'FileDelete(name, FILE_COMMON);', 'P3'],
+    ['a file moved', 'FileMove(a, FILE_COMMON, b, FILE_COMMON);', 'P3'],
+  ])('fires on %s', (_label, source, rule) => {
+    expect(rulesIn(source)).toContain(rule)
+  })
+})
+
+describe('P4, P5 — its one folder', () => {
+  it.each([
+    ['the root of the Common folder', 'int h = FileOpen("prep.csv", FILE_WRITE | FILE_BIN | FILE_COMMON | FILE_SHARE_READ);'],
+    ['the terminal’s own folder', 'int h = FileOpen(PREP_DIR + name, FILE_WRITE | FILE_BIN | FILE_SHARE_READ);'],
+    ['a write that locks the journal out', 'int h = FileOpen(PREP_DIR + name, FILE_WRITE | FILE_BIN | FILE_COMMON);'],
+    ['another folder named as its own', 'const string PREP_DIR = "HamrahJournal\\\\exec\\\\";'],
+    ['a macro hiding FileOpen', '#define OPEN FileOpen'],
+  ])('P4 fires on %s', (_label, source) => {
+    expect(rulesIn(source)).toContain('P4')
+  })
+
+  it.each([
+    ['a path outside HamrahJournal', 'string p = "Other\\\\prep\\\\x.csv";'],
+    ['a path climbing out', 'string p = "HamrahJournal\\\\..\\\\x.csv";'],
+  ])('P5 fires on %s', (_label, source) => {
+    expect(rulesIn(source)).toContain('P5')
+  })
+
+  it.each([
+    ['its own write', 'int h = FileOpen(PREP_DIR + name, FILE_WRITE | FILE_BIN | FILE_COMMON | FILE_SHARE_READ | FILE_SHARE_WRITE);'],
+    ['the self-test’s write', 'int h = FileOpen(SELFTEST_DIR + "selftest-result.txt", FILE_WRITE | FILE_BIN | FILE_COMMON | FILE_SHARE_READ);'],
+    ['its folder', 'const string PREP_DIR = "HamrahJournal\\\\prep\\\\";'],
+    ['its folder made', 'FolderCreate("HamrahJournal\\\\prep", FILE_COMMON);'],
+    ['a line end in a string', 'text += "\\r\\n";'],
+  ])('does not fire on %s', (_label, source) => {
+    expect(rulesIn(source)).toEqual([])
+  })
+})
+
+describe('the real indicator, its include, its self-test and its fixture', () => {
+  it('are exactly the four sources, none compiled beside them, and none breaks a rule', () => {
+    const walk = (directory: string): string[] => readdirSync(join(ROOT, directory)).flatMap((name) => {
+      const path = `${directory}/${name}`
+      return statSync(join(ROOT, path)).isDirectory() ? (name === 'selftest-output' ? [] : walk(path)) : [path]
+    })
+    expect(existsSync(join(ROOT, 'indicator'))).toBe(true)
+    const files = walk('indicator')
+    expect(files.filter((path) => /\.(mq5|mqh|ex5)$/.test(path)).sort()).toEqual([...INDICATOR_SOURCES].sort())
+    const violations = INDICATOR_SOURCES.flatMap((path) => indicatorViolations(path, readFileSync(join(ROOT, path), 'utf8')))
+    expect(violations).toEqual([])
+    // A floor: the scan read the code that writes the file and sounds the alert, not an empty folder.
+    const indicator = readFileSync(join(ROOT, FILE), 'utf8')
+    expect(indicator).toMatch(/FileOpen\(PREP_DIR \+ name/)
+    expect(indicator).toMatch(/Alert\(/)
+  })
+})

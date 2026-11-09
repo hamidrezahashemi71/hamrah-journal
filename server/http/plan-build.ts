@@ -7,6 +7,11 @@ import { offerItem, planOfferOf } from '../../shared/plan-build/offer.ts'
 import { readMorningPack } from '../ai/morning-bars.ts'
 import type { Db } from '../db/connection.ts'
 import { factsOf } from '../domain/plan-build/facts.ts'
+import { prepFactsOf } from '../domain/plan-build/prep-facts.ts'
+import { definitionFor } from '../../shared/instrument-definition.ts'
+import { prepBeside } from '../prep/read.ts'
+import { listInstruments } from '../repository/instruments.ts'
+import { listPrepLevels, prepRunsOfCards } from '../repository/prep.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { answerToBuild } from '../repository/ai-threads.ts'
 import { getCard } from '../repository/cards.ts'
@@ -35,11 +40,25 @@ function ownScenario(db: Db, accountId: string, cardId: string): { answer: strin
   return { answer: card.body, question: null, card_id: card.id }
 }
 
+/**
+ * **A prep level's facts** (PREP-1, R1, R2, D-941): the run behind the prep card, from the journal — this account's —
+ * its level, and the trend by his call, SIG-A's row or the indicator's. No MetaTrader read: every figure is the run's.
+ */
+function prepAnswer(db: Db, accountId: string, cardId: string, item: number): PlanBuildAnswer {
+  const run = prepRunsOfCards(db, [cardId])[0]
+  if (run === undefined || run.account_id !== accountId) return { ok: false, reason: 'NO_PREP', detail: null }
+  const instrument = definitionFor(listInstruments(db, accountId), run.symbol)
+  if (instrument === null) return { ok: false, reason: 'NO_SYMBOL', detail: run.symbol }
+  const facts = prepFactsOf({ run, levels: listPrepLevels(db, run.id), item, trend: prepBeside(db, run).trend.trend, priceScale: instrument.price_scale })
+  return facts === null ? { ok: false, reason: 'NO_PREP', detail: null } : { ok: true, facts }
+}
+
 export function planBuildRoutes(bars: BarsSource, db: Db, now: () => Date) {
   return new Hono().post('/', zValidator('json', PlanBuildRequestSchema), async (c) => {
     const request = c.req.valid('json')
     const account = getAccount(db, request.account_id)
     if (account === null) return c.json({ error: 'not found' } as const, 404)
+    if ('prep_card_id' in request) return c.json<PlanBuildAnswer>(prepAnswer(db, account.id, request.prep_card_id, request.item))
     const saved = 'message_id' in request ? answerToBuild(db, account.id, request.message_id) : ownScenario(db, account.id, request.card_id)
     if (saved === null) return c.json<PlanBuildAnswer>({ ok: false, reason: 'NO_ANSWER', detail: null })
     const offer = planOfferOf(saved.answer, saved.question)

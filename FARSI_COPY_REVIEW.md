@@ -4600,3 +4600,59 @@ Holden's sense — the five questions' word).
 - Q5: «کانتکست این معامله — 5 سؤال» for the offer, and «کانتکست:» for the card's line — or yours?
 - Q6: English follows the rename ("Day structure", "against the structure"…), so "context" names only the five
   questions in both languages — keep?
+
+## 115. PREP-1 — the card «پرپ خودکار 09:30», its levels and «تأیید پرپ», and day.md's prep line (PREP-1, D-937 … D-946) — **PROPOSED, for the owner's ruling**
+
+His words: the card's name «پرپ خودکار ۰۹:۳۰», the day fact «پرپ انجام شد», the button «تأیید پرپ», and the warning
+«اختلاف محاسبه با اندیکاتور — یکی خطا دارد» are the brief's (spec §7, PREP-1 items 3 and 5). The plan text's rules are
+his playbook's own lines (PLAY-1 §4, PLAY-2, MARKET_PREP stage 2), kept as text by his plan-mode ruling R1. Every other
+word below is proposed. Figures Latin (UX rule 5) — **so the name is written «پرپ خودکار 09:30»** (Q1): the digit guard
+(`no-locale-digits.test.ts`) refuses «۰۹:۳۰» in the app's text. The chart's own labels and the indicator's Alert stay
+English (spec §2 `LabelLang = EN`, his answer pending).
+
+**The card's text** — written once by the journal (`shared/prep/card-words.ts`, Farsi only: it is his card's content)
+
+| line | Farsi (as written) |
+|---|---|
+| title | پرپ خودکار 09:30 — XAUUSD · 2026-11-09 — *his, Latin digits (Q1)* |
+| reading | ساختار (اندیکاتور): رنج · 0.43 · 8.0 ATR · ATR5 4.27 · ATR1 1.62 · 102 میلهٔ M5 |
+| labels | ترند صعودی · ترند نزولی · رنج — *§102's words* |
+| levels | سطوح: — then one line per level, highest first: `PDH 4107.05 ×2`; `RN 4100.00 — مگنت`; `MM 4134.60 — تارگت ساختاری` |
+| news | خبر (±15 دقیقه، ساعت بروکر): `15:15–15:55 CPI، Claims` · خبر: امروز خبر پرتأثیری نیست · خبر: نامعلوم |
+| account | حساب: بودجهٔ امروز 200.00 USD (نصف) · تا سقف روزانه 450.00 · تا سقف کل 1,200.00 · نصف ریسک (3% از پیک): نه · or حساب: نامعلوم |
+
+**Under the card** — `client/features/prep/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `record` · `noRecord` | SIG-A: range · 0.43 · 8.1 ATR · SIG-A: no reading of this day yet | SIG-A: رنج · 0.43 · 8.1 ATR · SIG-A: هنوز خوانشی از امروز ندارد |
+| `differ` · `differBy` | The indicator’s figures differ — one of them is wrong (ratio 0.0230 apart) | اختلاف محاسبه با اندیکاتور — یکی خطا دارد — *his* · (نسبت 0.0230 فاصله) |
+| `side` · `from` | Plans follow: range (SIG-A) — your call · SIG-A · the indicator | سمت پلن‌ها: رنج (پیشنهاد SIG-A) — ساختار شما · پیشنهاد SIG-A · اندیکاتور |
+| the four buttons | #plan Buy · #plan Sell — *§100's* | #plan خرید · #plan فروش — *§100's* |
+| `confirm` · `confirming` · `saved` · `failed` | Confirm prep · Saving… · Prep confirmed. · Not saved — try again. | تأیید پرپ — *his* · در حال ثبت… · پرپ تأیید شد. · ذخیره نشد — دوباره امتحان کنید. |
+| `confirmed(time)` | Prep confirmed at 10:02 | پرپ ساعت 10:02 تأیید شد |
+| `done` · `notDone` | Prep done: yes · Prep done: not yet — … | پرپ انجام شد: بله — *his* · پرپ انجام شد: هنوز نه — … |
+| `missing.*` | «Confirm prep» not pressed · no structure called · no #plan written | «تأیید پرپ» زده نشد · ساختار روز تعیین نشد · هیچ #plan ی نوشته نشد |
+| plan-build `prepLevel.*` | OR high (01:00–09:30) · OR low (01:00–09:30) | سقف OR (01:00–09:30) · کف OR (01:00–09:30) |
+| plan-build `gap.AFTER_TRIGGER` | Stop and target after the trigger — their rules are in the plan’s text. | حد ضرر و حد سود بعد از تریگر — قاعده‌شان در متن پلن است. |
+| plan-build `refusal.NO_PREP` | this prep card’s levels are not in the journal. | سطوح این کارت پرپ در ژورنال نیست. |
+
+**A prep level's plan text** (R1) — the plan's body when «ساخت #plan» opens it
+
+| play | Farsi |
+|---|---|
+| both | PDH 4107.05 ×2 — پرپ خودکار 09:30 |
+| PLAY-1 (trend) | ورود: لیمیت روی لبهٔ کندل Key — بعد از تریگر · استاپ: کندل قبل از Signal ∓ 1.0×ATR1 (ATR1 1.62) · تارگت: 2R از E1 · تارگت ساختاری: MM 3972.68 — *his PLAY-1* |
+| PLAY-2 (range) | ورود: تاچ دوم + کندل برگشتی — بعد از تریگر · استاپ: آن‌سوی لبه + 1.0×ATR5 (ATR5 4.27) · تارگت: لبهٔ مقابل (PLAY-2) — *his PLAY-2* |
+
+**day.md** — `## Prep (پرپ)`, then «پرپ انجام شد: بله» or «پرپ انجام شد: نه — ساختار روز تعیین نشد، هیچ #plan ی نوشته نشد», and
+the warning line when the two readings differ. No section on a day the indicator wrote no prep for.
+
+**Questions for the owner**
+- Q1: the card's name in Latin digits, «پرپ خودکار 09:30» (the app's rule) — or another name without the time?
+- Q2: «مگنت» for RN and «تارگت ساختاری» for MM beside their prices — or yours?
+- Q3: the account line — «تا سقف روزانه / تا سقف کل» is the room left to the prop's daily and total drawdown if every open
+  position stops out; «نصف ریسک (3% از پیک)» is R8's halving. As written?
+- Q4: «سمت پلن‌ها: … (پیشنهاد SIG-A)» — the line that says whose trend the four buttons follow (your R2). Keep, or drop it?
+- Q5: PLAY-2's three lines (a range day's plan) are taken from PLAY-2 as it stands, its target still open there — as
+  written, or yours?

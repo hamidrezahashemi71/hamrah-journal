@@ -48,5 +48,6 @@ export function factsOf(pick: OfferItem, pack: MorningPack, analysisCardId: stri
     chosen_grade: author === 'HIM' ? (scenario?.grade ?? null) : null,
     trigger: scenario?.trigger ?? null,
     analysis_card_id: analysisCardId,
+    after_trigger: null,
   }
 }

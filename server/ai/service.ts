@@ -19,6 +19,7 @@ import { getCard } from '../repository/cards.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { latestFiredCardAlert } from '../repository/price-alerts.ts'
+import { prepMorningOf } from '../prep/morning.ts'
 import type { AiBlock, AiClient, AiTurn } from './client.ts'
 import { systemPromptFor } from './contract.ts'
 import type { AiKeyStore } from './key-store.ts'
@@ -99,6 +100,7 @@ export function judge(deps: AiDeps, account: Account, at: Date, day: string): Ju
     allowedFromMinute: settings.allowed_from_minute,
     allowedToMinute: settings.allowed_to_minute,
     dayEnded: getDayEnd(deps.db, account.id, day) !== null,
+    prepMorning: prepMorningOf(deps.db, account, at), // PREP-1, R3 (D-943)
     alert: alertPlan === null ? null : { firedAtMs: Date.parse(alertPlan.firedAt), planCardId: alertPlan.plan.id, asked: alertQuestionSince(deps.db, account.id, day, alertPlan.firedAt) },
     nowMs: at.getTime(),
   })

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { ZONE_SOURCES } from '../ai/morning.ts'
 import { GRADE_WHY_MAX, GradeSchema } from '../schemas/grade.ts'
 import { LevelSourceSchema } from '../schemas/plan-sources.ts'
+import { TRADABLE_PREP_KINDS } from '../schemas/prep.ts'
 import { DirectionSchema, IdSchema, ScaledPriceSchema, SymbolSchema } from '../schemas/primitives.ts'
 
 /**
@@ -49,11 +50,25 @@ export const PlanBuildFactsSchema = z.strictObject({
   trigger: z.string().nullable(),
   /** The #analysis the answer was saved as — the plan's `analysis_card_id`; null for an answer not saved. */
   analysis_card_id: IdSchema.nullable(),
+  /**
+   * **A prep level's plan** (PREP-1, the owner's ruling R1, D-941): the level is the entry, and the stop and the target
+   * wait for the trigger — their rules go into the plan's text, the boxes stay empty («بعد از تریگر»). Null for every
+   * other plan. `play` is the day's (PLAY-1 trend, PLAY-2 range); the figures are the indicator's, never recomputed.
+   */
+  after_trigger: z.strictObject({
+    kind: z.enum(TRADABLE_PREP_KINDS),
+    touches_48h: z.int().nonnegative(),
+    play: z.enum(['PLAY_1', 'PLAY_2']),
+    atr1_scaled: ScaledPriceSchema,
+    atr5_scaled: ScaledPriceSchema,
+    /** The measured move, on a trend day — the structural target, written beside 2R and never instead of it. */
+    structural_scaled: ScaledPriceSchema.nullable(),
+  }).nullable(),
 })
 export type PlanBuildFacts = z.infer<typeof PlanBuildFactsSchema>
 
 /** Why there are no facts: no such saved answer, no scenario or zone in it, or MetaTrader's bars not read. */
-export const PLAN_BUILD_REFUSALS = ['NO_ANSWER', 'NO_SCENARIO', 'NO_LOGIN', 'NO_SYMBOL', 'NO_BARS'] as const
+export const PLAN_BUILD_REFUSALS = ['NO_ANSWER', 'NO_SCENARIO', 'NO_LOGIN', 'NO_SYMBOL', 'NO_BARS', 'NO_PREP'] as const
 export type PlanBuildRefusal = (typeof PLAN_BUILD_REFUSALS)[number]
 
 /** The route's answer: the facts, or why there are none — never a half-read pack. */
@@ -74,6 +89,13 @@ export const PlanBuildRequestSchema = z.union([
     /** A saved card holding a scenario he wrote himself (UX-7 item 8, D-843): its body is read, as an answer is. */
     card_id: IdSchema,
     item: z.literal(0),
+  }),
+  z.strictObject({
+    account_id: IdSchema,
+    /** The prep card «پرپ خودکار 09:30» (PREP-1): its run is read from the journal, never from the page. */
+    prep_card_id: IdSchema,
+    /** PDH, PDL, OR-H, OR-L — `TRADABLE_PREP_KINDS`' order. */
+    item: z.int().min(0).max(TRADABLE_PREP_KINDS.length - 1),
   }),
 ])
 export type PlanBuildRequest = z.infer<typeof PlanBuildRequestSchema>

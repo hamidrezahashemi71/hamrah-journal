@@ -220,7 +220,7 @@ export function DayPanel({
           onRecord={onRecord}
           closures={dayView.data.closures}
           onClosureChange={onClosureChange}
-          planOffers={dayView.data.plan_offers}
+          planOffers={dayView.data.plan_offers} prepCards={dayView.data.prep}
           planConditions={dayView.data.plan_conditions}
           liveEvents={dayView.data.live_events}
           variant={variant}

@@ -52,17 +52,18 @@ export interface RecorderViolation {
   readonly reason: string
 }
 
-const TRADE_NAMES = [
+/** Exported for the prep indicator's guard (`indicator-guard.ts`, PREP-1): one list of trade names, never a copy. */
+export const TRADE_NAMES = [
   'OrderSend', 'OrderSendAsync', 'OrderCheck', 'OrderCalcMargin', 'OrderCalcProfit',
   'CTrade', 'CPositionInfo', 'COrderInfo', 'MqlTradeCheckResult',
   'PositionClose', 'PositionCloseBy', 'PositionModify', 'OrderModify', 'OrderDelete',
   'Buy', 'Sell', 'BuyLimit', 'SellLimit', 'BuyStop', 'SellStop',
 ]
-const ESCAPES = [
+export const ESCAPES = [
   '#import', 'WebRequest', 'SocketCreate', 'SocketConnect', 'SocketSend', 'SendFTP', 'SendMail',
   'ChartApplyTemplate',
 ]
-const FILE_DAMAGE = [
+export const FILE_DAMAGE = [
   'FileDelete', 'FileCopy', 'FolderDelete', 'FolderClean',
   'FileSave', 'ResourceSave', 'ChartSaveTemplate', 'DatabaseOpen',
 ]
@@ -149,7 +150,7 @@ export function recorderViolations(path: string, source: string): RecorderViolat
 }
 
 /** Each call of `name(...)` with its whole argument list, which may span lines. */
-function callsOf(source: string, name: string): { line: number; args: string }[] {
+export function callsOf(source: string, name: string): { line: number; args: string }[] {
   const calls: { line: number; args: string }[] = []
   const pattern = new RegExp(`(?<![A-Za-z0-9_])${name}\\s*\\(`, 'g')
   for (let match = pattern.exec(source); match !== null; match = pattern.exec(source)) {

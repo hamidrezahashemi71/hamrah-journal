@@ -26,6 +26,7 @@ const FACTS: PlanBuildFacts = {
   symbol: 'XAUUSD', price_scale: 100, direction: 'SHORT', atr_scaled: 150,
   entry: { source: 'PREV_DAY_HIGH', scaled: 417_660, low: 416_900, high: 417_660 }, refused_figure: null, candidates: PACK,
   proposal: { grade: 'A', why: 'روز رنج است.' }, chosen_grade: null, trigger: 'کندل نزولی M5', analysis_card_id: '00000000-0000-4000-8000-0000000000a1',
+  after_trigger: null,
 }
 const BUDGET: BudgetStatus = {
   budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: 0, used_minor: 0 },
@@ -58,6 +59,21 @@ describe('buildPlanSeed', () => {
   it('takes nothing of Claude’s but the side: a long through the same level is TREND with a measured move', () => {
     const { seed } = buildPlanSeed(FACTS, 'LONG', inputs({ weights: { ...RANGE_DAY, calls: [] } as unknown as WeightInputs }), '')
     expect(seed).toMatchObject({ stop_price_scaled: 417_510, target_price_scaled: 2 * 417_660 - 416_500, grade: null })
+  })
+
+  it('builds a prep level’s plan (PREP-1, R1): the level and the rules, no stop, no target, no lots — the trigger sets them', () => {
+    const prep: PlanBuildFacts = {
+      ...FACTS, atr_scaled: null, candidates: [], proposal: null, trigger: null, entry: { source: 'OR_HIGH', scaled: 413_419, low: 413_419, high: 413_419 },
+      after_trigger: { kind: 'OR-H', touches_48h: 2, play: 'PLAY_2', atr1_scaled: 162, atr5_scaled: 427, structural_scaled: null },
+    }
+    const { seed, derivation } = buildPlanSeed(prep, 'SHORT', inputs(), 'OR-H 4134.19')
+    expect(seed).toMatchObject({
+      direction: 'SHORT', entry_price_scaled: 413_419, stop_price_scaled: null, target_price_scaled: null, grade: 'B', body: 'OR-H 4134.19',
+      invalidation_kind: 'M5_CLOSE_BEYOND', invalidation_level_scaled: 413_419, at_1r_action: 'BREAKEVEN', leg2_condition: 'NONE',
+    })
+    expect(seed).not.toHaveProperty('volume_lots_hundredths')
+    expect(seed.plan_sources).toMatchObject({ level: { source: 'OR_HIGH', scaled: 413_419 }, structure_scaled: 413_419, stop: null, target: null, atr_scaled: null })
+    expect(derivation.gaps).toEqual({ entry: null, stop: 'AFTER_TRIGGER', target: 'AFTER_TRIGGER' })
   })
 
   it('leaves the lots to the form when the guard does not watch this account', () => {

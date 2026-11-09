@@ -39,7 +39,9 @@ import { filedElsewhere, instantDateOf } from './time.ts'
 import styles from './CardList.module.css'
 import { MechanicalBadge } from '../sim/player/MechanicalBadge.tsx'
 import { ContextAsk } from '../trade-context/ContextAsk.tsx'
+import { PrepPanel } from '../prep/PrepPanel.tsx'
 import type { CardListVariant } from '../sim/player/twin.ts'
+import type { PrepCardView } from '../../../shared/prep/view.ts'
 
 /**
  * A day's cards, in order — each card, then the cards drawn under it (`threadCards`, LIVE-1 AMENDMENT A).
@@ -94,6 +96,7 @@ interface CardListProps {
   revisionCounts?: Readonly<Record<string, number>> | undefined
   /** What each saved answer's card offers «ساخت #plan» (PLAN-3, D-839), keyed by card id. */
   planOffers?: Readonly<Record<string, CardPlanOffer>> | undefined
+  /** What sits under each prep card «پرپ خودکار 09:30» (PREP-1, D-940), keyed by card id — its levels' «ساخت #plan» instead of an offer. */ prepCards?: Readonly<Record<string, PrepCardView>> | undefined
   /** The day's plans' rules that fired (SIG-A engine, D-860) — one calm line each on the plan's card. */
   planConditions?: readonly PlanConditionEvent[] | undefined
   /** What each #live was born from (LIVE-1) — its event's lines on its card; data decides, no kind named. */
@@ -130,6 +133,7 @@ function Rows({
   keptHint,
   revisionCounts,
   planOffers,
+  prepCards,
   planConditions,
   liveEvents,
   variant = 'own',
@@ -168,7 +172,7 @@ function Rows({
           const fired = (planConditions ?? []).filter((event) => event.card_id === card.id)
           const more = planExecutor.ordersOf(card.id).length > 0 || planExecutor.sweepOf(card.id) !== null || fired.length > 0
           const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine planId={card.id} /><ConditionLines events={fired} /></>
-          const edits = revisionCounts?.[card.id] ?? 0
+          const [edits, prep] = [revisionCounts?.[card.id] ?? 0, prepCards?.[card.id]]
           const event = liveEvents?.[card.id]
 
           return (
@@ -200,10 +204,10 @@ function Rows({
                 // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
                 // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — a send, never a save.
                 offer={!mechanical && recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton plan={card} /></> : undefined}
-                draw={mechanical ? undefined : cardOfferButtons(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
+                draw={mechanical ? undefined : prep !== undefined ? <PrepPanel cardId={card.id} accountId={card.account_id} view={prep} instruments={instruments} onPlan={onPlan} /> : cardOfferButtons(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
                 // A #live's event, and «پیش‌نویس» until he touches a card the journal made (LIVE-1, P5) — data decides.
                 event={event === undefined ? undefined : <LiveEventLines card={card} event={event} instruments={instruments} />}
-                draft={isUntouchedDraft(card.kind, edits) ? <DraftMark /> : undefined}
+                draft={isUntouchedDraft(card.kind, edits) || (prep?.confirmed_at === null && edits === 0) ? <DraftMark /> : undefined /* a prep card: his until «تأیید پرپ» or an edit (P5) */}
                 ask={mechanical ? undefined : <ContextAsk card={card} />} // Holden's five, on an open trade of his (SMB7-B)
                 fold={{
                   open: !folded,

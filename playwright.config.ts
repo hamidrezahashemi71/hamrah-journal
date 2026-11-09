@@ -221,6 +221,11 @@ export default defineConfig({
        */
       HAMRAH_EXEC_FOLDER: `${RUN.dataRoot}/mt5-exec`,
       /**
+       * **The prep indicator's folder is this shard's own too** (PREP-1, D-939): the loop that reads it never starts here,
+       * and if it ever did it must read nothing of his `…\HamrahJournal\prep\`. `server/prep/prep-folder.test.ts` holds it.
+       */
+      HAMRAH_PREP_FOLDER: `${RUN.dataRoot}/mt5-prep`,
+      /**
        * **The simulator this shard's window may start** (SIM-3c, `sim-one-window.spec.ts`): its own root beside the
        * shard's journal, and the page the spec's own Vite serves — never his `hamrah-sim`, which a test journal refuses
        * anyway (`supervisorRefusals`). Read under a test's journal only (`test-page.ts`).

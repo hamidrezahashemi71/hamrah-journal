@@ -1,0 +1,52 @@
+import { z } from 'zod'
+
+import { PrepLevelRowSchema, PrepRunRowSchema, type PrepLevelRow, type PrepRunRow } from './prep.ts'
+
+/** One problem, as `ctx.addIssue` takes it — `backup-guard.ts`'s shape. */
+interface Issue {
+  readonly path: (string | number)[]
+  readonly message: string
+}
+
+/**
+ * **The indicator's 09:30 prep, in a backup** (0061, PREP-1, D-938) — spread into `BackupShapeSchema`. Optional, as every
+ * list since 0015: a file from before 0061 holds neither. The indicator's files stay in MetaTrader's folder, but his
+ * press of «تأیید پرپ» and the card's link exist nowhere else, so a restore must not lose them.
+ */
+export const PREP1_BACKUP_SHAPE = {
+  prep_runs: z.array(PrepRunRowSchema).optional(),
+  prep_levels: z.array(PrepLevelRowSchema).optional(),
+}
+
+interface Held {
+  readonly prep_runs?: readonly PrepRunRow[] | undefined
+  readonly prep_levels?: readonly PrepLevelRow[] | undefined
+}
+
+/**
+ * **0061's two lists, judged before a restore touches anything**: each run once, one per (account, broker day, symbol) —
+ * the table's UNIQUE — of an account the file holds, its card (when it names one) a card of the same account in the
+ * file; each level once per (run, kind), of a run the file holds.
+ */
+export function prep1Issues(backup: Held, accountIds: ReadonlySet<string>, cardAccounts: ReadonlyMap<string, string>): Issue[] {
+  const issues: Issue[] = []
+  const runs = new Set<string>()
+  const days = new Set<string>()
+  ;(backup.prep_runs ?? []).forEach((run, index) => {
+    if (runs.has(run.id)) issues.push({ path: ['prep_runs', index, 'id'], message: `prep run ${run.id} is in this backup twice — this backup is damaged` })
+    runs.add(run.id)
+    const day = `${run.account_id}/${run.broker_day}/${run.symbol}`
+    if (days.has(day)) issues.push({ path: ['prep_runs', index, 'broker_day'], message: `the ${run.symbol} prep of ${run.broker_day} is in this backup twice — this backup is damaged` })
+    days.add(day)
+    if (!accountIds.has(run.account_id)) issues.push({ path: ['prep_runs', index, 'account_id'], message: `the prep of ${run.broker_day} belongs to an account that is not in this backup` })
+    if (run.card_id !== null && cardAccounts.get(run.card_id) !== run.account_id) issues.push({ path: ['prep_runs', index, 'card_id'], message: `the prep of ${run.broker_day} names a card this backup does not hold on its account` })
+  })
+  const kinds = new Set<string>()
+  ;(backup.prep_levels ?? []).forEach((level, index) => {
+    if (!runs.has(level.run_id)) issues.push({ path: ['prep_levels', index, 'run_id'], message: 'a prep level names a run that is not in this backup' })
+    const key = `${level.run_id}/${level.kind}`
+    if (kinds.has(key)) issues.push({ path: ['prep_levels', index, 'kind'], message: `a prep run holds ${level.kind} twice in this backup — this backup is damaged` })
+    kinds.add(key)
+  })
+  return issues
+}

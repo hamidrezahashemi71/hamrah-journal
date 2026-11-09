@@ -21,8 +21,9 @@ import { beyond, bufferScaled, measuredMoveFrom, stopFrom } from './formulas.ts'
 type Side = 'LONG' | 'SHORT'
 
 export type EntryGap = 'NOT_IN_PACK' | null
-export type StopGap = 'NO_LEVEL' | 'NO_ATR' | 'NOT_POSITIVE' | null
-export type TargetGap = 'NO_LEVEL' | 'NO_NEXT_LEVEL' | null
+/** `AFTER_TRIGGER`: a prep level's plan, whose stop and target are set once the trigger has printed (PREP-1 R1). */
+export type StopGap = 'NO_LEVEL' | 'NO_ATR' | 'NOT_POSITIVE' | 'AFTER_TRIGGER' | null
+export type TargetGap = 'NO_LEVEL' | 'NO_NEXT_LEVEL' | 'AFTER_TRIGGER' | null
 
 export interface Derivation {
   readonly level: Pick<EntryLevel, 'source' | 'scaled'> | null
@@ -88,5 +89,21 @@ export function derivePlan(facts: DeriveInput, choices: { readonly direction: Si
     stop,
     target,
     gaps: { entry: null, stop: atr === null ? 'NO_ATR' : stop === null ? 'NOT_POSITIVE' : null, target: target === null ? 'NO_NEXT_LEVEL' : null },
+  }
+}
+
+/**
+ * **A prep level's plan** (PREP-1, the owner's ruling R1, D-941): the level is the entry and the structure its own price
+ * (a day's extreme, `structureOf`); the stop and the target are not derived at all — at 09:30 there is no Signal candle
+ * to stand behind, and no stop to take 2R from. Both wait for the trigger, said as such; their rules are the plan's text.
+ * No arithmetic target is ever written (D-835 stands).
+ */
+export function deriveAfterTrigger(entry: EntryLevel, side: Side): Derivation {
+  return {
+    level: { source: entry.source, scaled: entry.scaled },
+    structure_scaled: structureOf(entry, side),
+    stop: null,
+    target: null,
+    gaps: { entry: null, stop: 'AFTER_TRIGGER', target: 'AFTER_TRIGGER' },
   }
 }

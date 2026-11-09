@@ -13,7 +13,10 @@ import type { AiGate } from '../schemas/ai-thread.ts'
  *    "Unknown" is never "flat" (WAIT-1's rule): the guard not watching cannot say no position is open.
  * 4. **The day's budget spent** — a hard stop, no retry.
  * 5. **The time gates**, when he has them on (the default): ALERT for 10 minutes after an R24 fires on a #plan, one
- *    question; EVENING once the day is ended with «پایان روز»; MORNING before the allowed hours start. Off: any time.
+ *    question; EVENING once the day is ended with «پایان روز»; MORNING before the allowed hours start — **and from the
+ *    day's prep card until 10:30 broker, allowed hours or none** (PREP-1, his ruling R3, D-943: the morning check is
+ *    stage 3 of his routine, after the machine's stage 1, and the account with no allowed hours is not shut out of it).
+ *    Still by his press only: nothing here calls Claude, and the morning pass keeps its own window. Off: any time.
  */
 export const ALERT_WINDOW_MS = 10 * 60_000
 
@@ -31,6 +34,8 @@ export interface AiGateFacts {
   readonly allowedFromMinute: number | null
   readonly allowedToMinute: number | null
   readonly dayEnded: boolean
+  /** Today's prep card exists and the broker clock is before 10:30, the first signal candle (PREP-1, `prepOpensMorning`). */
+  readonly prepMorning: boolean
   /** The day's latest R24 fire on a #plan, and whether his one ALERT question has been asked since. */
   readonly alert: { readonly firedAtMs: number; readonly planCardId: string; readonly asked: boolean } | null
   readonly nowMs: number
@@ -61,6 +66,7 @@ export function judgeAiGate(facts: AiGateFacts): AiVerdict {
     return { open: true, gate: 'ALERT', planCardId: alert.planCardId }
   }
   if (facts.dayEnded) return { open: true, gate: 'EVENING', planCardId: null }
+  if (facts.prepMorning) return { open: true, gate: 'MORNING', planCardId: null }
   if (facts.allowedFromMinute === null) return { open: false, reason: 'NO_WINDOW' }
   if (beforeTheWindow(facts.localMinute, facts.allowedFromMinute, facts.allowedToMinute)) return { open: true, gate: 'MORNING', planCardId: null }
   return { open: false, reason: 'OUTSIDE_GATES' }

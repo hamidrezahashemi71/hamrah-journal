@@ -115,7 +115,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     signals: listAllSignals(db), // 0052
     context_proposals: listAllContextProposals(db), // 0052
     plan_condition_events: listAllPlanConditionEvents(db), // 0053
-    ai_quality_labels: listAllQualityLabels(db), ...cardFactsOf(db), // 0053; each card's breakout snapshot (0054) and five context answers (0060)
+    ai_quality_labels: listAllQualityLabels(db), ...cardFactsOf(db), // 0053; each card's breakout snapshot (0054), five context answers (0060), the 09:30 prep (0061)
     sim_players: listAllSimPlayers(db), mechanical_plays: listAllMechanicalPlays(db), // 0055 — the simulator's mechanical player
     edge_health: listAllEdgeHealth(db), signal_reconciliations: listAllReconciliations(db), // 0056 — SIG-C
     executor_orders: listAllExecutorOrders(db), plan_sweeps: listAllPlanSweeps(db), // 0044

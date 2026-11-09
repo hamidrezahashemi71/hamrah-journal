@@ -20,6 +20,7 @@ import type { Tag } from '../../../shared/schemas/tag.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
+import type { PrepCardView } from '../../../shared/prep/view.ts'
 
 export interface DayCount {
   day: string
@@ -97,6 +98,8 @@ export interface DayView {
   trade_stamps?: Record<string, TradeStamps>
   /** PLAN-3: what each saved #analysis offers «ساخت #plan», keyed by card id. */
   plan_offers?: Record<string, CardPlanOffer>
+  /** PREP-1: what sits under each prep card — SIG-A beside it, its four levels, his press, the day fact; absent from an older server. */
+  prep?: Record<string, PrepCardView>
   /** The sweep rows that closed the day's plans (PLAN-SWEEP) — the card's «خودکار …» line; absent from an older server. */
   plan_sweeps?: PlanSweep[]
   /** Each plan's requests to the executor, newest first (EXEC-1) — the status line; absent from an older server. */

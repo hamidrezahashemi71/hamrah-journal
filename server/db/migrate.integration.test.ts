@@ -75,6 +75,8 @@ describe('migrations', () => {
       'plan_condition_events', // 0053
       'plan_sweeps', // 0044
       'position_level_moves', // 0034
+      'prep_levels', // 0061
+      'prep_runs', // 0061
       'price_alerts', // 0032
       'profit_lock_days', // 0021
       'pyramid_legs', // 0021

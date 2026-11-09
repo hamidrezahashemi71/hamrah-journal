@@ -1,4 +1,4 @@
-import { formatScaled } from '../../../shared/price.ts'
+import { moveText, ratioText } from '../../../shared/sp2l/context-text.ts'
 import type { DayContextInput, DayContextValue } from '../../../shared/schemas/day-context.ts'
 import type { ContextProposalRow } from '../../../shared/schemas/signal.ts'
 
@@ -32,12 +32,5 @@ export function proposalShown(proposal: ContextProposalRow | null, current: DayC
   }
 }
 
-/** Ten-thousandths to hundredths, a half away from zero: 7712 → "0.77", −8210 → "-0.82". */
-export function ratioText(ratioBp: number): string {
-  return formatScaled(Math.sign(ratioBp) * Math.round(Math.abs(ratioBp) / 100), 100)
-}
-
-/** Hundredths to tenths: 1190 → "11.9". */
-export function moveText(moveAtrHundredths: number): string {
-  return formatScaled(Math.round(moveAtrHundredths / 10), 10)
-}
+// The two figures' text lives in `shared/` since PREP-1, where the prep card's server text reads it too.
+export { moveText, ratioText }

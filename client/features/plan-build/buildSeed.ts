@@ -2,7 +2,7 @@ import { alignmentOf, currentContext } from '../../../shared/day-context/alignme
 import { newsNear } from '../../../shared/day-context/weights.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import type { GuardStatus } from '../../../shared/live-guard/status.ts'
-import { derivePlan, familyOf, type Derivation } from '../../../shared/plan-build/derive.ts'
+import { deriveAfterTrigger, derivePlan, familyOf, type Derivation } from '../../../shared/plan-build/derive.ts'
 import type { PlanBuildFacts } from '../../../shared/plan-build/facts.ts'
 import { gradeByRule } from '../../../shared/plan-build/grade.ts'
 import { rulesOf } from '../../../shared/plan-build/rules.ts'
@@ -20,7 +20,8 @@ import { sizingAnswer } from '../sizing/sizingAnswer.ts'
  * sizing panel reads — out comes the plan form's seed, every figure the pack's or a named formula's, each one's source
  * kept in `plan_sources`. Nothing is saved: the owner's Ctrl+Enter is the save (the brief's out-of-scope).
  *
- *   entry, stop, target    `derivePlan` — the named level, structure ∓ k × ATR, the next level or a measured move
+ *   entry, stop, target    `derivePlan` — the named level, structure ∓ k × ATR, the next level or a measured move;
+ *                          a prep level's, the level alone — its stop and target after the trigger (PREP-1, R1)
  *   lots                   the sizing panel's own answer (`sizingAnswer`), weighted by the grade — «پنل»
  *   grade                  the rule's, from the day's context and the news — the size's one source
  *   rules                  by setup type (`rulesOf`), out by R7's end
@@ -70,7 +71,8 @@ export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT'
   const news = inputs.weights.state === 'ready' ? newsNear(facts.symbol, inputs.weights.newsActive).state : 'unknown'
   const rule = gradeByRule(alignment, news)
   const family = familyOf(null, alignment)
-  const derivation = derivePlan(facts, { direction, kHundredths: kFor(family, inputs.settings) })
+  // A prep level's plan (PREP-1, R1): the level is the entry; the stop and the target wait for the trigger.
+  const derivation = facts.after_trigger !== null && facts.entry !== null ? deriveAfterTrigger(facts.entry, direction) : derivePlan(facts, { direction, kHundredths: kFor(family, inputs.settings) })
   const entry = derivation.level?.scaled ?? null
   const stop = derivation.stop?.scaled ?? null
   const target = derivation.target?.scaled ?? null

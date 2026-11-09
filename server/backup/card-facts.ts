@@ -1,6 +1,7 @@
 import type { Backup } from '../../shared/schemas/backup.ts'
 import type { Db } from '../db/connection.ts'
 import { listAllBreakoutSnapshots } from '../repository/breakout-snapshots.ts'
+import { listAllPrepLevels, listAllPrepRuns, putBackPrepLevel, putBackPrepRun } from '../repository/prep.ts'
 import { listAllContextAnswers, putBackContextAnswers } from '../repository/trade-context.ts'
 import { putBackBreakouts } from './restore-breakouts.ts'
 
@@ -10,13 +11,18 @@ import { putBackBreakouts } from './restore-breakouts.ts'
  * card, written once and never again: read whole into `journal.json`, put back verbatim after the cards they are
  * about. A file from before a table holds none of its rows, and its cards get none — never computed, never back-filled.
  * Gathered here when the second would have taken `export.ts` and `restore.ts` past their ceilings.
+ *
+ * **And the 09:30 prep the journal made a card from** (0061, PREP-1, D-938): each run — frozen but for its card's link
+ * and his «تأیید پرپ» — then its levels, after the cards a run links. Here for the same ceilings, and the same order.
  */
-export function cardFactsOf(db: Db): Pick<Backup, 'breakout_snapshots' | 'trade_context_answers'> {
-  return { breakout_snapshots: listAllBreakoutSnapshots(db), trade_context_answers: listAllContextAnswers(db) }
+export function cardFactsOf(db: Db): Pick<Backup, 'breakout_snapshots' | 'trade_context_answers' | 'prep_runs' | 'prep_levels'> {
+  return { breakout_snapshots: listAllBreakoutSnapshots(db), trade_context_answers: listAllContextAnswers(db), prep_runs: listAllPrepRuns(db), prep_levels: listAllPrepLevels(db) }
 }
 
 /** Inside the restore's one transaction, after the cards each row is about and links. */
 export function putBackCardFacts(db: Db, journal: Backup): void {
   putBackBreakouts(db, journal)
   for (const row of journal.trade_context_answers ?? []) putBackContextAnswers(db, row)
+  for (const run of journal.prep_runs ?? []) putBackPrepRun(db, run)
+  for (const level of journal.prep_levels ?? []) putBackPrepLevel(db, level)
 }
