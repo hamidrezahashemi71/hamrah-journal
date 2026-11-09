@@ -156,6 +156,8 @@ const COVERED: Record<string, string> = {
   // 0059 (MENTOR-1A). Both tables are in `journal.json`, pre-flighted by `lessonIssues` (backup-lessons.ts).
   sqlite_autoindex_lessons_1: 'lessons.id — the lesson loop, one id once',
   sqlite_autoindex_lesson_impressions_1: 'lesson_impressions.id — the impression loop, one id once',
+  // 0060 (SMB7-B). In `journal.json`, pre-flighted by `contextAnswerIssues` (backup-smb7b.ts).
+  sqlite_autoindex_trade_context_answers_1: 'trade_context_answers.card_id — one set of answers per trade, the answers loop',
 }
 
 function uniqueIndexes(): string[] {

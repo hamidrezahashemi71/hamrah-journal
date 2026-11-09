@@ -37,7 +37,7 @@ const en = {
   grade: {
     label: 'Plan grade',
     line: (grade: string): string => `Plan grade: ${grade}`,
-    reason: { WITH: 'with the context', RANGE: 'range', AGAINST: 'against', NEWS: 'near news', AGAINST_NEWS: 'against, near news', UNSET: 'no context' },
+    reason: { WITH: 'with the structure', RANGE: 'range', AGAINST: 'against', NEWS: 'near news', AGAINST_NEWS: 'against, near news', UNSET: 'no structure' },
     proposal: (grade: string, why: string): string => `Claude proposes ${grade} — ${why}`,
   },
   rules: {

@@ -16,10 +16,10 @@ import styles from './ContextToggle.module.css'
 const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
 
 /**
- * **«کانتکست روز» beside the balance tile** (CTX-1, D-559): صعودی / نزولی / رنج, one press and an optional reason.
+ * **«ساختار روز» beside the balance tile** (CTX-1, D-559): صعودی / نزولی / رنج, one press and an optional reason.
  *
  * - **Unset is a state of its own** — «تعیین نشده», weighted 1.00 and said beside every size — never a default call.
- * - **A change is a second call**: the earlier stays. The day's calls are «تاریخچهٔ کانتکست ▸» under the row
+ * - **A change is a second call**: the earlier stays. The day's calls are «تاریخچهٔ ساختار ▸» under the row
  *   (`HeaderCalls`, FIELD-1F) — the status line shows the call in force and its reason only (owner's answer Q2).
  * - **Only the current day takes one** (the server judges, `refused`): a past day shows its calls, and no buttons.
  * - Esc leaves the note only while it is empty (rule UX-2); Enter sets it.

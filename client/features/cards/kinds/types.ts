@@ -79,6 +79,11 @@ export interface CardViewProps {
   event?: React.ReactNode
   /** **«پیش‌نویس»** on a card the journal made and he has not touched (P5) — built by the list, placed in the header's meta. */
   draft?: React.ReactNode
+  /**
+   * **Holden's five context questions on an open trade** (SMB7-B) — built by the list, never on a mechanical row, placed
+   * by the kind under its card. The part itself reads the registry's `contextAsk`, so the list names no kind.
+   */
+  ask?: React.ReactNode
 }
 
 /**

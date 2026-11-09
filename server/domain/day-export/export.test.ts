@@ -300,6 +300,21 @@ describe('day.md', () => {
       .toContain('- Entry: no plan\n')
   })
 
+  /**
+   * SMB7-B (D-935): the five context answers after the open, as one line under the trade — «نمی‌دانم» and a skip in words,
+   * all skipped as one word — and **nothing for a trade never asked**: no key, or no field at all (an older caller).
+   * Red-proof, against this file alone: `contextLine` not called by `cardFacts` — the first case red.
+   */
+  it('writes a trade’s five context answers as one line, all skipped as one word, and nothing for a trade never asked', () => {
+    const answers = { fresh_move: 'YES', volume: 'NO', institutions: 'UNKNOWN', catalyst: 'SKIPPED', strength: 'SKIPPED' } as const
+    expect(dayMarkdown({ ...base, contextAnswers: { [trade.id]: answers } }))
+      .toContain('- Context after the open: fresh move yes · volume no · institutions don’t know · catalyst skipped · strength skipped\n')
+    const skipped = { fresh_move: 'SKIPPED', volume: 'SKIPPED', institutions: 'SKIPPED', catalyst: 'SKIPPED', strength: 'SKIPPED' } as const
+    expect(dayMarkdown({ ...base, contextAnswers: { [trade.id]: skipped } })).toContain('- Context after the open: skipped\n')
+    expect(dayMarkdown({ ...base, contextAnswers: {} })).not.toContain('Context after the open')
+    expect(text).not.toContain('Context after the open')
+  })
+
   it('writes the frozen entries line of a v7 snapshot, and none for an older one', () => {
     expect(text).toContain('- Entry context: plan to entry, median no trade had a plan; under 10 min or no plan 0/1; within 15 min of a loss 0/1; mood at first entry not recorded.')
     const v6 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...withoutV9(facts), facts_version: 6, entry: undefined, ceiling: undefined })))

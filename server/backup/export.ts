@@ -39,7 +39,7 @@ import { listAllContextProposals } from '../repository/context-proposals.ts'
 import { listAllSignals } from '../repository/signals.ts'
 import { listAllPlanConditionEvents } from '../repository/plan-condition-events.ts'
 import { listAllQualityLabels } from '../repository/ai-quality-labels.ts'
-import { listAllBreakoutSnapshots } from '../repository/breakout-snapshots.ts'
+import { cardFactsOf } from './card-facts.ts'
 import { listAllMechanicalPlays } from '../repository/mechanical-plays.ts'
 import { listAllSimPlayers } from '../repository/sim-players.ts'
 import { listAllEdgeHealth } from '../repository/edge-health.ts'
@@ -115,7 +115,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     signals: listAllSignals(db), // 0052
     context_proposals: listAllContextProposals(db), // 0052
     plan_condition_events: listAllPlanConditionEvents(db), // 0053
-    ai_quality_labels: listAllQualityLabels(db), breakout_snapshots: listAllBreakoutSnapshots(db), // 0053, 0054
+    ai_quality_labels: listAllQualityLabels(db), ...cardFactsOf(db), // 0053; each card's breakout snapshot (0054) and five context answers (0060)
     sim_players: listAllSimPlayers(db), mechanical_plays: listAllMechanicalPlays(db), // 0055 — the simulator's mechanical player
     edge_health: listAllEdgeHealth(db), signal_reconciliations: listAllReconciliations(db), // 0056 — SIG-C
     executor_orders: listAllExecutorOrders(db), plan_sweeps: listAllPlanSweeps(db), // 0044

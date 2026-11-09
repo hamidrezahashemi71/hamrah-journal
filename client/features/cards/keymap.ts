@@ -84,6 +84,23 @@ export function isTypingIn(element: FocusedElement | null | undefined): boolean 
   return TYPING_TAGS.has(element.tagName.toUpperCase())
 }
 
+/**
+ * **A part of the page that answers its own keys** (SMB7-B) — a #trade's five context questions, whose 1 / 2 / 3 are his
+ * answers, whose arrows step back and forth and whose Esc is its own. Marked with this attribute; while the focus is
+ * inside one the map stands aside, so a 1 never opens an #analysis behind an answer — and everywhere else it keeps its
+ * meaning.
+ */
+export const OWN_KEYS_ATTRIBUTE = 'data-own-keys'
+
+/** Just enough of an element to ask whether it sits inside such a part. Structural, as `FocusedElement` is. */
+export interface KeyHolder {
+  readonly closest?: (selector: string) => unknown
+}
+
+export function ownsKeys(element: KeyHolder | null | undefined): boolean {
+  return (element?.closest?.(`[${OWN_KEYS_ATTRIBUTE}]`) ?? null) !== null
+}
+
 /** The parts of a keyboard event these predicates read. Structural, again, so tests need no DOM. */
 export interface KeyChord {
   readonly key: string

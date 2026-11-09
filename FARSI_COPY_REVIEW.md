@@ -2534,30 +2534,30 @@ and `client/features/accounts/locale/fa.ts`.
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| day-context `title` — his word | the header toggle's label | Day context | کانتکست روز |
+| day-context `title` — his word | the header toggle's label | Day context | کانتکست روز — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | day-context `context.UP / DOWN / RANGE` — his words | the three choices | Up / Down / Range | صعودی / نزولی / رنج |
 | day-context `unset` — his word | beside the toggle, no call yet | Not set | تعیین نشده |
 | day-context `note` — **PROPOSED** | the reason box after a choice | Why? (optional) | چرا؟ (اختیاری) |
 | day-context `set` / `cancel` — **PROPOSED** | the two buttons beside the reason | Set / Cancel | ثبت / انصراف |
-| day-context `pastDay` — **PROPOSED** | a past day with no call | Only the current day's context can be set. | فقط کانتکست روز جاری را می‌توان تعیین کرد. |
+| day-context `pastDay` — **PROPOSED** | a past day with no call | Only the current day's context can be set. | فقط کانتکست روز جاری را می‌توان تعیین کرد. — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | day-context `noClock` — **PROPOSED** | an account whose broker clock is not yet measured | Not yet: the broker's clock has not been measured for this account. Sync a day with MetaTrader first. | هنوز نه: ساعت بروکر برای این حساب سنجیده نشده است. اول یک روز را با متاتریدر همگام کنید. |
 | day-context `saveError` — **PROPOSED** | a call not saved | Not saved — try again. | ذخیره نشد — دوباره امتحان کنید. |
 | day-context `weight.baseRisk` / `weightedRisk` — his words | the size's readout | Base risk / Weighted risk | ریسک پایه / ریسک وزنی |
-| day-context `weight.ctx` / `news` / `drawdown` / `total` — **PROPOSED** | the readout's terms | Context / News / Drawdown / w | کانتکست / خبر / افت سرمایه / وزن |
-| day-context `weight.alignment.*` — **PROPOSED** | why w_ctx is what it is | with the context / range day / against the context / context not set | هم‌جهت با کانتکست / روز رنج / خلاف کانتکست / کانتکست تعیین نشده |
+| day-context `weight.ctx` / `news` / `drawdown` / `total` — **PROPOSED** | the readout's terms | Context / News / Drawdown / w | کانتکست / خبر / افت سرمایه / وزن — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
+| day-context `weight.alignment.*` — **PROPOSED** | why w_ctx is what it is | with the context / range day / against the context / context not set | هم‌جهت با کانتکست / روز رنج / خلاف کانتکست / کانتکست تعیین نشده — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | day-context `weight.newsNone` / `newsEvent` / `newsUnknown` — **PROPOSED** | why w_news is what it is | no release near / high-impact USD within 30 min / unknown — calendar not read | خبری نزدیک نیست / خبر پراهمیت USD تا 30 دقیقه / نامعلوم — تقویم خوانده نشده |
 | day-context `weight.drawdownOff` / `On` / `Inside` / `Unknown` — **PROPOSED** | why w_dd is what it is | not in drawdown / in drawdown (rule 15c) / already in the per-trade limit / unknown — guard not reading | در افت سرمایه نیست / در افت سرمایه (قانون 15c) / در سقف هر معامله اعمال شده / نامعلوم — نگهبان نمی‌خواند |
-| day-context `weight.unsetReminder` — **PROPOSED** (his «تعیین نشده») | beside every size on a day with no call | Day context not set — weight 1.00. | کانتکست روز تعیین نشده — وزن 1.00. |
+| day-context `weight.unsetReminder` — **PROPOSED** (his «تعیین نشده») | beside every size on a day with no call | Day context not set — weight 1.00. | کانتکست روز تعیین نشده — وزن 1.00. — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | day-context `weight.unknownWeights` — **PROPOSED** | the weights could not be read | The weights could not be read — no size until they are. | وزن‌ها خوانده نشد — تا خوانده نشوند حجمی داده نمی‌شود. |
 | day-context `suggestion.offer` — his «پیشنهاد از آمار» | beside his v1 weight, at 20+ trades a bucket | Suggested by your trades for range: 0.42 (n=20) | پیشنهاد از آمار برای رنج: 0.42 (n=20) |
-| live-guard `settings.ctxWith` / `ctxRange` / `ctxAgainst` / `newsWeight` — **PROPOSED** | the guard form's four weight boxes | Size weight with / on a range day / against the day's context / near high-impact news | وزن حجم هم‌جهت با کانتکست روز / در روز رنج / خلاف کانتکست روز / نزدیک خبر مهم |
+| live-guard `settings.ctxWith` / `ctxRange` / `ctxAgainst` / `newsWeight` — **PROPOSED** | the guard form's four weight boxes | Size weight with / on a range day / against the day's context / near high-impact news | وزن حجم هم‌جهت با کانتکست روز / در روز رنج / خلاف کانتکست روز / نزدیک خبر مهم — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | live-guard `settings.*Hint`, `weightError` — **PROPOSED** | under each box | (see the file) | خرید در روز صعودی، فروش در روز نزولی. 1.00 یعنی حجم کامل. · … · وزنی بین 0.00 و 1.00 وارد کنید، مثلاً 0.75. |
-| live-guard `rule.R25` — **PROPOSED** | the alert row | XAUUSD Long 0.06 lot against the day's context (down) — the context allows 0.05 lot. | XAUUSD خرید 0.06 لات خلاف کانتکست روز (نزولی) — کانتکست تا 0.05 لات اجازه می‌دهد. |
-| live-guard `rule.R26` — **PROPOSED** | the alert row | XAUUSD Long opened with no day context set. | XAUUSD خرید بدون تعیین کانتکست روز باز شد. |
+| live-guard `rule.R25` — **PROPOSED** | the alert row | XAUUSD Long 0.06 lot against the day's context (down) — the context allows 0.05 lot. | XAUUSD خرید 0.06 لات خلاف کانتکست روز (نزولی) — کانتکست تا 0.05 لات اجازه می‌دهد. — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
+| live-guard `rule.R26` — **PROPOSED** | the alert row | XAUUSD Long opened with no day context set. | XAUUSD خرید بدون تعیین کانتکست روز باز شد. — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | sizing `rrMin` — **PROPOSED** | beside the computed R:R | minimum 1.00 (setup) / (account) | حداقل 1.00 (ستاپ) / (حساب) |
 | settings `setups.rrMin` / `rrMinHint` / `rrMinError` — **PROPOSED** | the setup form's new box | Minimum R:R of this version | حداقل R:R این نسخه |
-| day-review `facts.context` / `contextUnset` — **PROPOSED** | a row of the frozen facts | Day context / Not set | کانتکست روز / تعیین نشده |
-| accounts `delete.contexts` — **Q4: counted in days** | the delete confirmation | 3 days have a day context; they are deleted too. | 3 روز کانتکست دارند؛ این کار آن‌ها را هم حذف می‌کند. |
+| day-review `facts.context` / `contextUnset` — **PROPOSED** | a row of the frozen facts | Day context / Not set | کانتکست روز / تعیین نشده — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
+| accounts `delete.contexts` — **Q4: counted in days** | the delete confirmation | 3 days have a day context; they are deleted too. | 3 روز کانتکست دارند؛ این کار آن‌ها را هم حذف می‌کند. — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 
 **The questions:**
 1. «افت سرمایه» for the drawdown term, and «در سقف هر معامله اعمال شده» for the panel's note that 15c's halving is already in the per-trade limit — clear?
@@ -2788,8 +2788,8 @@ The rules' short names (`rules`), each after its Latin id — **all PROPOSED**:
 | R9 | Daily risk budget | سقف ریسک روزانه | R22 | News ahead | خبر پیش رو |
 | R10 | Add before break-even | افزایش حجم پیش از سربه‌سر | R23 | News window | بازهٔ خبر |
 | R11 | Risk of an add | ریسک پله | R24 | Price alert — his word | هشدار قیمت |
-| R12 | Max adds | حداکثر افزایش حجم | R25 | Against the day's context | خلاف کانتکست روز |
-| R13 | Profit lock | حفظ سود | R26 | No day context | بدون کانتکست روز |
+| R12 | Max adds | حداکثر افزایش حجم | R25 | Against the day's context | خلاف کانتکست روز — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
+| R13 | Profit lock | حفظ سود | R26 | No day context | بدون کانتکست روز — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | R13a | Stops below the profit lock | حد ضررها زیر حفظ سود | R13b | Entry after the profit lock | ورود بعد از حفظ سود |
 
 **«یادآور» on a #note** (`reminders`):
@@ -2979,10 +2979,10 @@ line in `client/features/day-review/locale/fa.ts` (`facts`), the account's delet
 
 | key | English | Farsi |
 |---|---|---|
-| `contextHistory` — his words | Context history ▸ | تاریخچهٔ کانتکست ▸ |
+| `contextHistory` — his words | Context history ▸ | تاریخچهٔ کانتکست ▸ — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | `moodHistory` — his words | Mood ▸ | حال و هوا ▸ |
 | `all(n)` — his words | All (4) | همه (4) |
-| `allContext(day)` | Every context change — 2026-10-18 | همهٔ تغییرات کانتکست — 2026-10-18 |
+| `allContext(day)` | Every context change — 2026-10-18 | همهٔ تغییرات کانتکست — 2026-10-18 — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | `allMood(day)` | Every mood change — 2026-10-18 | همهٔ تغییرات حال و هوا — 2026-10-18 |
 | a row | 09:43 · Range · his reason | 09:43 · رنج · دلیل او |
 | an empty context | Not set | تعیین نشده (the context's own word, §63) |
@@ -3645,7 +3645,7 @@ His words (2026-10-28) are «کارت صبح», «پیشنهاد کانتکست:
 | `morning.button` / `making` | the box's heading, beside the meter | Morning card / Writing the morning card… | کارت صبح — *his* / در حال نوشتن کارت صبح… — *proposed* |
 | `morning.question` | the thread row for the card's question | Morning card — XAUUSD | کارت صبح — XAUUSD — *proposed* |
 | `morning.sources.*` (and the card's `ZONE_SOURCE_FA`) | each zone's source | Yesterday's high · Yesterday's low · Today's high so far · Today's low so far · Tested high on H1 · Tested low on H1 | سقف دیروز · کف دیروز · سقف امروز تا الان · کف امروز تا الان · سقف آزموده‌شده روی H1 · کف آزموده‌شده روی H1 — *proposed* (a tested level adds «×3») |
-| card text | the zones' heading; the two closing lines | Today's zones — XAUUSD: / Context proposal: — / Confirm at most two zones. | نواحی امروز — XAUUSD: / پیشنهاد کانتکست: — *his* / حداکثر دو ناحیه را تأیید کنید. — *proposed* (his rule) |
+| card text | the zones' heading; the two closing lines | Today's zones — XAUUSD: / Context proposal: — / Confirm at most two zones. | نواحی امروز — XAUUSD: / پیشنهاد کانتکست: — *his* / حداکثر دو ناحیه را تأیید کنید. — *proposed* (his rule) — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | `morning.atMostTwo` / `made` / `refusedCard` | under the zones; after a press; on a refused answer | Confirm at most two zones. / The morning card is in the day. / Not saved: a figure was not in the bars | حداکثر دو ناحیه را تأیید کنید. / کارت صبح در روز ثبت شد. / ذخیره نشد: عددی در داده‌ها نبود — *proposed* |
 | `morning.reasons.BUDGET_SHORT` | the answer would not fit in today's budget | Today's budget is too small for the morning card | بودجهٔ امروز برای کارت صبح کافی نیست — *his* (the one-line reason), wording *proposed* |
 | `morning.reasons.INVENTED` / `UNREADABLE` | the answer refused | Morning card refused: 4061.00 is not in the bars / …the answer was not in the card's shape | کارت صبح رد شد: 4061.00 در داده‌ها نیست / کارت صبح رد شد: پاسخ در قالب کارت نبود — *proposed* |
@@ -3665,7 +3665,7 @@ Keys: `client/features/day-status/locale/{en,fa}.ts`; `hint` in `client/design/l
 | key | where | English | Farsi |
 |---|---|---|---|
 | `title` | the accordion's heading, which is its toggle | Day status | وضعیت روز — *his* |
-| `contextUnset` | the folded line, no call yet | Context — | کانتکست — — *proposed* |
+| `contextUnset` | the folded line, no call yet | Context — | کانتکست — — *proposed* — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | `tomorrow.yes` / `at_risk` / `no` | the folded line: «فردا معامله می‌کنم؟»'s answer | Tomorrow: yes / at risk / no | فردا: بله / فردا: در خطر / فردا: نه — *his* |
 | `tomorrow.unknown` / `none` | a worst case not known / nothing to answer (a past day, no limit set, the guard not watching) | Tomorrow: ? / Tomorrow: — | فردا: ؟ / فردا: — — *proposed* |
 | `news.ahead` | the folded line: minutes to the next release | News in 12 min | خبر در 12 دقیقه — *his* («در N دقیقه»), «خبر» *proposed* |
@@ -3822,11 +3822,11 @@ Keys: `client/features/plan-build/locale/{en,fa}.ts`; the weights in `client/fea
 | `source.*` | under each prefilled figure | from Yesterday’s high · from the price pack (H1) · zone edge + ATR×1.00 (BLSH) · next level: … · measured move 1× (… → …) · panel · manual · rule: range | از سقف دیروز · از بستهٔ قیمت (H1) · لبهٔ ناحیه + ATR×1.00 (BLSH) · سطح بعدی: … · measured move 1× (… → …) · پنل · دستی · قاعده: رنج |
 | `gap.*` | toast: what the pack could not give | The scenario’s price … is in no bar of the price pack — type the entry. · No stop: fewer than 14 closed M5 bars to measure ATR. · No stop: the buffer would put it below zero. · No target: the price pack has no next level. | قیمت سناریو … در بستهٔ قیمت نیست — ورود را دستی بنویسید. · حد ضرر نیست: کمتر از 14 کندل بستهٔ M5 برای سنجیدن ATR. · حد ضرر نیست: بافر آن را زیر صفر می‌برد. · حد سود نیست: سطح بعدی در بستهٔ قیمت نیست. |
 | `atrHint` | (i) beside «قواعد پلن» | ATR: the mean range of the last 14 closed M5 bars (high − low). | ATR: میانگین دامنهٔ 14 کندل بستهٔ M5 (سقف − کف). |
-| `grade.*` | the form's chips, the card's line, the reasons, Claude's proposal | Plan grade · Plan grade: B · with the context / range / against / near news / against, near news / no context · Claude proposes B — … | درجهٔ پلن · درجهٔ پلن: B · هم‌جهت / رنج / خلاف / نزدیک خبر / خلاف، نزدیک خبر / بدون کانتکست · پیشنهاد Claude: B — … |
+| `grade.*` | the form's chips, the card's line, the reasons, Claude's proposal | Plan grade · Plan grade: B · with the context / range / against / near news / against, near news / no context · Claude proposes B — … | درجهٔ پلن · درجهٔ پلن: B · هم‌جهت / رنج / خلاف / نزدیک خبر / خلاف، نزدیک خبر / بدون کانتکست · پیشنهاد Claude: B — … — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | `rules.*` | «قواعد اجرا» on the form, the card, the send dialog | Execution rules · Invalidation: an M5 close above 2902.50 / a trade below … · At 1R (2901.10): break-even / partial + break-even · Leg 2: only with a fresh M5 signal in direction / none · Out by 19:30 | قواعد اجرا · ابطال: بسته‌شدن M5 بالای 2902.50 / معامله زیر … · در 1R (2901.10): سربه‌سر / پارشیال + سربه‌سر · لگ 2: فقط با سیگنال تازهٔ M5 هم‌جهت / ندارد · خروج تا 19:30 |
 | `entryFar` | ⚠ row beside the plan's gates | Entry far from the plan’s level (1.40×ATR) | ورود دور از سطح پلن (1.40×ATR) |
 | `settings.*` | Settings → «حساب» → «قواعد پلن» | Plan rules · Stop buffer SP2L / BLSH / TREND (×ATR) · Entry far from level — more than (×ATR) · A multiple between 0.10 and 5.00. | قواعد پلن · بافر استاپ SP2L / BLSH / TREND (×ATR) · ورود دور از سطح — بیش از (×ATR) · ضریبی بین 0.10 و 5.00. |
-| `ctxWith` … `newsWeight` | the four weights, now the grade's rows — **changed** (§63) | Weight A — with the context · Weight B — range · Weight C — against the context · Weight C — near news | وزن A — هم‌جهت · وزن B — رنج · وزن C — خلاف کانتکست · وزن C — نزدیک خبر |
+| `ctxWith` … `newsWeight` | the four weights, now the grade's rows — **changed** (§63) | Weight A — with the context · Weight B — range · Weight C — against the context · Weight C — near news | وزن A — هم‌جهت · وزن B — رنج · وزن C — خلاف کانتکست · وزن C — نزدیک خبر — *«کانتکست» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04)* |
 | `weight.grade` / `gradeNone` | the size's breakdown row — **changed** (§63: was «کانتکست») | Grade · no grade | درجه · بدون درجه |
 
 ## 101. UX-7 — the week's corrections: the simulator's gold from his journal, the scenario form, the secrets, «گفت‌وگو» (UX-7, D-840 … D-850) — **PROPOSED with the plan and approved with it, 2026-10-31**
@@ -3895,7 +3895,7 @@ Item 00 of the same session changed two rows of §91 (`reasons.NO_KEY`, `reasons
 | `empty` | no signal yet today | No signal yet today — the detector watches 10:30–15:10 broker time | امروز هنوز سیگنالی نیست — بازهٔ آشکارساز 10:30 تا 15:10 ساعت بروکر — *approved* |
 | `oldConnector` | the connector was not restarted since `ohlc=1` | Restart the MetaTrader connector once for signals | برای سیگنال‌ها اتصال متاتریدر یک بار دوباره راه‌اندازی شود — *approved* |
 | `side.LONG` / `side.SHORT` | a row's side | Buy / Sell | خرید / فروش — *approved* (the glossary's) |
-| `context.WITH` / `RANGE` / `NONE` | a row's context in force | with the trend / range / context not set | با ترند / رنج / زمینه تعیین نشده — *approved* |
+| `context.WITH` / `RANGE` / `NONE` | a row's context in force | with the trend / range / context not set | با ترند / رنج / زمینه تعیین نشده — *approved* — *«زمینه» → «ساختار», replaced by §114 (SMB7-B, 2026-11-04; its Q2)* |
 | `news` | a row within ±15 min of a high-impact release | news ±15 | خبر ±15 — *approved* |
 | `newsUnknown` | a row whose calendar could not be read for that half hour — never shown as clear (D-859) | news unknown | خبر نامعلوم — *approved* |
 | `levels` | a row's three levels, left to right | E1 4161.815 · SL 4155.245 · TP 4174.954 | E1 4161.815 · SL 4155.245 · TP 4174.954 — *approved* (Latin names, as SIG-B's alert line in the queue) |
@@ -4517,3 +4517,86 @@ so no id was added) — `client/features/cards/kinds/trade/review/locale`
   «نگه‌داشتن ضرر», the mistake it stands for?
 - Q4: the three evidence lines (`chase`, `earlyExit`, `stopWidened`) — as proposed?
 - Q5: «اشتباه‌های این روز» for the box — or «اشتباه‌های امروز» (it shows on any day you open) / yours?
+
+## 114. SMB7-B — «ساختار» replaces «کانتکست», and the five context questions after a #trade opens (SMB7-B, D-934 … D-936) — **PROPOSED, for the owner's ruling**
+
+His words: «ساختار» for what the journal called «کانتکست» (SMB7 ruling 5a: the day's call صعودی / نزولی / رنج and
+PLAN-3's weight rows — "context" becomes a part of it, the #trade's five questions); the five questions are Holden's,
+in his Farsi (`reviews/MENTOR_NOTES_SMB_7mistakes.md`), Q1, Q2 and Q5 reworded by his plan-mode ruling of 2026-11-04
+so that «بله» is always the healthy side; «بله» / «خیر» / «نمی‌دانم» are the brief's. Every other word below is
+proposed. Figures Latin (UX rule 5). **Unchanged on purpose**: table and column names (`day_contexts`,
+`context_in_force`), ids (R25, R26), keys, `day.md`'s and the AI packs' English («Day context», «context in force» —
+the export contract, C6), the morning cards and notes already in his journal, and seed lesson T7 («کانتکستِ اطرافش» is
+Holden's sense — the five questions' word).
+
+**The rename** — every row that said «کانتکست» (or, in §102, «زمینه») for the day's call; each old row says
+"replaced by §114". English follows ("context" → "structure"), so "context" names only the five questions.
+
+| key | where | English now | Farsi now | was |
+|---|---|---|---|---|
+| day-context `title` | the header's row, the group's name | Day structure | ساختار روز | کانتکست روز (§63, his) |
+| day-context `pastDay` | a past day with no call | Only the current day’s structure can be set. | فقط ساختار روز جاری را می‌توان تعیین کرد. | §63 |
+| day-context `suggestion.bucket.AGAINST` | «پیشنهاد از آمار» in the guard's settings | against | خلاف ساختار | خلاف کانتکست |
+| day-context `weight.alignment.*` | the size's grade row, the calculator and the panel | with the structure / range day / against the structure / structure not set | هم‌جهت با ساختار / روز رنج / خلاف ساختار / ساختار تعیین نشده | §63 |
+| day-context `weight.unsetReminder` | beside every size on a day with no call | Day structure not set — weight 1.00. | ساختار روز تعیین نشده — وزن 1.00. | §63 |
+| live-guard `rule.R25` | the alert row and Telegram | XAUUSD Long 0.06 lot against the day’s structure (down) — the structure allows 0.05 lot. | XAUUSD خرید 0.06 لات خلاف ساختار روز (نزولی) — ساختار تا 0.05 لات اجازه می‌دهد. | §63 |
+| live-guard `rule.R26` | the alert row and Telegram | XAUUSD Long opened with no day structure set. | XAUUSD خرید بدون تعیین ساختار روز باز شد. | §63 |
+| live-guard `settings.ctxWith` · `ctxAgainst` | the guard form's weight boxes, the settings search | Weight A — with the structure · Weight C — against the structure | وزن A — هم‌جهت · وزن C — خلاف ساختار | §100 |
+| live-guard `settings.newsWeightHint` | under the news weight | … Against the structure and near news: the smaller of the two weights. | … خلاف ساختار و نزدیک خبر: کوچک‌ترِ دو وزن. | §100 |
+| journal `header.contextHistory` · `allContext(day)` | the header's history button, its «همه (N)» | Structure history · Every structure change — 2026-11-04 | تاریخچهٔ ساختار · همهٔ تغییرات ساختار — 2026-11-04 | §73 (his «تاریخچهٔ کانتکست») |
+| plan-build `grade.reason.UNSET` (and `WITH`'s English) | the plan figure's «قاعده: …», the grade's reasons | no structure · with the structure | بدون ساختار · هم‌جهت | §100 |
+| telegram-rules `R25` · `R26` | Settings → alerts → Telegram rules | Against the day’s structure · No day structure | خلاف ساختار روز · بدون ساختار روز | §70 |
+| day-review `facts.context` | a row of the frozen facts | Day structure | ساختار روز | §63 |
+| day-status `contextUnset` | «وضعیت روز» folded, no call yet | Structure — | ساختار — | §94 |
+| accounts `delete.contexts` | the account delete's confirmation | 3 days have a day structure; they are deleted too. | 3 روز ساختار دارند؛ این کار آن‌ها را هم حذف می‌کند. | §63 |
+| signals `context.NONE` | a shadow signal's row | structure not set | ساختار تعیین نشده | زمینه تعیین نشده (§102) — see Q2 |
+| the morning card's line (`server/domain/ai/morning-card.ts`) | an AI #analysis card written from now on | — | پیشنهاد ساختار: — | پیشنهاد کانتکست: — (§93, his) |
+| the phone push and Windows toast, R25 · R26 (English, ASCII) | `shared/live-guard/notify/push-text.ts` | … lot against the day's down structure - the structure allows 0.05 · … opened with no day structure set | — | "context" |
+
+**The five questions** — `client/features/trade-context/locale`, `questions.*.ask` and `.short` (the card line's name)
+
+| id | English | Farsi | short (fa · en) |
+|---|---|---|---|
+| `fresh_move` | Is this the second day of a move driven by fresh information — not the seventh day of an extended rally? | روز دومِ یک حرکت با محرک تازه است — نه روز هفتمِ یک رالی کش‌آمده؟ — *his, reworded (R2)* | حرکت تازه · fresh move |
+| `volume` | Is trading volume expanding? | حجم معاملات در حال باز شدن است؟ — *his, reworded (R2)* | حجم · volume |
+| `institutions` | Is institutional participation increasing? | حضور پول نهادی در حال بیشتر شدن است؟ — *his* | پول نهادی · institutions |
+| `catalyst` | Is the price action supported by meaningful market catalysts? | پرایس‌اکشن پشتوانهٔ یک محرک معنادار دارد؟ — *his* | محرک · catalyst |
+| `strength` | Is the current move showing strength — not signs of exhaustion? | حرکت فعلی نشانهٔ قدرت دارد — نه خستگی؟ — *his, reworded (R2)* | قدرت · strength |
+
+**The flow under the open #trade** — the same locale
+
+| key | English | Farsi |
+|---|---|---|
+| `offer` · `start` · `skip` | This trade’s context — 5 questions · Start · Skip | کانتکست این معامله — 5 سؤال · شروع · رد کردن — *proposed* |
+| `resume` | Continue — «شروع» over a draft he left half answered | ادامه — *proposed* |
+| `progress(n, of)` | Question 2 of 5 | سؤال 2 از 5 — *proposed* |
+| `answers.YES` · `NO` · `UNKNOWN` | Yes · No · Don’t know | بله · خیر · نمی‌دانم — *the brief's* |
+| `keys(back)` | 1 yes · 2 no · 3 don’t know · ← back · Esc later | 1 بله · 2 خیر · 3 نمی‌دانم · → قبلی · Esc بعداً — *proposed* (`back` is the arrow that steps back on the page: → right to left, ← left to right, as the read screen's walk) |
+| `saved` · `skipped` | Context recorded. · Context skipped. | کانتکست ثبت شد. · کانتکست رد شد. — *proposed* |
+| `saveError` | Not saved — your answers are kept; try again. | ذخیره نشد — پاسخ‌ها ماند؛ دوباره امتحان کنید. — *proposed* |
+| `already` | Already answered — the first answers stand. | قبلاً پاسخ داده شده — همان پاسخ‌های اول می‌ماند. — *proposed* |
+
+**The line on the #trade card, read only** — the same locale's `line`
+
+| key | English | Farsi |
+|---|---|---|
+| `label` | Context: | کانتکست: — *proposed* |
+| `answer.YES` · `NO` · `UNKNOWN` · `SKIPPED` | yes · no · don’t know · skipped | بله · خیر · نمی‌دانم · رد شد — *proposed* |
+| `allSkipped` | Context: skipped | کانتکست: رد شد — *proposed* |
+| (a whole line) | Context: fresh move yes · volume no · institutions don’t know · catalyst yes · strength skipped | کانتکست: حرکت تازه بله · حجم خیر · پول نهادی نمی‌دانم · محرک بله · قدرت رد شد |
+
+**Glyphs (not words, so outside the locale)** — the answers 👍 بله · 👎 خیر · 🤷 نمی‌دانم; one per question 📅 حرکت تازه
+· 📊 حجم · 🏦 پول نهادی · 📰 محرک · 💪 قدرت. Each beside its words, never instead of them (law 1).
+
+**Questions for the owner**
+- Q1: «ساختار» in each renamed row — «خلاف ساختار»، «هم‌جهت با ساختار»، «ساختار —»، «بدون ساختار»، «۳ روز ساختار دارند» — as
+  written, or a form of yours for any of them?
+- Q2: the signals box said «زمینه تعیین نشده» for the same day's call — renamed «ساختار تعیین نشده» with the rest. Keep,
+  or put «زمینه» back?
+- Q3: the five questions — R2's rewording of Q1, Q2 and Q5 («— نه روز هفتمِ یک رالی کش‌آمده؟»، «در حال باز شدن است؟»،
+  «— نه خستگی؟») so «بله» is the healthy side. As written / yours? A change of meaning after answers exist needs a new
+  column, so a ruling before many trades is the cheap one.
+- Q4: the glyphs — 👍 / 👎 / 🤷 for the answers and one per question — keep, change, or words only?
+- Q5: «کانتکست این معامله — 5 سؤال» for the offer, and «کانتکست:» for the card's line — or yours?
+- Q6: English follows the rename ("Day structure", "against the structure"…), so "context" names only the five
+  questions in both languages — keep?

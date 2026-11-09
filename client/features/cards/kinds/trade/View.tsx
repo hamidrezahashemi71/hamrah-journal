@@ -16,6 +16,7 @@ import { TradeGapLine } from '../../../edge-health/TradeGapLine.tsx'
 import { StopLines } from './stops/StopLines.tsx'
 import styles from '../shared.module.css'
 import { MarkedText } from '../../../text-marks/MarkedText.tsx'
+import { ContextLine } from '../../../trade-context/ContextAsk.tsx'
 
 /**
  * The entry itself. What it earned is a Result, not a Trade.
@@ -25,8 +26,9 @@ import { MarkedText } from '../../../text-marks/MarkedText.tsx'
  * answered — and the first way it gets answered is by his eye, running down a day and comparing
  * the two lines. The comparison as a computed statistic is a later phase with its own trigger.
  */
-export function TradeView({ card, definition, actions, dateNote, media, fold, marks, instruments, currency }: CardViewProps) {
+export function TradeView({ card, definition, actions, dateNote, media, fold, marks, instruments, currency, ask }: CardViewProps) {
   return (
+    <>
     <CardShell
       kind={definition}
       time={clockTime(card.occurred_at)}
@@ -50,6 +52,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
       />
       {/* What stood behind it when he took it — session, trade N, plan age, the gap since a loss, his mood (GREEN-1). */}
       <StampLine cardId={card.id} />
+      {/* His five context answers after the open, once written (SMB7-B) — one read-only line; nothing if never asked. */}
+      <ContextLine cardId={card.id} />
       {/* The breakout snapshot of its entry (BRK-1, D-873) — one read-only line. */}
       <BreakoutLine cardId={card.id} />
       {/* Taken from a shadow signal: the backtest's walk of that signal beside it, and the gap (SIG-C, D-889). */}
@@ -76,5 +80,11 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
         </p>
       )}
     </CardShell>
+    {/*
+      Holden's five questions (SMB7-B): under the card, outside its fold — a day opens folded, and they are asked while the
+      position is open — as «حالت الان؟» sits under a result. Built by the list; never over the card (S5).
+    */}
+    {ask}
+    </>
   )
 }

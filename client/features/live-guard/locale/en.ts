@@ -56,10 +56,10 @@ const words = {
     R23: (currency: string, event: string, local: string, until: string): ReactNode => `News window: ${currency} ${event} at ${local} — until ${until}.`,
     R24: (symbol: string, side: string, quote: string, level: string, note: string | null): ReactNode =>
       `${symbol}: the ${side} reached ${quote} — your price alert at ${level}.${note === null ? '' : ` “${note}”`}`,
-    /** CTX-1 — `FARSI_COPY_REVIEW.md` §63, PROPOSED. */
+    /** CTX-1 — `FARSI_COPY_REVIEW.md` §63; "context" became "structure" by SMB7 ruling 5a (§114, D-934). */
     R25: (symbol: string, side: string, context: string, lots: string, allowed: string): ReactNode =>
-      `${symbol} ${side} ${lots} lot against the day’s context (${context}) — the context allows ${allowed} lot.`,
-    R26: (symbol: string, side: string): ReactNode => `${symbol} ${side} opened with no day context set.`,
+      `${symbol} ${side} ${lots} lot against the day’s structure (${context}) — the structure allows ${allowed} lot.`,
+    R26: (symbol: string, side: string): ReactNode => `${symbol} ${side} opened with no day structure set.`,
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },
@@ -193,14 +193,14 @@ const words = {
     maxAddsHint: '2 is three legs. An empty box switches the rule off.',
     maxAddsError: 'Enter a whole number from 0 to 10, like 2 — or leave it empty to switch the rule off.',
     // PLAN-3 (D-837, §100): the four weights are the grade's four rows — A, B, C against, C near the news.
-    ctxWith: 'Weight A — with the context',
+    ctxWith: 'Weight A — with the structure',
     ctxWithHint: 'Long on an up day, short on a down day. 1.00 is the full size.',
     ctxRange: 'Weight B — range',
     ctxRangeHint: 'Either direction on a range day.',
-    ctxAgainst: 'Weight C — against the context',
+    ctxAgainst: 'Weight C — against the structure',
     ctxAgainstHint: 'Long on a down day, short on an up day — and any C you pick yourself.',
     newsWeight: 'Weight C — near news',
-    newsWeightHint: 'The C the rule gives for the news: within 30 minutes either side of a high-impact release on one of the symbol’s currencies. Against the context and near news: the smaller of the two weights.',
+    newsWeightHint: 'The C the rule gives for the news: within 30 minutes either side of a high-impact release on one of the symbol’s currencies. Against the structure and near news: the smaller of the two weights.',
     weightError: 'Enter a weight from 0.00 to 1.00, like 0.75.',
     autoRecord: 'Record trades from MetaTrader automatically',
     autoRecordHint: 'A #trade when a position opens and a #result at each exit. The reason stays yours to write.',

@@ -205,8 +205,11 @@ describe('the instruments table', () => {
     try {
       const accountId = createAccount(real.db, makeAccount()).id
       expect(real.db.prepare('SELECT COUNT(*) AS n FROM instruments WHERE account_id = ?').get(accountId)).toEqual({ n: 0 })
-      // A real journal's one trigger is 0059's append-only guard on the lesson log (D-916) — none defines an instrument.
-      expect(real.db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger'").all()).toEqual([{ name: 'lesson_impression_is_append_only' }])
+      // A real journal's two triggers are 0059's append-only guard on the lesson log (D-916) and 0060's freeze of a trade's
+      // five answers (D-935) — none defines an instrument.
+      expect(real.db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name").all()).toEqual([
+        { name: 'lesson_impression_is_append_only' }, { name: 'trade_context_answers_are_frozen' },
+      ])
     } finally {
       real.cleanup()
     }

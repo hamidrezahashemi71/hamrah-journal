@@ -1,5 +1,5 @@
 /*
- * **Four named rows, always present, in one order at every width** (BUG-2, D-569) — while «وضعیت روز» is open (D-809) — the month, «کانتکست روز», the
+ * **Four named rows, always present, in one order at every width** (BUG-2, D-569) — while «وضعیت روز» is open (D-809) — the month, «ساختار روز», the
  * balance tile, «برنامهٔ خبر». It was one wrapping flex row (13a), and what landed on which line followed the length of
  * the day's context history: the toggle beside the tile one day, on a line of its own the next, and the calendar under
  * the header moving with it. A grid of fixed rows has nothing to wrap. The tile still has a row to itself, so a

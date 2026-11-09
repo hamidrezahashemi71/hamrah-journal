@@ -21,6 +21,8 @@ import type { BreakoutSnapshot } from '../../../shared/schemas/breakout.ts'
 import { byTrade, ReconciliationsContext } from '../edge-health/reconciliations.ts'
 import type { SignalReconciliation } from '../../../shared/schemas/edge-health.ts'
 import { NO_SETTLEMENTS, SettlementsContext, type Settlements } from './settlements/settlements.ts'
+import { answersByCard, ContextAnswersContext } from '../trade-context/answers.ts'
+import type { TradeContextRow } from '../../../shared/schemas/trade-context.ts'
 
 const NO_CARDS: readonly Card[] = []
 const NO_PROPOSALS: readonly PlanProposal[] = []
@@ -45,6 +47,7 @@ export function DayRead({ day, planLinks, scenarios, children }: {
     readonly exit_slippage?: ExitSlippages; readonly closed_parts?: ClosedParts; readonly level_moves?: LevelMovesByPosition
     readonly trade_stamps?: TradeStampsByCard; readonly breakouts?: readonly BreakoutSnapshot[]
     readonly reconciliations?: readonly SignalReconciliation[]; readonly mistake_suspects?: readonly MistakeSuspect[]
+    readonly context_answers?: readonly TradeContextRow[]
   } | null | undefined
   planLinks: { readonly proposals: readonly PlanProposal[] | null; readonly openPlans: readonly Card[] | null; readonly onLinked: () => void }
   /** `members` is null until they are read; `suggested` is the plan a new one made from the calculator is offered. */
@@ -52,6 +55,7 @@ export function DayRead({ day, planLinks, scenarios, children }: {
   children: ReactNode
 }) {
   const breakouts = useMemo(() => byCard(day?.breakouts), [day?.breakouts])
+  const contextAnswers = useMemo(() => answersByCard(day?.context_answers), [day?.context_answers])
   const reconciliations = useMemo(() => byTrade(day?.reconciliations), [day?.reconciliations])
   const [holds, setHolds] = useState<TagHolds>(NO_HOLDS) // a card a one-press tag is being written to (SMB7-A, m3)
   return (
@@ -75,7 +79,10 @@ export function DayRead({ day, planLinks, scenarios, children }: {
                     {/* And each #plan's and #trade's breakout snapshot (BRK-1), for the card's one line. */}
                     <BreakoutsContext value={breakouts}>
                       {/* And each trade taken from a shadow signal, its backtest beside it (SIG-C), for the #trade's line. */}
-                      <ReconciliationsContext value={reconciliations}>{children}</ReconciliationsContext>
+                      <ReconciliationsContext value={reconciliations}>
+                        {/* And each trade's five context answers, written once after it opened (SMB7-B), for its line. */}
+                        <ContextAnswersContext value={contextAnswers}>{children}</ContextAnswersContext>
+                      </ReconciliationsContext>
                     </BreakoutsContext>
                   </TradeStampsContext>
                 </LevelMovesContext>

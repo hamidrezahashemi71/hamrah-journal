@@ -11,7 +11,7 @@ import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { dayContextRoutes } from './day-context-routes.ts'
 
 /**
- * **«کانتکست روز» over http** (CTX-1, D-559). The broker's clock here is UTC+3 and his is Tehran's, UTC+3:30, so at
+ * **«ساختار روز» over http** (CTX-1, D-559). The broker's clock here is UTC+3 and his is Tehran's, UTC+3:30, so at
  * 20:45 UTC the broker is still on the 14th (23:45) while his own day is already the 15th (00:15) — the half hour in
  * which "today" means two different days, and the broker's wins.
  */

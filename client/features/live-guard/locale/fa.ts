@@ -86,8 +86,8 @@ const words: Words<typeof en> = {
     R24: (symbol: string, side: string, quote: string, level: string, note: string | null): ReactNode =>
       sentence(ltr(symbol), ': ', ltr(side), ' به ', ltr(quote), ' رسید — هشدار قیمت شما روی ', ltr(level), '.', note === null ? '' : ` «${note}»`),
     R25: (symbol: string, side: string, context: string, lots: string, allowed: string): ReactNode =>
-      sentence(ltr(symbol), ' ', side, ' ', ltr(lots), ' لات خلاف کانتکست روز (', context, ') — کانتکست تا ', ltr(allowed), ' لات اجازه می‌دهد.'),
-    R26: (symbol: string, side: string): ReactNode => sentence(ltr(symbol), ' ', side, ' بدون تعیین کانتکست روز باز شد.'),
+      sentence(ltr(symbol), ' ', side, ' ', ltr(lots), ' لات خلاف ساختار روز (', context, ') — ساختار تا ', ltr(allowed), ' لات اجازه می‌دهد.'),
+    R26: (symbol: string, side: string): ReactNode => sentence(ltr(symbol), ' ', side, ' بدون تعیین ساختار روز باز شد.'),
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
   dayContext: { UP: 'صعودی', DOWN: 'نزولی', RANGE: 'رنج' },
@@ -222,10 +222,10 @@ const words: Words<typeof en> = {
     ctxWithHint: 'خرید در روز صعودی، فروش در روز نزولی. 1.00 یعنی حجم کامل.',
     ctxRange: 'وزن B — رنج',
     ctxRangeHint: 'هر جهتی در روز رنج.',
-    ctxAgainst: 'وزن C — خلاف کانتکست',
+    ctxAgainst: 'وزن C — خلاف ساختار',
     ctxAgainstHint: 'خرید در روز نزولی، فروش در روز صعودی — و هر C که خودتان انتخاب کنید.',
     newsWeight: 'وزن C — نزدیک خبر',
-    newsWeightHint: 'درجهٔ C که قاعده برای خبر می‌دهد: تا 30 دقیقه پیش و پس از انتشار یک خبر پراهمیت روی یکی از ارزهای نماد. خلاف کانتکست و نزدیک خبر: کوچک‌ترِ دو وزن.',
+    newsWeightHint: 'درجهٔ C که قاعده برای خبر می‌دهد: تا 30 دقیقه پیش و پس از انتشار یک خبر پراهمیت روی یکی از ارزهای نماد. خلاف ساختار و نزدیک خبر: کوچک‌ترِ دو وزن.',
     weightError: 'وزنی بین 0.00 و 1.00 وارد کنید، مثلاً 0.75.',
     autoRecord: 'ثبت خودکار معامله‌ها از متاتریدر',
     autoRecordHint: 'با باز شدن هر معامله یک #trade و با هر خروج یک #result. نوشتن دلیل با خود شماست.',

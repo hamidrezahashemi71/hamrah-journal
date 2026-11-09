@@ -39,7 +39,7 @@ import styles from './MonthHeader.module.css'
  * **It sticks** (day 17 §1): the balance and the month row stay on screen down a long day, which is when the
  * number he is trading against matters most.
  *
- * **Five fixed rows, always present** (BUG-2, D-569; FIELD-1F, D-614): the month, «کانتکست روز» with «حال و هوا», the two
+ * **Five fixed rows, always present** (BUG-2, D-569; FIELD-1F, D-614): the month, «ساختار روز» with «حال و هوا», the two
  * histories' line, the balance tile, «برنامهٔ خبر». No
  * row's place or height follows what the day holds — the calendar under it never moves — save the news strip opened
  * and a call's reason line while he types it, both his own doing. The broker-clock notice is the day panel's since.
@@ -147,7 +147,7 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
         actually given up.
       */}
       {/*
-        «کانتکست روز» and «حال و هوا» on a row of their own above the tile (CTX-1, BUG-2, FIELD-1F), and their histories'
+        «ساختار روز» and «حال و هوا» on a row of their own above the tile (CTX-1, BUG-2, FIELD-1F), and their histories'
         line under it: every size the calculator and the panel give is weighted by the context. Before the account has
         loaded, the two rows stand empty at their heights.
       */}

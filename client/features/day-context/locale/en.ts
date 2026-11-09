@@ -1,15 +1,16 @@
 /**
- * «کانتکست روز» and the size's weight (CTX-1, D-559, D-560) — `FARSI_COPY_REVIEW.md` §63. Weights and percentages stay
- * Latin digits; his note is his own words, in whichever language he types it.
+ * «ساختار روز» and the size's weight (CTX-1, D-559, D-560) — `FARSI_COPY_REVIEW.md` §63; «کانتکست» became «ساختار», and
+ * "context" "structure", by his SMB7 ruling 5a (§114, D-934) — "context" now names a #trade's five questions alone.
+ * Weights and percentages stay Latin digits; his note is his own words, in whichever language he types it.
  */
 const en = {
-  title: 'Day context',
+  title: 'Day structure',
   context: { UP: 'Up', DOWN: 'Down', RANGE: 'Range' },
   unset: 'Not set',
   note: 'Why? (optional)',
   set: 'Set',
   cancel: 'Cancel',
-  pastDay: 'Only the current day’s context can be set.',
+  pastDay: 'Only the current day’s structure can be set.',
   noClock: 'Not yet: the broker’s clock has not been measured for this account. Sync a day with MetaTrader first.',
   saveError: 'Not saved — try again.',
   /** SIG-A's 09:30 proposal (D-855) — §102: «پیشنهاد: ترند صعودی (0.77 · 11.9 ATR)» and its one-click accept. */
@@ -30,12 +31,12 @@ const en = {
   weight: {
     baseRisk: 'Base risk',
     weightedRisk: 'Weighted risk',
-    /** PLAN-3 (D-837): the grade is w's one source for the context and the news — §100. */
+    /** PLAN-3 (D-837): the grade is w's one source for the structure and the news — §100. */
     grade: 'Grade',
     news: 'News',
     drawdown: 'Drawdown',
     total: 'w',
-    alignment: { WITH: 'with the context', RANGE: 'range day', AGAINST: 'against the context', UNSET: 'context not set' },
+    alignment: { WITH: 'with the structure', RANGE: 'range day', AGAINST: 'against the structure', UNSET: 'structure not set' },
     newsNone: 'no release near',
     newsEvent: (currencies: string): string => `high-impact ${currencies} within 30 min`,
     newsUnknown: 'unknown — calendar not read',
@@ -44,7 +45,7 @@ const en = {
     drawdownInside: 'already in the per-trade limit',
     drawdownUnknown: 'unknown — guard not reading',
     gradeNone: 'no grade',
-    unsetReminder: 'Day context not set — weight 1.00.',
+    unsetReminder: 'Day structure not set — weight 1.00.',
     unknownWeights: 'The weights could not be read — no size until they are.',
   },
 }

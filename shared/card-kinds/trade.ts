@@ -187,6 +187,8 @@ export const tradeKind = {
   liveOf: null,
   /** **His edit of an open trade is filed as a #live** (LIVE-1) — the position is what happens in MetaTrader. */
   annotated: 'live-while-open',
+  /** **Holden's five questions, once, after it opens** (SMB7-B) — asked of what actually happens in MetaTrader. */
+  contextAsk: 'after-open',
   /**
    * **The opening deal, since day 21.** `history_deals_get` joined the connector's allow-list in the
    * same session, so `DEAL:` finally has something behind it (D-237 deferred it to exactly here).

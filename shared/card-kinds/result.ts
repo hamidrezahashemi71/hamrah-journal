@@ -88,6 +88,7 @@ export const resultKind = {
   drawnFrom: null,
   liveOf: null,
   annotated: 'none',
+  contextAsk: 'none',
   /** **The closing deal** (23B-1c) — `DEAL` on the side `#trade` does not claim. */
   filledFromTerminal: [{ namespace: 'DEAL', side: 'closing' }],
 } as const satisfies CardKindDefinition

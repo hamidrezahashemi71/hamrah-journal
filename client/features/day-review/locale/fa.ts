@@ -100,7 +100,7 @@ const words: Words<typeof en> = {
     source: { own: 'تحلیل خودم', ai: 'AI', none: 'بدون تحلیل' },
     accuracyLine: (plans: number, filled: number, target: number, stop: number, undecided: number): ReactNode =>
       sentence('پلن ', ltr(String(plans)), ' · پر شد ', ltr(String(filled)), ' · تارگت ', ltr(String(target)), ' · استاپ ', ltr(String(stop)), ' · نامشخص ', ltr(String(undecided))),
-    context: 'کانتکست روز',
+    context: 'ساختار روز',
     contextUnset: 'تعیین نشده',
     // §64 — «روز خبر» is his own word (WRAP-2); the two answers beside it are PROPOSED.
     news: 'روز خبر',

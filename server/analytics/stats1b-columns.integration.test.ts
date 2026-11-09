@@ -67,8 +67,9 @@ describe('the export’s STATS-1B columns', () => {
     expect(of(first, near.id)).toEqual({ entry_level_atr: '0.26', entry_far: 'N', panel_lots: '0.02' })
     expect(of(first, far.id)).toEqual({ entry_level_atr: '0.93', entry_far: 'Y', panel_lots: '0.02' })
     for (const id of [other.id, handTyped.id, alone.id]) expect(of(first, id)).toEqual({ entry_level_atr: '', entry_far: '', panel_lots: '' })
-    // after `closed_day`, as every new column is (C6: no column moves)
-    expect(Object.keys(first[0] ?? {}).slice(-4)).toEqual(['closed_day', ...ENTRY])
+    // after `closed_day`, as every new column is (C6: no column moves) — SMB7-B's five follow them (`smb7b-columns`)
+    const keys = Object.keys(first[0] ?? {})
+    expect(keys.slice(keys.indexOf('closed_day'), keys.indexOf('closed_day') + 4)).toEqual(['closed_day', ...ENTRY])
 
     saveGuardSettings(temp.db, account.id, { ...getGuardSettings(temp.db, account.id), entry_far_atr_hundredths: 100 }, '2026-11-02T00:00:00Z')
     expect(of(rowsOf(account.id, 'v_trades_enriched', 'k100'), far.id)).toEqual({ entry_level_atr: '0.93', entry_far: 'N', panel_lots: '0.02' })

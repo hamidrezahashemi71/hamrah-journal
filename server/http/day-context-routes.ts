@@ -19,7 +19,7 @@ import { isTrade } from '../domain/day-review/input.ts'
 import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
 
 /**
- * **«کانتکست روز» — the day's context, read and set** (CTX-1, D-559).
+ * **«ساختار روز» — the day's context, read and set** (CTX-1, D-559).
  *
  * - **Only the current broker day takes a call** (`headerCallVerdict`, owner's ruling — the mood's rule too, D-613): the
  *   account's broker day by its measured clock; his own local day for an account bound to no login — it still sizes in

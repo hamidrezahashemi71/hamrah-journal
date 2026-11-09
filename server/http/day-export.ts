@@ -5,6 +5,7 @@ import type { Account } from '../../shared/schemas/account.ts'
 import type { DayFacts, ExportAnswer } from '../../shared/schemas/day-review.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import { tagLabel } from '../../shared/schemas/tag.ts'
+import { answersOf } from '../../shared/schemas/trade-context.ts'
 import { tradeStamps } from '../../shared/trade-stamps/stamps.ts'
 import { localDateTime } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
@@ -20,6 +21,7 @@ import { getAiThread, listAiMessages } from '../repository/ai-threads.ts'
 import { getDayReview, listSnapshots } from '../repository/day-reviews.ts'
 import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.ts'
+import { contextAnswersOfCards } from '../repository/trade-context.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import { readDayReviewInput } from './day-review-input.ts'
 import { liveEventsOf } from './live-events.ts'
@@ -127,6 +129,8 @@ export function readDayExport({ db, calendar }: Pick<ExportDeps, 'db' | 'calenda
       dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
       thread: threadOf(db, account.id, day),
       conditions: listPlanConditionsOfPlans(db, input.cards.map((card) => card.id)), // SIG-A engine (D-860)
+      // SMB7-B (D-935): each trade's five context answers, as written once — a trade never asked has no key, and no line.
+      contextAnswers: Object.fromEntries(contextAnswersOfCards(db, input.cards.map((card) => card.id)).map((row) => [row.card_id, answersOf(row)])),
     },
     images,
     trades,

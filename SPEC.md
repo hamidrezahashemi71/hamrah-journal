@@ -558,8 +558,17 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 >   tips under it.
 > - **Still OUT**: a chase or an early exit judged on a trade with no plan (no reading after its exit is stored); a
 >   suggestion on an open trade; a tag applied without his press; a suggestion's answer in the journal file; R16's own
->   offer changed; the box on a window too narrow for the side column; any statistic over suggestions; SMB7 items 5, 6
->   and 8 (context, the pre-market routine, the identity).
+>   offer changed; the box on a window too narrow for the side column; any statistic over suggestions; SMB7 items 6 and
+>   8 (the pre-market routine, the identity) — item 5, the context, is SMB7-B's, below.
+> - **IN (SMB7-B, SMB7 item 5, D-934 … D-936; migration 0060, handed over)**: what the journal called «کانتکست» — the
+>   day's call and its weight rows — is «ساختار» on every screen, in words only (no table, column or id renamed); and
+>   Holden's five context questions under a #trade MetaTrader holds open, offered once as one calm row, opened only on
+>   his press, one question per screen with «بله» / «خیر» / «نمی‌دانم» and the keys 1 / 2 / 3, skippable with one press,
+>   never a dialog and not drawn while a dialog of the journal is open; his answers written once to the trade and
+>   never changed, «نمی‌دانم» and a skip as such, one read-only line on the card, carried by `day.md`, the backup and
+>   `v_trades_enriched` (empty for a trade never asked).
+> - **Still OUT**: the questions on a #plan (his ruling) or a #live; asking after the close; a reminder or a tip about
+>   them; any statistic over the answers (STATS-1's AMENDMENT F, deferred); a reworded question over old answers.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

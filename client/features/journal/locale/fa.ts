@@ -25,11 +25,12 @@ const fa = {
     /** §62 — APPROVED by the owner, 2026-10-14 (CTX-1's brief: the start with its cents, both tooltips kept). */
     change: 'تغییر از شروع، بدون واریز و برداشت',
     start: 'شروع از',
-    // §73 — PROPOSED (FIELD-1F). «تاریخچهٔ کانتکست» and «حال و هوا» are his words.
-    contextHistory: 'تاریخچهٔ کانتکست',
+    // §73 — PROPOSED (FIELD-1F). «تاریخچهٔ کانتکست» and «حال و هوا» are his words; «کانتکست» → «ساختار» by his SMB7
+    // ruling 5a (§114, PROPOSED).
+    contextHistory: 'تاریخچهٔ ساختار',
     moodHistory: 'حال و هوا',
     all: (count: number): string => `همه (${String(count)})`,
-    allContext: (day: string): string => `همهٔ تغییرات کانتکست — ${day}`,
+    allContext: (day: string): string => `همهٔ تغییرات ساختار — ${day}`,
     allMood: (day: string): string => `همهٔ تغییرات حال و هوا — ${day}`,
     /** §68 — APPROVED 2026-10-18 (FIELD-1A, D-576). */
     hideBalance: 'پنهان کردن موجودی',

@@ -91,7 +91,7 @@ export function morningCardBody(block: MorningBlock, pack: MorningPack): string 
     `نواحی امروز — ${pack.symbol}:`,
     ...block.zones.map(zoneLine),
     '',
-    'پیشنهاد کانتکست: —',
+    'پیشنهاد ساختار: —', // «کانتکست» → «ساختار», his SMB7 ruling 5a (§114); a card already written keeps its words
     'حداکثر دو ناحیه را تأیید کنید.',
   ].join('\n')
 }

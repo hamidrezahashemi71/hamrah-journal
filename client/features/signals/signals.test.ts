@@ -43,7 +43,7 @@ describe('the list', () => {
     const markup = html('fa', view([SIGNAL, { ...SIGNAL, id: 'c9b6a3b7-1f4d-4d62-8b2e-6e8e4d1f0b22', signal_time: SIGNAL.signal_time + 3600, context_in_force: 'RANGE', news_blocked: 1 }]))
     expect(markup).toContain('خرید')
     expect(markup).toContain('E1 4161.815 · SL 4155.245 · TP 4174.954')
-    expect(markup).toContain('زمینه تعیین نشده')
+    expect(markup).toContain('ساختار تعیین نشده')
     expect(markup).toContain('رنج')
     expect(markup).toContain('خبر ±15')
     expect(markup).toContain('خبر نامعلوم') // the first row's calendar was not read: said, never shown as clear

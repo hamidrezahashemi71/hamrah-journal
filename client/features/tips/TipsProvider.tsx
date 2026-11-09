@@ -2,6 +2,7 @@ import { createContext, use, useEffect, useMemo, useState, type ReactNode } from
 
 import type { ShownTip, TipPresence, TipResponse, TipsToday } from '../../../shared/tips/wire.ts'
 import { DAY_CHANGED } from '../../app/dayChanged.ts'
+import { isDialogOpen } from '../../app/dialogOpen.ts'
 import { MOOD_CHANGED } from '../day-mood/api.ts'
 import { answerTip, lookTips, readTips } from './api.ts'
 
@@ -34,7 +35,7 @@ const BUSY_RENEW_MS = 20_000
 
 /** Whether any dialog of the app is open — a native `<dialog>` is how every one of them is drawn (DS §3 Dialog). */
 const presenceNow = (): TipPresence => ({
-  busy: document.querySelector('dialog[open]') !== null,
+  busy: isDialogOpen(document),
   theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
 })
 

@@ -5,6 +5,23 @@ const STAMPS = 'tradeStamps (shared/trade-stamps/stamps.ts, GREEN-1) — as the 
 const NO_STAMP = 'the trade is not stamped (its day could not be read), or'
 const NOT_JUDGED = 'not judgeable: no plan, a plan not built by «ساخت #plan» (no level or ATR kept), no fill price, or a plan of another symbol'
 
+/**
+ * **His five context answers after the open** (SMB7-B, D-935) — `trade_context_answers` (0060), written once; «بله» is
+ * the healthy side of every question (his R2). Empty: never asked — never read as NO, and never back-filled.
+ */
+const contextColumn = (name: string, question: string): ColumnDoc => ({
+  name, unit: 'YES, NO, UNKNOWN or SKIPPED', origin: 'frozen',
+  source: `trade_context_answers (0060): his answer to «${question}» after the trade opened, written once — UNKNOWN his «نمی‌دانم», SKIPPED his «رد کردن»`,
+  nullMeans: 'never asked: a trade from before 0060, one he typed, or one closed before he answered — never read as NO',
+})
+const CONTEXT_COLUMNS: readonly ColumnDoc[] = [
+  contextColumn('context_fresh_move', 'روز دومِ یک حرکت با محرک تازه است — نه روز هفتمِ یک رالی کش‌آمده؟'),
+  contextColumn('context_volume', 'حجم معاملات در حال باز شدن است؟'),
+  contextColumn('context_institutions', 'حضور پول نهادی در حال بیشتر شدن است؟'),
+  contextColumn('context_catalyst', 'پرایس‌اکشن پشتوانهٔ یک محرک معنادار دارد؟'),
+  contextColumn('context_strength', 'حرکت فعلی نشانهٔ قدرت دارد — نه خستگی؟'),
+]
+
 /** `v_trades_enriched` — one row per live #trade card, a pyramid leg being its own row. */
 export const TRADE_COLUMNS: readonly ColumnDoc[] = [
   ...IDENTITY,
@@ -57,4 +74,6 @@ export const TRADE_COLUMNS: readonly ColumnDoc[] = [
   { name: 'entry_level_atr', unit: 'decimal string, multiples of ATR (2 places), floored', source: `entryDistanceOf (shared/plan-build/entry-far.ts): |this fill − the level its plan was built on| ÷ that plan's ATR — the plan builder's mean high − low of 14 closed M5 bars (D-836), not BRK-1's true range`, origin: 'derived', nullMeans: `${NOT_JUDGED} — never 0`, rule: 'R3' },
   { name: 'entry_far', unit: UNIT.yn, source: 'entryFarOf (shared/plan-build/entry-far.ts), the «ورود دور از سطح پلن» rule applied to this fill: Y when more than K × that ATR from the level, K = entry_far_atr_hundredths as Settings stand at this export — so an older trade is judged by today\'s K, as setup_outside is by today\'s list', origin: 'derived', nullMeans: NOT_JUDGED },
   { name: 'panel_lots', unit: UNIT.lots, source: 'its plan\'s plan_sources.lots_hundredths ÷ 100 — the sizing panel\'s lots at the plan\'s grade when «ساخت #plan» built it (D-838)', origin: 'derived', nullMeans: 'no plan, a plan not built by «ساخت #plan» or built for another symbol, or the panel did not size it' },
+  // SMB7-B (D-935) — after `panel_lots`, as every new column is (C6). STATS-1's future buckets (its AMENDMENT F).
+  ...CONTEXT_COLUMNS,
 ]

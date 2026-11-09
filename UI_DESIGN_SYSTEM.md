@@ -423,6 +423,21 @@ Source: `client/features/cards/kinds/trade/review/MistakeSuggestion.tsx`, `clien
 - Don't: the loss red, a filled surface or motion for either (a reminder, never an alarm — law 1, law 8); a tag
   applied by the journal; a suggestion stacked in a dialog (P4).
 
+### Context questions (SMB7-B)
+Source: `client/features/trade-context/ContextAsk.tsx`, `client/features/trade-context/ContextViews.tsx`, `client/features/trade-context/flow.ts`
+- **Where**: under an open #trade's card, outside its fold (where «حالت الان؟» sits under a result), built by the list,
+  never on a mechanical row. **The offer** is one calm row in `--text-secondary`: «کانتکست این معامله — 5 سؤال», a
+  primary `sm` «شروع» («ادامه» over a draft) and a ghost «رد کردن». It opens only on his press, and is not drawn while
+  any dialog of the journal is open — the order entry (S5, D-921).
+- **One question per screen** (P4) on `--bg-raised` behind a hairline in `--border-strong`: «سؤال N از 5», the question
+  at `--text-lg` with its glyph, three answers — key, glyph and word, never a glyph alone (law 1) — the one he gave
+  before stepping back `aria-pressed` with the raised-hover fill, then the keys line and «رد کردن». The part holds the
+  focus while open and answers its own keys (`data-own-keys`): 1 / 2 / 3, the arrows by the page's direction, Esc back
+  to the row. Instant, no motion of its own.
+- **Answered**: one read-only line in the card, as quiet as the stamp line — «کانتکست: حرکت تازه بله · حجم خیر · …».
+- Don't: a dialog, or anything that opens by itself; colour of its own; a tip's look (it is his record, asked once);
+  the questions on a #plan or a #live.
+
 ---
 
 ## 5. Specified, not built

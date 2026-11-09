@@ -20,6 +20,7 @@ import { listOrdersOfPlans } from '../repository/executor-orders.ts'
 import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.ts'
 import { breakoutsOfCards } from '../repository/breakout-snapshots.ts'
 import { reconciliationsOfTrades } from '../repository/signal-reconciliations.ts'
+import { contextAnswersOfCards } from '../repository/trade-context.ts'
 import { liveEventsOf } from './live-events.ts'
 import { suspectsOfDay } from './mistake-suspects-input.ts'
 import { stampsOfDay } from './trade-stamps-input.ts'
@@ -56,6 +57,8 @@ import { stampsOfDay } from './trade-stamps-input.ts'
  * - `plan_conditions`: the rules of the day's plans that fired, whatever day each fired on (SIG-A engine, D-860) — one
  *   calm line each on the plan's card.
  * - `live_events`: what each #live of the day was born from — its trade's revision (LIVE-1, `live-events.ts`).
+ * - `context_answers`: each trade's five context answers, written once after it opened (SMB7-B, D-935) — the card's
+ *   one quiet line; a trade with none was never asked, and the card offers the questions only while it is open.
  *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
@@ -91,6 +94,7 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     breakouts: breakoutsOfCards(db, ids),
     // SIG-C: each of the day's trades taken from a shadow signal, its backtest beside it — the #trade's one line (D-889).
     reconciliations: [...reconciliationsOfTrades(db, ids).values()],
+    context_answers: contextAnswersOfCards(db, ids), // SMB7-B: each trade's five answers, written once — the card's one line
     // PLAN-3: what each saved #analysis offers «ساخت #plan» — read from the answer it was saved from, or (UX-7 item 8)
     // from the scenario he wrote in the card itself; stored nowhere.
     plan_offers: planOffersOf(answersSavedAs(db, accountId, ids), dayCards),

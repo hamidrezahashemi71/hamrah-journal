@@ -1,10 +1,12 @@
 import type { StoredDayFacts } from '../../../shared/schemas/day-review.ts'
+import { CONTEXT_QUESTIONS, type ContextAnswers, type ContextQuestion, type ContextValue } from '../../../shared/schemas/trade-context.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { moodName } from './mood-text.ts'
 
 /**
  * **A trade's entry stamps in the AI package** (GREEN-1, D-659) — `trades.csv`'s seven cells, `day.md`'s card line, and
- * the frozen v7 line. English with his Farsi word in brackets, as the mood lines are (D-616). Pure.
+ * the frozen v7 line — and `day.md`'s line of its five context answers after the open (SMB7-B). English with his Farsi
+ * word in brackets, as the mood lines are (D-616). Pure.
  *
  * **A stamp that does not exist is an empty cell, and no words** — never a zero: a trade with no plan has no plan age.
  */
@@ -38,6 +40,25 @@ export function stampLine(stamps: TradeStamps | undefined): string[] {
     stamps.entry_mood === null ? null : `mood ${moodName(stamps.entry_mood)}`,
   ].filter((part) => part !== null)
   return parts.length === 0 ? [] : [`Entry: ${parts.join(' · ')}`]
+}
+
+/** Each trade's five context answers, by card id (SMB7-B) — what `day.md` is given; a trade with none has no key. */
+export type ContextByCard = Readonly<Record<string, ContextAnswers>>
+
+const QUESTION_WORDS: Readonly<Record<ContextQuestion, string>> = { fresh_move: 'fresh move', volume: 'volume', institutions: 'institutions', catalyst: 'catalyst', strength: 'strength' }
+const VALUE_WORDS: Readonly<Record<ContextValue, string>> = { YES: 'yes', NO: 'no', UNKNOWN: 'don’t know', SKIPPED: 'skipped' }
+
+/**
+ * `Context after the open: fresh move yes · volume no · institutions don’t know · catalyst yes · strength skipped` — his
+ * five answers to Holden's questions, written once after the trade opened (SMB7-B, D-935); «بله» is the healthy side of
+ * every one. `Context after the open: skipped` when he skipped them all. **Nothing for a trade never asked** — one from
+ * before 0060, one closed unanswered, every card of another kind: never asked is not an answer, so it writes no words.
+ */
+export function contextLine(answers: ContextAnswers | undefined): string[] {
+  if (answers === undefined) return []
+  const values = CONTEXT_QUESTIONS.map((question) => answers[question])
+  if (values.every((value) => value === 'SKIPPED')) return ['Context after the open: skipped']
+  return [`Context after the open: ${CONTEXT_QUESTIONS.map((question) => `${QUESTION_WORDS[question]} ${VALUE_WORDS[answers[question]]}`).join(' · ')}`]
 }
 
 /**

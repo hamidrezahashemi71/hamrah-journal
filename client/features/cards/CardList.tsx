@@ -38,6 +38,7 @@ import { CARDS_WORDS } from './locale/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
 import styles from './CardList.module.css'
 import { MechanicalBadge } from '../sim/player/MechanicalBadge.tsx'
+import { ContextAsk } from '../trade-context/ContextAsk.tsx'
 import type { CardListVariant } from '../sim/player/twin.ts'
 
 /**
@@ -203,6 +204,7 @@ function Rows({
                 // A #live's event, and «پیش‌نویس» until he touches a card the journal made (LIVE-1, P5) — data decides.
                 event={event === undefined ? undefined : <LiveEventLines card={card} event={event} instruments={instruments} />}
                 draft={isUntouchedDraft(card.kind, edits) ? <DraftMark /> : undefined}
+                ask={mechanical ? undefined : <ContextAsk card={card} />} // Holden's five, on an open trade of his (SMB7-B)
                 fold={{
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },

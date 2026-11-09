@@ -8,7 +8,7 @@ export interface Chip<Value extends string> {
 
 /**
  * **One of a few fixed values, or none — as chips** (GREEN-3: a plan's entry type, a result's exit reason). The
- * segmented control of «کانتکست روز» (`ContextToggle`), wrapped onto as many lines as its chips need: the pressed chip
+ * segmented control of «ساختار روز» (`ContextToggle`), wrapped onto as many lines as its chips need: the pressed chip
  * is `aria-pressed`, so it is never colour alone. Pressing the pressed chip again clears it — "not said" is a value.
  *
  * Single choice only (scope-warden, GREEN-3): a multi-choice is a different control, and would be its own.

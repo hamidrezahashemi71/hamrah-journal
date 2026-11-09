@@ -9,7 +9,7 @@ const en = {
   empty: 'No signal yet today — the detector watches 10:30–15:10 broker time',
   oldConnector: 'Restart the MetaTrader connector once for signals',
   side: { LONG: 'Buy', SHORT: 'Sell' },
-  context: { WITH: 'with the trend', RANGE: 'range', NONE: 'context not set' },
+  context: { WITH: 'with the trend', RANGE: 'range', NONE: 'structure not set' },
   news: 'news ±15',
   /** The calendar could not be read for that half hour: not known — never shown as "no news". */
   newsUnknown: 'news unknown',

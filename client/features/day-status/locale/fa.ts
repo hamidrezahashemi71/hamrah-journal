@@ -10,7 +10,7 @@ import type en from './en.ts'
  */
 const fa: Words<typeof en> = {
   title: 'وضعیت روز',
-  contextUnset: 'کانتکست —',
+  contextUnset: 'ساختار —',
   tomorrow: { yes: 'فردا: بله', at_risk: 'فردا: در خطر', no: 'فردا: نه', unknown: 'فردا: ؟', none: 'فردا: —' },
   news: {
     ahead: (minutes: number): ReactNode => sentence('خبر در ', ltr(String(minutes)), ' دقیقه'),

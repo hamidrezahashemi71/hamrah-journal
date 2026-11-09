@@ -56,11 +56,18 @@ SELECT
   (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', e.fired_time - e.broker_offset_minutes * 60, 'unixepoch') FROM plan_condition_events e WHERE e.card_id = c.from_plan_card_id AND e.condition = 'INVALIDATION') AS plan_invalidated_at,
   {{ACTOR}}                                               AS actor,
   -- STATS-1A (D-895): his «طبق پلن بودم؟», after `actor` as every new column is (C6).
-  c.plan_adherence                                        AS plan_adherence
+  c.plan_adherence                                        AS plan_adherence,
+  -- SMB7-B (D-935): his five context answers after the open, written once (0060) — NULL: never asked, never back-filled.
+  x.fresh_move                                            AS context_fresh_move,
+  x.volume                                                AS context_volume,
+  x.institutions                                          AS context_institutions,
+  x.catalyst                                              AS context_catalyst,
+  x.strength                                              AS context_strength
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
 LEFT JOIN cards p ON p.id = c.from_plan_card_id AND p.deleted_at IS NULL
+LEFT JOIN trade_context_answers x ON x.card_id = c.id
 WHERE c.kind IN ({{TRADE_KINDS}}) AND c.deleted_at IS NULL;
 
 DROP VIEW IF EXISTS temp.v_plans_enriched;

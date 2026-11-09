@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
-import { CALCULATOR_KEY, dayStepOf, isBareKey, isTypingIn, kindForDigit, NEW_CARD_KEY } from './keymap.ts'
+import { CALCULATOR_KEY, dayStepOf, isBareKey, isTypingIn, kindForDigit, NEW_CARD_KEY, ownsKeys } from './keymap.ts'
 
 /**
  * The impure half of the keyboard map: one `keydown` listener on the window.
@@ -86,6 +86,9 @@ export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalcul
      * target, and what this needs to know is where the caret *is*.
      */
     if (isTypingIn(document.activeElement)) return
+
+    // Nor a key going into a part that answers its own — the context questions' 1 / 2 / 3, arrows and Esc (SMB7-B).
+    if (ownsKeys(document.activeElement)) return
 
     // ← / → move a day — except on the day tabs, whose own arrows already do (Radix), so one press is never two days.
     const step = dayStepOf(event.key, document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr')

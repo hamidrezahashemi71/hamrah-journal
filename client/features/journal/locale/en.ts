@@ -25,10 +25,10 @@ const en = {
     change: 'Change since the start, deposits and withdrawals left out',
     start: 'Started at',
     /** The header's two histories (FIELD-1F, D-614) — §73, PROPOSED. */
-    contextHistory: 'Context history',
+    contextHistory: 'Structure history',
     moodHistory: 'Mood',
     all: (count: number): string => `All (${String(count)})`,
-    allContext: (day: string): string => `Every context change — ${day}`,
+    allContext: (day: string): string => `Every structure change — ${day}`,
     allMood: (day: string): string => `Every mood change — ${day}`,
     /** The tile's eye (FIELD-1A, D-576) — §68, **APPROVED 2026-10-18**. */
     hideBalance: 'Hide balance',

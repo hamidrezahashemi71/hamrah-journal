@@ -35,7 +35,7 @@ const fa = {
   grade: {
     label: 'درجهٔ پلن',
     line: (grade: string): string => `درجهٔ پلن: ${grade}`,
-    reason: { WITH: 'هم‌جهت', RANGE: 'رنج', AGAINST: 'خلاف', NEWS: 'نزدیک خبر', AGAINST_NEWS: 'خلاف، نزدیک خبر', UNSET: 'بدون کانتکست' },
+    reason: { WITH: 'هم‌جهت', RANGE: 'رنج', AGAINST: 'خلاف', NEWS: 'نزدیک خبر', AGAINST_NEWS: 'خلاف، نزدیک خبر', UNSET: 'بدون ساختار' },
     proposal: (grade: string, why: string): string => `پیشنهاد Claude: ${grade} — ${why}`,
   },
   rules: {

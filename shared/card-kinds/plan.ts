@@ -111,6 +111,7 @@ export const planKind = {
   drawnFrom: 'ANALYSIS',
   liveOf: null,
   annotated: 'none',
+  contextAsk: 'none',
   /**
    * **A pending order and an open position, and those two only** (`PHASE2_MT5_FILL_SPEC.md` §11).
    *

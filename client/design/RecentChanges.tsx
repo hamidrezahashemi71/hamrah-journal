@@ -12,7 +12,7 @@ export interface ChangeRow {
 }
 
 /**
- * **The header's two histories, collapsed by default** (FIELD-1F, D-614): «تاریخچهٔ کانتکست ▸» and «حال و هوا ▸». Two
+ * **The header's two histories, collapsed by default** (FIELD-1F, D-614): «تاریخچهٔ ساختار ▸» and «حال و هوا ▸». Two
  * callers and no third (scope-warden), so the API is only theirs: a disclosure button — `aria-expanded`, its panel by
  * `aria-controls` — and the panel, kept apart so the header lays both buttons on one line and stacks the opened panels
  * under it. Nothing is remembered: every load starts collapsed.

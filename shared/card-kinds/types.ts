@@ -180,6 +180,14 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly annotated: 'live-while-open' | 'none'
   /**
+   * **Whether an open card of this kind asks him the five context questions, once** (SMB7-B, the owner's SMB7 ruling 5b,
+   * D-935) — `after-open`: while the position MetaTrader holds is open (`shared/trade-open.ts`, #live's own rule), the
+   * card offers Holden's five questions, and his answers are written once to `trade_context_answers` and never again;
+   * `none`: never. The #trade only — «تلخی رعایت نکردنشان باید در یادم بماند»: a #plan is never asked, and a #live
+   * inherits nothing (the questions belong to the trade).
+   */
+  readonly contextAsk: 'after-open' | 'none'
+  /**
    * **The MetaTrader objects a card of this kind may be filled from** — `['ORDER', 'POSITION']` on
    * `#plan`, empty everywhere else today (day 18, D-233/D-235). `#trade` and `#result` take `DEAL` in
    * their own sessions; a deal is a finished thing, and a plan is never filled from one.

@@ -50,6 +50,7 @@ export const balanceOperationKind = {
   drawnFrom: null,
   liveOf: null,
   annotated: 'none',
+  contextAsk: 'none',
   /** **A balance row** (deal type BALANCE) — `DEAL`, on neither side of any position. */
   filledFromTerminal: [{ namespace: 'DEAL', side: 'balance' }],
 } as const satisfies CardKindDefinition

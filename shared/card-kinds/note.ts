@@ -31,6 +31,7 @@ export const noteKind = {
   drawnFrom: null,
   liveOf: null,
   annotated: 'none',
+  contextAsk: 'none',
   /** The catch-all. Nothing in MetaTrader is this card. */
   filledFromTerminal: [],
 } as const satisfies CardKindDefinition

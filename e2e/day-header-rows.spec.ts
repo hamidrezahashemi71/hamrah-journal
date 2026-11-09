@@ -10,7 +10,7 @@ import { todayAndYesterday } from './journal-api.ts'
 /**
  * **Nothing in the day header moves with what the day holds** (BUG-2, owner's screenshots 2026-10-15, D-569).
  *
- * The header is five fixed rows — the month, «کانتکست روز» with «حال و هوا», the histories' line (FIELD-1F), the balance
+ * The header is five fixed rows — the month, «ساختار روز» with «حال و هوا», the histories' line (FIELD-1F), the balance
  * tile, «برنامهٔ خبر» — and a sixth at these widths, where no side column is drawn: the sessions open now (FIELD-3,
  * D-636), one line reserved whether or not one is open. Under it the calendar («پلن‌های باز» stood between until
  * UX-6A item 3, D-811). With a short context history the toggle used to sit beside the tile and with a long one take a

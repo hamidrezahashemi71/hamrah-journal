@@ -10,6 +10,8 @@ import {
   kindForDigit,
   KIND_FOR_DIGIT,
   NEW_CARD_KEY,
+  OWN_KEYS_ATTRIBUTE,
+  ownsKeys,
   type KeyChord,
 } from './keymap.ts'
 
@@ -114,6 +116,28 @@ describe('isTypingIn', () => {
   /** React gives uppercase tag names; a hand-built element or a test double may not. */
   it('is case-insensitive about the tag name', () => {
     expect(isTypingIn({ tagName: 'textarea' })).toBe(true)
+  })
+})
+
+/**
+ * **The context questions answer their own keys** (SMB7-B) — inside a `data-own-keys` part the map stands aside, so 1
+ * is «بله» there and never an #analysis; anywhere else the digits still pick the kinds. Red-proof, against this file
+ * alone: `ownsKeys` answering false for every element — the first case red.
+ */
+describe('ownsKeys', () => {
+  const inside = { closest: (selector: string) => (selector === `[${OWN_KEYS_ATTRIBUTE}]` ? {} : null) }
+  const outside = { closest: () => null }
+
+  it('is true inside a part marked as answering its own keys', () => {
+    expect(ownsKeys(inside)).toBe(true)
+  })
+
+  it('is false anywhere else — and there 1, 2 and 3 still pick #analysis, #plan and #trade', () => {
+    expect(ownsKeys(outside)).toBe(false)
+    expect(ownsKeys(null)).toBe(false)
+    expect(ownsKeys(undefined)).toBe(false)
+    expect(ownsKeys({})).toBe(false)
+    expect(['1', '2', '3'].map((digit) => kindForDigit(digit))).toEqual(['ANALYSIS', 'PLAN', 'TRADE'])
   })
 })
 

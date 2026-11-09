@@ -42,7 +42,7 @@ test('«Day status» folds to one line of three facts, stays folded across a rel
   await toggle.click()
   await expect(status).toHaveAttribute('data-day-status', 'folded')
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-  await expect(status.locator('[data-day-status-fact="context"]')).toHaveText('Context —')
+  await expect(status.locator('[data-day-status-fact="context"]')).toHaveText('Structure —')
   await expect(status.locator('[data-day-status-fact="tomorrow"]')).toHaveText('Tomorrow: —')
   await expect(status.locator('[data-day-status-fact="news"]')).toHaveText(/^(No news|News: \?|News in \d+ min|News: in the window)$/)
   await expect(status.locator('[data-balance-tile]')).toBeHidden()

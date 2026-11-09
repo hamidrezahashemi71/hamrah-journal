@@ -16,8 +16,8 @@ import styles from './HeaderCalls.module.css'
 
 /**
  * **What he sets from the header, and its history** (FIELD-1F, D-614; owner's answer Q1): two of the header's fixed
- * rows. The context row holds «کانتکست روز» and, at its end, «حال و هوا»; the line under it holds both histories'
- * buttons side by side — «تاریخچهٔ کانتکست ▸» · «حال و هوا ▸» — and an opened panel stacks beneath. Collapsed, the line
+ * rows. The context row holds «ساختار روز» and, at its end, «حال و هوا»; the line under it holds both histories'
+ * buttons side by side — «تاریخچهٔ ساختار ▸» · «حال و هوا ▸» — and an opened panel stacks beneath. Collapsed, the line
  * is as tall as the tile line «از سقف» gave back, so the header keeps its height (BUG-2, D-569); opened, it grows by
  * his own press, as the news strip does.
  *

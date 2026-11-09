@@ -1,5 +1,4 @@
 import { pnlEffectMinor } from '../../../shared/card-kinds/balance.ts'
-import { isUntouchedDraft } from '../../../shared/card-kinds/draft.ts'
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import { hasPosition } from '../../../shared/card-kinds/position.ts'
 import { formatMinorForInput } from '../../../shared/money.ts'
@@ -18,13 +17,14 @@ import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { setupName, sourceText } from './csv.ts'
 import { closeCardFacts, closeFactLines, closeSections } from './close-text.ts'
 import { tipFactLines } from './tips-text.ts'
+import { headingMarks } from './heading-text.ts'
 import { historyLines } from './history-text.ts'
 import { liveFacts } from './live-text.ts'
 import { markedText } from './marks-text.ts'
 import { threadedSections } from './nesting-text.ts'
 import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { propFactLines } from './prop-text.ts'
-import { entryFactLines, execFactLines, stampLine } from './stamp-text.ts'
+import { contextLine, entryFactLines, execFactLines, stampLine, type ContextByCard } from './stamp-text.ts'
 import { conditionFacts } from './condition-text.ts'
 import { movesLine } from './moves-text.ts'
 import { threadSection, type ThreadLine } from './thread-text.ts'
@@ -63,6 +63,8 @@ export interface DayExport {
   readonly liveEvents: Readonly<Record<string, LiveEvent>>
   /** Each trade's entry stamps, by card id — computed now, as the cards' own line is (GREEN-1, D-659). */
   readonly stamps: Readonly<Record<string, TradeStamps>>
+  /** Each trade's five context answers, by card id — written once after it opened (SMB7-B, D-935); none, never asked. */
+  readonly contextAnswers?: ContextByCard
   readonly localTime: (at: string) => string
   /** «پایان روز» on this day, read now (GREEN-3, D-683). */
   readonly dayEnd: DayEnd | null
@@ -198,20 +200,13 @@ export function newsLine(news: NewsFact): string {
 function cardSection(card: Card, input: DayExport): string[] {
   const facts = cardFacts(card, input)
   return [
-    `### ${card.occurred_at.slice(11, 16)} ${getCardKind(card.kind).hashtag}${marks(card, input)}`,
+    `### ${card.occurred_at.slice(11, 16)} ${getCardKind(card.kind).hashtag}${headingMarks(card, input.tags[card.id] ?? [], input.revisions[card.id] ?? [])}`,
     '',
     ...(facts.length === 0 ? [] : [...facts.map((fact) => `- ${fact}`), '']),
     ...(card.body.trim() === '' ? [] : [markedText(card.body, card.body_marks).trim(), '']), // his marks on it (READ-1)
     ...(input.images[card.id] ?? []).flatMap((file) => [`![](images/${file})`, '']),
     ...historyLines(card, input.revisions[card.id] ?? [], input.localTime),
   ]
-}
-
-/** ★ when he starred it, then his tags as `[tag]` in his order (FIELD-1D, D-597); "(draft)" on a #live he has not touched (P5). */
-function marks(card: Card, input: DayExport): string {
-  const tags = (input.tags[card.id] ?? []).map((label) => `[${label}]`)
-  const draft = isUntouchedDraft(card.kind, (input.revisions[card.id] ?? []).filter((revision) => revision.seq > 0).length)
-  return [...(card.starred === 1 ? ['★'] : []), ...tags, ...(draft ? ['(draft)'] : [])].map((mark) => ` ${mark}`).join('')
 }
 
 /** What a card's columns say, asked column by column — so a kind that gains a column gains a line, and none is named. */
@@ -225,8 +220,8 @@ function cardFacts(card: Card, input: DayExport): string[] {
     ...(card.timeframe === null ? [] : [`Timeframe: ${card.timeframe}`]),
     ...(card.author === null ? [] : ['Written with an AI']),
     ...(hasPosition(card) ? [`Position: ${card.symbol ?? '?'} ${card.direction ?? '?'}, entry ${price(card.entry_price_scaled)}, stop ${price(card.stop_price_scaled)}, target ${price(card.target_price_scaled)}, lots ${card.volume_lots_hundredths === null ? '—' : formatScaled(card.volume_lots_hundredths, HUNDREDTHS)}`] : []),
-    // The card's stamp line (GREEN-1): only a trade has stamps, so no kind is named here.
-    ...stampLine(input.stamps[card.id]),
+    // The card's stamp line (GREEN-1) and its five context answers (SMB7-B): only a trade has either, so no kind is named here.
+    ...stampLine(input.stamps[card.id]), ...contextLine(input.contextAnswers?.[card.id]),
     ...(card.scenario_label === null ? [] : [`Scenario: ${card.scenario_label}`]),
     ...(card.setup_id === null ? [] : [`Setup: ${setupName(input.setups, card.setup_id)}`]),
     ...(card.pyramid_id === null ? [] : [`Pyramid ${card.pyramid_id}, leg ${String(card.leg_index)}`]),

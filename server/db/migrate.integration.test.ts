@@ -91,6 +91,7 @@ describe('migrations', () => {
       'telegram_prefs', // 0035
       'telegram_sends', // 0032
       'telegram_skips', // 0035
+      'trade_context_answers', // 0060
       'wait_tasks', // 0047
     ])
   })

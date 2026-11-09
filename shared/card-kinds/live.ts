@@ -49,6 +49,7 @@ export const liveKind = {
   /** **The trade it annotates**, through `live_of_card_id` — read by the link depth, so a restore puts the trade back first. */
   liveOf: 'TRADE',
   annotated: 'none',
+  contextAsk: 'none',
   filledFromTerminal: [],
 } as const satisfies CardKindDefinition
 

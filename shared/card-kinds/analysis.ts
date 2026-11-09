@@ -44,6 +44,7 @@ export const analysisKind = {
   drawnFrom: null,
   liveOf: null,
   annotated: 'none',
+  contextAsk: 'none',
   /** A chart read is nobody's order. Nothing in MetaTrader is this card. */
   filledFromTerminal: [],
 } as const satisfies CardKindDefinition

@@ -99,8 +99,8 @@ const en = {
     accuracyLine: (plans: number, filled: number, target: number, stop: number, undecided: number): ReactNode =>
       sentence('plans ', ltr(String(plans)), ' · filled ', ltr(String(filled)), ' · target ', ltr(String(target)), ' · stop ', ltr(String(stop)), ' · undecided ', ltr(String(undecided))),
     time: 'Entries',
-    /** CTX-1, §63: the day's context as the review froze it. */
-    context: 'Day context',
+    /** CTX-1, §63: the day's context as the review froze it — «ساختار روز» since SMB7 ruling 5a (§114). */
+    context: 'Day structure',
     contextUnset: 'Not set',
     /** WRAP-2, §64: the day's news as the review froze it — «روز خبر: CPI 16:00». */
     news: 'News day',

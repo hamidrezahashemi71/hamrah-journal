@@ -4,7 +4,7 @@ import { pick } from './form-cases.ts'
 import { blur, dialogClosed, openADay } from './helpers.ts'
 
 /**
- * **«کانتکست روز» and the size it weights** (CTX-1, D-559, D-560). The arithmetic is `shared/risk.ts`'s and
+ * **«ساختار روز» and the size it weights** (CTX-1, D-559, D-560). The arithmetic is `shared/risk.ts`'s and
  * `shared/day-context/weights.ts`'s, held by their hand-computed tables; this spec holds what they cannot: the header
  * takes a call and its reason, a change is a second call with both times shown, and the calculator's size follows the
  * call in force — with every term of w on screen.
@@ -46,14 +46,14 @@ test('the day takes a call and a change of it, and the calculator sizes by the c
   await expect(against.breakdown).toHaveAttribute('data-weight-breakdown', '5000')
   // The grade carries the context's part since PLAN-3 (D-837): against the context is C, weighed «C — against».
   await expect(against.breakdown.locator('[data-weight-factor="grade"]')).toContainText('×0.50')
-  await expect(against.breakdown.locator('[data-weight-factor="grade"]')).toContainText('C · against the context')
+  await expect(against.breakdown.locator('[data-weight-factor="grade"]')).toContainText('C · against the structure')
   await expect(against.breakdown.locator('[data-weight-factor="news"]')).toContainText('unknown')
   await expect(against.breakdown).toContainText('Base risk 1.00%')
   await expect(against.breakdown.locator('[data-weighted-risk]')).toHaveText('0.50%')
   await page.getByRole('dialog').getByText('Close', { exact: true }).click() // the footer's, not the × that shares its name
   await dialogClosed(page)
 
-  // A change is a second call: the earlier stays, and the day reads as both, each at its time — in «Context history ▸»,
+  // A change is a second call: the earlier stays, and the day reads as both, each at its time — in «Structure history ▸»,
   // collapsed until he opens it; the status line shows the call in force and its reason only (FIELD-1F, his answer Q2).
   await toggle.getByRole('button', { name: 'Range' }).click()
   await toggle.locator('[data-context-note]').press('Enter')
@@ -80,5 +80,5 @@ test('a day with no call sizes at 1.00 and says so beside the size', async ({ pa
   await dialog.getByLabel('Entry', { exact: true }).fill('4394.12')
   await dialog.getByLabel('Stop', { exact: true }).fill('4389.12')
   await expect(dialog.getByLabel('Volume (lots)', { exact: true })).toHaveValue('0.20')
-  await expect(dialog.locator('[data-context-reminder]')).toHaveText('Day context not set — weight 1.00.')
+  await expect(dialog.locator('[data-context-reminder]')).toHaveText('Day structure not set — weight 1.00.')
 })

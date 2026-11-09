@@ -251,6 +251,14 @@ describe('the card-kind registry', () => {
     expect(kindAnnotating('PLAN')).toBeNull()
   })
 
+  /**
+   * **Holden's five questions are the #trade's alone** (SMB7-B, the owner's ruling 5b): asked after it opens, deliberately
+   * never on a #plan, and a #live — the trade's own moment — inherits nothing.
+   */
+  it('asks the five context questions of an open #trade and of no other kind', () => {
+    expect(CARD_KIND_LIST.filter((kind) => kind.contextAsk !== 'none').map((kind) => [kind.id, kind.contextAsk])).toEqual([['TRADE', 'after-open']])
+  })
+
   it('lets exactly one kind be drawn from another: a PLAN, from an ANALYSIS', () => {
     const links = CARD_KIND_LIST.filter((kind) => kind.drawnFrom !== null).map((kind) => [kind.id, kind.drawnFrom])
     expect(links).toEqual([['PLAN', 'ANALYSIS']])
