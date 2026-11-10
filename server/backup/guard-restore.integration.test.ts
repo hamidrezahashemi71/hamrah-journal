@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { BackupSchema } from '../../shared/schemas/backup.ts'
-import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS, PLAN_BUILD_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
+import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS, IDENTITY_DEFAULTS, PLAN_BUILD_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
 import type { ProfitLockDay, PyramidLegRow } from '../../shared/schemas/pyramid-facts.ts'
 import { createAccount, deleteAccount } from '../repository/accounts.ts'
 import type { AlertPush } from '../../shared/schemas/alert-push.ts'
@@ -56,6 +56,8 @@ const MINE = {
   ai_model: 'claude-opus-5-5', ai_daily_budget_tokens: 20_000, ai_time_gates: 0 as const,
   // PLAN-3 (0051): every stop buffer and K away from its default.
   stop_atr_sp2l_hundredths: 80, stop_atr_blsh_hundredths: 120, stop_atr_trend_hundredths: 150, entry_far_atr_hundredths: 75,
+  // SMB7-C (0062): his identity sentence written and the challenge on — neither the default.
+  identity_text: 'من معامله‌گری هستم که فقط PLAY-1 را از کارت آماده اجرا می‌کند', setup_challenge_from: '2026-11-10',
 }
 
 const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> = {}): AlertEvent => ({
@@ -168,6 +170,22 @@ describe('the live guard across a restore', () => {
     restore(stored.name)
 
     expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, ...PLAN_BUILD_DEFAULTS })
+  })
+
+  it('restores a settings row from before 0062 with no identity and the challenge off, as the migration would have left it', () => {
+    const { account, restore } = journal()
+    const stored = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+    const file = path.join(stored.directory, 'journal.json')
+    const backup = JSON.parse(fs.readFileSync(file, 'utf8')) as { account_guard_settings: Record<string, unknown>[] }
+    const rows = backup.account_guard_settings.map(({ identity_text, setup_challenge_from, ...row }) => {
+      expect([identity_text, setup_challenge_from]).toEqual([MINE.identity_text, '2026-11-10'])
+      return row
+    })
+    fs.writeFileSync(file, JSON.stringify({ ...backup, account_guard_settings: rows }))
+
+    restore(stored.name)
+
+    expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, ...IDENTITY_DEFAULTS })
   })
 })
 

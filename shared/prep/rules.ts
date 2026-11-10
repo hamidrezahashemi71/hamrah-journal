@@ -11,8 +11,9 @@ import type { ProposalLabel } from '../schemas/signal.ts'
  *   fade — sell the highs, buy the lows. One button per level, its side said on it.
  * - **The cross-check** (spec §7.2): SIG-A's row of record against the indicator's reading of the same bars. The same
  *   formula on the same bars — a ratio more than 0.01 apart, or another label, is a defect in one of them.
- * - **The day fact «پرپ انجام شد»** (PREP-1 item 5): his press of «تأیید پرپ», a context called, and at least one #plan —
- *   all three, or not done, saying which is missing. Recorded, never a gate (SMB7).
+ *
+ * PREP-1's derived day fact «پرپ انجام شد» (his press, a context called and a #plan) is gone since SMB7-C (0062, S2):
+ * the day's one routine fact is `day_routines`' row, and the context and the plans keep their own records.
  */
 
 export type PrepTrend = DayContextValue
@@ -58,15 +59,3 @@ export function crossCheckOf(record: { readonly label: ProposalLabel; readonly r
   return delta > CROSS_CHECK_BP || labelsDiffer ? { state: 'differ', delta_bp: delta, labels_differ: labelsDiffer } : { state: 'agree' }
 }
 
-export type PrepMissing = 'CONFIRM' | 'CONTEXT' | 'PLANS'
-
-export type PrepDayFact = { readonly done: true } | { readonly done: false; readonly missing: readonly PrepMissing[] }
-
-export function prepDayFactOf(input: { readonly confirmed: boolean; readonly contextCalled: boolean; readonly plans: number }): PrepDayFact {
-  const missing: PrepMissing[] = [
-    ...(input.confirmed ? [] : ['CONFIRM' as const]),
-    ...(input.contextCalled ? [] : ['CONTEXT' as const]),
-    ...(input.plans > 0 ? [] : ['PLANS' as const]),
-  ]
-  return missing.length === 0 ? { done: true } : { done: false, missing }
-}

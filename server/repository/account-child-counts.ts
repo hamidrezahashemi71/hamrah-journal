@@ -2,7 +2,7 @@ import { LIVE_STATUSES } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
 
 /** What an account holds of his own, counted for its delete confirmation (rule 6). */
-export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; executor_orders: number; live_orders: number; wait_tasks: number; ai_days: number; lessons: number }
+export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; executor_orders: number; live_orders: number; wait_tasks: number; ai_days: number; lessons: number; routines: number }
 
 /**
  * What a delete confirmation must be able to state truthfully (SPEC.md §5).
@@ -30,6 +30,8 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * lesson's impressions: a log of what the journal showed on the account, not something he wrote (as SIG-C's rows).
  * Never PREP-1's runs or their levels (0061): the indicator's readings of the bars, which his MetaTrader folder can give
  * again, beside a card already counted — they go with the account by cascade (D-938).
+ * Since 0062 the days of his «آیین پیش‌بازار» (SMB7-C) — each row a day he pressed «تأیید پرپ», wrote his No-Trade line or
+ * finished the routine: his own, counted in days. The No-Trade note itself is a card, counted with the cards.
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
@@ -49,7 +51,8 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
               (SELECT COUNT(*) FROM executor_orders WHERE account_id = @id AND status IN (${LIVE_STATUSES.map((status) => `'${status}'`).join(', ')})) AS live_orders,
               (SELECT COUNT(*) FROM wait_tasks WHERE account_id = @id) AS wait_tasks,
               (SELECT COUNT(*) FROM ai_threads WHERE account_id = @id) AS ai_days,
-              (SELECT COUNT(*) FROM lessons WHERE account_id = @id) AS lessons`,
+              (SELECT COUNT(*) FROM lessons WHERE account_id = @id) AS lessons,
+              (SELECT COUNT(*) FROM day_routines WHERE account_id = @id) AS routines`,
     )
     .get({ id })
   return counts as AccountChildCounts

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import type { PlanBuildAnswer } from '../../shared/plan-build/facts.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import type { DayRoutineRow } from '../../shared/schemas/day-routine.ts'
 import type { PrepLevelRow, PrepRunRow } from '../../shared/schemas/prep.ts'
 import { PLAN_BUILD_PATH, planBuildRoutes } from '../http/plan-build.ts'
 import { PREP_PATH, prepRoutes } from '../http/prep-routes.ts'
@@ -11,7 +12,8 @@ import { createAccount, setAccountArchived } from '../repository/accounts.ts'
 import { createCard, getCard } from '../repository/cards.ts'
 import { addContextProposal } from '../repository/context-proposals.ts'
 import { addDayContext } from '../repository/day-contexts.ts'
-import { addPrepRun, getPrepRun } from '../repository/prep.ts'
+import { getDayRoutine } from '../repository/day-routines.ts'
+import { addPrepRun } from '../repository/prep.ts'
 import { NO_BARS } from '../terminal/bars-source.ts'
 import { INSTANT, makeAccount, makeCardOfKind, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -19,9 +21,9 @@ import { prepCardsOf } from './attachment.ts'
 
 /**
  * **What the journal reads of a prep run** (PREP-1, D-940 … D-942): his press of «تأیید پرپ» — once, his account's,
- * only on a run with its card; «ساخت #plan» on a level, from the run alone (no MetaTrader read: the bars source here
- * answers nothing); and what sits under the card — SIG-A's row only when it read the same symbol, the cross-check, the
- * sides by his call, and the day fact.
+ * only on a run with its card, kept in the day's routine row since SMB7-C (0062, S2); «ساخت #plan» on a level, from the
+ * run alone (no MetaTrader read: the bars source here answers nothing); and what sits under the card — SIG-A's row only
+ * when it read the same symbol, the cross-check, the sides by his call, and his press.
  *
  * Red-proof, against this file alone: `prepBeside` taking SIG-A's row whatever its symbol — "takes SIG-A's row only for
  * the same symbol" failed.
@@ -37,7 +39,7 @@ const newId = (): string => testId(`r${String((ids += 1))}`)
 const RUN = (): PrepRunRow => ({
   id: '11111111-1111-4111-8111-111111111111', account_id: accountId, broker_day: DAY, symbol: 'XAUUSD', label: 'RANGE', ratio_bp: 4257,
   move_atr_hundredths: 801, atr5_scaled: 427, atr1_scaled: 162, m5_bars: 102, computed_at_broker: `${DAY}T09:30:00`, imported_at: INSTANT,
-  source: 'indicator', card_id: cardId, confirmed_at: null,
+  source: 'indicator', card_id: cardId,
 })
 const LEVELS = (runId: string): PrepLevelRow[] => [
   { run_id: runId, kind: 'PDH', price_scaled: 410_705, touches_48h: 2 }, { run_id: runId, kind: 'PDL', price_scaled: 402_589, touches_48h: 0 },
@@ -55,7 +57,6 @@ const buildOf = async (item: number, account = accountId): Promise<PlanBuildAnsw
   expect(response.status).toBe(200)
   return (await response.json()) as PlanBuildAnswer
 }
-const aPlan = (): Card => createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { id: newId(), day: DAY }), 'as-recorded')
 const prepCard = (): Card => getCard(temp.db, cardId) as Card
 
 beforeEach(() => {
@@ -67,14 +68,18 @@ beforeEach(() => {
 afterEach(() => { temp.cleanup() })
 
 describe('«تأیید پرپ»', () => {
-  it('stamps the run once, by the server’s clock — a second press changes nothing and says so', async () => {
-    const first = (await (await post(confirmApp(), `${PREP_PATH}/runs/${RUN().id}/confirm`, { account_id: accountId })).json()) as { confirmed: boolean; run: PrepRunRow }
-    const stamped = getPrepRun(temp.db, RUN().id)?.confirmed_at
+  it('stamps the day’s routine row once, by the server’s clock — a second press changes nothing and says so', async () => {
+    const first = (await (await post(confirmApp(), `${PREP_PATH}/runs/${RUN().id}/confirm`, { account_id: accountId })).json()) as { confirmed: boolean; routine: DayRoutineRow }
+    const stamped = getDayRoutine(temp.db, accountId, DAY)?.prep_confirmed_at
     expect(first.confirmed).toBe(true)
-    expect(first.run.confirmed_at).toBe(stamped)
+    expect(first.routine.prep_confirmed_at).toBe(stamped)
     expect(Date.parse(stamped ?? '')).toBe(NOW.getTime())
     const second = await post(confirmApp(), `${PREP_PATH}/runs/${RUN().id}/confirm`, { account_id: accountId })
-    expect(await second.json()).toMatchObject({ confirmed: false, run: { confirmed_at: stamped } })
+    expect(await second.json()).toMatchObject({ confirmed: false, routine: { prep_confirmed_at: stamped } })
+    // SMB7-C (S2): no second fact — the run holds no press, and the card's view reads the row's.
+    expect(Object.keys(temp.db.prepare('SELECT * FROM prep_runs').get() as object)).not.toContain('confirmed_at')
+    expect(prepCardsOf(temp.db, accountId, [prepCard()])[cardId]).toMatchObject({ confirmed_at: stamped })
+    expect(prepCardsOf(temp.db, accountId, [prepCard()])[cardId]).not.toHaveProperty('fact')
   })
 
   it('is refused for another account’s run, a run with no card, and an archived account’s', async () => {
@@ -82,7 +87,7 @@ describe('«تأیید پرپ»', () => {
     expect((await post(confirmApp(), `${PREP_PATH}/runs/${RUN().id}/confirm`, { account_id: other })).status).toBe(404)
     addPrepRun(temp.db, { ...RUN(), id: '44444444-4444-4444-8444-444444444444', broker_day: '2026-11-06', card_id: null }, [])
     expect((await post(confirmApp(), `${PREP_PATH}/runs/44444444-4444-4444-8444-444444444444/confirm`, { account_id: accountId })).status).toBe(404)
-    expect(getPrepRun(temp.db, RUN().id)?.confirmed_at).toBeNull()
+    expect(getDayRoutine(temp.db, accountId, DAY)).toBeNull()
     setAccountArchived(temp.db, accountId, INSTANT)
     expect((await post(confirmApp(), `${PREP_PATH}/runs/${RUN().id}/confirm`, { account_id: accountId })).status).toBe(404)
   })
@@ -108,9 +113,9 @@ describe('«ساخت #plan» on a prep level', () => {
 })
 
 describe('under the prep card', () => {
-  it('shows the four levels with their sides, no SIG-A row yet, and the day fact’s missing parts', () => {
+  it('shows the four levels with their sides, no SIG-A row yet, and no press yet', () => {
     const view = prepCardsOf(temp.db, accountId, [prepCard()])[cardId]
-    expect(view).toMatchObject({ record: null, cross: { state: 'none' }, trend: { trend: 'RANGE', from: 'INDICATOR' }, fact: { done: false, missing: ['CONFIRM', 'CONTEXT', 'PLANS'] } })
+    expect(view).toMatchObject({ record: null, cross: { state: 'none' }, trend: { trend: 'RANGE', from: 'INDICATOR' }, confirmed_at: null })
     expect(view?.levels.map((level) => [level.kind, level.side])).toEqual([['OR-H', 'SHORT'], ['PDH', 'SHORT'], ['OR-L', 'LONG'], ['PDL', 'LONG']])
   })
 
@@ -122,12 +127,5 @@ describe('under the prep card', () => {
     expect(prepCardsOf(temp.db, accountId, [prepCard()])[cardId]).toMatchObject({
       record: { label: 'RANGE', ratio_bp: 4_490 }, cross: { state: 'differ', delta_bp: 233, labels_differ: false }, trend: { from: 'PROPOSAL' },
     })
-  })
-
-  it('is done once he pressed, called the day and wrote a #plan', () => {
-    temp.db.prepare('UPDATE prep_runs SET confirmed_at = ?').run(INSTANT)
-    addDayContext(temp.db, { id: newId(), account_id: accountId, day: DAY, context: 'RANGE', set_at: INSTANT, note: '' })
-    expect(prepCardsOf(temp.db, accountId, [prepCard()])[cardId]?.fact).toEqual({ done: false, missing: ['PLANS'] })
-    expect(prepCardsOf(temp.db, accountId, [prepCard(), aPlan()])[cardId]?.fact).toEqual({ done: true })
   })
 })

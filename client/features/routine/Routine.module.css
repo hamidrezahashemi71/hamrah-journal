@@ -1,0 +1,165 @@
+/*
+ * «آیین پیش‌بازار» (SMB7-C) at the top of today's tab — first one quiet row that offers it, then one step per screen
+ * (P4), the shape of SMB7-B's questions: never a dialog, never over anything (S5); no colour of its own and no motion —
+ * a hairline, the raised ground, his steps in the body size, choices he can press or type.
+ */
+/*
+ * **One row's place, on every day** (D-638: the cards start at one height on every day): the offer, the finished line
+ * and the empty place another day keeps are the same box — the small button's own height, one line that never wraps.
+ */
+.place {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 26px;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* The offer's words give way on a narrow window — the row stays one line and its button whole. */
+.offerText {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offerButton {
+  flex: none;
+}
+
+.faint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+/* Atop «آمار»: the challenge's one line. */
+.quiet {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.slide {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.slide:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.progress {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--text-primary);
+}
+
+.identity {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+}
+
+.line {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.mood {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.choice:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* A choice he made before stepping back: the fill and `aria-pressed`, never colour alone (DS ChipGroup). */
+.choice[aria-pressed='true'] {
+  border-color: var(--border-strong);
+  background: var(--bg-raised-hover);
+}
+
+.key {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown {
+  margin: 0;
+  font-size: var(--text-xl);
+  color: var(--text-secondary);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* Atop «آمار»: his sentence and the challenge's line — as quiet as the range under them. */
+.header {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-end: var(--space-3);
+}

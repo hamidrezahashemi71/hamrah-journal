@@ -62,6 +62,7 @@ describe('migrations', () => {
       'day_moods', // 0038
       'day_review_snapshots', // 0031
       'day_reviews', // 0031
+      'day_routines', // 0062
       'deleted_card_tickets', // 0022
       'edge_health', // 0056
       'executor_orders', // 0044

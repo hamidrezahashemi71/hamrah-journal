@@ -1,5 +1,7 @@
 import {
   AiRulesSchema,
+  IdentitySettingsSchema,
+  type IdentitySettings,
   PlanBuildRulesSchema,
   type PlanBuildRules,
   DayRulesSchema,
@@ -51,7 +53,9 @@ const EXEC_RULE_COLUMNS = ['executor_enabled', 'stale_plans'] as const
 const AI_RULE_COLUMNS = ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates'] as const
 /** 0051 (PLAN-3): the stop's ATR buffer by setup type, and K of «ورود دور از سطح پلن». */
 const PLAN_BUILD_RULE_COLUMNS = ['stop_atr_sp2l_hundredths', 'stop_atr_blsh_hundredths', 'stop_atr_trend_hundredths', 'entry_far_atr_hundredths'] as const
-const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS, ...AI_RULE_COLUMNS, ...PLAN_BUILD_RULE_COLUMNS]
+/** 0062 (SMB7-C): his identity sentence and the 30-day one-setup challenge's start. */
+const IDENTITY_COLUMNS = ['identity_text', 'setup_challenge_from'] as const
+const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS, ...AI_RULE_COLUMNS, ...PLAN_BUILD_RULE_COLUMNS, ...IDENTITY_COLUMNS]
 const SETTINGS = ALL_COLUMNS.join(', ')
 const COLUMNS = `account_id, ${SETTINGS}, updated_at`
 
@@ -125,6 +129,12 @@ export function saveAiRules(db: Db, accountId: string, rules: AiRules, updatedAt
 /** «قواعد پلن»'s save — the three stop buffers and K, and only them (0051, PLAN-3). */
 export function savePlanBuildRules(db: Db, accountId: string, rules: PlanBuildRules, updatedAt: string): GuardSettings {
   upsert(db, accountId, PLAN_BUILD_RULE_COLUMNS, PlanBuildRulesSchema.parse(rules), updatedAt)
+  return getGuardSettings(db, accountId)
+}
+
+/** «هویت و چالش»'s save — the sentence and the challenge's start, and only them (0062, SMB7-C). */
+export function saveIdentity(db: Db, accountId: string, identity: IdentitySettings, updatedAt: string): GuardSettings {
+  upsert(db, accountId, IDENTITY_COLUMNS, IdentitySettingsSchema.parse(identity), updatedAt)
   return getGuardSettings(db, accountId)
 }
 

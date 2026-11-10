@@ -121,6 +121,8 @@ const en = {
     aiDays: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'day')), ' of conversation with Claude.'),
     /** MENTOR-1A — §111, APPROVED 2026-11-03: an account's own lessons go with it; the journal's library stays (rule 6). */
     lessons: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'lesson')), ' of its own.'),
+    /** SMB7-C — §116, PROPOSED: the days of his pre-market routine go with the account (rule 6). */
+    routines: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'day')), ' of the pre-market routine.'),
     error: 'Could not delete the account.',
   },
 }

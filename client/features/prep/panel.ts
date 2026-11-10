@@ -27,12 +27,6 @@ export function crossLine(view: PrepCardView, words: PrepWords): string | null {
 /** Whose trend the four buttons follow (R2) — his call, SIG-A's row, or the indicator's own label. */
 export const sideLine = (view: PrepCardView, words: PrepWords): string => words.side(words.labels[view.trend.trend], words.from[view.trend.from])
 
-/** The day fact «پرپ انجام شد», or what is missing for it. Never a gate. */
-export function factLine(view: PrepCardView, words: PrepWords): string {
-  const fact = view.fact
-  return fact.done ? words.done : words.notDone(fact.missing.map((one) => words.missing[one]).join('، '))
-}
-
 /** «10:02» — his clock, from the instant the server stamped with his offset. */
 export const clockOf = (instant: string): string => instant.slice(11, 16)
 

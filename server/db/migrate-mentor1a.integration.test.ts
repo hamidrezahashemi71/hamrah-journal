@@ -200,6 +200,8 @@ describe('what each goes with', () => {
     insert('lessons', lessonRow({ id: own, account_id: accountId, text_fa: 'درس خود حساب' }))
     insert('lesson_impressions', impressionRow())
     insert('lesson_impressions', impressionRow({ id: testId('own-seen'), lesson_id: own }))
+    // The delete is the latest journal's: its counts read every table since (0062's routines). The cascade is the schema's.
+    migrateDeliberately(journal)
     expect(deleteAccount(journal, temp.mediaRoot, accountId)).toMatchObject({ lessons: 1 })
     expect(journal.prepare('SELECT id, from_card_id FROM lessons').all()).toEqual([{ id: lessonId, from_card_id: null }])
     expect(journal.prepare('SELECT COUNT(*) AS n FROM lesson_impressions').get()).toEqual({ n: 0 })

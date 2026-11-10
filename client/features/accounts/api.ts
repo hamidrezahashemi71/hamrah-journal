@@ -38,6 +38,8 @@ export interface AccountChildCounts {
   ai_days: number
   /** Its own lessons (0059, MENTOR-1A) — never the journal's library, which belongs to no account and stays. */
   lessons: number
+  /** The days of his «آیین پیش‌بازار» (0062, SMB7-C): a press, a No-Trade line or a finished routine — his own (rule 6). */
+  routines: number
 }
 
 export interface AccountInput {

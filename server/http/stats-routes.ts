@@ -17,6 +17,7 @@ import { StatsRefused } from '../domain/stats/rows.ts'
 import type { FolderPicker } from '../export/pick-folder.ts'
 import { writeFolderWhole } from '../export/write-package.ts'
 import { getAccount, listAccounts } from '../repository/accounts.ts'
+import { readChallenge } from '../routine/challenge-read.ts'
 import { playerOf, twinOf } from '../repository/sim-players.ts'
 import { exportDays, type ExportDeps } from './day-export.ts'
 
@@ -78,6 +79,7 @@ export function reportOf({ db, dbFile }: Pick<StatsDeps, 'db' | 'dbFile'>, accou
  *                                   into it — the same bytes, the same refusals (never into `data\`, WORK and SIM apart)
  * - `POST …/accounts/:id/ai-export` «خروجی برای AI», the weekly variant: the range's day packages (`exportDays`) and
  *                                   `stats_<from>_<to>/stats.md` beside them, «اجرای پلن» first
+ * - `GET  …/accounts/:id/challenge` the 30-day one-setup challenge (SMB7-C), through the same readers
  */
 export function statsRoutes(deps: StatsDeps) {
   const { db } = deps
@@ -115,6 +117,11 @@ export function statsRoutes(deps: StatsDeps) {
       if (account === null) return c.json({ error: 'not found' } as const, 404)
       const { from, to } = c.req.valid('json')
       return c.json(exportWeek(deps, account, from, to))
+    })
+    /** The 30-day one-setup challenge's line atop the page (SMB7-C, R4) — a read; off answers `OFF`. */
+    .get('/accounts/:id/challenge', zValidator('param', Params), (c) => {
+      const account = accountOf(c.req.valid('param').id)
+      return account === null ? c.json({ error: 'not found' } as const, 404) : c.json(readChallenge(deps, account, deps.today()))
     })
 }
 

@@ -10,6 +10,7 @@ import type { Db } from '../db/connection.ts'
 import { AI_PATH, aiRoutes } from '../http/ai-routes.ts'
 import { DAY_CONTEXT_PATH, dayContextRoutes } from '../http/day-context-routes.ts'
 import { DAY_MOOD_PATH, dayMoodRoutes } from '../http/day-mood-routes.ts'
+import { ROUTINE_PATH, routineRoutes } from '../http/routine-routes.ts'
 import { NEWS_DAYS_PATH, newsDayRoutes } from '../http/news-day-routes.ts'
 import { mountLive } from '../http/live-routes.ts'
 import { PRICE_ALERTS_PATH, priceAlertRoutes } from '../http/price-alert-routes.ts'
@@ -163,6 +164,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   app.route(DAY_CONTEXT_PATH, dayContextRoutes({ db, now: () => new Date(), newId }))
   // «حال و هوا» (FIELD-1F): beside the context, by its rule for "today" — a journal read and write only.
   app.route(DAY_MOOD_PATH, dayMoodRoutes({ db, now: () => new Date(), newId }))
+  app.route(ROUTINE_PATH, routineRoutes({ db, now: () => new Date(), newId })) // «آیین پیش‌بازار» (SMB7-C): the mood's day rule
   // Which days are news days (WRAP-2): the calendar file read, whether the loop runs or not.
   app.route(NEWS_DAYS_PATH, newsDayRoutes({ db, calendar }))
   // «گفت‌وگو» (AI-1A): beside the guard, whose status says whether a position is open; the key read from `secrets/` per call.

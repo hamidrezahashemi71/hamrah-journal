@@ -4,11 +4,11 @@ import type { Db } from '../db/connection.ts'
 /**
  * **The 09:30 prep, as imported** (migration 0061, PREP-1, D-938, D-940) — the indicator's file, kept once and frozen.
  *
- * The import inserts a run and its levels and nothing else touches them, but for two writes: the card made from it,
- * linked in the same transaction (`linkPrepCard`), and his press of «تأیید پرپ» (`confirmPrepRun`) — each once, each
- * refusing a second. The account's delete takes both tables by cascade; nothing here deletes.
+ * The import inserts a run and its levels and nothing else touches them, but for one write: the card made from it,
+ * linked in the same transaction (`linkPrepCard`), once. His «تأیید پرپ» is the day's routine row's since SMB7-C (0062,
+ * `day-routines.ts`). The account's delete takes both tables by cascade; nothing here deletes.
  */
-const RUN_COLUMNS = 'id, account_id, broker_day, symbol, label, ratio_bp, move_atr_hundredths, atr5_scaled, atr1_scaled, m5_bars, computed_at_broker, imported_at, source, card_id, confirmed_at'
+const RUN_COLUMNS = 'id, account_id, broker_day, symbol, label, ratio_bp, move_atr_hundredths, atr5_scaled, atr1_scaled, m5_bars, computed_at_broker, imported_at, source, card_id'
 const LEVEL_COLUMNS = 'run_id, kind, price_scaled, touches_48h'
 const valuesOf = (columns: string): string => columns.split(', ').map((column) => `@${column}`).join(', ')
 
@@ -34,11 +34,6 @@ export function addPrepRun(db: Db, run: PrepRunRow, levels: readonly PrepLevelRo
 /** The card made from a run — once: a run already linked is never relinked. True when it was linked now. */
 export function linkPrepCard(db: Db, runId: string, cardId: string): boolean {
   return db.prepare('UPDATE prep_runs SET card_id = ? WHERE id = ? AND card_id IS NULL').run(cardId, runId).changes === 1
-}
-
-/** His «تأیید پرپ» — once: a second press changes nothing and says so (false). */
-export function confirmPrepRun(db: Db, runId: string, at: string): boolean {
-  return db.prepare('UPDATE prep_runs SET confirmed_at = ? WHERE id = ? AND confirmed_at IS NULL').run(at, runId).changes === 1
 }
 
 export function getPrepRun(db: Db, runId: string): PrepRunRow | null {

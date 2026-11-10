@@ -42,6 +42,7 @@ import { PlanExecutorScope } from '../plan-executor/PlanExecutorContext.tsx'
 import { StalePlans } from '../plan-sweep/StalePlans.tsx'
 import { useCardVariant } from '../sim/player/twin.ts'
 import { TipsAtTop } from '../tips/TipCard.tsx'
+import { RoutineReserved, RoutineRow } from '../routine/RoutineRow.tsx'
 
 /**
  * **The selected day's tab panel** — everything inside the panel `DayTabs` labels.
@@ -171,6 +172,7 @@ export function DayPanel({
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
+      {day !== null && (day === today ? <RoutineRow key={`routine/${accountId}/${day}`} accountId={accountId} day={day} currency={currency} news={news} prep={dayView.data?.prep} cards={dayView.data?.cards} instruments={instruments} onPlan={onPlan} /> : <RoutineReserved />)}{/* «آیین پیش‌بازار» (SMB7-C): offered, never opened by itself; its place kept on another day (D-638) */}
       {day !== null && day === today && <TipsAtTop />}{/* the mentor's tips of the day's moments (MENTOR-1B) */}
       {day !== null && <StalePlans accountId={accountId} onDecided={onClosureChange} />}{/* yesterday's open plans (PLAN-SWEEP) */}
       {/* «هشدار قیمت» (5L-D): today's tab only — an alert is about the price from now on; another day keeps its row's place (D-638). */}

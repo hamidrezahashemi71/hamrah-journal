@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
-import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES, EXEC_DEFAULTS, PLAN_BUILD_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
+import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES, EXEC_DEFAULTS, IDENTITY_DEFAULTS, PLAN_BUILD_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts, recordAlert } from '../repository/alert-events.ts'
 import { openPush } from '../repository/alert-pushes.ts'
@@ -158,6 +158,7 @@ describe('the guard’s thresholds', () => {
       ...EXEC_DEFAULTS, // 0044: the executor's switch and the sweep's mode, not the editor's either
       ...AI_DEFAULTS, // 0048: «گفت‌وگو»'s three, nor these
       ...PLAN_BUILD_DEFAULTS, // 0051: «قواعد پلن»'s four, nor these
+      ...IDENTITY_DEFAULTS, // 0062: «هویت و چالش»'s two, nor these
     }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)
@@ -206,9 +207,9 @@ describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () =>
     expect((await put(account.id, thresholds)).status).toBe(200)
     const saved = await putRules(app, account.id, RULES)
     expect(saved.status).toBe(200)
-    expect(await saved.json()).toEqual({ ...thresholds, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS, ...AI_DEFAULTS, ...PLAN_BUILD_DEFAULTS })
+    expect(await saved.json()).toEqual({ ...thresholds, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS, ...AI_DEFAULTS, ...PLAN_BUILD_DEFAULTS, ...IDENTITY_DEFAULTS })
     // And the thresholds' save, after it, leaves the three as they are.
-    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toEqual({ ...thresholds, revenge_minutes: 20, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS, ...AI_DEFAULTS, ...PLAN_BUILD_DEFAULTS })
+    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toEqual({ ...thresholds, revenge_minutes: 20, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS, ...AI_DEFAULTS, ...PLAN_BUILD_DEFAULTS, ...IDENTITY_DEFAULTS })
   })
 
   it('starts an account with no row on the thresholds’ defaults', async () => {

@@ -220,7 +220,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
       putBackExecutorRows(db, journal) // the executor's ledger and the sweep's decisions, after their cards (0044)
       putBackAiThreads(db, journal) // «گفت‌وگو»'s days, after the cards a saved answer names (0048)
       putBackSigaEngineRows(db, journal) // what plans' rules met, and the labels — after their cards, signals and answers (0053)
-      putBackCardFacts(db, journal) // each card's breakout snapshot (0054), five context answers (0060), the 09:30 prep (0061), after the cards
+      putBackCardFacts(db, journal) // breakout snapshots (0054), context answers (0060), the 09:30 prep (0061), the day's routine (0062), after the cards
       putBackSim4Rows(db, journal) // the mechanical player's twins and plays, after their accounts and plans (0055)
       putBackSigcRows(db, journal) // SIG-C's weekly runs and reconciliations, after their accounts, trades and signals (0056)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.

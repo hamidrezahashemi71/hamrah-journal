@@ -151,6 +151,8 @@ describe('what a row goes with', () => {
   })
 
   it('the account’s delete takes it, and names no count of its own — it is part of the card', () => {
+    // The delete is the latest journal's: its counts read every table since (0062's routines). The cascade is the schema's.
+    migrateDeliberately(journal)
     const counts = deleteAccount(journal, temp.mediaRoot, accountId)
     expect(counts).not.toBeNull()
     expect(Object.keys(counts ?? {}).some((key) => key.includes('context_answer'))).toBe(false)

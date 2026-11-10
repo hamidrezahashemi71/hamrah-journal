@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CROSS_CHECK_BP, crossCheckOf, prepDayFactOf, prepPlayOf, prepSideOf, prepTrendOf } from './rules.ts'
+import { CROSS_CHECK_BP, crossCheckOf, prepPlayOf, prepSideOf, prepTrendOf } from './rules.ts'
 
 describe('whose trend a prep plan follows (R2)', () => {
   it('his call first, then SIG-A’s proposal, then the indicator — an UNKNOWN proposal is no proposal', () => {
@@ -43,20 +43,5 @@ describe('the cross-check — SIG-A’s row of record against the indicator', ()
 
   it('differs on another label even when the ratios agree', () => {
     expect(crossCheckOf({ label: 'UP', ratio_bp: 4257 }, indicator)).toEqual({ state: 'differ', delta_bp: 0, labels_differ: true })
-  })
-})
-
-describe('the day fact «پرپ انجام شد» — all three, or which is missing', () => {
-  it('is done with his press, a context called and a #plan', () => {
-    expect(prepDayFactOf({ confirmed: true, contextCalled: true, plans: 1 })).toEqual({ done: true })
-  })
-
-  it.each([
-    [{ confirmed: false, contextCalled: true, plans: 2 }, ['CONFIRM']],
-    [{ confirmed: true, contextCalled: false, plans: 2 }, ['CONTEXT']],
-    [{ confirmed: true, contextCalled: true, plans: 0 }, ['PLANS']],
-    [{ confirmed: false, contextCalled: false, plans: 0 }, ['CONFIRM', 'CONTEXT', 'PLANS']],
-  ])('%o → not done, missing %o', (input, missing) => {
-    expect(prepDayFactOf(input)).toEqual({ done: false, missing })
   })
 })

@@ -187,7 +187,8 @@ describe('the budget’s four columns', () => {
       first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: 60,
       executor_enabled: 0, stale_plans: 'ASK',
       ai_model: 'claude-sonnet-5-5', ai_daily_budget_tokens: 50_000, ai_time_gates: 1,
-      stop_atr_sp2l_hundredths: 100, stop_atr_blsh_hundredths: 100, stop_atr_trend_hundredths: 100, entry_far_atr_hundredths: 50 })
+      stop_atr_sp2l_hundredths: 100, stop_atr_blsh_hundredths: 100, stop_atr_trend_hundredths: 100, entry_far_atr_hundredths: 50,
+      identity_text: null, setup_challenge_from: null })
     const partial = Object.fromEntries(Object.entries(DEFAULT_GUARD_SETTINGS).filter(([key]) => key !== 'budget_bp'))
     expect(GuardSettingsSchema.safeParse(partial).success).toBe(false)
   })

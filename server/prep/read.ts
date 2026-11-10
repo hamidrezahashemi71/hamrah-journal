@@ -16,7 +16,6 @@ export interface PrepBeside {
   readonly record: ContextProposalRow | null
   readonly cross: CrossCheck
   readonly trend: TrendOf
-  readonly called: boolean
 }
 
 export function prepBeside(db: Db, run: PrepRunRow): PrepBeside {
@@ -27,6 +26,5 @@ export function prepBeside(db: Db, run: PrepRunRow): PrepBeside {
     record,
     cross: crossCheckOf(record, run),
     trend: prepTrendOf(call, record?.label ?? null, run.label),
-    called: call !== null,
   }
 }

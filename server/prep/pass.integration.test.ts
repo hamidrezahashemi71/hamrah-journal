@@ -75,7 +75,7 @@ describe('a whole file of today', () => {
     const [run] = runs()
     expect(run).toMatchObject({
       account_id: accountId, broker_day: DAY, symbol: 'XAUUSD', label: 'RANGE', ratio_bp: 4257, move_atr_hundredths: 801,
-      atr5_scaled: 427, atr1_scaled: 162, m5_bars: 102, computed_at_broker: AT, source: 'indicator', confirmed_at: null,
+      atr5_scaled: 427, atr1_scaled: 162, m5_bars: 102, computed_at_broker: AT, source: 'indicator',
     })
     expect(listAllPrepLevels(temp.db).map((level) => [level.kind, level.price_scaled, level.touches_48h])).toEqual([
       ['PDH', 410_705, 2], ['PDL', 402_589, 0], ['OR-H', 413_419, 2], ['OR-L', 405_382, 1], ['RN-ABOVE', 410_000, null], ['RN-BELOW', 405_000, null],

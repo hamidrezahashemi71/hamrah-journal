@@ -4,7 +4,9 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { PrepLevelRowSchema, PrepRunRowSchema } from '../../shared/schemas/prep.ts'
+// A run as 0061 wrote it — with `confirmed_at`, which 0062 moved to the day's routine row: a pre-0062 backup's shape.
+import { PrepRunBackupSchema as PrepRunRowSchema } from '../../shared/schemas/backup-prep1.ts'
+import { PrepLevelRowSchema } from '../../shared/schemas/prep.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { createCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently, restoreCard } from '../repository/deleted-cards.ts'
@@ -185,6 +187,8 @@ describe('what a row goes with', () => {
   })
 
   it('the account’s delete takes both, and names no count of its own', () => {
+    // The delete is the latest journal's: its counts read every table since (0062's routines). The cascade is the schema's.
+    migrateDeliberately(journal)
     const counts = deleteAccount(journal, temp.mediaRoot, accountId)
     expect(counts).not.toBeNull()
     expect(Object.keys(counts ?? {}).some((key) => key.includes('prep'))).toBe(false)

@@ -183,6 +183,8 @@ test('what is saved reads back as typed, an empty box is off, and nothing is lef
     first_touch_warning: 'تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند', missed_urge_minutes: 60,
     // EXEC-1 (0044): «اجرای پلن»'s switch and the sweep's mode, not this form's — OFF and ASK on an account that never saved them.
     executor_enabled: 0, stale_plans: 'ASK',
+    // SMB7-C (0062): «هویت و چالش»'s two, not this form's — no sentence and the challenge off on an account that never saved them.
+    identity_text: null, setup_challenge_from: null,
     // AI-1A (0048): «گفت‌وگو»'s three, the owner's defaults — not this form's.
     ai_model: 'claude-sonnet-5-5', ai_daily_budget_tokens: 50_000, ai_time_gates: 1,
     // PLAN-3 (0051): «قواعد پلن»'s stop buffers and K, the owner's defaults — not this form's.

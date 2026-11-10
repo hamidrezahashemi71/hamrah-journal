@@ -53,7 +53,7 @@ export type PrepImport =
 const refused = (reason: Extract<PrepImport, { state: 'refused' }>['reason'], detail: string): PrepImport => ({ state: 'refused', reason, detail })
 
 /** The figures two runs of one day must share to be the same file — every column the file sets. */
-const sameFigures = (a: PrepRunRow, b: Omit<PrepRunRow, 'id' | 'imported_at' | 'card_id' | 'confirmed_at'>, aLevels: readonly PrepLevelRow[], bLevels: readonly Omit<PrepLevelRow, 'run_id'>[]): boolean => {
+const sameFigures = (a: PrepRunRow, b: Omit<PrepRunRow, 'id' | 'imported_at' | 'card_id'>, aLevels: readonly PrepLevelRow[], bLevels: readonly Omit<PrepLevelRow, 'run_id'>[]): boolean => {
   const columns = ['label', 'ratio_bp', 'move_atr_hundredths', 'atr5_scaled', 'atr1_scaled', 'm5_bars', 'computed_at_broker'] as const
   const levelKey = (level: Omit<PrepLevelRow, 'run_id'>): string => `${level.kind}:${String(level.price_scaled)}:${String(level.touches_48h)}`
   const keys = (levels: readonly Omit<PrepLevelRow, 'run_id'>[]): string => levels.map(levelKey).sort().join('|')
@@ -77,7 +77,7 @@ export function importPrepFile(deps: PrepImportDeps, name: string, text: string)
   const run: PrepRunRow = {
     id: deps.newId(), account_id: account.id, broker_day: file.broker_day, symbol: file.symbol, label: file.label, ratio_bp: file.ratio_bp,
     move_atr_hundredths: file.move_atr_hundredths, atr5_scaled: scaled.atr5_scaled, atr1_scaled: scaled.atr1_scaled, m5_bars: file.m5_bars,
-    computed_at_broker: file.computed_at_broker, imported_at: nowIsoWithOffset(at), source: 'indicator', card_id: null, confirmed_at: null,
+    computed_at_broker: file.computed_at_broker, imported_at: nowIsoWithOffset(at), source: 'indicator', card_id: null,
   }
   const levels: PrepLevelRow[] = scaled.levels.map((level) => ({ run_id: run.id, ...level }))
 

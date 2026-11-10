@@ -27,6 +27,7 @@ import { SetupsSection } from './setups/SetupsSection.tsx'
 import { TelegramSection } from './telegram/TelegramSection.tsx'
 import { TelegramRulesSection } from './telegram-rules/TelegramRulesSection.tsx'
 import { TipSettingsBlock } from '../tips/TipSettingsBlock.tsx'
+import { IdentityBlock } from '../routine/settings/IdentityBlock.tsx'
 
 /**
  * **What draws each block** (UX-6B, D-819) — a total record over `registry.ts`'s ids, so a block with nothing to draw it
@@ -39,6 +40,7 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   'prop-rules': { View: PropRulesBlock, perAccount: true },
   'exec-rules': { View: ExecRulesBlock, perAccount: true },
   'plan-build-rules': { View: PlanBuildRulesBlock, perAccount: true },
+  identity: { View: IdentityBlock, perAccount: true },
   telegram: { View: TelegramSection, perAccount: false },
   'ai-key': { View: AiKeyBlock, perAccount: false },
   'executor-token': { View: ExecutorTokenBlock, perAccount: true },

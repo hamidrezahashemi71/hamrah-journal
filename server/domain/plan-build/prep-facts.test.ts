@@ -7,7 +7,7 @@ import { prepFactsOf } from './prep-facts.ts'
 const RUN: PrepRunRow = {
   id: '11111111-1111-4111-8111-111111111111', account_id: '22222222-2222-4222-8222-222222222222', broker_day: '2026-11-09', symbol: 'XAUUSD',
   label: 'DOWN', ratio_bp: -8210, move_atr_hundredths: 1240, atr5_scaled: 427, atr1_scaled: 162, m5_bars: 102, computed_at_broker: '2026-11-09T09:30:00',
-  imported_at: '2026-11-09T10:00:05+03:30', source: 'indicator', card_id: '33333333-3333-4333-8333-333333333333', confirmed_at: null,
+  imported_at: '2026-11-09T10:00:05+03:30', source: 'indicator', card_id: '33333333-3333-4333-8333-333333333333',
 }
 const level = (kind: PrepLevelRow['kind'], price: number, touches: number | null): PrepLevelRow => ({ run_id: RUN.id, kind, price_scaled: price, touches_48h: touches })
 const LEVELS = [level('PDH', 410_705, 2), level('PDL', 402_589, 0), level('OR-H', 413_419, 2), level('OR-L', 405_382, 1), level('MM', 397_268, null), level('RN-ABOVE', 410_000, null)]

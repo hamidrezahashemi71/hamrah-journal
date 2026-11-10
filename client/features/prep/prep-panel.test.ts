@@ -8,13 +8,14 @@ import type { Language } from '../../app/language.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import { wordsFor } from '../../app/locale/words.ts'
 import { PREP_WORDS } from './locale/index.ts'
-import { clockOf, crossLine, factLine, planBodyOf, recordLine, sideLine } from './panel.ts'
+import { clockOf, crossLine, planBodyOf, recordLine, sideLine } from './panel.ts'
 import { PrepPanel } from './PrepPanel.tsx'
 
 /**
  * **Under the prep card** (PREP-1, D-940 … D-942; no DOM layer here, D-034 — pure lines and static markup): SIG-A's row
  * or that it has none, the warning only when the two readings differ, whose trend the buttons follow, one button per
- * level with its side, «تأیید پرپ» until pressed, the day fact; and a level's plan text by its play (R1).
+ * level with its side, «تأیید پرپ» until pressed and no second fact under it (SMB7-C, S2); and a level's plan text by
+ * its play (R1).
  *
  * Red-proof, against this file alone: `crossLine` returning the warning on `agree` — "says nothing when they agree" red.
  */
@@ -31,7 +32,6 @@ const VIEW: PrepCardView = {
     { kind: 'OR-H', price_scaled: 413_419, touches_48h: 2, side: 'SHORT' }, { kind: 'OR-L', price_scaled: 405_382, touches_48h: 1, side: 'LONG' },
   ],
   confirmed_at: null,
-  fact: { done: false, missing: ['CONFIRM', 'PLANS'] },
 }
 
 describe('the panel’s lines', () => {
@@ -47,10 +47,8 @@ describe('the panel’s lines', () => {
     expect(crossLine({ ...VIEW, cross: { state: 'differ', delta_bp: 0, labels_differ: true } }, fa)).toBe('اختلاف محاسبه با اندیکاتور — یکی خطا دارد')
   })
 
-  it('names whose trend the buttons follow, and the day fact or what it lacks', () => {
+  it('names whose trend the buttons follow, and the time of his press', () => {
     expect(sideLine(VIEW, fa)).toBe('سمت پلن‌ها: رنج (پیشنهاد SIG-A)')
-    expect(factLine(VIEW, fa)).toBe('پرپ انجام شد: هنوز نه — «تأیید پرپ» زده نشد، هیچ #plan ی نوشته نشد')
-    expect(factLine({ ...VIEW, fact: { done: true } }, fa)).toBe('پرپ انجام شد: بله')
     expect(clockOf('2026-11-09T10:02:41+03:30')).toBe('10:02')
   })
 })
@@ -98,11 +96,12 @@ describe('the panel as markup', () => {
   })
 
   it('shows the warning when they differ, the press’s time once pressed, and no buttons where no plan form can open', () => {
-    const markup = panel({ ...VIEW, cross: { state: 'differ', delta_bp: 230, labels_differ: false }, confirmed_at: '2026-11-09T10:02:41+03:30', fact: { done: true } }, false)
+    const markup = panel({ ...VIEW, cross: { state: 'differ', delta_bp: 230, labels_differ: false }, confirmed_at: '2026-11-09T10:02:41+03:30' }, false)
     expect(markup).toContain('data-prep-differ')
     expect(markup).toContain('پرپ ساعت 10:02 تأیید شد')
     expect(markup).not.toContain('data-prep-confirm')
-    expect(markup).toContain('data-prep-fact="done"')
+    // SMB7-C (S2): no second fact under the card — «پرپ انجام شد» is the day's routine row.
+    expect(markup).not.toContain('data-prep-fact')
     expect(markup).not.toContain('data-plan-build=')
   })
 })

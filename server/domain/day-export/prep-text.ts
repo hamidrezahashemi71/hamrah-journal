@@ -1,29 +1,59 @@
 import { PREP_DAY_FA } from '../../../shared/prep/card-words.ts'
-import type { CrossCheck, PrepDayFact } from '../../../shared/prep/rules.ts'
+import type { CrossCheck } from '../../../shared/prep/rules.ts'
+import { ROUTINE_DAY_FA } from '../../../shared/routine/day-words.ts'
+import type { DayRoutineRow } from '../../../shared/schemas/day-routine.ts'
 
 /**
- * **day.md's prep section — the day fact «پرپ انجام شد»** (PREP-1 item 5, D-942). Pure. A day the indicator wrote no
- * prep for has no section: the fact belongs to the days the routine could run on, and a day from before PREP-1 is not
- * a day he skipped it. Recorded, never a gate (SMB7): STATS-1 will set the done days beside the others. One prep per
- * symbol: a day with two (charts of two symbols) names each line's symbol, so neither speaks for the other.
+ * **day.md's morning — the day's routine row, then the prep's cross-check** (SMB7-C, S2, S8; PREP-1, D-942). Pure.
  *
- *   ## Prep (پرپ)
+ * `## Routine` is the day's one routine fact (0062): his «تأیید پرپ» and whether «آیین پیش‌بازار» finished, with his
+ * strength read and what he passed by. It is written on a day that has a routine row or a prep card — a day the
+ * indicator prepared is one the routine could run on, so it says «نه» plainly; a day before either is not a day he
+ * skipped it, and has no section. Recorded, never a gate (SMB7): STATS will set the done days beside the others.
  *
- *   پرپ انجام شد: بله                                  — or: نه — what is missing, in his words
- *   اختلاف محاسبه با اندیکاتور — یکی خطا دارد          — only when SIG-A's row and the indicator's differ
+ *   ## Routine (آیین پیش‌بازار)
+ *
+ *   تأیید پرپ: 10:02                       — or: تأیید پرپ: نه
+ *   آیین پیش‌بازار: انجام شد 10:14          — or: آیین پیش‌بازار: نه
+ *   قدرت روز: قوی                          — only when he gave it
+ *   رد شده: کارت صبح، پنج دقیقه سکوت        — only when the finish passed something by
+ *
+ * `## Prep` says only the cross-check now, and only when SIG-A's row and the indicator's differ; one prep per symbol, so
+ * a day with two names each line's symbol and neither speaks for the other.
  */
 export interface PrepExport {
   readonly symbol: string
-  readonly fact: PrepDayFact
   readonly cross: CrossCheck
 }
 
+type LocalTime = (at: string) => string
+
+const clock = (localTime: LocalTime, at: string): string => localTime(at).slice(-5)
+
+export function routineSection(routine: DayRoutineRow | null, prepDay: boolean, localTime: LocalTime): string[] {
+  if (routine === null && !prepDay) return []
+  const confirmed = routine?.prep_confirmed_at ?? null
+  const finished = routine?.finished_at ?? null
+  const skipped = routine?.skipped_steps ?? []
+  return [
+    ROUTINE_DAY_FA.heading,
+    '',
+    confirmed === null ? ROUTINE_DAY_FA.notConfirmed : ROUTINE_DAY_FA.confirmed(clock(localTime, confirmed)),
+    finished === null ? ROUTINE_DAY_FA.notFinished : ROUTINE_DAY_FA.finished(clock(localTime, finished)),
+    ...(routine?.strength == null ? [] : [ROUTINE_DAY_FA.strength[routine.strength]]),
+    ...(skipped.length === 0 ? [] : [ROUTINE_DAY_FA.skipped(skipped.map((step) => ROUTINE_DAY_FA.step[step]).join('، '))]),
+    '',
+  ]
+}
+
 export function prepSection(preps: readonly PrepExport[] | undefined): string[] {
-  if (preps === undefined || preps.length === 0) return []
-  const lines = preps.flatMap((prep) => {
-    const named = preps.length > 1 ? `${prep.symbol}: ` : ''
-    const fact = prep.fact.done ? PREP_DAY_FA.done : PREP_DAY_FA.notDone(prep.fact.missing.map((one) => PREP_DAY_FA.missing[one]).join('، '))
-    return [`${named}${fact}`, ...(prep.cross.state === 'differ' ? [`${named}${PREP_DAY_FA.differ}`] : [])]
-  })
-  return [PREP_DAY_FA.heading, '', ...lines, '']
+  const differing = (preps ?? []).filter((prep) => prep.cross.state === 'differ')
+  if (differing.length === 0) return []
+  const named = (symbol: string): string => ((preps ?? []).length > 1 ? `${symbol}: ` : '')
+  return [PREP_DAY_FA.heading, '', ...differing.map((prep) => `${named(prep.symbol)}${PREP_DAY_FA.differ}`), '']
+}
+
+/** Both, in the day's order — the routine row first, the prep's warning under it. */
+export function morningSections(input: { readonly routine?: DayRoutineRow | null; readonly prep?: readonly PrepExport[] }, localTime: LocalTime): string[] {
+  return [...routineSection(input.routine ?? null, (input.prep ?? []).length > 0, localTime), ...prepSection(input.prep)]
 }

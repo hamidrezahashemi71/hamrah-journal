@@ -569,6 +569,18 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 >   `v_trades_enriched` (empty for a trade never asked).
 > - **Still OUT**: the questions on a #plan (his ruling) or a #live; asking after the close; a reminder or a tip about
 >   them; any statistic over the answers (STATS-1's AMENDMENT F, deferred); a reworded question over old answers.
+> - **IN (SMB7-C, SMB7 items 6 and 8, D-947 … D-950; migration 0062, handed over)**: «آیین پیش‌بازار» — a guided flow
+>   through his MARKET_PREP stages, offered as one quiet row on today's tab and opened only on his press, never drawn
+>   while a journal dialog is open, one step per screen with the keys 1 / 2 / 3 — reading the prep card (or, with none,
+>   asking the three calls), a trend day's strength, the prep levels' «ساخت #plan», one mandatory No-Trade #note, the
+>   morning card offered, five minutes' silence skippable; its completion ONE row per account and broker day, which
+>   absorbs PREP-1's «تأیید پرپ» (the derived «پرپ انجام شد» is gone), in day.md, the backup and the account's delete
+>   counts; his identity sentence and a 30-day one-setup challenge (off by default) per account in Settings, shown at
+>   the flow's start and atop «آمار» — the challenge's one quiet line counted from the existing setup lock.
+> - **Still OUT**: any statistic or analytics column over routine days (STATS-1 reads the table later); a reminder, tip or
+>   alert about the routine or the challenge; anything that waits on the routine (never a gate); the routine in the
+>   simulator; a reset of the challenge, or its line on the day page; MARKET_PREP's mood rule as a warning; R24 alerts or
+>   the chart-closed checks of its §4.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

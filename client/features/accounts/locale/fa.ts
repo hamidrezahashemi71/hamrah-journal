@@ -109,6 +109,8 @@ const fa = {
     aiDays: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} روز گفت‌وگو با Claude`), ' را هم حذف می‌کند.'),
     // APPROVED 2026-11-03 — FARSI_COPY_REVIEW §111 (MENTOR-1A).
     lessons: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} درسِ`), ' خود حساب را هم حذف می‌کند.'),
+    // PROPOSED, for the owner's ruling (FARSI_COPY_REVIEW §116, SMB7-C).
+    routines: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} روز «آیین پیش‌بازار»`), ' را هم حذف می‌کند.'),
     error: 'حساب حذف نشد.',
   },
 } satisfies Words<typeof en>

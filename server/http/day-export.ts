@@ -27,6 +27,7 @@ import { readDayReviewInput } from './day-review-input.ts'
 import { liveEventsOf } from './live-events.ts'
 import { newsDayOf } from './news-day-routes.ts'
 import { prepCardsOf } from '../prep/attachment.ts'
+import { getDayRoutine } from '../repository/day-routines.ts'
 
 export interface ExportDeps {
   readonly db: Db
@@ -132,8 +133,9 @@ export function readDayExport({ db, calendar }: Pick<ExportDeps, 'db' | 'calenda
       conditions: listPlanConditionsOfPlans(db, input.cards.map((card) => card.id)), // SIG-A engine (D-860)
       // SMB7-B (D-935): each trade's five context answers, as written once — a trade never asked has no key, and no line.
       contextAnswers: Object.fromEntries(contextAnswersOfCards(db, input.cards.map((card) => card.id)).map((row) => [row.card_id, answersOf(row)])),
-      // PREP-1 (D-942): the day fact «پرپ انجام شد» and the cross-check, from the prep card the day holds — none, no section.
-      prep: Object.values(prepCardsOf(db, account.id, input.cards)).sort((a, b) => (a.symbol < b.symbol ? -1 : 1)), // one per symbol
+      // PREP-1's cross-check, from the prep cards the day holds (one per symbol), and the day's routine row (SMB7-C, 0062).
+      prep: Object.values(prepCardsOf(db, account.id, input.cards)).sort((a, b) => (a.symbol < b.symbol ? -1 : 1)),
+      routine: getDayRoutine(db, account.id, day),
     },
     images,
     trades,

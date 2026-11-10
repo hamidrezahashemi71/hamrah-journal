@@ -13,9 +13,6 @@ const fa = {
   confirm: 'تأیید پرپ',
   confirming: 'در حال ثبت…',
   confirmed: (time: string): string => `پرپ ساعت ${time} تأیید شد`,
-  done: 'پرپ انجام شد: بله',
-  notDone: (missing: string): string => `پرپ انجام شد: هنوز نه — ${missing}`,
-  missing: { CONFIRM: '«تأیید پرپ» زده نشد', CONTEXT: 'ساختار روز تعیین نشد', PLANS: 'هیچ #plan ی نوشته نشد' },
   saved: 'پرپ تأیید شد.',
   failed: 'ذخیره نشد — دوباره امتحان کنید.',
   plan: {

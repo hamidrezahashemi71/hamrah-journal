@@ -25,11 +25,11 @@ export const PREP_CARD_FA = {
   none: '—',
 } as const
 
-/** The day.md section (`server/domain/day-export/prep-text.ts`) — English headings with his Farsi, the house style. */
+/**
+ * The day.md section (`server/domain/day-export/prep-text.ts`) — English headings with his Farsi, the house style. Since
+ * SMB7-C (S2) only the cross-check is said here: «پرپ انجام شد» became the day's routine row (`ROUTINE_DAY_FA`).
+ */
 export const PREP_DAY_FA = {
   heading: '## Prep (پرپ)',
-  done: 'پرپ انجام شد: بله',
-  notDone: (missing: string): string => `پرپ انجام شد: نه — ${missing}`,
-  missing: { CONFIRM: '«تأیید پرپ» زده نشد', CONTEXT: 'ساختار روز تعیین نشد', PLANS: 'هیچ #plan ی نوشته نشد' },
   differ: 'اختلاف محاسبه با اندیکاتور — یکی خطا دارد',
 } as const

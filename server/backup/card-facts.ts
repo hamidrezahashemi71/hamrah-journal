@@ -1,6 +1,8 @@
+import { runOfBackup } from '../../shared/schemas/backup-prep1.ts'
 import type { Backup } from '../../shared/schemas/backup.ts'
 import type { Db } from '../db/connection.ts'
 import { listAllBreakoutSnapshots } from '../repository/breakout-snapshots.ts'
+import { listAllDayRoutines, putBackDayRoutine } from '../repository/day-routines.ts'
 import { listAllPrepLevels, listAllPrepRuns, putBackPrepLevel, putBackPrepRun } from '../repository/prep.ts'
 import { listAllContextAnswers, putBackContextAnswers } from '../repository/trade-context.ts'
 import { putBackBreakouts } from './restore-breakouts.ts'
@@ -13,16 +15,23 @@ import { putBackBreakouts } from './restore-breakouts.ts'
  * Gathered here when the second would have taken `export.ts` and `restore.ts` past their ceilings.
  *
  * **And the 09:30 prep the journal made a card from** (0061, PREP-1, D-938): each run — frozen but for its card's link
- * and his «تأیید پرپ» — then its levels, after the cards a run links. Here for the same ceilings, and the same order.
+ * — then its levels, after the cards a run links. Here for the same ceilings, and the same order.
+ *
+ * **And the day's routine rows** (0062, SMB7-C): after the cards, since a row may name its No-Trade note. His «تأیید پرپ»
+ * lives there since 0062; a pre-0062 file's run still saying it is refused by the pre-flight, never put back half.
  */
-export function cardFactsOf(db: Db): Pick<Backup, 'breakout_snapshots' | 'trade_context_answers' | 'prep_runs' | 'prep_levels'> {
-  return { breakout_snapshots: listAllBreakoutSnapshots(db), trade_context_answers: listAllContextAnswers(db), prep_runs: listAllPrepRuns(db), prep_levels: listAllPrepLevels(db) }
+export function cardFactsOf(db: Db): Pick<Backup, 'breakout_snapshots' | 'trade_context_answers' | 'prep_runs' | 'prep_levels' | 'day_routines'> {
+  return {
+    breakout_snapshots: listAllBreakoutSnapshots(db), trade_context_answers: listAllContextAnswers(db), prep_runs: listAllPrepRuns(db), prep_levels: listAllPrepLevels(db),
+    day_routines: listAllDayRoutines(db),
+  }
 }
 
 /** Inside the restore's one transaction, after the cards each row is about and links. */
 export function putBackCardFacts(db: Db, journal: Backup): void {
   putBackBreakouts(db, journal)
   for (const row of journal.trade_context_answers ?? []) putBackContextAnswers(db, row)
-  for (const run of journal.prep_runs ?? []) putBackPrepRun(db, run)
+  for (const run of journal.prep_runs ?? []) putBackPrepRun(db, runOfBackup(run))
   for (const level of journal.prep_levels ?? []) putBackPrepLevel(db, level)
+  for (const row of journal.day_routines ?? []) putBackDayRoutine(db, row)
 }

@@ -15,9 +15,6 @@ const en = {
   confirm: 'Confirm prep',
   confirming: 'Saving…',
   confirmed: (time: string): string => `Prep confirmed at ${time}`,
-  done: 'Prep done: yes',
-  notDone: (missing: string): string => `Prep done: not yet — ${missing}`,
-  missing: { CONFIRM: '«Confirm prep» not pressed', CONTEXT: 'no structure called', PLANS: 'no #plan written' },
   saved: 'Prep confirmed.',
   failed: 'Not saved — try again.',
   /** A prep level's plan text (R1): the level, then the play's rules — the stop and target are set after the trigger. */

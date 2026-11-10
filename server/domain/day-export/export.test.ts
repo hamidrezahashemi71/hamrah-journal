@@ -375,18 +375,29 @@ describe('day.md', () => {
     expect(dayMarkdown({ ...base, snapshot: { ...snapshot, facts: v4 } })).not.toContain('- Mood:')
   })
 
-  /** PREP-1 (D-942): the day fact «پرپ انجام شد», after the mood and before the day's end — none on a day with no prep. */
-  it('writes the prep fact, what it lacks, and the cross-check warning — and no section on a day the indicator wrote none', () => {
+  /**
+   * SMB7-C (S2, S8): the day's routine row — «تأیید پرپ», «آیین پیش‌بازار», the strength and what was passed by — after the
+   * mood and before the day's end; written on a day with a routine row or a prep card, «نه» said plainly. PREP-1's
+   * section keeps only its cross-check, and only when the two readings differ.
+   */
+  it('writes the routine row, says «نه» on a prep day without one, and the prep section only for a differing cross-check', () => {
+    expect(text).not.toContain('## Routine')
     expect(text).not.toContain('## Prep')
-    const done = dayMarkdown({ ...base, prep: [{ symbol: 'XAUUSD', fact: { done: true }, cross: { state: 'agree' } }] })
-    expect(done).toContain('## Prep (پرپ)\n\nپرپ انجام شد: بله\n\n')
-    expect(done.indexOf('## Mood')).toBeLessThan(done.indexOf('## Prep'))
-    expect(done.indexOf('## Prep')).toBeLessThan(done.indexOf('## Day end'))
-    const lacking = dayMarkdown({ ...base, prep: [{ symbol: 'XAUUSD', fact: { done: false, missing: ['CONTEXT', 'PLANS'] }, cross: { state: 'differ', delta_bp: 230, labels_differ: false } }] })
-    expect(lacking).toContain('## Prep (پرپ)\n\nپرپ انجام شد: نه — ساختار روز تعیین نشد، هیچ #plan ی نوشته نشد\nاختلاف محاسبه با اندیکاتور — یکی خطا دارد\n\n')
-    // Two symbols' prep (data-integrity-reviewer): each line names its own, so neither speaks for the other.
-    const two = dayMarkdown({ ...base, prep: [{ symbol: 'US30', fact: { done: true }, cross: { state: 'none' } }, { symbol: 'XAUUSD', fact: { done: false, missing: ['CONFIRM'] }, cross: { state: 'differ', delta_bp: 0, labels_differ: true } }] })
-    expect(two).toContain('## Prep (پرپ)\n\nUS30: پرپ انجام شد: بله\nXAUUSD: پرپ انجام شد: نه — «تأیید پرپ» زده نشد\nXAUUSD: اختلاف محاسبه با اندیکاتور — یکی خطا دارد\n\n')
+    const routine = { account_id: ACCOUNT, broker_day: '2026-11-10', prep_confirmed_at: '2026-11-10T10:02:41+03:30', strength: 'STRONG' as const, no_trade_card_id: null, finished_at: '2026-11-10T10:14:05+03:30', skipped_steps: ['MORNING' as const, 'SILENCE' as const] }
+    const done = dayMarkdown({ ...base, routine, prep: [{ symbol: 'XAUUSD', cross: { state: 'agree' } }] })
+    expect(done).toContain('## Routine (آیین پیش‌بازار)\n\nتأیید پرپ: 10:02\nآیین پیش‌بازار: انجام شد 10:14\nقدرت روز: قوی\nرد شده: کارت صبح، پنج دقیقه سکوت\n\n')
+    expect(done).not.toContain('## Prep')
+    expect(done.indexOf('## Mood')).toBeLessThan(done.indexOf('## Routine'))
+    expect(done.indexOf('## Routine')).toBeLessThan(done.indexOf('## Day end'))
+    // A prep day he did nothing of: the section says so. No «پرپ انجام شد» anywhere — no second fact (S2).
+    const none = dayMarkdown({ ...base, prep: [{ symbol: 'XAUUSD', cross: { state: 'differ', delta_bp: 230, labels_differ: false } }] })
+    expect(none).toContain('## Routine (آیین پیش‌بازار)\n\nتأیید پرپ: نه\nآیین پیش‌بازار: نه\n\n## Prep (پرپ)\n\nاختلاف محاسبه با اندیکاتور — یکی خطا دارد\n\n')
+    expect(none).not.toContain('پرپ انجام شد')
+    // Only the press: confirmed on the card, the flow never finished — no strength, no skipped line.
+    expect(dayMarkdown({ ...base, routine: { ...routine, strength: null, finished_at: null, skipped_steps: null } })).toContain('## Routine (آیین پیش‌بازار)\n\nتأیید پرپ: 10:02\nآیین پیش‌بازار: نه\n\n')
+    // Two symbols' prep (data-integrity-reviewer, PREP-1): each warning names its own, so neither speaks for the other.
+    const two = dayMarkdown({ ...base, prep: [{ symbol: 'US30', cross: { state: 'none' } }, { symbol: 'XAUUSD', cross: { state: 'differ', delta_bp: 0, labels_differ: true } }] })
+    expect(two).toContain('## Prep (پرپ)\n\nXAUUSD: اختلاف محاسبه با اندیکاتور — یکی خطا دارد\n\n')
   })
 
   /** WRAP-2 (D-566): «روز خبر: CPI 16:00» — in the header as the calendar reads it now, in the review as it was frozen. */

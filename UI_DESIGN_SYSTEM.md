@@ -438,6 +438,25 @@ Source: `client/features/trade-context/ContextAsk.tsx`, `client/features/trade-c
 - Don't: a dialog, or anything that opens by itself; colour of its own; a tip's look (it is his record, asked once);
   the questions on a #plan or a #live.
 
+### Pre-market routine (SMB7-C)
+Source: `client/features/routine/RoutineRow.tsx`, `client/features/routine/RoutineFlow.tsx`, `client/features/routine/RoutineSteps.tsx`, `client/features/routine/flow.ts`, `client/features/routine/IdentityHeader.tsx`
+- **Where**: today's tab only, among the day's top rows (after «یک کار برای فردا», before the tips) — never on another
+  day, never in the simulator. **The offer** is one quiet row in `--text-secondary`: «آیین پیش‌بازار — 5 مرحله», the hint
+  «تا 10:30 بروکر» in `--text-faint` (S4: a hint, never a block) and a secondary `sm` «شروع آیین» («ادامهٔ آیین» over a
+  place he left). It opens only on his press, and **nothing of it is drawn while any dialog of the journal is open** — the
+  plan form a prep level's «ساخت #plan» opens, «ارسال», the calculator (S5) — its place kept, so it comes back unchanged.
+- **One step per screen** (P4), SMB7-B's slide: `--bg-raised` behind a hairline in `--border-strong`, «مرحلهٔ N از 5»,
+  the stage's name at `--text-lg` (MARKET_PREP's), its lines at `--text-sm`, numbered choices — key then words, never a
+  glyph alone (law 1), the one he gave `aria-pressed` — then the keys line and «بعداً». It holds the focus and answers its
+  own keys (`data-own-keys`): 1 / 2 / 3, the arrows by the page's direction, Esc back to the row; a key typed into the
+  No-Trade box is the box's, all but Esc. The five minutes are a figure at `--text-xl` in `--text-secondary`: no colour,
+  no motion, no sound.
+- **Finished**: one quiet line, «✓ آیین پیش‌بازار انجام شد — 10:14 · رد شده: …».
+- **Atop «آمار»**: his identity sentence in `--text-primary` (or the one-line invitation in `--text-faint`) and, when on,
+  the challenge's one line in `--text-secondary` — the broken days by date, words only.
+- Don't: open it by itself, or alert, remind or colour anything about it — it is recorded, never a gate (SMB7); a dialog;
+  a step that blocks a save or a send.
+
 ---
 
 ## 5. Specified, not built
@@ -452,7 +471,8 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 - **Day view**: toolbar → month header → «وضعیت روز» accordion (§4) → day tabs (Gregorian + Jalali, today's rule) →
   cards in `CardShell` rows, single column ≤ `--column-max`, each card followed by the cards drawn under it (§4 «Nested
   cards»; a #live under its trade, «پیش‌نویس» until he touches it); a click on a card reads it (§4 «Read screen»), its
-  marks shown in the row; on today's tab the mentor's tips of its moments under its controls (§4 «Tip»); side column
+  marks shown in the row; on today's tab «آیین پیش‌بازار»'s row (§4 «Pre-market routine») and the mentor's tips of its
+  moments under its controls (§4 «Tip»); side column
   beside it when it fits; panels from sticky bars via `BelowBar`.
 - **Settings**: the category page of §4 — `#/settings/<category>`; the account editor, the simulator's settings and
   the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821).

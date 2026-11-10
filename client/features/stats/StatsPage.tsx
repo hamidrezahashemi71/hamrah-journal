@@ -8,6 +8,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
 import { listAccounts } from '../accounts/api.ts'
+import { IdentityHeader } from '../routine/IdentityHeader.tsx'
 import { ExecutionBlock, EquityBlock, MissedBlock } from './Blocks.tsx'
 import { BreakoutAnticipation, MoveCapture } from './BreakoutBlocks.tsx'
 import { CellTable, MistakeTable, SmallSamples } from './CellTables.tsx'
@@ -52,6 +53,7 @@ function AccountStats({ account }: { account: Account }) {
   const report = useResource((signal) => (valid ? readStats(account.id, from, to, signal) : Promise.resolve(null)), [account.id, from, to])
   return (
     <>
+      <IdentityHeader accountId={account.id} />{/* his identity and the one-setup challenge (SMB7-C, R4) */}
       <div className={styles.range} data-stats-range>
         <Field label={words.from}>{({ id }) => <TextInput id={id} type="date" dir="ltr" value={from} max={to} onChange={(event) => { setFrom(event.target.value) }} />}</Field>
         <Field label={words.to}>{({ id }) => <TextInput id={id} type="date" dir="ltr" value={to} min={from} onChange={(event) => { setTo(event.target.value) }} />}</Field>

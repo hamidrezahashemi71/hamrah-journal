@@ -4656,3 +4656,69 @@ the warning line when the two readings differ. No section on a day the indicator
 - Q4: «سمت پلن‌ها: … (پیشنهاد SIG-A)» — the line that says whose trend the four buttons follow (your R2). Keep, or drop it?
 - Q5: PLAY-2's three lines (a range day's plan) are taken from PLAY-2 as it stands, its target still open there — as
   written, or yours?
+
+## 116. SMB7-C — «آیین پیش‌بازار», «هویت و چالش», the challenge's line atop «آمار», and day.md's routine section (SMB7-C, D-947 … D-950) — **PROPOSED, for the owner's ruling**
+
+His words: «آیین پیش‌بازار», «دیدم», «پنج دقیقه سکوت», «هویت معاملاتی» are the SMB7 rulings' (items 6 and 8); the stages'
+names «پیش از چارت», «سناریوها و کارت‌های #plan», «دابل‌چک با AI» and the No-Trade sentence «وسط رنج / خلاف روز / بعد از E-Gap»
+are `playbook/MARKET_PREP.md`'s; «تأیید پرپ», «کارت صبح» and the account line are §115's and AI-1B's. Every other word below
+is proposed. Figures Latin (UX rule 5). Never «کانتکست»: the day's call is its «ساختار» (D-934). **§115's three
+«پرپ انجام شد» lines (`done`, `notDone`, `missing.*`, under the card and in day.md) are withdrawn** — the derived fact is
+gone (S2, D-947); «پرپ ساعت … تأیید شد» under the card stays.
+
+**The day's top row and the flow** — `client/features/routine/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `offer` · `start` · `resume` | Pre-market routine — 5 steps · Start routine · Continue routine | آیین پیش‌بازار — 5 مرحله · شروع آیین · ادامهٔ آیین |
+| `deadline(time)` | by 10:30 broker | تا 10:30 بروکر |
+| `done(time)` · `doneSkipped` | Pre-market routine done — 10:14 · skipped: morning card, five minutes of silence | آیین پیش‌بازار انجام شد — 10:14 · رد شده: کارت صبح، پنج دقیقه سکوت |
+| `progress` · `titles.*` | Step 1 of 5 · Before the chart · The day’s structure · Scenarios and #plan cards · Double-check with AI · Five minutes of silence | مرحلهٔ 1 از 5 · پیش از چارت · ساختار روز · سناریوها و کارت‌های #plan · دابل‌چک با AI · پنج دقیقه سکوت |
+| `identity` · `identityMissing` | «…his sentence…» · No identity sentence yet — write it in Settings › Account › «Identity and challenge». | «…» · جملهٔ هویت معاملاتی هنوز نوشته نشده — در تنظیمات › حساب › «هویت و چالش» بنویسید. |
+| `account` · `accountUnknown` | §115's line · Account: unknown — the guard is not watching this account | §115's line · حساب: نامعلوم — نگهبان این حساب را نمی‌پاید |
+| `newsHeading` · `newsLine` | Today’s high-impact news — ±15 minutes, no orders: · 15:30 broker (17:00 yours) — CPI USD | خبرهای پرتأثیر امروز — ±15 دقیقه بدون سفارش: · 15:30 بروکر (17:00 شما) — CPI USD |
+| `newsNone` · `newsUnknown` | No high-impact news today · News: unknown — the calendar has not been read | امروز خبر پرتأثیری نیست · خبر: نامعلوم — تقویم خوانده نشده |
+| `mood` · `seen` | Morning mood: · Seen | خلق صبح: · دیدم — *his* |
+| `structure.reading` · `noReading` | Today’s structure: up · No automatic prep today — say the structure yourself. | ساختار امروز: صعودی · پرپ خودکار امروز نیست — ساختار را خودتان بگویید. |
+| `structure.called` · `confirm` · `change` | Your call: down · Confirm · Change | ساختار شما: نزولی · تأیید · تغییر |
+| `structure.strengthAsk` · `strengthMove` · `strength.*` | How strong is the trend? · move 4.1 × ATR · Strong · Weak | قدرت روند؟ · حرکت 4.1 × ATR · قوی · ضعیف |
+| `scenarios.plans` · `levels` · `noLevels` | Today’s #plan cards: 1 — 2 to 3 · A #plan from a prep level: · No prep levels today — build plans with «Build #plan» on an #analysis. | کارت‌های #plan امروز: 1 — 2 تا 3 · #plan از سطح پرپ: · امروز سطح پرپ نیست — پلن را با «ساخت #plan» روی یک #analysis بسازید. |
+| `scenarios.lineLabel` · `linePrefill` | What keeps me out (No-Trade) · No-Trade: mid-range / against the day / after an E-Gap | چه چیزی مرا بیرون نگه می‌دارد (No-Trade) — *MARKET_PREP §2* · No-Trade: وسط رنج / خلاف روز / بعد از E-Gap — *his* |
+| `scenarios.write` · `written` · `next` | Record the No-Trade line · No-Trade line recorded ✓ · Next | ثبت خط No-Trade · خط No-Trade ثبت شد ✓ · بعدی |
+| `morning.*` | The morning card checks your prep — optional, never automatic. · Morning card · Writing… · Morning card written. · Skip | کارت صبح پرپ شما را چک می‌کند — اختیاری، هرگز خودکار. · کارت صبح · در حال نوشتن… · کارت صبح نوشته شد. · رد کردن |
+| `silence.*` | Close the chart. Five minutes of nothing. · Skip | چارت را ببندید. پنج دقیقه هیچ. · رد کردن |
+| `keys` · `later` | 1 / 2 / 3 choose · ← back · Esc later · Later | 1 / 2 / 3 انتخاب · → قبلی · Esc بعداً · بعداً |
+| `saved` · `noTradeSaved` · `saveError` | Pre-market routine recorded. · No-Trade line recorded. · Not saved — your place is kept; try again. | آیین پیش‌بازار ثبت شد. · خط No-Trade ثبت شد. · ذخیره نشد — جای شما ماند؛ دوباره امتحان کنید. |
+
+**Settings › حساب › «هویت و چالش»** (per account, his ruling R3)
+
+| key | English | Farsi |
+|---|---|---|
+| `settings.title` · `identity` | Identity and challenge · Trading identity (one sentence) | هویت و چالش · هویت معاملاتی (یک جمله) |
+| `settings.identityHint` · `identityError` | For example: I am a trader who executes PLAY-1 only, from a ready card. · One sentence: one line, at most 200 characters | نمونه: من معامله‌گری هستم که فقط PLAY-1 را از کارت آماده اجرا می‌کند. · یک جمله: یک خط، حداکثر 200 نویسه |
+| `settings.challenge` · `challengeFrom` · `challengeStarts` | 30-day one-setup challenge · From 2026-11-10 — 30 days, only the setups on this account’s list · Starts today once saved | چالش 30 روزهٔ یک ستاپ · از 2026-11-10 — 30 روز، فقط ستاپ‌های فهرست این حساب · با ذخیره، از امروز شروع می‌شود |
+| `settings.noList` | This account has no setup list — set one in «Prop rules»; until then the challenge counts nothing. | این حساب فهرست ستاپ ندارد — در «قوانین پراپ» بنویسید؛ تا آن وقت چالش چیزی نمی‌شمارد. |
+
+**Atop «آمار»** (R4)
+
+| key | English | Farsi |
+|---|---|---|
+| `stats.identity` | Identity: «…» | هویت: «…» |
+| `stats.challenge` · `broken` | One-setup challenge: day 10 of 30 · kept 4 · broken: 11-03, 11-06 | چالش یک ستاپ: روز 10 از 30 · پایبند 4 · شکسته: 11-03، 11-06 |
+| `stats.over` · `noList` | One-setup challenge over: kept 24 of 30 · One-setup challenge: this account has no setup list — nothing is counted | چالش یک ستاپ تمام شد: پایبند 24 از 30 · چالش یک ستاپ: این حساب فهرست ستاپ ندارد — چیزی شمرده نمی‌شود |
+
+**The account's delete** — `accounts` `deleteDialog.routines`: It also deletes **3 days** of the pre-market routine. ·
+این کار **3 روز «آیین پیش‌بازار»** را هم حذف می‌کند.
+
+**day.md** — `shared/routine/day-words.ts` (Farsi only, his export): `## Routine (آیین پیش‌بازار)`, then «تأیید پرپ: 10:02» or
+«تأیید پرپ: نه», «آیین پیش‌بازار: انجام شد 10:14» or «آیین پیش‌بازار: نه», «قدرت روز: قوی / ضعیف» when he gave it, and
+«رد شده: کارت صبح، پنج دقیقه سکوت» when the finish passed them by. `## Prep (پرپ)` keeps only «اختلاف محاسبه با اندیکاتور — یکی
+خطا دارد», on a day the two readings differ.
+
+**Questions for the owner**
+- Q1: the day's top row «آیین پیش‌بازار — 5 مرحله · تا 10:30 بروکر · شروع آیین» — as written?
+- Q2: «پایبند» for a day kept and «شکسته» for a day broken in the challenge's line — or yours?
+- Q3: the No-Trade box's label «چه چیزی مرا بیرون نگه می‌دارد (No-Trade)» and its prefill — as written?
+- Q4: «قوی / ضعیف» and «قدرت روز» for the strength of a trend day (your R1) — or yours?
+- Q5: the identity example in the hint («من معامله‌گری هستم که فقط PLAY-1 را از کارت آماده اجرا می‌کند.») — keep, change, or
+  no example?

@@ -38,7 +38,6 @@ export const PrepRunRowSchema = z.strictObject({
   imported_at: IsoInstantSchema,
   source: z.enum(['indicator']),
   card_id: IdSchema.nullable(),
-  confirmed_at: IsoInstantSchema.nullable(),
 })
 export type PrepRunRow = z.infer<typeof PrepRunRowSchema>
 

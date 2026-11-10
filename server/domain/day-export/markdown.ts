@@ -28,7 +28,8 @@ import { contextLine, entryFactLines, execFactLines, stampLine, type ContextByCa
 import { conditionFacts } from './condition-text.ts'
 import { movesLine } from './moves-text.ts'
 import { threadSection, type ThreadLine } from './thread-text.ts'
-import { prepSection, type PrepExport } from './prep-text.ts'
+import type { DayRoutineRow } from '../../../shared/schemas/day-routine.ts'
+import { morningSections, type PrepExport } from './prep-text.ts'
 
 const HUNDREDTHS = 100
 const NOT_MEASURED = 'not measured'
@@ -66,7 +67,7 @@ export interface DayExport {
   readonly stamps: Readonly<Record<string, TradeStamps>>
   /** Each trade's five context answers, by card id — written once after it opened (SMB7-B, D-935); none, never asked. */
   readonly contextAnswers?: ContextByCard
-  /** The day's prep fact and its cross-check (PREP-1, D-942) — none on a day the indicator wrote no prep for. */ readonly prep?: readonly PrepExport[]
+  /** The day's prep cards' cross-checks (PREP-1) and its routine row (SMB7-C, 0062) — none on a day with neither. */ readonly prep?: readonly PrepExport[]; readonly routine?: DayRoutineRow | null
   readonly localTime: (at: string) => string
   /** «پایان روز» on this day, read now (GREEN-3, D-683). */
   readonly dayEnd: DayEnd | null
@@ -107,7 +108,7 @@ export function dayMarkdown(input: DayExport): string {
     '',
     ...contextSection(input.contexts, input.localTime),
     ...moodSection(input.moods, input.localTime),
-    ...prepSection(input.prep), // PREP-1: «پرپ انجام شد», after the mood and before the day's end
+    ...morningSections(input, input.localTime), // SMB7-C: the routine row, then PREP-1's cross-check — after the mood, before the day's end
     ...closeSections(input.cards, input.missedIds, input.dayEnd, input.localTime), // GREEN-3
     ...reviewSection(input),
     '## Cards, in time order',
