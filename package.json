@@ -29,6 +29,7 @@
     "export:analytics": "node server/analytics/export-cli.ts",
     "notify:test": "node server/dev/notify-test.ts",
     "moves:backfill": "node server/dev/backfill-level-moves.ts",
+    "research:sigc": "node server/dev/sigc-shadow/main.ts",
     "sim": "node server/sim/launch.ts",
     "sim:record": "node server/dev/sim-record-day.ts",
     "connector": "cd connector/src && python -m hamrah_journal_connector run",

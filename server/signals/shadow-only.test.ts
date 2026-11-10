@@ -74,11 +74,11 @@ describe('the shadow pass and the condition engine reach no alert and no order p
   })
 })
 
-describe('signals, context_proposals, plan_condition_events, ai_quality_labels, edge_health and signal_reconciliations are append-only', () => {
+describe('signals, context_proposals, plan_condition_events, ai_quality_labels, edge_health, signal_reconciliations and signal_shadow_outcomes are append-only', () => {
   /** Every way SQLite rewrites a row: UPDATE, DELETE, INSERT OR REPLACE, REPLACE INTO, and an upsert's DO UPDATE. */
   const REWRITES: readonly RegExp[] = [
-    /\b(?:UPDATE\s+(?:OR\s+\w+\s+)?|DELETE\s+FROM\s+|INSERT\s+OR\s+REPLACE\s+INTO\s+|REPLACE\s+INTO\s+)(?:signals|context_proposals|plan_condition_events|ai_quality_labels|edge_health|signal_reconciliations)\b/i,
-    /\bINTO\s+(?:signals|context_proposals|plan_condition_events|ai_quality_labels|edge_health|signal_reconciliations)\b[^;`]*?\bDO\s+UPDATE\b/i,
+    /\b(?:UPDATE\s+(?:OR\s+\w+\s+)?|DELETE\s+FROM\s+|INSERT\s+OR\s+REPLACE\s+INTO\s+|REPLACE\s+INTO\s+)(?:signals|context_proposals|plan_condition_events|ai_quality_labels|edge_health|signal_reconciliations|signal_shadow_outcomes)\b/i,
+    /\bINTO\s+(?:signals|context_proposals|plan_condition_events|ai_quality_labels|edge_health|signal_reconciliations|signal_shadow_outcomes)\b[^;`]*?\bDO\s+UPDATE\b/i,
   ]
   const rewrites = (source: string): boolean => REWRITES.some((pattern) => pattern.test(source))
 
@@ -94,6 +94,7 @@ describe('signals, context_proposals, plan_condition_events, ai_quality_labels, 
     ['INSERT INTO plan_condition_events (id) VALUES (@id) ON CONFLICT (card_id, condition) DO UPDATE SET fired_time = 1'],
     ['UPDATE edge_health SET sum_r_hundredths = ?'], ['DELETE FROM signal_reconciliations WHERE signal_id = ?'],
     ['INSERT INTO edge_health (id) VALUES (@id) ON CONFLICT (account_id, symbol, period_to) DO UPDATE SET trades = 1'],
+    ['UPDATE signal_shadow_outcomes SET bt_outcome = ?'], ['DELETE FROM signal_shadow_outcomes WHERE signal_id = ?'],
   ])('would see %s', (statement) => {
     expect(rewrites(`db.prepare(\`${statement}\`)`)).toBe(true)
   })
@@ -104,5 +105,6 @@ describe('signals, context_proposals, plan_condition_events, ai_quality_labels, 
     expect(rewrites(readFileSync(join(ROOT, 'server/repository/ai-quality-labels.ts'), 'utf8'))).toBe(false)
     expect(rewrites(readFileSync(join(ROOT, 'server/repository/edge-health.ts'), 'utf8'))).toBe(false)
     expect(rewrites(readFileSync(join(ROOT, 'server/repository/signal-reconciliations.ts'), 'utf8'))).toBe(false)
+    expect(rewrites(readFileSync(join(ROOT, 'server/repository/signal-shadow-outcomes.ts'), 'utf8'))).toBe(false)
   })
 })

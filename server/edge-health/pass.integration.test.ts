@@ -10,6 +10,7 @@ import { createCard } from '../repository/cards.ts'
 import { addContextProposal } from '../repository/context-proposals.ts'
 import { listAllEdgeHealth } from '../repository/edge-health.ts'
 import { listAllReconciliations } from '../repository/signal-reconciliations.ts'
+import { listAllShadowOutcomes } from '../repository/signal-shadow-outcomes.ts'
 import { addSignal } from '../repository/signals.ts'
 import type { Watched } from '../signals/pass.ts'
 import type { OhlcBarsReading, OhlcBarsSource } from '../terminal/bars-source.ts'
@@ -193,5 +194,47 @@ describe('the taken signal, reconciled', () => {
     taken(entry, closed)
     await passOf(connector().source).look(nowAt(SATURDAY + 3_700), watched)
     expect([listAllEdgeHealth(temp.db).length, listAllReconciliations(temp.db)]).toEqual([1, []])
+  })
+})
+
+describe('every shadow signal’s own walk (SIG-C-SHADOW, D-951)', () => {
+  const signalOn = (day: string, context: 'UP' | 'RANGE', priceScale = 1000): string => {
+    const id = crypto.randomUUID()
+    addSignal(temp.db, {
+      id, account_id: accountId, symbol: 'XAUUSD', signal_time: at(day, '10:30'), broker_day: day, side: 'LONG',
+      e1_scaled: LEVELS.e1, sl_scaled: LEVELS.sl, tp_scaled: LEVELS.tp, atr_scaled: 1036, price_scale: priceScale, broker_offset_minutes: 180,
+      context_in_force: context, news_blocked: 0, status: 'SHADOW', detected_at: INSTANT,
+    })
+    return id
+  }
+
+  it('says, and never walks, a signal kept at another price scale than the instrument’s', async () => {
+    signalOn('2026-10-19', 'RANGE', 100)
+    const reported: unknown[] = []
+    await createEdgeHealthPass({ db: temp.db, bars: connector().source, newId: () => crypto.randomUUID(), sim: false, report: (cause) => reported.push(cause) }).look(nowAt(SATURDAY + 3_700), watched)
+    expect([listAllShadowOutcomes(temp.db), listAllEdgeHealth(temp.db).length]).toEqual([[], 1])
+    expect(reported.map((cause) => (cause as Error).message)).toEqual(['[edge-health] 1 signal(s) at another price scale than XAUUSD\'s were not walked'])
+  })
+
+  it('keeps each signal of the window once, any context, with no trade of his — and a day the read ends inside waits', async () => {
+    // 10-19 is calm: filled at 10:32, open at 16:00, out at the next day's first open (P) — TIME, −0.650 at 0.45 lots.
+    // 10-21's setup wins: the target and the add on 10:33 (shared/edge-health/shadow.test.ts works both figures by hand).
+    // Friday's walk is still open when the read ends at 16:00: no row, until a week whose read holds Monday.
+    const calmDay = signalOn('2026-10-19', 'RANGE')
+    const winDay = signalOn('2026-10-21', 'UP')
+    signalOn(FRIDAY, 'RANGE')
+    const pass = passOf(connector().source)
+    await pass.look(nowAt(SATURDAY + 3_700), watched)
+    const kept = [
+      { signal_id: calmDay, day_rule: 'TAKEN', bt_outcome: 'TIME', bt_fill_time: at('2026-10-19', '10:32'), bt_exit_time: at('2026-10-20', '01:00'), bt_exit_scaled: 4_000_000, bt_leg2_time: null, lots_hundredths: 45, lots2_hundredths: 0, bt_net_minor: -4_559, bt_r_hundredths: -46 },
+      { signal_id: winDay, day_rule: 'TAKEN', bt_outcome: 'TARGET', bt_fill_time: at('2026-10-21', '10:32'), bt_exit_time: at('2026-10-21', '10:33'), bt_leg2_time: at('2026-10-21', '10:33'), lots_hundredths: 45, lots2_hundredths: 22, bt_net_minor: 22_044, bt_r_hundredths: 220 },
+    ]
+    expect(listAllShadowOutcomes(temp.db)).toMatchObject(kept.map((row) => ({ ...row, account_id: accountId, price_scale: 1000, start_balance_minor: 1_000_000 })))
+    expect(listAllEdgeHealth(temp.db)).toHaveLength(1)
+
+    temp.db.prepare('DELETE FROM edge_health').run() // a later look of a later week: nothing kept twice, nothing changed
+    await passOf(connector().source).look(nowAt(SATURDAY + 3_700), watched)
+    expect(listAllShadowOutcomes(temp.db)).toMatchObject(kept)
+    expect(listAllShadowOutcomes(temp.db)).toHaveLength(2)
   })
 })

@@ -5,8 +5,9 @@ import { m5FromM1, M1_SECONDS, type OhlcBar } from '../sp2l/bars.ts'
 import { contextDueAt, contextReadWindow, proposeContext } from '../sp2l/context-proposal.ts'
 import { detectSp2l } from '../sp2l/detect.ts'
 import { floorDiv } from '../sp2l/params.ts'
-import { BP, exact, HUNDREDTHS, roundHalfAway, SIGNAL1_PYRAMID, type Signal1Pyramid } from './params.ts'
-import { legNetMinor, spreadWithoutBars, walkHit, type LegExit, type Spread } from './walk.ts'
+import { BP, exact, SIGNAL1_PYRAMID, type Signal1Pyramid } from './params.ts'
+import { addLots, candidateLots, dayStopped, rOfNet, walkNetMinor } from './sizing.ts'
+import { spreadWithoutBars, walkHit, type HitWalk, type LegExit, type Spread } from './walk.ts'
 
 /**
  * **The declared candidate over a run of broker days — `pyramid_run.py`'s account loop** (SIG-C item 1, D-886). Pure.
@@ -34,6 +35,8 @@ export interface EdgeTrade {
   readonly e1_scaled: number
   readonly sl_scaled: number
   readonly tp_scaled: number
+  /** Leg 1's entry: E1, always — but in the research's market-entry sensitivity (D-951). */
+  readonly entry_scaled: number
   readonly lots_hundredths: number
   readonly outcome: LegExit
   readonly exit_scaled: number
@@ -68,6 +71,8 @@ export interface EdgeInput {
   readonly instrument: InstrumentSpec
   /** The spread at a row, when the bars carry one (his export files do; MetaTrader's `/bars` does not). */
   readonly spreadAt?: (row: number) => Spread
+  /** The walk of a hit: `walkHit`, always, but for the SIG-C-SHADOW research's market-entry sensitivity (D-951). */
+  readonly walk?: HitWalk
 }
 
 /** The 09:30 direction of each broker day the bars hold, in bar order: `null` for a day the reference skips. */
@@ -88,7 +93,7 @@ export function dayDirections(bars: readonly OhlcBar[]): ReadonlyMap<string, Dir
   return directions
 }
 
-export function runEdge({ bars, instrument, spreadAt }: EdgeInput, rules: Signal1Pyramid = SIGNAL1_PYRAMID): EdgeRun {
+export function runEdge({ bars, instrument, spreadAt, walk: walkOf = walkHit }: EdgeInput, rules: Signal1Pyramid = SIGNAL1_PYRAMID): EdgeRun {
   const directions = dayDirections(bars)
   const rowOf = new Map(bars.map((bar, row) => [bar.time, row]))
   const last = bars.at(-1)
@@ -105,25 +110,20 @@ export function runEdge({ bars, instrument, spreadAt }: EdgeInput, rules: Signal
     const today = trades.filter((trade) => trade.day === day)
     const dayOpen = today[0]?.day_open_minor ?? balance
     const dayNet = today.reduce((sum, trade) => sum + trade.net_minor, 0)
-    if (today.length >= rules.maxTradesPerDay || dayNet * BP <= -dayOpen * rules.dayStopBp) continue
+    if (today.length >= rules.maxTradesPerDay || dayStopped(dayNet, dayOpen, rules)) continue
 
-    const risk = Math.abs(hit.e1_scaled - hit.sl_scaled)
-    const lots = toStep(floorDiv(exact(dayOpen * rules.riskBp * instrument.price_scale * HUNDREDTHS, 'lots numerator'), exact(BP * risk * instrument.value_per_unit_minor, 'lots divisor')), instrument)
+    const lots = candidateLots(dayOpen, Math.abs(hit.e1_scaled - hit.sl_scaled), instrument, rules)
     if (lots < instrument.min_lot) continue
-    const lots2 = toStep(floorDiv(lots * rules.addFraction.num, rules.addFraction.den), instrument)
-    const walk = walkHit(bars, row, hit, lots2 >= instrument.min_lot, rules)
+    const lots2 = addLots(lots, instrument, rules)
+    const walk = walkOf(bars, row, hit, lots2 >= instrument.min_lot, rules)
     if (walk.state !== 'done') continue
 
-    const spread = spreadAt?.(walk.fill) ?? fallback
-    const leg = (entry: number, exit: number, volume: number): number =>
-      legNetMinor({ instrument, side: hit.side, entry_scaled: entry, exit_scaled: exit, lots_hundredths: volume, spread }, rules)
-    const net = leg(hit.e1_scaled, walk.exit_scaled, lots) + (walk.leg2 === null ? 0 : leg(walk.leg2.entry_scaled, walk.leg2.exit_scaled, lots2))
+    const net = walkNetMinor(walk, { instrument, side: hit.side, lots, lots2, spread: spreadAt?.(walk.fill) ?? fallback }, rules)
     trades.push({
       day, side: hit.side, signal_time: hit.signal_time, fill_time: (bars[walk.fill] as OhlcBar).time, exit_time: (bars[walk.exit] as OhlcBar).time,
-      e1_scaled: hit.e1_scaled, sl_scaled: hit.sl_scaled, tp_scaled: hit.tp_scaled, lots_hundredths: lots, outcome: walk.outcome,
-      exit_scaled: walk.exit_scaled, leg2_time: walk.leg2 === null ? null : (bars[walk.leg2.at] as OhlcBar).time,
-      lots2_hundredths: walk.leg2 === null ? 0 : lots2, net_minor: net,
-      r_hundredths: roundHalfAway(exact(net * HUNDREDTHS * BP, 'R numerator'), exact(dayOpen * rules.riskBp, 'R divisor')), day_open_minor: dayOpen,
+      e1_scaled: hit.e1_scaled, sl_scaled: hit.sl_scaled, tp_scaled: hit.tp_scaled, entry_scaled: walk.entry_scaled, lots_hundredths: lots,
+      outcome: walk.outcome, exit_scaled: walk.exit_scaled, leg2_time: walk.leg2 === null ? null : (bars[walk.leg2.at] as OhlcBar).time,
+      lots2_hundredths: walk.leg2 === null ? 0 : lots2, net_minor: net, r_hundredths: rOfNet(net, dayOpen, rules), day_open_minor: dayOpen,
     })
     balance += net
     nextRow = walk.exit + 1
@@ -139,8 +139,6 @@ export function runEdge({ bars, instrument, spreadAt }: EdgeInput, rules: Signal
     by_hour: byHour(trades),
   }
 }
-
-const toStep = (hundredths: number, instrument: InstrumentSpec): number => floorDiv(hundredths, instrument.lot_step) * instrument.lot_step
 
 /** The reference's `mdd`, in basis points truncated, and the money of that day's fall from its peak. */
 function maxDrawdown(trades: readonly EdgeTrade[]): { readonly max_dd_bp: number; readonly max_dd_minor: number } {

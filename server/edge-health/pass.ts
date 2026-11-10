@@ -3,7 +3,7 @@ import { clockBasis } from '../../shared/clock-history.ts'
 import { SIGNAL1_PYRAMID } from '../../shared/edge-health/params.ts'
 import { runEdge } from '../../shared/edge-health/run.ts'
 import { edgeRunDue, weekRowEnds, weekStartOf } from '../../shared/edge-health/window.ts'
-import { EdgeHealthSchema, SignalReconciliationSchema, type EdgeHealth } from '../../shared/schemas/edge-health.ts'
+import { EdgeHealthSchema, SignalReconciliationSchema, SignalShadowOutcomeSchema, type EdgeHealth } from '../../shared/schemas/edge-health.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
@@ -12,10 +12,12 @@ import { latestProposalSymbol } from '../repository/context-proposals.ts'
 import { addEdgeHealth, edgeHealthEndsWithin } from '../repository/edge-health.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { addReconciliation } from '../repository/signal-reconciliations.ts'
+import { addShadowOutcome } from '../repository/signal-shadow-outcomes.ts'
 import type { Watched } from '../signals/pass.ts'
 import type { OhlcBarsSource } from '../terminal/bars-source.ts'
 import { readHistory } from './read.ts'
 import { reconciliationsOf } from './reconcile.ts'
+import { shadowRowsOf } from './shadow-rows.ts'
 
 /**
  * **SIG-C's weekly pass** (D-888) — one more on the server's one loop (D-386: the loop is the only timer), on the account
@@ -30,8 +32,9 @@ import { reconciliationsOf } from './reconcile.ts'
  * 1. the account's SP2L series — its newest 09:30 proposal's symbol — and that instrument; none, nothing;
  * 2. nothing more once a run of the week is written (one ending in the seven days before its Saturday);
  * 3. the window's bars from MetaTrader (`readHistory`) — any answer refused, or a history short of 61 days: nothing;
- * 4. the declared candidate over them (`runEdge`, untuned — R1) and the window's taken signals (`reconciliationsOf`),
- *    written in one transaction: a week is whole or absent.
+ * 4. the declared candidate over them (`runEdge`, untuned — R1), the window's taken signals (`reconciliationsOf`) and
+ *    every shadow signal's own walk not yet kept (`shadowRowsOf`, SIG-C-SHADOW, D-951), written in one transaction: a
+ *    week is whole or absent.
  *
  * The row lands on a weekend or before 09:30, and the day view reads it at its next load (scope-warden's cut of a live
  * stamp, D-888).
@@ -97,9 +100,18 @@ export function createEdgeHealthPass(deps: EdgeHealthPassDeps): EdgeHealthPass {
       if (!checked.success) (deps.report ?? console.error)(new Error(`[edge-health] a reconciliation was refused and not kept: ${row.signal_id}`, { cause: checked.error }))
       return checked.success ? [checked.data] : []
     })
+    // A day's rows are kept whole or not at all: its later day rules were judged with its earlier rows (D-951, reviewer m2).
+    const shadow = shadowRowsOf({ db: deps.db, accountId: account.id, symbol, instrument, bars: history.bars, from: history.window.from, to: history.window.to, at })
+    if (shadow.misScaled > 0) (deps.report ?? console.error)(new Error(`[edge-health] ${String(shadow.misScaled)} signal(s) at another price scale than ${symbol}'s were not walked`))
+    const shadows = shadow.days.flatMap((day) => {
+      const refused = day.map((row) => ({ row, checked: SignalShadowOutcomeSchema.safeParse(row) })).find(({ checked }) => !checked.success)
+      if (refused !== undefined) (deps.report ?? console.error)(new Error(`[edge-health] a shadow outcome was refused; its day is not kept: ${refused.row.signal_id}`, { cause: refused.checked.error }))
+      return refused === undefined ? day : []
+    })
     const added = deps.db.transaction((): boolean => {
       const written = addEdgeHealth(deps.db, edge)
       for (const row of reconciliations) addReconciliation(deps.db, row)
+      for (const row of shadows) addShadowOutcome(deps.db, row)
       return written
     })()
     if (added) changed = at

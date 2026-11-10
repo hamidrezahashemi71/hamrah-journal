@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
-import { EdgeHealthSchema, SignalReconciliationSchema, type EdgeHealth, type SignalReconciliation } from './edge-health.ts'
+import {
+  EdgeHealthSchema, SignalReconciliationSchema, SignalShadowOutcomeSchema, type EdgeHealth, type SignalReconciliation, type SignalShadowOutcome,
+} from './edge-health.ts'
 
 /** One problem, as `ctx.addIssue` takes it — `backup-guard.ts`'s shape. */
 interface Issue {
@@ -16,18 +18,22 @@ interface Issue {
 export const SIGC_BACKUP_SHAPE = {
   edge_health: z.array(EdgeHealthSchema).optional(),
   signal_reconciliations: z.array(SignalReconciliationSchema).optional(),
+  /** 0063, SIG-C-SHADOW (D-951): every shadow signal's own walk — a file from before 0063 holds none. */
+  signal_shadow_outcomes: z.array(SignalShadowOutcomeSchema).optional(),
 }
 
 interface Held {
   readonly edge_health?: readonly EdgeHealth[] | undefined
   readonly signal_reconciliations?: readonly SignalReconciliation[] | undefined
+  readonly signal_shadow_outcomes?: readonly SignalShadowOutcome[] | undefined
   readonly signals?: readonly { readonly id: string; readonly account_id: string }[] | undefined
 }
 
 /**
  * **0056's two lists, judged before a restore touches anything**: each run once, one a week per (account, symbol, last
  * day) — the table's UNIQUE — of an account the file holds; each reconciliation once per signal and once per trade, its
- * signal and its trade both in the file, of its own account.
+ * signal and its trade both in the file, of its own account; each shadow outcome (0063) once per signal, its signal in the
+ * file, of its own account.
  */
 export function sigcIssues(backup: Held, accountIds: ReadonlySet<string>, cardAccounts: ReadonlyMap<string, string>): Issue[] {
   const issues: Issue[] = []
@@ -51,6 +57,12 @@ export function sigcIssues(backup: Held, accountIds: ReadonlySet<string>, cardAc
     trades.add(row.trade_card_id)
     if (signalAccounts.get(row.signal_id) !== row.account_id) issues.push({ path: ['signal_reconciliations', index, 'signal_id'], message: 'a reconciliation names a signal this backup does not hold on its account' })
     if (cardAccounts.get(row.trade_card_id) !== row.account_id) issues.push({ path: ['signal_reconciliations', index, 'trade_card_id'], message: 'a reconciliation names a trade this backup does not hold on its account' })
+  })
+  const outcomes = new Set<string>()
+  ;(backup.signal_shadow_outcomes ?? []).forEach((row, index) => {
+    if (outcomes.has(row.signal_id)) issues.push({ path: ['signal_shadow_outcomes', index, 'signal_id'], message: 'a signal has two shadow outcomes in this backup — this backup is damaged' })
+    outcomes.add(row.signal_id)
+    if (signalAccounts.get(row.signal_id) !== row.account_id) issues.push({ path: ['signal_shadow_outcomes', index, 'signal_id'], message: 'a shadow outcome names a signal this backup does not hold on its account' })
   })
   return issues
 }

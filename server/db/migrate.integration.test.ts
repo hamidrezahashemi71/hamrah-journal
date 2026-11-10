@@ -87,6 +87,7 @@ describe('migrations', () => {
       'setup_checklist_items', // 0029
       'setups', // 0029
       'signal_reconciliations', // 0056
+      'signal_shadow_outcomes', // 0063
       'signals', // 0052
       'sim_players', // 0055
       'tags', // 0036
@@ -160,6 +161,7 @@ describe('migrations', () => {
       'idx_reminders_due', // 0035
       'idx_setups_name_version', // 0029
       'idx_signal_reconciliations_account', // 0056
+      'idx_signal_shadow_outcomes_account', // 0063
       'idx_signals_day', // 0052
       'idx_wait_tasks_order', // 0047
       'uq_card_revisions_card_seq', // 0037

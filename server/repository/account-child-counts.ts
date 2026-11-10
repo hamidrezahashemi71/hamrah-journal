@@ -24,8 +24,9 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * and their reminders among the reminders: they go with the tasks.
  * Since 0048 the days he talked with Claude in «گفت‌وگو» (AI-1A), counted in days as the contexts are — a day's thread
  * is one conversation, whatever its length.
- * Never SIG-C's weekly runs or its reconciliations (0056): the journal's readings of MetaTrader's bars beside a card
- * already counted, written by the weekly pass, not by him — they go with the account by cascade.
+ * Never SIG-C's weekly runs or its reconciliations (0056), nor its shadow outcomes (0063, SIG-C-SHADOW): the journal's
+ * readings of MetaTrader's bars beside a card or a signal already there, written by the weekly pass, not by him — they
+ * go with the account by cascade.
  * Since 0059 an account's own lessons (MENTOR-1A) — never the journal's, which belong to no account and stay. Never a
  * lesson's impressions: a log of what the journal showed on the account, not something he wrote (as SIG-C's rows).
  * Never PREP-1's runs or their levels (0061): the indicator's readings of the bars, which his MetaTrader folder can give

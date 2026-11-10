@@ -42,11 +42,16 @@ export type Walk =
   | {
     readonly state: 'done'
     readonly fill: number
+    /** Leg 1's entry — E1 for the system's limit (`walkHit`); another price only for a research walk (`walkFrom`). */
+    readonly entry_scaled: number
     readonly exit: number
     readonly outcome: LegExit
     readonly exit_scaled: number
     readonly leg2: WalkLeg2 | null
   }
+
+/** A walk of one hit — `walkHit`'s shape, which `runEdge` and the shadow outcomes take as a seam (SIG-C-SHADOW, D-951). */
+export type HitWalk = (bars: readonly OhlcBar[], signalIndex: number, levels: WalkLevels, mayAdd: boolean, rules?: Signal1Pyramid) => Walk
 
 const minuteOfDay = (time: number): number => (time - brokerDayStart(time)) / M1_SECONDS
 
@@ -56,7 +61,7 @@ export function walkHit(bars: readonly OhlcBar[], signalIndex: number, levels: W
   if (signal === undefined) return { state: 'unfilled' }
   const day = brokerDayOfUnix(signal.time)
   const long = levels.side === 'LONG'
-  const { e1_scaled: e1, sl_scaled: sl, tp_scaled: tp } = levels
+  const { e1_scaled: e1, sl_scaled: sl } = levels
 
   let fill: number | null = null
   for (let row = signalIndex + 2; row < Math.min(signalIndex + 2 + rules.e1WaitBars, bars.length); row += 1) {
@@ -66,15 +71,28 @@ export function walkHit(bars: readonly OhlcBar[], signalIndex: number, levels: W
     if (long ? bar.close < sl : bar.close > sl) break
   }
   if (fill === null) return { state: 'unfilled' }
+  return walkFrom(bars, fill, fill, levels, mayAdd, rules)
+}
 
+/**
+ * **The walk after a fill** — `walkHit`'s own loop, from row `from` (the fill bar itself for a limit, which may touch E1
+ * and the stop in one bar), leg 1 entered at `levels.e1_scaled` on row `fill`. Exported for the SIG-C-SHADOW research's
+ * market-entry sensitivity (D-951), which enters at a bar's close and so walks from the bar after it — never a rule.
+ */
+export function walkFrom(bars: readonly OhlcBar[], fill: number, from: number, levels: WalkLevels, mayAdd: boolean, rules: Signal1Pyramid = SIGNAL1_PYRAMID): Walk {
+  const filled = bars[fill]
+  if (filled === undefined) return { state: 'unfilled' }
+  const day = brokerDayOfUnix(filled.time)
+  const long = levels.side === 'LONG'
+  const { e1_scaled: e1, sl_scaled: sl, tp_scaled: tp } = levels
   const add = 2 * e1 - sl // E1 ± 1R: e1 + (e1 − sl) for a LONG and e1 − (sl − e1) for a SHORT are the same sum
   let stop = sl
   let leg2: { at: number; entry_scaled: number } | null = null
   const done = (row: number, outcome: LegExit, exit: number, leg2Exit: number): Walk => ({
-    state: 'done', fill, exit: row, outcome, exit_scaled: exit,
+    state: 'done', fill, entry_scaled: e1, exit: row, outcome, exit_scaled: exit,
     leg2: leg2 === null ? null : { ...leg2, exit_scaled: leg2Exit },
   })
-  for (let row = fill; row < bars.length; row += 1) {
+  for (let row = from; row < bars.length; row += 1) {
     const bar = bars[row] as OhlcBar
     if (brokerDayOfUnix(bar.time) !== day || minuteOfDay(bar.time) >= rules.dayEndMinute) return done(row, 'TIME', bar.open, bar.open)
     if (long ? bar.low <= stop : bar.high >= stop) return done(row, stop === e1 ? 'BE' : 'STOP', stop, e1)

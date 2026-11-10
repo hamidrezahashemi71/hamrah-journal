@@ -9,6 +9,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { createCard } from '../repository/cards.ts'
 import { addEdgeHealth, listAllEdgeHealth } from '../repository/edge-health.ts'
 import { addReconciliation, listAllReconciliations } from '../repository/signal-reconciliations.ts'
+import { addShadowOutcome, listAllShadowOutcomes } from '../repository/signal-shadow-outcomes.ts'
 import { addSignal } from '../repository/signals.ts'
 import { INSTANT, makeAccount, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -18,7 +19,8 @@ import { restoreBackup } from './restore.ts'
 /**
  * **0056 across a backup and a restore** (SIG-C, D-886 … D-889): a week's run and a taken signal's reconciliation come
  * back exactly — a run reads 60 days of MetaTrader's history that will not be there for ever; a file from before 0056
- * restores with neither; a damaged file is refused before anything is touched.
+ * restores with neither; a damaged file is refused before anything is touched. And 0063's shadow outcome (SIG-C-SHADOW,
+ * D-951) with them: back exactly, absent from an older file, refused twice or without its signal.
  */
 let temp: TempDb
 beforeEach(() => { temp = makeTempDb() })
@@ -47,6 +49,11 @@ function journal() {
     real_fill_time: MINUTE + 190, real_fill_scaled: 439_430, real_exit_time: MINUTE + 610, real_exit_scaled: 438_930,
     volume_lots_hundredths: 2, real_r_hundredths: -106, bt_r_hundredths: -100, gap_r_hundredths: -6, real_net_minor: -1_013, bt_net_minor: -961, gap_minor: -52, reconciled_at: INSTANT,
   })
+  addShadowOutcome(temp.db, {
+    signal_id: signal.id, account_id: accountId, price_scale: 100, day_rule: 'TAKEN', bt_outcome: 'STOP', bt_fill_time: MINUTE + 180, bt_fill_scaled: 439_412,
+    bt_exit_time: MINUTE + 600, bt_exit_scaled: 438_941, bt_leg2_time: null, lots_hundredths: 21, lots2_hundredths: 0, bt_net_minor: -10_464,
+    bt_r_hundredths: -105, start_balance_minor: 1_000_000, computed_at: INSTANT,
+  })
   const backUp = () => takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
   const restore = (name: string) => restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name, 'WORK')
   return { backUp, restore }
@@ -60,19 +67,20 @@ const rewrite = (directory: string, change: (file: Record<string, unknown>) => R
 describe('0056 across a restore', () => {
   it('comes back exactly', () => {
     const { backUp, restore } = journal()
-    const before = { runs: listAllEdgeHealth(temp.db), reconciliations: listAllReconciliations(temp.db) }
-    expect([before.runs.length, before.reconciliations.length]).toEqual([1, 1])
+    const lists = () => ({ runs: listAllEdgeHealth(temp.db), reconciliations: listAllReconciliations(temp.db), outcomes: listAllShadowOutcomes(temp.db) })
+    const before = lists()
+    expect([before.runs.length, before.reconciliations.length, before.outcomes.length]).toEqual([1, 1, 1])
     const { name } = backUp()
     restore(name)
-    expect({ runs: listAllEdgeHealth(temp.db), reconciliations: listAllReconciliations(temp.db) }).toEqual(before)
+    expect(lists()).toEqual(before)
   })
 
   it('restores a file from before 0056 with neither list', () => {
     const { backUp, restore } = journal()
     const stored = backUp()
-    rewrite(stored.directory, (file) => Object.fromEntries(Object.entries(file).filter(([key]) => key !== 'edge_health' && key !== 'signal_reconciliations')))
+    rewrite(stored.directory, (file) => Object.fromEntries(Object.entries(file).filter(([key]) => !['edge_health', 'signal_reconciliations', 'signal_shadow_outcomes'].includes(key))))
     restore(stored.name)
-    expect([listAllEdgeHealth(temp.db), listAllReconciliations(temp.db)]).toEqual([[], []])
+    expect([listAllEdgeHealth(temp.db), listAllReconciliations(temp.db), listAllShadowOutcomes(temp.db)]).toEqual([[], [], []])
   })
 
   it('refuses, before touching anything, a reconciliation of a signal or a trade the file does not hold, and a week twice', () => {
@@ -85,5 +93,8 @@ describe('0056 across a restore', () => {
     expect(BackupSchema.safeParse({ ...file, signal_reconciliations: rows.map((row) => ({ ...row, trade_card_id: crypto.randomUUID() })) }).success).toBe(false)
     const runs = file.edge_health as Record<string, unknown>[]
     expect(BackupSchema.safeParse({ ...file, edge_health: [...runs, ...runs.map((run) => ({ ...run, id: crypto.randomUUID() }))] }).success).toBe(false)
+    const outcomes = file.signal_shadow_outcomes as Record<string, unknown>[]
+    expect(BackupSchema.safeParse({ ...file, signal_shadow_outcomes: [...outcomes, ...outcomes] }).success).toBe(false)
+    expect(BackupSchema.safeParse({ ...file, signal_shadow_outcomes: outcomes.map((row) => ({ ...row, signal_id: crypto.randomUUID() })) }).success).toBe(false)
   })
 })
