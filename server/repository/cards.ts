@@ -45,7 +45,7 @@ import { visible } from './card-visibility.ts'
  *
  * `scenario_group_id` is out since 0030 (PLAN-1): only `scenario-groups.ts` writes it, with the sibling's in one transaction.
  *
- * `starred` is out since 0036 (FIELD-1D, D-594): only `card-star.ts` writes it, and never as a card edit.
+ * `starred` (0036, D-594) and `show_on_chart` (0065, D-961) are out: only `card-star.ts` and `plan-chart.ts` write them.
  *
  * `missed_at`, `hypo_outcome`, `hypo_at` are out since 0043 (GREEN-3): only `plan-missed.ts` writes them.
  *
@@ -55,7 +55,7 @@ import { visible } from './card-visibility.ts'
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', ...MISSED_COLUMNS, ...PLAN_BUILD_COLUMNS, ...NESTING_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', ...MISSED_COLUMNS, ...PLAN_BUILD_COLUMNS, ...NESTING_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)

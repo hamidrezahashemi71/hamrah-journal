@@ -23,7 +23,7 @@ import type { Card } from '../schemas/card.ts'
  * Everything else is watched, his columns and the broker facts a sync fills alike.
  */
 export const UNTRACKED_FIELDS = [
-  'id', 'account_id', 'kind', 'created_at', 'updated_at', 'sort_index', 'deleted_at', 'starred', 'balance_at_plan_minor',
+  'id', 'account_id', 'kind', 'created_at', 'updated_at', 'sort_index', 'deleted_at', 'starred', 'show_on_chart', 'balance_at_plan_minor',
   'scenario_group_id', 'missed_at', 'hypo_outcome', 'hypo_at',
   'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
   'live_revision_id', 'attached_to_card_id', 'body_marks',

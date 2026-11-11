@@ -220,6 +220,15 @@ describe('what is not taken', () => {
     expect(createPrepFiles(path.join(folder, 'none')).list()).toEqual([])
     expect(createPrepFiles(null).list()).toEqual([])
   })
+
+  it('the journal’s own plans file, and its .tmp, are passed by: never read, never reported (PLAN-LINES-1, D-960)', () => {
+    write('#hamrah-plans v1,53238766,XAUUSD,2026-11-09\r\nplan_id,label,side,kind,price,source\r\n#end,0\r\n', 'plans_53238766_XAUUSD.csv')
+    write('half', 'plans_53238766_XAUUSD.csv.tmp')
+    expect(createPrepFiles(folder).list()).toEqual([])
+    pass().tick()
+    expect(reported).toEqual([])
+    expect(runs()).toEqual([])
+  })
 })
 
 describe('the folder', () => {

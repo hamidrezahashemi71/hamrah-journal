@@ -9,7 +9,9 @@
   side a day, again only after the price has left by 2 × that distance. An `Alert` is the terminal's popup and sound
   only: it sends **no phone push** (that would need `SendNotification`, which the guard refuses until you rule on it);
 - writes **one file** for the journal: `Common\Files\HamrahJournal\prep\<login>_<SYMBOL>_<YYYYMMDD>.csv`. The journal
-  reads it within five seconds and writes the card «پرپ خودکار 09:30».
+  reads it within five seconds and writes the card «پرپ خودکار 09:30»;
+- **reads one file the journal writes** — `prep\plans_<login>_<SYMBOL>.csv` — every five seconds, and draws the open
+  #plans you marked «نمایش روی چارت»: entry yellow, stop red, target green (see «Plan lines» below).
 
 It is an **indicator, not an EA**: it places, changes and removes nothing, and sends nothing anywhere.
 `shared/indicator-guard.ts` reads its source in every `pnpm verify` and fails on any name that could do more. The
@@ -18,8 +20,8 @@ recorder and the executor are untouched. It computes **once a day**, from closed
 
 ## Install (once — you do this; a session never touches the terminal)
 
-1. Copy four files into each terminal's data folder (MetaEditor → File → Open Data Folder → `MQL5\`):
-   - `HamrahPrep.mqh` and `tests\PrepFixtures.mqh` → `MQL5\Include\HamrahJournal\`
+1. Copy five files into each terminal's data folder (MetaEditor → File → Open Data Folder → `MQL5\`):
+   - `HamrahPrep.mqh`, `HamrahPlanLines.mqh` and `tests\PrepFixtures.mqh` → `MQL5\Include\HamrahJournal\`
    - `HamrahPrep.mq5` → `MQL5\Indicators\HamrahJournal\`
    - `tests\PrepSelfTest.mq5` → `MQL5\Scripts\HamrahJournal\`
 2. Open `HamrahPrep.mq5` in MetaEditor and press **Compile**; then `PrepSelfTest.mq5`. Expect **0 errors** for each.
@@ -49,6 +51,8 @@ takes each into the account with that login.
 | `AlertNearLevel` · `AlertDistanceAtr5` | true · 1.0 | The Alert, and its distance in × ATR(14, M5). |
 | `WriteCsv` | true | Write the journal's file. |
 | `ColorTradable` · `ColorMagnet` · `ObjPrefix` | grey-blue · grey · `HP_` | Looks; every object it draws starts `HP_`. |
+| `ShowPlans` | true | Read the journal's plans file every 5 s and draw the marked plans. `false`: no timer, no plan lines. |
+| `PlanEntryColor` · `PlanStopColor` · `PlanTargetColor` | gold · red · lime | Your convention: entry yellow, stop red, target green. |
 
 `LabelLang` (Farsi chart labels) is not here yet: your answer is pending, and Farsi in MQL5 source is an encoding risk.
 
@@ -66,14 +70,41 @@ broker_day,symbol,kind,price,touches_48h,label,computed_at
 `#end,<n>` makes a half-written file wait; `computed_at` is the freeze, not the clock, so a re-attach writes the same
 bytes. A day with fewer than 60 window bars writes no file and draws nothing (`PREP: unknown - …`).
 
+## Plan lines — your #plans on the chart (PLAN-LINES-1)
+
+In the journal, an open #plan's «…» menu has **«نمایش روی چارت»**. Tick it, and within about ten seconds (the journal's
+five-second pass, then this indicator's five-second timer) the plan is on this chart:
+
+- `HP_PLAN_<id>_E` (entry, yellow), `_S` (stop, red), `_T` (target, green) — horizontal lines, labelled
+  `LONG 10:42 E 4107.05`: the side, the card's own time, the line, the price. A plan with no stop has no S line.
+  Solid = a price you typed; dotted = a figure read from the plan's text (not sent yet — reserved for later).
+- They go when the row goes: untick it, or the plan is withdrawn («این پلن را کنار گذاشتم»), «از دست رفت», closed by
+  MetaTrader, or filled — a filled plan's lines are MetaTrader's own order lines. A plan sent and still pending stays.
+- The file the journal writes (one per account and symbol; nothing in it is ever an order):
+  ```
+  #hamrah-plans v1,<login>,XAUUSD,2026-11-11
+  plan_id,label,side,kind,price,source
+  <card id>,LONG 10:42,LONG,E,4107.05,field
+  #end,1
+  ```
+- **A file not written on today's broker day draws nothing** — the journal re-stamps it at broker midnight while it
+  runs, so if the journal is down the lines go by the next broker day. A half-written file waits; a price finer than
+  this chart's digits is not drawn, and the Experts tab says so once.
+- The prep lines, the corner and the alerts are untouched by any of this.
+
 ## The self-test — before attaching
 
 1. Drag **PrepSelfTest** (Navigator → Scripts → HamrahJournal) onto an **XAUUSD** chart. It draws and places nothing.
 2. The Experts tab prints one line per case — F1-prices, F1-context, F1-round, F1-touches, F2, F3, F4, F4-red-proof,
-   F5-bytes, F5-alerts, B1, B2-day-end, B2-monday, B3 — then `PrepSelfTest: 14 cases, 0 failed.`
+   F5-bytes, F5-alerts, B1, B2-day-end, B2-monday, B3, L1-parse, L2-draw, L3-remove, L4-stale — then
+   `PrepSelfTest: 18 cases, N failed.` **Every line but F1's must PASS.**
    - **F1** is your hand numbers for 2026-11-09 on this chart's own history; on a chart without that day it says
      SKIPPED. Its prices are one broker's: on the other broker F1-prices may fail — that is V-PREP-1's question, not a
-     defect.
+     defect. **Today all four F1 lines FAIL on Alpari**: your run of 2026-11-09 23:22 (`tests\selftest-output\
+     selftest-result.txt`, `#end,14,4`) read the terminal's own values, and spec §8 corrected F1's hand numbers to them
+     on 2026-11-10 — but F1's code still holds the 11:32 hand numbers, and close_last (4100.13 or 4095.87) is yours to
+     settle from the Data Window first. Until then the line reads `18 cases, 4 failed`, the four being F1's.
+   - **L1–L4** are the plan lines (below): the journal's file read, drawn, removed, and a stale one drawing nothing.
    - **F2** is SIG-A's own fixture day (2026-10-09, UP 0.77 · 11.9); `pnpm verify` holds that its figures are SIG-A's.
    - **F4-red-proof** passes when moving the window's end one bar later *changes* the result — proof F4 can fail.
 3. Copy `Common\Files\HamrahJournal\prep\selftest\` into the journal as `indicator\tests\selftest-output\` and paste the

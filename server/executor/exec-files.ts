@@ -6,8 +6,8 @@ import { notifyFolder } from '../live/notify-files.ts'
 
 /**
  * **The executor's folder in MetaTrader's Common folder** (EXEC-1 items 4, 6, 7; spec §3) —
- * `…\Common\Files\HamrahJournal\exec\`. The second, and only other, place the journal writes outside its data root
- * (`notify-files.ts` is the first; D-707). The whole of it is here:
+ * `…\Common\Files\HamrahJournal\exec\`. The second place the journal writes outside its data root (`notify-files.ts`
+ * is the first, D-707; `plan-lines/files.ts` the third, its one plans file — PLAN-LINES-1, D-960). The whole of it is here:
  *
  * - **It writes request files only, each whole**: written as `.tmp-<name>` beside, then renamed to `req-…txt`, so the
  *   EA never reads half a request. It never appends, never overwrites a request, and never deletes anything — the EA's

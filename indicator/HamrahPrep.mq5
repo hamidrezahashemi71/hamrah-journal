@@ -11,6 +11,11 @@
 //| the network: shared/indicator-guard.ts reads this source in      |
 //| every pnpm verify and fails on any name that could do more.      |
 //|                                                                  |
+//| Every 5 s it also reads one file the journal writes -            |
+//|   Common\Files\HamrahJournal\prep\plans_<login>_<SYMBOL>.csv -   |
+//| and draws his open #plans marked show-on-chart as HP_PLAN_<id>_E |
+//| S and T lines (PLAN-LINES-1, D-962; HamrahPlanLines.mqh).        |
+//|                                                                  |
 //| When: the first look after the M5 bar opening at OrEnd exists -  |
 //| so every window bar has closed (R4, no clock trusted). Frozen    |
 //| until the broker day ends; then cleared, and it waits again.     |
@@ -23,8 +28,9 @@
 #property indicator_plots   0
 
 #include <HamrahJournal\HamrahPrep.mqh>
+#include <HamrahJournal\HamrahPlanLines.mqh>
 
-input string OrStart            = "01:00";        // Window start (broker HH:MM)
+input string OrStart           = "01:00";        // Window start (broker HH:MM)
 input string OrEnd              = "09:30";        // Window end, exclusive (broker HH:MM)
 input double RatioMin           = 0.60;           // |move| / range for a trend
 input double AtrMult            = 3.0;            // |move| / ATR(14,M5) for a trend
@@ -39,6 +45,10 @@ input bool   WriteCsv           = true;           // Write the journal's prep fi
 input color  ColorTradable      = C'140,150,170'; // PDH, PDL, OR-H, OR-L
 input color  ColorMagnet        = C'105,110,120'; // MM, RN
 input string ObjPrefix          = "HP_";          // Object name prefix
+input bool   ShowPlans          = true;           // Draw the journal's #plans marked show-on-chart
+input color  PlanEntryColor     = clrGold;        // Plan entry (E)
+input color  PlanStopColor      = clrRed;         // Plan stop (S)
+input color  PlanTargetColor    = clrLimeGreen;   // Plan target (T)
 
 const string PREP_DIR = "HamrahJournal\\prep\\";
 
@@ -51,6 +61,8 @@ long       g_levels[4];
 string     g_kinds[4] = {"PDH", "PDL", "OR-H", "OR-L"};
 int        g_touches[4];
 long       g_alert_dist = 0;
+string     g_plans_drawn = "";  // what the plan lines last drawn said - redrawn only on a change
+int        g_plans_bad = 0;     // rows of the plans file last refused - said once
 
 int OnInit()
   {
@@ -73,12 +85,17 @@ int OnInit()
    ChartSetInteger(0, CHART_SHOW_OBJECT_DESCR, true);
    g_day = 0;
    g_frozen = false;
+   g_plans_drawn = "";
+   g_plans_bad = 0;
    Corner("PREP: waiting for " + OrEnd + " close", "");
+   if(ShowPlans && !EventSetTimer(5))
+      Print("HamrahPrep: the 5-second timer did not start - no plan lines on this chart until it is attached again.");
    return(INIT_SUCCEEDED);
   }
 
 void OnDeinit(const int reason)
   {
+   EventKillTimer();
    ObjectsDeleteAll(0, ObjPrefix);
    ChartRedraw(0);
   }
@@ -260,5 +277,75 @@ void WatchPrice()
       int k = fired[i];
       Alert(StringFormat("HP: price near %s %s (x%d) - plan card first", g_kinds[k], Price(g_levels[k]), g_touches[k]));
      }
+  }
+
+//+------------------------------------------------------------------+
+//| Every 5 s: the journal's plans file, read and drawn (D-962).     |
+//| Half-written, or held by the journal this instant: what is drawn |
+//| stays. No file, a stale one, another login's: no plan lines.     |
+//+------------------------------------------------------------------+
+void OnTimer()
+  {
+   string name = PlanFileName(AccountInfoInteger(ACCOUNT_LOGIN), _Symbol);
+   string text = "";
+   if(!ReadPlans(name, text))
+      return;
+   PlanLine want[];
+   int bad = 0;
+   if(PlanParse(text, AccountInfoInteger(ACCOUNT_LOGIN), _Symbol, _Digits, (long)TimeTradeServer(), want, bad) == PLAN_WAIT)
+      return;
+   if(bad != g_plans_bad && bad > 0)
+      PrintFormat("HamrahPrep: %d row(s) of %s not drawn - a row this indicator cannot read, or a price finer than the chart.", bad, name);
+   g_plans_bad = bad;
+   DrawPlans(want);
+  }
+
+//| True with the file's text ("" = no file); false when it could    |
+//| not be read whole just now - tried again on the next timer.      |
+bool ReadPlans(const string name, string &text)
+  {
+   text = "";
+   if(!FileIsExist(PREP_DIR + name, FILE_COMMON))
+      return(true);
+   int handle = FileOpen(PREP_DIR + name, FILE_READ | FILE_BIN | FILE_COMMON | FILE_SHARE_READ | FILE_SHARE_WRITE);
+   if(handle == INVALID_HANDLE)
+      return(false);
+   int size = (int)FileSize(handle);
+   uchar bytes[];
+   ArrayResize(bytes, size);
+   int got = size > 0 ? (int)FileReadArray(handle, bytes, 0, size) : 0;
+   FileClose(handle);
+   if(got != size)
+      return(false);
+   text = size > 0 ? CharArrayToString(bytes, 0, size, CP_UTF8) : "";
+   return(true);
+  }
+
+//| The wanted lines drawn, the others of HP_PLAN_ deleted - and the |
+//| chart redrawn only when something changed.                       |
+void DrawPlans(const PlanLine &want[])
+  {
+   string said = "";
+   bool missing = false;
+   for(int i = 0; i < ArraySize(want); i++)
+     {
+      said += want[i].name + "=" + IntegerToString(want[i].points) + (want[i].approx ? "~" : "") + want[i].text + ";";
+      missing = missing || ObjectFind(0, ObjPrefix + want[i].name) < 0;
+     }
+   int total = ObjectsTotal(0, 0, OBJ_HLINE);
+   string existing[];
+   ArrayResize(existing, total);
+   for(int i = 0; i < total; i++)
+      existing[i] = ObjectName(0, i, 0, OBJ_HLINE);
+   string gone[];
+   int n = PlanGone(existing, want, ObjPrefix, gone);
+   if(said == g_plans_drawn && !missing && n == 0)
+      return;
+   for(int i = 0; i < ArraySize(want); i++)
+      Line(want[i].name, want[i].points, want[i].text, PlanColorOf(want[i].kind, PlanEntryColor, PlanStopColor, PlanTargetColor), PlanStyleOf(want[i].approx));
+   for(int i = 0; i < n; i++)
+      ObjectDelete(0, gone[i]);
+   g_plans_drawn = said;
+   ChartRedraw(0);
   }
 //+------------------------------------------------------------------+

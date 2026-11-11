@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PrepRunBackupSchema as PrepRunRowSchema } from '../../shared/schemas/backup-prep1.ts'
 import { PrepLevelRowSchema } from '../../shared/schemas/prep.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently, restoreCard } from '../repository/deleted-cards.ts'
+import { insertCardBefore0065 } from '../test-support/cards-before-0026.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -60,7 +60,7 @@ beforeEach(() => {
   expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE)
   defineForEveryNewAccount(journal)
   accountId = createAccount(journal, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 })).id
-  cardId = createCard(journal, makeCard(accountId, { body: 'پرپ خودکار 09:30 — XAUUSD · 2026-11-09' }), 'as-recorded').id
+  cardId = insertCardBefore0065(journal, makeCard(accountId, { body: 'پرپ خودکار 09:30 — XAUUSD · 2026-11-09' })).id
 })
 
 afterEach(() => {
@@ -172,6 +172,7 @@ describe('what a row goes with', () => {
   })
 
   it('the card’s bin keeps the link, and its restore is still the prep card', () => {
+    migrateDeliberately(journal) // the bin is the latest journal's: it reads every cards column since (0065's show_on_chart)
     expect(deleteCard(journal, cardId, INSTANT)).not.toBeNull()
     expect(journal.prepare('SELECT card_id FROM prep_runs').get()).toEqual({ card_id: cardId })
     expect(restoreCard(journal, cardId)).not.toBeNull()

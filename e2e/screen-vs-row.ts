@@ -329,6 +329,7 @@ const STRUCTURAL: Record<string, string> = {
   starred: 'his ★, a toggle on the card header, never a field of the form (0036, D-594)',
   attached_to_card_id: 'the card it is drawn under — his drag, or a #live’s birth; never a field of the form (0057, LIVE-1)',
   body_marks: 'his size, colour and bold on the text — the read screen’s bar, never a field of the form (0058, READ-1)',
+  show_on_chart: '«نمایش روی چارت», a tick in an open #plan’s «…», never a field of the form (0065, PLAN-LINES-1)',
 }
 
 /** Declared columns that are deliberately not a field, per kind. */

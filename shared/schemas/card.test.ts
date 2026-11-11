@@ -22,6 +22,15 @@ describe('CardSchema', () => {
     expect(CardSchema.safeParse(validRow).success).toBe(true)
   })
 
+  it('takes «نمایش روی چارت» on a #plan only, as 0065’s CHECK does (PLAN-LINES-1, D-961)', () => {
+    const plan = { ...validRow, kind: 'PLAN', timeframe: null, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 439_412 }
+    expect(CardSchema.safeParse({ ...plan, show_on_chart: 1 }).success).toBe(true)
+    expect(CardSchema.safeParse({ ...validRow, show_on_chart: 0 }).success).toBe(true)
+    const analysis = CardSchema.safeParse({ ...validRow, show_on_chart: 1 })
+    expect(analysis.success).toBe(false)
+    expect(analysis.error?.issues.map((issue) => issue.path.join('.'))).toEqual(['show_on_chart'])
+  })
+
   it('accepts a RESULT row carrying its money columns', () => {
     const result = {
       ...validRow,

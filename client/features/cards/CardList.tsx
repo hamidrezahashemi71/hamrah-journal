@@ -25,6 +25,7 @@ import { usePlanFromCard } from '../live-trade/planFromCard.ts'
 import { cardOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
 import { ReadLayer, ReadMenuItem, useReading } from '../read-screen/ReadLayer.tsx'
 import { PromoteMenuItem } from '../lessons/Promote.tsx'
+import { ChartLinesMenuItem } from '../plan-lines/ChartLinesMenuItem.tsx'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { TagMenu } from '../tags/TagMenu.tsx'
@@ -46,10 +47,9 @@ import type { PrepCardView } from '../../../shared/prep/view.ts'
 /**
  * A day's cards, in order — each card, then the cards drawn under it (`threadCards`, LIVE-1 AMENDMENT A).
  *
- * **There is not one card-kind name in this file, and there must never be.** It looks a
- * definition up in the shared registry and a View up in the client registry, and renders
- * whatever comes back. That is the whole acceptance criterion of ARCHITECTURE.md §3 on the
- * client side: adding a fifth kind changes nothing here.
+ * **There is not one card-kind name in this file, and there must never be.** It looks a definition up in the shared
+ * registry and a View up in the client registry, and renders whatever comes back. That is the whole acceptance
+ * criterion of ARCHITECTURE.md §3 on the client side: adding a fifth kind changes nothing here.
  *
  * The balance passed to each View comes from the `balances` map the API returns, which is keyed
  * by the id of cards that moved the balance. A card that did not move it gets null and leaves the
@@ -217,7 +217,7 @@ function Rows({
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595).
-                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /></>} />, drag: nesting?.dragOf(card) }}
+                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><ChartLinesMenuItem card={card} open={recordsAs !== null} /></>} />, drag: nesting?.dragOf(card) }}
                 // Built here, placed by the kind. The list still names no kind; the View still
                 // decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (

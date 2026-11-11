@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DayRoutineRowSchema } from '../../shared/schemas/day-routine.ts'
 import { installAnalyticsViews } from '../analytics/install.ts'
 import { createAccount, deleteAccount } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently, restoreCard } from '../repository/deleted-cards.ts'
+import { insertCardBefore0065 } from '../test-support/cards-before-0026.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -69,7 +69,7 @@ beforeEach(() => {
   expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE)
   accountId = createAccount(journal, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 })).id
   otherId = createAccount(journal, makeAccount({ name: 'Alpari', mt5_account_number: 53_238_766 })).id
-  cardId = createCard(journal, makeCard(accountId, { body: 'No-Trade: وسط رنج / خلاف روز / بعد از E-Gap' }), 'as-recorded').id
+  cardId = insertCardBefore0065(journal, makeCard(accountId, { body: 'No-Trade: وسط رنج / خلاف روز / بعد از E-Gap' })).id
 })
 
 afterEach(() => {
@@ -184,6 +184,7 @@ describe('what a row goes with', () => {
   })
 
   it('the note’s bin keeps the link; its permanent delete lets go of it and the finished routine stands', () => {
+    migrateDeliberately(journal) // the bin is the latest journal's: it reads every cards column since (0065's show_on_chart)
     expect(deleteCard(journal, cardId, INSTANT)).not.toBeNull()
     expect(journal.prepare('SELECT no_trade_card_id FROM day_routines').get()).toEqual({ no_trade_card_id: cardId })
     expect(restoreCard(journal, cardId)).not.toBeNull()

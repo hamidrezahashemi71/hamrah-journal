@@ -19,7 +19,7 @@ import { visible } from './card-visibility.ts'
  * The kinds a card can be recorded **from** — PLAN, today — read off `linkedFrom` rather than named,
  * for exactly the reason `BALANCE_KIND_IDS` is (D-061).
  */
-const LINK_SOURCE_KIND_IDS: CardKindId[] = [
+export const LINK_SOURCE_KIND_IDS: readonly CardKindId[] = [
   ...new Set(CARD_KIND_LIST.flatMap((kind) => (kind.linkedFrom === null ? [] : [kind.linkedFrom]))),
 ]
 const LINK_SOURCE_SLOTS = LINK_SOURCE_KIND_IDS.map(() => '?').join(', ')

@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { isPlanLinesFileName } from '../../shared/plan-lines/file.ts'
 import { notifyFolder } from '../live/notify-files.ts'
 
 /**
@@ -8,7 +9,9 @@ import { notifyFolder } from '../live/notify-files.ts'
  * `%APPDATA%\MetaQuotes\Terminal\Common\Files\HamrahJournal\prep\`, beside the recorder's files.
  *
  * - The journal lists its `.csv` files and reads them; it never writes, moves, deletes or creates anything there — the
- *   indicator owns the folder, and a file it is rewriting at this instant must still be its own when it finishes.
+ *   indicator owns the folder, and a file it is rewriting at this instant must still be its own when it finishes —
+ *   **but its own one file**, `plans_<login>_<SYMBOL>.csv` (PLAN-LINES-1, D-960: `server/plan-lines/files.ts`), which this
+ *   listing passes by: it is the journal's, and no prep.
  * - **`HAMRAH_PREP_FOLDER` names another** — every e2e shard sets one under its own journal (`prep-folder.test.ts`), so
  *   no test run ever reads his real files, as `HAMRAH_EXEC_FOLDER` keeps every run out of his executor's (D-707).
  * - "No such folder" is an empty folder: no indicator has run on this machine yet.
@@ -51,7 +54,7 @@ export function createPrepFiles(folder: string | null): PrepFiles {
         throw cause
       }
       return names.flatMap((entry) => {
-        if (!entry.isFile() || !entry.name.endsWith('.csv')) return []
+        if (!entry.isFile() || !entry.name.endsWith('.csv') || isPlanLinesFileName(entry.name)) return []
         try {
           const stat = fs.statSync(path.join(folder, entry.name))
           return [{ name: entry.name, modifiedMs: stat.mtimeMs, size: stat.size }]

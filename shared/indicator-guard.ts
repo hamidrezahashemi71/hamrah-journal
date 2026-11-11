@@ -7,7 +7,8 @@ import { callsOf, ESCAPES, FILE_DAMAGE, TRADE_NAMES } from './recorder-guard.ts'
  * a trade function says "a trade function" instead.
  *
  * - **P1** — a trade name (the recorder's list, `MqlTradeRequest` and `MqlTradeResult` too: an indicator never even holds
- *   one), `TRADE_ACTION_*`, or an `#include` other than its own two: `HamrahPrep.mqh` and the self-test's fixture.
+ *   one), `TRADE_ACTION_*`, or an `#include` other than its own three: `HamrahPrep.mqh`, `HamrahPlanLines.mqh` (the
+ *   journal's plans file read and drawn — PLAN-LINES-1, D-962) and the self-test's fixture.
  * - **P2** — a way out: `#import`, the network, `SendNotification` (its one voice is the terminal's own `Alert`).
  * - **P3** — removing, copying, moving or saving a file any way but its own `FileOpen`.
  * - **P4** — every `FileOpen` opens a name under `HamrahJournal\prep\` (`PREP_DIR +`, `SELFTEST_DIR +` or the literal)
@@ -27,9 +28,11 @@ export interface IndicatorViolation {
 }
 
 /** Exactly these files, and no compiled one beside them. */
-export const INDICATOR_SOURCES = ['indicator/HamrahPrep.mq5', 'indicator/HamrahPrep.mqh', 'indicator/tests/PrepSelfTest.mq5', 'indicator/tests/PrepFixtures.mqh'] as const
+export const INDICATOR_SOURCES = [
+  'indicator/HamrahPrep.mq5', 'indicator/HamrahPrep.mqh', 'indicator/HamrahPlanLines.mqh', 'indicator/tests/PrepSelfTest.mq5', 'indicator/tests/PrepFixtures.mqh',
+] as const
 
-const ALLOWED_INCLUDES = ['#include <HamrahJournal\\HamrahPrep.mqh>', '#include <HamrahJournal\\PrepFixtures.mqh>']
+const ALLOWED_INCLUDES = ['#include <HamrahJournal\\HamrahPrep.mqh>', '#include <HamrahJournal\\HamrahPlanLines.mqh>', '#include <HamrahJournal\\PrepFixtures.mqh>']
 
 const wordPattern = (names: readonly string[]): RegExp =>
   new RegExp(`(?<![A-Za-z0-9_])(${names.map((name) => name.replace(/[#]/g, '\\$&')).join('|')})(?![A-Za-z0-9_])`)

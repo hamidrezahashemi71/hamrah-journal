@@ -88,6 +88,7 @@ export const COLUMN_NAMES = [
   'live_revision_id',
   'attached_to_card_id',
   'body_marks', // 0058
+  'show_on_chart', // 0065
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

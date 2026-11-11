@@ -7,6 +7,7 @@ import { sweepAnswerRefusal } from '../../shared/plan-sweep.ts'
 import { SweepInputSchema } from '../../shared/schemas/plan-sweep.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
+import { ShowOnChartInputSchema } from '../../shared/plan-lines/input.ts'
 import { ScenarioInputSchema } from '../../shared/schemas/scenario.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
@@ -17,6 +18,7 @@ import { linkTradeToPlan } from '../repository/card-link.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
+import { setShowOnChart } from '../repository/plan-chart.ts'
 import { markMissed, unmarkMissed } from '../repository/plan-missed.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { applySweep, listStalePlans } from '../repository/plan-sweep-apply.ts'
@@ -92,6 +94,15 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
 
     /** The mark taken back: open again, and the verdict with it. */
     .delete('/cards/:id/missed', (c) => c.json(unmarkMissed(db, c.req.param('id'), nowIsoWithOffset(now()), BY_OWNER)))
+
+    /**
+     * «نمایش روی چارت» (PLAN-LINES-1, D-961): his mark for «Hamrah Prep» to draw the plan — not a card edit, as ★ is not.
+     * The file follows on the loop's next tick (`server/plan-lines/pass.ts`). A card in the bin, another kind or none: 404.
+     */
+    .put('/cards/:id/show-on-chart', zValidator('json', ShowOnChartInputSchema), (c) => {
+      const card = setShowOnChart(db, c.req.param('id'), c.req.valid('json').show_on_chart)
+      return card === null ? c.json(notFound, 404) : c.json({ show_on_chart: card.show_on_chart })
+    })
 
     /**
      * **«پلن‌های باز دیروز»** (PLAN-SWEEP): the open plans of earlier days, today by the header's own rule (the broker

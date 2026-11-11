@@ -15,6 +15,8 @@
 //|   B1  01:00 inside the window, 00:55 and 09:30 outside           |
 //|   B2  day end 23:55 vs midnight; Monday's previous day is Friday |
 //|   B3  a frozen day is stale once its broker day has ended        |
+//|   L1-L4 the journal's plans file (PLAN-LINES-1, D-962): parse -  |
+//|       half-written files wait - draw, remove, and a stale file   |
 //| One line per case in the Experts tab, and the same lines in      |
 //|   Common\Files\HamrahJournal\prep\selftest\selftest-result.txt   |
 //| (the journal reads only prep\*.csv, never this folder). Copy     |
@@ -25,6 +27,7 @@
 #property description "Runs Hamrah Prep's arithmetic on fixtures F1-F5. Draws and places nothing."
 
 #include <HamrahJournal\HamrahPrep.mqh>
+#include <HamrahJournal\HamrahPlanLines.mqh>
 #include <HamrahJournal\PrepFixtures.mqh>
 
 const string SELFTEST_DIR = "HamrahJournal\\prep\\selftest\\";
@@ -218,7 +221,103 @@ void OnStart()
              && !PrepIsCurrent(tuesday, tuesday + PREP_DAY + 7200, 1435) && !PrepIsCurrent(0, tuesday + 10 * 3600, 1435);
    Check("B3", b3, "a frozen day is drawn only while its broker day lasts");
 
+   PlanCases();
    WriteResult();
+  }
+
+//+------------------------------------------------------------------+
+//| L1-L4 - the journal's plans file, read by HamrahPlanLines.mqh    |
+//+------------------------------------------------------------------+
+const string PLAN_A = "aaaaaaaa-0000-4000-8000-000000000001";
+const string PLAN_B = "bbbbbbbb-0000-4000-8000-000000000002";
+const string PLAN_C = "cccccccc-0000-4000-8000-000000000003";
+
+string PlanFile(const string login, const string day, const string rows, const int count)
+  {
+   return("#hamrah-plans v1," + login + ",XAUUSD," + day + "\r\nplan_id,label,side,kind,price,source\r\n" + rows + "#end," + IntegerToString(count) + "\r\n");
+  }
+
+//| A full LONG plan, a SHORT one with its entry alone, and an approx |
+//| entry with a stop finer than the chart's 2 digits (refused).     |
+string ThreePlans()
+  {
+   return(PLAN_A + ",LONG 10:42,LONG,E,4107.05,field\r\n" + PLAN_A + ",LONG 10:42,LONG,S,4100.00,field\r\n" + PLAN_A + ",LONG 10:42,LONG,T,4121.10,field\r\n"
+          + PLAN_B + ",SHORT 11:05,SHORT,E,4134.39,field\r\n" + PLAN_C + ",11:20,,E,4090.5,approx\r\n" + PLAN_C + ",11:20,,S,4085.123,approx\r\n");
+  }
+
+int FindPlan(const PlanLine &lines[], const string name)
+  {
+   for(int i = 0; i < ArraySize(lines); i++)
+      if(lines[i].name == name)
+         return(i);
+   return(-1);
+  }
+
+void PlanCases()
+  {
+   long now = (long)D'2026.11.11 10:00';
+   PlanLine got[];
+   int bad = 0;
+
+   // L1: three plans - five lines, one row refused; a file with no #end, or a wrong count, waits.
+   int s1 = PlanParse(PlanFile("96440", "2026-11-11", ThreePlans(), 6), 96440, "XAUUSD", 2, now, got, bad);
+   int a_e = FindPlan(got, "PLAN_" + PLAN_A + "_E");
+   int c_e = FindPlan(got, "PLAN_" + PLAN_C + "_E");
+   bool l1 = s1 == PLAN_OK && ArraySize(got) == 5 && bad == 1 && a_e >= 0 && got[a_e].points == 410705 && !got[a_e].approx
+             && c_e >= 0 && got[c_e].points == 409050 && got[c_e].approx && FindPlan(got, "PLAN_" + PLAN_C + "_S") < 0
+             && FindPlan(got, "PLAN_" + PLAN_B + "_S") < 0 && FindPlan(got, "PLAN_" + PLAN_B + "_T") < 0;
+   string whole = PlanFile("96440", "2026-11-11", ThreePlans(), 6);
+   string cut = StringSubstr(whole, 0, StringFind(whole, "#end"));
+   PlanLine w1[];
+   PlanLine w2[];
+   int s1_cut = PlanParse(cut, 96440, "XAUUSD", 2, now, w1, bad);
+   int s1_count = PlanParse(PlanFile("96440", "2026-11-11", ThreePlans(), 7), 96440, "XAUUSD", 2, now, w2, bad);
+   Check("L1-parse", l1 && s1_cut == PLAN_WAIT && s1_count == PLAN_WAIT,
+         StringFormat("%d lines, %d refused; no #end %s, a wrong count %s", ArraySize(got), bad, s1_cut == PLAN_WAIT ? "waits" : "DRAWS", s1_count == PLAN_WAIT ? "waits" : "DRAWS"));
+
+   // L2: names, colours by kind, field solid and approx dotted, the text; and the file's own name.
+   bool l2 = a_e >= 0 && got[a_e].text == "LONG 10:42 E 4107.05"
+             && PlanColorOf("E", clrGold, clrRed, clrLimeGreen) == clrGold && PlanColorOf("S", clrGold, clrRed, clrLimeGreen) == clrRed
+             && PlanColorOf("T", clrGold, clrRed, clrLimeGreen) == clrLimeGreen && PlanStyleOf(false) == STYLE_SOLID && PlanStyleOf(true) == STYLE_DOT
+             && PlanFileName(96440, "XAUUSD") == "plans_96440_XAUUSD.csv";
+   Check("L2-draw", l2, a_e >= 0 ? got[a_e].text : "no entry line");
+
+   // L3: rows gone - names gone; a prep line and the corner are never among them.
+   string existing[];
+   ArrayResize(existing, 6);
+   existing[0] = "HP_PDH";
+   existing[1] = "HP_CORNER1";
+   existing[2] = "HP_PLAN_" + PLAN_A + "_E";
+   existing[3] = "HP_PLAN_" + PLAN_A + "_S";
+   existing[4] = "HP_PLAN_" + PLAN_B + "_E";
+   existing[5] = "HP_PLAN_x_T";
+   PlanLine one[];
+   PlanParse(PlanFile("96440", "2026-11-11", PLAN_A + ",LONG 10:42,LONG,E,4107.05,field\r\n", 1), 96440, "XAUUSD", 2, now, one, bad);
+   string gone[];
+   int n_gone = PlanGone(existing, one, "HP_", gone);
+   PlanLine none[];
+   string all_gone[];
+   int n_all = PlanGone(existing, none, "HP_", all_gone);
+   bool l3 = ArraySize(one) == 1 && n_gone == 3 && n_all == 4;
+   for(int i = 0; i < n_gone; i++)
+      l3 = l3 && gone[i] != "HP_PLAN_" + PLAN_A + "_E";
+   for(int i = 0; i < n_all; i++)
+      l3 = l3 && all_gone[i] != "HP_PDH" && all_gone[i] != "HP_CORNER1";
+   Check("L3-remove", l3, StringFormat("one row kept: %d deleted; none kept: %d deleted, HP_PDH and the corner never", n_gone, n_all));
+
+   // L4: yesterday's file, another login's or symbol's draw nothing; today's draws until broker midnight.
+   PlanLine x[];
+   string a_row = PLAN_A + ",LONG 10:42,LONG,E,4107.05,field\r\n";
+   int s_old = PlanParse(PlanFile("96440", "2026-11-10", a_row, 1), 96440, "XAUUSD", 2, now, x, bad);
+   int n_old = ArraySize(x);
+   int s_login = PlanParse(PlanFile("53238766", "2026-11-11", a_row, 1), 96440, "XAUUSD", 2, now, x, bad);
+   int s_symbol = PlanParse(PlanFile("96440", "2026-11-11", a_row, 1), 96440, "EURUSD", 2, now, x, bad);
+   int s_late = PlanParse(PlanFile("96440", "2026-11-11", a_row, 1), 96440, "XAUUSD", 2, (long)D'2026.11.11 23:59:59', x, bad);
+   int s_next = PlanParse(PlanFile("96440", "2026-11-11", a_row, 1), 96440, "XAUUSD", 2, (long)D'2026.11.12 00:00:00', x, bad);
+   Check("L4-stale", s_old == PLAN_NONE && n_old == 0 && s_login == PLAN_NONE && s_symbol == PLAN_NONE && s_late == PLAN_OK && s_next == PLAN_NONE,
+         StringFormat("yesterday %s; other login %s; other symbol %s; 23:59:59 %s; 00:00 next day %s", s_old == PLAN_NONE ? "nothing" : "DRAWS",
+                      s_login == PLAN_NONE ? "nothing" : "DRAWS", s_symbol == PLAN_NONE ? "nothing" : "DRAWS", s_late == PLAN_OK ? "draws" : "NOTHING",
+                      s_next == PLAN_NONE ? "nothing" : "DRAWS"));
   }
 
 //+------------------------------------------------------------------+

@@ -12,7 +12,8 @@ import { ROOT } from './source-files.ts'
  * the real indicator, with a floor so green never means "scanned nothing". No test here can run MQL5 (D-314).
  *
  * Red-proof, against this file alone: a `SendNotification(text);` planted in `indicator/HamrahPrep.mq5` — "the real
- * indicator, its include, its self-test and its fixture" failed on P2.
+ * indicator, its include, its self-test and its fixture" failed on P2. PLAN-LINES-1 (D-962): an `OrderSend(request,
+ * result);` planted in `indicator/HamrahPlanLines.mqh` failed the real-sources case on P1 — the fifth source is scanned.
  */
 const FILE = 'indicator/HamrahPrep.mq5'
 const rulesIn = (source: string): IndicatorRule[] => [...new Set(indicatorViolations(FILE, source).map((violation) => violation.rule))].sort()
@@ -82,7 +83,7 @@ describe('P4, P5 — its one folder', () => {
 })
 
 describe('the real indicator, its include, its self-test and its fixture', () => {
-  it('are exactly the four sources, none compiled beside them, and none breaks a rule', () => {
+  it('are exactly the five sources, none compiled beside them, and none breaks a rule', () => {
     const walk = (directory: string): string[] => readdirSync(join(ROOT, directory)).flatMap((name) => {
       const path = `${directory}/${name}`
       return statSync(join(ROOT, path)).isDirectory() ? (name === 'selftest-output' ? [] : walk(path)) : [path]
@@ -96,5 +97,9 @@ describe('the real indicator, its include, its self-test and its fixture', () =>
     const indicator = readFileSync(join(ROOT, FILE), 'utf8')
     expect(indicator).toMatch(/FileOpen\(PREP_DIR \+ name/)
     expect(indicator).toMatch(/Alert\(/)
+    // …and the 5-s timer that reads the journal's plans file to draw its lines (PLAN-LINES-1, D-962) — scanned above too.
+    expect(indicator).toMatch(/EventSetTimer\(5\)/)
+    expect(indicator).toMatch(/FileOpen\(PREP_DIR \+ name, FILE_READ/)
+    expect(readFileSync(join(ROOT, 'indicator/HamrahPlanLines.mqh'), 'utf8')).toMatch(/PlanParse\(/)
   })
 })

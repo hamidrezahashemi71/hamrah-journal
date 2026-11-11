@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { CARD_KINDS, CardKindIdSchema } from '../card-kinds/index.ts'
+import { CARD_KINDS, CardKindIdSchema, kindRecordedFrom } from '../card-kinds/index.ts'
 import { assertAuthorship, AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
 import { KIND_CONDITIONAL_COLUMNS } from './card-kind-columns.ts'
 import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
@@ -196,6 +196,8 @@ export const CardRowSchema = z.strictObject({
    * None is spelled one way — an empty list (a hand-made backup's) is read as null (`data-integrity-reviewer`, READ-1).
    */
   body_marks: MarksSchema.nullable().default(null).transform((marks) => (marks === null || marks.length === 0 ? null : marks)),
+  /** PLAN-LINES-1 (0065, D-961): «نمایش روی چارت», his mark for «Hamrah Prep» to draw a #plan — presentation, as ★. */
+  show_on_chart: FlagSchema.default(0),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -238,6 +240,8 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertHypoIsWhole(row, ctx)
   assertPlanBuildIsWhole(row, ctx)
   assertNestingIsWhole(row, ctx)
+  // 1 only where a trade is recorded from — a #plan, by the registry (0065's `show_on_chart_only_on_a_plan`, D-961).
+  if (row.show_on_chart === 1 && kindRecordedFrom(row.kind) === null) ctx.addIssue({ code: 'custom', path: ['show_on_chart'], message: `a ${row.kind} card is not drawn on the chart` })
   const misfit = marksMisfit(row.body, row.body_marks)
   if (misfit !== null) ctx.addIssue({ code: 'custom', path: ['body_marks'], message: misfit })
 })

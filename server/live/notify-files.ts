@@ -4,8 +4,9 @@ import path from 'node:path'
 import { QUEUE_FILE, QUEUE_HEADER } from '../../shared/live-guard/notify/queue-line.ts'
 
 /**
- * **The first of the two places the journal touches MetaTrader's Common folder** (5L-A-2, D-395; the second, the plan
- * executor's `exec\` folder beneath it, is all of `server/executor/exec-files.ts` — EXEC-1, D-707) —
+ * **The first of the three places the journal touches MetaTrader's Common folder** (5L-A-2, D-395; the second, the plan
+ * executor's `exec\` folder beneath it, is all of `server/executor/exec-files.ts` — EXEC-1, D-707; the third, its one
+ * plans file in the indicator's `prep\`, all of `server/plan-lines/files.ts` — PLAN-LINES-1, D-960) —
  * `%APPDATA%\MetaQuotes\Terminal\Common\Files\HamrahJournal\`, the folder the recorder EA already writes its event
  * files to. It is the first thing this server writes outside its data root, and the whole of it is here:
  *

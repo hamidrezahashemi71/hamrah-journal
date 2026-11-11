@@ -221,8 +221,9 @@ export default defineConfig({
        */
       HAMRAH_EXEC_FOLDER: `${RUN.dataRoot}/mt5-exec`,
       /**
-       * **The prep indicator's folder is this shard's own too** (PREP-1, D-939): the loop that reads it never starts here,
-       * and if it ever did it must read nothing of his `…\HamrahJournal\prep\`. `server/prep/prep-folder.test.ts` holds it.
+       * **The prep indicator's folder is this shard's own too** (PREP-1, D-939; PLAN-LINES-1, D-960): the loop runs here
+       * with the guard off, and its prep pass reads — and its plans pass writes — only this folder, never his
+       * `…\HamrahJournal\prep\`. `server/prep/prep-folder.test.ts` and `server/plan-lines/plan-lines-folder.test.ts` hold it.
        */
       HAMRAH_PREP_FOLDER: `${RUN.dataRoot}/mt5-prep`,
       /**

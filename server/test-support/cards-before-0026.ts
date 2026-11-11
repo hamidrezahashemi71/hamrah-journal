@@ -79,7 +79,26 @@ export const CARD_COLUMNS_OF_0058: readonly string[] = ['body_marks']
 
 /** A card as the table holds it **before migration 0058**, for the migration tests that stop at 0057 or earlier. */
 export function cardBefore0058(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0058.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0065(card)).filter(([column]) => !CARD_COLUMNS_OF_0058.includes(column)))
+}
+
+/** 0065's one (PLAN-LINES-1): «نمایش روی چارت» on a #plan. */
+export const CARD_COLUMNS_OF_0065: readonly string[] = ['show_on_chart']
+
+/** A card as the table holds it **before migration 0065**, for the migration tests that stop at 0064 or earlier. */
+export function cardBefore0065(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0065.includes(column)))
+}
+
+/**
+ * **A card written into a journal that stops at 0058…0064** — the migration tests of 0059 to 0064 wrote through
+ * `createCard`, which since 0065 names a column those journals do not have. Raw, as the table held it.
+ */
+export function insertCardBefore0065(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): Card {
+  const row = cardBefore0065(rowOfCard(card))
+  const columns = Object.keys(row)
+  db.prepare(`INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`).run(row)
+  return card
 }
 
 /**
