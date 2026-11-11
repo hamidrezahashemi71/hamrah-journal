@@ -65,7 +65,7 @@ export function backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyB
     /**
      * Every backup, newest first, each with what it holds (14d, D-214), how many are kept, and
      * whether today's automatic backup failed. `daily.enabled` is false only for an app built
-     * without the trigger — the tests' default; `main.ts` always passes one.
+     * without the trigger — the tests' default; a start always passes one (`start/journal.ts`).
      */
     .get('/list', (c) =>
       c.json({

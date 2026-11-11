@@ -27,7 +27,7 @@ import { RECONCILIATION_PATH, reconciliationRoutes } from './reconciliation.ts'
 /**
  * **Everything the journal reads from MetaTrader** (day 16, day 19).
  *
- * **Mounted by `main.ts`, not inside `createApp`** (D-241). No route built by `createApp` can reach the
+ * **Mounted by the start (`start/journal.ts`), not inside `createApp`** (D-241). No route built by `createApp` can reach the
  * connector, because none is given it: the journal's existing paths cannot depend on MetaTrader by
  * construction, not by care. (`app.ts` is also at its line ceiling, D-141.) The typed client is built from
  * this sub-app's own type, so D-007 still holds for it.
@@ -240,7 +240,7 @@ async function terminalAccount(source: TerminalSource, db: Db, signal?: AbortSig
 
 export const TERMINAL_PATH = '/api/terminal'
 
-/** How `main.ts` mounts it; the integration test mounts it the same way. Answers the one pass the guard shares (D-831). */
+/** How the start mounts it (`start/journal.ts`); the integration test mounts it the same way. Answers the one pass the guard shares (D-831). */
 export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date, stops?: StopFileSource, bars?: BarsSource, quotes?: QuoteSource, live?: LiveSource): InstrumentAuto {
   const auto = createInstrumentAuto({ db, terminal: source }) // TERM-1: day sync, the checklist and the tick share one memo
   app.route(TERMINAL_PATH, terminalRoutes(source, db, now, stops, bars, quotes, live, auto))

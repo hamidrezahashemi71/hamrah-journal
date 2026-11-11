@@ -44,7 +44,7 @@ export interface DayReviewDeps {
   readonly mediaRoot: string
   /** Where the AI packages are written (D-542). Null: no export is made — what a test that names no folder gets. */
   readonly exportRoot: string | null
-  /** «باز کردن پوشه»'s Explorer (D-544): `folderOpenerFor(process.env)` in `main.ts`; a test passes its own. */
+  /** «باز کردن پوشه»'s Explorer (D-544): `folderOpenerFor(env)` in `review-mount.ts`; a test passes its own. */
   readonly openFolder: FolderOpener
   /** The recorder's calendar, for the day's «روز خبر» (WRAP-2); a test that names none gets every day's news unknown. */
   readonly calendar?: CalendarSource | undefined
@@ -55,7 +55,7 @@ export interface DayReviewDeps {
 }
 
 /**
- * **The daily review's routes** (DAY-REVIEW-1, migration 0031, D-541). Mounted by `main.ts` beside the terminal's, and
+ * **The daily review's routes** (DAY-REVIEW-1, migration 0031, D-541). Mounted by the start (`start/journal.ts`) beside the terminal's, and
  * not inside `createApp`, because the preview and the two writes reach MetaTrader for the reconciliation (D-241;
  * `terminal-isolation.test.ts`).
  *
@@ -211,7 +211,7 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
 
 export const DAY_REVIEW_PATH = '/api/day-review'
 
-/** How `main.ts` mounts it; the integration test mounts it the same way. */
+/** How the start mounts it (`start/journal.ts`); the integration test mounts it the same way. */
 export function mountDayReview(app: Hono, deps: DayReviewDeps): void {
   app.route(DAY_REVIEW_PATH, dayReviewRoutes(deps))
 }

@@ -5,28 +5,19 @@ import { parseArgs } from 'node:util'
 
 import { serve } from '@hono/node-server'
 
-import { createDailyBackup } from './backup/daily.ts'
 import { openDb } from './db/connection.ts'
 import { migrate, MIGRATIONS_DIR } from './db/migrate.ts'
 import { MigrationRefused } from './db/migrate-policy.ts'
 import { imageBeforeMigrations } from './db/pre-migration-image.ts'
 import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, EXPORT_ROOT, MEDIA_ROOT, SECRETS_ROOT } from './db/paths.ts'
 import { readClientBuild, readGitCommit } from './build-id.ts'
-import { createApp } from './http/app.ts'
-import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
+import { API_PREFIXES, assertClientBuilt } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
-import { mountReview } from './http/review-mount.ts'
-import { mountTerminal } from './http/terminal.ts'
-import { createCalendarSource } from './live/calendar-source.ts'
-import { mountLiveGuard } from './live/mount.ts'
-import { createNotifyFiles, notifyFolder } from './live/notify-files.ts'
-import { createBarsSource } from './terminal/bars-source.ts'
-import { createQuoteSource } from './terminal/quote-source.ts'
-import { createLiveSource } from './terminal/live-source.ts'
-import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
-import { createStopFileSource } from './terminal/stop-files.ts'
+import { guardEnabled } from './live/loop.ts'
+import { DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
 import { refuseOtherInstanceAccounts, startingInstance } from './sim/start.ts'
-import { alertOutputsFor, mountInstanceSide } from './sim/instance-side.ts'
+import { createShell } from './start/shell.ts'
+import type { ArmedJournal } from './start/journal.ts'
 
 /**
  * The server. Local only — it binds to loopback and there is no auth, because there is one user
@@ -37,6 +28,11 @@ import { alertOutputsFor, mountInstanceSide } from './sim/instance-side.ts'
  * behind its code is the failure that prevents. Upgrading an existing journal is a different act with a
  * different risk, and it belongs to a person: `pnpm db:migrate`, never a start. See
  * `db/migrate-policy.ts` for the morning that made the distinction necessary.
+ *
+ * **It listens before it loads the journal** (VERIFY-3b, D-958). Everything up to `serve` is the start — the port, the
+ * database, the migration policy, the instance checks — and its imports are only what that needs. The journal's routes,
+ * passes and readers (`start/journal.ts`, most of the modules) are imported right after listen, never on a request;
+ * until they arrive the shell (`start/shell.ts`) answers health and the page, and holds every other request for them.
  */
 const PORT = Number(process.env.PORT ?? JOURNAL_SERVER_PORT)
 // His journal, or the simulator's (SIM-1, D-734): a SIM start that could reach his is refused here, before anything is opened.
@@ -132,69 +128,35 @@ if (applied.length > 0) {
 }
 refuseOtherInstanceAccounts(db, INSTANCE) // SIM-D7: neither journal opens on the other's accounts
 
-// The first successful write of each day backs the journal up (D-212). No timer: nothing runs until something is written.
-const dailyBackup = createDailyBackup({ db, backupsRoot: BACKUPS_ROOT, mediaRoot: MEDIA_ROOT, now: () => new Date() })
-
+// Read now, once, so `/api/health` describes what THIS process loaded rather than the tree today (D-308).
 const IDENTITY = { commit: readGitCommit(REPO_ROOT), build: readClientBuild(CLIENT_ROOT) }
-const app = createApp({
-  db,
-  mediaRoot: MEDIA_ROOT,
-  dataRoot: DATA_ROOT,
-  backupsRoot: BACKUPS_ROOT,
-  dailyBackup,
-  // Read now, once, so `/api/health` describes what THIS process loaded rather than the tree today (D-308).
-  identity: IDENTITY,
-  instance: INSTANCE,
-})
-
-/**
- * **The MetaTrader connector — optional, always** (day 16, D-241). Nothing here contacts it: the source is only
- * read when `GET /api/terminal` is asked, and it is mounted here rather than inside `createApp`, so no other route
- * can reach it. `HAMRAH_CONNECTOR_URL` points it elsewhere — the e2e run points it at a port nothing serves.
- */
+// The MetaTrader connector — optional, always (D-241); `HAMRAH_CONNECTOR_URL` points it elsewhere (`start/journal.ts`).
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
-const terminal = createTerminalSource(CONNECTOR_URL)
-const stopFiles = createStopFileSource(CONNECTOR_URL)
-// The M1 bars a closed trade's excursion is read from (EXIT-PRICE part 2): asked for only after a sync or a recording wrote a close.
-const bars = createBarsSource(CONNECTOR_URL)
-// The last Bid and Ask of a symbol, for the calculator's line (PLAN-1): asked for only while that dialog is open. And one
-// open position, for a #trade card's live lines (FIELD-1B): asked for only while he has pressed «قیمت لحظه‌ای» on it.
-const instruments = mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(CONNECTOR_URL), createLiveSource(CONNECTOR_URL))
-// The simulator — in SIM its practice account, clock and page (D-741, D-735); in WORK its supervisor (SIM-3, D-750) — each imported only there.
-const SIM = await mountInstanceSide(app, INSTANCE, { connectorUrl: CONNECTOR_URL, clientRoot: CLIENT_ROOT, db, terminal, secretsRoot: SECRETS_ROOT, dataRoot: DATA_ROOT, env: process.env, instruments })
-
-// The live risk guard (5L-A, D-386): the one timer that reads MetaTrader; off under `HAMRAH_LIVE_GUARD=off`, as every test run sets.
-// The same timer rings the #note reminders whenever the service runs, guard or no guard (FIELD-1C, D-588).
-const newId = (): string => crypto.randomUUID()
-// The recorder's news calendar (5L-D), one reader for the alerts, the news-day marks and the day review (WRAP-2).
-const calendar = createCalendarSource({ files: createNotifyFiles(notifyFolder(process.env)) })
-const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, origin: CLIENT_URL, afterWrite: () => { dailyBackup.afterWrite() }, ...alertOutputsFor(INSTANCE), commissionFree: INSTANCE === 'SIM', instance: INSTANCE, instruments, hostNowMs: SIM?.hostNowMs ?? (() => Date.now()), extraPasses: SIM?.passes })
-
-// The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241). With it, the statistics (D-898).
-mountReview(app, { source: terminal, db, dbFile: DB_FILE, dataRoot: DATA_ROOT, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, env: process.env, calendar, mode: INSTANCE, slippagePoints: SIM?.slippagePoints })
-
-if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
-
-/**
- * In development this port serves the API and the stored screenshots — the app itself is served by
- * Vite on another port. Anyone who lands here has almost certainly followed the URL printed below, so
- * say where to go rather than returning a bare 404 that looks like the app is broken.
- */
+// What `mountLiveGuard` will say, said before it loads: the start-up lines print it at listen.
+const GUARD_ON = guardEnabled(process.env)
 const SERVED = [...API_PREFIXES]
 
-app.notFound((c) =>
-  SERVED.some((prefix) => c.req.path.startsWith(prefix)) || CLIENT_ROOT !== null
-    ? c.json({ error: 'not found' }, 404)
-    : c.text(
-        `This is the hamrah-journal API. It only serves ${SERVED.join(' and ')}.
+/** `HAMRAH_START_TRACE=1` — a test seam, silent unless set (D-958): when this start listened, armed its loop, was ready. */
+const trace = (event: string): void => {
+  if (process.env.HAMRAH_START_TRACE === '1') console.log(`start-trace ${event} at ${String(Math.round(performance.now()))} ms`)
+}
 
-The app is at ${CLIENT_URL}
-`,
-        404,
-      ),
-)
+const shell = createShell({ health: { dataRoot: DATA_ROOT, mediaRoot: MEDIA_ROOT, backupsRoot: BACKUPS_ROOT, identity: IDENTITY, instance: INSTANCE }, clientRoot: CLIENT_ROOT })
+const loadJournal = async (): Promise<ArmedJournal> => (await import('./start/journal.ts')).composeJournal({
+  db, instance: INSTANCE, identity: IDENTITY, env: process.env, connectorUrl: CONNECTOR_URL, clientRoot: CLIENT_ROOT, clientUrl: CLIENT_URL,
+  paths: { dataRoot: DATA_ROOT, mediaRoot: MEDIA_ROOT, backupsRoot: BACKUPS_ROOT, secretsRoot: SECRETS_ROOT, exportRoot: EXPORT_ROOT, dbFile: DB_FILE },
+  onArmed: (loop) => { trace(`loop armed: ${loop.passes.join(' ')}`) },
+})
+const handOver = (journal: ArmedJournal): void => {
+  shell.ready(journal)
+  trace('journal ready')
+}
+// The simulator's journal is composed before anything serves, as it always was: its practice account is bound — or the
+// start refused — before the first request, and its lines come before the banner (D-741).
+if (INSTANCE === 'SIM') handOver(await loadJournal())
 
-const server = serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (info) => {
+const server = serve({ fetch: shell.fetch, port: PORT, hostname: '127.0.0.1' }, (info) => {
+  trace('listening')
   // Say plainly which of the two URLs is the one to open. Printing only the API's address
   // invites exactly the wrong click, and the 404 that follows looks like a broken app.
   console.log(`  app  ${CLIENT_URL}   <- open this`)
@@ -213,6 +175,17 @@ const server = serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (i
   // new one. One printed line is the whole mitigation.
   console.log(`  data ${DATA_ROOT}${DATA_ROOT === DEFAULT_DATA_ROOT ? '' : '   <- HAMRAH_DATA_ROOT is set'}`)
   console.log(`  mt5  ${CONNECTOR_URL}   (optional; read when a page asks${GUARD_ON ? ', and every 5 s by the live guard' : '; the live guard is off'})`)
+
+  // His journal: loaded now, whether or not anything asks — the loop and its gates arm with it (D-958). A load that throws
+  // ends the start as a throw before listen did: said, the journal closed, exit 1 — and every held request with it. The
+  // hand-over is inside it too: nothing between the load and `ready` can leave the journal open (data-integrity-reviewer).
+  if (INSTANCE !== 'SIM') {
+    loadJournal().then(handOver).catch((cause: unknown) => {
+      console.error(cause)
+      db.close()
+      process.exit(1)
+    })
+  }
 })
 
 /**

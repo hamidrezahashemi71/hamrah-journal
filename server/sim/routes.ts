@@ -10,7 +10,7 @@ import { BROWSER_CLOCK_PATH, browserClockScript, withBrowserClock } from './brow
 import { followClock } from './sim-time.ts'
 
 /**
- * **What only the SIM journal serves** (SIM-1, D-735) — mounted by `main.ts` in SIM alone, after it has checked the clock
+ * **What only the SIM journal serves** (SIM-1, D-735) — mounted at the start (`start/journal.ts`) in SIM alone, after it has checked the clock
  * preload is loaded (this module imports it, and it refuses to load anywhere else).
  *
  * - `GET` and `POST /api/sim/clock`: the replay's clock, passed through — a control goes to the replay, and its answer

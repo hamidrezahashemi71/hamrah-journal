@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { nowIsoWithOffset } from '../../shared/time.ts'
 import { classifyShard } from './e2e-classify.ts'
 import type { MarkerStore, Stage } from './verify-markers.ts'
+import { isComplete, type VerifyRecord } from './verify-history.ts'
 import { runVerify, runWithNetworkRetry, type ShardAttempt, type VerifyDeps } from './verify-run.ts'
 
 /**
@@ -159,5 +161,52 @@ describe('pnpm verify', () => {
     expect(outcome.ready).toBe(false)
     expect(run.deps.markers.passed(TREE_A)).toEqual(new Set())
     expect(run.text()).toContain('the tree changed during the run')
+  })
+})
+
+/** An in-memory history — never his `history.jsonl`. Offers the last complete run, as the file store does. */
+function memoryHistory(initial: readonly VerifyRecord[] = []) {
+  const kept = [...initial]
+  return { kept, lastComplete: () => [...kept].reverse().find(isComplete) ?? null, append: (record: VerifyRecord) => { kept.push(record) } }
+}
+/** A clock that moves 1530 s between the run's start and its end. */
+function clock(): () => Date {
+  const reads = [new Date('2026-11-11T17:30:00Z'), new Date('2026-11-11T17:55:30Z')]
+  return () => reads.shift() ?? new Date('2026-11-11T17:55:30Z')
+}
+
+describe('each stage’s duration, kept for the next run’s "before" (D-959)', () => {
+  it('records every stage’s seconds, the start line and the total — and says it above the verdict', async () => {
+    const history = memoryHistory()
+    const run = harness({ history, now: clock(), runChain: (stage) => Promise.resolve({ code: 0, seconds: stage.length }), measureStart: () => Promise.resolve('  start time   453 ms') })
+    await runVerify(run.deps)
+    expect(history.kept).toEqual([{
+      at: nowIsoWithOffset(new Date('2026-11-11T17:30:00Z')), tree: TREE_A, resume: false, ready: true, total_s: 1530, start_time: '  start time   453 ms',
+      stages: [
+        { stage: 'typecheck', result: 'ok', s: 9 }, { stage: 'lint', result: 'ok', s: 4 }, { stage: 'unit', result: 'ok', s: 4 }, { stage: 'integration', result: 'ok', s: 11 },
+        ...ALL.slice(4).map((stage) => ({ stage, result: 'ok', s: 100 })),
+      ],
+    }])
+    expect(run.text()).toMatch(/ {2}total +1530s[^\n]*\n {2}before +none recorded[^\n]*\n\nready to commit: yes\ntree: /)
+  })
+
+  it('"before" is the last complete run — never a --resume one — and a resumed run is kept as resumed', async () => {
+    const full = { at: '2026-11-10T20:00:00+03:30', tree: TREE_B, resume: false, ready: true, total_s: 1700, start_time: null, stages: ALL.map((stage) => ({ stage, result: 'ok' as const, s: 1 })) }
+    const history = memoryHistory([full, { ...full, resume: true, total_s: 30 }])
+    const run = harness({ history, now: clock(), resume: true, markers: memoryMarkers({ [TREE_A]: ALL.filter((stage) => stage !== 'e2e-s1') }) })
+    await runVerify(run.deps)
+    expect(run.text()).toMatch(/ {2}before +2026-11-10 20:00, tree bbbbbbbb: typecheck 1s · [^\n]* · total 1700s/)
+    const resumed = history.kept.at(-1)
+    expect(resumed?.resume).toBe(true)
+    expect(resumed?.stages).toContainEqual({ stage: 'unit', result: 'skipped', s: null })
+    expect(resumed?.stages).toContainEqual({ stage: 'e2e-s1', result: 'ok', s: 100 })
+  })
+
+  it('a history that cannot be kept is one line, and the verdict is the stages’', async () => {
+    const broken = { lastComplete: () => null, append: () => { throw new Error('disk full') } }
+    const run = harness({ history: broken, now: clock() })
+    const outcome = await runVerify(run.deps)
+    expect(outcome.ready).toBe(true)
+    expect(run.text()).toMatch(/ {2}history +not recorded +— disk full \(a record, never a gate\)\n\nready to commit: yes/)
   })
 })

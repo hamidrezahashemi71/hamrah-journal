@@ -8,8 +8,9 @@ import type { Guard } from './tick.ts'
  * - **A tick never overlaps the one before it.** A slow MetaTrader read skips the ticks it runs through, so reads
  *   cannot pile up behind the connector's lock.
  * - **A tick that throws is reported and the loop goes on.** The guard must survive one bad answer.
- * - **Never started by a test.** Only `mount.ts` calls this, from `main.ts`. Since FIELD-1C (D-588) it runs whenever the
- *   journal service runs: its tick rings the #note reminders, and — unless `HAMRAH_LIVE_GUARD=off` — the guard's.
+ * - **Never started by a test.** Only `mount.ts` calls this, from the start's composition (`start/journal.ts`, loaded
+ *   right after listen, D-958); an in-process test passes a `startLoop` that arms nothing. Since FIELD-1C (D-588) it runs
+ *   whenever the journal service runs: its tick rings the #note reminders, and — unless `HAMRAH_LIVE_GUARD=off` — the guard's.
  */
 export const TICK_MS = 5000
 

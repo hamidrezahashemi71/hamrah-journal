@@ -52,7 +52,7 @@ export interface AppDeps {
   now?: () => Date
   newId?: () => string
   /**
-   * The automatic daily backup (14d, D-212). `main.ts` always passes one; absent, no write takes a
+   * The automatic daily backup (14d, D-212). A start always passes one (`start/journal.ts`); absent, no write takes a
    * backup — which is what every test written before 14d assumes about the backups folder.
    */
   dailyBackup?: DailyBackup

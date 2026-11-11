@@ -25,7 +25,7 @@ import { listPlanConditionsOfDay } from '../repository/plan-condition-events.ts'
  * function — so the page may re-read this every few seconds without one request ever reaching the terminal, and this
  * file imports nothing from `server/terminal/` or `server/live/` (D-241's isolation holds).
  *
- * Mounted from `main.ts`, beside the terminal's routes, because the status belongs to the process that runs the loop.
+ * Mounted at the start (`start/journal.ts`, through `live/mount.ts`), beside the terminal's routes, because the status belongs to the process that runs the loop.
  */
 export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; status: () => GuardStatus }) {
   return new Hono()
@@ -133,7 +133,7 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
 
 export const LIVE_PATH = '/api/live'
 
-/** How `main.ts` mounts it; the integration test mounts it the same way. */
+/** How the start mounts it (`live/mount.ts`); the integration test mounts it the same way. */
 export function mountLive(app: Hono, deps: { db: Db; now: () => Date; status: () => GuardStatus }): void {
   app.route(LIVE_PATH, liveRoutes(deps))
 }

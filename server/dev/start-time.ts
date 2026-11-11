@@ -12,7 +12,8 @@ import path from 'node:path'
  *
  * Why: a start is 80–90 % module load (`main.ts`'s graph, 720 modules on 2026-11-11), and that graph grows with every
  * feature; when it outgrew vitest's 5 s inside the integration stage, every gate of 2026-11-10 went red with no diff to
- * blame (D-957). Printed each run, the growth is seen before it bites. VERIFY-3b (lazy feature routes) is the cure.
+ * blame (D-957). Printed each run, the growth is seen before it bites. Since VERIFY-3b (D-958) the banner prints at
+ * listen, before the journal's own graph loads, so this is spawn → listening (target ≤ 600 ms; ~1.4 s before it).
  *
  * Never his: the temp roots are this file's own (`mkdtemp`, removed when it ends), the port is one nothing holds, and a
  * start that prints no banner is killed by `spawn`'s own `timeout` — no timer of this file's (`timer-confinement.test.ts`).

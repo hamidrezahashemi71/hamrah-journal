@@ -9,6 +9,7 @@ import { runPreflight } from './preflight.ts'
 import { traceEvidenceAt } from './trace-evidence.ts'
 import { DEFAULT_SHARDS, testShard } from './test-ports.ts'
 import { workingTreeHash } from './tree-hash.ts'
+import { fileHistory } from './verify-history.ts'
 import { fileMarkers } from './verify-markers.ts'
 import { measureIdleStart, START_SPAWNS, startTimeLine } from './start-time.ts'
 import { runVerify, type ChainRun, type ShardAttempt } from './verify-run.ts'
@@ -94,6 +95,8 @@ async function main(): Promise<void> {
       console.log(`\nverify — start time (${String(START_SPAWNS)} idle starts of server/main.ts; a measurement, never a gate)`)
       return startTimeLine(await measureIdleStart(REPO_ROOT))
     },
+    // Each run's stage durations, kept beside the passes — the next change's "before" (D-959). Never a gate.
+    history: fileHistory(path.join(CACHE, 'history.jsonl')),
     log: (line) => {
       console.log(line)
       summary.push(line)

@@ -16,8 +16,9 @@ export interface ReviewMountDeps extends Omit<DayReviewDeps, 'openFolder'> {
 }
 
 /**
- * **The day review and the statistics, mounted together** (STATS-1A, D-898) — `main.ts`'s one line for both, since that
- * file is at its length ceiling. The day review's mount is unchanged; the statistics share its export deps.
+ * **The day review and the statistics, mounted together** (STATS-1A, D-898) — one line for both in the start's composition
+ * (`start/journal.ts`; written for `main.ts` at its length ceiling). The day review's mount is unchanged; the statistics
+ * share its export deps.
  */
 export function mountReview(app: Hono, deps: ReviewMountDeps): void {
   const { env, ...rest } = deps

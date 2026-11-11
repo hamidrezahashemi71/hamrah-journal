@@ -20,7 +20,7 @@ import { createPlayerReplay } from './player/replay.ts'
 import { playerRoutes } from './player/routes.ts'
 
 /**
- * **What `main.ts` does for the simulator, and only for it** — one dynamic import there, so his journal never loads
+ * **What the start does for the simulator, and only for it** (`start/journal.ts`, before listen in SIM) — one dynamic import, so his journal never loads
  * these modules (`routes.ts` imports the clock preload's, which refuses to load outside SIM).
  *
  * 1. Its practice account, bound to the replay's login (F2, D-741) — before anything serves, so the live guard's first

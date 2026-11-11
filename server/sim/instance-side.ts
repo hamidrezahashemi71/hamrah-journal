@@ -11,7 +11,7 @@ import type { InstrumentAuto } from '../terminal/instrument-auto.ts'
 export { alertOutputsFor } from './alert-outputs.ts'
 
 /**
- * **The simulator's part of a start, whichever journal is starting** — one call in `main.ts`, and a dynamic import on
+ * **The simulator's part of a start, whichever journal is starting** — one call in the start's composition (`start/journal.ts`), and a dynamic import on
  * each side, so neither journal loads the other's modules:
  *
  * - **The simulator's journal** (SIM): `boot.ts` — its practice account, token, clock and page (D-741, D-744, D-735).

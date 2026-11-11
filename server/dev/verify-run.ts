@@ -1,4 +1,6 @@
+import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Failure, ShardVerdict } from './e2e-classify.ts'
+import { beforeLine, totalLine, type HistoryStore, type StageRecord, type VerifyRecord } from './verify-history.ts'
 import { allStages, CHAIN, e2eStage, stagesToRun, type MarkerStore, type Stage } from './verify-markers.ts'
 
 /**
@@ -36,6 +38,13 @@ export interface VerifyDeps {
    * integration stage runs, and only then. **Never a gate** — whatever it does, or throws, the verdict is the stages'.
    */
   readonly measureStart?: () => Promise<string>
+  /**
+   * Where each run's stage durations are kept (`verify-history.ts`, D-959) — the summary's `total` and `before` lines come
+   * with it. **Never a gate**: a store that throws is said in one line and the verdict is the stages'.
+   */
+  readonly history?: HistoryStore
+  /** The run's clock, for `at` and the total. */
+  readonly now?: () => Date
 }
 
 export interface VerifyOutcome {
@@ -72,6 +81,20 @@ async function startLine(measure: () => Promise<string>): Promise<string> {
   }
 }
 
+/**
+ * The summary's `total` and `before` lines, then this run appended (D-959) — above the verdict, which stays the last lines.
+ * `before` is read first, so it is never this run. A store that throws is one line, never a throw out of the gate.
+ */
+function keepHistory(history: HistoryStore, run: VerifyRecord, log: (line: string) => void): void {
+  log(totalLine(run.total_s))
+  try {
+    log(beforeLine(history.lastComplete()))
+    history.append(run)
+  } catch (cause: unknown) {
+    log(`  ${pad('history', 12)} ${pad('not recorded', 18)}   — ${cause instanceof Error ? cause.message : String(cause)} (a record, never a gate)`)
+  }
+}
+
 export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   const tree = deps.treeHash()
   const toRun = new Set(stagesToRun(allStages(deps.shards), deps.markers.passed(tree), deps.resume))
@@ -82,6 +105,15 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   let moved = false
   const flaky: string[] = []
   const networkNotes: string[] = []
+  const now = deps.now ?? (() => new Date())
+  const startedAt = now()
+  /** Every stage line is also a record of its duration (D-959). */
+  const stages: StageRecord[] = []
+  let startTime: string | null = null
+  const record = (stage: Stage, result: StageRecord['result'], seconds: number | null, note = '', shown: string = result): void => {
+    stages.push({ stage, result, s: seconds })
+    deps.log(line(stage, shown, seconds, note))
+  }
   /** A pass is written only if the tree is still the one it ran on. */
   const stillTree = (): boolean => {
     if (deps.treeHash() === tree) return true
@@ -90,11 +122,14 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   }
 
   for (const stage of CHAIN) {
-    if (!toRun.has(stage)) { deps.log(line(stage, 'skipped', null, 'passed on this tree')); continue }
-    if (!ok) { deps.log(line(stage, 'not run', null, 'an earlier stage failed')); continue }
-    if (stage === 'integration' && deps.measureStart !== undefined) deps.log(await startLine(deps.measureStart))
+    if (!toRun.has(stage)) { record(stage, 'skipped', null, 'passed on this tree'); continue }
+    if (!ok) { record(stage, 'not run', null, 'an earlier stage failed'); continue }
+    if (stage === 'integration' && deps.measureStart !== undefined) {
+      startTime = await startLine(deps.measureStart)
+      deps.log(startTime)
+    }
     const run = await deps.runChain(stage)
-    deps.log(line(stage, run.code === 0 ? 'ok' : `FAILED (exit ${String(run.code)})`, run.seconds))
+    record(stage, run.code === 0 ? 'ok' : 'failed', run.seconds, '', run.code === 0 ? 'ok' : `FAILED (exit ${String(run.code)})`)
     if (run.code !== 0) ok = false
     else if (stillTree()) deps.markers.record(tree, stage)
     else ok = false
@@ -102,10 +137,10 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
 
   const shards = Array.from({ length: deps.shards }, (_unused, offset) => offset + 1)
   const pending = shards.filter((shard) => toRun.has(e2eStage(shard)))
-  for (const shard of shards) if (!pending.includes(shard)) deps.log(line(e2eStage(shard), 'skipped', null, 'passed on this tree'))
+  for (const shard of shards) if (!pending.includes(shard)) record(e2eStage(shard), 'skipped', null, 'passed on this tree')
 
   if (pending.length > 0 && !ok) {
-    for (const shard of pending) deps.log(line(e2eStage(shard), 'not run', null, 'an earlier stage failed'))
+    for (const shard of pending) record(e2eStage(shard), 'not run', null, 'an earlier stage failed')
   } else if (pending.length > 0) {
     await deps.beforeE2e()
     const attempts = await Promise.all(pending.map((shard) => runWithNetworkRetry(shard, deps.runShard)))
@@ -121,12 +156,12 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
       if (dropped !== '') networkNotes.push(`${stage}: ${dropped}`)
 
       if (last.code === 0) {
-        deps.log(line(stage, 'ok', seconds, tries.length === 2 ? `after one network retry (${dropped})` : ''))
+        record(stage, 'ok', seconds, tries.length === 2 ? `after one network retry (${dropped})` : '')
         if (unmoved) deps.markers.record(tree, stage)
         return
       }
       ok = false
-      deps.log(line(stage, `FAILED (exit ${String(last.code)})`, seconds, tries.length === 2 ? 'red again after its one network retry' : ''))
+      record(stage, 'failed', seconds, tries.length === 2 ? 'red again after its one network retry' : '', `FAILED (exit ${String(last.code)})`)
       const verdict = last.verdict
       if (verdict?.cause === 'NETWORK') { flaky.push(`${stage}: the network again on the retry — ${verdict.failures.map(named).join('; ')}`); return }
       const notNetwork = verdict?.failures.filter((failure) => failure.cause === 'FLAKY').map(named) ?? []
@@ -137,6 +172,10 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   }
 
   const ready = ok && !moved
+  if (deps.history !== undefined) {
+    const totalS = Math.round((now().getTime() - startedAt.getTime()) / 1000)
+    keepHistory(deps.history, { at: nowIsoWithOffset(startedAt), tree, resume: deps.resume, ready, total_s: totalS, start_time: startTime, stages }, deps.log)
+  }
   deps.log('')
   deps.log(`ready to commit: ${ready ? 'yes' : 'no'}${moved ? ' — the tree changed during the run, so nothing it proved is recorded' : ''}`)
   deps.log(`tree: ${tree}`)

@@ -12,7 +12,7 @@ import { createSimSupervisor, type SimSupervisor } from './supervisor.ts'
 import { testSimPage } from './test-page.ts'
 
 /**
- * **His journal's side of the simulator** (SIM-3, D-750): mounted by `main.ts` in WORK alone — the SIM journal never
+ * **His journal's side of the simulator** (SIM-3, D-750): mounted at the start (`start/journal.ts`) in WORK alone — the SIM journal never
  * serves these, so the simulator cannot start a simulator.
  *
  * - `GET /api/sim-engine`: the engine's state, its page once it answered as ours, the refusals, the two settings.

@@ -32,7 +32,7 @@ import { createAppLanguageStore } from './app-language.ts'
 import { createTelegramDelivery } from './telegram-delivery.ts'
 import { createTelegramSend, createTelegramStore, type TelegramStore } from './telegram.ts'
 import { rememberingPositions } from './last-positions.ts'
-import { createGuard } from './tick.ts'
+import { createGuard, type Guard } from './tick.ts'
 import type { Toast } from './toast.ts'
 import { mountTips } from '../tips/mount.ts'
 import { TIP_WINDOW_OFF, type TipWindow } from '../tips/window.ts'
@@ -90,6 +90,8 @@ export interface LiveGuardWiring {
   readonly hostNowMs: () => number
   /** The simulator's own passes on this loop — the mechanical player (SIM-4); none in his journal. */
   readonly extraPasses?: readonly LoopPass[] | undefined
+  /** Arms the one loop: `startGuardLoop` in a start. Only an in-process test passes another, so it arms no timer (D-958). */
+  readonly startLoop?: ((guard: Pick<Guard, 'tick'>) => void) | undefined
 }
 
 /** A pass on the one loop, for the account the guard watches; its writes re-read the day view through `breakouts_at`. */
@@ -103,7 +105,7 @@ export interface LoopPass {
  * ~250-line rule (WRAP-1). The one thing in the process that reads MetaTrader on a timer, by the owner's ruling of
  * 2026-10-08 for the live features only. It reads, judges and stores alerts; it never trades and blocks nothing.
  * Mounted beside `createApp` for D-241's reason, and off under `HAMRAH_LIVE_GUARD=off` — which every test run sets.
- * Answers whether the guard runs, which the start-up lines print.
+ * Answers what it armed — the loop's passes by name and whether the guard runs (`LoopArmed`, VERIFY-3b).
  *
  * **One loop, its passes, then the guard** (FIELD-1C, D-588; EXEC-1, D-709): the same tick first rings the #note
  * reminders that are due, decides yesterday's open plans for an account set to AUTO (PLAN-SWEEP), and reads the plan
@@ -119,7 +121,7 @@ export interface LoopPass {
  * **BRK-2's** (D-878) after it: each #plan's outcome stamped once its broker day is over — the later of the two is
  * `breakouts_at`, so the day view re-reads with no new field and nothing on the strip.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, tipWindow = TIP_WINDOW_OFF, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs, extraPasses = [] }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, tipWindow = TIP_WINDOW_OFF, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs, extraPasses = [], startLoop = startGuardLoop }: LiveGuardWiring): LoopArmed {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -181,11 +183,20 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const reminders = createReminderPass({ db, store, send, appLanguage, origin, now: () => new Date() })
   // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
   const sweep = createSweepPass({ db, newId })
-  // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run.
-  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }, () => { outcomes.tick(new Date(), watchedOf(guardStatus())) }, () => { edge.tick(new Date(), watchedOf(guardStatus())) }, () => { tips.tick(new Date(), watchedOf(guardStatus())) }, () => { prep.tick() }, ...extraPasses.map((pass) => () => { pass.tick(new Date(), watchedOf(guardStatus())) })]
-  startGuardLoop({
+  // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run. Named, so a
+  // start can say which jobs its loop armed (VERIFY-3b, D-958) — the tick itself is as it was.
+  const watched = (): Watched | null => watchedOf(guardStatus())
+  const passes: readonly (readonly [string, () => void])[] = [
+    ['reminders', () => reminders.tick(new Date())], ['plan-sweep', () => sweep.tick(new Date())], ['executor', () => executor.pass.tick()],
+    ['ai-morning', () => { morning.tick(new Date()) }], ['ai-evening', () => { evening.tick(new Date()) }],
+    ['signals', () => { signals.tick(new Date(), watched()) }], ['conditions', () => { conditions.tick(new Date(), watched()) }],
+    ['breakouts', () => { breakouts.tick(new Date(), watched()) }], ['outcomes', () => { outcomes.tick(new Date(), watched()) }],
+    ['edge-health', () => { edge.tick(new Date(), watched()) }], ['tips', () => { tips.tick(new Date(), watched()) }], ['prep', () => { prep.tick() }],
+    ...extraPasses.map((pass, at) => [`sim-pass-${String(at + 1)}`, () => { pass.tick(new Date(), watched()) }] as const),
+  ]
+  startLoop({
     tick: async () => {
-      for (const pass of passes) {
+      for (const [, pass] of passes) {
         try {
           pass()
         } catch (cause: unknown) {
@@ -195,7 +206,16 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
       if (on) await guard.tick()
     },
   })
-  return on
+  return { guard: on, passes: [...passes.map(([name]) => name), ...(on ? ['guard'] : [])] }
+}
+
+/**
+ * **What `mountLiveGuard` armed** (VERIFY-3b, D-958): the one loop's passes by name — `guard` among them when it ticks — and
+ * whether the guard is on, which the start-up lines print. A journal is handed to the shell only with this (`start/`).
+ */
+export interface LoopArmed {
+  readonly guard: boolean
+  readonly passes: readonly string[]
 }
 
 /**
