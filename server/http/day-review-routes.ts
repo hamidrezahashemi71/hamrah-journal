@@ -13,7 +13,7 @@ import {
   type CarryOver, type DayReviewAnswers, type DayReview, type DayReviewPreview, type DayReviewSnapshot, type DayReviewView, type DayReviewWritten,
 } from '../../shared/schemas/day-review.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
-import { nowIsoWithOffset } from '../../shared/time.ts'
+import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { openExportFolder, type FolderOpener } from '../export/open-folder.ts'
 import { draftView } from '../domain/ai/draft-view.ts'
@@ -97,7 +97,7 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
   const flagsOf = (accountId: string, day: string, answers: DayReviewAnswers) => draftFlags(answers, listEveningDrafts(db, accountId, day).flatMap((message) => parseEveningDraft(message.body) ?? []))
 
   /** The review as it now stands, with its day's AI package written again. A failed export is said beside it, never thrown. */
-  const written = (account: Account, day: string): DayReviewWritten => ({ ...stored(account, day), export: exportDays({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints }, account, day, day) })
+  const written = (account: Account, day: string): DayReviewWritten => ({ ...stored(account, day), export: exportDays({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints, today: () => localDay(now()) }, account, day, day) })
 
   const snapshotNow = (review: DayReview, gate: Extract<ReviewGate, { offered: true }>): DayReviewSnapshot => ({
     id: newId(), review_id: review.id, taken_at: stamp(), app_commit: commit,
@@ -189,7 +189,7 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
       const account = getAccount(db, c.req.param('id'))
       if (account === null) return c.json(notFound, 404)
       const { from, to } = c.req.valid('json')
-      return c.json(exportDays({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints }, account, from, to))
+      return c.json(exportDays({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints, today: () => localDay(now()) }, account, from, to))
     })
 
     .post('/accounts/:id/open-folder', zValidator('json', OpenFolderSchema), (c) => {

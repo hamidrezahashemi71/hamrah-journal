@@ -11,6 +11,7 @@ import { addDayContext } from '../repository/day-contexts.ts'
 import { addDayMood } from '../repository/day-moods.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listOffsets } from '../repository/broker-clock-offsets.ts'
+import { getDayWatch } from '../repository/day-watch.ts'
 import { createCard } from '../repository/cards.ts'
 import { listAllLegs, listAllLockDays } from '../repository/pyramid-facts.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
@@ -260,9 +261,14 @@ describe('a tick', () => {
     expect(guard.status()).toMatchObject({ state: 'watching', reader: 'never' })
   })
 
-  it('keeps the broker’s clock as its own deals read measured it', async () => {
+  it('keeps the broker’s clock as its own deals read measured it — and counts each measuring read on its day (WATCH-1)', async () => {
     await guardOn().tick()
     expect(listOffsets(temp.db, accountId)).toMatchObject([{ login: LOGIN, broker_day: '2026-10-06', offset_minutes: 180 }])
+    // A clock reading is not a look by SIG-A's pass: the row it makes names no read.
+    expect(getDayWatch(temp.db, accountId, '2026-10-06')).toMatchObject({ clock_reads: 1, first_read_time: null, detector_minutes: 0 })
+    await guardOn().tick() // a restart: its first tick reads the deals again, and measures again — the same offset, one more reading
+    expect(getDayWatch(temp.db, accountId, '2026-10-06')?.clock_reads).toBe(2)
+    expect(listOffsets(temp.db, accountId)).toHaveLength(1)
   })
 
   /** A terminal that reconnects, and a journal restarted mid-day: the same facts, and nothing fires twice. */

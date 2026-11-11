@@ -126,7 +126,7 @@ function historyOf(messages: readonly AiMessage[]): AiTurn[] {
 
 function packOf(deps: AiDeps, account: Account, at: Date, judged: Judged & { verdict: { open: true } }): string {
   const settings = getGuardSettings(deps.db, account.id)
-  const read = readDayExport({ db: deps.db, calendar: deps.calendar }, account, judged.day)
+  const read = readDayExport({ db: deps.db, calendar: deps.calendar, today: () => localDay(at) }, account, judged.day)
   return contextPack({
     day: judged.day,
     accountName: read?.markdown.accountName ?? account.name,

@@ -2,6 +2,8 @@ import { PREP_DAY_FA } from '../../../shared/prep/card-words.ts'
 import type { CrossCheck } from '../../../shared/prep/rules.ts'
 import { ROUTINE_DAY_FA } from '../../../shared/routine/day-words.ts'
 import type { DayRoutineRow } from '../../../shared/schemas/day-routine.ts'
+import type { DayWatchView } from '../../../shared/watch/view.ts'
+import { watchSection } from './watch-text.ts'
 
 /**
  * **day.md's morning — the day's routine row, then the prep's cross-check** (SMB7-C, S2, S8; PREP-1, D-942). Pure.
@@ -17,6 +19,8 @@ import type { DayRoutineRow } from '../../../shared/schemas/day-routine.ts'
  *   آیین پیش‌بازار: انجام شد 10:14          — or: آیین پیش‌بازار: نه
  *   قدرت روز: قوی                          — only when he gave it
  *   رد شده: کارت صبح، پنج دقیقه سکوت        — only when the finish passed something by
+ *
+ * `## Watch` follows them (WATCH-1, D-955): whether the journal was watching this day — `watch-text.ts`.
  *
  * `## Prep` says only the cross-check now, and only when SIG-A's row and the indicator's differ; one prep per symbol, so
  * a day with two names each line's symbol and neither speaks for the other.
@@ -53,7 +57,16 @@ export function prepSection(preps: readonly PrepExport[] | undefined): string[] 
   return [PREP_DAY_FA.heading, '', ...differing.map((prep) => `${named(prep.symbol)}${PREP_DAY_FA.differ}`), '']
 }
 
-/** Both, in the day's order — the routine row first, the prep's warning under it. */
-export function morningSections(input: { readonly routine?: DayRoutineRow | null; readonly prep?: readonly PrepExport[] }, localTime: LocalTime): string[] {
-  return [...routineSection(input.routine ?? null, (input.prep ?? []).length > 0, localTime), ...prepSection(input.prep)]
+/** What day.md's morning is written from — `DayExport`'s own fields, read by `readDayExport`. */
+export interface MorningExport {
+  /** The day's prep cards' cross-checks (PREP-1) and its routine row (SMB7-C, 0062) — none on a day with neither. */
+  readonly prep?: readonly PrepExport[]
+  readonly routine?: DayRoutineRow | null
+  /** Was the journal watching this day (WATCH-1, 0064) — null for an account SIG-A's pass never watched. */
+  readonly watch?: DayWatchView | null
+}
+
+/** All three, in the day's order — the routine row, the prep's warning under it, then the day's watch. */
+export function morningSections(input: MorningExport, localTime: LocalTime): string[] {
+  return [...routineSection(input.routine ?? null, (input.prep ?? []).length > 0, localTime), ...prepSection(input.prep), ...watchSection(input.watch)]
 }

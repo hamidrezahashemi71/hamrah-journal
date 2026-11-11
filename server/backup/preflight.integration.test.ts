@@ -166,6 +166,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_prep_levels_1: 'one level per (run, kind) — the prep loop',
   // 0062 (SMB7-C). In `journal.json`, pre-flighted by `smb7cIssues` (backup-smb7c.ts).
   sqlite_autoindex_day_routines_1: 'one routine per (account, broker day) — the routine loop',
+  // 0064 (WATCH-1). In `journal.json`, pre-flighted by `sigcIssues` (backup-sigc.ts).
+  sqlite_autoindex_day_watch_1: 'one watch per (account, broker day) — the watched-days loop',
 }
 
 function uniqueIndexes(): string[] {

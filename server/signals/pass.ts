@@ -1,10 +1,12 @@
 import { brokerDayOfUnix, brokerDayStart, brokerNowUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
+import { isMarketClosedDay } from '../../shared/market-closed.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { SignalSchema, type SignalReading } from '../../shared/schemas/signal.ts'
 import { m5FromM1, M1_SECONDS, settledOnly } from '../../shared/sp2l/bars.ts'
 import { contextDueAt, contextReadWindow, proposeContext } from '../../shared/sp2l/context-proposal.ts'
 import { detectSp2l } from '../../shared/sp2l/detect.ts'
+import { DETECT_FROM_MINUTE, DETECT_TO_MINUTE } from '../../shared/sp2l/detect-window.ts'
 import { SP2L_RULES } from '../../shared/sp2l/params.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import { morningSymbolFor } from '../ai/morning-bars.ts'
@@ -14,6 +16,7 @@ import { getAccount } from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { addContextProposal, getContextProposal } from '../repository/context-proposals.ts'
 import { listDayContexts } from '../repository/day-contexts.ts'
+import { noteDetectorMinute, noteRead } from '../repository/day-watch.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { addSignal } from '../repository/signals.ts'
 import type { OhlcBarsSource } from '../terminal/bars-source.ts'
@@ -24,7 +27,8 @@ import { signalRows } from './rows.ts'
  * **SIG-A's shadow pass** (D-856) — run by the server's one loop beside the other passes (the loop is the only timer,
  * D-386), on the account the live guard watches: the one MetaTrader is logged in to, whose broker's bars these are.
  *
- * Once per broker minute it may do two things, and writes nothing else anywhere:
+ * Once per broker minute it may do two things — and, since WATCH-1 (D-955), write down that it was watching — and writes
+ * nothing else anywhere:
  * - **From 09:30 broker, the day's context proposal** — once per day; a connector that does not answer is tried again
  *   the next minute, and fewer than 60 M5 bars are waited for until 10:30 before the day is stored «نامعلوم».
  * - **From 10:32 to 15:13, the detector** — the signal bars 10:30 … 15:10 of the brief; 10:32 is when the first one's key
@@ -41,12 +45,15 @@ import { signalRows } from './rows.ts'
  * day's proposal's, else the one first chosen from 09:30 — so a #plan on another symbol at 11:00 does not move the
  * series SIG-C reconciles, and one written at 08:00 still counts.
  *
+ * **WATCH-1: the day's `day_watch` row.** Each minute of 09:30–15:13 of a market day that it looks — MetaTrader answering
+ * the guard, the day's symbol found — is a read (`noteRead`); each detector read that came back with the day's bars is a
+ * detector minute (`noteDetectorMinute`). Each write is its own try: a failure is reported once and never stops the
+ * proposal or the detector — the shadow series matters more than the note that it was watched.
+ *
  * **SHADOW.** No alert, no `alert_events` row (a level-2 or 3 row there would reach Telegram), no toast, no weight, no
  * gate, nothing near the executor (D-388, D-696) — `shadow-only.test.ts` holds what this folder may reach. Off in
  * the simulator: a replayed day is not today's market (SIM-4 imports the detector itself).
  */
-export const DETECT_FROM_MINUTE = 10 * 60 + 32
-export const DETECT_TO_MINUTE = 15 * 60 + 13
 /** Ninety bars before the first signal bar: its 10-bar mean range and 14-bar ATR read ROWS before it, gaps or none. */
 export const LOOKBACK_FROM_MINUTE = 9 * 60
 
@@ -89,6 +96,8 @@ interface Look {
   readonly brokerNow: number
   readonly dayStart: number
   readonly at: string
+  /** Not Saturday or Sunday — a day the market prints, so a look is worth writing down (WATCH-1). */
+  readonly marketDay: boolean
 }
 
 export function createSignalPass(deps: SignalPassDeps): SignalPass {
@@ -97,6 +106,7 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
   /** `account|broker day` → the symbol the day's look first chose, when no proposal names one yet. */
   const pinned = new Map<string, string>()
   const refused = new Set<string>()
+  const unwatched = new Set<string>()
   let changed: string | null = null
   let busy = false
 
@@ -128,6 +138,7 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
     if (minuteOfDay < DETECT_FROM_MINUTE || minuteOfDay > DETECT_TO_MINUTE) return
     const answer = await read(look, look.dayStart + LOOKBACK_FROM_MINUTE * M1_SECONDS, minuteOf(look.brokerNow))
     if (!answer.ok) return
+    if (look.marketDay && answer.bars.length > 0) noteWatch('detector', look, () => { noteDetectorMinute(deps.db, { account_id: look.accountId, time: minuteOf(look.brokerNow) }) })
     const rows = signalRows(detectSp2l(settledOnly(answer.bars), look.brokerNow), {
       accountId: look.accountId, symbol: look.symbol, priceScale: look.priceScale, offsetMinutes: look.offset,
       calls: listDayContexts(deps.db, look.accountId, brokerDayOfUnix(look.dayStart)), calendar: deps.calendar.of(look.login), detectedAt: look.at, newId: deps.newId,
@@ -143,6 +154,18 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
       }
     })()
     if (added) changed = look.at
+  }
+
+  /** A watch fact not written is said once per account, day and writer — and the pass goes on (WATCH-1). */
+  function noteWatch(writer: 'read' | 'detector', look: Look, write: () => void): void {
+    try {
+      write()
+    } catch (cause: unknown) {
+      const key = `${look.accountId}|${brokerDayOfUnix(look.dayStart)}|${writer}`
+      if (unwatched.has(key)) return
+      unwatched.add(key)
+      ;(deps.report ?? console.error)(new Error(`[signals] the day's watch fact was not written: ${key}`, { cause }))
+    }
   }
 
   function refusedOnce(key: string, cause: unknown): void {
@@ -171,7 +194,9 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
     pinned.set(day, symbol)
     const at: Look = {
       accountId: account.id, login: watched.login, symbol, priceScale: instrument.price_scale, offset, brokerNow, dayStart, at: nowIsoWithOffset(now),
+      marketDay: !isMarketClosedDay(brokerDayOfUnix(dayStart)),
     }
+    if (at.marketDay && brokerNow - dayStart < (DETECT_TO_MINUTE + 1) * M1_SECONDS) noteWatch('read', at, () => { noteRead(deps.db, { account_id: account.id, time: minuteOf(brokerNow) }) })
     await propose(at)
     await detect(at)
   }

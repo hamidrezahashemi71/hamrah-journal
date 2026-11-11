@@ -4722,3 +4722,15 @@ gone (S2, D-947); «پرپ ساعت … تأیید شد» under the card stays.
 - Q4: «قوی / ضعیف» and «قدرت روز» for the strength of a trend day (your R1) — or yours?
 - Q5: the identity example in the hint («من معامله‌گری هستم که فقط PLAY-1 را از کارت آماده اجرا می‌کند.») — keep, change, or
   no example?
+
+## 117. WATCH-1 — «دیده‌بانی» under the day's date (WATCH-1, D-955) — **APPROVED by the brief, 2026-11-10**
+
+His words, from WATCH-1's brief: «دیده‌بانی: 09:31–15:10 · کامل / ناقص / نبود». Nothing else on the line is a word; the span is
+the broker's clock, isolated left to right (Latin digits, UX rule 5). day.md's `## Watch` is English only — no Farsi there.
+
+`client/features/watch/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `line(span, verdict)` | Watch: 09:31–15:10 · full — or, with no read to name: Watch: none | دیده‌بانی: 09:31–15:10 · کامل — or: دیده‌بانی: نبود |
+| `verdict.*` | full · partial · none | کامل · ناقص · نبود |

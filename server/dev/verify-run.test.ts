@@ -128,6 +128,30 @@ describe('pnpm verify', () => {
     expect(run.text()).toContain('NETWORK (retried once):')
   })
 
+  it('prints the idle start time once, just before the integration stage — never a gate (D-957)', async () => {
+    const run = harness({ measureStart: () => { run.ran.push('start-time'); return Promise.resolve('  start time   1700 ms') } })
+    const outcome = await runVerify(run.deps)
+    expect(run.ran.slice(0, 5)).toEqual(['typecheck', 'lint', 'unit', 'start-time', 'integration'])
+    expect(run.text()).toContain('  start time   1700 ms')
+    expect(outcome.ready).toBe(true)
+  })
+
+  it('a measurement that throws says "not measured" and leaves the verdict to the stages', async () => {
+    const run = harness({ measureStart: () => Promise.reject(new Error('no banner')) })
+    const outcome = await runVerify(run.deps)
+    expect(outcome.ready).toBe(true)
+    expect(run.text()).toMatch(/start time +not measured +— no banner \(a measurement, never a gate\)/)
+  })
+
+  it('is not measured when the integration stage does not run — passed on this tree, or an earlier stage red', async () => {
+    const measured: string[] = []
+    const measureStart = (): Promise<string> => { measured.push('start-time'); return Promise.resolve('x') }
+    await runVerify(harness({ resume: true, markers: memoryMarkers({ [TREE_A]: ALL.filter((stage) => stage !== 'e2e-s1') }), measureStart }).deps)
+    const red = harness({ measureStart, runChain: (stage) => Promise.resolve({ code: stage === 'unit' ? 1 : 0, seconds: 1 }) })
+    await runVerify(red.deps)
+    expect(measured).toEqual([])
+  })
+
   it('records nothing, and is not ready, when the tree changed during the run', async () => {
     let calls = 0
     const run = harness({ treeHash: () => (calls++ === 0 ? TREE_A : TREE_B) })

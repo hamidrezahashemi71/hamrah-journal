@@ -51,6 +51,7 @@ const SOURCES = SCANNED_DIRECTORIES.flatMap((directory) => sourceFilesUnder(dire
 )
 
 describe('the balance pricers', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('are imported only by the files that read the balance itself', () => {
     const strays = SOURCES.flatMap((path) => {
       const allowed = ALLOWED[path] ?? []
@@ -59,7 +60,7 @@ describe('the balance pricers', () => {
         .map((name) => `${path} imports ${name} — a P/L figure asks pnlEffectMinor (D-340)`)
     })
     expect(strays).toEqual([])
-  })
+  }, 60_000)
 
   /** An entry for a file that no longer imports what it is allowed is a claim about nothing — and a door left open. */
   it('allows nothing a file does not use', () => {

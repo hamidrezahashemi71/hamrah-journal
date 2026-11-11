@@ -21,6 +21,7 @@ import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 import type { PrepCardView } from '../../../shared/prep/view.ts'
+import type { DayWatchView } from '../../../shared/watch/view.ts'
 
 export interface DayCount {
   day: string
@@ -96,6 +97,8 @@ export interface DayView {
   revision_counts?: Record<string, number>
   /** Each of the day's trades' entry stamps, keyed by card id — derived, stored nowhere; absent from an older server (GREEN-1). */
   trade_stamps?: Record<string, TradeStamps>
+  /** WATCH-1 (D-955): was the journal watching this day — null for an account never watched; absent from an older server. */
+  watch?: DayWatchView | null
   /** PLAN-3: what each saved #analysis offers «ساخت #plan», keyed by card id. */
   plan_offers?: Record<string, CardPlanOffer>
   /** PREP-1: what sits under each prep card — SIG-A beside it, its four levels, his press, the day fact; absent from an older server. */

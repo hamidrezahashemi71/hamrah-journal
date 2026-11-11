@@ -1,5 +1,6 @@
 import type { Backup } from '../../shared/schemas/backup.ts'
 import type { Db } from '../db/connection.ts'
+import { listAllDayWatches, putBackDayWatch } from '../repository/day-watch.ts'
 import { listAllEdgeHealth, putBackEdgeHealth } from '../repository/edge-health.ts'
 import { listAllReconciliations, putBackReconciliation } from '../repository/signal-reconciliations.ts'
 import { listAllShadowOutcomes, putBackShadowOutcome } from '../repository/signal-shadow-outcomes.ts'
@@ -13,9 +14,10 @@ export function putBackSigcRows(db: Db, journal: Backup): void {
   for (const edge of journal.edge_health ?? []) putBackEdgeHealth(db, edge)
   for (const row of journal.signal_reconciliations ?? []) putBackReconciliation(db, row)
   for (const row of journal.signal_shadow_outcomes ?? []) putBackShadowOutcome(db, row) // 0063, SIG-C-SHADOW
+  for (const row of journal.day_watch ?? []) putBackDayWatch(db, row) // 0064, WATCH-1 — after the accounts it names
 }
 
-/** **SIG-C's three lists, as a backup takes them** — the runs and reconciliations (0056) and the shadow outcomes (0063). */
-export function sigcRowsOf(db: Db): Pick<Backup, 'edge_health' | 'signal_reconciliations' | 'signal_shadow_outcomes'> {
-  return { edge_health: listAllEdgeHealth(db), signal_reconciliations: listAllReconciliations(db), signal_shadow_outcomes: listAllShadowOutcomes(db) }
+/** **SIG-C's four lists, as a backup takes them** — the runs and reconciliations (0056), the shadow outcomes (0063), the days watched (0064). */
+export function sigcRowsOf(db: Db): Pick<Backup, 'edge_health' | 'signal_reconciliations' | 'signal_shadow_outcomes' | 'day_watch'> {
+  return { edge_health: listAllEdgeHealth(db), signal_reconciliations: listAllReconciliations(db), signal_shadow_outcomes: listAllShadowOutcomes(db), day_watch: listAllDayWatches(db) }
 }

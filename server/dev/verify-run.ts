@@ -31,6 +31,11 @@ export interface VerifyDeps {
   readonly beforeE2e: () => Promise<void>
   readonly runShard: (shard: number, attempt: 1 | 2) => Promise<ShardAttempt>
   readonly log: (line: string) => void
+  /**
+   * The idle server-start line (`start-time.ts`, the owner's ruling 2 of 2026-11-11, D-957): measured once, just before the
+   * integration stage runs, and only then. **Never a gate** — whatever it does, or throws, the verdict is the stages'.
+   */
+  readonly measureStart?: () => Promise<string>
 }
 
 export interface VerifyOutcome {
@@ -58,6 +63,15 @@ const line = (stage: Stage, result: string, seconds: number | null, note = ''): 
 
 const named = (failure: Failure): string => `${failure.spec} › ${failure.title} — ${failure.reason}`
 
+/** The measurement's own line, or why there is none — never a throw out of the gate. */
+async function startLine(measure: () => Promise<string>): Promise<string> {
+  try {
+    return await measure()
+  } catch (cause: unknown) {
+    return `  ${pad('start time', 12)} ${pad('not measured', 18)}   — ${cause instanceof Error ? cause.message : String(cause)} (a measurement, never a gate)`
+  }
+}
+
 export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   const tree = deps.treeHash()
   const toRun = new Set(stagesToRun(allStages(deps.shards), deps.markers.passed(tree), deps.resume))
@@ -78,6 +92,7 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   for (const stage of CHAIN) {
     if (!toRun.has(stage)) { deps.log(line(stage, 'skipped', null, 'passed on this tree')); continue }
     if (!ok) { deps.log(line(stage, 'not run', null, 'an earlier stage failed')); continue }
+    if (stage === 'integration' && deps.measureStart !== undefined) deps.log(await startLine(deps.measureStart))
     const run = await deps.runChain(stage)
     deps.log(line(stage, run.code === 0 ? 'ok' : `FAILED (exit ${String(run.code)})`, run.seconds))
     if (run.code !== 0) ok = false

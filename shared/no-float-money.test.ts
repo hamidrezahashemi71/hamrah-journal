@@ -363,7 +363,7 @@ describe('no float arithmetic reaches a scaled integer', () => {
     )
 
     expect(scanned.length).toBeGreaterThan(80)
-  })
+  }, 60_000)
 
   /**
    * ## What this deliberately does NOT catch

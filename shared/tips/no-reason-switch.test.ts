@@ -42,10 +42,11 @@ function leaksIn(path: string): string[] {
 }
 
 describe('no reason for a tip is branched on outside its table', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('finds a reason’s code written by hand only where the codes are declared or derived', () => {
     const files = SCANNED_DIRECTORIES.flatMap((directory) => sourceFilesUnder(directory)).filter((path) => !isExempt(path))
     expect(files.flatMap(leaksIn)).toEqual([])
-  })
+  }, 60_000)
 
   it('still sees the codes where they are sanctioned — the guard reads what it claims to', () => {
     expect(leaksIn('shared/lessons/triggers.ts').length).toBeGreaterThan(0)

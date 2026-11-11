@@ -10,6 +10,7 @@ import { traceEvidenceAt } from './trace-evidence.ts'
 import { DEFAULT_SHARDS, testShard } from './test-ports.ts'
 import { workingTreeHash } from './tree-hash.ts'
 import { fileMarkers } from './verify-markers.ts'
+import { measureIdleStart, START_SPAWNS, startTimeLine } from './start-time.ts'
 import { runVerify, type ChainRun, type ShardAttempt } from './verify-run.ts'
 
 /**
@@ -88,6 +89,11 @@ async function main(): Promise<void> {
       await warmViteCache()
     },
     runShard: runE2eShard,
+    // The idle server-start time, before the parallel integration stage — a measurement, never a gate (D-957).
+    measureStart: async () => {
+      console.log(`\nverify — start time (${String(START_SPAWNS)} idle starts of server/main.ts; a measurement, never a gate)`)
+      return startTimeLine(await measureIdleStart(REPO_ROOT))
+    },
     log: (line) => {
       console.log(line)
       summary.push(line)

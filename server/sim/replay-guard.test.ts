@@ -39,15 +39,16 @@ const python = files.filter((path) => path.endsWith('.py'))
 const source = (path: string): string => readFileSync(join(ROOT, path), 'utf8')
 
 describe('the replay connector is read-only too', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('has the replay to scan', () => {
     expect(python).toContain(INSTALLER)
     expect(python).toContain(TERMINAL)
     expect(python.length).toBeGreaterThanOrEqual(10)
-  })
+  }, 60_000)
 
   it('holds only Python, Markdown and its .gitignore — nothing the scan cannot read', () => {
     expect(files.filter((path) => !/\.(py|md)$|\/\.gitignore$/.test(path))).toEqual([])
-  })
+  }, 60_000)
 
   it('breaks none of the connector’s kept rules, but for the one line that installs the simulated terminal', () => {
     const found = python.flatMap((path) => connectorViolations(path, source(path)).filter((violation) => KEPT.has(violation.rule)))
@@ -63,7 +64,7 @@ describe('the replay connector is read-only too', () => {
       && allowed.some((entry) => entry.line === violation.line && entry.rules.includes(violation.rule)))
     expect(exempt.map((violation) => violation.rule).sort()).toEqual(['R3', 'R4', 'R5'])
     expect(found.filter((violation) => !exempt.includes(violation))).toEqual([])
-  })
+  }, 60_000)
 
   it('the simulated terminal has exactly the connector’s allow-list, and no other function', () => {
     const declared = /FUNCTIONS = \(([^)]*)\)/.exec(source(TERMINAL))?.[1]?.match(/"([a-z_]+)"/g)?.map((name) => name.slice(1, -1)) ?? []

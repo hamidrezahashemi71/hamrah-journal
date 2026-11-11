@@ -15,6 +15,7 @@ import { brokerUnix, writeBarDay, type BarDay } from '../test-support/bar-day.ts
 import { makeAccount } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { startTestReplay, type TestReplay } from '../test-support/replay.ts'
+import { SPAWNED_SERVER_TEST_MS } from '../test-support/spawned-server.ts'
 import { createAccount } from '../repository/accounts.ts'
 
 /**
@@ -82,7 +83,7 @@ afterAll(async () => {
   for (const root of scratch.splice(0)) fs.rmSync(root, { recursive: true, force: true })
 })
 
-describe('a SIM journal starting', () => {
+describe('a SIM journal starting', { timeout: SPAWNED_SERVER_TEST_MS }, () => {
   it('refuses every collision with his journal at once, before it opens anything', async () => {
     const root = tempRoot()
     const env = { HAMRAH_INSTANCE: 'SIM', HAMRAH_DATA_ROOT: root, PORT: String(await freePort()), HAMRAH_CONNECTOR_URL: 'http://127.0.0.1:18813' }
@@ -136,7 +137,7 @@ describe('a SIM journal starting', () => {
   })
 })
 
-describe('the simulator’s practice account (owner’s first run F2, F4; D-741)', () => {
+describe('the simulator’s practice account (owner’s first run F2, F4; D-741)', { timeout: SPAWNED_SERVER_TEST_MS }, () => {
   interface Listed { id: string; account_type: string; mt5_account_number: number | null; name: string; opened_on: string; initial_balance_minor: number }
   const accountsOf = async (api: string): Promise<Listed[]> => (await (await fetch(`${api}/api/accounts`)).json()) as Listed[]
 
@@ -217,7 +218,7 @@ describe('the simulator’s practice account (owner’s first run F2, F4; D-741)
  }, 30_000)
 })
 
-describe('the built page', () => {
+describe('the built page', { timeout: SPAWNED_SERVER_TEST_MS }, () => {
   const PAGE = [
     '<!doctype html>', '<html lang="en">', '  <head>', '    <meta charset="UTF-8" />', '    <title>hamrah journal</title>', '  </head>',
     '  <body><div id="root"></div></body>', '</html>', '',
@@ -265,7 +266,7 @@ describe('the built page', () => {
   })
 })
 
-describe('his journal starting', () => {
+describe('his journal starting', { timeout: SPAWNED_SERVER_TEST_MS }, () => {
   it('refuses a database holding a SIM account, and says why (SIM-D7)', async () => {
     const root = tempRoot()
     const { dbFile } = dataPathsOf(root)

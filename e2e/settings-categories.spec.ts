@@ -40,6 +40,10 @@ test('the nav is at the inline-start, a toast at the inline-end, and the keyboar
   await page.locator('[data-settings-category="journal"]').focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('[data-settings-pane="journal"]')).toBeVisible()
+  // The pane's heading is drawn at once, its form only once the accounts are read (`settled`): on a loaded machine a Tab
+  // pressed before then has nothing in the pane to land on (WATCH-1's gate, 2026-11-11, D-957). Wait for the form's first
+  // control — the assertion below is unchanged.
+  await expect(page.locator('[data-settings-pane="journal"] [data-local-clock]')).toBeVisible()
   await page.locator('[data-settings-category="sim"]').focus()
   await page.keyboard.press('Tab')
   expect(await page.evaluate(() => document.activeElement?.closest('[data-settings-pane]') !== null), 'Tab from the nav is in the pane').toBe(true)

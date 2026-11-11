@@ -29,10 +29,11 @@ function callsIn(path: string): number {
 }
 
 describe('who can file a #live', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('is his card patch and his image upload, each once, and nothing else in the server', () => {
     const calling = sourceFilesUnder('server')
       .filter((path) => !path.endsWith('.test.ts'))
       .flatMap((path) => { const count = callsIn(path); return count === 0 ? [] : [`${path}: ${String(count)}`] })
     expect(calling).toEqual(CALLERS.map((path) => `${path}: 1`))
-  })
+  }, 60_000)
 })

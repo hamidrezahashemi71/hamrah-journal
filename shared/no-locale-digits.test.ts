@@ -143,9 +143,10 @@ describe('every digit on screen is a Latin digit', () => {
   })
 
   /** §7: an empty sweep passes everything. */
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('scans a meaningful number of files', () => {
     expect(SCANNED_FILES.length).toBeGreaterThan(100)
-  })
+  }, 60_000)
 
   it.each([
     { path: 'a.ts', code: "export const show = (n: number) => n.toLocaleString('fa-IR')" },

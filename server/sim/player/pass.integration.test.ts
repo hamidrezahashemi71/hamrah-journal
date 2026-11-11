@@ -96,7 +96,9 @@ const everyTen = [at('01:10'), ...Array.from({ length: 40 }, (_unused, index) =>
 const oddThenJump = [at('01:05'), at('09:47'), at('10:33'), at('11:01'), at('11:38'), at('12:15'), at('01:30', 1), at('01:59', 1)]
 
 describe('the same day played twice gives byte-identical mechanical results (SIM-4)', () => {
-  it('at a look every ten minutes, and at an odd cadence with a jump over the rest of the day', async () => {
+  // 15 s, the owner's ruling A of 2026-11-11 (D-957): two whole replayed days in-process — ~2.5 s idle, 5.1–5.3 s inside the
+  // integration stage, the same CPU contention as a spawned server's start. Its assertions are unchanged.
+  it('at a look every ten minutes, and at an odd cadence with a jump over the rest of the day', { timeout: 15_000 }, async () => {
     const first = await freshRun()
     await play(first, everyTen)
     const second = await freshRun()

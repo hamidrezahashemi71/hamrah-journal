@@ -1,7 +1,7 @@
 import { EVENING_MARK, eveningDraftBody } from '../../shared/ai/evening.ts'
 import type { EveningOutcome, EveningRefusal } from '../../shared/ai/wire.ts'
 import type { Account } from '../../shared/schemas/account.ts'
-import { nowIsoWithOffset } from '../../shared/time.ts'
+import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import { judgeEveningAnswer } from '../domain/ai/evening-draft.ts'
 import { eveningPack } from '../domain/ai/evening-pack.ts'
 import { headerCallDay } from '../http/account-broker-day.ts'
@@ -56,7 +56,7 @@ export async function makeEveningDraft(deps: EveningDeps, account: Account): Pro
   const stored = deps.keys.read()
   if (stored === null) return refuse({ reason: 'NO_KEY', figure: null })
 
-  const read = readDayExport({ db: deps.db, calendar: deps.calendar }, account, day)
+  const read = readDayExport({ db: deps.db, calendar: deps.calendar, today: () => localDay(at) }, account, day)
   const dayEnd = getDayEnd(deps.db, account.id, day)
   if (read === null || dayEnd === null) return refuse({ reason: read === null ? 'NO_CARDS' : 'NOT_ENDED', figure: null })
   const pack = eveningPack({ export: read.markdown, facts: read.facts, endedAt: nowIsoWithOffset(new Date(dayEnd.ended_at)).slice(11, 16) })

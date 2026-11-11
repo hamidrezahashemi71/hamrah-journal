@@ -28,6 +28,7 @@ import { liveEventsOf } from './live-events.ts'
 import { newsDayOf } from './news-day-routes.ts'
 import { prepCardsOf } from '../prep/attachment.ts'
 import { getDayRoutine } from '../repository/day-routines.ts'
+import { dayWatchOf } from './day-attachments.ts'
 
 export interface ExportDeps {
   readonly db: Db
@@ -35,6 +36,8 @@ export interface ExportDeps {
   /** Where packages are written. **Null: nothing is exported at all** — what every test that names no folder gets. */
   readonly exportRoot: string | null
   readonly newId: () => string
+  /** His local day now (`localDay()`): day.md's `## Watch` says nothing yet of a day not over with no read (WATCH-1, D-956). */
+  readonly today: () => string
   /** The recorder's calendar, for the day's news line (WRAP-2); none wired, every day's news is unknown. */
   readonly calendar?: CalendarSource | undefined
   /** His journal or the simulator's — `trades.csv`'s `mode` (SIM-D3). WORK when absent. */
@@ -56,8 +59,8 @@ export interface ExportDeps {
  *   day still has its trades, and nothing about it is stored.
  * - Images are copied under the name of their own file; the journal's media folder is only read.
  */
-export function exportDay({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
-  const read = readDayExport({ db, calendar }, account, day)
+export function exportDay({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints, today }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
+  const read = readDayExport({ db, calendar, today }, account, day)
   if (read === null) return null
   return writeDayPackage(exportRoot, mediaRoot, {
     alias: folderOf(account, listAccounts(db)),
@@ -81,7 +84,7 @@ export interface DayExportRead {
  * **One day, read as the exporter reads it** — and as «گفت‌وگو»'s context pack reads today (AI-1A, D-800): one read, so
  * the pack can never say of a day what the export would not. Null when the day holds no card.
  */
-export function readDayExport({ db, calendar }: Pick<ExportDeps, 'db' | 'calendar'>, account: Account, day: string): DayExportRead | null {
+export function readDayExport({ db, calendar, today }: Pick<ExportDeps, 'db' | 'calendar' | 'today'>, account: Account, day: string): DayExportRead | null {
   const input = readDayReviewInput(db, account.id, day, newsDayOf(db, calendar, account, day))
   if (input.cards.length === 0) return null
 
@@ -136,6 +139,7 @@ export function readDayExport({ db, calendar }: Pick<ExportDeps, 'db' | 'calenda
       // PREP-1's cross-check, from the prep cards the day holds (one per symbol), and the day's routine row (SMB7-C, 0062).
       prep: Object.values(prepCardsOf(db, account.id, input.cards)).sort((a, b) => (a.symbol < b.symbol ? -1 : 1)),
       routine: getDayRoutine(db, account.id, day),
+      watch: dayWatchOf(db, account.id, day, today()), // WATCH-1: was the journal watching this day — day.md's `## Watch`
     },
     images,
     trades,

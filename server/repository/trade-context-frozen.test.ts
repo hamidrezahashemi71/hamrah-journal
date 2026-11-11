@@ -21,13 +21,14 @@ const UPSERT = new RegExp(`\\bINTO\\s+${TABLE}\\b[^;\`]*?\\bDO\\s+UPDATE\\b`, 'i
 const rewritesIn = (source: string): string[] => [...source.matchAll(REWRITE)].map((match) => match[0].trim())
 
 describe('trade_context_answers is written once', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('has no rewrite of a row anywhere in server/', () => {
     const found = sourceFilesUnder('server').filter((path) => !path.includes('.test.')).flatMap((path) => {
       const source = readFileSync(join(ROOT, path), 'utf8')
       return [...rewritesIn(source).map((statement) => `${path}: ${statement}`), ...(UPSERT.test(source) ? [`${path}: an upsert`] : [])]
     })
     expect(found).toEqual([])
-  })
+  }, 60_000)
 
   it.each([
     ['UPDATE trade_context_answers SET volume = ?'], ['DELETE FROM trade_context_answers WHERE card_id = ?'],

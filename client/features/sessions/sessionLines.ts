@@ -1,6 +1,6 @@
 import { sessionsAt, type SessionId, type SessionState } from '../../../shared/sessions/sessions.ts'
 import { localDay } from '../../../shared/time.ts'
-import { isMarketClosedDay } from '../journal/marketClosed.ts'
+import { isMarketClosedDay } from '../../../shared/market-closed.ts'
 
 const DAY_MS = 24 * 60 * 60_000
 

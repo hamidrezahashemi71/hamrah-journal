@@ -3,14 +3,14 @@ import { Hono } from 'hono'
 import { ZodError } from 'zod'
 
 import { CreateAccountInputSchema, UpdateAccountInputSchema } from '../../shared/schemas/account.ts'
-import { nowIsoWithOffset } from '../../shared/time.ts'
+import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { DailyBackup } from '../backup/daily.ts'
 import type { BuildIdentity } from '../build-id.ts'
 import { BackupRefused } from '../backup/refusal.ts'
 import type { Db } from '../db/connection.ts'
 import { currentBalance, dayLoss, runningBalance } from '../domain/balance.ts'
 import * as accounts from '../repository/accounts.ts'
-import { dayAttachments } from './day-attachments.ts'
+import { dayAttachments, dayWatchOf } from './day-attachments.ts'
 import { openingBalanceCards } from '../../shared/reconcile/opening-balance-cards.ts'
 import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
@@ -212,7 +212,7 @@ export function createApp({
       return c.json({
         day,
         cards: dayCards,
-        ...dayAttachments(db, account.id, dayCards), // images, closures and the cards that settle these — one query each
+        ...dayAttachments(db, account.id, dayCards), watch: dayWatchOf(db, account.id, day, localDay(now())), // images, closures, settling cards — one query each; WATCH-1's line
         balances,
         balance_minor: currentBalance(account.initial_balance_minor, results),
         ...dayLoss(account.initial_balance_minor, results, day), // the daily loss limit's two figures (D-205)

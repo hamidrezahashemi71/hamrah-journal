@@ -1,0 +1,7 @@
+/* WATCH-1: one quiet line under the day's date — the caption's size, a step fainter: a fact to scan, not a heading. */
+.watch {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}

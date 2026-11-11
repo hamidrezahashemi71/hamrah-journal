@@ -61,12 +61,13 @@ function reachable(entries: readonly string[]): Map<string, readonly string[]> {
 }
 
 describe('the shadow pass and the condition engine reach no alert and no order path', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('follows every import from the passes, the routes, the detector and the engine, and finds none of them', () => {
     const graph = reachable(ENTRIES)
     expect(graph.size).toBeGreaterThan(ENTRIES.length) // a walk that followed nothing would pass everything
     const hits = [...graph].filter(([path]) => FORBIDDEN.some((pattern) => pattern.test(path))).map(([, chain]) => chain.join(' → '))
     expect(hits).toEqual([])
-  })
+  }, 60_000)
 
   it('would see one: the guard tick reaches the delivery it must never reach', () => {
     const graph = reachable(['server/live/tick.ts'])
@@ -85,7 +86,7 @@ describe('signals, context_proposals, plan_condition_events, ai_quality_labels, 
   it('has no UPDATE, DELETE, REPLACE or upsert of any of them anywhere in server/', () => {
     const offenders = sourceFilesUnder('server').filter((path) => !path.includes('.test.') && rewrites(readFileSync(join(ROOT, path), 'utf8')))
     expect(offenders).toEqual([])
-  })
+  }, 60_000)
 
   it.each([
     ['UPDATE signals SET status = ?'], ['DELETE FROM context_proposals WHERE id = ?'], ['INSERT OR REPLACE INTO signals (id) VALUES (?)'],

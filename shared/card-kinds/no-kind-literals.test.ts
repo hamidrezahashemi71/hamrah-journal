@@ -244,11 +244,12 @@ describe('no card kind is named outside the registry', () => {
   })
 
   /** The scan must actually be reading files — an empty sweep would pass silently. */
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('scans a meaningful number of files', () => {
     const scanned = SCANNED_DIRECTORIES.flatMap(sourceFilesUnder).filter(
       (path) => !isTestFile(path) && !SANCTIONED.some((prefix) => path.startsWith(prefix)),
     )
 
     expect(scanned.length).toBeGreaterThan(30)
-  })
+  }, 60_000)
 })

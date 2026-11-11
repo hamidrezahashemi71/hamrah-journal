@@ -11,6 +11,7 @@ import { openDb } from './db/connection.ts'
 import { MIGRATIONS_DIR } from './db/migrate.ts'
 import { dataPathsOf } from './db/paths.ts'
 import { migrateDeliberately } from './test-support/migrate.ts'
+import { SPAWNED_SERVER_TEST_MS } from './test-support/spawned-server.ts'
 
 /**
  * **What a real `node server/main.ts` does to a journal it should not touch.**
@@ -164,7 +165,7 @@ function journalOneBehind(root: string): { applied: string[]; withheld: string }
   }
 }
 
-describe('a start never upgrades an existing journal', () => {
+describe('a start never upgrades an existing journal', { timeout: SPAWNED_SERVER_TEST_MS }, () => {
   it('refuses, names the pending file and the command, and applies nothing', async () => {
     const root = tempRoot()
     const { applied, withheld } = journalOneBehind(root)
@@ -207,7 +208,7 @@ describe('a start never upgrades an existing journal', () => {
  * is that the port is claimed first. Move `assertPortFree` back below `openDb` and this test fails
  * while every other test in the repository still passes.
  */
-describe('nothing is migrated before the port is secured', () => {
+describe('nothing is migrated before the port is secured', { timeout: SPAWNED_SERVER_TEST_MS }, () => {
   it('creates no database at all when the port is already taken', async () => {
     const root = tempRoot()
     const port = await takenPort()
@@ -225,7 +226,7 @@ describe('nothing is migrated before the port is secured', () => {
  * The other side of the policy, end to end: a fresh journal still comes up by itself. A first run on a
  * new machine must not need a command nobody has been told about.
  */
-describe('a brand-new journal is still created and migrated by a start', () => {
+describe('a brand-new journal is still created and migrated by a start', { timeout: SPAWNED_SERVER_TEST_MS }, () => {
   it('migrates everything and serves, with nobody asking', async () => {
     const root = tempRoot()
 

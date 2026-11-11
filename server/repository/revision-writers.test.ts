@@ -62,22 +62,23 @@ const files = sourceFilesUnder('server')
 const writers = files.filter(({ source }) => sqlStrings(source).some((sql) => WRITE.test(sql)))
 
 describe('every write to a card goes through appendRevision', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('finds the writers at all — a walk that found none would pass everything', () => {
     expect(writers.map(({ file }) => file)).toEqual(expect.arrayContaining(['server/repository/cards.ts', 'server/repository/card-images.ts', 'server/repository/plan-closures.ts']))
-  })
+  }, 60_000)
 
   it('has each writing file call appendRevision, or say on EXEMPT why it does not', () => {
     const unaccounted = writers.filter(({ file, source }) => !callsAppendRevision(source) && !(file in EXEMPT)).map(({ file }) => file)
     expect(unaccounted, 'a file writes a card, its images or a closure without a revision — call appendRevision, or name it on EXEMPT with the reason').toEqual([])
-  })
+  }, 60_000)
 
   it('keeps EXEMPT honest: every entry still writes, and none also appends', () => {
     const writing = new Map(writers.map(({ file, source }) => [file, callsAppendRevision(source)]))
     expect(Object.keys(EXEMPT).filter((file) => !writing.has(file)), 'an exempt file that no longer writes — remove its entry').toEqual([])
     expect(Object.keys(EXEMPT).filter((file) => writing.get(file) === true), 'an exempt file that appends after all — remove its entry').toEqual([])
-  })
+  }, 60_000)
 
   it('leaves the restore’s writes to the repository, which takes its rows as recorded (AS_RECORDED)', () => {
     expect(writers.map(({ file }) => file).filter((file) => file.startsWith('server/backup/'))).toEqual([])
-  })
+  }, 60_000)
 })

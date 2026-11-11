@@ -51,11 +51,12 @@ describe('timers in the server', () => {
     expect(timersIn("// setInterval(poll, 1000)\nconst note = 'setTimeout'")).toEqual([])
   })
 
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('scans the server and the shared code, the loop among them', () => {
     expect(production.length).toBeGreaterThan(150)
     expect(production).toContain(THE_LOOP)
     expect(timersIn(readFileSync(join(ROOT, THE_LOOP), 'utf8'))).toContain('setInterval')
-  })
+  }, 60_000)
 
   it('names only hand-run tools that exist and do wait — a stale entry is not a standing exemption', () => {
     for (const tool of [...HAND_RUN_TOOLS, ...SIM_SUPERVISOR]) expect(timersIn(readFileSync(join(ROOT, tool), 'utf8')), tool).not.toEqual([])
@@ -66,5 +67,5 @@ describe('timers in the server', () => {
       .filter((path) => path !== THE_LOOP && !HAND_RUN_TOOLS.has(path) && !SIM_SUPERVISOR.has(path))
       .flatMap((path) => timersIn(readFileSync(join(ROOT, path), 'utf8')).map((timer) => `${path}: ${timer}`))
     expect(elsewhere, 'a background job needs the owner’s ruling and a line in ARCHITECTURE.md §6 (D-386)').toEqual([])
-  })
+  }, 60_000)
 })

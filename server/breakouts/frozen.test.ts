@@ -24,13 +24,14 @@ const STAMP = 'UPDATE breakout_snapshots SET brk_outcome = @brk_outcome, brk_out
 const rewritesIn = (source: string): string[] => [...source.matchAll(REWRITE)].map((match) => match[0].trim())
 
 describe('breakout_snapshots is written once, filled once and stamped once', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('has no rewrite of a row anywhere in server/ but the one fill of a pending row and the one stamp of an unstamped one', () => {
     const found = sourceFilesUnder('server').filter((path) => !path.includes('.test.')).flatMap((path) => {
       const source = readFileSync(join(ROOT, path), 'utf8')
       return [...rewritesIn(source).map((statement) => `${path}: ${statement}`), ...(UPSERT.test(source) ? [`${path}: an upsert`] : [])]
     })
     expect([...found].sort()).toEqual([`${HOME}${FILL}`, `${HOME}${STAMP}`].sort())
-  })
+  }, 60_000)
 
   it.each([
     ['UPDATE breakout_snapshots SET brk_session = ?'], ['DELETE FROM breakout_snapshots WHERE card_id = ?'],

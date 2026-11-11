@@ -89,11 +89,12 @@ const isTest = (path: string): boolean => /\.test\.tsx?$/.test(path)
 const SOURCE = SCANNED_DIRECTORIES.flatMap((directory) => sourceFilesUnder(directory)).filter((path) => !isTest(path))
 
 describe('the ~250-line rule, as a ratchet', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('scans real files, and finds every grandfathered one among them', () => {
     // §7: a guard whose walk found nothing would pass everything.
     expect(SOURCE.length).toBeGreaterThan(100)
     expect(Object.keys(GRANDFATHERED).filter((path) => !SOURCE.includes(path))).toEqual([])
-  })
+  }, 60_000)
 
   it('no source file outside the list is over the limit', () => {
     const over = SOURCE.filter((path) => !(path in GRANDFATHERED))
@@ -102,7 +103,7 @@ describe('the ~250-line rule, as a ratchet', () => {
       .map(({ path, lines }) => `${path} is ${String(lines)} lines — split it; the list below may not grow`)
 
     expect(over).toEqual([])
-  })
+  }, 60_000)
 
   it('no grandfathered file has moved from its ceiling', () => {
     const moved = Object.entries(GRANDFATHERED).flatMap(([path, ceiling]) => {

@@ -138,13 +138,14 @@ describe('the setup a plan link carries', () => {
     expect([first?.setup_id, second?.setup_id]).toEqual(['SP2L@1.0', null])
   })
 
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('has one writer outside his form: no other statement in the server sets the column', () => {
     const writers = sourceFilesUnder('server')
       .filter((path) => !path.endsWith('.test.ts') && !path.startsWith('server/test-support/'))
       // Anywhere in the SET list of an UPDATE of cards, within one literal: `SET updated_at = ?, setup_id = ?` is a writer too.
       .filter((path) => /UPDATE\s+cards\b[^`'"]*\bSET\b[^`'"]*\bsetup_id\s*=/.test(readFileSync(join(ROOT, path), 'utf8')))
     expect(writers).toEqual(['server/repository/card-link.ts'])
-  })
+  }, 60_000)
 })
 
 describe('what R17 asks of a card', () => {

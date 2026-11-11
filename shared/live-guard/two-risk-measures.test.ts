@@ -55,14 +55,15 @@ const LIVE_READERS: Readonly<Record<string, string>> = {
 const RECORDED = /\b(?:stop_price_scaled|initialRiskMinor|tradeOutcome|plannedRrHundredths|balance_at_plan_minor)\b|trade-outcome\.ts|stop-evidence\.ts|cards\/risk\/(?:recompute|PositionSummary)/
 
 describe('the live open risk', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('is named only by the guard', () => {
     expect(sources.filter(({ file, text }) => LIVE.test(text) && !(file in LIVE_READERS)).map(({ file }) => file)).toEqual([])
-  })
+  }, 60_000)
 
   it('is still named by every file on the list, so the list cannot rot into a blanket pass', () => {
     const naming = sources.filter(({ text }) => LIVE.test(text)).map(({ file }) => file)
     expect(Object.keys(LIVE_READERS).filter((file) => !naming.includes(file))).toEqual([])
-  })
+  }, 60_000)
 
   it('is never read by a card, a card kind, the day sync, the stop evidence or the statistics a card feeds', () => {
     const cardSide = sources.filter(({ file }) =>
@@ -70,7 +71,7 @@ describe('the live open risk', () => {
       || file.startsWith('shared/stops/') || file === 'shared/trade-outcome.ts' || file === 'shared/risk.ts')
     expect(cardSide.length).toBeGreaterThan(20)
     expect(cardSide.filter(({ text }) => /live-guard\//.test(text)).map(({ file }) => file)).toEqual([])
-  })
+  }, 60_000)
 })
 
 describe('the recorded risk', () => {
@@ -78,5 +79,5 @@ describe('the recorded risk', () => {
     const guard = sources.filter(({ file }) => file.startsWith('shared/live-guard/') || file.startsWith('server/live/') || file.startsWith('client/features/live-guard/'))
     expect(guard.length).toBeGreaterThan(20)
     expect(guard.filter(({ text }) => RECORDED.test(text)).map(({ file }) => file)).toEqual([])
-  })
+  }, 60_000)
 })

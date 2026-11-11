@@ -47,12 +47,13 @@ function lookupsIn(text: string): string[] {
 }
 
 describe('an instrument is found by its symbol in one place', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('scans real files', () => {
     // §7: a guard whose walk found nothing would pass everything.
     expect(SOURCE.length).toBeGreaterThan(100)
     expect(SOURCE).toContain('shared/trade-fill.ts')
     expect(SOURCE).not.toContain(ALLOWED)
-  })
+  }, 60_000)
 
   it('fires on the lookups it bans, and not on the ones it does not', () => {
     expect(lookupsIn('const row = instruments.find((instrument) => instrument.symbol === deal.symbol)')).toHaveLength(1)
@@ -70,5 +71,5 @@ describe('an instrument is found by its symbol in one place', () => {
   it('no file but shared/instrument-definition.ts finds an instrument by its symbol — use definitionFor', () => {
     const found = SOURCE.flatMap((path) => lookupsIn(readFileSync(join(ROOT, path), 'utf8')).map((line) => `${path}: ${line}`))
     expect(found).toEqual([])
-  })
+  }, 60_000)
 })

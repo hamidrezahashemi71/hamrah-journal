@@ -1,7 +1,12 @@
 import { parseArgs } from 'node:util'
 
 import type { InstrumentSpec } from '../../../shared/risk.ts'
+import { localDay } from '../../../shared/time.ts'
+import { dayWatchView, fullyWatchedDays } from '../../../shared/watch/view.ts'
+import { daysBetween } from '../../domain/day-export/names.ts'
 import { openDb } from '../../db/connection.ts'
+import { getContextProposal } from '../../repository/context-proposals.ts'
+import { firstWatchedDay, getDayWatch } from '../../repository/day-watch.ts'
 import { getInstrument } from '../../repository/instruments.ts'
 import { listSignalsOfDays } from '../../repository/signals.ts'
 import { createOhlcBarsSource } from '../../terminal/bars-source.ts'
@@ -20,6 +25,10 @@ import { diffSignals, printShadow, readReferenceHits } from './signals.ts'
  *   edge    --bars F[,F] --scale S --out P [--from D --to D] [--flat-spread] [--sensitivity]   runEdge → P_trades.csv, P_days.csv
  *   diff    --db F --account ID --bars F --scale S --reference F --from D --to D [--symbol]     live signals vs reference_hits.py
  *   shadow  --db F --account ID --bars F --from D --to D [--symbol] [--sensitivity]             each live signal's shadow outcome
+ *   watch   --db F --account ID --from D --to D [--symbol]                                      WATCH-1: the FULL days and their signals
+ *
+ * `watch` is SIG-C's exit criterion's count (WATCH-1, D-955): only the days the journal watched whole — `fullyWatchedDays`
+ * on the same view the screen and day.md read. The ≥ 2 weeks / ≥ 20 signals judgement stays the owner's.
  *
  * The journal file is opened READ-ONLY; nothing under `data/` is ever written.
  */
@@ -70,7 +79,23 @@ async function main(argv: readonly string[]): Promise<number> {
     }
     return 0
   }
-  console.error('usage: pnpm research:sigc <bars|edge|diff|shadow> … (see server/dev/sigc-shadow/main.ts)')
+  if (step === 'watch') {
+    const db = openDb(need('db', o.db), { readonly: true })
+    try {
+      const accountId = need('account', o.account)
+      const days = daysBetween(need('from', o.from), need('to', o.to))
+      if (days === null) throw new Error('watch needs --from on or before --to, at most a year apart')
+      const firstDay = firstWatchedDay(db, accountId)
+      const today = localDay(new Date()) // a research CLI's own clock: "today" only hides a NONE not yet over, never a FULL day
+      const full = fullyWatchedDays(days.map((day) => ({ day, view: dayWatchView({ day, row: getDayWatch(db, accountId, day), proposal: getContextProposal(db, accountId, day) !== null, firstDay, today }) })))
+      const signals = listSignalsOfDays(db, accountId, o.symbol, days[0] ?? '', days.at(-1) ?? '').filter((one) => full.includes(one.broker_day))
+      say(`fully watched days: ${String(full.length)}${full.length === 0 ? '' : ` (${full[0] ?? ''} → ${full.at(-1) ?? ''})`} · ${o.symbol} signals on them: ${String(signals.length)}`)
+    } finally {
+      db.close()
+    }
+    return 0
+  }
+  console.error('usage: pnpm research:sigc <bars|edge|diff|shadow|watch> … (see server/dev/sigc-shadow/main.ts)')
   return 2
 }
 

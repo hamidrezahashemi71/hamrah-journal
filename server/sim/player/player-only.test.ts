@@ -39,11 +39,12 @@ function reachable(entries: readonly string[]): Map<string, readonly string[]> {
 }
 
 describe('the mechanical player reaches no order, alert or AI path', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('follows every import from the player and its decisions, and finds none of them', () => {
     const graph = reachable(ENTRIES)
     expect(graph.size).toBeGreaterThan(ENTRIES.length)
     expect([...graph].filter(([path]) => FORBIDDEN.some((pattern) => pattern.test(path))).map(([, chain]) => chain.join(' → '))).toEqual([])
-  })
+  }, 60_000)
 
   it('would see one: the guard tick reaches the delivery it must never reach', () => {
     expect([...reachable(['server/live/tick.ts']).keys()].some((path) => FORBIDDEN.some((pattern) => pattern.test(path)))).toBe(true)
@@ -56,7 +57,7 @@ describe('the player lives in the simulator alone', () => {
       .filter((path) => !path.startsWith('server/sim/'))
       .filter((path) => [...readFileSync(join(ROOT, path), 'utf8').matchAll(IMPORT)].some((match) => /^server\/sim\/player\//.test(relative(ROOT, join(ROOT, dirname(path), match[1] ?? '')).split(sep).join('/'))))
     expect(importers).toEqual([])
-  })
+  }, 60_000)
 })
 
 describe('mechanical_plays is insert-only', () => {
@@ -69,7 +70,7 @@ describe('mechanical_plays is insert-only', () => {
     const hits = sourceFilesUnder('server').filter((path) => !path.includes('.test.'))
       .filter((path) => REWRITES.some((pattern) => pattern.test(readFileSync(join(ROOT, path), 'utf8'))))
     expect(hits).toEqual([])
-  })
+  }, 60_000)
 
   it('would see one', () => {
     expect(REWRITES.some((pattern) => pattern.test('db.prepare(`UPDATE mechanical_plays SET reason = ?`)'))).toBe(true)

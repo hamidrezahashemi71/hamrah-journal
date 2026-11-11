@@ -86,7 +86,7 @@ describe('the read screen’s marks', () => {
     const { accountId, card } = await aNote('Higher low here.')
     await mark(card, [{ start: 0, end: 10, bold: true }])
     const account = { id: accountId, name: 'Alpari-25K', mt5_account_number: null, currency: 'USD' } as Parameters<typeof readDayExport>[1]
-    const read = readDayExport({ db: temp.db }, account, DAY)
+    const read = readDayExport({ db: temp.db, today: () => DAY }, account, DAY)
     expect((read === null ? '' : dayMarkdown(read.markdown)).split('\n')).toContain('**Higher low** here.')
   })
 

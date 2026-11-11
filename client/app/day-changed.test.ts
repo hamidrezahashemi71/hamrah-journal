@@ -51,17 +51,18 @@ function writersOf(path: string): { name: string; announces: boolean }[] {
 const FILES = sourceFilesUnder('client').filter((path) => !path.endsWith('.test.ts'))
 
 describe('the write bus', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('reads a real tree, so an empty parse cannot pass', () => {
     expect(FILES.flatMap((path) => writersOf(path)).length).toBeGreaterThan(40)
-  })
+  }, 60_000)
 
   it('every client write announces itself, or is named here with its reason', () => {
     const silent = FILES.flatMap((path) => writersOf(path).filter((writer) => !writer.announces && QUIET[`${path}#${writer.name}`] === undefined).map((writer) => `${path}#${writer.name}`))
     expect(silent).toEqual([])
-  })
+  }, 60_000)
 
   it('names no function that does not write, and none that announces anyway', () => {
     const writers = new Map<string, boolean>(FILES.flatMap((path) => writersOf(path).map((writer) => [`${path}#${writer.name}`, writer.announces] as const)))
     expect(Object.keys(QUIET).filter((key) => writers.get(key) !== false)).toEqual([])
-  })
+  }, 60_000)
 })

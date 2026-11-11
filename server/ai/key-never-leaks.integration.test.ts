@@ -57,6 +57,7 @@ function everyRow(): string {
 }
 
 describe('the AI key', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('is in no answer, no row, no backup, no export and no log — only in secrets/anthropic.json', async () => {
     let ids = 0
     const newId = (): string => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`
@@ -84,7 +85,7 @@ describe('the AI key', () => {
     answers.push(await (await app.request(`${AI_PATH}/messages/${done.message.id}/save-analysis`, { method: 'POST' })).text())
 
     const backup = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW)
-    const days = exportDays({ db: temp.db, mediaRoot: temp.mediaRoot, exportRoot: path.join(outside, 'days'), newId }, account, DAY, DAY)
+    const days = exportDays({ db: temp.db, mediaRoot: temp.mediaRoot, exportRoot: path.join(outside, 'days'), newId, today: () => DAY }, account, DAY, DAY)
     expect(days).toMatchObject({ ok: true, written: [expect.any(String)] })
     exportAnalytics({ db: temp.db, exportRoot: path.join(outside, 'analytics'), accountId: null, from: null, to: null, today: DAY, tempName: newId(), protectedRoot: temp.dataRoot })
 
@@ -97,5 +98,5 @@ describe('the AI key', () => {
 
     expect(fs.readdirSync(secrets)).toEqual(['anthropic.json'])
     expect(fs.readFileSync(path.join(secrets, 'anthropic.json'), 'utf8')).toContain(KEY)
-  })
+  }, 60_000)
 })

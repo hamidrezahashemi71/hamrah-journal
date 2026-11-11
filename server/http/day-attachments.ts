@@ -5,11 +5,14 @@ import { movesByPosition } from '../../shared/level-moves/timeline.ts'
 import { mistakeProposals } from '../../shared/mistakes/index.ts'
 import { planOfferOf, type CardPlanOffer } from '../../shared/plan-build/offer.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import { brokerDayOfTab, dayWatchView, type DayWatchView } from '../../shared/watch/view.ts'
 import type { Db } from '../db/connection.ts'
 import { answersSavedAs, type AnswerToBuild } from '../repository/ai-threads.ts'
 import { listAlertsNaming } from '../repository/alert-events.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
 import { countRevisionsByCards } from '../repository/card-revisions.ts'
+import { getContextProposal } from '../repository/context-proposals.ts'
+import { firstWatchedDay, getDayWatch } from '../repository/day-watch.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listLevelMoves } from '../repository/level-moves.ts'
 import { listClosuresByCards } from '../repository/plan-closures.ts'
@@ -103,6 +106,18 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     // from the scenario he wrote in the card itself; stored nowhere.
     plan_offers: planOffersOf(answersSavedAs(db, accountId, ids), dayCards),
     mistake_suspects: suspectsOfDay(db, accountId, dayCards, { settlements, levelMoves: level_moves, offered: mistake_proposals }) }
+}
+
+/**
+ * **Was the journal watching this day?** (WATCH-1, D-955) — the day's `day_watch` row judged with its proposal and the
+ * account's first watched day (`shared/watch/view.ts`): what the line under the day's date says, and day.md's section.
+ * Derived on every read, stored only as the row. The tab's day becomes the row's broker day in one named step (D-631).
+ */
+export function dayWatchOf(db: Db, accountId: string, day: string, today: string): DayWatchView | null {
+  const brokerDay = brokerDayOfTab(day)
+  return dayWatchView({
+    day: brokerDay, row: getDayWatch(db, accountId, brokerDay), proposal: getContextProposal(db, accountId, brokerDay) !== null, firstDay: firstWatchedDay(db, accountId), today,
+  })
 }
 
 function planOffersOf(answers: readonly AnswerToBuild[], cards: readonly Card[]): Record<string, CardPlanOffer> {

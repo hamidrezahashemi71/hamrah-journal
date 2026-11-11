@@ -67,6 +67,7 @@ const OTHER_REMOVERS: Readonly<Record<string, { calls: number; why: string }>> =
     calls: 3,
     why: 'its own image folder when the copy or its verification failed, so nothing half-written is left where a later reader would trust it; and the -shm and empty -wal the verification read leaves beside the copy (D-261b). It only ever removes inside the folder it just created, and never under media/',
   },
+  'server/dev/start-time.ts#removeOwnRoots': { calls: 1, why: 'pnpm verify\'s idle start-time measurement: the temp data roots it made a moment before under the OS temp folder (mkdtemp) — never data/, data-e2e/ or media/ (D-957)' },
 }
 
 const UNLINKER = 'deleteMediaFiles'

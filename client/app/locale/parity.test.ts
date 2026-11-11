@@ -73,13 +73,14 @@ const englishFiles = filesUnder('client', ['.ts']).filter((path) => path.endsWit
 const farsiFiles = filesUnder('client', ['.ts']).filter((path) => path.endsWith('/locale/fa.ts'))
 
 describe(`every locale pair in client/ (${String(englishFiles.length)} found)`, () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('has a Farsi file beside every English one, and an English file beside every Farsi one', () => {
     const orphans = [
       ...englishFiles.filter((path) => !existsSync(join(ROOT, path.replace(/en\.ts$/, 'fa.ts')))).map((path) => `${path} has no fa.ts`),
       ...farsiFiles.filter((path) => !existsSync(join(ROOT, path.replace(/fa\.ts$/, 'en.ts')))).map((path) => `${path} has no en.ts`),
     ]
     expect(orphans).toEqual([])
-  })
+  }, 60_000)
 
   it.each(englishFiles)('%s says what its fa.ts says', async (path) => {
     const load = async (file: string): Promise<unknown> =>

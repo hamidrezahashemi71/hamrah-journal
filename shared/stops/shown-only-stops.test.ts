@@ -63,13 +63,14 @@ const naming = SCANNED_DIRECTORIES
   .sort()
 
 describe('the shown-only stops', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('are named only where they are stored, carried or shown', () => {
     expect(naming.filter((file) => !(file in ALLOWED))).toEqual([])
-  })
+  }, 60_000)
 
   it('are still named by every file on the list, so the list cannot rot into a blanket pass', () => {
     expect(Object.keys(ALLOWED).filter((file) => !naming.includes(file))).toEqual([])
-  })
+  }, 60_000)
 
   it('are never named by the risk arithmetic or the card\'s position line', () => {
     for (const file of ['shared/risk.ts', 'client/features/cards/risk/PositionSummary.tsx', 'client/features/cards/risk/recompute.ts']) {

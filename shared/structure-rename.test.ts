@@ -37,11 +37,12 @@ const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8')
 const withoutComments = (source: string): string => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1')
 
 describe('«کانتکست» → «ساختار», words only', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('is said nowhere but in the five questions’ own words', () => {
     const files = SCANNED_DIRECTORIES.flatMap(sourceFilesUnder).filter((path) => !MAY_SAY_CONTEXT.has(path))
     const saying = files.filter((path) => withoutComments(read(path)).includes(OLD_WORD))
     expect(saying).toEqual([])
-  })
+  }, 60_000)
 
   it('says «ساختار» where the day header, the guard and the morning card said «کانتکست»', () => {
     expect(read('client/features/day-context/locale/fa.ts')).toContain(`title: '${NEW_WORD} روز'`)

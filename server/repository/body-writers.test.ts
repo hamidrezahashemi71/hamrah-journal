@@ -62,17 +62,18 @@ function writesBody(path: string, dynamic: string[] = []): boolean {
 }
 
 describe('who writes a card’s text', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('is cards.ts alone, where his marks follow it', () => {
     const writing = sourceFilesUnder('server')
       .filter((path) => !path.endsWith('.test.ts') && !path.startsWith('server/test-support/'))
       .filter((path) => writesBody(path))
     expect(writing).toEqual(Object.keys(WRITERS))
-  })
+  }, 60_000)
 
   it('never through a column named by a variable: each such write is listed, and its list holds no `body`', () => {
     const dynamic: string[] = []
     for (const path of sourceFilesUnder('server').filter((one) => !one.endsWith('.test.ts') && !one.startsWith('server/test-support/'))) writesBody(path, dynamic)
     expect([...new Set(dynamic)].sort()).toEqual(Object.keys(DYNAMIC).sort())
     expect(Object.entries(DYNAMIC).filter(([, columns]) => columns.includes('body')).map(([key]) => key)).toEqual([])
-  })
+  }, 60_000)
 })

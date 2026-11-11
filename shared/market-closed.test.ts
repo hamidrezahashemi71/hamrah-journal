@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { isMarketClosedDay } from './marketClosed.ts'
+import { isMarketClosedDay } from './market-closed.ts'
 
 /**
  * **Saturday and Sunday, by the tab's own date** (FIELD-2 item 2, D-631).
  *
- * Red-proofs, each a mutation of `marketClosed.ts` run against this file alone, each red: Friday counted as closed;
+ * Red-proofs, each a mutation of `market-closed.ts` run against this file alone, each red: Friday counted as closed;
  * Sunday missed; the month not shifted to JavaScript's zero-based one. (The weekday read in this machine's zone would
  * be red only west of UTC — not his machine — so it is not claimed as a red-proof here.)
  */

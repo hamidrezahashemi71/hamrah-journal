@@ -168,7 +168,7 @@ export function DayPanel({
           }
         />
       )}
-      {day !== null && <DayCaption day={day} news={news} />}
+      {day !== null && <DayCaption day={day} news={news} watch={dayView.data?.watch} />}{/* the date, and WATCH-1's line under it */}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}

@@ -1,6 +1,9 @@
 /**
  * **A market-closed day on the calendar strip** (FIELD-2 item 2, owner 2026-10-19, D-631). Pure.
  *
+ * In `shared/` since WATCH-1 (D-955): the day's watch line, day.md and SIG-A's pass judge a weekend by this one rule,
+ * the one the grey tab and the sessions box already use — moved from `client/features/journal/`, unchanged.
+ *
  * A Saturday or a Sunday, read off the tab's own date — `YYYY-MM-DD` as a calendar date, with UTC arithmetic so no
  * zone of this machine's can move it. **One rule for "what day is this tab"**, the one news days already use (D-565):
  * the tab's date is the broker day of that name (his answer Q1). His clock and the broker's differ by 0:30–1:30, so a
