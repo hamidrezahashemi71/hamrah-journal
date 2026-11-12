@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "client/main.tsx!",
+    "server/main.ts!",
+    "server/**/*-cli.ts!",
+    "vite.sim.config.ts",
+    "e2e/reset-journal.ts",
+    "opt/**/*.ts"
+  ],
+  "project": [
+    "client/**/*.{ts,tsx}!",
+    "server/**/*.ts!",
+    "shared/**/*.ts!",
+    "e2e/**/*.ts",
+    "opt/**/*.ts",
+    "*.config.ts"
+  ],
+  "ignore": ["opt/out/**"],
+  "ignoreBinaries": ["python"]
+}

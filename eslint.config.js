@@ -45,7 +45,8 @@ const utcDateSliceSelector = {
 
 export default tseslint.config(
   {
-    ignores: ['node_modules/', 'dist/', 'coverage/', 'test-results/', 'data/', '.claude/'],
+    // `opt/out/`: the OPT track's own builds and baselines (OPT-0) — generated, never source.
+    ignores: ['node_modules/', 'dist/', 'coverage/', 'test-results/', 'data/', '.claude/', 'opt/out/'],
   },
 
   js.configs.recommended,

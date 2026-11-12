@@ -15,5 +15,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
-  "include": ["e2e"]
+  /* `opt/` — the OPT track's measuring tools (OPT-0): Playwright and Node scripts, the same two worlds as e2e/. */
+  "include": ["e2e", "opt"],
+  "exclude": ["opt/out"]
 }
