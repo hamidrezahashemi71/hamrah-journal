@@ -456,6 +456,22 @@ Source: `client/features/cards/kinds/plan/inactive.ts`, `client/features/cards/k
 - Filled, broker-closed and open plans keep their look.
 - Don't: opacity; a fill; the loss red; muting a plan the broker closed.
 
+### A #result's trade, and the pair under the pointer (UX-8 B4)
+Source: `client/features/settled-link/SettledTradeLine.tsx`, `client/features/settled-link/pairs.ts`
+- Under a #result whose #trade is a card of the same day: one line in `--text-secondary`, `--text-xs` — «از معاملهٔ 10:55»
+  and a ghost `sm` «رفتن به معامله», which goes to the trade unfolded and flashed, as a feed line does (FIELD-1G). Another
+  day's trade, a deleted one, or none: no line. In the bin, the time without the press.
+- The pointer on either card outlines the other: a 1-px `--border-strong` outline inset on its row (`data-pair`), on every
+  result of a trade closed in parts. Nothing moves, nothing is reordered.
+- Don't: a colour of money for the pair; a line to another day; drawing the result under its trade (that is attach's).
+
+### A silenced alert (UX-8 B1)
+Source: `client/features/live-guard/AlertRow.tsx`, `client/features/live-guard/alertFold.ts`
+- After «ساکت تا پایان روز» the alert's line stays in the day's list in `--text-secondary` at regular weight, and is not
+  pinned while the list is folded; for R29, the mood gate's banner is not drawn for the rest of that broker day. The rule
+  still holds (S6): silence quiets the voice, never the gate.
+- Don't: removing the line; a strikethrough; hiding the gate's row on the send dialog.
+
 ### Mistake suggestion and the mistakes box (SMB7-A)
 Source: `client/features/cards/kinds/trade/review/MistakeSuggestion.tsx`, `client/features/mistakes-box/MistakesBox.tsx`
 - **The suggestion** — a mistake a closed #trade's own facts suggest (D-927): one row per tag on `--bg-raised`, a

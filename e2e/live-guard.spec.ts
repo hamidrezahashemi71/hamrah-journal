@@ -484,7 +484,11 @@ test('opened, the whole day shows — and stays open, or folded, across a reload
   await expect(rows).toHaveCount(1)
 })
 
-/** «R13a ×5» at level 3, the gate holding four back: folded, the run is still one line in sight, and its mute works. */
+/**
+ * «R13a ×5» at level 3, the gate holding four back: folded, the run is still one line in sight, and its mute works —
+ * and since UX-8 B1 (D-981) one silence quiets it everywhere: muted, the run leaves the folded strip, and the list,
+ * opened, still holds all five, drawn quiet, its toggle saying so (the way back is where it was).
+ */
 test('a level-3 run stays one line while folded, and its line mutes for today', { tag: '@folded' }, async ({ page }) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Guard folded run', NO_RULES)
@@ -514,10 +518,19 @@ test('a level-3 run stays one line while folded, and its line mutes for today', 
 
   const toggle = run.locator('summary [data-mute-today]')
   await toggle.click()
+  // Silenced, it no longer holds the folded strip's sight; the day's count still says it happened.
+  await expect(run).toHaveCount(0)
+  await expect(strip.locator('[data-alert-summary]')).toHaveText('6 alerts · Level 3: 5 · Level 2: 1')
+
+  await strip.locator('[aria-expanded]').click()
+  await expect(strip.locator('[data-alert-fold]')).toHaveAttribute('data-alert-fold', 'open')
   await expect(toggle).toHaveText('Muted until the day ends')
   await run.locator('summary').click()
   await expect(run.locator('[data-alert]')).toHaveCount(5)
+  await expect(run.locator('[data-alert][data-alert-silenced]')).toHaveCount(5)
   await expect(run.locator('[data-alert]').last()).toBeVisible()
+  // The level-2 R3 he did not silence is drawn as before.
+  await expect(strip.locator('[data-alert="R3"]:not([data-alert-silenced])')).toHaveCount(1)
 })
 
 test.describe('in Farsi', () => {

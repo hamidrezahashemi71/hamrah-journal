@@ -13,6 +13,7 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordAlert } from '../repository/alert-events.ts'
 import { listAllPushes } from '../repository/alert-pushes.ts'
+import { muteToday } from '../repository/telegram-skips.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createDelivery, TOAST_TITLE, type Deliver } from './deliver.ts'
@@ -475,5 +476,27 @@ describe('the Common folder', () => {
     expect(createNotifyFiles(null).read(QUEUE_FILE)).toBeNull()
     fs.writeFileSync(path.join(common, 'outside.csv'), 'secret')
     expect(files.read('..\\..\\outside.csv')).toBeNull()
+  })
+})
+
+/**
+ * **One silence, everywhere** (UX-8 B1, D-981): «ساکت تا پایان روز» on an alert's rule and subject for its broker day —
+ * the same key Telegram's gate reads — and the next firing of it raises no Windows toast and opens no push for his
+ * phone; another subject, or another day, is untouched. Red-proof, this file alone: the mute's clause taken out of
+ * `openMissingPushes` and the toast's filter — both red.
+ */
+describe('a silenced alert', () => {
+  it('raises no toast and opens no push; one of another subject still does both', () => {
+    const silenced = fire({ subject: 'POSITION:386000001' })
+    muteToday(temp.db, silenced, nowIsoWithOffset(now()))
+    const deliver = journal()
+    const again = fire({ subject: 'POSITION:386000001', step: 1 })
+    tick(deliver, [again])
+    expect(toasts).toEqual([])
+    expect(pushOf(again)).toBeUndefined()
+    const other = fire({ subject: 'POSITION:386000002' })
+    tick(deliver, [other])
+    expect(toasts).toHaveLength(1)
+    expect(pushOf(other)?.state).toBeDefined()
   })
 })

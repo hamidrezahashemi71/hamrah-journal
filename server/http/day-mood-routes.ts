@@ -15,6 +15,8 @@ import { addDayEnd, deleteDayEnd, getDayEnd } from '../repository/day-ends.ts'
 import { addDayMood, listDayMoods } from '../repository/day-moods.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { lastMissedAt } from '../repository/plan-missed.ts'
+import { isMutedToday } from '../repository/telegram-skips.ts'
+import { r29MoodGate } from '../../shared/live-guard/r29-mood-gate.ts'
 import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
 
 /**
@@ -52,7 +54,8 @@ export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; new
       const missedAt = lastMissedAt(db, account.id)
       const today: DayRulesToday = {
         day,
-        gate: gated === null ? null : { mood: gated.mood, at: gated.at },
+        // His silence of R29's line for this broker day quiets the banner too (UX-8 B1); the gate itself is unchanged.
+        gate: gated === null || day === null ? null : { mood: gated.mood, at: gated.at, silenced: isMutedToday(db, { account_id: account.id, broker_day: day, rule: r29MoodGate.id, subject: '' }) },
         balance_shown: balanceShown(settings.balance_intraday, account.account_type),
         day_end: ended === null ? null : { ended_by: ended.ended_by, at: ended.ended_at, note: ended.end_note },
         missed_urge: missedAt !== null && missedUrgeOpen(missedAt, now(), settings.missed_urge_minutes) ? { at: missedAt } : null,

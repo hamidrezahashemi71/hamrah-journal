@@ -28,6 +28,10 @@ export function openPush(db: Db, push: AlertPush): boolean {
  * between storing an alert and opening its push leaves nothing behind (`data-integrity-reviewer`). "Recent" is the
  * caller's: an alert older than a line's lifetime is never pushed, so it is given no row, and neither is one fired
  * before 0019 existed.
+ *
+ * **Nor one he silenced** — «ساکت تا پایان روز» on its rule and subject for its broker day (UX-8 B1, D-981): one silence
+ * quiets the alert everywhere, his phone too. No row, rather than an «unsent» one: nothing was refused, and 0019's codes
+ * have no word for it.
  */
 export function openMissingPushes(db: Db, at: string, sinceUnix: number): number {
   return db
@@ -35,7 +39,9 @@ export function openMissingPushes(db: Db, at: string, sinceUnix: number): number
       `INSERT INTO alert_pushes (${COLUMNS})
        SELECT a.id, 'pending', NULL, NULL, @at FROM alert_events a
         WHERE a.level >= 2 AND unixepoch(a.occurred_at) >= @sinceUnix
-          AND NOT EXISTS (SELECT 1 FROM alert_pushes p WHERE p.alert_id = a.id)`,
+          AND NOT EXISTS (SELECT 1 FROM alert_pushes p WHERE p.alert_id = a.id)
+          AND NOT EXISTS (SELECT 1 FROM telegram_mutes_today m
+                           WHERE m.account_id = a.account_id AND m.broker_day = a.broker_day AND m.rule = a.rule AND m.subject = a.subject)`,
     )
     .run({ at: AlertPushSchema.shape.updated_at.parse(at), sinceUnix }).changes
 }

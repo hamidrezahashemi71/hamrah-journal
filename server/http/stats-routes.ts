@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { Account } from '../../shared/schemas/account.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import { StatsRangeSchema, type CsvAnswer, type StatsExportAnswer, type StatsReport } from '../../shared/schemas/stats.ts'
+import type { StatsFailure } from '../../shared/stats-failure.ts'
 import { AnalyticsRefused, exportAnalytics } from '../analytics/export.ts'
 import { readAnalyticsOn, tablesOf, withReadOnly } from '../analytics/read.ts'
 import { folderOf, maskLogin, nameWithoutLogin } from '../domain/day-export/names.ts'
@@ -20,6 +21,8 @@ import { getAccount, listAccounts } from '../repository/accounts.ts'
 import { readChallenge } from '../routine/challenge-read.ts'
 import { playerOf, twinOf } from '../repository/sim-players.ts'
 import { exportDays, type ExportDeps } from './day-export.ts'
+import { faultLine } from './error-response.ts'
+import { statsFailureOfCause } from './stats-failure.ts'
 
 export interface StatsDeps extends ExportDeps {
   /** The journal's file, opened read-only for each read — as `pnpm export:analytics` opens it (D-898). */
@@ -94,7 +97,10 @@ export function statsRoutes(deps: StatsDeps) {
         return c.json(reportOf(deps, account, from, to))
       } catch (cause: unknown) {
         if (cause instanceof StatsRefused) return c.json({ error: cause.message }, 409)
-        throw cause
+        // B3 (D-981): a named failure for the page, the cause and its stack for the log — never a bare «internal error».
+        const failure = statsFailureOfCause(cause)
+        console.error(`${faultLine('GET', c.req.path, cause instanceof Error ? cause : new Error(String(cause)))}\n  → ${failure}`)
+        return c.json({ error: failure } satisfies { error: StatsFailure }, 500)
       }
     })
     .post('/accounts/:id/csv', zValidator('param', Params), zValidator('json', StatsRangeSchema), async (c) => {

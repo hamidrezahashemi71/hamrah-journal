@@ -79,6 +79,37 @@ test('a settled trade shows when it closed, its net, its R and the stop at close
   await expect(open).toHaveText('Outcomeopen, or not synced yet')
 })
 
+/**
+ * **A #result names the #trade it closed, goes to it, and the pointer on either outlines the other** (UX-8 B4, D-980) —
+ * the DOM half the static-markup test cannot reach: the list's hover handlers and `useGoToCard` through its scope.
+ * Trade Alpha is closed in two parts, so the pointer on it outlines both results; Trade Bravo is no one's pair.
+ */
+test('a result names its trade and goes to it; the pointer on either outlines the other, and nothing moves', async ({ page }) => {
+  await aSettledTrade(page, 'Pair en')
+  const alpha = rowOf(page, 'Trade Alpha')
+  const alphaId = (await alpha.getAttribute('data-card-id')) ?? ''
+  const results = page.locator('ol > li').filter({ has: page.locator(`[data-settled-link="${alphaId}"]`) })
+  await expect(results).toHaveCount(2)
+  await expect(results.first().locator('[data-settled-link]')).toHaveText(/^From the trade of \d\d:\d\dGo to the trade$/)
+  const order = await page.locator('ol > li').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-card-id')))
+
+  await results.first().locator('[data-settled-link] span').hover()
+  await expect(alpha).toHaveAttribute('data-pair', '')
+  await expect(rowOf(page, 'Trade Bravo')).not.toHaveAttribute('data-pair')
+  await alpha.locator('[data-prose]').hover()
+  await expect(results.nth(0)).toHaveAttribute('data-pair', '')
+  await expect(results.nth(1)).toHaveAttribute('data-pair', '')
+  await expect(alpha).not.toHaveAttribute('data-pair')
+
+  // Folded, the trade is still reached: the press unfolds it.
+  await alpha.getByRole('button', { name: 'Fold card' }).click()
+  await expect(alpha.getByRole('button', { name: 'Unfold card' })).toBeVisible()
+  await results.last().getByRole('button', { name: 'Go to the trade' }).click()
+  await expect(alpha.getByRole('button', { name: 'Fold card' })).toBeVisible()
+  await expect(alpha).toBeInViewport()
+  expect(await page.locator('ol > li').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-card-id'))), 'no row moved').toEqual(order)
+})
+
 test("the trade's three labelled stop lines are on the card", async ({ page }) => {
   await aSettledTrade(page, 'Stop lines')
 

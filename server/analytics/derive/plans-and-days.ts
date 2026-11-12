@@ -6,6 +6,7 @@ import { planFacts } from '../../domain/day-review/plans.ts'
 import { tradeFacts } from '../../domain/day-review/trades.ts'
 import { dayBalanceCells, type AccountReads } from './account.ts'
 import { blankToNull, countCell, hundredthsCell, moneyCell, type Cells } from './cells.ts'
+import { DatasetIncoherent } from '../dataset-error.ts'
 
 /**
  * **The derived columns of the day's plans, keyed by card id** (D-793) — the state and outcome the card shows
@@ -16,7 +17,7 @@ export function derivePlans(input: DayReviewInput): Map<string, Cells> {
   const rows = new Map<string, Cells>()
   for (const fact of planFacts(input).rows) {
     const card = input.cards.find((one) => one.id === fact.card_id)
-    if (card === undefined) throw new Error(`plan ${fact.card_id} has facts but no card of the day`)
+    if (card === undefined) throw new DatasetIncoherent(`plan ${fact.card_id} has facts but no card of the day`)
     rows.set(card.id, {
       risk_at_entry: moneyCell(initialRiskMinor(card, definitionFor(input.instruments, card.symbol) ?? undefined)),
       setup: blankToNull(setupName(input.setups, card.setup_id)),

@@ -38,6 +38,13 @@
   }
 }
 
+/* A #result and its #trade, while the pointer is on either (UX-8 B4, D-980): a hairline of the strong border, no colour
+   of money, nothing moved. */
+.item[data-pair] {
+  outline: 1px solid var(--border-strong);
+  outline-offset: -1px;
+}
+
 /* Shown only because he just changed it — the day's filter would hide it (FIELD-1D, plan dialog Q3). Faint, still readable. */
 .kept {
   opacity: 0.6;

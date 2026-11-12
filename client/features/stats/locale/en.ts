@@ -8,6 +8,15 @@ const en = {
   from: 'From',
   to: 'To',
   loadError: (why: string): string => `The statistics could not be read: ${why}`,
+  /** A failed read by the name the server gave it (UX-8 B3, D-981, `shared/stats-failure.ts`) — the cause is in its log. */
+  failure: {
+    JOURNAL_BUSY: 'the journal was busy at that moment — open the page again in a moment',
+    JOURNAL_UNREADABLE: 'the journal file could not be opened — the server log says why',
+    DATA_INCOHERENT: 'the statistics data does not agree with itself — the server log says where',
+    UNKNOWN: 'server error — the details are in the server log',
+  },
+  /** The accounts list, which shared «The statistics could not be read» with the report until B3. */
+  accountsError: (why: string): string => `The accounts could not be read: ${why}`,
   /** Nothing in the range: says what to do next (UX rule 8). */
   empty: 'No trade in this range — widen the range, or record a #trade first.',
   mode: { SIM: 'Simulator', MECHANICAL: 'Mechanical player' },

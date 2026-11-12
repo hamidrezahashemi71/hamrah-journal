@@ -39,6 +39,7 @@ import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
 import styles from './MonthPage.module.css'
 import { PlanExecutorScope } from '../plan-executor/PlanExecutorContext.tsx'
+import { GoToCardScope } from '../settled-link/SettledTradeLine.tsx'
 import { StalePlans } from '../plan-sweep/StalePlans.tsx'
 import { useCardVariant } from '../sim/player/twin.ts'
 import { TipsAtTop } from '../tips/TipCard.tsx'
@@ -205,7 +206,7 @@ export function DayPanel({
       {day !== null && dayView.loading && <p className={styles.muted}>{common.loading}</p>}
 
       {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
-        <DayTagsContext.Provider value={{ list: dayView.data.tag_list ?? [], byCard: dayView.data.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={dayView.data.executor_orders} sweeps={dayView.data.plan_sweeps} changed={onClosureChange}>
+        <DayTagsContext.Provider value={{ list: dayView.data.tag_list ?? [], byCard: dayView.data.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={dayView.data.executor_orders} sweeps={dayView.data.plan_sweeps} changed={onClosureChange}><GoToCardScope folds={folds} filter={filter}>
         <CardList
           cards={filter.day === null ? dayView.data.cards : filter.day.shown.map((one) => one.card)}
           kept={new Set(filter.day?.shown.filter((one) => one.kept).map((one) => one.card.id))}
@@ -227,14 +228,12 @@ export function DayPanel({
           liveEvents={dayView.data.live_events}
           variant={variant}
         />
-        </PlanExecutorScope></DayTagsContext.Provider>
+        </GoToCardScope></PlanExecutorScope></DayTagsContext.Provider>
       )}
 
       {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on
           screen below, so it says it in one line rather than repeating them. */}
-      {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && (
-        <p className={styles.muted}>{words.page.emptyDay}</p>
-      )}
+      {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && <p className={styles.muted}>{words.page.emptyDay}</p>}
       {/* The day's #review (DAY-REVIEW-1): after the cards and outside their list — it is not one of them. Asked again
           whenever a card of the day changes, which is how «تغییر بعد از مرور» appears after an edit. */}
       {day !== null && dayView.data !== null && (

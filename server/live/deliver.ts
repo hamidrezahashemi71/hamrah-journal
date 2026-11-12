@@ -11,6 +11,7 @@ import { getAlert } from '../repository/alert-events.ts'
 import {
   accountsWithOpenPushes, linesAwaitingAck, listOpenPushes, markLineSent, markLineUnsent, markPendingUnsent, openMissingPushes, queuePushes,
 } from '../repository/alert-pushes.ts'
+import { isMutedToday } from '../repository/telegram-skips.ts'
 import type { NotifyFiles } from './notify-files.ts'
 import type { TelegramDelivery } from './telegram-delivery.ts'
 import type { Toast } from './toast.ts'
@@ -120,7 +121,8 @@ export function createDelivery(deps: DeliveryDeps): Deliver {
     const nowUnix = Math.floor(now.getTime() / 1000)
 
     openMissingPushes(deps.db, at, nowUnix - LINE_TTL_SECONDS)
-    const loud = fired.filter((alert) => alert.level >= 2)
+    // One silence quiets the alert everywhere (UX-8 B1, D-981): the toast skips what he silenced for its broker day.
+    const loud = fired.filter((alert) => alert.level >= 2 && !isMutedToday(deps.db, alert))
     if (loud.length > 0 && watched !== null) deps.toast(TOAST_TITLE, coalesce(loud, watched.account.currency).text)
     try {
       deps.telegram?.deliver({ fired, now })

@@ -1,12 +1,10 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
-import { ZodError } from 'zod'
 
 import { CreateAccountInputSchema, UpdateAccountInputSchema } from '../../shared/schemas/account.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { DailyBackup } from '../backup/daily.ts'
 import type { BuildIdentity } from '../build-id.ts'
-import { BackupRefused } from '../backup/refusal.ts'
 import type { Db } from '../db/connection.ts'
 import { currentBalance, dayLoss, runningBalance } from '../domain/balance.ts'
 import * as accounts from '../repository/accounts.ts'
@@ -33,7 +31,8 @@ import { tradeContextRoutes } from './trade-context-routes.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import { accountTypeAllowed } from './account-type-allowed.ts'
 import { healthRoutes } from './health.ts'
-import { RequestRefused, serveMediaFile } from './images.ts'
+import { faultLine, toErrorResponse } from './error-response.ts'
+import { serveMediaFile } from './images.ts'
 
 /**
  * The HTTP surface. Routes translate a request into a repository call and back — they hold no
@@ -69,51 +68,6 @@ const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 const notFound = { error: 'not found' } as const
 
-/**
- * Turn a rejected write into a 400 rather than a 500.
- *
- * Three layers below here refuse bad data on purpose: `CardSchema` applies the kind-conditional
- * rules to the assembled row, the DB `CHECK`/`FOREIGN KEY` constraints refuse it again, and an
- * upload that is too big or not an image type we store is turned away at the edge. All of them
- * throw. Without this, a person typing a profit onto a Note would see a server error — the app
- * looking broken when in fact it worked exactly as designed. Anything we do not recognise is a
- * real fault and keeps its 500.
- */
-function toErrorResponse(error: Error): { status: 400 | 500; body: { error: string } } {
-  // Already phrased for a person, and already the answer to "why was that refused?".
-  //
-  // `BackupRefused` is the same thing thrown from a layer that may not import this one
-  // (ARCHITECTURE.md §1) — a damaged backup, a missing screenshot, nothing to restore. It is
-  // listed here rather than being wrapped at the route so that a genuine fault during a restore,
-  // a full disk say, keeps its 500 instead of being dressed up as the user's mistake (D-025).
-  //
-  // `WriteRefused` likewise — one base for every repository rule a CHECK cannot express (a trade from a
-  // note, D-091; a second fill of one MT5 object, D-235; a second account on one login, D-244).
-  if (
-    error instanceof RequestRefused ||
-    error instanceof BackupRefused ||
-    error instanceof cards.WriteRefused
-  ) {
-    return { status: 400, body: { error: error.message } }
-  }
-
-  if (error instanceof ZodError) {
-    const issue = error.issues[0]
-    const where = issue?.path.join('.')
-    return {
-      status: 400,
-      body: { error: where ? `${where}: ${issue?.message ?? 'invalid'}` : 'invalid request' },
-    }
-  }
-
-  const code: unknown = (error as { code?: unknown }).code
-  if (typeof code === 'string' && code.startsWith('SQLITE_CONSTRAINT')) {
-    return { status: 400, body: { error: error.message } }
-  }
-
-  return { status: 500, body: { error: 'internal error' } }
-}
-
 export function createApp({
   db,
   mediaRoot,
@@ -131,6 +85,7 @@ export function createApp({
   return new Hono()
     .onError((error, c) => {
       const { status, body } = toErrorResponse(error)
+      if (status === 500) console.error(faultLine(c.req.method, c.req.path, error)) // B3: a 500 leaves its trace (D-981)
       return c.json(body, status)
     })
 

@@ -13,6 +13,14 @@ const fa: Words<typeof en> = {
   from: 'از',
   to: 'تا',
   loadError: (why: string): string => `آمار خوانده نشد: ${why}`,
+  /** §121 B3 — PROPOSED. */
+  failure: {
+    JOURNAL_BUSY: 'ژورنال همان لحظه مشغول بود — چند لحظه بعد صفحه را دوباره باز کنید',
+    JOURNAL_UNREADABLE: 'فایل ژورنال باز نشد — علتش در لاگ سرور ثبت شد',
+    DATA_INCOHERENT: 'داده‌های آمار با هم نمی‌خوانند — جایش در لاگ سرور ثبت شد',
+    UNKNOWN: 'خطای سرور — جزئیاتش در لاگ سرور ثبت شد',
+  },
+  accountsError: (why: string): string => `حساب‌ها خوانده نشد: ${why}`,
   empty: 'در این بازه معامله‌ای نیست — بازه را بزرگ‌تر کنید، یا اول یک #trade ثبت کنید.',
   mode: { SIM: 'شبیه‌ساز', MECHANICAL: 'مکانیکی' },
   small: 'نمونه کم',

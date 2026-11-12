@@ -20,12 +20,14 @@ import styles from './AlertStrip.module.css'
  * One alert as its row: when, which rule, and the figures — with the mark of one that did not reach his phone or
  * Telegram, and the row's own action (5L-D: «نادیده» on a release).
  */
-export function AlertRow({ alert, push, send, words, currency, action }: {
+export function AlertRow({ alert, push, send, words, currency, action, silenced = false }: {
   alert: AlertEvent; push: AlertPush | undefined; send: TelegramSend | undefined; words: Words<typeof en>; currency: string; action: ReactNode
+  /** His «ساکت تا پایان روز» on it (UX-8 B1): drawn quiet, still in the list. */
+  silenced?: boolean
 }) {
   const unsent = [pushNote(push, words), telegramNote(send, words)].filter((note) => note !== null)
   return (
-    <li className={styles.alert} data-alert={alert.rule} data-alert-level={alert.level}>
+    <li className={styles.alert} data-alert={alert.rule} data-alert-level={alert.level} data-alert-silenced={silenced ? '' : undefined}>
       <time className={styles.time} dir="ltr">{clockTime(alert.occurred_at)}</time>
       <span className={styles.rule} dir="ltr">{alert.rule}</span>
       <AlertSentence alert={alert} words={words} currency={currency} unsent={unsent.length === 0 ? null : <>{unsent.map((note, index) => <span key={index}>{index > 0 ? ' ' : ''}{note}</span>)}</>} />

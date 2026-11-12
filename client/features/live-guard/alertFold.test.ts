@@ -45,6 +45,12 @@ describe('pinnedWhileFolded', () => {
     expect(pinnedWhileFolded(day, false)).toEqual([])
   })
 
+  // UX-8 B1 (D-981): one silence quiets it everywhere — a silenced level 3 folds with the rest. Red-proof, this file
+  // alone: the `silenced` filter taken out — 'e' stayed pinned.
+  it('a level-3 alert he silenced is not kept in sight; the others are', () => {
+    expect(pinnedWhileFolded(day, true, (alert) => alert.id === 'e').map((alert) => alert.id)).toEqual(['b', 'f'])
+  })
+
   it('pinned repeats still fold into one run', () => {
     const runs = collapseRepeats(pinnedWhileFolded(day, true), (alert) => ({ same: sameAs(alert.rule, alert.level), standsAlone: false }))
     expect(runs.map((run) => run.map((alert) => alert.id))).toEqual([['b'], ['e', 'f']])

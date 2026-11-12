@@ -2,9 +2,11 @@ import { useState, type ReactNode } from 'react'
 
 import type { Account } from '../../../shared/schemas/account.ts'
 import type { StatsReport } from '../../../shared/schemas/stats.ts'
+import { statsFailureOf } from '../../../shared/stats-failure.ts'
 import { localDay } from '../../../shared/time.ts'
 import { readLastAccount } from '../../app/landing.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import type { Words } from '../../app/locale/words.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
 import { listAccounts } from '../accounts/api.ts'
@@ -13,6 +15,7 @@ import { ExecutionBlock, EquityBlock, MissedBlock } from './Blocks.tsx'
 import { BreakoutAnticipation, MoveCapture } from './BreakoutBlocks.tsx'
 import { CellTable, MistakeTable, SmallSamples } from './CellTables.tsx'
 import { readStats } from './api.ts'
+import type en from './locale/en.ts'
 import { STATS_WORDS } from './locale/index.ts'
 import { ProcessBlock } from './ProcessBlock.tsx'
 import { STATS_SECTIONS, type StatsSectionId } from './sections.ts'
@@ -37,7 +40,7 @@ export function StatsPage({ accountId }: { readonly accountId: string | null }) 
     <div className={styles.page}>
       <Toolbar title={account === null ? words.title : `${words.title} — ${account.name}`} />
       <div className={styles.body}>
-        {accounts.error !== null ? <p className={styles.error} role="alert">{words.loadError(accounts.error)}</p>
+        {accounts.error !== null ? <p className={styles.error} role="alert">{words.accountsError(accounts.error)}</p>
           : account === null ? <Skeleton variant="sync-rows" label={words.title} />
           : <AccountStats key={account.id} account={account} />}
       </div>
@@ -58,12 +61,22 @@ function AccountStats({ account }: { account: Account }) {
         <Field label={words.from}>{({ id }) => <TextInput id={id} type="date" dir="ltr" value={from} max={to} onChange={(event) => { setFrom(event.target.value) }} />}</Field>
         <Field label={words.to}>{({ id }) => <TextInput id={id} type="date" dir="ltr" value={to} min={from} onChange={(event) => { setTo(event.target.value) }} />}</Field>
       </div>
-      {report.error !== null ? <p className={styles.error} role="alert">{words.loadError(report.error)}</p>
+      {report.error !== null ? <p className={styles.error} role="alert" data-stats-failure={statsFailureOf(report.error) ?? undefined}>{loadErrorText(words, report.error)}</p>
         : report.data === null || report.loading ? <Skeleton variant="sync-rows" label={words.title} />
         : <StatsBody report={report.data} />}
       {valid && <StatsExports accountId={account.id} from={from} to={to} />}
     </>
   )
+}
+
+/**
+ * **A failed read, said in his language** (UX-8 B3, D-981): a name the server gave (`shared/stats-failure.ts`) — the app's
+ * bare «internal error» read as UNKNOWN — becomes its sentence; any other text (a 409's refusal, a network failure
+ * already phrased by `useResource`) is shown as it came.
+ */
+export function loadErrorText(words: Pick<Words<typeof en>, 'loadError' | 'failure'>, error: string): string {
+  const failure = statsFailureOf(error)
+  return words.loadError(failure === null ? error : words.failure[failure])
 }
 
 /** **The report, in the page's one order** (`sections.ts`) — part 1's blocks and, since STATS-1B, the six it held places for. */

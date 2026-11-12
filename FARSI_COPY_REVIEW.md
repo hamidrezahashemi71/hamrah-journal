@@ -4813,7 +4813,7 @@ is Latin and isolated left to right inside a Farsi sentence (UX rule 5).
 - **Q3** — the held send's line: «در این حساب کارتی با شناسهٔ … نیست — چیزی فرستاده نشد.» and its pointer to «…» — keep?
 
 
-## 121. UX-8 — prep plans and their trigger, the 1R target, the prep grade, inactive plans (UX-8 group A, D-977 … D-980) — **PROPOSED with the plan (2026-11-12), for the owner's ruling**
+## 121. UX-8 — prep plans and their trigger, the 1R target, the prep grade, inactive plans, a silence that silences, a #result's trade (UX-8 groups A and B, D-977 … D-981) — **PROPOSED with the plan (2026-11-12), for the owner's ruling**
 
 Group A of UX-8. Figures stay Latin at the symbol's digits; `≈` marks a figure written before the trigger. Signs are
 written out (−, +) by the plan's side, never «∓». Group B's strings follow in the same section.
@@ -4887,3 +4887,32 @@ Both are the words the plan's own line already uses (§81, §34).
 - **Q3** — «ساختاری:» for the structural target line — keep, or «تارگت ساختاری:» as before?
 - **Q4** — «1R خودکار» under the target box — keep, or «خودکار 1R» / «1R (خودکار)»?
 - **Q5** — the grade reasons «نزدیک‌ترین سطح در مسیر روند», «سطح دوم در مسیر», «پشت قیمت», «جای ساختاری کمتر از 1R» — yours?
+
+### Group B (D-980, D-981) — B1 and B2 add no words
+
+B1 reuses «ساکت تا پایان روز» as it is; B2 changes what a press does, not what anything says.
+
+### B3 — a statistics read that failed (`client/features/stats/locale`)
+
+The page said «آمار خوانده نشد: internal error». Now the server names the failure and the page says the name; the
+cause itself is written to `journal-server.log`.
+
+| key | English | Farsi |
+|---|---|---|
+| `failure.JOURNAL_BUSY` | the journal was busy at that moment — open the page again in a moment | ژورنال همان لحظه مشغول بود — چند لحظه بعد صفحه را دوباره باز کنید |
+| `failure.JOURNAL_UNREADABLE` | the journal file could not be opened — the server log says why | فایل ژورنال باز نشد — علتش در لاگ سرور ثبت شد |
+| `failure.DATA_INCOHERENT` | the statistics data does not agree with itself — the server log says where | داده‌های آمار با هم نمی‌خوانند — جایش در لاگ سرور ثبت شد |
+| `failure.UNKNOWN` | server error — the details are in the server log | خطای سرور — جزئیاتش در لاگ سرور ثبت شد |
+| `accountsError(why)` | The accounts could not be read: … | حساب‌ها خوانده نشد: … |
+
+Each `failure.*` follows «آمار خوانده نشد: » (§108's `loadError`, unchanged).
+
+### B4 — a #result's line to its #trade (`client/features/settled-link/locale`)
+
+| key | English | Farsi |
+|---|---|---|
+| `line(time)` | From the trade of 10:55 | از معاملهٔ 10:55 |
+| `go` | Go to the trade | رفتن به معامله |
+
+- **Q6** — «ژورنال همان لحظه مشغول بود — چند لحظه بعد صفحه را دوباره باز کنید» — yours, or shorter («ژورنال مشغول بود — دوباره باز کنید»)?
+- **Q7** — «از معاملهٔ 10:55» / «رفتن به معامله» — keep, or «بستنِ معاملهٔ 10:55» / «برو به #trade»?

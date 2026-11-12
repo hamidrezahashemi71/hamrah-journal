@@ -15,6 +15,7 @@ import type { DayReviewInput } from '../../domain/day-review/input.ts'
 import { tradeFacts } from '../../domain/day-review/trades.ts'
 import type { AccountReads } from './account.ts'
 import { blankToNull, hundredthsCell, moneyCell, type Cells } from './cells.ts'
+import { DatasetIncoherent } from '../dataset-error.ts'
 
 const HUNDREDTHS = 100
 
@@ -31,7 +32,7 @@ export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<
   const rows = new Map<string, Cells>()
   for (const fact of tradeFacts(input).rows) {
     const card = input.cards.find((one) => one.id === fact.card_id)
-    if (card === undefined) throw new Error(`trade ${fact.card_id} has facts but no card of the day`)
+    if (card === undefined) throw new DatasetIncoherent(`trade ${fact.card_id} has facts but no card of the day`)
     rows.set(card.id, { ...tradeCells(card, fact, stamps.get(card.id) ?? null, input), ...fillCells(card, input, account), ...planBuildCells(card, input, account) })
   }
   return rows

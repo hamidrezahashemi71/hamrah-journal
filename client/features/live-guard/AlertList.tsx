@@ -21,7 +21,7 @@ import styles from './AlertStrip.module.css'
  * a day without any — blank while the read is on its way); folded, a two-line area for today's level 3, a third run or
  * more said as «+N» on its second line; open, a fixed list that scrolls, «هشداری نیست» in it on an empty day.
  */
-export function AlertList({ alerts, known, live, keyOf, row, mute, skipped, words, currency }: {
+export function AlertList({ alerts, known, live, keyOf, row, mute, skipped, silenced, words, currency }: {
   alerts: readonly AlertEvent[]
   /** The day's read has arrived: before it, the line of counts stands blank at its height. */
   known: boolean
@@ -31,13 +31,15 @@ export function AlertList({ alerts, known, live, keyOf, row, mute, skipped, word
   mute: (alert: AlertEvent) => ReactNode
   /** The alerts the Telegram gate held back (FIELD-1C), counted on a run's line. */
   skipped: ReadonlySet<string>
+  /** His «ساکت تا پایان روز» (UX-8 B1): a silenced level-3 alert is not pinned under the fold. */
+  silenced: (alert: AlertEvent) => boolean
   words: Words<typeof en>
   currency: string
 }) {
   const [open, setOpen] = useAlertsOpen()
   const rtl = useDirection() === 'rtl'
   const listId = useId()
-  const shown = open ? alerts : pinnedWhileFolded(alerts, live)
+  const shown = open ? alerts : pinnedWhileFolded(alerts, live, silenced)
   const { runs: kept, more } = withinPinned(collapseRepeats(shown, keyOf), open)
 
   const runs = kept.map((run) => {

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { openADay, unfoldAll } from './helpers.ts'
+import { openADay, readScreen, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -59,6 +59,49 @@ test('a card dragged up onto an older one is drawn under it — indented, smalle
   await row(page, 'Asia range.').locator('[data-card-chip]').dragTo(row(page, 'Waiting for the retest.').locator('article'))
   await expect(row(page, 'Asia range.')).not.toHaveAttribute('data-nest')
   await expect(row(page, 'Waiting for the retest.')).not.toHaveAttribute('data-nest')
+})
+
+/**
+ * **On one chip, a press that moves is a drag and one that does not is a read** (UX-8 B2, his item of 2026-11-04,
+ * D-981). Reproduced before the fix, in Chromium with the mouse: a press moved 3–4 px and released opened the read
+ * screen over the card he meant to drag. Now that opens nothing; the press released in place still reads; the press
+ * carried onto the card above still attaches — and no read screen opens on the way.
+ */
+test('on the same chip: released in place it reads, moved a few px it opens nothing, carried onto the card above it attaches', async ({ page }) => {
+  await threeNotes(page)
+  const centre = async (text: string, selector: string): Promise<{ x: number; y: number }> => {
+    const target = row(page, text).locator(selector).first()
+    await row(page, 'Asia range.').scrollIntoViewIfNeeded()
+    await target.scrollIntoViewIfNeeded()
+    const box = await target.boundingBox()
+    if (box === null) throw new Error(`no ${selector} on «${text}»`)
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  let chip = await centre('Swept the high.', '[data-card-chip]')
+  await page.mouse.move(chip.x, chip.y)
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(readScreen(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(readScreen(page), 'Esc closes the read screen').toHaveCount(0)
+
+  chip = await centre('Swept the high.', '[data-card-chip]')
+  await page.mouse.move(chip.x, chip.y)
+  await page.mouse.down()
+  await page.mouse.move(chip.x + 3, chip.y + 2)
+  await page.mouse.up()
+  await page.waitForTimeout(500) // the read screen opens a moment after a click; give it the chance it must not take
+  await expect(readScreen(page), 'a press moved 3-4 px and released opens nothing').toHaveCount(0)
+
+  chip = await centre('Swept the high.', '[data-card-chip]')
+  const above = await centre('Asia range.', 'article')
+  await page.mouse.move(chip.x, chip.y)
+  await page.mouse.down()
+  await page.mouse.move(above.x, above.y, { steps: 10 })
+  await page.mouse.up()
+  await expect(row(page, 'Swept the high.')).toHaveAttribute('data-nest', '1')
+  await expect(readScreen(page), 'a drag opens no read screen').toHaveCount(0)
 })
 
 test('the «…» tick draws it under a card above; one press takes it back out, and the strip’s undo draws it under again', async ({ page }) => {

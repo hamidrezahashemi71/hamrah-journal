@@ -8,6 +8,7 @@ import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard } from '../repository/cards.ts'
 import { saveDayRules } from '../repository/guard-settings.ts'
 import { markMissed } from '../repository/plan-missed.ts'
+import { muteToday } from '../repository/telegram-skips.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { dayMoodRoutes } from './day-mood-routes.ts'
@@ -53,9 +54,21 @@ describe('GET /accounts/:id/today', () => {
     await setMood(id, 'GREEDY')
     later(2)
     await setMood(id, 'CALM')
-    expect((await today(id)).gate).toEqual({ mood: 'GREEDY', at: '2026-10-14T20:46:00.000Z' })
+    expect((await today(id)).gate).toEqual({ mood: 'GREEDY', at: '2026-10-14T20:46:00.000Z', silenced: false })
     later(15) // 21:00 UTC — the broker's midnight
     expect(await today(id)).toEqual({ day: '2026-10-15', gate: null, balance_shown: false, ...QUIET })
+  })
+
+  // UX-8 B1 (D-981): his «ساکت تا پایان روز» on R29's line quiets the banner for that broker day — the gate stays.
+  // Red-proof, this file alone: `silenced` answered false always — this case went red.
+  it('says the gate is silenced once he muted R29 for its broker day — and not on the next day', async () => {
+    const id = account()
+    await setMood(id, 'GREEDY')
+    muteToday(temp.db, { id: testId('r29'), account_id: id, rule: 'R29', level: 3, subject: '', step: 0, broker_day: '2026-10-14', broker_time: '2026-10-14T23:45:00', day: '2026-10-14', occurred_at: '2026-10-14T20:45:00Z', measured: {} }, INSTANT)
+    expect((await today(id)).gate).toEqual({ mood: 'GREEDY', at: '2026-10-14T20:45:00.000Z', silenced: true })
+    later(15)
+    await setMood(id, 'GREEDY', '2026-10-15')
+    expect((await today(id)).gate?.silenced).toBe(false)
   })
 
   it('reads his own set of moods, and his own balance switch over the account’s type', async () => {

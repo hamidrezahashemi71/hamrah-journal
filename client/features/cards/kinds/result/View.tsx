@@ -12,6 +12,7 @@ import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
 import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 import { TipSlot } from '../../../tips/TipCard.tsx'
+import { SettledTradeLine } from '../../../settled-link/SettledTradeLine.tsx'
 
 /**
  * The only kind that moves the balance, and the only one that fills the rail.
@@ -54,6 +55,8 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       }
       balance={balanceAfterMinor === null ? undefined : <Veiled veiled={veiled}><Money minor={balanceAfterMinor} /></Veiled>}
     >
+      {/* The #trade it closed, when this day holds it, and a press to it (UX-8 B4) — nothing for another day's. */}
+      <SettledTradeLine card={card} />
       {/* What the closing deal charged — already inside the net above, shown so it can be read (23B-1d, D-331's expiry). */}
       <BrokerCostsLine facts={card} currency={currency} />
       {/* What it was filled at, and how far from the stop or the target it was — the second derived, never stored (D-462). */}

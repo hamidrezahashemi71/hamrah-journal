@@ -31,7 +31,10 @@ export function levelCounts(alerts: readonly { readonly level: AlertLevel }[]): 
     .filter((entry) => entry.count > 0)
 }
 
-/** The alerts shown while the list is folded: today's level 3, in the day's order; on any other day, none. */
-export function pinnedWhileFolded<Alert extends { readonly level: AlertLevel }>(alerts: readonly Alert[], live: boolean): Alert[] {
-  return live ? alerts.filter((alert) => alert.level === 3) : []
+/**
+ * The alerts shown while the list is folded: today's level 3, in the day's order; on any other day, none — and **never one
+ * he silenced** («ساکت تا پایان روز», UX-8 B1, D-981): one silence quiets the alert everywhere, so it folds with the rest.
+ */
+export function pinnedWhileFolded<Alert extends { readonly level: AlertLevel }>(alerts: readonly Alert[], live: boolean, silenced: (alert: Alert) => boolean = () => false): Alert[] {
+  return live ? alerts.filter((alert) => alert.level === 3 && !silenced(alert)) : []
 }

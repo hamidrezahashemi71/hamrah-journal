@@ -6,8 +6,9 @@ import { MISTAKE_IDS } from '../../../shared/mistakes/index.ts'
 import { StatsReportSchema, type Amount, type StatsReport } from '../../../shared/schemas/stats.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
+import { STATS_WORDS } from './locale/index.ts'
 import { STATS_SECTIONS } from './sections.ts'
-import { StatsBody } from './StatsPage.tsx'
+import { loadErrorText, StatsBody } from './StatsPage.tsx'
 
 /**
  * **The page as it is drawn** (STATS-1A, STATS-1B; UI_DESIGN_SYSTEM §9 P6) — the report's every block in the page's one
@@ -164,5 +165,16 @@ describe('STATS-1B’s blocks as drawn', () => {
 
   it('says the speed medians, a median of fewer than five as n and «نمونه کم»', () => {
     expect(text(block('speed'))).toBe('SpeedAnalysis → plan: median 3 min 30 s (n 6)Plan → send: n 3 small sample')
+  })
+})
+
+/** **A failed read in his language** (UX-8 B3, D-981): the server's name becomes its sentence, never «internal error». */
+describe('a failed read on the page', () => {
+  it('says the name the server gave in Farsi, the app’s bare «internal error» as the server-error sentence, and a refusal as it came', () => {
+    expect(loadErrorText(STATS_WORDS.fa, 'JOURNAL_BUSY')).toBe('آمار خوانده نشد: ژورنال همان لحظه مشغول بود — چند لحظه بعد صفحه را دوباره باز کنید')
+    expect(loadErrorText(STATS_WORDS.fa, 'internal error')).toBe('آمار خوانده نشد: خطای سرور — جزئیاتش در لاگ سرور ثبت شد')
+    expect(loadErrorText(STATS_WORDS.fa, 'DATA_INCOHERENT')).toBe('آمار خوانده نشد: داده‌های آمار با هم نمی‌خوانند — جایش در لاگ سرور ثبت شد')
+    expect(loadErrorText(STATS_WORDS.en, 'JOURNAL_UNREADABLE')).toBe('The statistics could not be read: the journal file could not be opened — the server log says why')
+    expect(loadErrorText(STATS_WORDS.en, 'no trades dataset')).toBe('The statistics could not be read: no trades dataset')
   })
 })

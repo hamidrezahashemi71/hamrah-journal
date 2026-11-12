@@ -23,7 +23,7 @@ describe('the day’s rows', () => {
 
   it('raises Q1 and the day’s end as shut, and the urge as a caution — in that order', () => {
     const today = {
-      gate: { mood: 'GREEDY' as const, at: '2026-10-21T07:00:00.000Z' },
+      gate: { mood: 'GREEDY' as const, at: '2026-10-21T07:00:00.000Z', silenced: false },
       day_end: { ended_by: 'TWO_TRADES' as const, at: '2026-10-21T08:00:00.000Z', note: null },
       missed_urge: { at: '2026-10-21T07:30:00.000Z' },
     }

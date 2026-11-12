@@ -23,6 +23,7 @@ import { sameAs, textOfNode } from './collapse.ts'
 import type en from './locale/en.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
 import { MuteTodayToggle } from './MuteTodayToggle.tsx'
+import { isMuted } from './muted.ts'
 import { NewsToggle } from './NewsToggle.tsx'
 import { ceilingStripText } from './ceilingText.ts'
 import { propStripText } from './propText.ts'
@@ -93,11 +94,12 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   const sends = new Map((data?.telegram ?? []).map((send) => [send.alert_id, send]))
   const skipped = new Set((data?.telegram_skips ?? []).map((skip) => skip.alert_id))
   const ignored = new Set(data?.ignored_news ?? [])
+  const silenced = (alert: AlertEvent): boolean => isMuted(data?.muted_today ?? [], alert) // UX-8 B1: one silence, everywhere
   const mute = (alert: AlertEvent) => (
     <MuteTodayToggle alert={alert} muted={data?.muted_today ?? []} reachedTelegram={sends.has(alert.id) || skipped.has(alert.id)} words={words} onChanged={reload} />
   )
   const row = (alert: AlertEvent) => (
-    <AlertRow key={alert.id} alert={alert} push={pushes.get(alert.id)} send={sends.get(alert.id)} words={words} currency={currency}
+    <AlertRow key={alert.id} alert={alert} push={pushes.get(alert.id)} send={sends.get(alert.id)} words={words} currency={currency} silenced={silenced(alert)}
       action={<><NewsToggle alert={alert} accountId={accountId} ignored={ignored} words={words} onChanged={reload} />{mute(alert)}</>} />
   )
 
@@ -125,7 +127,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
         // The same thing said again: the rule, its level, and the words on screen. One that did not reach his phone stands alone.
         same: sameAs(alert.rule, alert.level, textOfNode(alertText(alert, words, currency)), textOfNode(alertNotes(alert, words, currency))),
         standsAlone: pushNote(pushes.get(alert.id), words) !== null || telegramNote(sends.get(alert.id), words) !== null,
-      })} row={row} mute={mute} skipped={skipped} words={words} currency={currency} />
+      })} row={row} mute={mute} skipped={skipped} silenced={silenced} words={words} currency={currency} />
     </section>
   )
 }

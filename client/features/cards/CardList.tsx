@@ -30,7 +30,8 @@ import { RefMenuItem } from '../card-ref/RefMenuItem.tsx'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { TagMenu } from '../tags/TagMenu.tsx'
-import { clickOpensCard } from './cardClick.ts'
+import { usePressToRead } from './pressToRead.ts'
+import { usePairHover } from '../settled-link/pairs.ts'
 import { CardImages } from './images/CardImages.tsx'
 import type { CardFolds } from './fold/useCardFolds.ts'
 import { getCardKindUi } from './kinds/index.ts'
@@ -146,12 +147,14 @@ function Rows({
   const dateVeil = useDateVeil()
   const nesting = useNesting()
   const reading = useReading()
+  const pressToRead = usePressToRead()
+  const pairHover = usePairHover(cards) // hovering a #result outlines its #trade, and the reverse (UX-8 B4)
 
   return (
     <>
       {/* An ordered list, because that is what a day of a journal is: the order carries meaning and
           the count is worth announcing. Each View renders an <article> inside its <li>. */}
-      <ol className={styles.list}>
+      <ol className={styles.list} {...pairHover}>
         {threadCards(cards).map(({ card, visualDepth }) => {
           const definition = getCardKind(card.kind)
           const { View, Summary } = getCardKindUi(card.kind)
@@ -187,11 +190,8 @@ function Rows({
               // Drawn under the card above it, a step smaller, two steps at most (LIVE-1 AMENDMENT A).
               data-nest={visualDepth === 0 ? undefined : String(visualDepth)}
               {...nesting?.rowOf(card)}
-              // A click on the card READS it (READ-1); the pencil still edits. A mouse convenience over «خواندن» in the
-              // «…» menu, the keyboard's way in — no role, no tabindex. What it ignores is `clickOpensCard`'s one check.
-              onClick={(event) => {
-                if (clickOpensCard(event.target, window.getSelection())) reading?.read(card, 'surface')
-              }}
+              // A click READS the card (READ-1) — `clickOpensCard`'s check, and never a press that moved (a drag, UX-8 B2); «…» «خواندن» is the keyboard's.
+              {...pressToRead(() => { reading?.read(card, 'surface') })}
             >
               <View
                 card={card}

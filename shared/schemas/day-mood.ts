@@ -59,7 +59,11 @@ export type DayMoodsView = z.infer<typeof DayMoodsViewSchema>
  */
 export const DayRulesTodaySchema = z.strictObject({
   day: LocalDaySchema.nullable(),
-  gate: z.strictObject({ mood: MoodSchema, at: UtcInstantSchema }).nullable(),
+  /**
+   * `silenced`: his «ساکت تا پایان روز» on R29's line for this broker day (UX-8 B1, D-981) — the banner is not drawn; the
+   * gate still holds every send (S6), the size and the stats exactly as before. Silence hides the voice, never the gate.
+   */
+  gate: z.strictObject({ mood: MoodSchema, at: UtcInstantSchema, silenced: z.boolean() }).nullable(),
   balance_shown: z.boolean(),
   /** GREEN-3 D (D-683): «پایان روز» pressed on this broker day — why, when, his line. Null on a day not ended. */
   day_end: z.strictObject({ ended_by: DayEndReasonSchema, at: UtcInstantSchema, note: DayEndNoteSchema.nullable() }).nullable(),

@@ -13,6 +13,7 @@ import type { Cells } from './derive/cells.ts'
 import { deriveDay, derivePlans } from './derive/plans-and-days.ts'
 import { deriveTrades } from './derive/trades.ts'
 import type { ViewName } from './install.ts'
+import { DatasetIncoherent } from './dataset-error.ts'
 
 /** Which rows an export covers: one account or all, and a range of journal days, both ends included. */
 export interface Scope {
@@ -69,7 +70,7 @@ export function readDatasets(db: Db, scope: Scope, derivers: Derivers = DERIVERS
   }
   const of = (row: ViewRow) => {
     const found = derived.get(dayKey(row))
-    if (found === undefined) throw new Error(`no day row for ${dayKey(row)}`)
+    if (found === undefined) throw new DatasetIncoherent(`no day row for ${dayKey(row)}`)
     return found
   }
 
@@ -89,12 +90,12 @@ function joined(
   const viewIds = new Set(rows.map((row) => text(row.card_id)))
   for (const day of all.values()) {
     for (const id of day[key].keys()) {
-      if (!viewIds.has(id)) throw new Error(`${what} ${id} is derived but is not a row of its view — the two populations differ`)
+      if (!viewIds.has(id)) throw new DatasetIncoherent(`${what} ${id} is derived but is not a row of its view — the two populations differ`)
     }
   }
   return rows.map((row) => {
     const cells = derivedOf(row).get(text(row.card_id))
-    if (cells === undefined) throw new Error(`${what} ${text(row.card_id)} is a row of its view but has no derived row — the two populations differ`)
+    if (cells === undefined) throw new DatasetIncoherent(`${what} ${text(row.card_id)} is a row of its view but has no derived row — the two populations differ`)
     return cellsOf(row, cells, columns)
   })
 }
@@ -103,17 +104,17 @@ function joined(
 function cellsOf(row: ViewRow, derived: Cells, columns: readonly ColumnDoc[]): (string | null)[] {
   return columns.map((column) => {
     const from = column.origin === 'frozen' ? row : derived
-    if (!(column.name in from)) throw new Error(`column ${column.name} (${column.origin}) has no value`)
+    if (!(column.name in from)) throw new DatasetIncoherent(`column ${column.name} (${column.origin}) has no value`)
     const value = from[column.name]
     if (value === null || value === undefined) return null
     if (typeof value === 'string') return value
     if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value)
-    throw new Error(`column ${column.name} holds ${typeof value}, not text or an integer`)
+    throw new DatasetIncoherent(`column ${column.name} holds ${typeof value}, not text or an integer`)
   })
 }
 
 const text = (value: unknown): string => {
-  if (typeof value !== 'string') throw new Error(`expected text, got ${typeof value}`)
+  if (typeof value !== 'string') throw new DatasetIncoherent(`expected text, got ${typeof value}`)
   return value
 }
 
