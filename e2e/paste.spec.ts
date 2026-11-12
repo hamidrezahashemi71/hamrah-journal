@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { openADay, unfoldAll } from './helpers.ts'
+import { noteValue, openADay, unfoldAll } from './helpers.ts'
 
 /**
  * The claim the whole app rests on: `Ctrl+V` puts a screenshot into a card, in one motion.
@@ -116,8 +116,8 @@ test('pasting text into the body still pastes text', async ({ page, context }) =
   await page.evaluate(() => navigator.clipboard.writeText('نیویورک بسته شد'))
   await page.keyboard.press('ControlOrMeta+V')
 
-  // The browser's own default did the insert, because the handler let the event through.
-  await expect(body).toHaveValue('نیویورک بسته شد')
+  // The text went in — as plain text, by the #note editor (NOTE-1A) — because the image handler let the event through.
+  await expect.poll(() => noteValue(body)).toBe('نیویورک بسته شد')
   await expect(page.locator('form img')).toHaveCount(0)
 })
 
@@ -152,7 +152,9 @@ test('«Paste image» reads a screenshot off the clipboard into a #note, as a pa
 test('Ctrl+V into a #note body attaches the screenshot, as it does on an #analysis', async ({ page }) => {
   await openADay(page, 'Paste into note')
   await page.getByRole('button', { name: '#note' }).click()
-  await pasteImage(page, 'textarea')
+  // The #note body is the editor since NOTE-1A: the paste lands in it, and the form takes the screenshot, as before.
+  await expect(page.locator('[data-note-editor]')).toBeVisible()
+  await pasteImage(page, '[data-note-editor]')
   await expect(page.locator('form img')).toHaveCount(1)
 })
 

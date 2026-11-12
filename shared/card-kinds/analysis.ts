@@ -29,6 +29,7 @@ export const analysisKind = {
   schema: AnalysisPayloadSchema,
   hasImages: true,
   entry: 'form',
+  writing: 'form',
   /** Words and screenshots, and nothing a second card must not hold: the same read goes into every account's journal. */
   copy: 'whole',
   priceAlert: 'offered',

@@ -303,7 +303,27 @@ Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-scree
   three tones + بی‌رنگ, پررنگ (`aria-pressed`). It acts on the words selected in the text and says so while none are;
   a press keeps the selection. Saved at once; a failure puts the marks back with a toast. Ctrl+A selects the text
   alone, so the bar works from the keyboard. A mark's size is a step either side of its text's own on the type scale.
-- Don't: any other formatting (lists, links, headings, fonts, alignment); the bar in the card form; a modal over it.
+- Don't: any other formatting (lists, links, headings, fonts, alignment) — a #note written in the editor is the one
+  exception, drawn here as he set it (§4 «Note editor»); the bar in any other kind's form; a modal over it.
+
+### Note editor (a #note, written)
+Source: `client/features/note-editor/NoteEditor.tsx`, `client/features/cards/kinds/note/Form.tsx`, `client/features/text-blocks/BlockText.tsx`, `client/features/settings/note-autosave/NoteAutosaveSection.tsx`
+- NOTE-1A (D-964 … D-967): opening a #note to write — new or existing, the pencil, `N` then its digit — opens the editor
+  in the card dialog, which is `Dialog` `chat` (≤ 44rem × 80% of the window) and, with «تمام‌صفحه», `reader` (the whole
+  window): two sizes the shelf already has, no new one. The card form's own fields stay around it — time and date,
+  author, reminder, the screenshots' strip — so nothing a note had is lost.
+- His page in a 48rem column, the read screen's text size and the feed's paragraph shapes: what he writes is what he
+  reads (`BlockText`). The paragraph row (heading, subheading, list, numbered list, quote, code · right to left, left to
+  right · «تمام‌صفحه») and **READ-1's own bar** (size, colour, bold) are docked at the foot, sticky, with the autosave's
+  one line under them (saved at HH:MM:SS · failed, will retry · stopped, changed elsewhere). Each button is `aria-pressed`
+  for the paragraphs or words selected, and a press never takes the selection.
+- Keyboard: Ctrl+S saves and stays; Ctrl+Enter saves and closes; Ctrl+B bold; Ctrl+Z / Ctrl+Y the editor's own undo; Esc
+  and × close — asking «تغییرات ذخیره نشده — بسته شود؟» only while words are unwritten (an autosave writes them), and
+  sealing what autosave wrote into the card's history first. Enter keeps a list, a quote or a code run going; on an
+  empty list line it ends the list; Backspace at a block's start takes the block off.
+- Ctrl+V of a screenshot goes to the strip, as in every card form (P4: never a modal over the editor).
+- Don't: links, fonts, alignment, tables, nested lists, an image inside the text; the editor for another kind; a second
+  bar of marks of its own (READ-1's is the one); a history row per autosave.
 
 ### Lesson library («درس‌ها»)
 Source: `client/features/lessons/LessonsPage.tsx`, `client/features/lessons/LessonRow.tsx`, `client/features/lessons/LessonForm.tsx`, `client/features/lessons/LessonFormHost.tsx`, `client/features/lessons/ImportDialog.tsx`

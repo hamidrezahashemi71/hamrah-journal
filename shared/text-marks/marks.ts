@@ -52,7 +52,7 @@ export function marksMisfit(text: string, marks: Marks | null): string | null {
 }
 
 /** One run of the text and its style; runs with no style are not stored. */
-interface Run {
+export interface Run {
   readonly start: number
   readonly end: number
   readonly style: Style
@@ -61,8 +61,8 @@ interface Run {
 const sameStyle = (a: Style, b: Style): boolean => a.bold === b.bold && a.size === b.size && a.tone === b.tone
 const styled = (style: Style): boolean => style.bold === true || style.size !== undefined || style.tone !== undefined
 
-/** Sorted, merged where two touching runs share a style, the unstyled dropped — the stored shape. */
-function normal(runs: readonly Run[]): Mark[] {
+/** Sorted, merged where two touching runs share a style, the unstyled dropped — the stored shape (and the editor's, NOTE-1A). */
+export function normal(runs: readonly Run[]): Mark[] {
   const out: Run[] = []
   for (const run of [...runs].sort((a, b) => a.start - b.start)) {
     if (run.end <= run.start || !styled(run.style)) continue

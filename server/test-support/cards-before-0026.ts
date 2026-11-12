@@ -87,7 +87,15 @@ export const CARD_COLUMNS_OF_0065: readonly string[] = ['show_on_chart']
 
 /** A card as the table holds it **before migration 0065**, for the migration tests that stop at 0064 or earlier. */
 export function cardBefore0065(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0065.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0066(card)).filter(([column]) => !CARD_COLUMNS_OF_0065.includes(column)))
+}
+
+/** 0066's one (NOTE-1A): what a #note's paragraphs are. */
+export const CARD_COLUMNS_OF_0066: readonly string[] = ['body_blocks']
+
+/** A card as the table holds it **before migration 0066**, for the migration tests that stop at 0065 or earlier. */
+export function cardBefore0066(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0066.includes(column)))
 }
 
 /**
@@ -95,7 +103,15 @@ export function cardBefore0065(card: object): Record<string, unknown> {
  * `createCard`, which since 0065 names a column those journals do not have. Raw, as the table held it.
  */
 export function insertCardBefore0065(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): Card {
-  const row = cardBefore0065(rowOfCard(card))
+  return insertRaw(db, cardBefore0065(rowOfCard(card)), card)
+}
+
+/** **A card written into a journal that stops at 0065** — 0066's own migration test, as `insertCardBefore0065`. */
+export function insertCardBefore0066(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): Card {
+  return insertRaw(db, cardBefore0066(rowOfCard(card)), card)
+}
+
+function insertRaw(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, row: Record<string, unknown>, card: Card): Card {
   const columns = Object.keys(row)
   db.prepare(`INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`).run(row)
   return card

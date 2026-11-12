@@ -175,6 +175,15 @@ export async function dialogClosed(page: Page): Promise<void> {
   await expect(page.locator('dialog')).toHaveCount(0)
 }
 
+/**
+ * **What the #note editor holds, as the body would store it** (NOTE-1A) — its paragraphs' text joined by line breaks,
+ * exactly: no whitespace normalised, every blank line kept. A contenteditable has no value for `toHaveValue`, and
+ * `toHaveText` collapses spaces — this is the editor's `toHaveValue`, at the same strength.
+ */
+export async function noteValue(editor: Locator): Promise<string> {
+  return editor.evaluate((box) => Array.from(box.children).map((paragraph) => paragraph.textContent).join('\n'))
+}
+
 /** The read screen (READ-1): what a click on a card's surface opens since then — the card's pencil is the way to edit. */
 export const readScreen = (page: Page): Locator => page.locator('dialog:has([data-read-meta])')
 

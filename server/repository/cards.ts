@@ -6,11 +6,12 @@ import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
 import { MISSED_COLUMNS, VERDICT_INPUTS } from '../../shared/schemas/missed-facts.ts'
 import type { Db } from '../db/connection.ts'
-import { clearBuild, PLAN_BUILD_COLUMNS, refuseLinkedGradeEdit, unbuiltIfMoved, withMarksFollowing } from './card-build.ts'
+import { clearBuild, PLAN_BUILD_COLUMNS, refuseLinkedGradeEdit, unbuiltIfMoved } from './card-build.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
 import { assertDrawnAllowed, assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { appendRevision, AS_RECORDED, type AsRecorded, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
+import { refuseOtherWriting, revisionBefore, withTextFollowing } from './card-writing.ts'
 
 /**
  * All SQL for `cards`. See the note in accounts.ts for why rows are parsed on the way out and
@@ -34,8 +35,7 @@ import { visible } from './card-visibility.ts'
  * data layer instead of a property of who calls it.
  *
  * `from_plan_card_id` is out for the same reason, from 11c′ — and `settles_card_id`, its result→trade twin, from
- * 0014 (23B-1c) — the link is written once, when the
- * trade is recorded, and a patch built by hand must not be able to re-point it at another plan — or
+ * 0014 (23B-1c) — the link is written once, when the trade is recorded, and a patch built by hand must not re-point it at another plan — or
  * at another account's, which is the check `createCard` makes and an UPDATE would skip. Only the DDL's
  * `ON DELETE SET NULL` clears it — which, since the soft delete (D-218), happens only with the account.
  *
@@ -215,7 +215,7 @@ export function updateCard(
   updatedAt: string,
   written: WrittenBy,
 ): Card | null {
-  const current = refuseLinkedGradeEdit(refuseRecordedStopEdit(refuseSyncOnlyEdit(getCard(db, id), patch), patch), patch)
+  const current = refuseOtherWriting(refuseLinkedGradeEdit(refuseRecordedStopEdit(refuseSyncOnlyEdit(getCard(db, id), patch), patch), patch), patch)
   if (current === null) return null
 
   /**
@@ -230,7 +230,7 @@ export function updateCard(
   const writable = Object.fromEntries(
     Object.entries(patch).filter(([column]) => !NEVER_UPDATED.includes(column)),
   )
-  const { row, rebuilt } = unbuiltIfMoved(current, withMarksFollowing(current, { ...current, ...writable, updated_at: updatedAt })) // a built plan moved keeps no derivation (PLAN-3); his marks follow his text (READ-1)
+  const { row, rebuilt } = unbuiltIfMoved(current, withTextFollowing(current, { ...current, ...writable, updated_at: updatedAt }, writable)) // a built plan moved keeps no derivation (PLAN-3); his marks and paragraphs follow his text (READ-1, NOTE-1A)
   const parsed = CardSchema.parse(row)
   // A missed plan's verdict was read from these (GREEN-3): one of them changed, it is cleared, to be read again.
   const stale = parsed.hypo_outcome !== null && VERDICT_INPUTS.some((column) => parsed[column] !== current[column])
@@ -243,7 +243,7 @@ export function updateCard(
     db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
     if (stale) db.prepare(`UPDATE cards SET hypo_outcome = NULL, hypo_at = NULL WHERE id = ? AND ${visible('live')}`).run(id)
     if (rebuilt) clearBuild(db, id)
-    appendRevision(db, { card: next, written, at: updatedAt, before: current })
+    appendRevision(db, { card: next, written, at: updatedAt, before: revisionBefore(db, current) }) // an editor kind's seal reads from the text last recorded (D-966)
   })()
 
   return next

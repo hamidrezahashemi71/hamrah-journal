@@ -80,6 +80,13 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly entry: 'form' | 'sync-only' | 'automatic'
   /**
+   * **What he writes this kind's text in** (NOTE-1A, D-964): `form` — the card form's plain text box; `editor` — the
+   * built-in editor (headings, lists, quote and code blocks, a direction per paragraph, READ-1's marks), which autosaves
+   * the text without a history row and seals it into one on Ctrl+S or close (D-966). Only an `editor` kind's card may
+   * carry paragraph attributes (`body_blocks`, 0066) or have its marks written by a save. A variant, not a flag (rule 12).
+   */
+  readonly writing: 'form' | 'editor'
+  /**
    * **Whether a card of this kind can be copied and pasted as a new one** (UX-4, D-469) — `whole`: its text, its own
    * fields and every image, to any day of any account; `never`: it holds something a second card must not — money, a
    * link, a MetaTrader ticket — so there is no copy button and the route refuses. A variant, not a flag (rule 12).

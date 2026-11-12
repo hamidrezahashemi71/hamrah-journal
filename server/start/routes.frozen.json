@@ -1,5 +1,5 @@
 {
-  "captured": "from a running node server/main.ts at HEAD 7241c89, before VERIFY-3b (D-958): every registered route in registration order, METHOD path; since, by hand: PLAN-LINES-1 (D-961) PUT /api/cards/:id/show-on-chart, twice as every validated route (its validator, its handler)",
+  "captured": "from a running node server/main.ts at HEAD 7241c89, before VERIFY-3b (D-958): every registered route in registration order, METHOD path; since, by hand: PLAN-LINES-1 (D-961) PUT /api/cards/:id/show-on-chart, twice as every validated route (its validator, its handler); NOTE-1A (D-966) PUT /api/cards/:id/autosave, twice",
   "work": [
     "ALL /*",
     "GET /api/health",
@@ -17,6 +17,8 @@
     "POST /api/cards",
     "PATCH /api/cards/:id",
     "PATCH /api/cards/:id",
+    "PUT /api/cards/:id/autosave",
+    "PUT /api/cards/:id/autosave",
     "PUT /api/cards/:id/attachment",
     "PUT /api/cards/:id/attachment",
     "DELETE /api/cards/:id/attachment",
@@ -332,6 +334,8 @@
     "POST /api/cards",
     "PATCH /api/cards/:id",
     "PATCH /api/cards/:id",
+    "PUT /api/cards/:id/autosave",
+    "PUT /api/cards/:id/autosave",
     "PUT /api/cards/:id/attachment",
     "PUT /api/cards/:id/attachment",
     "DELETE /api/cards/:id/attachment",

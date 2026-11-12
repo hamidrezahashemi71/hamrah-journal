@@ -9,6 +9,7 @@ import { DAY_RULES_WORDS } from '../day-rules/locale/index.ts'
 import { LIVE_GUARD_WORDS } from '../live-guard/locale/index.ts'
 import { LIVE_TRADE_WORDS } from '../live-trade/locale/index.ts'
 import { LOCAL_CLOCK_WORDS } from '../local-clock/locale/index.ts'
+import { NOTE_EDITOR_WORDS } from '../note-editor/locale/index.ts'
 import { PLAN_BUILD_WORDS } from '../plan-build/locale/index.ts'
 import { PLAN_CONDITIONS_WORDS } from '../plan-conditions/locale/index.ts'
 import { PLAN_EXECUTOR_WORDS } from '../plan-executor/locale/index.ts'
@@ -40,7 +41,7 @@ export const BLOCK_IDS = [
   'telegram', 'ai-key', 'executor-token',
   'ai-rules',
   'telegram-rules', 'condition-sound',
-  'setups', 'ai-sources', 'tags', 'session-notes', 'live-quote', 'local-clock', 'tips', 'theme', 'language',
+  'setups', 'ai-sources', 'tags', 'session-notes', 'live-quote', 'note-autosave', 'local-clock', 'tips', 'theme', 'language',
   'backups',
   'sim-settings', 'sim-packs',
 ] as const
@@ -145,6 +146,7 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
     labels: from(SESSIONS_WORDS, (w) => [w.settings.title, ...Object.values(w.names)]),
   },
   'live-quote': { category: 'journal', save: 'category', settings: ['browser.quote_interval'], labels: from(LIVE_TRADE_WORDS, ({ settings: w }) => [w.title, w.every]) },
+  'note-autosave': { category: 'journal', save: 'category', settings: ['browser.note_autosave'], labels: from(NOTE_EDITOR_WORDS, ({ settings: w }) => [w.title, w.every]) },
   'local-clock': { category: 'journal', save: 'category', settings: ['browser.local_clock'], labels: from(LOCAL_CLOCK_WORDS, (w) => [w.label]) },
   // MENTOR-1B: the mentor's tips — this machine's `tips.json`, through the category's «ذخیره».
   tips: {

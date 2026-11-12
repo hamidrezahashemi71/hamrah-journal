@@ -155,6 +155,7 @@ export const tradeKind = {
   schema: TradePayloadSchema,
   hasImages: true,
   entry: 'form',
+  writing: 'form',
   /** An execution is one execution: a second card would hold its ticket and count its costs twice. */
   copy: 'never',
   priceAlert: 'none',

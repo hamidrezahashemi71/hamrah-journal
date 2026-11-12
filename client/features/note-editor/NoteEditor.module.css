@@ -1,0 +1,142 @@
+/*
+ * The #note editor (NOTE-1A): his page in a reading column, as the read screen's — the same type, the same marks, the same
+ * paragraph shapes (`text-blocks/BlockText.module.css`), so what he writes is what he will read. The paragraph row and
+ * READ-1's bar are docked at the foot, as the read screen's bar is. Logical properties, semantic tokens only.
+ */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
+  /* A mark's size, and a heading's, step from the text's own, one place either way on the scale. */
+  --mark-down: var(--text-sm);
+  --mark-up: var(--text-lg);
+}
+
+.page {
+  inline-size: 100%;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}
+
+/* The editable page: ProseMirror's own needs (pre-wrap, break-word, no ligature merging) and the feed's text. */
+.surface {
+  min-block-size: 12rem;
+  padding: var(--space-3);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+}
+
+.surface:hover {
+  border-color: var(--border-control-hover);
+}
+
+.surface > p {
+  margin: 0;
+}
+
+.surface > p[data-block='heading'] {
+  font-size: var(--mark-up);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  margin-block: var(--space-2) var(--space-1);
+}
+
+.surface > p[data-block='subheading'] {
+  font-weight: var(--weight-semibold);
+  margin-block-start: var(--space-1);
+}
+
+.surface > p[data-block='bullet'],
+.surface > p[data-block='number'] {
+  display: list-item;
+  margin-inline-start: var(--space-6);
+}
+
+.surface > p[data-block='bullet'] {
+  list-style-type: disc;
+}
+
+.surface > p[data-block='number'] {
+  list-style-type: decimal;
+}
+
+/* A numbered run counts from 1 wherever it starts. */
+.surface > p[data-block='number']:first-child,
+.surface > p:not([data-block='number']) + p[data-block='number'] {
+  counter-reset: list-item;
+}
+
+.surface > p[data-block='quote'] {
+  border-inline-start: var(--space-hairline) solid var(--border-strong);
+  padding-inline-start: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.surface > p[data-block='code'] {
+  background: var(--bg-surface);
+  padding-inline: var(--space-3);
+}
+
+.surface [data-mark-bold] {
+  font-weight: var(--weight-semibold);
+}
+
+.surface [data-mark-size='small'] {
+  font-size: var(--mark-down);
+}
+
+.surface [data-mark-size='large'] {
+  font-size: var(--mark-up);
+}
+
+.surface [data-mark-tone='amber'] {
+  color: var(--text-mark-amber);
+}
+
+.surface [data-mark-tone='olive'] {
+  color: var(--text-mark-olive);
+}
+
+.surface [data-mark-tone='rust'] {
+  color: var(--text-mark-rust);
+}
+
+/* The foot stays in reach however long the note: the paragraph row, READ-1's bar, the autosave's line. */
+.foot {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  background: var(--bg-raised);
+  border-block-start: 1px solid var(--border);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.gap {
+  inline-size: var(--space-2);
+}
+
+.status {
+  margin: 0;
+  min-block-size: 1lh;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

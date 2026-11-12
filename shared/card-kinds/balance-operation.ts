@@ -34,6 +34,7 @@ export const balanceOperationKind = {
   hasImages: true,
   /** Written by a sync only — never created from the form or the picker (23B-4); edited for his text only (23B-5, D-360). */
   entry: 'sync-only',
+  writing: 'form',
   /** A deposit or a withdrawal is the broker's, and money. */
   copy: 'never',
   priceAlert: 'none',

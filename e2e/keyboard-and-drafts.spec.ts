@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { blur, dialogClosed, discardPrompt, openADay } from './helpers.ts'
+import { blur, dialogClosed, discardPrompt, noteValue, openADay } from './helpers.ts'
 
 /**
  * Day 9's two features, in a real browser — because neither can be proven anywhere else.
@@ -64,7 +64,7 @@ test.describe('the keyboard map', () => {
     await body.click()
     await body.type('3 معامله امروز')
 
-    await expect(body).toHaveValue('3 معامله امروز')
+    await expect.poll(() => noteValue(body)).toBe('3 معامله امروز')
     // Exactly one dialog — pressing 3 inside the textarea opened nothing.
     await expect(page.getByRole('dialog')).toHaveCount(1)
   })
@@ -210,7 +210,7 @@ test.describe('drafts survive a reload', () => {
     await blur(page)
     await page.keyboard.press('5')
 
-    await expect(page.getByLabel('Note', { exact: true })).toHaveValue('')
+    await expect.poll(() => noteValue(page.getByLabel('Note', { exact: true }))).toBe('')
     await expect(page.getByText(/Restored what you had unsaved/)).toHaveCount(0)
   })
 
@@ -255,7 +255,7 @@ test.describe('drafts survive a reload', () => {
     await page.keyboard.press('Escape')
     await expect(discardPrompt(page)).toHaveCount(0)
     await expect(form).toBeVisible()
-    await expect(note).toHaveValue('بازار رنج است')
+    await expect.poll(() => noteValue(note)).toBe('بازار رنج است')
 
     // × asks the same question; «Close» closes, and what he typed is still his draft — at once, with no wait for the
     // draft's debounce: the form writes it as it goes.
@@ -265,7 +265,7 @@ test.describe('drafts survive a reload', () => {
     await dialogClosed(page)
     await blur(page)
     await page.keyboard.press('5')
-    await expect(note).toHaveValue('بازار رنج است، بستم')
+    await expect.poll(() => noteValue(note)).toBe('بازار رنج است، بستم')
 
     // Emptied again, it is an empty form again — and Esc is the cancel it always was.
     await note.fill('')
@@ -285,13 +285,16 @@ test.describe('drafts survive a reload', () => {
     await page.clock.setFixedTime(new Date(Date.now() + 61_000))
     await blur(page)
     await page.keyboard.press('5')
-    await expect(note).toHaveValue('بازار رنج است')
+    await expect.poll(() => noteValue(note)).toBe('بازار رنج است')
     await expect(page.getByText(/Restored what you had unsaved/)).toBeVisible()
 
     // UX-7 item 10 (D-848): judged at the press, never one step behind — the edit and the Esc in one task, with no
     // frame between them for an effect to run in (the RTL flake of 2026-10-31 at the `fill('')` above, made certain).
+    // Since NOTE-1A the #note body is the editor, a contenteditable: the page's text changed and Esc pressed in one task,
+    // before ProseMirror's observer has read the change — the dialog must still judge the text as the page holds it (D-967).
     const editThenEsc = (text: string) => note.evaluate((box, value) => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(box, value)
+      const paragraph = box.firstElementChild ?? box
+      paragraph.textContent = value
       box.dispatchEvent(new Event('input', { bubbles: true }))
       box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     }, text)
@@ -302,7 +305,7 @@ test.describe('drafts survive a reload', () => {
     // Typed in the same task as Esc: it asks.
     await blur(page)
     await page.keyboard.press('5')
-    await expect(note).toHaveValue('')
+    await expect.poll(() => noteValue(note)).toBe('')
     await editThenEsc('بازار رنج است')
     await expect(discardPrompt(page)).toBeVisible()
     await discardPrompt(page).getByRole('button', { name: 'Close' }).click()
@@ -322,7 +325,7 @@ test.describe('drafts survive a reload', () => {
     await blur(page)
     await page.keyboard.press('5')
 
-    await expect(page.getByLabel('Note', { exact: true })).toHaveValue('')
+    await expect.poll(() => noteValue(page.getByLabel('Note', { exact: true }))).toBe('')
     await expect(page.getByText(/Restored what you had unsaved/)).toHaveCount(0)
   })
 })

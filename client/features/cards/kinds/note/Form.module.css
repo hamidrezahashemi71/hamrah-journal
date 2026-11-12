@@ -1,0 +1,16 @@
+/*
+ * The #note form's place for the editor (NOTE-1A): it takes the dialog's width. The error under it is Field's own.
+ * Semantic tokens only.
+ */
+
+.editorHost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--loss);
+}

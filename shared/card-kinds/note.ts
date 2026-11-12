@@ -18,6 +18,7 @@ export const noteKind = {
   schema: NotePayloadSchema,
   hasImages: true,
   entry: 'form',
+  writing: 'editor',
   copy: 'whole',
   priceAlert: 'none',
   reminder: 'offered',

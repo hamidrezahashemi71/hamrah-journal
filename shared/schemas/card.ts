@@ -7,7 +7,7 @@ import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosing
 import { assertExcursionIsWhole, EXCURSION_PAYLOAD } from './excursion-facts.ts'
 import { EntryTypeSchema } from './entry-type.ts'
 import { assertNestingIsWhole, ATTACHMENT_PAYLOAD, LIVE_PAYLOAD } from './live-facts.ts'
-import { marksMisfit, MarksSchema } from '../text-marks/marks.ts'
+import { assertTextFits, TEXT_PAYLOAD } from './card-text.ts'
 import { assertExitPriceHasItsScale, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
 import { ExitWhySchema } from './exit-why.ts'
 import { assertHypoIsWhole, MISSED_PAYLOAD } from './missed-facts.ts'
@@ -191,11 +191,8 @@ export const CardRowSchema = z.strictObject({
   /** LIVE-1 (0057): a #live's trade and the revision it was born from; any card's place under another (`live-facts.ts`). */
   ...LIVE_PAYLOAD,
   ...ATTACHMENT_PAYLOAD,
-  /**
-   * READ-1 (0058): his size, colour and bold on runs of the text, every kind's (`text-marks/marks.ts`); never in a patch.
-   * None is spelled one way — an empty list (a hand-made backup's) is read as null (`data-integrity-reviewer`, READ-1).
-   */
-  body_marks: MarksSchema.nullable().default(null).transform((marks) => (marks === null || marks.length === 0 ? null : marks)),
+  /** READ-1's marks (0058) and NOTE-1A's paragraphs (0066): how the text is drawn, beside it (`card-text.ts`). */
+  ...TEXT_PAYLOAD,
   /** PLAN-LINES-1 (0065, D-961): «نمایش روی چارت», his mark for «Hamrah Prep» to draw a #plan — presentation, as ★. */
   show_on_chart: FlagSchema.default(0),
 
@@ -242,8 +239,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertNestingIsWhole(row, ctx)
   // 1 only where a trade is recorded from — a #plan, by the registry (0065's `show_on_chart_only_on_a_plan`, D-961).
   if (row.show_on_chart === 1 && kindRecordedFrom(row.kind) === null) ctx.addIssue({ code: 'custom', path: ['show_on_chart'], message: `a ${row.kind} card is not drawn on the chart` })
-  const misfit = marksMisfit(row.body, row.body_marks)
-  if (misfit !== null) ctx.addIssue({ code: 'custom', path: ['body_marks'], message: misfit })
+  assertTextFits(row, ctx)
 })
 
 export type Card = z.infer<typeof CardSchema>

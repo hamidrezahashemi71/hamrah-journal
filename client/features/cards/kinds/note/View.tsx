@@ -6,7 +6,7 @@ import { useReminders } from '../../../reminders/RemindersProvider.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
-import { MarkedText } from '../../../text-marks/MarkedText.tsx'
+import { BlockText } from '../../../text-blocks/BlockText.tsx'
 
 /**
  * Anything else worth keeping. No chart, no money — the header holds only the badge of a note an AI wrote (UX-4), and,
@@ -27,11 +27,7 @@ export function NoteView({ card, definition, actions, dateNote, media, fold, mar
       marks={marks}
       meta={reminded ? <>{author}{author !== undefined && ' '}<ReminderBell cardId={card.id} /></> : author}
     >
-      {card.body !== '' && (
-        <p className={styles.body} dir="auto" data-prose>
-          <MarkedText text={card.body} marks={card.body_marks} />
-        </p>
-      )}
+      {card.body !== '' && <BlockText text={card.body} marks={card.body_marks} blocks={card.body_blocks} className={styles.body ?? ''} where="feed" />}
       {card.copied_from_account !== null && <CopiedFrom card={card} />}
     </CardShell>
   )

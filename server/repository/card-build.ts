@@ -1,7 +1,6 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { BUILD_INPUTS, PLAN_BUILD_COLUMNS } from '../../shared/schemas/plan-rules.ts'
-import { remapMarks } from '../../shared/text-marks/marks.ts'
 import type { Db } from '../db/connection.ts'
 import { CardNotEditable } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
@@ -26,15 +25,6 @@ const NO_BUILD: Readonly<Record<(typeof PLAN_BUILD_COLUMNS)[number], null>> = Ob
 export function unbuiltIfMoved<Row extends Pick<Card, (typeof BUILD_INPUTS)[number]>>(current: Card, merged: Row): { row: Row; rebuilt: boolean } {
   const rebuilt = current.plan_sources !== null && BUILD_INPUTS.some((column) => merged[column] !== current[column])
   return { row: rebuilt ? { ...merged, ...NO_BUILD } : merged, rebuilt }
-}
-
-/**
- * **His marks follow his text** (READ-1, 0058): an edit of `body` moves the marks after it and drops what it covered
- * (`remapMarks`), in the same row the UPDATE writes — so every caller of `updateCard`, the form's patch and any other,
- * leaves marks that fit. `body-writers.test.ts` holds that nothing else writes `body`.
- */
-export function withMarksFollowing<Row extends Pick<Card, 'body' | 'body_marks'>>(current: Card, merged: Row): Row {
-  return merged.body === current.body ? merged : { ...merged, body_marks: remapMarks(current.body, merged.body, current.body_marks) }
 }
 
 /** The clearing, as its own statement: the UPDATE never writes these columns (`NEVER_UPDATED`). Call inside the write. */

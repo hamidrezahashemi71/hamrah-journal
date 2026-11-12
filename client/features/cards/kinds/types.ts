@@ -5,6 +5,7 @@ import type { Thresholds } from '../../../../shared/position-checks.ts'
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
+import type { CardTextInput } from '../../../../shared/schemas/card-autosave.ts'
 import type { UpdateCardInput } from '../../../../shared/schemas/card-input.ts'
 import type { CardFold, CardMarks } from '../../../design/index.ts'
 import type { CardSummaryProps } from '../fold/CardSummary.tsx'
@@ -97,7 +98,7 @@ export interface CardViewProps {
 export type CardPayload = Omit<UpdateCardInput, 'day' | 'kind' | 'occurred_at'>
 
 /** A kind's own columns, plus the two every card has. What a form sends. */
-export type CardWriteInput = CardPayload & { day: string; occurred_at: string }
+export type CardWriteInput = CardPayload & { day: string; occurred_at: string; expected?: CardTextInput } // the #note editor's save names the text it read (S1)
 
 /**
  * Attach the staged screenshots to a card that now exists.

@@ -517,6 +517,17 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > form — so the fence's "rich-text editor" stays out beyond these three; a mark inside a scenario's block; a mark in
 > the card form (it stays plain text).
 >
+> **A #note editor is in, by the owner's NOTE-1 decision (2026-11-10) and his NOTE-1A brief and plan-mode rulings of
+> 2026-11-12** (D-964 … D-967; migration 0066, handed over). Opening a #note to write — new or existing — opens the
+> journal's own editor instead of the card form's text box: two heading levels, bullet and numbered lists, quote and
+> code blocks, a direction per paragraph (right to left, left to right), READ-1's three marks, and «تمام‌صفحه»; a
+> screenshot still goes to the card's strip by Ctrl+V. What a paragraph is, is stored beside the text (`body_blocks`),
+> never in it — the body stays plain, and a note never formatted is drawn byte for byte as before. The text autosaves on
+> an interval (a setting of this browser, 30 s by default) and never writes a history row; Ctrl+S, Ctrl+Enter and
+> closing each write one, for everything since the last. Ctrl+Z inside the editor is the text box's own undo; the
+> fence's "undo history" (of saved cards) stays out. **Still out:** links, fonts, alignment, tables, nested lists, an
+> image placed inside the text, the editor for any kind but #note, and formatting in any other kind's form.
+>
 > **A lesson library is in, by the owner's MENTOR-1 slot (2026-10-21) and his MENTOR-1A brief and plan-mode rulings of
 > 2026-11-03** (D-916 … D-919; migration 0059, handed over). The spec's own fence (`HAMRAH_MENTOR_LIBRARY_SPEC.md` §2),
 > written here for D-183's reason: *a lesson library enters scope, narrowly — owner-written lessons with a source,

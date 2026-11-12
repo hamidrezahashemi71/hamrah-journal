@@ -62,6 +62,7 @@ export const resultKind = {
   schema: ResultPayloadSchema,
   hasImages: true,
   entry: 'form',
+  writing: 'form',
   /** A result is money: a second card would move the balance by it again. */
   copy: 'never',
   priceAlert: 'none',

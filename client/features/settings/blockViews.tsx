@@ -21,6 +21,7 @@ import { AiSourcesSection } from './ai-sources/AiSourcesSection.tsx'
 import type { CategoryId } from './categories.ts'
 import type { BlockProps } from './CategoryForm.tsx'
 import { LiveQuoteSection } from './live-quote/LiveQuoteSection.tsx'
+import { NoteAutosaveSection } from './note-autosave/NoteAutosaveSection.tsx'
 import { LanguageBlock, ThemeBlock } from './preferences/PreferenceBlocks.tsx'
 import type { BlockId } from './registry.ts'
 import { SetupsSection } from './setups/SetupsSection.tsx'
@@ -52,6 +53,7 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   tags: { View: TagsSection, perAccount: true },
   'session-notes': { View: SessionNotesSection, perAccount: false },
   'live-quote': { View: LiveQuoteSection, perAccount: false },
+  'note-autosave': { View: NoteAutosaveSection, perAccount: false },
   'local-clock': { View: LocalClockSection, perAccount: false },
   tips: { View: TipSettingsBlock, perAccount: false },
   theme: { View: ThemeBlock, perAccount: false },

@@ -65,8 +65,9 @@ interface CardFormFrameProps {
    * the message belongs beside the field it is about, which only the Form knows.
    */
   buildPayload: () => CardPayload | null
-  onSubmit: (input: CardWriteInput, attachImages: AttachImages) => Promise<void>
+  onSubmit: (input: CardWriteInput, attachImages: AttachImages) => Promise<void | 'kept'> // 'kept': the #note editor's Ctrl+S left it open on a saved card — its draft goes on (NOTE-1A)
   onCancel: () => void
+  updatedAt?: string | null | undefined // the card's `updated_at` as the form last wrote it — the editor's autosave moves it (NOTE-1A); else the card's
   /**
    * The key this form's draft is stored under, from `draftKey`. The dialog builds it, because it
    * is the only thing that knows the account and whether this is a create or an edit.
@@ -104,7 +105,7 @@ export function CardFormFrame({
   draftKey,
   draftValues,
   baselineValues,
-  onRestoreDraft,
+  onRestoreDraft, updatedAt,
   children,
 }: CardFormFrameProps) {
   const words = useWords(CARDS_WORDS)
@@ -142,13 +143,7 @@ export function CardFormFrame({
    */
   const pendingImageCount = media.staged.filter((entry) => entry.state !== 'kept').length
 
-  const content: DraftContent = {
-    day: when.day,
-    instantDate: when.instantDate,
-    time: when.time,
-    values: draftValues,
-    pendingImageCount,
-  }
+  const content: DraftContent = { day: when.day, instantDate: when.instantDate, time: when.time, values: draftValues, pendingImageCount }
   const baseline: DraftContent = {
     ...whenBaseline(when, card, initialDay),
     values: baselineValues,
@@ -157,7 +152,7 @@ export function CardFormFrame({
 
   const draft = useCardDraft({
     key: draftKey,
-    cardUpdatedAt: card?.updated_at ?? null,
+    cardUpdatedAt: updatedAt ?? card?.updated_at ?? null,
     content,
     baseline,
     onApply: (restored) => {
@@ -213,14 +208,15 @@ export function CardFormFrame({
         ? (cardId, revision) => commitImages(cardId, staged, images, media.markUploaded, revision)
         : () => Promise.resolve()
 
-      await onSubmit({ ...payload, day: when.day, occurred_at: occurredAt }, attachImages)
+      const kept = await onSubmit({ ...payload, day: when.day, occurred_at: occurredAt }, attachImages)
 
       /**
        * Saved — nothing unsaved is left to keep. After `onSubmit`, deliberately: it resolves only once the
        * row *and* its screenshots are on the server (D-054), and a throw on either skips this line. Clearing
        * earlier would delete the draft on the exact path — a failed save — that drafts exist to protect.
        */
-      draft.clear()
+      if (kept === 'kept') draft.discard() // the editor's Ctrl+S stays open: its draft goes on from what is now saved (NOTE-1A)
+      else draft.clear()
     } catch (cause: unknown) {
       // Nothing is cleared: what was typed and pasted stays, beside the server's own message (D-025).
       say({ key: 'card-save', tone: 'error', text: errorText(cause, words.form.saveError) })

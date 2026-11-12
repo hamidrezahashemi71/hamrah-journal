@@ -33,6 +33,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'server/test-support/cards-before-0026.ts': 'test support: rows written raw into an older schema, which has no history table',
   'server/db/post-steps.ts': '0054’s backfill: a column the migration adds, filled once with the symbol of the answer the journal already held — not an edit of his (D-871)',
   'server/repository/card-marks.ts': 'his marks on the text — presentation, not an edit, as ★ (READ-1, 0058)',
+  'server/repository/card-autosave.ts': 'the editor’s autosave: the text between two seals is not history — the seal (`updateCard`, diffed by `revisionBefore`) records it in one row (NOTE-1A, D-966)',
   'server/repository/card-attachments.ts': 'a card drawn under another — structure, not an edit, as ★ (LIVE-1, AMENDMENT A); the link a drop sets is written by its own writer, which appends',
 }
 

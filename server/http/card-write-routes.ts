@@ -2,13 +2,16 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import type { z } from 'zod'
 
+import { getCardKind } from '../../shared/card-kinds/index.ts'
 import { offersReminder } from '../../shared/card-kinds/reminder.ts'
+import { AutosaveInputSchema, CardTextSchema } from '../../shared/schemas/card-autosave.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { CreateCardInputSchema, NO_RECORDED_STOPS, UpdateCardInputSchema } from '../../shared/schemas/card-input.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
 import * as cards from '../repository/cards.ts'
+import { autosaveText, sameText } from '../repository/card-autosave.ts'
 import { createCardWithBreakout } from '../repository/card-breakout.ts'
 import { inheritPlanGrade } from '../repository/card-link.ts'
 import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
@@ -23,6 +26,16 @@ import { setRevisionHeader } from './revision-header.ts'
  * `/api` from `createApp`, so its errors are `toErrorResponse`'s, as before, and the typed client's paths are unchanged.
  */
 const notFound = { error: 'not found' } as const
+
+/**
+ * **A patch from the #note editor names the text it last read** (NOTE-1A, `data-integrity-reviewer`'s S1, D-966): its save
+ * and its close's seal carry `expected`, and a card holding another text — another tab's autosave, his marks set on the read
+ * screen — is answered 409 with nothing written, exactly as autosave is. Absent: no check, as every other form's patch —
+ * last-write-wins. The editor names it on every save of a card that exists; the one patch it sends without is the retry of
+ * a create whose screenshots failed, on the card that same dialog has just written (the re-review's minor 2).
+ */
+const PatchSchema = UpdateCardInputSchema.extend({ expected: CardTextSchema.optional() })
+const CHANGED = { error: 'this note changed elsewhere since the editor read it — nothing was saved; close it and open it again', refused: 'CHANGED' } as const
 
 /**
  * **A new card as `POST /api/cards` writes it** — the four columns the server owns or defaults, the rest as parsed. Also
@@ -46,7 +59,7 @@ export function createCardNow(db: Db, input: Omit<z.infer<typeof CreateCardInput
     loss_minor: input.loss_minor ?? null,
     balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
     deleted_at: null, settles_card_id: null, starred: 0, show_on_chart: 0, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375)
-    live_of_card_id: null, live_revision_id: null, attached_to_card_id: null, body_marks: null, // a #live is born, never sent; a drag nests (LIVE-1); marks are the read screen's (READ-1)
+    live_of_card_id: null, live_revision_id: null, attached_to_card_id: null, // a #live is born, never sent; a drag nests (LIVE-1); marks and paragraphs ride in parsed — an editor kind's only (NOTE-1A)
     sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
     id: newId(),
     created_at: at,
@@ -82,13 +95,14 @@ export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; n
      * (SPEC.md §5) — otherwise it would keep the index it held in its old day and collide with
      * whatever already sits there.
      */
-    .patch('/cards/:id', zValidator('json', UpdateCardInputSchema), (c) => {
+    .patch('/cards/:id', zValidator('json', PatchSchema), (c) => {
       const id = c.req.param('id')
-      const { reminder, ...patch } = c.req.valid('json')
+      const { reminder, expected, ...patch } = c.req.valid('json')
 
       const current = cards.getCard(db, id)
       if (current === null) return c.json(notFound, 404)
       if (reminder !== undefined && !offersReminder(current.kind)) return c.json({ error: 'this kind has no reminder' } as const, 400)
+      if (expected !== undefined && getCardKind(current.kind).writing !== 'editor') return c.json({ error: 'this kind is not written in the editor' } as const, 400)
 
       const movedTo = patch.day !== undefined && patch.day !== current.day ? patch.day : null
       const withPosition: cards.CardUpdate =
@@ -101,6 +115,9 @@ export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; n
 
       const held = latestRevisionId(db, id)
       const updated = db.transaction(() => {
+        // Read inside the write, so nothing lands between the check and the save.
+        const stored = expected === undefined ? null : cards.getCard(db, id)
+        if (stored !== null && expected !== undefined && !sameText(stored, expected)) return 'changed' as const
         const written = cards.updateCard(db, id, withPosition, stamp(), BY_OWNER)
         if (written !== null) applyCardReminder(db, written, reminder, now(), newId)
         // His edit of an open trade is a moment of it, filed as a #live in the same transaction (LIVE-1).
@@ -109,9 +126,22 @@ export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; n
         return written
       })()
       if (updated === null) return c.json(notFound, 404)
+      if (updated === 'changed') return c.json(CHANGED, 409)
       // The revision this save wrote, for its images to join; none when it changed no column (D-604).
       const revision = latestRevisionId(db, id)
       setRevisionHeader(c, revision === held ? null : revision)
       return c.json(updated)
+    })
+
+    /**
+     * **The editor's autosave** (NOTE-1A, D-966): an editor kind's text, written with no revision — the seal, the patch
+     * above, records it. 409 `{ refused: 'CHANGED' }` when the card no longer holds the text the editor last read.
+     */
+    .put('/cards/:id/autosave', zValidator('json', AutosaveInputSchema), (c) => {
+      const { expected, ...text } = c.req.valid('json')
+      const saved = autosaveText(db, c.req.param('id'), text, expected, stamp())
+      if (saved === null) return c.json(notFound, 404)
+      if (saved === 'changed') return c.json({ refused: 'CHANGED' } as const, 409)
+      return c.json(saved)
     })
 }

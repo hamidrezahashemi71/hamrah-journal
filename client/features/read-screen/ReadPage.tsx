@@ -8,7 +8,7 @@ import type { Marks } from '../../../shared/text-marks/marks.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { swipeStepOf } from '../journal/useDaySwipe.ts'
 import { LiveEventLines } from '../live-cards/LiveEventLines.tsx'
-import { MarkedText } from '../text-marks/MarkedText.tsx'
+import { BlockText } from '../text-blocks/BlockText.tsx'
 import { READ_WORDS } from './locale/index.ts'
 import styles from './ReadScreen.module.css'
 
@@ -27,7 +27,7 @@ interface ReadPageProps {
   images: readonly CardImage[]
   event: LiveEvent | undefined
   instruments: readonly Instrument[]
-  text: RefObject<HTMLParagraphElement | null>
+  text: RefObject<HTMLElement | null>
   direction: 'ltr' | 'rtl'
   onStep: (step: 1 | -1) => void
 }
@@ -71,9 +71,8 @@ export function ReadPage({ card, prose, marks, images, event, instruments, text,
         }}
       >
         {prose !== '' && (
-          <p ref={text} className={styles.text} dir="auto" data-read-text>
-            <MarkedText text={prose} marks={marks} />
-          </p>
+          // A #note's paragraphs drawn as he set them in the editor (NOTE-1A); any other text, the one <p> it always was.
+          <BlockText text={prose} marks={marks} blocks={prose === card.body ? card.body_blocks : null} className={styles.text ?? ''} box={text} where="read" />
         )}
         {event !== undefined && <LiveEventLines card={card} event={event} instruments={instruments} media="none" />}
         {images.length > 0 && (

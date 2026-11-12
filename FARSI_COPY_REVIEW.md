@@ -4750,3 +4750,38 @@ there.
 | `error` | Show on chart was not saved. | نمایش روی چارت ذخیره نشد. |
 
 - **Q1** — the failure line follows ★'s («ستاره ذخیره نشد.»). Keep it, or say what did not happen: «روی چارت نرفت؛ دوباره بزنید.»?
+
+## 119. NOTE-1A — the #note editor: its paragraph row, «تمام‌صفحه», the autosave's line, and its setting (NOTE-1A, D-964 … D-967) — **PROPOSED, for the owner's ruling**
+
+The editor's own words. READ-1's bar keeps its §110 words, approved (size, the three colours, «بی‌رنگ», «پررنگ»), and the
+close question is D-574's «تغییرات ذخیره نشده — بسته شود؟», unchanged. A clock time is isolated left to right, in Latin
+digits (UX rule 5).
+
+`client/features/note-editor/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `blocks` | Shape the paragraph | شکل پاراگراف |
+| `heading` | Heading | عنوان |
+| `subheading` | Subheading | زیرعنوان |
+| `bullet` | List | فهرست |
+| `number` | Numbered list | فهرست شماره‌دار |
+| `quote` | Quote | نقل‌قول |
+| `code` | Code | کد |
+| `rtl` | Right to left | راست‌به‌چپ |
+| `ltr` | Left to right | چپ‌به‌راست |
+| `full` | Full screen | تمام‌صفحه |
+| `saved(time)` | Saved automatically at 10:42:30 | ذخیرهٔ خودکار 10:42:30 |
+| `failed` | Autosave failed — it tries again. | ذخیرهٔ خودکار نشد؛ دوباره تلاش می‌کند. |
+| `stopped` | This note changed elsewhere — autosave stopped; your text is kept in this browser. | این یادداشت جای دیگری تغییر کرد؛ ذخیرهٔ خودکار ایستاد — متن شما در این مرورگر نگه داشته شده. |
+| `settings.title` | Note autosave | ذخیرهٔ خودکار یادداشت |
+| `settings.note` | How often the note open in the editor is saved. Its history records Ctrl+S and closing only. | یادداشتِ باز در ویرایشگر هر چند وقت یک‌بار ذخیره شود. تاریخچه فقط Ctrl+S و بستن را ثبت می‌کند. |
+| `settings.every` | Every | هر |
+| `settings.choices` | 15 seconds · 30 seconds · 1 minute · 2 minutes | 15 ثانیه · 30 ثانیه · 1 دقیقه · 2 دقیقه |
+
+- **Q1** — the eight paragraph words: «عنوان / زیرعنوان», «فهرست / فهرست شماره‌دار», «نقل‌قول», «کد», «راست‌به‌چپ /
+  چپ‌به‌راست» — or yours (e.g. «تیتر», «بولت», «نقل قول»)?
+- **Q2** — «تمام‌صفحه» for the button that fills the window, pressed while it does — keep?
+- **Q3** — the autosave's three lines: «ذخیرهٔ خودکار 10:42:30», «ذخیرهٔ خودکار نشد؛ دوباره تلاش می‌کند.», and the stop line
+  — keep, or shorter?
+- **Q4** — the setting's name «ذخیرهٔ خودکار یادداشت» and its line under it — keep?

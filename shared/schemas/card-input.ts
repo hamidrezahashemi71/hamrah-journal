@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { CARD_KINDS } from '../card-kinds/index.ts'
 import type { COPY_ORIGIN_COLUMNS } from './card-authorship.ts'
 import { CardRowSchema } from './card.ts'
+import { refuseOtherWritingIn } from './card-text.ts'
 import type { EXCURSION_COLUMNS } from './excursion-facts.ts'
 import type { EXIT_FACT_COLUMNS } from './exit-facts.ts'
 import { NESTING } from './live-facts.ts'
@@ -83,10 +84,8 @@ const EXCURSION = {
  */
 const SCENARIO_GROUP = { scenario_group_id: true } as const
 
-const SYNC_ONLY_STOPS = {
-  stop_source: true, stop_set_broker_time: true, startup_stop_scaled: true,
-  startup_target_scaled: true, close_stop_scaled: true, close_target_scaled: true,
-} as const satisfies Record<(typeof SYNC_ONLY_STOP_COLUMNS)[number], true>
+const SYNC_ONLY_STOPS = { stop_source: true, stop_set_broker_time: true, startup_stop_scaled: true, startup_target_scaled: true, close_stop_scaled: true,
+  close_target_scaled: true } as const satisfies Record<(typeof SYNC_ONLY_STOP_COLUMNS)[number], true>
 
 /**
  * What a client may send when creating a card. The server owns the id, the sort index and the
@@ -113,7 +112,7 @@ const CARD_REMINDER = { reminder: ReminderInputSchema.nullable().optional() }
  * Out of the create and the patch alike, so no save of the form can set or clear it; the repository's UPDATE leaves the
  * column out too, so that is not a property of who calls (D-087).
  */
-const STAR = { starred: true, body_marks: true, show_on_chart: true } as const // and his marks on the text (READ-1, 0058) and «نمایش روی چارت» (PLAN-LINES-1, 0065): their own routes, as ★'s
+const STAR = { starred: true, show_on_chart: true } as const // and «نمایش روی چارت» (0065), as ★'s; his marks left with NOTE-1A — an editor kind's save sends them (`card-text.ts`, D-965)
 
 /** **«از دست رفت» is its own press** (0043, GREEN-3): out of the create and the patch, as ★ is (`missed-facts.ts`). */
 const MISSED = { missed_at: true, hypo_outcome: true, hypo_at: true } as const satisfies Record<(typeof MISSED_COLUMNS)[number], true>
@@ -165,6 +164,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
 }).superRefine((input, ctx) => { // a kind with no form — the sync's (#balance, 23B-4) or the journal's (#live, LIVE-1): never sent
   const { entry } = CARD_KINDS[input.kind]
   if (entry !== 'form') ctx.addIssue({ code: 'custom', path: ['kind'], message: entry === 'sync-only' ? 'this kind is written by a sync only' : 'this kind is made by the journal from an edit, never written from a form' })
+  refuseOtherWritingIn(input, ctx) // marks or paragraphs on a kind the editor does not write (NOTE-1A)
 })
 
 /**

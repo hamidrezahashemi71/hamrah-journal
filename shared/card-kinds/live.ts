@@ -34,6 +34,7 @@ export const liveKind = {
   hasImages: true,
   /** Made by the journal from his edit — never from the picker, a digit or the create route; his text and images are his to edit. */
   entry: 'automatic',
+  writing: 'form',
   /** A moment of one position: a second card would annotate it twice. */
   copy: 'never',
   priceAlert: 'none',

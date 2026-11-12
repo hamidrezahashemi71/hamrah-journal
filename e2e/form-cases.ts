@@ -264,6 +264,21 @@ export async function readForm(page: Page): Promise<ScreenState> {
       values[name] = read
     }
 
+    /**
+     * **The #note editor (NOTE-1A) is no labelled control either**: a contenteditable textbox named by `aria-label`. It is
+     * read by that name, its value its paragraphs' text joined by line breaks — exactly what the body stores — never
+     * skipped, and an unnamed one is unreadable, as an unlabelled box is.
+     */
+    for (const box of Array.from(dialog.querySelectorAll<HTMLElement>('[role="textbox"][contenteditable]'))) {
+      const name = box.getAttribute('aria-label') ?? ''
+      if (name === '') {
+        unreadable.push('a rich text box has no name')
+        continue
+      }
+      if (Object.hasOwn(values, name)) duplicates.push(name)
+      values[name] = Array.from(box.children).map((paragraph) => paragraph.textContent).join('\n')
+    }
+
     // A chip group (GREEN-3) is no labelled control: it is read by its name and the value it reports — never skipped.
     for (const group of Array.from(dialog.querySelectorAll<HTMLElement>('[data-chips]'))) {
       const name = group.getAttribute('aria-label') ?? ''

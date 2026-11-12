@@ -20,7 +20,7 @@ import { tipFactLines } from './tips-text.ts'
 import { headingMarks } from './heading-text.ts'
 import { historyLines } from './history-text.ts'
 import { liveFacts } from './live-text.ts'
-import { markedText } from './marks-text.ts'
+import { blockedText } from './blocks-text.ts'
 import { threadedSections } from './nesting-text.ts'
 import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { propFactLines } from './prop-text.ts'
@@ -205,7 +205,7 @@ function cardSection(card: Card, input: DayExport): string[] {
     `### ${card.occurred_at.slice(11, 16)} ${getCardKind(card.kind).hashtag}${headingMarks(card, input.tags[card.id] ?? [], input.revisions[card.id] ?? [])}`,
     '',
     ...(facts.length === 0 ? [] : [...facts.map((fact) => `- ${fact}`), '']),
-    ...(card.body.trim() === '' ? [] : [markedText(card.body, card.body_marks).trim(), '']), // his marks on it (READ-1)
+    ...(card.body.trim() === '' ? [] : [blockedText(card.body, card.body_marks, card.body_blocks).trim(), '']), // his marks (READ-1) and a #note's paragraphs (NOTE-1A) on it
     ...(input.images[card.id] ?? []).flatMap((file) => [`![](images/${file})`, '']),
     ...historyLines(card, input.revisions[card.id] ?? [], input.localTime),
   ]

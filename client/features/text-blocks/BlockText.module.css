@@ -1,0 +1,67 @@
+/*
+ * A #note's paragraphs as he set them in the editor (NOTE-1A, D-965) — the feed's size and the read screen's alike: a
+ * heading takes the step a large mark takes (`--mark-up`, set by the read screen; the scale's next place in the feed),
+ * a subheading the text's own size in the semibold weight, a quote the secondary ink behind a hairline, a code run the
+ * surface ground. One face (UI_DESIGN_SYSTEM §8 Q3), logical properties, semantic tokens only — nothing new.
+ */
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A paragraph keeps his spaces and his line's own wrap, as the one `<p>` did. */
+.blocks > *,
+.line,
+.codeLine,
+.list > li {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The line break after a paragraph: kept in the text, so offsets hold, and drawn by the paragraph's own end. */
+.break {
+  display: none;
+}
+
+/* An empty paragraph is still a line — the blank lines he typed between parts stay. */
+.line:empty::before,
+.line:has(> .break:only-child)::before {
+  content: '\200B';
+}
+
+.heading {
+  font-size: var(--mark-up, var(--text-lg));
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  margin-block: var(--space-2) var(--space-1);
+}
+
+.subheading {
+  font-size: inherit;
+  font-weight: var(--weight-semibold);
+  margin-block: var(--space-1) 0;
+}
+
+.list {
+  padding-inline-start: var(--space-6);
+}
+
+.quote {
+  border-inline-start: var(--space-hairline) solid var(--border-strong);
+  padding-inline-start: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.code {
+  background: var(--bg-surface);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  font-family: inherit;
+}
+
+.codeLine {
+  display: block;
+  font-family: inherit;
+}

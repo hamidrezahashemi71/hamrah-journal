@@ -47,7 +47,7 @@ export function ReadScreen({ card, cards, images, event, instruments, onWalk, on
   const direction = useDirection() === 'rtl' ? 'rtl' : 'ltr'
   const kind = getCardKind(card.kind)
   const prose = kind.scenario === 'offered' ? splitBody(card.body).text : card.body
-  const text = useRef<HTMLParagraphElement>(null)
+  const text = useRef<HTMLElement>(null)
   // Marks are offsets in the stored body: a text that is not its start (a scenario block cut from the middle) takes none.
   const markable = prose !== '' && card.body.startsWith(prose)
   const marks = useHeldMarks(card)

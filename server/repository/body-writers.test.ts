@@ -24,7 +24,8 @@ import { STOP_FILL_COLUMNS } from './card-stops.ts'
  * `SET ${column}` write not listed, turns the second test red.
  */
 const WRITERS: Readonly<Record<string, string>> = {
-  'server/repository/cards.ts': 'createCard writes the whole row, marks with text; updateCard moves the marks with an edit of the text (withMarksFollowing)',
+  'server/repository/card-autosave.ts': 'the editor’s autosave writes the text with its marks and paragraphs, all three as the editor holds them, and only on the text it read (NOTE-1A, D-966)',
+  'server/repository/cards.ts': 'createCard writes the whole row, marks and paragraphs with text; updateCard moves them with an edit of the text (withTextFollowing)',
 }
 
 /** `file#variable` → the constant list the variable's columns come from. */
@@ -63,7 +64,7 @@ function writesBody(path: string, dynamic: string[] = []): boolean {
 
 describe('who writes a card’s text', () => {
   // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
-  it('is cards.ts alone, where his marks follow it', () => {
+  it('is cards.ts, where his marks and paragraphs follow it, and the editor’s autosave, which writes all three', () => {
     const writing = sourceFilesUnder('server')
       .filter((path) => !path.endsWith('.test.ts') && !path.startsWith('server/test-support/'))
       .filter((path) => writesBody(path))
