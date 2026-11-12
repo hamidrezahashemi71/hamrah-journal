@@ -3,7 +3,7 @@ import { NO_STAMP_INPUT } from '../../../shared/trade-stamps/stamps.ts'
 
 import { describe, expect, it } from 'vitest'
 
-import { CARD_KINDS } from '../../../shared/card-kinds/index.ts'
+import { CARD_KINDS, getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
 import { StoredDayFactsSchema, type DayReview, type DayReviewSnapshot } from '../../../shared/schemas/day-review.ts'
@@ -440,12 +440,20 @@ describe('day.md', () => {
     expect(text).not.toContain('moves (broker time)')
   })
 
+  /** NOTE-1B (D-975): every card's reference id beside its hashtag — what he types back as `#N-7K3QM`, here and to Claude. */
+  it('prints each card\'s reference id after its hashtag, before ★ and his tags', () => {
+    for (const card of [plan, trade, result, note]) {
+      expect(card.ref).toMatch(/^[PTRN]-[0-9A-HJKMNP-TV-Z]{5}$/)
+      expect(text).toContain(`${getCardKind(card.kind).hashtag} ${String(card.ref)}${EOL}`)
+    }
+  })
+
   /** FIELD-1D (D-597): ★ and his tags after a card's heading, in his order; a card with neither keeps its bare heading. */
   it('marks a starred card and its tags after its heading', () => {
     const marked = dayMarkdown({ ...base, cards: [plan, { ...trade, starred: 1 }, result, note], tags: { [trade.id]: ['📰 news', 'A+'], [note.id]: ['tired'] } })
-    expect(marked).toContain(`### 10:05 #trade ★ [📰 news] [A+]${EOL}`)
-    expect(marked).toContain(`### 11:00 #note [tired]${EOL}`)
-    expect(marked).toContain(`### 09:50 #plan${EOL}`)
+    expect(marked).toContain(`### 10:05 #trade ${String(trade.ref)} ★ [📰 news] [A+]${EOL}`)
+    expect(marked).toContain(`### 11:00 #note ${String(note.ref)} [tired]${EOL}`)
+    expect(marked).toContain(`### 09:50 #plan ${String(plan.ref)}${EOL}`)
     expect(text).not.toContain('★')
   })
 

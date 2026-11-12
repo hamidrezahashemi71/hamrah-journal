@@ -1,3 +1,5 @@
+import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
+import { refOf } from '../../shared/card-ref/ref.ts'
 import { rowOfCard } from '../repository/card-columns.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 
@@ -95,7 +97,25 @@ export const CARD_COLUMNS_OF_0066: readonly string[] = ['body_blocks']
 
 /** A card as the table holds it **before migration 0066**, for the migration tests that stop at 0065 or earlier. */
 export function cardBefore0066(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0066.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0067(card)).filter(([column]) => !CARD_COLUMNS_OF_0066.includes(column)))
+}
+
+/** 0067's one (NOTE-1B): the card's reference id. */
+export const CARD_COLUMNS_OF_0067: readonly string[] = ['ref']
+
+/** A card as the table holds it **before migration 0067**, for the migration tests that stop at 0066 or earlier. */
+export function cardBefore0067(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0067.includes(column)))
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * **A fixture card with the ref `createCard` gives it** (D-975): the five lowest digits — test ids differ there (`testId`).
+ * A pure test's hand-named id (`'trade'`) is no uuid and never reaches the table: it keeps no ref, as an older file's card.
+ */
+export function withFixtureRef(card: Card): Card {
+  return card.ref !== null || !UUID.test(card.id) ? card : { ...card, ref: refOf(CARD_KINDS[card.kind].refLetter, card.id) }
 }
 
 /**
@@ -109,6 +129,11 @@ export function insertCardBefore0065(db: { prepare: (sql: string) => { run: (row
 /** **A card written into a journal that stops at 0065** — 0066's own migration test, as `insertCardBefore0065`. */
 export function insertCardBefore0066(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): Card {
   return insertRaw(db, cardBefore0066(rowOfCard(card)), card)
+}
+
+/** **A card written into a journal that stops at 0066** — 0067's own migration test, as `insertCardBefore0066`. */
+export function insertCardBefore0067(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): Card {
+  return insertRaw(db, cardBefore0067(rowOfCard(card)), card)
 }
 
 function insertRaw(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, row: Record<string, unknown>, card: Card): Card {

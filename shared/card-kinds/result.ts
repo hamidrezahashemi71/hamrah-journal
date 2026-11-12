@@ -56,6 +56,7 @@ export const ResultPayloadSchema = z.strictObject({
 export const resultKind = {
   id: 'RESULT',
   hashtag: '#result',
+  refLetter: 'R',
   label: 'Result',
   bodyLabel: 'entry',
   accent: 'kind-result',

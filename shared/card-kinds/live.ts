@@ -26,6 +26,7 @@ export const LivePayloadSchema = z.strictObject({
 export const liveKind = {
   id: 'LIVE',
   hashtag: '#live',
+  refLetter: 'L',
   label: 'Live',
   bodyLabel: 'note',
   accent: 'kind-live',

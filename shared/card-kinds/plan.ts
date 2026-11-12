@@ -89,6 +89,7 @@ export const PlanPayloadSchema = z.strictObject({
 export const planKind = {
   id: 'PLAN',
   hashtag: '#plan',
+  refLetter: 'P',
   label: 'Plan',
   bodyLabel: 'notes',
   accent: 'kind-plan',

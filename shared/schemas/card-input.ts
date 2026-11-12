@@ -127,7 +127,7 @@ const PLAN_BUILD = {
 
 export { NESTING_COLUMNS } from './live-facts.ts' // out of the create, the patch and the UPDATE (LIVE-1, `live-facts.ts`)
 export const CreateCardInputSchema = CardRowSchema.omit({
-  id: true,
+  id: true, ref: true, // and its reference id (0067, D-975): written once by `createCard`, never by a form or a route
   sort_index: true,
   created_at: true,
   updated_at: true,
@@ -185,7 +185,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
  * property of the callers, which is the argument D-087 rejects. `patchOf` strips the row's defaults (D-139).
  */
 export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
-  id: true,
+  id: true, ref: true, // an identity, never patched (D-975)
   kind: true,
   account_id: true,
   sort_index: true,

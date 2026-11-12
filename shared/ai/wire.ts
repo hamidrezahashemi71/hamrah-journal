@@ -85,11 +85,12 @@ export type MorningOutcome =
 /**
  * Why a question was refused before any call — nothing is spent and nothing is written: a closed gate, another
  * question still being answered, an account whose broker day cannot be placed, or no "Claude" source to save under.
+ * `UNKNOWN_REF` (NOTE-1B, D-975): a `#N-7K3QM` in it names no card of this account — the send is held, never guessed.
  */
-export type AiRefusal = AiClosedReason | 'BUSY' | 'NO_DAY'
+export type AiRefusal = AiClosedReason | 'BUSY' | 'NO_DAY' | 'UNKNOWN_REF'
 
-/** The stream's events, in order: pieces of the answer, then exactly one `done` or `refused`. */
+/** The stream's events, in order: pieces of the answer, then exactly one `done` or `refused` (with the refs it could not find). */
 export type AiStreamEvent =
   | { readonly type: 'delta'; readonly text: string }
   | { readonly type: 'done'; readonly message: AiMessage; readonly meter: AiMeter; readonly failure: 'KEY' | 'CREDIT' | 'OTHER' | null }
-  | { readonly type: 'refused'; readonly reason: AiRefusal | 'KEY' | 'CREDIT' | 'OTHER' }
+  | { readonly type: 'refused'; readonly reason: AiRefusal | 'KEY' | 'CREDIT' | 'OTHER'; readonly refs?: readonly string[] }

@@ -36,12 +36,14 @@ const base: DayExport = {
   review: null, snapshot: null, changedAfterReview: false, thread: [], conditions: [],
 }
 const cardsSection = (text: string): string => text.slice(text.indexOf('## Cards'), text.indexOf('\n## Files'))
+/** A card's reference id, as its heading prints it after the hashtag (NOTE-1B, D-975). */
+const ref = (card: Card): string => card.ref ?? '(none)'
 
 describe('day.md — the day as the feed draws it', () => {
   it('writes each card, then the cards drawn under it as a quote inside it, a quote deeper per level', () => {
     const lines = cardsSection(dayMarkdown(base)).split('\n')
     const headings = lines.filter((line) => /^(> )*### /.test(line))
-    expect(headings).toEqual(['### 13:30 #trade', '> ### 14:21 #live (draft)', '> > ### 14:40 #note', '### 13:50 #note'])
+    expect(headings).toEqual([`### 13:30 #trade ${ref(trade)}`, `> ### 14:21 #live ${ref(live)} (draft)`, `> > ### 14:40 #note ${ref(note)}`, `### 13:50 #note ${ref(result)}`])
     expect(lines).toContain('> > Held my nerve.')
     expect(lines).toContain('>')
   })
@@ -57,7 +59,7 @@ describe('day.md — the day as the feed draws it', () => {
     const touched: CardRevision = { id: 99, card_id: live.id, at: '2026-11-02T11:30:00Z', actor: 'owner', changes: [{ field: 'body', from: '', to: 'x' }], images_added: [], images_removed: [], seq: 1 }
     const overnight: DayExport = { ...base, cards: [live], liveEvents: { [live.id]: { ...EVENT, trade: { id: trade.id, day: '2026-11-01', occurred_at: '2026-11-01T22:10:00+03:30', symbol: 'XAUUSD' } } }, revisions: { [live.id]: [touched] } }
     const lines = cardsSection(dayMarkdown(overnight)).split('\n')
-    expect(lines).toContain('### 14:21 #live')
+    expect(lines).toContain(`### 14:21 #live ${ref(live)}`)
     expect(lines).toContain('- Of its trade of 2026-11-01 22:10')
   })
 
@@ -65,7 +67,7 @@ describe('day.md — the day as the feed draws it', () => {
     const flat = cards.map((card) => ({ ...card, attached_to_card_id: null }))
     const section = cardsSection(dayMarkdown({ ...base, cards: flat }))
     expect(section.split('\n').filter((line) => line.startsWith('>'))).toEqual([])
-    expect(section.split('\n').filter((line) => line.startsWith('### '))).toEqual(['### 13:30 #trade', '### 13:50 #note', '### 14:21 #live (draft)', '### 14:40 #note'])
+    expect(section.split('\n').filter((line) => line.startsWith('### '))).toEqual([`### 13:30 #trade ${ref(trade)}`, `### 13:50 #note ${ref(result)}`, `### 14:21 #live ${ref(live)} (draft)`, `### 14:40 #note ${ref(note)}`])
   })
 })
 
@@ -77,8 +79,8 @@ describe('the evening pack — how a #live reaches the day review', () => {
       contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: { ...NO_STAMP_INPUT, trades: cards.filter(isTrade) }, dayEnd: null,
     }
     const pack = eveningPack({ export: base, facts: dayFacts(input), endedAt: '17:10' })
-    expect(pack.text).toContain('### 13:30 #trade')
-    expect(pack.text).toContain('> ### 14:21 #live (draft)')
+    expect(pack.text).toContain(`### 13:30 #trade ${ref(trade)}`)
+    expect(pack.text).toContain(`> ### 14:21 #live ${ref(live)} (draft)`)
     expect(pack.text).toContain('> مارکت یک کف بالاتر ساخت')
   })
 })

@@ -140,7 +140,8 @@ describe('a backup from before 0029', () => {
     expect(read.cards.find((one) => one.id === lower.id)?.author_source_id).toBe(CLAUDE)
     expect(read.cards.find((one) => one.id === gpt.id)?.author_source_id).toBe(CHATGPT)
     expect(read.setups).toBeUndefined()
-    expect(read.cards.map((card) => ({ ...card, author_source_id: null }))).toEqual([lower, gpt, unknown, unnamed, mine].map((card) => ({ ...card, author_source_id: null })))
+    // A file from before 0067 holds no reference ids: they are given on restore (NOTE-1B, D-975).
+    expect(read.cards.map((card) => ({ ...card, author_source_id: null }))).toEqual([lower, gpt, unknown, unnamed, mine].map((card) => ({ ...card, author_source_id: null, ref: null })))
   })
 
   it('restores onto the journal’s OWN lists: the setups he has defined since stand, and each label names the journal’s source of that name', () => {

@@ -20,6 +20,7 @@ const reasons: Readonly<Record<AiClosedReason | Exclude<AiRefusal, AiClosedReaso
   KEY: 'Key invalid or expired',
   CREDIT: 'API credit is spent',
   OTHER: 'No answer came — send it again',
+  UNKNOWN_REF: 'An id in the message names no card in this account — nothing was sent',
 }
 
 const en = {
@@ -31,6 +32,8 @@ const en = {
   meterLabel: 'Tokens used today of the daily budget',
   gates: { MORNING: 'Morning', ALERT: 'Alert — one yes/no question', EVENING: 'Evening', ANY: 'Open' } satisfies Readonly<Record<AiGate, string>>,
   reasons,
+  /** NOTE-1B (§120): a `#N-7K3QM` in his message that names no card of this account — the send held, his text kept. */
+  unknownRefs: (refs: string): string => `No card in this account has ${refs} — nothing was sent. Check the id in the card’s «…».`,
   /** From 7 days out: «the key expires in 7 days». */
   expires: (days: number): string => (days === 0 ? 'The key expires today' : `The key expires in ${String(days)} ${days === 1 ? 'day' : 'days'}`),
   empty: 'Ask about today. Only today is sent.',

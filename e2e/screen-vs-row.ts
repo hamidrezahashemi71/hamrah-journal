@@ -331,6 +331,7 @@ const STRUCTURAL: Record<string, string> = {
   body_marks: 'his size, colour and bold on the text — the read screen’s bar, never a field of the form (0058, READ-1)',
   show_on_chart: '«نمایش روی چارت», a tick in an open #plan’s «…», never a field of the form (0065, PLAN-LINES-1)',
   body_blocks: 'what a #note’s paragraphs are — the editor’s toolbar, never a field of a form (0066, NOTE-1A)',
+  ref: 'its reference id, N-7K3QM — written once by createCard, shown in «…», never a field of a form (0067, NOTE-1B)',
 }
 
 /** Declared columns that are deliberately not a field, per kind. */

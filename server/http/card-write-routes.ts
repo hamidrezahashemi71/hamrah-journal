@@ -58,7 +58,7 @@ export function createCardNow(db: Db, input: Omit<z.infer<typeof CreateCardInput
     profit_minor: input.profit_minor ?? null,
     loss_minor: input.loss_minor ?? null,
     balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
-    deleted_at: null, settles_card_id: null, starred: 0, show_on_chart: 0, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375)
+    deleted_at: null, settles_card_id: null, starred: 0, show_on_chart: 0, ref: null, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375); `createCard` writes the ref (D-975)
     live_of_card_id: null, live_revision_id: null, attached_to_card_id: null, // a #live is born, never sent; a drag nests (LIVE-1); marks and paragraphs ride in parsed — an editor kind's only (NOTE-1A)
     sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
     id: newId(),

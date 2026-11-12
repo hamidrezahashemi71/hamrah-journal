@@ -149,6 +149,7 @@ export const TradePayloadSchema = z.strictObject({
 export const tradeKind = {
   id: 'TRADE',
   hashtag: '#trade',
+  refLetter: 'T',
   label: 'Trade',
   bodyLabel: 'notes',
   accent: 'kind-trade',

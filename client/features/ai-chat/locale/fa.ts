@@ -28,7 +28,9 @@ const words: Words<typeof en> = {
     KEY: 'کلید نامعتبر یا منقضی',
     CREDIT: 'اعتبار API تمام شده',
     OTHER: 'پاسخی نرسید — دوباره بفرستید',
+    UNKNOWN_REF: 'شناسه‌ای در پیام به هیچ کارتی در این حساب نمی‌خورد — چیزی فرستاده نشد', // §120, PROPOSED (NOTE-1B)
   },
+  unknownRefs: (refs: string): string => `در این حساب کارتی با شناسهٔ ${refs} نیست — چیزی فرستاده نشد. شناسه را در «…» کارت ببینید.`, // §120, PROPOSED
   expires: (days: number): string => (days === 0 ? 'کلید امروز منقضی می‌شود' : `کلید ${String(days)} روز دیگر منقضی می‌شود`),
   empty: 'از امروز بپرسید. فقط امروز فرستاده می‌شود.',
   placeholder: 'سؤالی دربارهٔ امروز… (Ctrl+V تصویر، Ctrl+Enter ارسال)',

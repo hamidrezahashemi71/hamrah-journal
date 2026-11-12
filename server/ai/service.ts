@@ -24,6 +24,7 @@ import type { AiBlock, AiClient, AiTurn } from './client.ts'
 import { systemPromptFor } from './contract.ts'
 import type { AiKeyStore } from './key-store.ts'
 import { morningNoteOf, noteOf, type EveningNotes, type MorningNotes } from './morning-notes.ts'
+import { resolveRefs } from './refs.ts'
 
 /**
  * **«گفت‌وگو», server side** (AI-1A, D-795…D-802) — the only code that holds the key. Reads the gate's facts, builds the
@@ -153,6 +154,10 @@ export function createAiAsker(deps: AiDeps) {
     if (busy.has(account.id)) return emit({ type: 'refused', reason: 'BUSY' })
     const stored = deps.keys.read()
     if (stored === null) return emit({ type: 'refused', reason: 'NO_KEY' })
+    const pack = packOf(deps, account, at, { ...judged, verdict: judged.verdict })
+    // NOTE-1B (D-975): his #N-7K3QM resolved before anything is spent or written — one that names no card holds the send.
+    const referenced = resolveRefs(deps, account, question.text, at, pack)
+    if ('unknown' in referenced) return emit({ type: 'refused', reason: 'UNKNOWN_REF', refs: referenced.unknown })
 
     busy.add(account.id)
     try {
@@ -160,7 +165,8 @@ export function createAiAsker(deps: AiDeps) {
       const model = getGuardSettings(deps.db, account.id).ai_model
       const earlier = getAiThread(deps.db, account.id, day)
       const asked: AiBlock[] = [
-        { type: 'text', text: packOf(deps, account, at, { ...judged, verdict: judged.verdict }) },
+        { type: 'text', text: pack },
+        ...(referenced.block === null ? [] : [{ type: 'text' as const, text: referenced.block }]), // the cards he named, counted below
         ...question.images.map((image): AiBlock => ({ type: 'image', mediaType: image.media_type, base64: image.base64 })),
         { type: 'text', text: question.text },
       ]

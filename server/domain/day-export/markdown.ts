@@ -199,10 +199,10 @@ export function newsLine(news: NewsFact): string {
 }
 
 /** One card: its hashtag and time, the facts its columns hold, its text verbatim, then its images. No kind is named here. */
-function cardSection(card: Card, input: DayExport): string[] {
+export function cardSection(card: Card, input: DayExport): string[] {
   const facts = cardFacts(card, input)
   return [
-    `### ${card.occurred_at.slice(11, 16)} ${getCardKind(card.kind).hashtag}${headingMarks(card, input.tags[card.id] ?? [], input.revisions[card.id] ?? [])}`,
+    `### ${card.occurred_at.slice(11, 16)} ${getCardKind(card.kind).hashtag}${card.ref === null ? '' : ` ${card.ref}`}${headingMarks(card, input.tags[card.id] ?? [], input.revisions[card.id] ?? [])}`, // its reference id (NOTE-1B, D-975)
     '',
     ...(facts.length === 0 ? [] : [...facts.map((fact) => `- ${fact}`), '']),
     ...(card.body.trim() === '' ? [] : [blockedText(card.body, card.body_marks, card.body_blocks).trim(), '']), // his marks (READ-1) and a #note's paragraphs (NOTE-1A) on it

@@ -59,6 +59,15 @@ export function morningSymbolBefore(thread: readonly Pick<AiMessage, 'role' | 'b
   return thread[index]?.role === 'AI' && question?.role === 'USER' ? morningSymbolOf(question.body) : null
 }
 
+/**
+ * **The line a refused question leaves under the composer** — its reason, or, when a `#N-7K3QM` in it named no card of
+ * this account (NOTE-1B, D-975), the line that says which: the send was held, nothing guessed, his text kept.
+ */
+export function refusedLine(event: { readonly reason: AiRefusal | 'KEY' | 'CREDIT' | 'OTHER'; readonly refs?: readonly string[] | undefined }, words: Pick<AiChatWords, 'reasons' | 'unknownRefs'>): string {
+  const refs = event.refs ?? []
+  return refs.length > 0 ? words.unknownRefs(refs.map((ref) => `#${ref}`).join(', ')) : words.reasons[event.reason]
+}
+
 /** The box's one line when a morning card was not made: AI-1A's words for the gate's reasons, the card's own for the rest. */
 export function morningRefusalText(refusal: MorningRefusal, words: Pick<AiChatWords, 'reasons' | 'morning'>): string {
   const own = words.morning.reasons

@@ -12,6 +12,7 @@ export const NotePayloadSchema = z.strictObject({
 export const noteKind = {
   id: 'NOTE',
   hashtag: '#note',
+  refLetter: 'N',
   label: 'Note',
   bodyLabel: 'note',
   accent: 'kind-note',

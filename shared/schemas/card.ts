@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { CARD_KINDS, CardKindIdSchema, kindRecordedFrom } from '../card-kinds/index.ts'
+import { CardRefSchema } from '../card-ref/ref.ts'
 import { assertAuthorship, AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
 import { KIND_CONDITIONAL_COLUMNS } from './card-kind-columns.ts'
 import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
@@ -195,6 +196,8 @@ export const CardRowSchema = z.strictObject({
   ...TEXT_PAYLOAD,
   /** PLAN-LINES-1 (0065, D-961): «نمایش روی چارت», his mark for «Hamrah Prep» to draw a #plan — presentation, as ★. */
   show_on_chart: FlagSchema.default(0),
+  /** NOTE-1B (0067, D-975): its reference id, `N-7K3QM` — written once by `createCard`, never by a form. Null only in an older backup. */
+  ref: CardRefSchema.nullable().default(null),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -239,6 +242,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertNestingIsWhole(row, ctx)
   // 1 only where a trade is recorded from — a #plan, by the registry (0065's `show_on_chart_only_on_a_plan`, D-961).
   if (row.show_on_chart === 1 && kindRecordedFrom(row.kind) === null) ctx.addIssue({ code: 'custom', path: ['show_on_chart'], message: `a ${row.kind} card is not drawn on the chart` })
+  if (row.ref !== null && !row.ref.startsWith(`${CARD_KINDS[row.kind].refLetter}-`)) ctx.addIssue({ code: 'custom', path: ['ref'], message: `a ${row.kind} card's reference id starts with ${CARD_KINDS[row.kind].refLetter}-` })
   assertTextFits(row, ctx)
 })
 

@@ -70,6 +70,20 @@ export function uniquenessIssues(backup: {
     heldTickets.set(key, card.id)
   })
 
+  /**
+   * The same rule for `idx_cards_ref` (NOTE-1B, 0067, D-975): a reference id names one card in the journal — every card,
+   * deleted ones too. A file written before 0067 holds none; the restore gives them (`withRecordedRefs`).
+   */
+  const heldRefs = new Map<string, string>()
+  backup.cards.forEach((card, index) => {
+    if (card.ref === null) return
+    const first = heldRefs.get(card.ref)
+    if (first !== undefined) {
+      issues.push({ path: ['cards', index, 'ref'], message: `${card.ref} names two cards (${first} and ${card.id}) — this backup is damaged` })
+    }
+    heldRefs.set(card.ref, card.id)
+  })
+
   /** The same rule for `idx_accounts_mt5` (D-244, migration 0009): one journal account per broker login. */
   const boundLogins = new Map<number, string>()
   backup.accounts.forEach((account, index) => {

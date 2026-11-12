@@ -15,6 +15,7 @@ import { AI_PATH, aiRoutes } from '../http/ai-routes.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { listAllAiMessages } from '../repository/ai-threads.ts'
 import { createCard, getCard } from '../repository/cards.ts'
+import { deleteCard } from '../repository/deleted-cards.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { makeAccount, makeCardOfKind } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -180,6 +181,46 @@ describe('a question', () => {
     expect(await ask(hono)).toEqual([{ type: 'refused', reason: 'BUSY' }])
     release()
     expect((await first).at(-1)).toMatchObject({ type: 'done' })
+  })
+})
+
+/**
+ * **`#N-7K3QM` in a question** (NOTE-1B, D-975): resolved to that card's text, or — when it names no card of this
+ * account — the send held, nothing spent or written, the ids said (the owner's plan-mode ruling). Red-proof: the
+ * resolution left out of `service.ts` (the known case red), the refusal turned into a send (the unknown case red).
+ */
+describe('a #ref in a question', () => {
+  const note = (day: string, body: string, owner = account.id): Card =>
+    createCard(temp.db, makeCardOfKind(owner, CARD_KINDS.NOTE, { day, occurred_at: `${day}T08:00:00+03:30`, timeframe: null, body }), { by: 'owner' })
+
+  it('sends the card it names — another day’s too — as day.md writes it, counted with the pack', async () => {
+    const named = note('2026-10-20', 'MARK-NAMED-LESSON')
+    const got = await ask(app(), `این را با امروز مقایسه کن: #${String(named.ref).toLowerCase()}`)
+    expect(got.at(-1)).toMatchObject({ type: 'done', failure: null })
+    const sent = JSON.stringify(calls.streamed[0]?.turns)
+    expect(sent).toContain(`## ${String(named.ref)} — 2026-10-20`)
+    expect(sent).toContain(`#note ${String(named.ref)}`)
+    expect(sent).toContain('MARK-NAMED-LESSON')
+    expect(JSON.stringify(calls.counted[0]?.turns)).toContain('MARK-NAMED-LESSON')
+    expect(listAllAiMessages(temp.db)[0]?.body, 'his question is stored as he typed it').toBe(`این را با امروز مقایسه کن: #${String(named.ref).toLowerCase()}`)
+  })
+
+  it('does not send twice a card the pack already carries', async () => {
+    const today = note(DAY, 'MARK-TODAY-ONCE')
+    await ask(app(), `#${String(today.ref)}`)
+    expect(JSON.stringify(calls.streamed[0]?.turns).split('MARK-TODAY-ONCE')).toHaveLength(2)
+  })
+
+  it('holds the send for an id that names no card here — unknown, in the bin, another account’s — spending and writing nothing', async () => {
+    const binned = note('2026-10-21', 'in the bin')
+    deleteCard(temp.db, binned.id, at(7, 30))
+    const elsewhere = note('2026-10-21', 'another account', createAccount(temp.db, makeAccount({ name: 'Other', mt5_account_number: null })).id)
+    for (const ref of ['N-ZZZZZ', String(binned.ref), String(elsewhere.ref)]) {
+      expect(await ask(app(), `ببین #${ref} و دوباره`), ref).toEqual([{ type: 'refused', reason: 'UNKNOWN_REF', refs: [ref] }])
+    }
+    expect(calls.counted).toEqual([])
+    expect(calls.streamed).toEqual([])
+    expect(listAllAiMessages(temp.db)).toEqual([])
   })
 })
 

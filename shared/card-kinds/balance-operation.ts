@@ -26,6 +26,7 @@ export const BalanceOperationPayloadSchema = z.strictObject({
 export const balanceOperationKind = {
   id: 'BALANCE',
   hashtag: '#balance',
+  refLetter: 'B',
   label: 'Balance',
   bodyLabel: 'note',
   accent: 'kind-balance',

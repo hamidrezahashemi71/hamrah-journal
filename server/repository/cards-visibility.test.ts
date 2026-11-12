@@ -60,6 +60,9 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   'server/repository/card-attachments.ts#attachmentChain': 'a loop is a loop in every state: the chain upward reads cards in the bin too (LIVE-1)',
   'server/repository/card-attachments.ts#putBackNesting': "a restore's second pass: every card it put back, in whatever state the file holds it",
   'server/repository/deleted-cards.ts#countLiveMoments': "the #live cards a trade's destruction takes, in every state — the dialog's true count (rule 6)",
+  // NOTE-1B (0067, D-975): a reference id is unique in the journal, so one in the bin is still taken and still gets its own.
+  'server/db/post-steps.ts#fillCardRefs': '0067’s backfill gives every card its ref, deleted ones too — one restored from the bin keeps its id',
+  'server/repository/card-ref.ts#refTaken': 'a ref held by a card in the bin is taken: unique per journal, and the card comes back with it',
 }
 
 interface CardsQuery {

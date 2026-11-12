@@ -67,6 +67,7 @@ describe('0066 on a journal that already exists', () => {
     expect(journal.pragma('foreign_key_check')).toEqual([])
 
     setBlocks(JSON.stringify([{ line: 0, block: 'heading' }]))
+    migrateDeliberately(journal) // the latest schema before the backup: a backup reads 0067's ref (NOTE-1B)
     const stored = takeBackup(journal, temp.backupsRoot, temp.mediaRoot, NOW).backup
     // A backup carries them, and a restore gives them back exactly (`data-integrity-reviewer`'s m5).
     setBlocks(null)

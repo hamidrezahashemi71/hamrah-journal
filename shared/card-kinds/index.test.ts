@@ -26,6 +26,19 @@ import { CARD_KIND_IDS, type CardKindId } from './types.ts'
 describe('the card-kind registry', () => {
   /** The order is Part 2 §9's lifecycle, with the catch-all last. See the note in `types.ts`. */
   /** The sixth (23B-4) and the seventh (LIVE-1) are registered last, so no digit of the five he writes moved. */
+  /** NOTE-1B (D-975): a reference id says its kind by one letter; two kinds sharing one would make a ref ambiguous. */
+  it('gives every kind its own reference letter — one Latin capital, as 0067\'s CHECK accepts', () => {
+    const letters = CARD_KIND_LIST.map((kind) => kind.refLetter)
+    expect(new Set(letters).size).toBe(letters.length)
+    for (const letter of letters) expect(letter).toMatch(/^[A-Z]$/)
+  })
+
+  /** Frozen (review M4): 0067's backfill reads them from the registry, so a letter changed later would give a journal
+   *  migrated late other refs than one migrated now. A new kind takes a new letter; these never move. */
+  it('keeps every existing kind\'s reference letter as 0067 first gave it', () => {
+    expect(Object.fromEntries(CARD_KIND_LIST.map((kind) => [kind.id, kind.refLetter]))).toEqual({ ANALYSIS: 'A', PLAN: 'P', TRADE: 'T', RESULT: 'R', NOTE: 'N', BALANCE: 'B', LIVE: 'L' })
+  })
+
   it('holds exactly the seven kinds, in display order', () => {
     expect([...CARD_KIND_IDS]).toEqual(['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE', 'BALANCE', 'LIVE'])
   })

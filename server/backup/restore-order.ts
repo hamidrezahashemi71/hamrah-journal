@@ -1,4 +1,5 @@
-import { kindLinkDepth } from '../../shared/card-kinds/index.ts'
+import { CARD_KINDS, kindLinkDepth } from '../../shared/card-kinds/index.ts'
+import { assignRefs } from '../../shared/card-ref/ref.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 
 /*
@@ -26,4 +27,17 @@ import type { Card } from '../../shared/schemas/card.ts'
  */
 export function linkedCardsLast(cards: readonly Card[]): Card[] {
   return [...cards].sort((a, b) => kindLinkDepth(a.kind) - kindLinkDepth(b.kind))
+}
+
+/**
+ * **A backup written before 0067 gets the refs 0067 would have given** (NOTE-1B, D-975) — before the insert loop, by
+ * `assignRefs`, the function and the order 0067's backfill uses (earliest written first), with the file's own refs taken
+ * first. Assigned on insert instead, the cards would get theirs in link order and the same card could come back with
+ * another id (design review G). A file written since 0067 holds every ref, and this changes nothing.
+ */
+export function withRecordedRefs(cards: readonly Card[]): Card[] {
+  const taken = new Set(cards.flatMap((card) => (card.ref === null ? [] : [card.ref])))
+  const missing = cards.filter((card) => card.ref === null).map((card) => ({ id: card.id, created_at: card.created_at, letter: CARD_KINDS[card.kind].refLetter }))
+  const given = assignRefs(missing, taken)
+  return cards.map((card) => (card.ref === null ? { ...card, ref: given.get(card.id) ?? null } : card))
 }

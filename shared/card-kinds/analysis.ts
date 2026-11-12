@@ -23,6 +23,7 @@ export const AnalysisPayloadSchema = z.strictObject({
 export const analysisKind = {
   id: 'ANALYSIS',
   hashtag: '#analysis',
+  refLetter: 'A',
   label: 'Analysis',
   bodyLabel: 'entry',
   accent: 'kind-analysis',

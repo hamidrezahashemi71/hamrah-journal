@@ -25,7 +25,7 @@ import { putBackSigaEngineRows } from './restore-siga-engine.ts'
 import { putBackCardFacts } from './card-facts.ts'
 import { putBackSim4Rows } from './restore-sim4.ts'
 import { putBackSigcRows } from './restore-sigc.ts'
-import { linkedCardsLast } from './restore-order.ts'
+import { linkedCardsLast, withRecordedRefs } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
 import { refuseOtherInstance } from './restore-instance.ts'
 import { backupMediaPath, findBackup, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
@@ -206,7 +206,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
     db.transaction(() => {
       deleteAllAccounts(db)
       const cards = putBackAccounts(db, journal, now) // with its definitions (0027), and the setups and AI sources (0029)
-      for (const card of linkedCardsLast(cards)) createCard(db, unnested(card), 'as-recorded') // 'as-recorded': a live trade may point at a plan he deleted, the link the soft delete keeps (D-218); nesting after the revisions
+      for (const card of linkedCardsLast(withRecordedRefs(cards))) createCard(db, unnested(card), 'as-recorded') // 'as-recorded': a live trade may point at a plan he deleted, the link the soft delete keeps (D-218); nesting after the revisions; refs as recorded, or as 0067 gives them (D-975)
       for (const image of journal.card_images) createCardImage(db, image, AS_RECORDED)
       // Closed plans after their cards; the file's own only — they belong to cards, which the file replaces (D-359).
       for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)

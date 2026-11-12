@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { EVENING_MARK } from '../../../shared/ai/evening.ts'
 import { MORNING_MARK } from '../../../shared/ai/morning.ts'
 import type { AiToday } from '../../../shared/ai/wire.ts'
-import { AI_PANEL_KEY, answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, readAiPanelOpen, serverOlderThanPage, tokens, writeAiPanelOpen } from './box.ts'
+import { AI_PANEL_KEY, answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, readAiPanelOpen, refusedLine, serverOlderThanPage, tokens, writeAiPanelOpen } from './box.ts'
 import fa from './locale/fa.ts'
 import { createSseReader } from './sse.ts'
 
@@ -142,5 +142,18 @@ describe('the chat panel, open or closed', () => {
     const refusing = (): never => { throw new Error('storage is off') }
     expect(readAiPanelOpen(refusing)).toBe(false)
     expect(() => { writeAiPanelOpen(refusing, true) }).not.toThrow()
+  })
+})
+
+/** NOTE-1B (D-975): a held send says which ids named no card — the owner's ruling, never the nearest match. */
+describe('the line a refused question leaves', () => {
+  it('names the ids that matched no card, each with its #, in the copy’s own sentence', () => {
+    expect(refusedLine({ reason: 'UNKNOWN_REF', refs: ['N-ZZZZZ', 'P-7K3QM'] }, fa)).toBe(fa.unknownRefs('#N-ZZZZZ, #P-7K3QM'))
+    expect(refusedLine({ reason: 'UNKNOWN_REF', refs: ['N-ZZZZZ'] }, fa)).toContain('#N-ZZZZZ')
+  })
+
+  it('is the reason’s own line for every other refusal', () => {
+    expect(refusedLine({ reason: 'BUDGET' }, fa)).toBe(fa.reasons.BUDGET)
+    expect(refusedLine({ reason: 'UNKNOWN_REF' }, fa)).toBe(fa.reasons.UNKNOWN_REF)
   })
 })

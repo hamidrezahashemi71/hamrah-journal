@@ -60,6 +60,13 @@ describe('the context pack', () => {
     expect(text).not.toContain('trades.csv')
   })
 
+  /** NOTE-1B (D-975): each card's reference id beside its hashtag — what he types back as `#N-7K3QM`. */
+  it('prints each card’s reference id beside it, as day.md does', () => {
+    const text = pack()
+    for (const note of notes.slice(-PACK_CARDS)) expect(text).toContain(`#note ${String(note.ref)}\n`)
+    expect(notes.every((note) => /^N-[0-9A-HJKMNP-TV-Z]{5}$/.test(note.ref ?? ''))).toBe(true)
+  })
+
   it('says plainly when the guard is not watching and the day has no card', () => {
     const text = pack({ live: null, export: null })
     expect(text).toContain('Not measured: the guard is not watching this account now.')

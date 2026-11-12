@@ -224,7 +224,7 @@ describe('what 0030 lets a card hold', () => {
     const grouped = makeCard(ACCOUNT.id, { kind: 'PLAN', body: 'Buy the pullback.', ...POSITION, setup_id: 'SP2L@1.0', scenario_group_id: GROUP, scenario_label: 'Buy pullback', analysis_card_id: analysis.id })
     expect(isRow(grouped)).toBe(true)
     put(grouped)
-    expect(readBack(journal).find((card) => card.id === grouped.id)).toEqual(grouped)
+    expect(readBack(journal).find((card) => card.id === grouped.id)).toEqual({ ...grouped, ref: null }) // a journal at 0036 has no ref column (0067)
   })
 
   it.each([

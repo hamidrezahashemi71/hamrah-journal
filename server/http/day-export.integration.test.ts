@@ -124,7 +124,9 @@ describe('the AI export of a day', () => {
     await exportRange(DAY, DAY)
     // Columns 26–28 — tags, ★, revisions — by their place from the left: GREEN-1 appended seven after them (D-659).
     expect(read('FeneFX-6938', DAY, 'trades.csv').split('\r\n')[1]?.split(',').slice(26, 29)).toEqual(['📰 news، A+', 'Y', '1'])
-    expect(read('FeneFX-6938', DAY, 'day.md')).toContain('### 10:05 #trade ★ [📰 news] [A+]')
+    // NOTE-1B (D-975): the package DAY-REVIEW-1 exports prints the trade's reference id after its hashtag.
+    expect(trade.ref).toMatch(/^T-[0-9A-HJKMNP-TV-Z]{5,}$/)
+    expect(read('FeneFX-6938', DAY, 'day.md')).toContain(`### 10:05 #trade ${String(trade.ref)} ★ [📰 news] [A+]`)
   })
 
   it('exports an unreviewed day too, saying so — and stores nothing for it', async () => {

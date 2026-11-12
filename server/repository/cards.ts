@@ -11,11 +11,11 @@ import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard
 import { assertDrawnAllowed, assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { appendRevision, AS_RECORDED, type AsRecorded, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
+import { withRef } from './card-ref.ts'
 import { refuseOtherWriting, revisionBefore, withTextFollowing } from './card-writing.ts'
 
 /**
- * All SQL for `cards`. See the note in accounts.ts for why rows are parsed on the way out and
- * why ids and timestamps are arguments rather than ambient.
+ * All SQL for `cards`. See the note in accounts.ts for why rows are parsed on the way out and why ids and timestamps are arguments rather than ambient.
  *
  * Note what this file does NOT do: it never branches on `kind`, and it never names one. A card is
  * a row here; what a kind *means* is the registry's business (ARCHITECTURE.md §3), which is why a
@@ -45,7 +45,7 @@ import { refuseOtherWriting, revisionBefore, withTextFollowing } from './card-wr
  *
  * `scenario_group_id` is out since 0030 (PLAN-1): only `scenario-groups.ts` writes it, with the sibling's in one transaction.
  *
- * `starred` (0036, D-594) and `show_on_chart` (0065, D-961) are out: only `card-star.ts` and `plan-chart.ts` write them.
+ * `starred` (0036, D-594) and `show_on_chart` (0065, D-961) are out: only `card-star.ts` and `plan-chart.ts` write them; `ref` (0067, D-975): `createCard` only.
  *
  * `missed_at`, `hypo_outcome`, `hypo_at` are out since 0043 (GREEN-3): only `plan-missed.ts` writes them.
  *
@@ -55,7 +55,7 @@ import { refuseOtherWriting, revisionBefore, withTextFollowing } from './card-wr
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', ...MISSED_COLUMNS, ...PLAN_BUILD_COLUMNS, ...NESTING_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', 'ref', ...MISSED_COLUMNS, ...PLAN_BUILD_COLUMNS, ...NESTING_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -86,7 +86,7 @@ export type LinkTargets = 'live' | AsRecorded
  */
 export function createCard(db: Db, card: Card, written: WrittenBy | AsRecorded): Card {
   const links: LinkTargets = written === AS_RECORDED ? AS_RECORDED : 'live'
-  const row = CardSchema.parse(card)
+  const row = withRef(db, CardSchema.parse(card), written === AS_RECORDED) // its reference id: the file's on a restore, else a free one (D-975)
   assertLinkAllowed(db, row, links)
   assertDrawnAllowed(db, row, links)
   assertTicketFree(db, row)

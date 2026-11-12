@@ -58,6 +58,11 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
   readonly hashtag: `#${string}`
   readonly label: string
   /**
+   * **The letter a card's reference id starts with** (NOTE-1B, D-975) — `N` in `N-7K3QM`, so a ref says what it names.
+   * One Latin capital, distinct per kind (`index.test.ts`); a kind never changes (D-112), so neither does its cards' refs.
+   */
+  readonly refLetter: string
+  /**
    * **Which of the form's words names this kind's text box** (FIELD-1E, D-606) — «متن» (`entry`), «یادداشت» (`note`)
    * or «توضیحات» (`notes`), as each kind's form already labels `body`. A key, never the words: they are the copy
    * layer's (`shared/card-revisions/labels.ts`), so the history and `day.md` say what the form says.

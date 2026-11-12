@@ -90,6 +90,7 @@ export const COLUMN_NAMES = [
   'body_marks', // 0058
   'show_on_chart', // 0065
   'body_blocks', // 0066
+  'ref', // 0067
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

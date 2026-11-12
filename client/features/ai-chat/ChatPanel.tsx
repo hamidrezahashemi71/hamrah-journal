@@ -15,7 +15,7 @@ import { PAGE_COMMIT } from '../../app/page-commit.ts'
 import { askAi, makeEveningDraft, makeMorningCard, readAiToday, readServerCommit, saveAnswerAsAnalysis } from './api.ts'
 import { AiComposer } from './AiComposer.tsx'
 import {
-  boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, serverOlderThanPage, tokens,
+  boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, refusedLine, serverOlderThanPage, tokens,
 } from './box.ts'
 import { ChatRow } from './ChatRow.tsx'
 import { EveningAnswer } from './EveningAnswer.tsx'
@@ -75,7 +75,7 @@ export function ChatPanel({ accountId, day, instruments, onPlan, onClose }: {
       const encoded = await Promise.all(images.map((image) => imageOf(image.file)))
       await askAi(accountId, { text, images: encoded }, (event: AiStreamEvent) => {
         if (event.type === 'delta') setStreaming((was) => (was === null ? was : { ...was, text: was.text + event.text }))
-        else if (event.type === 'refused') setSaid(words.reasons[event.reason])
+        else if (event.type === 'refused') setSaid(refusedLine(event, words))
         else {
           answered = true
           sent.current.set(event.message.id, images)

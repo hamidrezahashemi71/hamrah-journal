@@ -140,6 +140,7 @@ describe('migrations', () => {
       'idx_cards_from_plan',
       'idx_cards_live_of', // 0057
       'idx_cards_live_revision', // 0057
+      'idx_cards_ref', // 0067
       'idx_cards_scenario_group', // 0030
       'idx_cards_settles',
       'idx_cards_setup', // 0029

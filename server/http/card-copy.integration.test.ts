@@ -4,7 +4,8 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { isCopyable } from '../../shared/card-kinds/copy.ts'
-import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
+import { CARD_KIND_LIST, CARD_KINDS } from '../../shared/card-kinds/index.ts'
+import { refOf } from '../../shared/card-ref/ref.ts'
 import { BackupSchema } from '../../shared/schemas/backup.ts'
 import type { CardImage } from '../../shared/schemas/card-image.ts'
 import type { Card } from '../../shared/schemas/card.ts'
@@ -140,8 +141,11 @@ describe('POST /api/cards/:id/copy — a copy is a card of its own', () => {
       sort_index: 0,
       created_at: AT,
       updated_at: AT,
+      ref: copy.ref, // a card of its own, so an id of its own (NOTE-1B, D-975)
     })
     expect(copy.id).not.toBe(source.id)
+    expect(copy.ref).not.toBe(source.ref)
+    expect(copy.ref).toBe(refOf(CARD_KINDS[copy.kind].refLetter, copy.id))
     expect(copy).toMatchObject({ body: 'Gold holding the Asia low.', timeframe: 'M15', author: 'AI', author_source_id: CLAUDE })
     expect(copy).toMatchObject({ mt5_ticket: null, from_plan_card_id: null, settles_card_id: null, deleted_at: null, balance_at_plan_minor: null })
     expect(listAllCards(temp.db).map((one) => one.id).sort()).toEqual([source.id, copy.id].sort())

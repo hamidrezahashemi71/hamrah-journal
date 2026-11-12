@@ -4785,3 +4785,29 @@ digits (UX rule 5).
 - **Q3** — the autosave's three lines: «ذخیرهٔ خودکار 10:42:30», «ذخیرهٔ خودکار نشد؛ دوباره تلاش می‌کند.», and the stop line
   — keep, or shorter?
 - **Q4** — the setting's name «ذخیرهٔ خودکار یادداشت» and its line under it — keep?
+
+## 120. NOTE-1B — a card's reference id in its «…», its copy, and the held send in «گفت‌وگو» (NOTE-1B, D-975) — **PROPOSED, for the owner's ruling**
+
+Every card has a reference id, `N-7K3QM` — its kind's letter, a hyphen and five characters. It stays in the card's «…»
+(the card's face is unchanged); one press copies `#N-7K3QM`, ready to paste into «گفت‌وگو», which sends that card's text
+with the question. day.md and the «گفت‌وگو» pack print the id after the card's hashtag, in Latin — no Farsi there. The id
+is Latin and isolated left to right inside a Farsi sentence (UX rule 5).
+
+`client/features/card-ref/locale`
+
+| key | English | Farsi |
+|---|---|---|
+| `copy(ref)` | Copy id N-7K3QM | کپی شناسه N-7K3QM |
+| `copied(ref)` | #N-7K3QM copied — paste it into «Conversation». | #N-7K3QM کپی شد — در «گفت‌وگو» بچسبانید. |
+| `failed` | The id was not copied. | شناسه کپی نشد. |
+
+`client/features/ai-chat/locale` — your ruling: an id that names no card holds the send; your text stays in the box.
+
+| key | English | Farsi |
+|---|---|---|
+| `unknownRefs(refs)` | No card in this account has #N-ZZZZZ — nothing was sent. Check the id in the card’s «…». | در این حساب کارتی با شناسهٔ #N-ZZZZZ نیست — چیزی فرستاده نشد. شناسه را در «…» کارت ببینید. |
+| `reasons.UNKNOWN_REF` | An id in the message names no card in this account — nothing was sent | شناسه‌ای در پیام به هیچ کارتی در این حساب نمی‌خورد — چیزی فرستاده نشد |
+
+- **Q1** — «شناسه» for the id (and «کپی شناسه» on the menu item) — or yours (e.g. «کد کارت», «آی‌دی»)?
+- **Q2** — the copied line names where to paste it («در «گفت‌وگو» بچسبانید») — keep, or just «#N-7K3QM کپی شد.»?
+- **Q3** — the held send's line: «در این حساب کارتی با شناسهٔ … نیست — چیزی فرستاده نشد.» and its pointer to «…» — keep?

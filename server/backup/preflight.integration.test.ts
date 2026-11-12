@@ -61,6 +61,7 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_schema_migrations_1: 'schema_migrations is not in a backup',
   idx_cards_ticket: 'two live cards on one (account, kind, ticket) — the ticket loop (D-235)',
   idx_accounts_mt5: 'two accounts on one MetaTrader login — the binding loop (D-244)',
+  idx_cards_ref: 'one reference id on two cards — the ref loop (backup-unique.ts, NOTE-1B, D-975)',
   // 0015 (23B-3, D-346). The clock measurements have a writer and are in `journal.json` (D-351), pre-flighted by their
   // key loop. `plan_closures` is written since 23B-5 and its keys are pre-flighted by `closureIssues` (D-359);
   // the instrument history stays outside a backup, as `instruments` does.
@@ -210,6 +211,15 @@ describe('the ticket pre-flight refuses a damaged backup before anything is touc
 
   const ENVELOPE = { format_version: 1, created_at: '2026-09-18T08:00:00+03:30' } as const
   const backupOf = (cards: unknown[]) => ({ ...ENVELOPE, accounts: [account], cards, card_images: [] })
+
+  it('refuses one reference id on two cards — the bin’s too — naming both (NOTE-1B, D-975)', () => {
+    const first = makeCard(account.id, { kind: 'NOTE', timeframe: null })
+    const second = makeCard(account.id, { kind: 'NOTE', timeframe: null, ref: first.ref, deleted_at: '2026-09-10T08:00:00+03:30' })
+    const parsed = BackupSchema.safeParse(backupOf([first, second]))
+    expect(parsed.success).toBe(false)
+    expect(parsed.success === false && parsed.error.issues.map((issue) => issue.message).join(' ')).toContain(`${String(first.ref)} names two cards (${first.id} and ${second.id})`)
+    expect(BackupSchema.safeParse(backupOf([first, makeCard(account.id, { kind: 'NOTE', timeframe: null })])).success).toBe(true)
+  })
 
   it('refuses two live cards on one (account, kind, ticket), naming both', () => {
     const parsed = BackupSchema.safeParse(
