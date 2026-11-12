@@ -1,5 +1,4 @@
-import type { Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { createServer, type AddressInfo, type Server } from 'node:net'
 
 /**
  * **A fake connector listens on a port `fetch` will actually call** (day 23B-1b, D-327).
@@ -43,4 +42,16 @@ export async function listenFetchable(server: Server, first = 0): Promise<number
     wanted = 0
   }
   throw new Error(`no port fetch will call after ${String(ATTEMPTS)} attempts`)
+}
+
+/**
+ * **A free port `fetch` will call, for a child process to listen on** (FLAKY-2, D-976): chosen here, given back, then
+ * named to the child — so the child starts once. A child that counts its own starts (the replay, D-754) must never be
+ * started a second time to escape a bad port. `first` as in `listenFetchable`.
+ */
+export async function reserveFetchablePort(first = 0): Promise<number> {
+  const probe = createServer()
+  const port = await listenFetchable(probe, first)
+  await new Promise<void>((resolve) => { probe.close(() => { resolve() }) })
+  return port
 }
