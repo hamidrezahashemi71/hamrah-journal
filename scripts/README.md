@@ -199,6 +199,12 @@ back as cards with no picture.
 4. **If step 3 refuses anyway**, undo step 2 — move the image's files out and your files back — then
    `install-startup.ps1 -Start`: you are where you were before step 2, on the newer commit.
 
+**Going back to b7affca, or any commit before DEPLOY-1b** (D-974): its `package.json` still asks pnpm to compile
+better-sqlite3, which needs node-gyp, and this machine has none. The release reinstalls after it has stopped both, so
+step 3 then ends with **HIS JOURNAL IS STOPPED** at the install. In `C:\Forex Trading\hamrah-live` run
+`pnpm install --frozen-lockfile --ignore-scripts` (the workaround of the cut-over), then step 3 again: it skips the
+install and starts both.
+
 A release needs the gate's record of its commit, kept in `hamrah-journal\node_modules\.cache\hamrah-verify\history.jsonl`
 (never rotated). Deleting `node_modules` loses it, and the commit must be gated again before it can be released.
 
