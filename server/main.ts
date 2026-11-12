@@ -9,8 +9,8 @@ import { openDb } from './db/connection.ts'
 import { migrate, MIGRATIONS_DIR } from './db/migrate.ts'
 import { MigrationRefused } from './db/migrate-policy.ts'
 import { imageBeforeMigrations } from './db/pre-migration-image.ts'
-import { liveRootOverridden, servedElsewhere } from './db/live-config.ts'
-import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, DEFAULT_DATA_ROOT_SOURCE, EXPORT_ROOT, MEDIA_ROOT, SECRETS_ROOT } from './db/paths.ts'
+import { liveRootOverridden, newDefaultJournalRefused, servedElsewhere } from './db/live-config.ts'
+import { BACKUPS_ROOT, DATA_ROOT, DATA_ROOT_NAMED, DB_FILE, DEFAULT_DATA_ROOT, DEFAULT_DATA_ROOT_SOURCE, EXPORT_ROOT, MEDIA_ROOT, SECRETS_ROOT } from './db/paths.ts'
 import { readClientBuild, readGitCommit } from './build-id.ts'
 import { API_PREFIXES, assertClientBuilt } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
@@ -54,8 +54,10 @@ if (CLIENT_ROOT !== null) assertClientBuilt(CLIENT_ROOT)
 
 // A development tree never opens the journal the live checkout serves (DEPLOY-1, D-969): it reaches him by a release.
 // And the live checkout serves only live.json's journal, never one a leftover HAMRAH_DATA_ROOT picked (D-969, N1).
+// And a development tree beside hamrah-live makes no new journal at its default root (UX-8 item 01, D-976).
 const WRONG_JOURNAL = servedElsewhere(REPO_ROOT, DATA_ROOT) ??
-  liveRootOverridden({ source: DEFAULT_DATA_ROOT_SOURCE, instance: INSTANCE, dataRoot: DATA_ROOT, liveRoot: DEFAULT_DATA_ROOT })
+  liveRootOverridden({ source: DEFAULT_DATA_ROOT_SOURCE, instance: INSTANCE, dataRoot: DATA_ROOT, liveRoot: DEFAULT_DATA_ROOT }) ??
+  newDefaultJournalRefused({ checkoutRoot: REPO_ROOT, source: DEFAULT_DATA_ROOT_SOURCE, named: DATA_ROOT_NAMED, dataRoot: DATA_ROOT })
 if (WRONG_JOURNAL !== null) {
   console.error(WRONG_JOURNAL)
   process.exit(1)

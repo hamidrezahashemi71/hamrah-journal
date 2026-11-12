@@ -154,7 +154,7 @@ Load the skills at the right moment — `SPEC.md` §7 has the table.
 
 ```bash
 pnpm install
-pnpm dev          # server + client
+pnpm dev          # server + client — beside hamrah-live, set HAMRAH_DATA_ROOT=<a scratch folder> first (D-976)
 pnpm verify       # the gate: typecheck + lint + test:unit + test:integration + test:e2e
 pnpm verify --resume  # the same gate, skipping stages already green for this exact tree hash
 pnpm verify:fast  # while working: preflight + typecheck + lint + vitest related   (--e2e adds e2e)

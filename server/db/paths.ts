@@ -89,6 +89,8 @@ export function resolveExportRoot(env: NodeJS.ProcessEnv, fallback: string = DEF
 }
 
 export const DATA_ROOT = resolveDataRoot(process.env)
+/** `HAMRAH_DATA_ROOT` named this root — the same blank-is-unset reading as `resolveDataRoot`. */
+export const DATA_ROOT_NAMED = (process.env.HAMRAH_DATA_ROOT?.trim() ?? '') !== ''
 const LAYOUT = dataPathsOf(DATA_ROOT)
 export const DB_FILE = LAYOUT.dbFile
 export const MEDIA_ROOT = LAYOUT.mediaRoot

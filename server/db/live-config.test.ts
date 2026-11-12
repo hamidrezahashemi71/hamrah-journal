@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { defaultDataRootOf, liveRootOverridden, LiveConfigRefused, readLiveConfig, servedElsewhere, servedJournalRoots, type LiveConfigIo } from './live-config.ts'
+import { defaultDataRootOf, liveRootOverridden, LiveConfigRefused, newDefaultJournalRefused, readLiveConfig, servedElsewhere, servedJournalRoots, type LiveConfigIo } from './live-config.ts'
 
 /**
  * **A checkout's journal: `live.json`, or its own `data/`** (DEPLOY-1, D-969). Pure — the file system is two functions
@@ -103,5 +103,29 @@ describe('the live checkout', () => {
   it('refuses a folder holding no hamrah.db — a start would create an empty journal there', () => {
     const io = ioWith(JSON.stringify({ v: 1, data_root: path.resolve('/x/typo/data') }))
     expect(() => defaultDataRootOf(LIVE, io)).toThrow(/holds no hamrah\.db/)
+  })
+})
+
+describe('a development tree beside hamrah-live never CREATES a journal at its default root (UX-8 item 01, D-976)', () => {
+  const DEFAULT = path.join(DEV, 'data')
+  /** The folders and journals that exist; nothing is read. */
+  const world = (...present: string[]): LiveConfigIo => ({ read: () => null, exists: (file) => present.includes(file) })
+  const unnamed = { checkoutRoot: DEV, source: 'checkout', named: false, dataRoot: DEFAULT } as const
+
+  it('refuses: no HAMRAH_DATA_ROOT, no journal at <checkout>/data yet, hamrah-live beside it — and says how to work here', () => {
+    const refusal = newDefaultJournalRefused(unnamed, world(LIVE))
+    expect(refusal).toContain('Refusing to create a journal in a development tree.')
+    expect(refusal).toContain(`journal  ${DEFAULT}   (the default root: HAMRAH_DATA_ROOT is not set)`)
+    expect(refusal).toContain(`beside   ${LIVE}`)
+    expect(refusal).toContain('set HAMRAH_DATA_ROOT=<a scratch folder>')
+    expect(refusal).toContain('Nothing has been created.')
+  })
+
+  it('opens a development journal already there, any root a variable names, a tree with no hamrah-live beside it, and the live checkout', () => {
+    expect(newDefaultJournalRefused(unnamed, world(LIVE, path.join(DEFAULT, 'hamrah.db'))), 'an existing dev journal').toBeNull()
+    expect(newDefaultJournalRefused({ ...unnamed, named: true }, world(LIVE)), 'HAMRAH_DATA_ROOT set, even to data/').toBeNull()
+    expect(newDefaultJournalRefused(unnamed, world()), 'no hamrah-live beside it').toBeNull()
+    expect(newDefaultJournalRefused({ ...unnamed, checkoutRoot: LIVE, dataRoot: path.join(LIVE, 'data') }, world(LIVE)), 'the live checkout').toBeNull()
+    expect(newDefaultJournalRefused({ ...unnamed, source: 'live.json' }, world(LIVE)), 'a root live.json named').toBeNull()
   })
 })

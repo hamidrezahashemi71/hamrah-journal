@@ -198,6 +198,34 @@ export function liveRootOverridden(input: { source: DataRootSource; instance: 'W
 `
 }
 
+/**
+ * **A development tree beside a live checkout never CREATES a journal at its default root** (UX-8 item 01, the owner's
+ * ruling on NOTE-1B's proposal, D-976). After the move (D-973) `<checkout>/data` holds nothing of his, so a `pnpm dev`
+ * there made a new, empty journal — and if `live.json` were ever set aside by hand and `install-startup.ps1` run from
+ * the development tree, that empty journal would start on 8787 in place of his (D-059's failure). Refused when the root
+ * came from the checkout's default (no `HAMRAH_DATA_ROOT`, no `live.json` of its own), the checkout is not the live one,
+ * a sibling `hamrah-live` exists, and no `hamrah.db` is there yet: a development journal already there still opens, and
+ * every test, shard, SIM and scratch run names its root, so none of them meets this. Returns the sentence, or null.
+ */
+export function newDefaultJournalRefused(input: { checkoutRoot: string; source: DataRootSource; named: boolean; dataRoot: string }, io: LiveConfigIo = NODE_IO): string | null {
+  if (input.named || input.source !== 'checkout') return null
+  const live = path.join(path.dirname(path.resolve(input.checkoutRoot)), LIVE_CHECKOUT_NAME)
+  if (samePath(input.checkoutRoot, live) || !io.exists(live)) return null
+  if (io.exists(path.join(input.dataRoot, 'hamrah.db'))) return null
+  return `
+  Refusing to create a journal in a development tree.
+
+  journal  ${input.dataRoot}   (the default root: HAMRAH_DATA_ROOT is not set)
+  beside   ${live}   (his journal runs from there)
+
+  A development tree beside a live checkout never makes a journal at its default root: an empty one here
+  could be started in place of his (D-059).
+
+  To work here, give this checkout a journal of its own: set HAMRAH_DATA_ROOT=<a scratch folder>.
+  Nothing has been created.
+`
+}
+
 /** A file saved by Notepad starts with a byte-order mark, which JSON.parse refuses. */
 function withoutBom(text: string): string {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
