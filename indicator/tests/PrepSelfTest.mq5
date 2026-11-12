@@ -322,6 +322,13 @@ void PlanCases()
 
 //+------------------------------------------------------------------+
 //| F1 - 2026-11-09 from this chart's own history (spec sec. 8)      |
+//| Settled 2026-11-12 from the connector's own M1 bars of Alpari-   |
+//| MT5-Demo (D-963): close_last is the 09:25 M5 bar's close, the    |
+//| 09:29 M1 close 4100.13 (his 4095.87 is the 09:30 bar's, 4095.89).|
+//| Touches as of the 09:30 freeze - the M1 read and PrepCompute     |
+//| both stop at OrEnd: PDH x4, OR-H x3 (04:06, 04:40, 06:37), OR-L  |
+//| x1; the whole day would count 11, 5 and 1. Alpari's tape: on     |
+//| another server F1 is one SKIPPED case, never four false FAILs.   |
 //+------------------------------------------------------------------+
 long Pts(const double price) { return((long)MathRound(price / _Point)); }
 
@@ -352,15 +359,17 @@ void F1(const PrepConfig &base)
       return;
      }
    string server = AccountInfoString(ACCOUNT_SERVER);
+   if(StringFind(server, "Alpari") < 0)
+     { Report("F1", "SKIPPED", "F1 is Alpari-MT5-Demo's tape; this chart is " + server); return; }
    long atr5 = r.atr5_sum / cfg.atr_period;
-   Check("F1-prices", Near(r.open_first, 4061.66, 0.01) && Near(r.close_last, 4095.87, 0.01) && Near(r.or_h, 4134.19, 0.01) && Near(r.or_l, 4053.82, 0.01)
-         && Near(r.pdh, 4107.05, 0.01) && Near(r.pdl, 4025.89, 0.01),
+   Check("F1-prices", Near(r.open_first, 4061.66, 0.01) && Near(r.close_last, 4100.13, 0.01) && Near(r.or_h, 4134.39, 0.01) && Near(r.or_l, 4054.22, 0.01)
+         && Near(r.pdh, 4107.05, 0.01) && Near(r.pdl, 4027.22, 0.01),
          StringFormat("%s: open %s close %s OR-H %s OR-L %s PDH %s PDL %s", server, PrepFixed(r.open_first, _Digits), PrepFixed(r.close_last, _Digits),
                       PrepFixed(r.or_h, _Digits), PrepFixed(r.or_l, _Digits), PrepFixed(r.pdh, _Digits), PrepFixed(r.pdl, _Digits)));
-   Check("F1-context", r.label == "RANGE" && PrepAbs(r.ratio_bp - 4257) <= 100 && PrepAbs(r.move_h - 801) <= 25 && Near(atr5, 4.27, 0.05) && !r.has_mm,
+   Check("F1-context", r.label == "RANGE" && PrepAbs(r.ratio_bp - 4798) <= 100 && PrepAbs(r.move_h - 957) <= 25 && Near(atr5, 4.01, 0.05) && !r.has_mm,
          StringFormat("%s ratio %s move %s ATR5 %s", r.label, PrepFixed(r.ratio_bp, 4), PrepFixed(r.move_h, 2), PrepFixed(atr5, _Digits)));
-   Check("F1-round", r.rn_above == Pts(4100) && r.rn_below == Pts(4050), StringFormat("RN %s and %s", PrepFixed(r.rn_above, _Digits), PrepFixed(r.rn_below, _Digits)));
-   Check("F1-touches", r.t_pdh >= 1 && r.t_orh == 2 && r.t_orl == 1, StringFormat("PDH x%d OR-H x%d OR-L x%d (his: at least 1; 2; 1)", r.t_pdh, r.t_orh, r.t_orl));
+   Check("F1-round", r.rn_above == Pts(4150) && r.rn_below == Pts(4100), StringFormat("RN %s and %s", PrepFixed(r.rn_above, _Digits), PrepFixed(r.rn_below, _Digits)));
+   Check("F1-touches", r.t_pdh == 4 && r.t_orh == 3 && r.t_orl == 1, StringFormat("PDH x%d OR-H x%d OR-L x%d (the terminal at 09:30: 4; 3; 1)", r.t_pdh, r.t_orh, r.t_orl));
   }
 
 //+------------------------------------------------------------------+

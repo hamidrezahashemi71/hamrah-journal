@@ -4735,7 +4735,7 @@ the broker's clock, isolated left to right (Latin digits, UX rule 5). day.md's `
 | `line(span, verdict)` | Watch: 09:31–15:10 · full — or, with no read to name: Watch: none | دیده‌بانی: 09:31–15:10 · کامل — or: دیده‌بانی: نبود |
 | `verdict.*` | full · partial · none | کامل · ناقص · نبود |
 
-## 118. PLAN-LINES-1 — «نمایش روی چارت» in an open #plan's «…» (PLAN-LINES-1, D-961) — **PROPOSED, for the owner's ruling**
+## 118. PLAN-LINES-1 — «نمایش روی چارت» in an open #plan's «…» (PLAN-LINES-1, D-961) — **APPROVED by the owner, 2026-11-12** (NOTE-1A's brief: "§118 Q1 «نمایش روی چارت ذخیره نشد.» — APPROVED." — D-963)
 
 «نمایش روی چارت» is his own label, from PLAN-LINES-1's brief; it is still listed here, with the one other line the tick
 says, so the pair is ruled together. The tick appears only on an open plan; «Hamrah Prep» then draws the plan's entry,
