@@ -22,7 +22,7 @@ export type GateId = (typeof GATE_IDS)[number]
 
 export type GateReason =
   | { readonly key: 'complete' } | { readonly key: 'incomplete'; readonly missing: readonly PlanField[] }
-  | { readonly key: 'stop-side' } | { readonly key: 'target-side' } | { readonly key: 'not-today'; readonly plan_day: string } | { readonly key: 'not-open' }
+  | { readonly key: 'stop-side' } | { readonly key: 'target-side' } | { readonly key: 'not-today'; readonly plan_day: string } | { readonly key: 'not-open' } | { readonly key: 'awaiting-trigger' }
   | { readonly key: 'rr-ok' | 'rr-below'; readonly rr_hundredths: number; readonly min_hundredths: number; readonly source: 'setup' | 'account' }
   | { readonly key: 'rr-unset'; readonly rr_hundredths: number | null }
   | { readonly key: 'risk-ok' | 'risk-above'; readonly risk_minor: number; readonly cap_minor: number }
@@ -65,6 +65,7 @@ export interface SendPlan {
   readonly setup_rr_min_hundredths: number | null
   /** Whether a broker order was ever placed for it — one per plan, ever (data-integrity-reviewer, M1). */
   readonly had_order: boolean
+  readonly awaiting_trigger: boolean // made from a prep level, «تریگر زد» not pressed: locked at the send (UX-8 A2, D-978)
 }
 
 export interface SendFacts {
@@ -107,8 +108,9 @@ const row = (gate: GateId, pass: boolean, reason: GateReason): GateRow => ({ gat
  */
 export type GateMoment = 'send' | 'plan'
 
-/** S1 — complete, stop and target on their sides, open, and written today (PLAN-SWEEP item 4). */
+/** S1 — complete, on its sides, open, written today (PLAN-SWEEP 4); at the send, first: no prep plan before its trigger (UX-8 A2). */
 export function s1(plan: SendPlan, today: string | null, moment: GateMoment = 'send'): GateRow {
+  if (moment === 'send' && plan.awaiting_trigger) return row('S1', false, { key: 'awaiting-trigger' })
   const missing: PlanField[] = []
   if (plan.symbol === null) missing.push('symbol')
   if (plan.direction === null) missing.push('side')

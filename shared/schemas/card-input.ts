@@ -112,7 +112,7 @@ const CARD_REMINDER = { reminder: ReminderInputSchema.nullable().optional() }
  * Out of the create and the patch alike, so no save of the form can set or clear it; the repository's UPDATE leaves the
  * column out too, so that is not a property of who calls (D-087).
  */
-const STAR = { starred: true, show_on_chart: true } as const // and «نمایش روی چارت» (0065), as ★'s; his marks left with NOTE-1A — an editor kind's save sends them (`card-text.ts`, D-965)
+const STAR = { starred: true, show_on_chart: true, triggered_at: true } as const // and «نمایش روی چارت» (0065) and «تریگر زد» (0068), as ★'s; his marks left with NOTE-1A — an editor kind's save sends them (`card-text.ts`, D-965)
 
 /** **«از دست رفت» is its own press** (0043, GREEN-3): out of the create and the patch, as ★ is (`missed-facts.ts`). */
 const MISSED = { missed_at: true, hypo_outcome: true, hypo_at: true } as const satisfies Record<(typeof MISSED_COLUMNS)[number], true>
@@ -185,7 +185,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
  * property of the callers, which is the argument D-087 rejects. `patchOf` strips the row's defaults (D-139).
  */
 export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
-  id: true, ref: true, // an identity, never patched (D-975)
+  id: true, ref: true, trigger_required: true, // an identity (D-975), and a prep plan's need of its trigger, written at its create (D-978)
   kind: true,
   account_id: true,
   sort_index: true,

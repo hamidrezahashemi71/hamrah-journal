@@ -147,7 +147,9 @@ describe('#plan and #trade carry the same position', () => {
       // The trade shows its plan's entry type through the link, never as a column of its own (owner's brief).
       'entry_type', 'missed_at', 'hypo_outcome', 'hypo_at',
       // 0051's six (D-838): what «ساخت #plan» derived and the rules it is to be executed by. The grade is on both kinds.
-      'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute']
+      'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
+      // 0068's two (UX-8, D-978): a prep plan's «تریگر زد» and the form's 1R target — about an intention before its order.
+      'trigger_required', 'triggered_at', 'target_rule']
     // 0017's six (23C-2): where a trade's stop came from, and the two stops it is never risked on — what MetaTrader saw.
     const TRADE_ONLY = [
       'from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'stop_source', 'stop_set_broker_time',

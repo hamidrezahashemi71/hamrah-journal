@@ -63,6 +63,13 @@ export const PlanBuildFactsSchema = z.strictObject({
     atr5_scaled: ScaledPriceSchema,
     /** The measured move, on a trend day — the structural target, written beside 2R and never instead of it. */
     structural_scaled: ScaledPriceSchema.nullable(),
+    /**
+     * The run's four tradable levels (UX-8, D-977, D-979): a range day's opposite edge for the text's «ساختاری» line, and
+     * where each level stands against the close for the grade.
+     */
+    levels: z.array(z.strictObject({ kind: z.enum(TRADABLE_PREP_KINDS), scaled: ScaledPriceSchema })),
+    /** The close the indicator froze its window on (0068) — null for a run from a file written before it said one. */
+    close_scaled: ScaledPriceSchema.nullable(),
   }).nullable(),
 })
 export type PlanBuildFacts = z.infer<typeof PlanBuildFactsSchema>

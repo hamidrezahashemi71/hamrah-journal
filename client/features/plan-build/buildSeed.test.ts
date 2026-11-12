@@ -61,19 +61,23 @@ describe('buildPlanSeed', () => {
     expect(seed).toMatchObject({ stop_price_scaled: 417_510, target_price_scaled: 2 * 417_660 - 416_500, grade: null })
   })
 
-  it('builds a prep level’s plan (PREP-1, R1): the level and the rules, no stop, no target, no lots — the trigger sets them', () => {
+  // UX-8 A1 (D-977): the entry box is empty too — the text holds the approximate figures; the level stays the derivation's.
+  it('builds a prep level’s plan (PREP-1, R1; UX-8 A1): the rules, and no figure in a box — no entry, stop, target or lots', () => {
     const prep: PlanBuildFacts = {
       ...FACTS, atr_scaled: null, candidates: [], proposal: null, trigger: null, entry: { source: 'OR_HIGH', scaled: 413_419, low: 413_419, high: 413_419 },
-      after_trigger: { kind: 'OR-H', touches_48h: 2, play: 'PLAY_2', atr1_scaled: 162, atr5_scaled: 427, structural_scaled: null },
+      after_trigger: { kind: 'OR-H', touches_48h: 2, play: 'PLAY_2', atr1_scaled: 162, atr5_scaled: 427, structural_scaled: null, levels: [], close_scaled: null },
     }
     const { seed, derivation } = buildPlanSeed(prep, 'SHORT', inputs(), 'OR-H 4134.19')
     expect(seed).toMatchObject({
-      direction: 'SHORT', entry_price_scaled: 413_419, stop_price_scaled: null, target_price_scaled: null, grade: 'B', body: 'OR-H 4134.19',
+      direction: 'SHORT', entry_price_scaled: null, stop_price_scaled: null, target_price_scaled: null, grade: 'B', body: 'OR-H 4134.19',
       invalidation_kind: 'M5_CLOSE_BEYOND', invalidation_level_scaled: 413_419, at_1r_action: 'BREAKEVEN', leg2_condition: 'NONE',
     })
     expect(seed).not.toHaveProperty('volume_lots_hundredths')
     expect(seed.plan_sources).toMatchObject({ level: { source: 'OR_HIGH', scaled: 413_419 }, structure_scaled: 413_419, stop: null, target: null, atr_scaled: null })
     expect(derivation.gaps).toEqual({ entry: null, stop: 'AFTER_TRIGGER', target: 'AFTER_TRIGGER' })
+    // UX-8 A2 (review N1): the seed asks for the trigger lock — the server can refuse a wrong one, never add a missing one.
+    expect(seed.trigger_required).toBe(1)
+    expect(buildPlanSeed(FACTS, 'LONG', inputs(), '').seed).not.toHaveProperty('trigger_required')
   })
 
   it('leaves the lots to the form when the guard does not watch this account', () => {

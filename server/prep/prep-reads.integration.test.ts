@@ -39,7 +39,7 @@ const newId = (): string => testId(`r${String((ids += 1))}`)
 const RUN = (): PrepRunRow => ({
   id: '11111111-1111-4111-8111-111111111111', account_id: accountId, broker_day: DAY, symbol: 'XAUUSD', label: 'RANGE', ratio_bp: 4257,
   move_atr_hundredths: 801, atr5_scaled: 427, atr1_scaled: 162, m5_bars: 102, computed_at_broker: `${DAY}T09:30:00`, imported_at: INSTANT,
-  source: 'indicator', card_id: cardId,
+  source: 'indicator', card_id: cardId, close_last_scaled: null,
 })
 const LEVELS = (runId: string): PrepLevelRow[] => [
   { run_id: runId, kind: 'PDH', price_scaled: 410_705, touches_48h: 2 }, { run_id: runId, kind: 'PDL', price_scaled: 402_589, touches_48h: 0 },

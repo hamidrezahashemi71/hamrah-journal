@@ -1,4 +1,4 @@
-import { PrepLevelRowSchema, PrepRunRowSchema, type PrepLevelRow, type PrepRunRow } from '../../shared/schemas/prep.ts'
+import { PrepLevelRowSchema, PrepRunRowSchema, type PrepLevelRow, type PrepRunRow, type PrepRunRowInput } from '../../shared/schemas/prep.ts'
 import type { Db } from '../db/connection.ts'
 
 /**
@@ -8,7 +8,7 @@ import type { Db } from '../db/connection.ts'
  * linked in the same transaction (`linkPrepCard`), once. His «تأیید پرپ» is the day's routine row's since SMB7-C (0062,
  * `day-routines.ts`). The account's delete takes both tables by cascade; nothing here deletes.
  */
-const RUN_COLUMNS = 'id, account_id, broker_day, symbol, label, ratio_bp, move_atr_hundredths, atr5_scaled, atr1_scaled, m5_bars, computed_at_broker, imported_at, source, card_id'
+const RUN_COLUMNS = 'id, account_id, broker_day, symbol, label, ratio_bp, move_atr_hundredths, atr5_scaled, atr1_scaled, m5_bars, computed_at_broker, imported_at, source, card_id, close_last_scaled'
 const LEVEL_COLUMNS = 'run_id, kind, price_scaled, touches_48h'
 const valuesOf = (columns: string): string => columns.split(', ').map((column) => `@${column}`).join(', ')
 
@@ -19,7 +19,7 @@ const levelOf = (row: unknown): PrepLevelRow => PrepLevelRowSchema.parse(row)
  * The run and its levels, unless the day already has one for this symbol — then nothing, and false: the first file
  * wins (D-940). Call inside the caller's transaction, so the levels and the card go in with the run or not at all.
  */
-export function addPrepRun(db: Db, run: PrepRunRow, levels: readonly PrepLevelRow[]): boolean {
+export function addPrepRun(db: Db, run: PrepRunRowInput, levels: readonly PrepLevelRow[]): boolean {
   const row = PrepRunRowSchema.parse(run)
   const added = db.prepare(`INSERT INTO prep_runs (${RUN_COLUMNS}) VALUES (${valuesOf(RUN_COLUMNS)}) ON CONFLICT (account_id, broker_day, symbol) DO NOTHING`).run(row).changes === 1
   if (!added) return false

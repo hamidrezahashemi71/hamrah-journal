@@ -17,6 +17,8 @@ export type FigureSource =
   | { readonly from: 'PANEL' }
   | { readonly from: 'RULE'; readonly reason: GradeReason }
   | { readonly from: 'MANUAL' }
+  /** The plan form's 1R target, following entry and stop until he types his own (UX-8 A3, D-978) — `target_rule`. */
+  | { readonly from: 'AUTO_1R' }
 
 export interface PlanFigures {
   readonly entry_price_scaled: number | null

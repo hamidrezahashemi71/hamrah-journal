@@ -21,7 +21,7 @@
 //| until the broker day ends; then cleared, and it waits again.     |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.00"
+#property version   "1.01"
 #property description "Hamrah Prep: the 09:30 structure and levels, read-only. Writes the journal's prep file."
 #property indicator_chart_window
 #property indicator_buffers 0

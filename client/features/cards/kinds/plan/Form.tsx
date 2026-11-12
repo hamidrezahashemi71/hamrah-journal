@@ -36,6 +36,7 @@ import { PlanExtrasFields } from './PlanExtrasFields.tsx'
 import { PlanRiskNote, PlanRrNote } from './PlanRuleNotes.tsx'
 import { PlanBuildFields, priceNotesOf, SourceLabel, useNamer } from '../../../plan-build/PlanBuildParts.tsx'
 import { usePlanBuildForm } from '../../../plan-build/usePlanBuildForm.ts'
+import { useOneRTarget } from '../../../plan-build/useOneRTarget.tsx'
 
 /**
  * The commitment: what he intends to do, written before he does it.
@@ -94,6 +95,7 @@ export function PlanForm({
   const { accountId } = useCardFormSupply()
   // PLAN-3 (D-837, D-838): the grade, each figure's source, the entry-far row, and what «ساخت #plan» derived.
   const built = usePlanBuildForm({ card, seed, position, accountId, instruments })
+  const oneR = useOneRTarget(position, card) // UX-8 A3: the target follows 1R until he types his own (D-978)
   const [builtBaseline] = useState(built.draftValues)
   const namer = useNamer()
   const gates = usePlanGates(planDraftOf({
@@ -120,7 +122,7 @@ export function PlanForm({
       return null
     }
 
-    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type) }
+    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type), target_rule: oneR.rule }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -146,20 +148,20 @@ export function PlanForm({
       })}
       onCancel={onCancel}
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras), ...built.draftValues }}
+      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras), ...built.draftValues, ...oneR.draftValues }}
       baselineValues={{
         body: card?.body ?? seed?.body ?? '',
         timeframe: openingTimeframe ?? '',
         ...position.baselineValues,
         ...extrasDraft(openingOfExtras),
-        ...builtBaseline,
+        ...builtBaseline, ...oneR.baselineValues,
       }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
         position.restoreFromDraft(values)
         setExtras(extrasFromDraft(values))
-        built.restore(values)
+        built.restore(values); oneR.restore(values)
       }}
     >
       {/* "Notes" rather than `BodyField`'s default "Entry" — this form has a price field by that
@@ -174,7 +176,7 @@ export function PlanForm({
       />
 
       <PositionFields
-        position={position} errors={errors} focus={focus} priceNotes={priceNotesOf(built.labels, namer)}
+        position={position} errors={errors} focus={focus} priceNotes={oneR.notes(priceNotesOf(built.labels, namer), namer)}
         entryAside={<LiveEntry accountId={accountId} symbol={position.symbol} direction={position.direction} entryText={position.texts.entry} place={position.placeEntry} />}
       >
         <TimeframeField

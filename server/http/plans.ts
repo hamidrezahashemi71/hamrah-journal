@@ -20,6 +20,7 @@ import { listOpenPlans } from '../repository/open-plans.ts'
 import { reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
 import { setShowOnChart } from '../repository/plan-chart.ts'
 import { markMissed, unmarkMissed } from '../repository/plan-missed.ts'
+import { markTriggered, unmarkTriggered } from '../repository/plan-trigger.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { applySweep, listStalePlans } from '../repository/plan-sweep-apply.ts'
 import { listScenarioMembers, setScenario } from '../repository/scenario-groups.ts'
@@ -94,6 +95,14 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
 
     /** The mark taken back: open again, and the verdict with it. */
     .delete('/cards/:id/missed', (c) => c.json(unmarkMissed(db, c.req.param('id'), nowIsoWithOffset(now()), BY_OWNER)))
+
+    /**
+     * «تریگر زد» (UX-8 A2, D-978): a prep-born plan's trigger fired — the instant he pressed is stamped and «ارسال» is
+     * unlocked (S1's `awaiting-trigger` lifts). Undoable, so no confirmation (rule 6): the card offers the undo for its
+     * 15 seconds, and the server refuses it once an order was sent for the plan.
+     */
+    .post('/cards/:id/trigger', (c) => c.json(markTriggered(db, c.req.param('id'), now().toISOString()), 201))
+    .delete('/cards/:id/trigger', (c) => c.json(unmarkTriggered(db, c.req.param('id'))))
 
     /**
      * «نمایش روی چارت» (PLAN-LINES-1, D-961): his mark for «Hamrah Prep» to draw the plan — not a card edit, as ★ is not.

@@ -20,6 +20,8 @@ const words: Words<typeof en> = {
   withdraw: 'این پلن را کنار گذاشتم',
   withdrawn: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' کنار گذاشته شد.'),
   reopen: 'باز کردن دوباره',
+  /** The inactive plan's chip (UX-8 A6, §121) — the words its two lines already use. */
+  state: { MISSED: 'از دست رفت', WITHDRAWN: 'کنار گذاشته شد' },
   byBroker: (ticket: string, state: ClosedOrderState, brokerTime: string): ReactNode =>
     sentence(CAUSE[state](ltr(ticket)), ' (ساعت بروکر ', ltr(brokerTime), ').'),
 }

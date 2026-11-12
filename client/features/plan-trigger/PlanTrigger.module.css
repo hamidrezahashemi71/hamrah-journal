@@ -1,0 +1,6 @@
+/* «تریگر: 10:42» beside «ارسال» (UX-8 A2) — a quiet stamp, as a plan's closure line is: words, never a colour of its own. */
+.stamp {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}

@@ -353,7 +353,7 @@ string PrepCsv(const PrepResult &r, const PrepConfig &cfg, const string symbol, 
    ArrayResize(lines, 8);
    lines[n++] = head + "CTX,,," + r.label + ";ratio=" + PrepFixed(r.ratio_bp, 4) + ";move_atr=" + PrepFixed(r.move_h, 2)
                 + ";atr5=" + PrepFixed(r.atr5_sum / cfg.atr_period, digits) + ";atr1=" + PrepFixed(r.atr1_sum / cfg.atr_period, digits)
-                + ";m5_bars=" + IntegerToString(r.m5_bars) + "," + at;
+                + ";m5_bars=" + IntegerToString(r.m5_bars) + ";close=" + PrepFixed(r.close_last, digits) + "," + at; // close: UX-8 A4 (D-979)
    lines[n++] = head + "PDH," + PrepFixed(r.pdh, digits) + "," + IntegerToString(r.t_pdh) + ",," + at;
    lines[n++] = head + "PDL," + PrepFixed(r.pdl, digits) + "," + IntegerToString(r.t_pdl) + ",," + at;
    lines[n++] = head + "OR-H," + PrepFixed(r.or_h, digits) + "," + IntegerToString(r.t_orh) + ",," + at;

@@ -36,5 +36,8 @@ export const PLAN_COLUMNS: readonly ColumnDoc[] = [
   { name: 'ai_label', unit: 'HIGH or LOW', source: 'ai_quality_labels.label — the blind label Claude wrote once from the plan as first saved, never with its outcome in view (SIG-A engine, D-860)', origin: 'frozen', nullMeans: 'not labelled: no call that day, or the plan left out of it' },
   { name: 'ai_label_why', unit: UNIT.text, source: 'ai_quality_labels.why — its one sentence', origin: 'frozen', nullMeans: 'not labelled' },
   { name: 'invalidated_at', unit: UNIT.utc, source: 'plan_condition_events (INVALIDATION).fired_time − broker_offset_minutes — the close or trade beyond its level that fired its invalidation rule (SIG-A engine, D-860)', origin: 'frozen', nullMeans: 'not invalidated: no rule, or the market never met it while the plan was watched' },
-  ACTOR, // who played the row (SIM-4) — last, as every new column is (C6)
+  ACTOR, // who played the row (SIM-4)
+  // UX-8 (D-978) — after `actor`, as every new column is (C6).
+  { name: 'target_rule', unit: 'AUTO_1R', source: 'cards.target_rule — the target was the plan form\'s 1R price, 2·entry − stop, and nothing he typed (0068, the owner\'s ruling of 2026-11-10)', origin: 'frozen', nullMeans: 'a target he typed or a derivation gave, or none' },
+  { name: 'triggered_at', unit: UNIT.utc, source: 'cards.triggered_at — his «تریگر زد» on a plan made from a prep level, before which it could not be sent (0068)', origin: 'frozen', nullMeans: 'not a prep plan, or its trigger never pressed' },
 ]

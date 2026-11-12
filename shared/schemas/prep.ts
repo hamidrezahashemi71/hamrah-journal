@@ -38,8 +38,12 @@ export const PrepRunRowSchema = z.strictObject({
   imported_at: IsoInstantSchema,
   source: z.enum(['indicator']),
   card_id: IdSchema.nullable(),
+  /** The 09:30 close the indicator froze its window on (UX-8 A4, 0068) — null for a file from before it wrote one, and in an older backup. */
+  close_last_scaled: ScaledPriceSchema.nullable().default(null),
 })
 export type PrepRunRow = z.infer<typeof PrepRunRowSchema>
+/** What a writer hands in — the close may be left out (a file or a backup from before 0068). */
+export type PrepRunRowInput = z.input<typeof PrepRunRowSchema>
 
 export const PrepLevelRowSchema = z.strictObject({
   run_id: IdSchema,

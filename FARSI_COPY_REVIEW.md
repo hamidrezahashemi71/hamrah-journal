@@ -4811,3 +4811,79 @@ is Latin and isolated left to right inside a Farsi sentence (UX rule 5).
 - **Q1** — «شناسه» for the id (and «کپی شناسه» on the menu item) — or yours (e.g. «کد کارت», «آی‌دی»)?
 - **Q2** — the copied line names where to paste it («در «گفت‌وگو» بچسبانید») — keep, or just «#N-7K3QM کپی شد.»?
 - **Q3** — the held send's line: «در این حساب کارتی با شناسهٔ … نیست — چیزی فرستاده نشد.» and its pointer to «…» — keep?
+
+
+## 121. UX-8 — prep plans and their trigger, the 1R target, the prep grade, inactive plans (UX-8 group A, D-977 … D-980) — **PROPOSED with the plan (2026-11-12), for the owner's ruling**
+
+Group A of UX-8. Figures stay Latin at the symbol's digits; `≈` marks a figure written before the trigger. Signs are
+written out (−, +) by the plan's side, never «∓». Group B's strings follow in the same section.
+
+### A1 — a prep level's plan text (`client/features/prep/locale`)
+
+The boxes stay empty until the trigger; the text carries the approximate figures — the shape of your hand-written cards
+of 2026-11-09. `ورود ≈` and `استاپ ≈` are also what the chart reads back (dotted lines), so their wording is one list
+(`shared/plan-lines/approx.ts`).
+
+| key | English | Farsi |
+|---|---|---|
+| `plan.entry(price, how)` | Entry ≈ 4107.05 — limit at the edge of the Key candle, after the trigger | ورود ≈ 4107.05 — لیمیت روی لبهٔ کندل Key، بعد از تریگر |
+| `plan.how.PLAY_2` | second touch + a reversal candle, after the trigger | تاچ دوم + کندل برگشتی، بعد از تریگر |
+| `plan.stopTrend(…)` | Stop ≈ 4111.32 (edge + 1.0×ATR5 4.27) — final: the candle before the Signal + 1.0×ATR1 (1.62) | استاپ ≈ 4111.32 (لبه + 1.0×ATR5 4.27) — قطعی: کندل قبل از Signal + 1.0×ATR1 (1.62) |
+| `plan.stopRange(…)` | Stop ≈ 4111.32 (edge + 1.0×ATR5 4.27) | استاپ ≈ 4111.32 (لبه + 1.0×ATR5 4.27) |
+| `plan.target(sign, price)` | Target ≈ entry − 2R → 4098.51 | تارگت ≈ ورود − 2R → 4098.51 |
+| `plan.structuralMM(price)` | Structural: 3972.68 (MM) | ساختاری: 3972.68 (MM) |
+| `plan.structuralEdge(price, kind)` | Structural: 4025.89 (opposite edge PDL) | ساختاری: 4025.89 (لبهٔ مقابل PDL) |
+| `plan.behind.LONG` / `.SHORT` (A4) | If price comes back here the up / down structure is void — PLAY-2 | اگر قیمت به این‌جا برگردد ساختار صعودی / نزولی باطل است — PLAY-2 |
+
+`client/features/plan-build/locale` — the toast after «ساخت #plan» on a prep level:
+
+| key | English | Farsi |
+|---|---|---|
+| `gap.AFTER_TRIGGER` (changed) | Entry, stop and target after the trigger — their approximate figures are in the plan’s text. | ورود، حد ضرر و حد سود بعد از تریگر — ارقام تقریبی‌شان در متن پلن است. |
+
+### A2 — «تریگر زد» (`client/features/plan-trigger/locale`, `client/features/plan-executor/locale`)
+
+Your ruling: one press stamps the minute, with a 15-second undo. Where «ارسال» would be, until you press it.
+
+| key | English | Farsi |
+|---|---|---|
+| `press` | Triggered | تریگر زد |
+| `stamped(time)` | Trigger: 10:42 | تریگر: 10:42 |
+| `strip(time, seconds)` | Trigger 10:42 stamped · 15 s | تریگر 10:42 ثبت شد · 15 ثانیه |
+| `undo` / `dismiss` | Undo / Close | برگرداندن / بستن |
+| `notStamped` | The trigger was not stamped — press again. | تریگر ثبت نشد — دوباره بزنید. |
+| `notUndone` | The trigger was not taken back: an order was sent for this plan. | تریگر برنگشت: برای این پلن سفارش فرستاده شده است. |
+| `gates.awaitingTrigger` (S1) | ✖ Waiting for the trigger — press «Triggered» first | ✖ منتظر تریگر — اول «تریگر زد» را بزنید |
+
+### A3 — the 1R target (`client/features/plan-build/locale`)
+
+| key | English | Farsi |
+|---|---|---|
+| `source.auto1r` | auto 1R | 1R خودکار |
+| `twoR(price)` | 2R: 4115.59 | 2R: 4115.59 |
+
+### A4 — the prep grade's reasons (`client/features/plan-build/locale`, `grade.reason`)
+
+| key | English | Farsi |
+|---|---|---|
+| `AHEAD_NEAREST` | the nearest level in the trend’s path | نزدیک‌ترین سطح در مسیر روند |
+| `AHEAD_FURTHER` | the second level in the path | سطح دوم در مسیر |
+| `BEHIND` | behind the price | پشت قیمت |
+| `NO_ROOM` | structural room under 1R | جای ساختاری کمتر از 1R |
+
+Shown as «قاعده: …» beside the grade, as the other reasons are.
+
+### A6 — an inactive plan's chip (`client/features/plan-closure/locale`, `state`)
+
+| key | English | Farsi |
+|---|---|---|
+| `state.MISSED` | Missed | از دست رفت |
+| `state.WITHDRAWN` | Set aside | کنار گذاشته شد |
+
+Both are the words the plan's own line already uses (§81, §34).
+
+- **Q1** — «تریگر زد» on the button and «تریگر: 10:42» on the card — keep, or «تریگر خورد»?
+- **Q2** — the stop line on a trend day carries both the ≈ figure and «قطعی: کندل قبل از Signal …» — keep both, or the figure only?
+- **Q3** — «ساختاری:» for the structural target line — keep, or «تارگت ساختاری:» as before?
+- **Q4** — «1R خودکار» under the target box — keep, or «خودکار 1R» / «1R (خودکار)»?
+- **Q5** — the grade reasons «نزدیک‌ترین سطح در مسیر روند», «سطح دوم در مسیر», «پشت قیمت», «جای ساختاری کمتر از 1R» — yours?

@@ -46,6 +46,8 @@ export function prepFactsOf(input: {
       atr1_scaled: input.run.atr1_scaled,
       atr5_scaled: input.run.atr5_scaled,
       structural_scaled: byKind.get('MM')?.price_scaled ?? null,
+      levels: TRADABLE_PREP_KINDS.flatMap((kind) => { const one = byKind.get(kind); return one === undefined ? [] : [{ kind, scaled: one.price_scaled }] }),
+      close_scaled: input.run.close_last_scaled,
     },
   }
 }

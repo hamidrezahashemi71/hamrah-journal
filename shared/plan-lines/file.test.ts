@@ -13,7 +13,7 @@ const ID_B = '11111111-1111-4111-8111-000000000002'
 const ID_C = '11111111-1111-4111-8111-000000000003'
 
 const plan = (over: Partial<PlanLinesCard>): PlanLinesCard => ({
-  id: ID_A, occurred_at: '2026-11-11T10:42:00+03:30', direction: 'LONG', entry_price_scaled: 410705, stop_price_scaled: 410000, target_price_scaled: 412110, ...over,
+  id: ID_A, occurred_at: '2026-11-11T10:42:00+03:30', direction: 'LONG', entry_price_scaled: 410705, stop_price_scaled: 410000, target_price_scaled: 412110, body: '', ...over,
 })
 
 const fileOf = (cards: readonly PlanLinesCard[], scale = 100): string =>
@@ -73,6 +73,36 @@ describe('what a row says', () => {
     expect(() => planLinesText({ login: 96440, symbol: 'XAUUSD', brokerDay: '2026-11-11', rows: [{ ...row, label: 'LONG, 10:42' }] })).toThrow()
     expect(() => planLinesText({ login: 96440, symbol: 'XAUUSD', brokerDay: '2026-11-11', rows: [{ ...row, label: 'خرید' }] })).toThrow()
     expect(() => planLinesText({ login: 96440, symbol: 'XAUUSD', brokerDay: '2026-11-11', rows: [{ ...row, plan_id: 'a,b' }] })).toThrow()
+  })
+})
+
+/**
+ * **A prep plan before its trigger** (UX-8 A1b, D-977): its boxes are empty and its text says `ورود ≈` and `استاپ ≈`;
+ * the chart keeps both as dotted `approx` lines, a typed box winning per kind. Only those two lines are read
+ * (scope-warden). Red-proof, this file alone: `planRowsOf` without the approx branch — the prep plan drew nothing.
+ */
+describe('a prep plan before its trigger', () => {
+  const PREP = [
+    'PDH 4107.05 ×2 — پرپ خودکار 09:30',
+    'ورود ≈ 4107.05 — تاچ دوم + کندل برگشتی، بعد از تریگر',
+    'استاپ ≈ 4111.32 (لبه + 1.0×ATR5 4.27)',
+    'تارگت ≈ ورود − 2R → 4098.51',
+  ].join('\n')
+  const empty = { direction: 'SHORT', entry_price_scaled: null, stop_price_scaled: null, target_price_scaled: null } as const
+
+  it('draws the text’s ≈ entry and stop, dotted — and no target', () => {
+    expect(fileOf([plan({ ...empty, body: PREP })])).toBe(`${HEAD}${ID_A},SHORT 10:42,SHORT,E,4107.05,approx${EOL}${ID_A},SHORT 10:42,SHORT,S,4111.32,approx${EOL}#end,2${EOL}`)
+  })
+
+  it('a typed box wins over its ≈ line; the English labels read the same', () => {
+    expect(planRowsOf(plan({ ...empty, entry_price_scaled: 410_800, body: PREP }), 100).map((row) => [row.kind, row.price, row.source])).toEqual([['E', '4108.00', 'field'], ['S', '4111.32', 'approx']])
+    expect(planRowsOf(plan({ ...empty, body: 'Entry ≈ 4107.05 — after the trigger\nStop ≈ 4111.32 (edge + 1.0×ATR5 4.27)' }), 100).map((row) => row.price)).toEqual(['4107.05', '4111.32'])
+  })
+
+  it('a figure finer than the symbol, a label not at a line’s start, or no ≈ line at all draws nothing', () => {
+    expect(planRowsOf(plan({ ...empty, body: 'ورود ≈ 4107.055 — x' }), 100)).toEqual([])
+    expect(planRowsOf(plan({ ...empty, body: 'یادداشت: ورود ≈ 4107.05' }), 100)).toEqual([])
+    expect(planRowsOf(plan({ ...empty, body: 'OR-H buy' }), 100)).toEqual([])
   })
 })
 

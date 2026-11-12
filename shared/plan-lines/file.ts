@@ -1,5 +1,6 @@
-import { formatScaled } from '../price.ts'
+import { decimalProblem, formatScaled, parsePriceToScaled } from '../price.ts'
 import type { Card } from '../schemas/card.ts'
+import { approxFiguresOf } from './approx.ts'
 
 /**
  * **The journal's plans file — what «Hamrah Prep» draws on the chart** (PLAN-LINES-1, D-960). Pure: the rows come from
@@ -19,8 +20,8 @@ import type { Card } from '../schemas/card.ts'
  * - **The day is in the header**: the indicator draws only a file of the broker's current day, and the writer's
  *   "bytes differ" check re-stamps it at broker midnight with no mechanism of its own.
  * - **One row per price the plan has** — entry E, stop S, target T, in that order; a plan with no stop has no S row.
- * - **`source`** is `field` (a price he typed). `approx` is reserved for the «≈» figures read from a plan's text (UX-8), and
- *   the indicator already draws it dotted — so they can arrive later with no change to the format.
+ * - **`source`** is `field` (a price he typed), or `approx` — the «≈» entry and stop a prep plan's text gives before its
+ *   trigger (UX-8 A1b, D-977), for a box still empty; the indicator draws it dotted, with no change to the format.
  * - **The label** is the side and the card's own clock, `LONG 10:42` (`10:42` alone with no side): ASCII, because chart
  *   text does not render Farsi reliably (D-937), and the clock is the one he sees on the card.
  */
@@ -50,7 +51,7 @@ export interface PlanLinesFile {
 }
 
 /** The plan's columns a file is written from. */
-export type PlanLinesCard = Pick<Card, 'id' | 'occurred_at' | 'direction' | 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled'>
+export type PlanLinesCard = Pick<Card, 'id' | 'occurred_at' | 'direction' | 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled' | 'body'>
 
 /** `plans_<login>_<SYMBOL>.csv` — the login first, so two terminals' files of one symbol never meet (the D-937 reason). */
 export function planLinesFileName(login: number, symbol: string): string {
@@ -75,12 +76,26 @@ function labelOf(card: PlanLinesCard): string {
   return card.direction === null ? time : `${card.direction} ${time}`
 }
 
-/** The rows of one plan at its instrument's scale: one per price it has, E, S, T. */
+/** A «≈» figure of the text at the instrument's scale, or null when it is no price there (finer than its digits, say). */
+function approxScaled(figure: string | null, priceScale: number): number | null {
+  if (figure === null || decimalProblem(figure, priceScale) !== null) return null
+  return parsePriceToScaled(figure, priceScale)
+}
+
+/**
+ * The rows of one plan at its instrument's scale: one per price it has, E, S, T — a typed field first; with none, the
+ * entry and stop a prep plan's text gives as «≈» (UX-8 A1b, `approx.ts`), so its lines stay on the chart before the
+ * trigger, drawn dotted.
+ */
 export function planRowsOf(card: PlanLinesCard, priceScale: number): PlanLineRow[] {
   const label = labelOf(card)
-  return PRICES.flatMap(([kind, column]) => {
+  const approx = approxFiguresOf(card.body)
+  return PRICES.flatMap(([line, column]) => { // a line's kind (E, S, T), not a card's
+    const row = (scaled: number, source: PlanLineSource): PlanLineRow[] => [{ plan_id: card.id, label, side: card.direction ?? '', kind: line, price: formatScaled(scaled, priceScale), source }]
     const scaled = card[column]
-    return scaled === null ? [] : [{ plan_id: card.id, label, side: card.direction ?? '', kind, price: formatScaled(scaled, priceScale), source: 'field' as const }]
+    if (scaled !== null) return row(scaled, 'field')
+    const near = approxScaled(line === 'E' ? approx.entry : line === 'S' ? approx.stop : null, priceScale)
+    return near === null ? [] : row(near, 'approx')
   })
 }
 

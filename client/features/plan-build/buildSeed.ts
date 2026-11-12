@@ -5,6 +5,7 @@ import type { GuardStatus } from '../../../shared/live-guard/status.ts'
 import { deriveAfterTrigger, derivePlan, familyOf, type Derivation } from '../../../shared/plan-build/derive.ts'
 import type { PlanBuildFacts } from '../../../shared/plan-build/facts.ts'
 import { gradeByRule } from '../../../shared/plan-build/grade.ts'
+import { prepGradeOf } from '../../../shared/plan-build/prep-place.ts'
 import { rulesOf } from '../../../shared/plan-build/rules.ts'
 import { planSourcesOf } from '../../../shared/plan-build/sources.ts'
 import type { Grade } from '../../../shared/schemas/grade.ts'
@@ -69,11 +70,14 @@ export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT'
   const calls = inputs.weights.state === 'ready' ? inputs.weights.calls : []
   const alignment = alignmentOf(direction, currentContext(calls)?.context ?? null)
   const news = inputs.weights.state === 'ready' ? newsNear(facts.symbol, inputs.weights.newsActive).state : 'unknown'
-  const rule = gradeByRule(alignment, news)
+  // A prep level's plan on a day of his trend call: graded by where the level stands against the 09:30 close (UX-8 A4).
+  const rule = prepGradeOf(gradeByRule(alignment, news), facts, direction)
   const family = familyOf(null, alignment)
   // A prep level's plan (PREP-1, R1): the level is the entry; the stop and the target wait for the trigger.
   const derivation = facts.after_trigger !== null && facts.entry !== null ? deriveAfterTrigger(facts.entry, direction) : derivePlan(facts, { direction, kHundredths: kFor(family, inputs.settings) })
-  const entry = derivation.level?.scaled ?? null
+  // A prep level's plan (UX-8 A1, D-977): no figure in a box before the trigger — its text holds them, approximate, and
+  // `plan_sources` still names the level. Typed after the trigger, the level's own figure reads as its source again.
+  const entry = facts.after_trigger !== null ? null : (derivation.level?.scaled ?? null)
   const stop = derivation.stop?.scaled ?? null
   const target = derivation.target?.scaled ?? null
   // His own scenario's grade is his choice, as a press of the chip would be — the size follows it (D-837, D-844).
@@ -87,6 +91,8 @@ export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT'
       // The panel's lots, and no percentage: the form works out what they risk (`openingDraft`'s volume replay).
       ...(lots === null ? {} : { volume_lots_hundredths: lots }),
       body, analysis_card_id: facts.analysis_card_id, grade, plan_sources: sources,
+      // A prep level's plan waits for «تریگر زد» before it can be sent (UX-8 A2, D-978) — a fact of its create.
+      ...(facts.after_trigger === null ? {} : { trigger_required: 1 as const }),
       ...rulesOf(family, derivation.structure_scaled, inputs.settings.allowed_to_minute),
     },
   }

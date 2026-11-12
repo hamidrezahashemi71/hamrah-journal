@@ -37,6 +37,7 @@ export function sourceText(source: FigureSource, namer: Namer): string {
     case 'PANEL': return words.panel
     case 'RULE': return words.rule(namer.words.grade.reason[source.reason])
     case 'MANUAL': return words.manual
+    case 'AUTO_1R': return words.auto1r
   }
 }
 

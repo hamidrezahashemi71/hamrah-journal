@@ -31,6 +31,7 @@ const words = {
     targetSide: '✖ The target is on the wrong side of the entry',
     notToday: (day: string) => `✖ This plan is from ${day}, not today`,
     notOpen: '✖ This plan is not open',
+    awaitingTrigger: '✖ Waiting for the trigger — press «Triggered» first',
     rrOk: (rr: string, min: string, source: string) => `✓ R:R ${rr} — the ${source}’s minimum is ${min}`,
     rrBelow: (rr: string, min: string, source: string) => `✖ R:R ${rr} is below the ${source}’s minimum ${min}`,
     rrUnset: (rr: string | null) => (rr === null ? '✓ No minimum R:R is set' : `✓ R:R ${rr} — no minimum is set`),

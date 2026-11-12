@@ -112,7 +112,10 @@ SELECT
   ql.why                                                  AS ai_label_why,
   -- SIG-A engine (D-860): when its invalidation fired, as an instant (UTC); one per plan, never changed.
   (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', e.fired_time - e.broker_offset_minutes * 60, 'unixepoch') FROM plan_condition_events e WHERE e.card_id = c.id AND e.condition = 'INVALIDATION') AS invalidated_at,
-  {{ACTOR}}                                               AS actor
+  {{ACTOR}}                                               AS actor,
+  -- UX-8 (0068, D-978): the form's 1R target, and a prep plan's «تریگر زد» — after `actor`, as every new column is (C6).
+  c.target_rule                                           AS target_rule,
+  c.triggered_at                                          AS triggered_at
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol

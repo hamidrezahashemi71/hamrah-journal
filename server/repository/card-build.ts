@@ -1,5 +1,6 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import { holdsOneR } from '../../shared/schemas/plan-marks.ts'
 import { BUILD_INPUTS, PLAN_BUILD_COLUMNS } from '../../shared/schemas/plan-rules.ts'
 import type { Db } from '../db/connection.ts'
 import { CardNotEditable } from './card-refusals.ts'
@@ -30,6 +31,18 @@ export function unbuiltIfMoved<Row extends Pick<Card, (typeof BUILD_INPUTS)[numb
 /** The clearing, as its own statement: the UPDATE never writes these columns (`NEVER_UPDATED`). Call inside the write. */
 export function clearBuild(db: Db, id: string): void {
   db.prepare(`UPDATE cards SET ${PLAN_BUILD_COLUMNS.map((column) => `${column} = NULL`).join(', ')} WHERE id = ? AND ${visible('live')}`).run(id)
+}
+
+/**
+ * **An automatic 1R target that a patch moved off its 1R price is his figure now** (UX-8 A3, D-978): any write that
+ * changes the entry, the stop, the side or the target so that the target is no longer `2·entry − stop` — the form, the
+ * send dialog's «اصلاح», anything later — clears `AUTO_1R` in the same write, so the mark never says a typed figure was
+ * the journal's (`auto_1r_target_is_one_r` is the table's last line). A patch that names `target_rule` itself is judged
+ * as sent: `AUTO_1R` on a figure that is not 1R is refused by `CardSchema`.
+ */
+export function oneRKept<Row extends Pick<Card, 'target_rule' | 'direction' | 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled'>>(merged: Row, patch: Readonly<Record<string, unknown>>): Row {
+  if (merged.target_rule === null || 'target_rule' in patch || holdsOneR(merged)) return merged
+  return { ...merged, target_rule: null }
 }
 
 /** A patch that would change a linked kind's grade — a trade's — is refused, naming the column. */

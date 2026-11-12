@@ -91,6 +91,7 @@ export const COLUMN_NAMES = [
   'show_on_chart', // 0065
   'body_blocks', // 0066
   'ref', // 0067
+  'trigger_required', 'triggered_at', 'target_rule', // 0068
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

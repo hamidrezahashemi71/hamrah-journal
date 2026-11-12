@@ -43,7 +43,7 @@ describe('a whole file', () => {
   it('reads F1 as the indicator wrote it, CRLF and all', () => {
     expect(read(fileOf(F1))).toEqual({
       login: 53_238_766, symbol: 'XAUUSD', broker_day: '2026-11-09', label: 'RANGE', ratio_bp: 4257, move_atr_hundredths: 801,
-      atr5: '4.27', atr1: '1.62', m5_bars: 102, computed_at_broker: AT,
+      atr5: '4.27', atr1: '1.62', m5_bars: 102, close: null, computed_at_broker: AT,
       levels: [
         { kind: 'PDH', price: '4107.05', touches_48h: 2 }, { kind: 'PDL', price: '4025.89', touches_48h: 0 },
         { kind: 'OR-H', price: '4134.19', touches_48h: 2 }, { kind: 'OR-L', price: '4053.82', touches_48h: 1 },
@@ -57,6 +57,13 @@ describe('a whole file', () => {
     const file = read([PREP_HEADER, ...down, '#end,8'].join('\n'))
     expect([file.label, file.ratio_bp, file.move_atr_hundredths]).toEqual(['DOWN', -8200, 1240])
     expect(file.levels.at(-1)).toEqual({ kind: 'MM', price: '3972.68', touches_48h: null })
+  })
+
+  // UX-8 A4 (D-979): a later indicator says its 09:30 close; a file without it reads as before, the close unknown.
+  it('reads the 09:30 close a later indicator writes, at the scale', () => {
+    const later = fileOf([line('CTX', '', '', `${CTX};close=4100.13`), ...F1.slice(1)])
+    expect(read(later).close).toBe('4100.13')
+    expect(scalePrep(read(later), 100)).toMatchObject({ ok: true, close_scaled: 410_013 })
   })
 })
 
@@ -84,6 +91,8 @@ describe('a file of another shape is refused whole, saying what was wrong', () =
     ['a context with an extra key', 'CONTEXT', fileOf(swap(0, line('CTX', '', '', `${CTX};x=1`)))],
     ['a ratio beyond one', 'CONTEXT', fileOf(swap(0, line('CTX', '', '', CTX.replace('0.4257', '1.4257'))))],
     ['a ratio written to two decimals', 'CONTEXT', fileOf(swap(0, line('CTX', '', '', CTX.replace('0.4257', '0.43'))))],
+    ['a close that is no price', 'CONTEXT', fileOf(swap(0, line('CTX', '', '', `${CTX};close=4100.1x`)))],
+    ['a close said twice', 'CONTEXT', fileOf(swap(0, line('CTX', '', '', `${CTX};close=4100.13;close=4100.13`)))],
     ['a tradable level without touches', 'LINE', fileOf(swap(1, line('PDH', '4107.05')))],
     ['a round number with touches', 'LINE', fileOf(swap(5, line('RN', '4100.00', '1', 'above')))],
     ['a round number on no side', 'LINE', fileOf(swap(5, line('RN', '4100.00')))],
@@ -102,7 +111,7 @@ describe('a file of another shape is refused whole, saying what was wrong', () =
 describe('scaled by the instrument', () => {
   it('reads every figure at the scale, as digits', () => {
     expect(scalePrep(read(fileOf(F1)), 100)).toEqual({
-      ok: true, atr5_scaled: 427, atr1_scaled: 162,
+      ok: true, atr5_scaled: 427, atr1_scaled: 162, close_scaled: null,
       levels: [
         { kind: 'PDH', price_scaled: 410_705, touches_48h: 2 }, { kind: 'PDL', price_scaled: 402_589, touches_48h: 0 },
         { kind: 'OR-H', price_scaled: 413_419, touches_48h: 2 }, { kind: 'OR-L', price_scaled: 405_382, touches_48h: 1 },

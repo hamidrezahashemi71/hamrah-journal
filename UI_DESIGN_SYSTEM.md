@@ -213,6 +213,9 @@ Source: `client/design/CardShell.tsx` · Exports: `CardShell`
 - RTL: the hashtag is `<bdi dir="ltr">`; the chevron glyph comes from `useDirection()`. Never branches on kind (rule 7).
 - **The kind chip is the card's drag handle** when the list gives `marks.drag` (LIVE-1 AMENDMENT A): `draggable`, a grab
   cursor, the whole card as the drag image. Nothing else on a card turns draggable, so its text stays selectable (D-136).
+- **`tone`**: `active` (absent) or `inactive` — a card that no longer acts, decided by its kind's View, never by the shell
+  (UX-8 A6, D-980): `--text-primary` re-pointed to `--text-secondary` for its subtree and the hashtag in `--text-faint`.
+  Tokens only — no opacity, no colour of its own (§4 «Inactive plan»).
 
 ### SelectMenu
 Source: `client/design/SelectMenu.tsx` · Exports: `SelectMenu`, `NO_VALUE`
@@ -428,7 +431,30 @@ Source: `client/features/plan-build/PlanBuildParts.tsx`, `client/features/plan-b
 - «قواعد اجرا» is read-only and one shared block — the plan form, the plan card, the send dialog; a plan with no rule
   shows none. Its 1R line is the card's own entry and stop. An entry far from its level is a ⚠ row beside the plan
   gates (`ENTRY_FAR`), never one of them (P3).
+- **The 1R target** (UX-8 A3, D-978; `client/features/plan-build/useOneRTarget.tsx`): an empty target box takes
+  `2·entry − stop` once entry, side and stop are there and follows them until he types in it; its label reads «1R خودکار»
+  while it does, and a small line «2R: <price>» sits under the box — shown, never stored, nothing focusable (S3).
+- **A prep level's plan** opens with every box empty (UX-8 A1): the approximate figures are words in its text, so no
+  label is drawn until a figure is typed.
 - Don't: a source only in a tooltip; a label on an empty box; a plan figure with neither a source nor «دستی».
+
+### «تریگر زد» — a prep plan's send waits for its trigger (UX-8 A2)
+Source: `client/features/plan-trigger/TriggerOrSend.tsx`, `client/features/plan-trigger/trigger.ts`
+- On an open plan made from a prep level and not yet stamped, a secondary `sm` «تریگر زد» stands where «ارسال» would —
+  the same slot, so nothing moves (D-978). One press stamps the minute; «ارسال» then takes the slot with «تریگر: 10:42»
+  beside it in `--text-secondary`, `--text-xs`, tabular. For fifteen seconds the deletion strip's look (`UndoDeleteStrip`'s
+  sheet, P5) says «تریگر 10:42 ثبت شد · N ثانیه» with «برگرداندن» as its primary and × to close.
+- The lock is the server's (S1 `awaiting-trigger`): the missing button is a courtesy, never the gate.
+- Don't: a confirm on the press (it is undoable — rule 6); «ارسال» drawn before the stamp; a timer that pauses.
+
+### Inactive plan (UX-8 A6)
+Source: `client/features/cards/kinds/plan/inactive.ts`, `client/features/cards/kinds/plan/View.tsx`
+- A plan he marked «از دست رفت» or set aside («کنار گذاشتم», his or the morning sweep's) is drawn with `CardShell`'s
+  `tone="inactive"` and a chip in the header's meta — a hairline in `--border-strong`, `--text-secondary` at `--text-xs`,
+  `--radius-sm` — saying «از دست رفت» or «کنار گذاشته شد» (law 1: the words, not the ink, say it). Its line under the body
+  stays as it was, with its undo.
+- Filled, broker-closed and open plans keep their look.
+- Don't: opacity; a fill; the loss red; muting a plan the broker closed.
 
 ### Mistake suggestion and the mistakes box (SMB7-A)
 Source: `client/features/cards/kinds/trade/review/MistakeSuggestion.tsx`, `client/features/mistakes-box/MistakesBox.tsx`

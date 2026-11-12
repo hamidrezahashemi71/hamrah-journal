@@ -111,7 +111,9 @@ export function usePlanBuildForm({ card, seed, position, accountId, instruments 
     rulesFor,
     columns(entryType) {
       const rules = rulesFor(entryType)
-      return card !== undefined || built === null || rules === null ? { grade } : { grade, plan_sources: built, ...rules }
+      // A prep level's plan needs its trigger (UX-8 A2): asked for at its create, once — the server checks the prep card it names.
+      const prep = card === undefined && seed?.trigger_required === 1 ? { trigger_required: 1 as const } : {}
+      return card !== undefined || built === null || rules === null ? { grade, ...prep } : { grade, plan_sources: built, ...rules, ...prep }
     },
     // His choice only: the rule's grade arrives after the form opens, and a figure the app filled is no edit of his.
     draftValues: { grade: chosen === undefined ? '' : GRADE_TEXT(chosen), planSources: sources === null ? '' : JSON.stringify(sources) },

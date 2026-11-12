@@ -20,6 +20,7 @@ import { getInstrument } from '../repository/instruments.ts'
 import { execIdTaken, insertExecutorOrder, listLiveOrders, markCancelled, markUnsent, planHadAnOrder } from '../repository/executor-orders.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
+import { awaitsTrigger } from '../../shared/plan-trigger.ts'
 import { getSetupInUse } from '../repository/setups.ts'
 import { dayFactsOf, freshJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
@@ -96,6 +97,7 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context
       target_price_scaled: plan.target_price_scaled, volume_lots_hundredths: plan.volume_lots_hundredths, scenario_group_id: plan.scenario_group_id,
       setup_rr_min_hundredths: plan.setup_id === null ? null : (getSetupInUse(deps.db, plan.setup_id)?.rr_min_hundredths ?? null),
       had_order: planHadAnOrder(deps.db, plan.id),
+      awaiting_trigger: awaitsTrigger(plan), // UX-8 A2: a prep-born plan before «تریگر زد» — S1 locks the send
     },
     live,
     heartbeat: heartbeatOf(deps, account.mt5_account_number, instant),

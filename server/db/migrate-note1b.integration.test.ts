@@ -102,6 +102,7 @@ describe('0067 on a journal that already exists', () => {
 
   it('a backup keeps every ref — and one taken before 0067 restores with the refs 0067 gave', () => {
     apply()
+    migrateDeliberately(journal) // the backup is the latest journal's: it reads every cards column since (0068's two)
     const refsNow = (): Record<string, unknown> => Object.fromEntries(cards().map((card) => [String(card.id), card.ref]))
     const given = refsNow()
     const stored = takeBackup(journal, temp.backupsRoot, temp.mediaRoot, NOW).backup
@@ -118,6 +119,7 @@ describe('0067 on a journal that already exists', () => {
 
   it('a card written after it gets its ref from createCard, and no edit ever changes it', () => {
     apply()
+    migrateDeliberately(journal) // `createCard` names every cards column of today (0068's two)
     const account = createAccount(journal, makeAccount({ name: 'Third', mt5_account_number: 7 })).id
     const written = createCard(journal, makeCard(account, { kind: 'TRADE', ref: 'T-ZZZZZ' }), { by: 'owner' })
     expect(written.ref, 'a ref sent along is never taken over').toBe(refOf('T', written.id))

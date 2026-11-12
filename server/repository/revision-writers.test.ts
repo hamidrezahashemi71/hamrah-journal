@@ -26,6 +26,7 @@ const WRITE = /\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE|DELETE\s+FROM)\s+(?:car
 const EXEMPT: Readonly<Record<string, string>> = {
   'server/repository/card-star.ts': '★ is not a card edit (D-594) — the owner ruled tags and stars out of the history',
   'server/repository/plan-chart.ts': '«نمایش روی چارت» is not a card edit (D-961) — presentation, as ★ is: what the chart shows, not what happened',
+  'server/repository/plan-trigger.ts': '«تریگر زد» is his press, not a card edit (UX-8 A2, D-978) — the stamp is on the card itself, and the export’s triggered_at',
   'server/repository/deleted-cards.ts': 'the bin: a delete or a restore is not a field change, and a card destroyed for good takes its history (cascade)',
   'server/repository/day-deletion.ts': 'a day’s cards to the bin — the bin, as above',
   'server/repository/scenario-groups.ts': 'the either/or pairing (`scenario_group_id`) — not a line of the history, by the write-path table',

@@ -1,3 +1,4 @@
+import { APPROX_LABELS } from '../../../../shared/plan-lines/approx.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
@@ -17,17 +18,17 @@ const fa = {
   failed: 'ذخیره نشد — دوباره امتحان کنید.',
   plan: {
     level: (name: string, price: string, touches: string): string => `${name} ${price} ×${touches} — پرپ خودکار 09:30`,
-    PLAY_1: {
-      entry: 'ورود: لیمیت روی لبهٔ کندل Key — بعد از تریگر',
-      stop: (atr1: string): string => `استاپ: کندل قبل از Signal ∓ 1.0×ATR1 (ATR1 ${atr1})`,
-      target: 'تارگت: 2R از E1',
-    },
-    PLAY_2: {
-      entry: 'ورود: تاچ دوم + کندل برگشتی — بعد از تریگر',
-      stop: (atr5: string): string => `استاپ: آن‌سوی لبه + 1.0×ATR5 (ATR5 ${atr5})`,
-      target: 'تارگت: لبهٔ مقابل (PLAY-2)',
-    },
-    structural: (price: string): string => `تارگت ساختاری: MM ${price}`,
+    // UX-8 A1 (§121): the approximate figures in the plan's text — the boxes stay empty until the trigger.
+    entry: (price: string, how: string): string => `${APPROX_LABELS.entry.fa} ${price} — ${how}`,
+    how: { PLAY_1: 'لیمیت روی لبهٔ کندل Key، بعد از تریگر', PLAY_2: 'تاچ دوم + کندل برگشتی، بعد از تریگر' },
+    stopTrend: (price: string, sign: string, atr5: string, atr1: string): string =>
+      `${APPROX_LABELS.stop.fa} ${price} (لبه ${sign} 1.0×ATR5 ${atr5}) — قطعی: کندل قبل از Signal ${sign} 1.0×ATR1 (${atr1})`,
+    stopRange: (price: string, sign: string, atr5: string): string => `${APPROX_LABELS.stop.fa} ${price} (لبه ${sign} 1.0×ATR5 ${atr5})`,
+    target: (sign: string, price: string): string => `تارگت ≈ ورود ${sign} 2R → ${price}`,
+    structuralMM: (price: string): string => `ساختاری: ${price} (MM)`,
+    structuralEdge: (price: string, kind: string): string => `ساختاری: ${price} (لبهٔ مقابل ${kind})`,
+    // UX-8 A4: a trend day's level behind the 09:30 close — his own words.
+    behind: { LONG: 'اگر قیمت به این‌جا برگردد ساختار صعودی باطل است — PLAY-2', SHORT: 'اگر قیمت به این‌جا برگردد ساختار نزولی باطل است — PLAY-2' },
   },
 } satisfies Words<typeof en>
 

@@ -7,7 +7,7 @@ import type { PrepLabel, PrepLevelKind } from '../schemas/prep.ts'
  * ```
  * Common\Files\HamrahJournal\prep\<login>_<SYMBOL>_<YYYYMMDD>.csv          ANSI, comma, a header
  * broker_day,symbol,kind,price,touches_48h,label,computed_at
- * 2026-11-09,XAUUSD,CTX,,,RANGE;ratio=0.4257;move_atr=8.01;atr5=4.27;atr1=1.62;m5_bars=102,2026-11-09T09:30:00
+ * 2026-11-09,XAUUSD,CTX,,,RANGE;ratio=0.4257;move_atr=8.01;atr5=4.27;atr1=1.62;m5_bars=102;close=4100.13,2026-11-09T09:30:00
  * 2026-11-09,XAUUSD,PDH,4107.05,2,,2026-11-09T09:30:00                    PDH · PDL · OR-H · OR-L: touches, no label
  * 2026-11-09,XAUUSD,MM,4134.60,,,2026-11-09T09:30:00                      trend days only
  * 2026-11-09,XAUUSD,RN,4100.00,,above,2026-11-09T09:30:00                 one above and one below the 09:30 close
@@ -64,6 +64,8 @@ export interface PrepFile extends PrepFileName {
   readonly atr5: string
   readonly atr1: string
   readonly m5_bars: number
+  /** The 09:30 close the window froze on (UX-8 A4, D-979) — a later indicator's `close=`; null in a file from before it. */
+  readonly close: string | null
   readonly computed_at_broker: string
   readonly levels: readonly PrepFileLevel[]
 }
@@ -76,6 +78,8 @@ const refuse = (reason: PrepRefusal, detail: string): PrepRead => ({ ok: false, 
 
 const LABELS: Readonly<Record<string, PrepLabel>> = { TREND_UP: 'UP', TREND_DOWN: 'DOWN', RANGE: 'RANGE' }
 const CONTEXT_KEYS = ['ratio', 'move_atr', 'atr5', 'atr1', 'm5_bars'] as const
+/** Said by a later indicator only (UX-8 A4): a file without it is read as before, its close unknown. */
+const LATER_KEYS = ['close'] as const
 
 /** `0.4257` → 4257, `-0.8200` → −8200: the sign kept apart, the digits read as digits. */
 function ratioBpOf(text: string): number | null {
@@ -84,19 +88,21 @@ function ratioBpOf(text: string): number | null {
   return bp > 10_000 ? null : text.startsWith('-') ? 0 - bp : bp
 }
 
-type Context = Pick<PrepFile, 'label' | 'ratio_bp' | 'move_atr_hundredths' | 'atr5' | 'atr1' | 'm5_bars'>
+type Context = Pick<PrepFile, 'label' | 'ratio_bp' | 'move_atr_hundredths' | 'atr5' | 'atr1' | 'm5_bars' | 'close'>
 
 function contextOf(text: string): Context | null {
   const [labelText = '', ...pairs] = text.split(';')
   const label = LABELS[labelText]
   const values = new Map(pairs.map((pair) => [pair.slice(0, pair.indexOf('=')), pair.slice(pair.indexOf('=') + 1)]))
-  if (label === undefined || pairs.some((pair) => !pair.includes('=')) || values.size !== CONTEXT_KEYS.length || CONTEXT_KEYS.some((key) => !values.has(key))) return null
+  const later = LATER_KEYS.filter((key) => values.has(key)).length
+  if (label === undefined || pairs.some((pair) => !pair.includes('=')) || pairs.length !== values.size || values.size !== CONTEXT_KEYS.length + later || CONTEXT_KEYS.some((key) => !values.has(key))) return null
   const ratio = ratioBpOf(values.get('ratio') ?? '')
   const move = values.get('move_atr') ?? ''
   const [atr5 = '', atr1 = '', bars = ''] = [values.get('atr5'), values.get('atr1'), values.get('m5_bars')]
-  if (ratio === null || !HUNDREDTHS.test(move) || !PRICE.test(atr5) || !PRICE.test(atr1) || !COUNT.test(bars)) return null
+  const close = values.get('close') ?? null
+  if (ratio === null || !HUNDREDTHS.test(move) || !PRICE.test(atr5) || !PRICE.test(atr1) || !COUNT.test(bars) || (close !== null && !PRICE.test(close))) return null
   if (Number(bars) < 60) return null
-  return { label, ratio_bp: ratio, move_atr_hundredths: parseDecimalToScaled(move, 100, 'multiple'), atr5, atr1, m5_bars: Number(bars) }
+  return { label, ratio_bp: ratio, move_atr_hundredths: parseDecimalToScaled(move, 100, 'multiple'), atr5, atr1, m5_bars: Number(bars), close }
 }
 
 const TRADABLE = new Set(['PDH', 'PDL', 'OR-H', 'OR-L'])
@@ -162,15 +168,16 @@ export function parsePrepFile(name: string, text: string): PrepRead {
 
 /** The file's figures at the instrument's scale — or the first figure quoted finer than the instrument is. */
 export type PrepScaled =
-  | { readonly ok: true; readonly atr5_scaled: number; readonly atr1_scaled: number; readonly levels: readonly { readonly kind: PrepLevelKind; readonly price_scaled: number; readonly touches_48h: number | null }[] }
+  | { readonly ok: true; readonly atr5_scaled: number; readonly atr1_scaled: number; readonly close_scaled: number | null; readonly levels: readonly { readonly kind: PrepLevelKind; readonly price_scaled: number; readonly touches_48h: number | null }[] }
   | { readonly ok: false; readonly figure: string }
 
 export function scalePrep(file: PrepFile, priceScale: number): PrepScaled {
-  const figures = [file.atr5, file.atr1, ...file.levels.map((level) => level.price)]
+  const figures = [file.atr5, file.atr1, ...(file.close === null ? [] : [file.close]), ...file.levels.map((level) => level.price)]
   const finer = figures.find((figure) => decimalProblem(figure, priceScale) !== null)
   if (finer !== undefined) return { ok: false, figure: finer }
   const scaled = (figure: string): number => parseDecimalToScaled(figure, priceScale, 'price')
   const levels = file.levels.map((level) => ({ kind: level.kind, price_scaled: scaled(level.price), touches_48h: level.touches_48h }))
-  if ([scaled(file.atr5), scaled(file.atr1), ...levels.map((level) => level.price_scaled)].some((value) => value <= 0)) return { ok: false, figure: '0' }
-  return { ok: true, atr5_scaled: scaled(file.atr5), atr1_scaled: scaled(file.atr1), levels }
+  const close = file.close === null ? null : scaled(file.close)
+  if ([scaled(file.atr5), scaled(file.atr1), ...(close === null ? [] : [close]), ...levels.map((level) => level.price_scaled)].some((value) => value <= 0)) return { ok: false, figure: '0' }
+  return { ok: true, atr5_scaled: scaled(file.atr5), atr1_scaled: scaled(file.atr1), close_scaled: close, levels }
 }

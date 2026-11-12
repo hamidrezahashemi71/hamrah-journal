@@ -66,6 +66,11 @@ interface CardShellProps {
    * placed by the kind — `actions`' threading (D-040) — and drawn the same on a folded card, since the header stays.
    */
   marks?: CardMarks | undefined
+  /**
+   * **A card that no longer acts** (UX-8 A6, D-980) — an explicit variant, decided by the kind (a #plan he let go of or
+   * marked missed), never by the shell: its words and its hashtag step down one ink, by tokens only. Absent is `active`.
+   */
+  tone?: 'active' | 'inactive' | undefined
   children: ReactNode
 }
 
@@ -100,7 +105,7 @@ export interface CardFold {
   label: string
 }
 
-export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, marks, children }: CardShellProps) {
+export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, marks, tone = 'active', children }: CardShellProps) {
   // A row with nothing under its header has nothing to fold, so it offers no chevron (absence over a no-op).
   const folding = fold !== undefined && (Children.toArray(children).length > 0 || media !== undefined) ? fold : null
   const header = useRef<HTMLDivElement>(null)
@@ -181,10 +186,11 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
       // A row with no balance gives the rail's width back to its text (11d, the owner's ruling). Beside
       // TradingView the window is narrow, and an empty ruled column cost most of a note's line length.
       // Decided by the slot, never the kind: whichever card is handed a balance keeps the rail.
-      className={`${styles.row} ${balance === undefined ? styles.noRail : ''}`}
+      className={`${styles.row} ${balance === undefined ? styles.noRail : ''} ${tone === 'inactive' ? styles.inactive : ''}`}
+      data-tone={tone === 'inactive' ? 'inactive' : undefined}
       // The registry names a token; this resolves it. A guard test proves every kind's accent
-      // is really defined in tokens.css, so a new kind cannot ship with an undefined colour.
-      style={{ '--kind-accent': `var(--${kind.accent})` } as CSSProperties}
+      // is really defined in tokens.css, so a new kind cannot ship with an undefined colour. An inactive card's is faint.
+      style={{ '--kind-accent': tone === 'inactive' ? 'var(--text-faint)' : `var(--${kind.accent})` } as CSSProperties}
     >
       <div className={styles.when}>
         <time className={`${styles.time} tabular`} dateTime={dateTime}>

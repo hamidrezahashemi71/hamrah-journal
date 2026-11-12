@@ -60,7 +60,7 @@ takes each into the account with that login.
 
 ```
 broker_day,symbol,kind,price,touches_48h,label,computed_at
-2026-11-09,XAUUSD,CTX,,,RANGE;ratio=0.4257;move_atr=8.01;atr5=4.27;atr1=1.62;m5_bars=102,2026-11-09T09:30:00
+2026-11-09,XAUUSD,CTX,,,RANGE;ratio=0.4257;move_atr=8.01;atr5=4.27;atr1=1.62;m5_bars=102;close=4100.13,2026-11-09T09:30:00
 2026-11-09,XAUUSD,PDH,4107.05,2,,2026-11-09T09:30:00
 …
 2026-11-09,XAUUSD,RN,4050.00,,below,2026-11-09T09:30:00
@@ -70,6 +70,10 @@ broker_day,symbol,kind,price,touches_48h,label,computed_at
 `#end,<n>` makes a half-written file wait; `computed_at` is the freeze, not the clock, so a re-attach writes the same
 bytes. A day with fewer than 60 window bars writes no file and draws nothing (`PREP: unknown - …`).
 
+`close=` is the 09:30 close the window froze on (UX-8 A4): the journal grades each level of a trend day by which side
+of it the level stands. **A journal older than UX-8 refuses a file with it** — release the journal first, then recompile
+this indicator. A journal from UX-8 on reads a file with or without it.
+
 ## Plan lines — your #plans on the chart (PLAN-LINES-1)
 
 In the journal, an open #plan's «…» menu has **«نمایش روی چارت»**. Tick it, and within about ten seconds (the journal's
@@ -77,7 +81,7 @@ five-second pass, then this indicator's five-second timer) the plan is on this c
 
 - `HP_PLAN_<id>_E` (entry, yellow), `_S` (stop, red), `_T` (target, green) — horizontal lines, labelled
   `LONG 10:42 E 4107.05`: the side, the card's own time, the line, the price. A plan with no stop has no S line.
-  Solid = a price you typed; dotted = a figure read from the plan's text (not sent yet — reserved for later).
+  Solid = a price you typed; dotted = the «≈» entry or stop a prep plan's text gives while its box is empty (UX-8 A1b).
 - They go when the row goes: untick it, or the plan is withdrawn («این پلن را کنار گذاشتم»), «از دست رفت», closed by
   MetaTrader, or filled — a filled plan's lines are MetaTrader's own order lines. A plan sent and still pending stays.
 - The file the journal writes (one per account and symbol; nothing in it is ever an order):
@@ -96,14 +100,12 @@ five-second pass, then this indicator's five-second timer) the plan is on this c
 
 1. Drag **PrepSelfTest** (Navigator → Scripts → HamrahJournal) onto an **XAUUSD** chart. It draws and places nothing.
 2. The Experts tab prints one line per case — F1-prices, F1-context, F1-round, F1-touches, F2, F3, F4, F4-red-proof,
-   F5-bytes, F5-alerts, B1, B2-day-end, B2-monday, B3, L1-parse, L2-draw, L3-remove, L4-stale — then
-   `PrepSelfTest: 18 cases, N failed.` **Every line but F1's must PASS.**
-   - **F1** is your hand numbers for 2026-11-09 on this chart's own history; on a chart without that day it says
-     SKIPPED. Its prices are one broker's: on the other broker F1-prices may fail — that is V-PREP-1's question, not a
-     defect. **Today all four F1 lines FAIL on Alpari**: your run of 2026-11-09 23:22 (`tests\selftest-output\
-     selftest-result.txt`, `#end,14,4`) read the terminal's own values, and spec §8 corrected F1's hand numbers to them
-     on 2026-11-10 — but F1's code still holds the 11:32 hand numbers, and close_last (4100.13 or 4095.87) is yours to
-     settle from the Data Window first. Until then the line reads `18 cases, 4 failed`, the four being F1's.
+   F5-bytes, F5-alerts, CTX-close, B1, B2-day-end, B2-monday, B3, L1-parse, L2-draw, L3-remove, L4-stale — then
+   `PrepSelfTest: 19 cases, 0 failed.` on Alpari's XAUUSD. **Every line must PASS.**
+   - **F1** is 2026-11-09 on this chart's own history, settled from the connector's M1 bars (NOTE-1A, D-963): close
+     4100.13, touches at the 09:30 freeze PDH 4 · OR-H 3 · OR-L 1. On a chart without that day, or another broker's, it
+     is one SKIPPED line — never four false FAILs.
+   - **CTX-close** (UX-8 A4): the CTX line ends with the 09:30 close.
    - **L1–L4** are the plan lines (below): the journal's file read, drawn, removed, and a stale one drawing nothing.
    - **F2** is SIG-A's own fixture day (2026-10-09, UP 0.77 · 11.9); `pnpm verify` holds that its figures are SIG-A's.
    - **F4-red-proof** passes when moving the window's end one bar later *changes* the result — proof F4 can fail.

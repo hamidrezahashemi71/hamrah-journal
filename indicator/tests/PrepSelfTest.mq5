@@ -181,6 +181,9 @@ void OnStart()
 
    F5(cfg, m5, m1, tuesday);
 
+   // CTX-close (UX-8 A4, D-979): the CTX line ends with the 09:30 close - the window's last M5 close, 4010.00 here.
+   Check("CTX-close", StringFind(base, ";m5_bars=102;close=4010.00,") > 0, "the CTX line says the close the window froze on");
+
    // B1: 01:00 inside, 00:55 and 09:30 outside - the window's high is the 01:00 bar's.
    PrepBar b1[];
    QuietDay(b1, tuesday - PREP_DAY, 400000, 410000, 395000);

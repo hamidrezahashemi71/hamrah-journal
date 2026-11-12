@@ -28,6 +28,7 @@ export function previewPlan(deps: ExecutorDeps, draft: PlanDraft): PlanGateAnswe
       target_price_scaled: draft.target_price_scaled, volume_lots_hundredths: draft.volume_lots_hundredths, scenario_group_id: null,
       setup_rr_min_hundredths: setup?.rr_min_hundredths ?? null,
       had_order: false,
+      awaiting_trigger: false, // the plan moment leaves the trigger to the send (S1, UX-8 A2)
     },
   }, outside)
 }

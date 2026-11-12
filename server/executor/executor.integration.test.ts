@@ -24,12 +24,14 @@ import { countAccountChildren } from '../repository/account-child-counts.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
-import { createCard } from '../repository/cards.ts'
+import { createCard, updateCard } from '../repository/cards.ts'
 import { addDayEnd } from '../repository/day-ends.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
 import { countLiveOrders, getExecutorOrder, listAllExecutorOrders, listExecutorPositions, listExecutorTicketedPlans } from '../repository/executor-orders.ts'
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { withdrawPlan } from '../repository/plan-closures.ts'
+import { markTriggered } from '../repository/plan-trigger.ts'
+import { addPrepRun } from '../repository/prep.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
@@ -181,6 +183,36 @@ describe('the send', () => {
     expect(body.verdict.rows).toHaveLength(9)
     expect(body.preview).toMatchObject({ entry: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05', risk_minor: 5_200, risk_pct_bp: 52, rr_hundredths: 200, expires_broker: '2026-10-12T13:00:00' })
     expect(requests()).toEqual([])
+  })
+})
+
+/**
+ * **A plan made from a prep level waits for «تریگر زد»** (UX-8 A2, D-978): its figures whole or not, the press and the
+ * preflight both answer S1 `awaiting-trigger` and no file is written; once stamped, it is sent as any plan. The lock is
+ * the server's — the card's missing «ارسال» is not it. Red-proof, this file alone: `awaiting_trigger: false` in
+ * `service.ts`'s facts — the prep-born plan was sent before its trigger.
+ */
+describe('a plan made from a prep level', () => {
+  it('is refused at the send and in the preflight until «تریگر زد», with no file — then sent as any plan', async () => {
+    const prep = createCard(temp.db, makeCard(accountId, { kind: 'ANALYSIS', body: 'پرپ خودکار 09:30', timeframe: 'M5', day: '2026-10-12', occurred_at: '2026-10-12T10:00:00+03:30' }), BY_OWNER)
+    addPrepRun(temp.db, {
+      id: randomUUID(), account_id: accountId, broker_day: '2026-10-12', symbol: 'XAUUSD', label: 'UP', ratio_bp: 7_000, move_atr_hundredths: 450,
+      atr5_scaled: 427, atr1_scaled: 162, m5_bars: 102, computed_at_broker: '2026-10-12T09:30:00', imported_at: INSTANT, source: 'indicator', card_id: prep.id,
+    }, [])
+    const born = plan({ analysis_card_id: prep.id, trigger_required: 1 })
+    const s1 = async (response: Response) => ((await response.json()) as { verdict: { rows: { gate: string; reason: unknown }[] } }).verdict.rows.find((row) => row.gate === 'S1')?.reason
+    const refused = await sendIt(born.id)
+    expect(refused.status).toBe(409)
+    expect(await s1(refused)).toEqual({ key: 'awaiting-trigger' })
+    expect(await s1(await app().request(`/api/executor/plans/${born.id}/preflight`))).toEqual({ key: 'awaiting-trigger' })
+    expect(requests()).toEqual([])
+    // M1 (data-integrity-reviewer): the link moved away — the lock is the create's fact, and stays.
+    updateCard(temp.db, born.id, { analysis_card_id: null }, '2026-10-12T11:10:00+03:30', BY_OWNER)
+    expect(await s1(await sendIt(born.id))).toEqual({ key: 'awaiting-trigger' })
+    expect(requests()).toEqual([])
+    markTriggered(temp.db, born.id, now.toISOString())
+    expect((await sendIt(born.id)).status).toBe(201)
+    expect(requests()).toHaveLength(1)
   })
 })
 

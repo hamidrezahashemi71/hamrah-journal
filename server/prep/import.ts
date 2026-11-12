@@ -52,12 +52,18 @@ export type PrepImport =
 
 const refused = (reason: Extract<PrepImport, { state: 'refused' }>['reason'], detail: string): PrepImport => ({ state: 'refused', reason, detail })
 
-/** The figures two runs of one day must share to be the same file — every column the file sets. */
+/**
+ * The figures two runs of one day must share to be the same file — every column the file sets. The 09:30 close (UX-8
+ * A4, 0068) only when both said one: the same day rewritten by an indicator that has learned to say it is the same
+ * reading, and the run kept keeps no close (the first file stands); two closes that differ are two readings
+ * (data-integrity-reviewer, UX-8 m2).
+ */
 const sameFigures = (a: PrepRunRow, b: Omit<PrepRunRow, 'id' | 'imported_at' | 'card_id'>, aLevels: readonly PrepLevelRow[], bLevels: readonly Omit<PrepLevelRow, 'run_id'>[]): boolean => {
   const columns = ['label', 'ratio_bp', 'move_atr_hundredths', 'atr5_scaled', 'atr1_scaled', 'm5_bars', 'computed_at_broker'] as const
   const levelKey = (level: Omit<PrepLevelRow, 'run_id'>): string => `${level.kind}:${String(level.price_scaled)}:${String(level.touches_48h)}`
   const keys = (levels: readonly Omit<PrepLevelRow, 'run_id'>[]): string => levels.map(levelKey).sort().join('|')
-  return columns.every((column) => a[column] === b[column]) && keys(aLevels) === keys(bLevels)
+  const closes = a.close_last_scaled === null || b.close_last_scaled === null || a.close_last_scaled === b.close_last_scaled
+  return columns.every((column) => a[column] === b[column]) && closes && keys(aLevels) === keys(bLevels)
 }
 
 export function importPrepFile(deps: PrepImportDeps, name: string, text: string): PrepImport {
@@ -78,6 +84,7 @@ export function importPrepFile(deps: PrepImportDeps, name: string, text: string)
     id: deps.newId(), account_id: account.id, broker_day: file.broker_day, symbol: file.symbol, label: file.label, ratio_bp: file.ratio_bp,
     move_atr_hundredths: file.move_atr_hundredths, atr5_scaled: scaled.atr5_scaled, atr1_scaled: scaled.atr1_scaled, m5_bars: file.m5_bars,
     computed_at_broker: file.computed_at_broker, imported_at: nowIsoWithOffset(at), source: 'indicator', card_id: null,
+    close_last_scaled: scaled.close_scaled, // UX-8 A4 (0068): the 09:30 close, when the indicator said it
   }
   const levels: PrepLevelRow[] = scaled.levels.map((level) => ({ run_id: run.id, ...level }))
 

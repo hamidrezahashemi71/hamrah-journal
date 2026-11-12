@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { EntryTypeSchema } from '../schemas/entry-type.ts'
 import { MISSED_PAYLOAD } from '../schemas/missed-facts.ts'
+import { PLAN_MARKS_PAYLOAD } from '../schemas/plan-marks.ts'
 import { GRADE_PAYLOAD, PLAN_BUILD_PAYLOAD } from '../schemas/plan-rules.ts'
 import { PlanSourceSchema, TimeframeSchema } from '../schemas/primitives.ts'
 import { SCENARIO_PAYLOAD } from '../schemas/scenario.ts'
@@ -83,6 +84,8 @@ export const PlanPayloadSchema = z.strictObject({
    */
   ...GRADE_PAYLOAD,
   ...PLAN_BUILD_PAYLOAD,
+  /** UX-8 (0068, D-978): «تریگر زد» on a prep-born plan — its press's alone — and the form's automatic 1R target. */
+  ...PLAN_MARKS_PAYLOAD,
   ...POSITION_COLUMNS,
 })
 

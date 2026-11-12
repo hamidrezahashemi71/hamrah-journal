@@ -18,7 +18,7 @@ import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
 import { MissedButton, MissedLine } from '../missed-plan/MissedPlan.tsx'
 import { ExecutorLine } from '../plan-executor/ExecutorLine.tsx'
 import { usePlanExecutor } from '../plan-executor/PlanExecutorContext.tsx'
-import { SendButton } from '../plan-executor/SendButton.tsx'
+import { TriggerOrSend } from '../plan-trigger/TriggerOrSend.tsx'
 import { useDateVeil } from '../sim/dateVeil.ts'
 import { SweepNote } from '../plan-sweep/SweepNote.tsx'
 import { usePlanFromCard } from '../live-trade/planFromCard.ts'
@@ -203,8 +203,8 @@ function Rows({
                 media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
                 closure={closure}
                 // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
-                // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — a send, never a save.
-                offer={!mechanical && recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton plan={card} /></> : undefined}
+                // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — or «تریگر زد» before it on a prep-born plan (UX-8 A2).
+                offer={!mechanical && recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><TriggerOrSend plan={card} /></> : undefined}
                 draw={mechanical ? undefined : prep !== undefined ? <PrepPanel cardId={card.id} accountId={card.account_id} view={prep} instruments={instruments} onPlan={onPlan} /> : cardOfferButtons(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
                 // A #live's event, and «پیش‌نویس» until he touches a card the journal made (LIVE-1, P5) — data decides.
                 event={event === undefined ? undefined : <LiveEventLines card={card} event={event} instruments={instruments} />}

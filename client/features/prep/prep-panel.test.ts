@@ -53,30 +53,47 @@ describe('the panel’s lines', () => {
   })
 })
 
-describe('a prep level’s plan text (R1)', () => {
-  const facts = (play: 'PLAY_1' | 'PLAY_2', structural: number | null): PlanBuildFacts => ({
-    symbol: 'XAUUSD', price_scale: 100, direction: 'SHORT', atr_scaled: null, entry: { source: 'PREV_DAY_HIGH', scaled: 410_705, low: 410_705, high: 410_705 },
+/**
+ * UX-8 A1 (D-977): the approximate figures in the TEXT, in the block's shape — PDH 4107.05, ATR5 4.27, ATR1 1.62.
+ * Red-proof, this file alone: the old `planBodyOf` (the rules as words, no figure) — every line below was red.
+ */
+describe('a prep level’s plan text (R1; UX-8 A1)', () => {
+  const LEVELS = [{ kind: 'PDH', scaled: 410_705 }, { kind: 'PDL', scaled: 402_589 }, { kind: 'OR-H', scaled: 413_419 }, { kind: 'OR-L', scaled: 405_382 }] as const
+  const facts = (play: 'PLAY_1' | 'PLAY_2', structural: number | null, direction: 'LONG' | 'SHORT' = 'SHORT', close: number | null = null): PlanBuildFacts => ({
+    symbol: 'XAUUSD', price_scale: 100, direction, atr_scaled: null, entry: { source: 'PREV_DAY_HIGH', scaled: 410_705, low: 410_705, high: 410_705 },
     refused_figure: null, candidates: [], proposal: null, chosen_grade: null, trigger: null, analysis_card_id: null,
-    after_trigger: { kind: 'PDH', touches_48h: 2, play, atr1_scaled: 162, atr5_scaled: 427, structural_scaled: structural },
+    after_trigger: { kind: 'PDH', touches_48h: 2, play, atr1_scaled: 162, atr5_scaled: 427, structural_scaled: structural, levels: [...LEVELS], close_scaled: close },
   })
 
-  it('a trend day: PLAY-1’s entry, the stop by ATR1, 2R, and the measured move beside', () => {
+  it('a trend day: ≈ entry at the level, ≈ stop by ATR5 with the rule the real one follows, ≈ 2R, and the measured move', () => {
     expect(planBodyOf(facts('PLAY_1', 397_268), fa).split('\n')).toEqual([
       'PDH 4107.05 ×2 — پرپ خودکار 09:30',
-      'ورود: لیمیت روی لبهٔ کندل Key — بعد از تریگر',
-      'استاپ: کندل قبل از Signal ∓ 1.0×ATR1 (ATR1 1.62)',
-      'تارگت: 2R از E1',
-      'تارگت ساختاری: MM 3972.68',
+      'ورود ≈ 4107.05 — لیمیت روی لبهٔ کندل Key، بعد از تریگر',
+      'استاپ ≈ 4111.32 (لبه + 1.0×ATR5 4.27) — قطعی: کندل قبل از Signal + 1.0×ATR1 (1.62)',
+      'تارگت ≈ ورود − 2R → 4098.51',
+      'ساختاری: 3972.68 (MM)',
     ])
   })
 
-  it('a range day: PLAY-2’s rules, the stop by ATR5, no measured move', () => {
+  it('a range day: PLAY-2’s entry, the stop beyond the edge by ATR5, ≈ 2R, and the pair’s opposite edge', () => {
     expect(planBodyOf(facts('PLAY_2', null), fa).split('\n')).toEqual([
       'PDH 4107.05 ×2 — پرپ خودکار 09:30',
-      'ورود: تاچ دوم + کندل برگشتی — بعد از تریگر',
-      'استاپ: آن‌سوی لبه + 1.0×ATR5 (ATR5 4.27)',
-      'تارگت: لبهٔ مقابل (PLAY-2)',
+      'ورود ≈ 4107.05 — تاچ دوم + کندل برگشتی، بعد از تریگر',
+      'استاپ ≈ 4111.32 (لبه + 1.0×ATR5 4.27)',
+      'تارگت ≈ ورود − 2R → 4098.51',
+      'ساختاری: 4025.89 (لبهٔ مقابل PDL)',
     ])
+  })
+
+  it('a long the other way round, and a trend-day level behind the 09:30 close says what a return to it means (A4)', () => {
+    const lines = planBodyOf(facts('PLAY_1', null, 'LONG', 412_000), fa).split('\n')
+    expect(lines.slice(1, 4)).toEqual([
+      'ورود ≈ 4107.05 — لیمیت روی لبهٔ کندل Key، بعد از تریگر',
+      'استاپ ≈ 4102.78 (لبه − 1.0×ATR5 4.27) — قطعی: کندل قبل از Signal − 1.0×ATR1 (1.62)',
+      'تارگت ≈ ورود + 2R → 4115.59',
+    ])
+    expect(lines.at(-1)).toBe('اگر قیمت به این‌جا برگردد ساختار صعودی باطل است — PLAY-2')
+    expect(planBodyOf(facts('PLAY_1', null, 'LONG', 406_000), fa)).not.toContain('باطل')
   })
 })
 

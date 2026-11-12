@@ -27,19 +27,25 @@ const fa = {
     panel: 'پنل',
     manual: 'دستی',
     rule: (reason: string): string => `قاعده: ${reason}`,
+    auto1r: '1R خودکار', // §121 (UX-8 A3)
   },
+  twoR: (price: string): string => `2R: ${price}`, // §121 (UX-8 A3)
   gap: {
     NOT_IN_PACK: (figure: string): string => `قیمت سناریو ${figure} در بستهٔ قیمت نیست — ورود را دستی بنویسید.`,
     NO_ATR: 'حد ضرر نیست: کمتر از 14 کندل بستهٔ M5 برای سنجیدن ATR.',
     NOT_POSITIVE: 'حد ضرر نیست: بافر آن را زیر صفر می‌برد.',
     NO_NEXT_LEVEL: 'حد سود نیست: سطح بعدی در بستهٔ قیمت نیست.',
-    AFTER_TRIGGER: 'حد ضرر و حد سود بعد از تریگر — قاعده‌شان در متن پلن است.',
+    AFTER_TRIGGER: 'ورود، حد ضرر و حد سود بعد از تریگر — ارقام تقریبی‌شان در متن پلن است.', // §121 (UX-8 A1)
   },
   atrHint: 'ATR: میانگین دامنهٔ 14 کندل بستهٔ M5 (سقف − کف).',
   grade: {
     label: 'درجهٔ پلن',
     line: (grade: string): string => `درجهٔ پلن: ${grade}`,
-    reason: { WITH: 'هم‌جهت', RANGE: 'رنج', AGAINST: 'خلاف', NEWS: 'نزدیک خبر', AGAINST_NEWS: 'خلاف، نزدیک خبر', UNSET: 'بدون ساختار' },
+    reason: {
+      WITH: 'هم‌جهت', RANGE: 'رنج', AGAINST: 'خلاف', NEWS: 'نزدیک خبر', AGAINST_NEWS: 'خلاف، نزدیک خبر', UNSET: 'بدون ساختار',
+      // UX-8 A4 (§121): a prep level, by where it stands against the 09:30 close.
+      AHEAD_NEAREST: 'نزدیک‌ترین سطح در مسیر روند', AHEAD_FURTHER: 'سطح دوم در مسیر', BEHIND: 'پشت قیمت', NO_ROOM: 'جای ساختاری کمتر از 1R',
+    },
     proposal: (grade: string, why: string): string => `پیشنهاد Claude: ${grade} — ${why}`,
   },
   rules: {

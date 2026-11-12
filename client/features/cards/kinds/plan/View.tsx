@@ -18,6 +18,9 @@ import { setupName } from '../trade/review/setupName.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
 import { MarkedText } from '../../../text-marks/MarkedText.tsx'
+import { usePlanClosures } from '../../../plan-closure/closures.ts'
+import { PLAN_CLOSURE_WORDS } from '../../../plan-closure/locale/index.ts'
+import { planInactivityOf } from './inactive.ts'
 
 /**
  * The commitment, before the fact. What he intended — never what happened; that is a Trade.
@@ -37,6 +40,9 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, mar
   const review = useWords(REVIEW_WORDS)
   const { setups } = useSettingsLists()
   const build = useWords(PLAN_BUILD_WORDS)
+  // A plan he let go of or marked missed reads as no longer acting, at a glance (UX-8 A6, D-980).
+  const inactive = planInactivityOf(card, usePlanClosures())
+  const states = useWords(PLAN_CLOSURE_WORDS).state
   return (
     <CardShell
       kind={definition}
@@ -47,7 +53,8 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, mar
       media={media}
       fold={fold}
       marks={marks}
-      meta={card.timeframe ?? undefined}
+      tone={inactive === null ? 'active' : 'inactive'}
+      meta={inactive === null ? (card.timeframe ?? undefined) : <>{card.timeframe}<span className={styles.stateChip} data-plan-state={inactive}>{states[inactive]}</span></>}
     >
       <PositionSummary
         card={card}

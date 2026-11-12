@@ -77,6 +77,14 @@ export function planHadAnOrder(db: Db, planCardId: string): boolean {
   return db.prepare('SELECT 1 FROM executor_orders WHERE plan_card_id = ? AND order_ticket IS NOT NULL').get(planCardId) !== undefined
 }
 
+/**
+ * Whether a request for this plan ever reached the EA's folder — any row but one that ended UNSENT, answered or not
+ * (UX-8 A2, D-978): from then on the plan was sent on its trigger, so «تریگر زد» is not taken back.
+ */
+export function planWasSent(db: Db, planCardId: string): boolean {
+  return db.prepare("SELECT 1 FROM executor_orders WHERE plan_card_id = ? AND status <> 'UNSENT'").get(planCardId) !== undefined
+}
+
 /** A send whose file could not be written: the row ends UNSENT — no order can exist for it (M3). */
 export function markUnsent(db: Db, id: string, at: string): void {
   db.prepare(`UPDATE executor_orders SET status = 'UNSENT', updated_at = ? WHERE id = ? AND status = 'SENT' AND last_ack_n = 0`).run(at, id)

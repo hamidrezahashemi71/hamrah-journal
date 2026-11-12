@@ -34,6 +34,7 @@ const fa: Words<typeof en> = {
     targetSide: '✖ حد سود سمت اشتباه ورود است',
     notToday: (day: string) => `✖ این پلن مال ${day} است، نه امروز`,
     notOpen: '✖ این پلن باز نیست',
+    awaitingTrigger: '✖ منتظر تریگر — اول «تریگر زد» را بزنید',
     rrOk: (rr: string, min: string, source: string) => `✓ R:R ${rr} — حداقل ${source} ${min}`,
     rrBelow: (rr: string, min: string, source: string) => `✖ R:R ${rr} کمتر از حداقل ${min} (${source})`,
     rrUnset: (rr: string | null) => (rr === null ? '✓ حداقل R:R تنظیم نشده' : `✓ R:R ${rr} — حداقل تنظیم نشده`),

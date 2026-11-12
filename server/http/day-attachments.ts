@@ -15,7 +15,7 @@ import { getContextProposal } from '../repository/context-proposals.ts'
 import { firstWatchedDay, getDayWatch } from '../repository/day-watch.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listLevelMoves } from '../repository/level-moves.ts'
-import { listClosuresByCards } from '../repository/plan-closures.ts'
+import { listClosuresByCards } from '../repository/plan-closures.ts'
 import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
 import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 import { listClosingSweepsOfCards } from '../repository/plan-sweeps.ts'
@@ -101,7 +101,7 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     // SIG-C: each of the day's trades taken from a shadow signal, its backtest beside it — the #trade's one line (D-889).
     reconciliations: [...reconciliationsOfTrades(db, ids).values()],
     context_answers: contextAnswersOfCards(db, ids), // SMB7-B: each trade's five answers, written once — the card's one line
-    prep: prepCardsOf(db, accountId, dayCards), // PREP-1: what sits under the prep card — SIG-A beside it, the four buttons, the fact
+    prep: prepCardsOf(db, accountId, dayCards), // PREP-1: what sits under the prep card — SIG-A beside it, the four buttons, the fact
     // PLAN-3: what each saved #analysis offers «ساخت #plan» — read from the answer it was saved from, or (UX-7 item 8)
     // from the scenario he wrote in the card itself; stored nowhere.
     plan_offers: planOffersOf(answersSavedAs(db, accountId, ids), dayCards),

@@ -332,6 +332,9 @@ const STRUCTURAL: Record<string, string> = {
   show_on_chart: '«نمایش روی چارت», a tick in an open #plan’s «…», never a field of the form (0065, PLAN-LINES-1)',
   body_blocks: 'what a #note’s paragraphs are — the editor’s toolbar, never a field of a form (0066, NOTE-1A)',
   ref: 'its reference id, N-7K3QM — written once by createCard, shown in «…», never a field of a form (0067, NOTE-1B)',
+  trigger_required: 'a plan made from a prep level — written once at its create by «ساخت #plan», never a field of the form (0068, UX-8 A2)',
+  triggered_at: '«تریگر زد» on a prep-born #plan — its own press on the card, never a field of the form (0068, UX-8 A2)',
+  target_rule: 'whether the target is the 1R price the form filled — the source line «1R خودکار» under the target box, not a field (0068, UX-8 A3)',
 }
 
 /** Declared columns that are deliberately not a field, per kind. */

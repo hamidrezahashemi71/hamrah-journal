@@ -16,7 +16,7 @@ import { sendGates, type GateId, type SendFacts, type SendPlan } from './send-ga
 const PLAN: SendPlan = {
   id: 'plan-1', day: '2026-10-12', open: true, symbol: 'XAUUSD', direction: 'LONG',
   entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5,
-  scenario_group_id: null, setup_rr_min_hundredths: null, had_order: false,
+  scenario_group_id: null, setup_rr_min_hundredths: null, had_order: false, awaiting_trigger: false,
 }
 
 /** The read's newest XAUUSD opening, two days back: 1.00 for 0.05 lot — the commission the plan's exit cost reserves. */
@@ -59,6 +59,13 @@ describe('S1 — complete, on its sides, open, today', () => {
   it('refuses yesterday’s plan — kept open or not (PLAN-SWEEP item 4) — and any plan when today is unknown', () => {
     expect(gate(sendGates(input({ plan: { ...PLAN, day: '2026-10-11' } })), 'S1')?.reason).toEqual({ key: 'not-today', plan_day: '2026-10-11' })
     expect(gate(sendGates(input({ today: null })), 'S1')?.pass).toBe(false)
+  })
+  // UX-8 A2 (D-978). Red-proof, this file alone: the `awaiting-trigger` line taken out of `s1` — the whole plan went.
+  it('refuses a prep-born plan before «تریگر زد», however whole its figures, and says that first — the rows stay nine', () => {
+    const verdict = sendGates(input({ plan: { ...PLAN, awaiting_trigger: true } }))
+    expect(gate(verdict, 'S1')).toEqual({ gate: 'S1', pass: false, reason: { key: 'awaiting-trigger' } })
+    expect([verdict.sendable, verdict.rows.length]).toEqual([false, 9])
+    expect(gate(sendGates(input({ plan: { ...PLAN, awaiting_trigger: true, target_price_scaled: null } })), 'S1')?.reason).toEqual({ key: 'awaiting-trigger' })
   })
 })
 

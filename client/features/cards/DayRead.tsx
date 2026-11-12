@@ -22,6 +22,8 @@ import { byTrade, ReconciliationsContext } from '../edge-health/reconciliations.
 import type { SignalReconciliation } from '../../../shared/schemas/edge-health.ts'
 import { NO_SETTLEMENTS, SettlementsContext, type Settlements } from './settlements/settlements.ts'
 import { answersByCard, ContextAnswersContext } from '../trade-context/answers.ts'
+import { PlanClosuresContext } from '../plan-closure/closures.ts'
+import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { TradeContextRow } from '../../../shared/schemas/trade-context.ts'
 
 const NO_CARDS: readonly Card[] = []
@@ -29,6 +31,7 @@ const NO_PROPOSALS: readonly PlanProposal[] = []
 const NO_OFFERS: readonly MistakeProposal[] = []
 const NO_SUSPECTS: readonly MistakeSuspect[] = []
 const NO_GROUPS: readonly ScenarioMember[] = []
+const NO_CLOSURES: readonly PlanClosure[] = []
 
 /**
  * **What the day on screen holds, for the views in the list and for the edit form alike**: what settles its cards
@@ -47,7 +50,7 @@ export function DayRead({ day, planLinks, scenarios, children }: {
     readonly exit_slippage?: ExitSlippages; readonly closed_parts?: ClosedParts; readonly level_moves?: LevelMovesByPosition
     readonly trade_stamps?: TradeStampsByCard; readonly breakouts?: readonly BreakoutSnapshot[]
     readonly reconciliations?: readonly SignalReconciliation[]; readonly mistake_suspects?: readonly MistakeSuspect[]
-    readonly context_answers?: readonly TradeContextRow[]
+    readonly context_answers?: readonly TradeContextRow[]; readonly closures?: readonly PlanClosure[]
   } | null | undefined
   planLinks: { readonly proposals: readonly PlanProposal[] | null; readonly openPlans: readonly Card[] | null; readonly onLinked: () => void }
   /** `members` is null until they are read; `suggested` is the plan a new one made from the calculator is offered. */
@@ -81,7 +84,7 @@ export function DayRead({ day, planLinks, scenarios, children }: {
                       {/* And each trade taken from a shadow signal, its backtest beside it (SIG-C), for the #trade's line. */}
                       <ReconciliationsContext value={reconciliations}>
                         {/* And each trade's five context answers, written once after it opened (SMB7-B), for its line. */}
-                        <ContextAnswersContext value={contextAnswers}>{children}</ContextAnswersContext>
+                        <ContextAnswersContext value={contextAnswers}><PlanClosuresContext value={day?.closures ?? NO_CLOSURES}>{children}</PlanClosuresContext></ContextAnswersContext>
                       </ReconciliationsContext>
                     </BreakoutsContext>
                   </TradeStampsContext>

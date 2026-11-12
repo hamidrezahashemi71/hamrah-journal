@@ -1,5 +1,8 @@
+import { APPROX_LABELS } from '../../../../shared/plan-lines/approx.ts'
+
 /**
- * Under the prep card «پرپ خودکار 09:30» (PREP-1, D-940 … D-942) — `FARSI_COPY_REVIEW.md` §115. Figures stay Latin (P1).
+ * Under the prep card «پرپ خودکار 09:30» (PREP-1, D-940 … D-942) — `FARSI_COPY_REVIEW.md` §115; its plan text since
+ * UX-8 (§121). Figures stay Latin (P1).
  */
 const en = {
   /** SIG-A's 09:30 row of record, beside the indicator's reading in the card. */
@@ -20,17 +23,20 @@ const en = {
   /** A prep level's plan text (R1): the level, then the play's rules — the stop and target are set after the trigger. */
   plan: {
     level: (name: string, price: string, touches: string): string => `${name} ${price} ×${touches} — automatic prep 09:30`,
-    PLAY_1: {
-      entry: 'Entry: limit at the edge of the Key candle — after the trigger',
-      stop: (atr1: string): string => `Stop: the candle before the Signal ∓ 1.0×ATR1 (ATR1 ${atr1})`,
-      target: 'Target: 2R from E1',
-    },
-    PLAY_2: {
-      entry: 'Entry: second touch + a reversal candle — after the trigger',
-      stop: (atr5: string): string => `Stop: beyond the edge + 1.0×ATR5 (ATR5 ${atr5})`,
-      target: 'Target: the opposite edge (PLAY-2)',
-    },
-    structural: (price: string): string => `Structural target: MM ${price}`,
+    /**
+     * UX-8 A1 (D-977, §121): the approximate figures in the TEXT, in the shape of his hand-written cards of 2026-11-09 —
+     * the boxes stay empty until the trigger. The entry and stop labels are `APPROX_LABELS`', which the chart reads back.
+     */
+    entry: (price: string, how: string): string => `${APPROX_LABELS.entry.en} ${price} — ${how}`,
+    how: { PLAY_1: 'limit at the edge of the Key candle, after the trigger', PLAY_2: 'second touch + a reversal candle, after the trigger' },
+    stopTrend: (price: string, sign: string, atr5: string, atr1: string): string =>
+      `${APPROX_LABELS.stop.en} ${price} (edge ${sign} 1.0×ATR5 ${atr5}) — final: the candle before the Signal ${sign} 1.0×ATR1 (${atr1})`,
+    stopRange: (price: string, sign: string, atr5: string): string => `${APPROX_LABELS.stop.en} ${price} (edge ${sign} 1.0×ATR5 ${atr5})`,
+    target: (sign: string, price: string): string => `Target ≈ entry ${sign} 2R → ${price}`,
+    structuralMM: (price: string): string => `Structural: ${price} (MM)`,
+    structuralEdge: (price: string, kind: string): string => `Structural: ${price} (opposite edge ${kind})`,
+    /** UX-8 A4: a trend day's level behind the 09:30 close — the owner's words. */
+    behind: { LONG: 'If price comes back here the up structure is void — PLAY-2', SHORT: 'If price comes back here the down structure is void — PLAY-2' },
   },
 }
 

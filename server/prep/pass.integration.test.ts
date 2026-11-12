@@ -13,7 +13,7 @@ import { listAllPrepLevels, listAllPrepRuns } from '../repository/prep.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createPrepFiles, PREP_FOLDER_ENV, prepFolder } from './files.ts'
-import { createPrepPass } from './pass.ts'
+import { createPrepPass, STARTING_TICKS_MAX } from './pass.ts'
 
 /**
  * **The indicator's folder, read by the loop's pass** (PREP-1, D-939, D-940) — real files in a temp folder, a real
@@ -52,6 +52,14 @@ const pass = () => createPrepPass({
   newId: () => testId(`p${String((ids += 1))}`), sim, report: (text) => { reported.push(text) },
 })
 const runs = () => listAllPrepRuns(temp.db)
+/** The guard, watching this account with a 200.00 budget. */
+const watching = (): GuardStatus => ({
+  state: 'watching', account_id: accountId, login: LOGIN, at: INSTANT, broker_day: DAY, unavailable: [], unpriced: [], scale_differs: [], no_recorder: [],
+  budget: { budget_minor: 20_000, halved: false, used: { state: 'known', open_risk_minor: 0, used_minor: 0 }, lock: null }, sizing: null, prop: null, prop_drawdown: null, trades: null,
+  recorded_at: null, moves_at: null, day_pnl_minor: null, balance_at_day_start_minor: null, reader: 'never', calendar: 'none', price_unjudged: [],
+  weights: { news_active: null, drawdown_active: true },
+})
+const ACCOUNT_LINE = 'حساب: بودجهٔ امروز 200.00 USD · تا سقف روزانه — · تا سقف کل — · نصف ریسک (3% از پیک): بله'
 
 beforeEach(() => {
   temp = makeTempDb()
@@ -89,15 +97,42 @@ describe('a whole file of today', () => {
   })
 
   it('writes the account line from the guard’s figures while it watches this account', () => {
-    status = {
-      state: 'watching', account_id: accountId, login: LOGIN, at: INSTANT, broker_day: DAY, unavailable: [], unpriced: [], scale_differs: [], no_recorder: [],
-      budget: { budget_minor: 20_000, halved: false, used: { state: 'known', open_risk_minor: 0, used_minor: 0 }, lock: null }, sizing: null, prop: null, prop_drawdown: null, trades: null,
-      recorded_at: null, moves_at: null, day_pnl_minor: null, balance_at_day_start_minor: null, reader: 'never', calendar: 'none', price_unjudged: [],
-      weights: { news_active: null, drawdown_active: true },
-    }
+    status = watching()
     write(fileOf(F1))
     pass().tick()
-    expect(getCard(temp.db, runs()[0]?.card_id ?? '')?.body.split('\n').at(-1)).toBe('حساب: بودجهٔ امروز 200.00 USD · تا سقف روزانه — · تا سقف کل — · نصف ریسک (3% از پیک): بله')
+    expect(getCard(temp.db, runs()[0]?.card_id ?? '')?.body.split('\n').at(-1)).toBe(ACCOUNT_LINE)
+  })
+})
+
+/**
+ * **A file already there when the journal starts waits for the guard's first judgement** (UX-8 A5, D-979). The loop
+ * runs its passes before the guard's tick, and its first tick comes five seconds after a start, so a file written at
+ * 09:30 and found by a journal started later (his, on 2026-11-11, at 11:18 Tehran) was imported while the guard said
+ * `starting` — and the card's account line, frozen at import, read «نامعلوم» all day though the header showed the
+ * budget. Red-proof, this file alone: the pass's `starting` wait removed — the card was written on the first tick.
+ */
+describe('a start with the file already there', () => {
+  it('waits while the guard is starting — nothing reported — and writes the account line once it watches', () => {
+    status = { state: 'starting' }
+    write(fileOf(F1))
+    const watcher = pass()
+    watcher.tick()
+    expect(runs()).toEqual([])
+    status = watching()
+    watcher.tick()
+    expect(getCard(temp.db, runs()[0]?.card_id ?? '')?.body.split('\n').at(-1)).toBe(ACCOUNT_LINE)
+    expect(reported).toEqual([])
+  })
+
+  // data-integrity-reviewer m3: a guard whose first ticks all fail never leaves `starting` — the card still comes.
+  it('waits a minute at most: after it, the card is written with the honest «نامعلوم»', () => {
+    status = { state: 'starting' }
+    write(fileOf(F1))
+    const watcher = pass()
+    for (let tick = 0; tick < STARTING_TICKS_MAX; tick += 1) watcher.tick()
+    expect(runs()).toEqual([])
+    watcher.tick()
+    expect(getCard(temp.db, runs()[0]?.card_id ?? '')?.body).toContain('حساب: نامعلوم')
   })
 })
 

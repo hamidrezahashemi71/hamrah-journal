@@ -13,6 +13,7 @@ import { assertExitPriceHasItsScale, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
 import { ExitWhySchema } from './exit-why.ts'
 import { assertHypoIsWhole, MISSED_PAYLOAD } from './missed-facts.ts'
 import { assertPlanBuildIsWhole, GRADE_PAYLOAD, PLAN_BUILD_PAYLOAD } from './plan-rules.ts'
+import { assertPlanMarks, PLAN_MARKS_PAYLOAD } from './plan-marks.ts'
 import {
   BrokerTimeSchema,
   DirectionSchema,
@@ -198,6 +199,7 @@ export const CardRowSchema = z.strictObject({
   show_on_chart: FlagSchema.default(0),
   /** NOTE-1B (0067, D-975): its reference id, `N-7K3QM` — written once by `createCard`, never by a form. Null only in an older backup. */
   ref: CardRefSchema.nullable().default(null),
+  ...PLAN_MARKS_PAYLOAD, // UX-8 (0068, D-978): a #plan's «تریگر زد» and its automatic 1R target (`plan-marks.ts`)
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -240,8 +242,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertHypoIsWhole(row, ctx)
   assertPlanBuildIsWhole(row, ctx)
   assertNestingIsWhole(row, ctx)
-  // 1 only where a trade is recorded from — a #plan, by the registry (0065's `show_on_chart_only_on_a_plan`, D-961).
-  if (row.show_on_chart === 1 && kindRecordedFrom(row.kind) === null) ctx.addIssue({ code: 'custom', path: ['show_on_chart'], message: `a ${row.kind} card is not drawn on the chart` })
+  assertPlanMarks(row, ctx, kindRecordedFrom(row.kind) !== null) // «نمایش روی چارت» only on a #plan (0065, D-961); AUTO_1R is 1R (0068)
   if (row.ref !== null && !row.ref.startsWith(`${CARD_KINDS[row.kind].refLetter}-`)) ctx.addIssue({ code: 'custom', path: ['ref'], message: `a ${row.kind} card's reference id starts with ${CARD_KINDS[row.kind].refLetter}-` })
   assertTextFits(row, ctx)
 })

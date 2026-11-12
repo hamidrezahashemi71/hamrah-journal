@@ -6,7 +6,7 @@ import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
 import { MISSED_COLUMNS, VERDICT_INPUTS } from '../../shared/schemas/missed-facts.ts'
 import type { Db } from '../db/connection.ts'
-import { clearBuild, PLAN_BUILD_COLUMNS, refuseLinkedGradeEdit, unbuiltIfMoved } from './card-build.ts'
+import { clearBuild, oneRKept, PLAN_BUILD_COLUMNS, refuseLinkedGradeEdit, unbuiltIfMoved } from './card-build.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
 import { assertDrawnAllowed, assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { appendRevision, AS_RECORDED, type AsRecorded, type WrittenBy } from './card-revisions.ts'
@@ -45,7 +45,7 @@ import { refuseOtherWriting, revisionBefore, withTextFollowing } from './card-wr
  *
  * `scenario_group_id` is out since 0030 (PLAN-1): only `scenario-groups.ts` writes it, with the sibling's in one transaction.
  *
- * `starred` (0036, D-594) and `show_on_chart` (0065, D-961) are out: only `card-star.ts` and `plan-chart.ts` write them; `ref` (0067, D-975): `createCard` only.
+ * `starred` (0036, D-594) and `show_on_chart` (0065, D-961) are out: only `card-star.ts` and `plan-chart.ts` write them; `ref` (0067, D-975): `createCard` only; `triggered_at` (0068, D-978): `plan-trigger.ts` only.
  *
  * `missed_at`, `hypo_outcome`, `hypo_at` are out since 0043 (GREEN-3): only `plan-missed.ts` writes them.
  *
@@ -55,7 +55,7 @@ import { refuseOtherWriting, revisionBefore, withTextFollowing } from './card-wr
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', 'ref', ...MISSED_COLUMNS, ...PLAN_BUILD_COLUMNS, ...NESTING_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', 'trigger_required', 'triggered_at', 'ref', ...MISSED_COLUMNS, ...PLAN_BUILD_COLUMNS, ...NESTING_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -230,7 +230,7 @@ export function updateCard(
   const writable = Object.fromEntries(
     Object.entries(patch).filter(([column]) => !NEVER_UPDATED.includes(column)),
   )
-  const { row, rebuilt } = unbuiltIfMoved(current, withTextFollowing(current, { ...current, ...writable, updated_at: updatedAt }, writable)) // a built plan moved keeps no derivation (PLAN-3); his marks and paragraphs follow his text (READ-1, NOTE-1A)
+  const { row, rebuilt } = unbuiltIfMoved(current, oneRKept(withTextFollowing(current, { ...current, ...writable, updated_at: updatedAt }, writable), writable)) // a built plan moved keeps no derivation (PLAN-3); his marks and paragraphs follow his text (READ-1, NOTE-1A)
   const parsed = CardSchema.parse(row)
   // A missed plan's verdict was read from these (GREEN-3): one of them changed, it is cleared, to be read again.
   const stale = parsed.hypo_outcome !== null && VERDICT_INPUTS.some((column) => parsed[column] !== current[column])

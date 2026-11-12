@@ -13,6 +13,8 @@ const words = {
   withdraw: 'I withdrew this plan',
   withdrawn: (time: string): ReactNode => sentence('Withdrawn at ', ltr(time), '.'),
   reopen: 'Reopen',
+  /** The inactive plan's chip (UX-8 A6, §121) — the words its two lines already use. */
+  state: { MISSED: 'Missed', WITHDRAWN: 'Set aside' },
   byBroker: (ticket: string, state: ClosedOrderState, brokerTime: string): ReactNode =>
     sentence('Closed by MetaTrader: order ', ltr(ticket), ` ${ENDED[state]} at broker `, ltr(brokerTime), '.'),
 }

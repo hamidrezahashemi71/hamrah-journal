@@ -9,6 +9,8 @@ import { importPrepFile, type PrepImportDeps } from './import.ts'
  * so a quiet folder costs one listing.
  *
  * - **Off in the simulator** — a replayed day takes no prep (SIM-4 asks for its own later; PREP-1 item 4 of the spec).
+ * - **Nothing while the guard is `starting`** (UX-8 A5, D-979): the passes run before the guard's tick, so a start finds
+ *   a 09:30 file before the guard has judged once; the card's account line is written at import and kept, so it waits.
  * - A file being written (`partial`) is not marked read: the next tick tries it again, and nothing is reported.
  * - A file `waiting` for what the journal may yet learn (a login, a symbol, the broker clock), and a file whose read
  *   threw, are not marked read either: tried again on every tick, **reported once** for that version of the file.
@@ -22,7 +24,11 @@ export interface PrepPass {
   changedAt(): string | null
 }
 
+/** How many of the loop's five-second ticks a start waits for the guard's first judgement: a minute. */
+export const STARTING_TICKS_MAX = 12
+
 export function createPrepPass(deps: PrepImportDeps & { readonly files: PrepFiles; readonly sim: boolean; readonly report?: (line: string) => void }): PrepPass {
+  let startingTicks = 0
   const read = new Map<string, string>()
   const reported = new Map<string, string>()
   let changed: string | null = null
@@ -48,6 +54,14 @@ export function createPrepPass(deps: PrepImportDeps & { readonly files: PrepFile
   return {
     tick() {
       if (deps.sim) return
+      // The guard has not judged once yet (a start): an account line read now would be «نامعلوم», frozen in the card for
+      // the day though the header shows the budget a tick later (UX-8 A5, D-979). The file waits, unreported — for a
+      // minute at most: a guard whose every first tick fails never leaves `starting`, and the card must still come
+      // (data-integrity-reviewer, UX-8 m3), with the honest «نامعلوم».
+      if (deps.status().state === 'starting' && startingTicks < STARTING_TICKS_MAX) {
+        startingTicks += 1
+        return
+      }
       for (const listed of deps.files.list()) {
         const version = `${String(listed.modifiedMs)}:${String(listed.size)}`
         if (read.get(listed.name) === version) continue

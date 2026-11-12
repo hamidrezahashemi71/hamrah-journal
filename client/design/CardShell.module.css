@@ -28,6 +28,15 @@
   border-bottom: 1px solid var(--border);
 }
 
+/*
+ * A card that no longer acts — a #plan he let go of or marked missed (UX-8 A6, D-980): its words and figures step down
+ * one ink by re-pointing the token for its own subtree (its hashtag goes faint by the inline accent). No colour of its
+ * own, no opacity: both inks are the contrast-tested ones. Its chip says which, in words (law 1).
+ */
+.inactive {
+  --text-primary: var(--text-secondary);
+}
+
 /* No balance on this row, so no rail: the entry takes its width (11d). Rows that do carry a balance
    keep the 8rem column, so the balances still line up with one another down the day. */
 .noRail {

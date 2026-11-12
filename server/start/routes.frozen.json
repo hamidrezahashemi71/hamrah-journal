@@ -1,5 +1,5 @@
 {
-  "captured": "from a running node server/main.ts at HEAD 7241c89, before VERIFY-3b (D-958): every registered route in registration order, METHOD path; since, by hand: PLAN-LINES-1 (D-961) PUT /api/cards/:id/show-on-chart, twice as every validated route (its validator, its handler); NOTE-1A (D-966) PUT /api/cards/:id/autosave, twice",
+  "captured": "from a running node server/main.ts at HEAD 7241c89, before VERIFY-3b (D-958): every registered route in registration order, METHOD path; since, by hand: PLAN-LINES-1 (D-961) PUT /api/cards/:id/show-on-chart, twice as every validated route (its validator, its handler); NOTE-1A (D-966) PUT /api/cards/:id/autosave, twice; UX-8 (D-978) POST and DELETE /api/cards/:id/trigger, once each (no validator)",
   "work": [
     "ALL /*",
     "GET /api/health",
@@ -44,6 +44,8 @@
     "DELETE /api/cards/:id/withdrawal",
     "POST /api/cards/:id/missed",
     "DELETE /api/cards/:id/missed",
+    "POST /api/cards/:id/trigger",
+    "DELETE /api/cards/:id/trigger",
     "PUT /api/cards/:id/show-on-chart",
     "PUT /api/cards/:id/show-on-chart",
     "GET /api/accounts/:id/stale-plans",
@@ -361,6 +363,8 @@
     "DELETE /api/cards/:id/withdrawal",
     "POST /api/cards/:id/missed",
     "DELETE /api/cards/:id/missed",
+    "POST /api/cards/:id/trigger",
+    "DELETE /api/cards/:id/trigger",
     "PUT /api/cards/:id/show-on-chart",
     "PUT /api/cards/:id/show-on-chart",
     "GET /api/accounts/:id/stale-plans",

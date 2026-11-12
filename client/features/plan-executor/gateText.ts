@@ -24,6 +24,7 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'target-side': return gates.targetSide
     case 'not-today': return gates.notToday(reason.plan_day)
     case 'not-open': return gates.notOpen
+    case 'awaiting-trigger': return gates.awaitingTrigger
     case 'rr-ok': return gates.rrOk(hundredths(reason.rr_hundredths), hundredths(reason.min_hundredths), gates.source[reason.source])
     case 'rr-below': return gates.rrBelow(hundredths(reason.rr_hundredths), hundredths(reason.min_hundredths), gates.source[reason.source])
     case 'rr-unset': return gates.rrUnset(reason.rr_hundredths === null ? null : hundredths(reason.rr_hundredths))

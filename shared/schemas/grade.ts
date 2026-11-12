@@ -11,8 +11,12 @@ export type Grade = z.infer<typeof GradeSchema>
 /**
  * Why the rule gave its grade: the alignment with the day's context, or a high-impact release within ±30 minutes
  * (alone, or with the context against it). UNSET: no context called — no grade by rule (weight 1.00, said).
+ *
+ * And, on a plan made from a prep level on a day of his trend call (UX-8 A4, D-979), where the level stands against the
+ * 09:30 close: the first tradable level ahead (A), a later one or one behind the close (B), or one whose measured move is
+ * under 1R≈ away (C). Appended, never renamed: every stored `plan_sources` names one.
  */
-export const GRADE_REASONS = ['WITH', 'RANGE', 'AGAINST', 'NEWS', 'AGAINST_NEWS', 'UNSET'] as const
+export const GRADE_REASONS = ['WITH', 'RANGE', 'AGAINST', 'NEWS', 'AGAINST_NEWS', 'UNSET', 'AHEAD_NEAREST', 'AHEAD_FURTHER', 'BEHIND', 'NO_ROOM'] as const
 export const GradeReasonSchema = z.enum(GRADE_REASONS)
 export type GradeReason = z.infer<typeof GradeReasonSchema>
 
