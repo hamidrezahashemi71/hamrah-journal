@@ -84,9 +84,9 @@ export function isOurJournal(health: unknown, journalRoot: string): boolean {
   return instance === 'SIM' && typeof dataRoot === 'string' && samePath(dataRoot, journalRoot)
 }
 
-export function supervisorRefusals({ root, workDataRoot }: Pick<SupervisorOptions, 'root' | 'workDataRoot'>): string[] {
-  // His `data/` (as `pnpm sim` refuses) and the journal this process writes, which a test points elsewhere.
-  const roots = new Set([...rootRefusals(root), ...rootRefusals(root, workDataRoot)])
+export function supervisorRefusals({ root, workDataRoot, served }: Pick<SupervisorOptions, 'root' | 'workDataRoot'> & { readonly served?: readonly string[] }): string[] {
+  // His `data/` and what hamrah-live serves (as `pnpm sim` refuses, D-973), and the journal this process writes, which a test points elsewhere.
+  const roots = new Set([...rootRefusals(root, DEFAULT_DATA_ROOT, served), ...rootRefusals(root, workDataRoot, served)])
   const hisSimRoot = samePath(root, DEFAULT_SIM_ROOT) || samePath(realOf(root), realOf(DEFAULT_SIM_ROOT))
   if (!samePath(workDataRoot, DEFAULT_DATA_ROOT) && hisSimRoot) {
     roots.add(`a test journal (${workDataRoot}) never starts his own simulator folder ${root}; give it HAMRAH_SIM_ROOT`)

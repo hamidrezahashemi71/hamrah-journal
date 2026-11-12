@@ -5,7 +5,7 @@ import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { Db } from '../db/connection.ts'
 import { realOf, within } from '../db/e2e-root.ts'
-import { DEFAULT_DATA_ROOT } from '../db/paths.ts'
+import { DEFAULT_DATA_ROOT, servedJournalRootsHere } from '../db/paths.ts'
 import { folderOf } from '../domain/day-export/names.ts'
 import { writeFolderWhole } from '../export/write-package.ts'
 import { countAccountsOfType, countAccountsOtherThan, getAccount, listAccounts } from '../repository/accounts.ts'
@@ -29,6 +29,8 @@ export interface AnalyticsRequest {
   readonly tempName: string
   /** The journal's own data folder, which an export is never written into. His `data/` unless a test says otherwise. */
   readonly protectedRoot?: string
+  /** His live journal (`hamrah-live\live.json`, D-973) — never written into either, whichever journal this exports. */
+  readonly servedRoots?: readonly string[]
   readonly derivers?: Derivers
 }
 
@@ -51,9 +53,9 @@ export function exportAnalytics(request: AnalyticsRequest): AnalyticsWritten {
   const { db, accountId, from, to, today } = request
   const range = rangeOf(from, to)
   const root = path.resolve(request.exportRoot)
-  const guarded = path.resolve(request.protectedRoot ?? DEFAULT_DATA_ROOT)
+  const guarded = [request.protectedRoot ?? DEFAULT_DATA_ROOT, ...(request.servedRoots ?? servedJournalRootsHere())].map((folder) => path.resolve(folder))
   // By the real path too, as `simRefusals` does: a junction, a symlink or an 8.3 name for `data\` is still `data\`.
-  if (within(root, guarded) || within(realOf(root), realOf(guarded))) {
+  if (guarded.some((folder) => within(root, folder) || within(realOf(root), realOf(folder)))) {
     throw new AnalyticsRefused(`refused: ${root} is inside the journal's data folder, and an export is never written there`)
   }
 

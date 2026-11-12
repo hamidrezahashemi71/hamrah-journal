@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { defaultDataRootOf } from './live-config.ts'
+import { defaultDataRootOf, servedJournalRoots } from './live-config.ts'
 
 /**
  * Where the app's data lives. One folder, so a backup is a folder copy (D-004).
@@ -21,10 +21,20 @@ import { defaultDataRootOf } from './live-config.ts'
  * says when the variable is set, because a variable left over from a debugging session sends a day's entries somewhere
  * he never looks (D-059).
  */
-const DEFAULT_DATA = defaultDataRootOf(fileURLToPath(new URL('../..', import.meta.url)))
+/** The checkout this code runs from — the development tree or `hamrah-live`. */
+export const CHECKOUT_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const DEFAULT_DATA = defaultDataRootOf(CHECKOUT_ROOT)
 export const DEFAULT_DATA_ROOT = DEFAULT_DATA.root
 /** `live.json` in the live checkout; `checkout` (its own `data/`) everywhere else. */
 export const DEFAULT_DATA_ROOT_SOURCE = DEFAULT_DATA.source
+
+/**
+ * **His live journal, as the guards must see it from here — read when asked** (D-973): the folder the sibling live
+ * checkout's `live.json` serves (`hamrah-data` after the move; `[]` in the live checkout itself, whose own root is
+ * `DEFAULT_DATA_ROOT`). Every guard that keeps tests and scratch processes off his journal checks these beside its own
+ * default root — a parameter, so a test hands its own and never depends on what this machine's `hamrah-live` names.
+ */
+export const servedJournalRootsHere = (): string[] => servedJournalRoots(CHECKOUT_ROOT)
 
 /**
  * The one reading of the variable — `paths.ts` and the e2e reset (`e2e/reset-journal.ts`) both go through

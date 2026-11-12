@@ -37,7 +37,7 @@ describe('portRefusal', () => {
     expect(portRefusal(port)).toContain(whose)
   })
 
-  it.each([8799, 8806, 5173, 5180, 8830, 5190, 18830, 8840, 5200, 18840, 18850, 18851])('refuses %i, which a test run owns', (port) => {
+  it.each([8799, 8806, 5173, 5180, 8830, 5190, 18830, 8840, 5200, 18840, 18850, 18851, 18852])('refuses %i, which a test run owns', (port) => {
     expect(portRefusal(port)).not.toBeNull()
   })
 

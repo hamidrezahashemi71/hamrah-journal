@@ -116,6 +116,37 @@ describe('db:reset pointed at the journal', () => {
   })
 })
 
+/**
+ * **His journal outside the development tree** (item 00, D-973): `hamrah-data`, named by `hamrah-live\live.json`. Not
+ * this tree's default root, so before D-973 it passed as a scratch folder and was wiped with no question at all.
+ */
+describe('db:reset pointed at the journal his live checkout serves', () => {
+  it.each([
+    ['the folder live.json names', () => path.join(scratch, 'hamrah-data')],
+    ['a folder inside it', () => path.join(scratch, 'hamrah-data', 'backups')],
+  ])('refuses %s outright — even with its full path typed — and asks nothing', async (_label, root) => {
+    const his = path.join(scratch, 'hamrah-data')
+    seed(his)
+    const confirm = vi.fn(() => Promise.resolve(root()))
+    await expect(
+      resetDataRoot({ env: { HAMRAH_DATA_ROOT: root() }, journalRoot: journal, servedRoots: [his], confirm }),
+    ).rejects.toThrow(/his live checkout serves/)
+    expect(confirm).not.toHaveBeenCalled()
+    expect(sentinelIntact(his)).toBe(true)
+  })
+
+  it('refuses his old folder after the move — data.moved-<day> in the checkout, his to delete (review m6)', async () => {
+    const old = path.join(scratch, 'data.moved-2026-11-13')
+    seed(old)
+    const confirm = vi.fn(() => Promise.resolve(old))
+    await expect(
+      resetDataRoot({ env: { HAMRAH_DATA_ROOT: old }, journalRoot: journal, servedRoots: [], checkoutRoot: scratch, confirm }),
+    ).rejects.toThrow(/its old folder after the move/)
+    expect(confirm).not.toHaveBeenCalled()
+    expect(sentinelIntact(old)).toBe(true)
+  })
+})
+
 describe('db:reset pointed at a scratch folder', () => {
   it('resets it without asking, and leaves the journal alone', async () => {
     const other = path.join(scratch, 'scratch-root')

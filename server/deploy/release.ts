@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { LIVE_CONFIG_FILE } from '../db/live-config.ts'
+import { LIVE_CONFIG_FILE, liveConfigText } from '../db/live-config.ts'
 import { gatherFacts, getJson, git, journalHealth, portHeld, RELEASED_FILE } from './facts.ts'
 import { samePath, type ReleaseLayout } from './layout.ts'
 import { decideRelease, type HealthAnswer, type ReleasePlan } from './release-plan.ts'
@@ -44,9 +44,10 @@ export interface ReleaseWaits {
 }
 export const RELEASE_WAITS: ReleaseWaits = { portsFreeMs: 15_000, journalMs: 90_000, connectorMs: 30_000 }
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms) })
+/** The release's one timer, shared by `move-data.ts` (D-973) — the two hand-run tools wait the same way, in one file. */
+export const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms) })
 
-async function until<T>(deadlineMs: number, read: () => Promise<T>, done: (value: T) => boolean): Promise<{ value: T; done: boolean }> {
+export async function until<T>(deadlineMs: number, read: () => Promise<T>, done: (value: T) => boolean): Promise<{ value: T; done: boolean }> {
   const end = Date.now() + deadlineMs
   let value = await read()
   while (!done(value) && Date.now() < end) {
@@ -74,7 +75,7 @@ async function setUp(plan: ReleasePlan, layout: ReleaseLayout, effects: ReleaseE
   if (plan.install) await effects.install(live)
   if (plan.build) await effects.build(live)
   // Last: until this file exists the folder is not the live checkout, and install-startup.ps1 does not start from it.
-  fs.writeFileSync(path.join(live, LIVE_CONFIG_FILE), `${JSON.stringify({ v: 1, data_root: layout.dataRoot }, null, 2)}\n`)
+  fs.writeFileSync(path.join(live, LIVE_CONFIG_FILE), liveConfigText(layout.dataRoot))
   log(`release — ${LIVE_CONFIG_FILE} written: this checkout serves ${layout.dataRoot}`)
 }
 

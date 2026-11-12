@@ -50,7 +50,8 @@ $ErrorActionPreference = 'Stop'
   scripts\release.ps1 - so nothing a session leaves in the development tree reaches it. A checkout is the live one when
   it holds live.json (release.ps1 writes it last). So: this checkout if it is the live one; else its sibling hamrah-live
   once that is the live one; else this checkout, as before the cut-over. Run from either folder, every switch below acts
-  on the same one. The way back to the development tree is to rename hamrah-live\live.json (scripts\README.md).
+  on the same one. The way back to the development tree was to rename hamrah-live\live.json (scripts\README.md) - only
+  while his journal still lived in hamrah-journal\data; after scripts\move-data.ps1 (D-973) that way back is gone.
 
   A function, so a test runs exactly this and nothing else of the script (serving-checkout.integration.test.ts).
 #>

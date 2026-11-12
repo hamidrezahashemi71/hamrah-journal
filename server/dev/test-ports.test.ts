@@ -121,7 +121,7 @@ describe('the one-window spec’s simulator, on every shard (SIM-3c)', () => {
       expect(everyOther.has(port), String(port)).toBe(false)
       expect(port).toBeGreaterThan(15_000)
     }
-    expect(RELEASE_TEST_PORTS.journal).not.toBe(RELEASE_TEST_PORTS.devTree)
+    expect(new Set(Object.values(RELEASE_TEST_PORTS)).size).toBe(Object.values(RELEASE_TEST_PORTS).length)
   })
 
   it('puts its root under data-e2e/ beside the shard’s journal, never inside it', () => {

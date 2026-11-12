@@ -33,7 +33,7 @@ export interface WatchedService {
 }
 
 export const LIVE_SERVICES: readonly WatchedService[] = [
-  { name: 'the journal server (serving his real journal from data/)', port: JOURNAL_SERVER_PORT },
+  { name: 'the journal server (serving his real journal — the folder hamrah-live\\live.json names)', port: JOURNAL_SERVER_PORT },
   { name: 'the MetaTrader connector', port: CONNECTOR_PORT },
 ]
 

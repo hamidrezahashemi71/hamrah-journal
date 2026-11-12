@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import { realOf, within } from '../db/e2e-root.ts'
-import { DEFAULT_DATA_ROOT } from '../db/paths.ts'
+import { DEFAULT_DATA_ROOT, servedJournalRootsHere } from '../db/paths.ts'
 import { EXEC_FOLDER_ENV } from '../executor/exec-files.ts'
 import { JOURNAL_SERVER_PORT } from '../http/listen.ts'
 import { RECORDER_FOLDER_ENV } from '../live/notify-files.ts'
@@ -43,10 +43,12 @@ const isUnder = (child: string, parent: string): boolean => within(child, parent
  * a connector URL that is his connector (or none, which falls back to it), and a recorder folder in MetaTrader's
  * Common folder, where his recorder reads the push queue and his executor reads requests.
  */
-export function simRefusals(env: NodeJS.ProcessEnv, port: number, dataRoot: string, workDataRoot: string = DEFAULT_DATA_ROOT): string[] {
+export function simRefusals(env: NodeJS.ProcessEnv, port: number, dataRoot: string, workDataRoot: string = DEFAULT_DATA_ROOT, served: readonly string[] = servedJournalRootsHere()): string[] {
   const found: string[] = []
-  if (isUnder(dataRoot, workDataRoot)) {
-    found.push(`its data root ${dataRoot} is his journal's (${workDataRoot}); SIM keeps its own, set HAMRAH_DATA_ROOT (SIM-D2)`)
+  // His journal is this checkout's default root and — from the development tree — what hamrah-live serves (D-973).
+  const his = [workDataRoot, ...served].find((root) => isUnder(dataRoot, root))
+  if (his !== undefined) {
+    found.push(`its data root ${dataRoot} is his journal's (${his}); SIM keeps its own, set HAMRAH_DATA_ROOT (SIM-D2)`)
   }
   if (port === JOURNAL_SERVER_PORT) found.push(`port ${String(JOURNAL_SERVER_PORT)} is his journal's; SIM takes its own, set PORT (SIM-D2)`)
 

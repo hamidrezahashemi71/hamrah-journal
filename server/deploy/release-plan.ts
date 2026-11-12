@@ -121,8 +121,11 @@ function gateRefusal(tree: string, records: readonly VerifyRecord[]): { refusal:
   }
 }
 
-/** Whether MetaTrader stops the release: any position, any pending order, or no way to tell — unless he says go. */
-function terminalVerdict(reading: TerminalReading, allowOpen: boolean): { refusal?: string; note?: string } {
+/**
+ * Whether MetaTrader stops the release: any position, any pending order, or no way to tell — unless he says go. Shared
+ * with `move-data.ps1` (D-973), which has no override: `remedy` is the caller's own way out, said in its refusal.
+ */
+export function terminalVerdict(reading: TerminalReading, allowOpen: boolean, remedy = 'Release when flat, or pass -AllowOpenPositions.'): { refusal?: string; note?: string } {
   let seen: string
   if (reading.state === 'present') {
     const { positions, orders } = reading.snapshot
@@ -140,7 +143,7 @@ function terminalVerdict(reading: TerminalReading, allowOpen: boolean): { refusa
     seen = `the connector's answer could not be read (${reading.detail}), so nothing says whether a position or an order is open`
   }
   if (allowOpen) return { note: `${seen} — going ahead, as -AllowOpenPositions says.` }
-  return { refusal: `${seen}.\n    While his journal is stopped nothing watches them. Release when flat, or pass -AllowOpenPositions.` }
+  return { refusal: `${seen}.\n    While his journal is stopped nothing watches them. ${remedy}` }
 }
 
 function holderRefusal(facts: ReleaseFacts, paths: PlanPaths, first: boolean): string | null {

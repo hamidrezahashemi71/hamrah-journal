@@ -3,6 +3,10 @@ node_modules/
 # server/backup/, and a new test in that folder was silently left out of a commit (11c′).
 /backup/
 data/
+# His journal's old folder after scripts\move-data.ps1 copied it to C:\Forex Trading\hamrah-data (item 00, D-973): his to
+# delete. Ignored, or verify's tree hash would add his database and screenshots to .git. No trailing slash: the move's own
+# `git check-ignore` asks about it before the folder exists.
+/data.moved-*
 data-e2e/
 dist/
 coverage/

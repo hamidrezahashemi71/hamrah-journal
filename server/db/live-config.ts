@@ -8,9 +8,10 @@ import { z } from 'zod'
  *
  * His journal runs from `C:\Forex Trading\hamrah-live`, a worktree detached at the last released commit, so nothing a
  * session leaves in the development tree — a new migration, half-written code — reaches it until he releases it. Its
- * database stays where it always was, `hamrah-journal\data`: one journal, never copied. The live checkout names that
- * folder in `live.json` at its root, a file `scripts/release.ps1` writes (gitignored, like `connector-python.txt`,
- * because it holds an absolute path of this machine's).
+ * database is one journal, never served from two places: `hamrah-journal\data` at the cut-over, `C:\Forex Trading\
+ * hamrah-data` once `scripts\move-data.ps1` copied it out of the development tree (D-973). The live checkout names that
+ * folder in `live.json` at its root — written by a first release and by the move (gitignored, like
+ * `connector-python.txt`, because it holds an absolute path of this machine's).
  *
  * **Why a file, not `HAMRAH_DATA_ROOT`.** That variable set means "not his journal" in about ten places — the export
  * root, the plans file for the chart, the tip window, the pickers, the folder that opens. The live journal IS his, so the
@@ -31,10 +32,13 @@ export const LIVE_CONFIG_FILE = 'live.json'
 
 export const LiveConfigSchema = z.strictObject({
   v: z.literal(1),
-  /** His journal's folder, absolute: `C:\Forex Trading\hamrah-journal\data`. */
+  /** His journal's folder, absolute: `C:\Forex Trading\hamrah-data` since item 00's move (D-973). */
   data_root: z.string().min(1),
 })
 export type LiveConfig = z.infer<typeof LiveConfigSchema>
+
+/** The file's text, as a release (first) and `move-data.ps1` write it — one shape, one writer's format. */
+export const liveConfigText = (dataRoot: string): string => `${JSON.stringify({ v: 1, data_root: dataRoot }, null, 2)}\n`
 
 export class LiveConfigRefused extends Error {}
 
@@ -76,11 +80,20 @@ export function readLiveConfig(checkoutRoot: string, io: LiveConfigIo = NODE_IO)
   const root = parsed.data.data_root
   if (!path.win32.isAbsolute(root) && !path.posix.isAbsolute(root)) return refuse(`names a relative folder (${root})`)
   if (!io.exists(path.join(root, 'hamrah.db'))) return refuse(`names ${root}, which holds no hamrah.db`)
+  // After the move his journal is the sibling hamrah-data; a live.json put back from before it (`live.json.before-move`)
+  // would name the development tree's data/ — which a `pnpm dev` there may have made again, empty (D-973, review M1).
+  const moved = path.join(path.dirname(path.resolve(checkoutRoot)), LIVE_DATA_NAME)
+  if (!samePath(root, moved) && io.exists(path.join(moved, 'hamrah.db'))) {
+    return refuse(`names ${root}, but ${moved} holds his journal (scripts\\move-data.ps1). Going back from the move renames ${moved} aside first (scripts\\README.md, "Moving the data")`)
+  }
   return parsed.data
 }
 
 /** The live checkout is the development tree's sibling, always (D-969): `release.ps1` and `install-startup.ps1` agree. */
 export const LIVE_CHECKOUT_NAME = 'hamrah-live'
+
+/** His journal's folder once `move-data.ps1` took it out of the development tree — the checkouts' sibling too (D-973). */
+export const LIVE_DATA_NAME = 'hamrah-data'
 
 /** One folder, named two ways — Windows paths compare without case. */
 export function samePath(a: string, b: string): boolean {
@@ -91,8 +104,9 @@ export function samePath(a: string, b: string): boolean {
 /**
  * **A development tree never opens the journal the live checkout serves** (DEPLOY-1, D-969; data-integrity-reviewer S1).
  *
- * After the cut-over his journal is `hamrah-journal\data` — inside the development tree, where `<checkout>/data` still
- * points. Without this, `pnpm dev` there would run unreleased code on it, and the remedy its pending refusal prints,
+ * After the cut-over his journal was `hamrah-journal\data` — inside the development tree, where `<checkout>/data` still
+ * points — and after the move it is `hamrah-data`, which `HAMRAH_DATA_ROOT` can still name. Without this, `pnpm dev`
+ * there would run unreleased code on it, and the remedy its pending refusal prints,
  * `pnpm db:migrate`, would put an unreleased migration on it: the live journal then refuses as ahead, and a later
  * renumbered file would apply on top unseen. So a checkout that is NOT the live one (no `live.json` of its own) refuses
  * any journal its sibling `hamrah-live`'s `live.json` names, however it was reached — `<checkout>/data` or
@@ -100,31 +114,21 @@ export function samePath(a: string, b: string): boolean {
  *
  * The sibling's file is only read for the folder it names — never judged, and its journal never touched (a test run
  * reads it too). Compared as written and as resolved (a junction, an 8.3 name). **A sibling file that cannot be read**
- * says nothing about which folder it serves, so the one folder it almost certainly does — this tree's own `data/` — is
- * refused then too (data-integrity-reviewer m-b): a broken `live.json` downs the live journal, which is exactly when
- * `pnpm dev` here would be tempting. Any other folder (a scratch root, every test's) is not held up by it.
- * Returns the sentence to print, or null.
+ * says nothing about which folder it serves, so the folders it almost certainly does — this tree's own `data/` (before
+ * the move) and the sibling `hamrah-data` (after it, D-973) — are refused then too (data-integrity-reviewer m-b): a
+ * broken `live.json` downs the live journal, which is exactly when `pnpm dev` here would be tempting. Any other folder
+ * (a scratch root, every test's) is not held up by it. Returns the sentence to print, or null.
  */
 export function servedElsewhere(checkoutRoot: string, dataRoot: string, io: LiveConfigIo = NODE_IO): string | null {
-  if (io.read(path.join(checkoutRoot, LIVE_CONFIG_FILE)) !== null) return null
-  const live = path.join(path.dirname(path.resolve(checkoutRoot)), LIVE_CHECKOUT_NAME)
-  const text = io.read(path.join(live, LIVE_CONFIG_FILE))
-  if (text === null) return null
-  let named: unknown
-  try {
-    named = (JSON.parse(withoutBom(text)) as { data_root?: unknown }).data_root
-  } catch {
-    named = undefined
-  }
-  const served = typeof named === 'string'
-    ? samePath(named, dataRoot) || samePath(realOr(named), realOr(dataRoot))
-    : samePath(dataRoot, path.join(checkoutRoot, 'data'))
+  const sibling = siblingServes(checkoutRoot, io)
+  if (sibling === null) return null
+  const served = sibling.roots.some((root) => samePath(root, dataRoot) || samePath(realOr(root), realOr(dataRoot)))
   if (!served) return null
   return `
   Refusing to open this journal from a development tree.
 
   journal  ${dataRoot}
-  served   from ${live} (its live.json${typeof named === 'string' ? '' : ', which cannot be read'}) — his journal runs from there
+  served   from ${sibling.live} (its live.json${sibling.readable ? '' : ', which cannot be read'}) — his journal runs from there
 
   What a development tree holds reaches his journal only through a release, from this folder:
 
@@ -133,6 +137,37 @@ export function servedElsewhere(checkoutRoot: string, dataRoot: string, io: Live
   To work here, give this checkout a journal of its own: set HAMRAH_DATA_ROOT=<a scratch folder>.
   Nothing has been opened.
 `
+}
+
+/**
+ * **What the sibling live checkout serves, as seen from a checkout that is not it** — null from the live checkout itself
+ * and before the cut-over (no sibling `live.json`). Read for the folder only; an unreadable file stands for the folders
+ * it almost certainly names (m-b): `<checkout>/data` before the move, the sibling `hamrah-data` after it.
+ */
+function siblingServes(checkoutRoot: string, io: LiveConfigIo): { live: string; roots: string[]; readable: boolean } | null {
+  if (io.read(path.join(checkoutRoot, LIVE_CONFIG_FILE)) !== null) return null
+  const parent = path.dirname(path.resolve(checkoutRoot))
+  const live = path.join(parent, LIVE_CHECKOUT_NAME)
+  const text = io.read(path.join(live, LIVE_CONFIG_FILE))
+  if (text === null) return null
+  let named: unknown
+  try {
+    named = (JSON.parse(withoutBom(text)) as { data_root?: unknown }).data_root
+  } catch {
+    named = undefined
+  }
+  return typeof named === 'string'
+    ? { live, roots: [named], readable: true }
+    : { live, roots: [path.join(checkoutRoot, 'data'), path.join(parent, LIVE_DATA_NAME)], readable: false }
+}
+
+/**
+ * **His live journal as this checkout must see it — the folder(s) the sibling `live.json` names** (D-973); `[]` from the
+ * live checkout. Before item 00 the guards knew only their checkout's default root, so from the development tree they
+ * protected `data/` and not the `hamrah-data` the move puts his journal in.
+ */
+export function servedJournalRoots(checkoutRoot: string, io: LiveConfigIo = NODE_IO): string[] {
+  return siblingServes(checkoutRoot, io)?.roots ?? []
 }
 
 export type DataRootSource = 'live.json' | 'checkout'

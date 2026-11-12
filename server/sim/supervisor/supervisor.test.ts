@@ -41,6 +41,12 @@ describe('what the supervisor refuses before it starts anything', () => {
     expect(supervisorRefusals({ root: DEFAULT_SIM_ROOT, workDataRoot: path.join(DEFAULT_DATA_ROOT, '..', 'data-e2e', 's1') }).join('\n')).toContain('never starts his own simulator')
   })
 
+  it('a SIM root inside hamrah-data — his journal after the move, named by hamrah-live\\live.json (D-973)', () => {
+    const his = path.join(path.parse(process.cwd()).root, 'x', 'hamrah-data')
+    const work = path.join(path.parse(process.cwd()).root, 'some-test-journal')
+    expect(supervisorRefusals({ root: path.join(his, 'sim'), workDataRoot: work, served: [his] }).join('\n')).toContain(`inside his journal's ${his}`)
+  })
+
   it('nothing, for his journal and his simulator folder', () => {
     expect(supervisorRefusals({ root: DEFAULT_SIM_ROOT, workDataRoot: DEFAULT_DATA_ROOT })).toEqual([])
   })

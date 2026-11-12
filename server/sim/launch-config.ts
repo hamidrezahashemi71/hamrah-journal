@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { realOf, within } from '../db/e2e-root.ts'
-import { DEFAULT_DATA_ROOT } from '../db/paths.ts'
+import { DEFAULT_DATA_ROOT, servedJournalRootsHere } from '../db/paths.ts'
 import { JOURNAL_SERVER_PORT } from '../http/listen.ts'
 import { REAL_CONNECTOR_PORT, simRefusals } from './instance.ts'
 
@@ -143,16 +143,16 @@ export function simJournalEnv(layout: SimLayout, config: SimLaunchConfig): NodeJ
  * inside his `data/` (checked before `sim.json` is even read, so nothing is written there), a journal that
  * `simRefusals` would refuse, and a replay port that is his journal's or his connector's, or the SIM journal's own.
  */
-export function rootRefusals(root: string, workDataRoot: string = DEFAULT_DATA_ROOT): string[] {
-  return within(root, workDataRoot) || within(realOf(root), realOf(workDataRoot))
-    ? [`the SIM root ${root} is inside his journal's ${workDataRoot}; SIM keeps its own folder (SIM-D2)`]
-    : []
+export function rootRefusals(root: string, workDataRoot: string = DEFAULT_DATA_ROOT, served: readonly string[] = servedJournalRootsHere()): string[] {
+  // His journal is this checkout's default root and — from the development tree — what hamrah-live serves (D-973).
+  const his = [workDataRoot, ...served].find((journal) => within(root, journal) || within(realOf(root), realOf(journal)))
+  return his === undefined ? [] : [`the SIM root ${root} is inside his journal's ${his}; SIM keeps its own folder (SIM-D2)`]
 }
 
-export function launchRefusals(layout: SimLayout, config: SimLaunchConfig, env: NodeJS.ProcessEnv, workDataRoot: string = DEFAULT_DATA_ROOT): string[] {
+export function launchRefusals(layout: SimLayout, config: SimLaunchConfig, env: NodeJS.ProcessEnv, workDataRoot: string = DEFAULT_DATA_ROOT, served: readonly string[] = servedJournalRootsHere()): string[] {
   const replay = config.ports.replay
   return [
-    ...simRefusals({ ...env, ...simJournalEnv(layout, config) }, config.ports.journal, layout.journal, workDataRoot),
+    ...simRefusals({ ...env, ...simJournalEnv(layout, config) }, config.ports.journal, layout.journal, workDataRoot, served),
     ...([JOURNAL_SERVER_PORT, REAL_CONNECTOR_PORT, config.ports.journal].includes(replay)
       ? [`the replay's port ${String(replay)} is his journal's, his connector's or the SIM journal's own; it takes its own (SIM-D5)`]
       : []),

@@ -43,8 +43,8 @@ export function commandsFor(liveRoot: string, node: string = process.execPath) {
   }
 }
 
-/** Run one command; its output shown as it comes, and kept when `keep` is asked. A non-zero exit throws. */
-function run(command: Command, env: NodeJS.ProcessEnv, keep = false): Promise<string> {
+/** Run one command; its output shown as it comes, and kept when `keep` is asked. A non-zero exit throws. Shared with `move-data-cli.ts`. */
+export function run(command: Command, env: NodeJS.ProcessEnv, keep = false): Promise<string> {
   return new Promise((resolve, reject) => {
     const stdio: StdioOptions = keep ? ['ignore', 'pipe', 'pipe'] : 'inherit'
     // A shell takes one command line (Node 24 warns, DEP0190, on arguments beside `shell`); these hold no spaces.
@@ -98,7 +98,13 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.error(`release runs from the development folder, not from the live checkout ${DEV_ROOT}.`)
     return 1
   }
-  const layout = releaseLayout(DEV_ROOT, process.env)
+  let layout
+  try {
+    layout = releaseLayout(DEV_ROOT, process.env) // reads hamrah-live\live.json for his journal (D-973)
+  } catch (cause: unknown) {
+    console.error(`release — REFUSED: ${cause instanceof Error ? cause.message : String(cause)}\n  Nothing was stopped or changed.`)
+    return 1
+  }
   return release({ commitish, allowOpen, check }, layout, realEffects(layout.childEnv), (line) => { console.log(line) })
 }
 

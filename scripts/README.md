@@ -10,8 +10,9 @@ same way. See *The MetaTrader connector* below. Decisions: D-245, D-268, D-269.
 **Both run from the live checkout, `C:\Forex Trading\hamrah-live`** (DEPLOY-1, D-969…D-971) — a git worktree of this
 repository, detached at the last commit you released, with its own `dist\` and `node_modules\`. Development happens in
 `hamrah-journal`; nothing done there — a new migration, half-written code, a stash — reaches your journal until you
-release it. **Your data does not move**: `hamrah-live\live.json` names `C:\Forex Trading\hamrah-journal\data`, the
-same folder as always — one journal, never copied. See *Releasing* and *Going back* below.
+release it. **Your journal is the folder `hamrah-live\live.json` names**: `C:\Forex Trading\hamrah-journal\data` at the
+cut-over, and `C:\Forex Trading\hamrah-data` — beside the checkouts, out of the development tree — once you have run
+`scripts\move-data.ps1` (D-973). One journal, served from one place. See *Releasing*, *Moving the data* and *Going back*.
 
 ## How to run these commands
 
@@ -46,7 +47,8 @@ Bypass -File` form works in both shells, so when in doubt, use it.
 | `connector-python.txt` | **generated, not committed** — the absolute path of the Python that has `MetaTrader5`. Written by `install-startup.ps1`. |
 | `install-startup.ps1` | creates both startup shortcuts and starts both. `-Server` / `-Connector` narrow it to one; `-Remove` deletes the shortcut(s), `-Start` starts now, `-Stop` stops. Acts on the live checkout once one exists, from whichever folder it is run (it says which). |
 | `release.ps1` | **your hand-over command**: moves `hamrah-live` to one commit and starts both from there — see *Releasing*. |
-| `hamrah-live\live.json` | **generated, not committed** — the absolute path of your journal's folder. Written by `release.ps1`, last, in the live checkout only. A checkout with it is the live one. |
+| `move-data.ps1` | **run once**: copies your journal out of the development tree into `C:\Forex Trading\hamrah-data` and points `live.json` at it — see *Moving the data*. |
+| `hamrah-live\live.json` | **generated, not committed** — the absolute path of your journal's folder. Written by the first `release.ps1`, last, and rewritten by `move-data.ps1` (the old text kept beside it as `live.json.before-move`), in the live checkout only. A checkout with it is the live one. |
 | `hamrah-live\released.json` | **generated, not committed** — the commit the last release brought up healthy, and when. Until it exists, a release re-points both startup shortcuts at `hamrah-live`; after, it only starts them. |
 
 `pnpm start` does the same as the server `.cmd`, in a terminal. `pnpm connector` does the same as the
@@ -130,6 +132,46 @@ it stopped, and started again from `hamrah-live`, with both startup shortcuts re
 If anything fails after the stop, it says **HIS JOURNAL IS STOPPED** in capitals, what state it reached, and the way
 back. Nothing is rolled back automatically.
 
+## Moving the data
+
+**Once**, from `hamrah-journal`, when you are flat:
+
+    powershell -ExecutionPolicy Bypass -File scripts\move-data.ps1
+
+It takes your journal out of the development tree — where a `git clean -fdx` would delete it — to
+`C:\Forex Trading\hamrah-data`, beside the two checkouts (D-973). It checks everything first, and **a refusal stops
+nothing**: your journal must be running from `hamrah-live` on the folder `live.json` names; MetaTrader must show no open
+position and no pending order (when the connector cannot tell, that is a refusal too — there is no flag to override it);
+nothing a move would create may be there already; git must ignore `data.moved-<day>`; the disk must have room.
+`-Check` runs all of that and prints the plan, and changes nothing.
+
+Then: stops both → folds the WAL into `hamrah.db` and runs `PRAGMA integrity_check` → renames `data` to
+`data.moved-<day>` → **copies** it to `hamrah-data` (never a move, never a delete) → compares every file (count, size and
+sha256) → `live.json` names `hamrah-data` (the old text kept as `live.json.before-move`) → starts both → both health
+answers. The last lines are `move — done: his journal is C:\Forex Trading\hamrah-data` and the old folder's new name:
+**`hamrah-journal\data.moved-<day>` is yours to delete**, once you have opened yesterday's cards and a screenshot.
+
+- **Up to the start, any failure puts everything back by itself** — the old folder its name, `live.json` its old text,
+  the copy kept as `hamrah-data.failed-<stamp>` — and starts both on the old folder. Ctrl+C does the same.
+- **After the start nothing is put back.** If your journal does not answer from `hamrah-data` in 90 s it says
+  **HIS JOURNAL DID NOT ANSWER**, the state, and these steps back (a journal that comes up late serves `hamrah-data`,
+  which is right). The same steps are the way back from a move that worked, any day — in this order:
+  1. `powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1 -Stop`
+  2. rename `C:\Forex Trading\hamrah-data` to `hamrah-data.failed-<anything>`
+  3. if `hamrah-journal\data` exists — a development journal a `pnpm dev` made after the move — rename it to
+     `data.moved-dev-<anything>` (git ignores that name); then rename `hamrah-journal\data.moved-<day>` back to `data`
+  4. copy `hamrah-live\live.json.before-move` over `hamrah-live\live.json`
+  5. `powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1 -Start`
+
+  While `hamrah-data` holds a journal, your journal refuses — by name — to start on any other folder, and so does a
+  release: a `live.json` put back too early can never serve the wrong journal.
+- **If the window was closed half way** (the copy unfinished): `live.json` still names `data`, which is not there, so
+  your journal **refuses to start** — it never opens an empty one. Rename `data.moved-<day>` back to `data` and
+  `hamrah-data.copying` to `hamrah-data.failed-<anything>`, then `install-startup.ps1 -Start`; run the move again later.
+
+Nothing in the database or in a backup holds an absolute path — images and backups are named relative to the journal
+folder — so everything opens from `hamrah-data` as it did from `data`.
+
 ## Going back
 
 **To the commit that ran before** (a release you regret). Do it soon after the release: the image is your journal as it
@@ -142,11 +184,13 @@ back as cards with no picture.
    If the release you are undoing migrated, the only refusal should be *"his journal holds 00NN…, which … does not
    have"* — the image is what fixes that. Anything else refused (no gate recorded, `hamrah-live` has changes…): stop
    here; nothing has been touched.
-2. **Put the image back**, with both stopped:
+2. **Put the image back**, with both stopped — in your journal's folder, the one `hamrah-live\live.json` names
+   (`C:\Forex Trading\hamrah-data` after the move; called *the journal folder* below):
    - `powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1 -Stop`
-   - move `hamrah.db`, `hamrah.db-wal` and `hamrah.db-shm` out of `data\` (keep them — they hold what you wrote since);
-   - copy every `hamrah.db*` file of the image folder the release named (`data\backups\pre-migration-<number>-…\`)
-     into `data\`. **Never** put `hamrah.db` back beside a newer `-wal`: SQLite would replay it into the old file.
+   - move `hamrah.db`, `hamrah.db-wal` and `hamrah.db-shm` out of the journal folder (keep them — they hold what you
+     wrote since);
+   - copy every `hamrah.db*` file of the image folder the release named (`<journal folder>\backups\pre-migration-<number>-…\`)
+     into the journal folder. **Never** put `hamrah.db` back beside a newer `-wal`: SQLite would replay it into the old file.
    - If the release also migrated the simulator's journal, do the same in `<SIM root>\journal\` with its own
      `backups\pre-migration-…` (the release's output names it). Otherwise the simulator refuses to start; your journal
      does not mind.
@@ -158,7 +202,9 @@ back as cards with no picture.
 A release needs the gate's record of its commit, kept in `hamrah-journal\node_modules\.cache\hamrah-verify\history.jsonl`
 (never rotated). Deleting `node_modules` loses it, and the commit must be gated again before it can be released.
 
-**To the arrangement before DEPLOY-1** (the first start from `hamrah-live` failed):
+**To the arrangement before DEPLOY-1** (the first start from `hamrah-live` failed) — **only while your journal is still
+`hamrah-journal\data`.** After `move-data.ps1` this way back is gone: the development tree would start an empty journal
+of its own on 8787 (D-973).
 
 1. rename `C:\Forex Trading\hamrah-live\live.json` to `live.json.off`;
 2. from `hamrah-journal`: `powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1` — with no live
@@ -186,9 +232,12 @@ A commit older than DEPLOY-1 is never released (it would not read `live.json`, a
   variable, and the live checkout refuses any folder but the one `live.json` names.
 - **Nothing opens?** The server is not running. Read `C:\Forex Trading\hamrah-live\logs\journal-server.log`:
   the most common causes are a refusal written there by name, and a `pnpm dev` still holding the port.
-- **Where is my data?** In `hamrah-journal\data\`, as always — the live checkout reads it from there (`live.json`).
-  The server prints the folder it uses and the folder its code runs from when it starts; `/api/health` reports
-  both (`data_root`, `code_root`) and the commit.
+- **Where is my data?** In the folder `hamrah-live\live.json` names: `C:\Forex Trading\hamrah-data` once you have run
+  `move-data.ps1`, `hamrah-journal\data\` until then. The server prints the folder it uses and the folder its code runs
+  from when it starts; `/api/health` reports both (`data_root`, `code_root`) and the commit.
+- **`pnpm dev` in `hamrah-journal` after the move** opens `hamrah-journal\data\` — a new, empty development journal,
+  made at its first start (once 8787 is free) — never yours: `hamrah-data` is refused by name, by `data\` or by
+  `HAMRAH_DATA_ROOT` alike.
 
 ## The service worker
 

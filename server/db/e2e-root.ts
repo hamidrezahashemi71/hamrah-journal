@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { DEFAULT_DATA_ROOT, resolveDataRoot } from './paths.ts'
+import { CHECKOUT_ROOT, DEFAULT_DATA_ROOT, resolveDataRoot, servedJournalRootsHere } from './paths.ts'
 
 /**
  * **The e2e journal, and the one rule for throwing it away** (13c).
@@ -107,13 +107,25 @@ export function assertPlainDirectory(root: string, expected: string = E2E_DATA_R
  * - **The journal is the default root or anything inside it** (`data/backups/<stamp>` holds a backup's media),
  *   compared both as written and through the real path of the nearest folder that exists, so `./data`, a
  *   redundant step or a junction onto `data/` all count.
+ * - **The journal his live checkout serves** (`hamrah-live\live.json` — `hamrah-data` after the move, D-973) is
+ *   `served`: never reset from here, typed or not. From the development tree it is not the default root, so before
+ *   item 00 it slipped through as a scratch root and would have been wiped with no prompt.
  */
 export interface ResetTarget {
   readonly root: string
   readonly isJournal: boolean
+  readonly served: boolean
 }
 
-export function resetTargetFrom(env: NodeJS.ProcessEnv, journal: string = DEFAULT_DATA_ROOT): ResetTarget {
+const inside = (root: string, journal: string): boolean => within(root, journal) || within(realOf(root), realOf(journal))
+
+/** His old journal after the move — `<checkout>\data.moved-<day>`, his to delete and never a scratch root (review m6). */
+function inMovedCopy(root: string, checkout: string): boolean {
+  const first = path.relative(path.resolve(checkout), path.resolve(root)).split(path.sep)[0] ?? ''
+  return /^data\.moved-/i.test(first) && within(root, path.join(checkout, first))
+}
+
+export function resetTargetFrom(env: NodeJS.ProcessEnv, journal: string = DEFAULT_DATA_ROOT, served: readonly string[] = servedJournalRootsHere(), checkout: string = CHECKOUT_ROOT): ResetTarget {
   const root = resolveDataRoot(env, '')
   if (root === '') {
     throw new ResetRefused(
@@ -121,8 +133,7 @@ export function resetTargetFrom(env: NodeJS.ProcessEnv, journal: string = DEFAUL
         'Point it at a scratch folder first: set HAMRAH_DATA_ROOT=<a folder you can lose>, then run it again.',
     )
   }
-  const isJournal = within(root, journal) || within(realOf(root), realOf(journal))
-  return { root, isJournal }
+  return { root, isJournal: inside(root, journal), served: served.some((his) => inside(root, his)) || inMovedCopy(root, checkout) }
 }
 
 /** `child` is `parent` or below it. `path.relative` already ignores case on Windows. */

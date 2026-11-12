@@ -2,6 +2,7 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { LiveConfigRefused, type LiveConfigIo } from '../db/live-config.ts'
 import { commandsFor } from './release-cli.ts'
 import { releaseLayout } from './layout.ts'
 import { stoppedReport } from './release-messages.ts'
@@ -86,5 +87,20 @@ describe('the commands a release runs, read without running any', () => {
     expect(layout.dataRoot).toBe(path.join(DEV, 'data'))
     expect(layout.stopPorts).toEqual([8787, 18813])
     expect(layout.childEnv).toEqual({ KEEP: '1' })
+  })
+
+  it('his journal is the folder hamrah-live\\live.json names — hamrah-data after the move, outside this tree (D-973)', () => {
+    const moved = path.resolve('/x/hamrah-data')
+    const io: LiveConfigIo = {
+      read: (file) => (file === path.resolve('/x/hamrah-live/live.json') ? JSON.stringify({ v: 1, data_root: moved }) : null),
+      exists: (file) => file === path.join(moved, 'hamrah.db'),
+    }
+    expect(releaseLayout(DEV, {}, io).dataRoot).toBe(moved)
+  })
+
+  it('a live.json set aside while hamrah-data holds his journal is refused — never a release pointed at <dev>\\data (D-973)', () => {
+    const io: LiveConfigIo = { read: () => null, exists: (file) => file === path.resolve('/x/hamrah-data/hamrah.db') }
+    expect(() => releaseLayout(DEV, {}, io)).toThrow(LiveConfigRefused)
+    expect(() => releaseLayout(DEV, {}, io)).toThrow(/holds his journal — refusing to point a release at/)
   })
 })

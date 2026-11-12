@@ -96,10 +96,12 @@ No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framew
 18. **Never touch the owner's live services, or his live checkout.** His journal (8787) and the
     MetaTrader connector (18813) run from `C:\Forex Trading\hamrah-live` — a git worktree of this
     repository, detached at the last commit he released, with its own `dist/` and `node_modules` and a
-    generated `live.json` naming his journal: `hamrah-journal\data`, one database, never copied
-    (DEPLOY-1, D-969). **Nothing in a test run needs any of it.** A session never writes inside
-    `hamrah-live` (no checkout, install, build or file), never opens `data\hamrah.db`, never runs
-    `install-startup.ps1` (any switch) or `release.ps1`, and never migrates a journal of his — his or the
+    generated `live.json` naming his journal: `C:\Forex Trading\hamrah-data` once he has run
+    `scripts\move-data.ps1`, `hamrah-journal\data` before it — one database, served from one place (DEPLOY-1,
+    D-969; D-973). **Nothing in a test run needs any of it.** A session never writes inside
+    `hamrah-live` (no checkout, install, build or file), never opens his `hamrah.db` (`hamrah-data`, or this
+    tree's `data\` and `data.moved-*`), never runs `install-startup.ps1` (any switch), `release.ps1` or
+    `move-data.ps1`, and never migrates a journal of his — his or the
     simulator's. Do not stop, restart, signal or reuse his services. On 2026-10-07 `install-startup.ps1
     -Stop`, run on the belief that `pnpm verify` needed 8787, killed both services twice; the `-Start` that
     followed applied migration 0012 to his real journal before verify had passed (D-291, D-290).
@@ -160,10 +162,11 @@ pnpm preflight    # just the report: what of his is running, and which ports thi
 pnpm test:watch
 pnpm test:e2e           # all of e2e, as 4 parallel shards    (--shards=N to change the count)
 pnpm test:e2e:one <f>   # one Playwright run, unsharded — for debugging a single spec
-pnpm db:reset     # drop and re-migrate HAMRAH_DATA_ROOT's DB — refuses data/ unless its path is typed (D-202)
+pnpm db:reset     # drop and re-migrate HAMRAH_DATA_ROOT's DB — refuses data/ unless its path is typed (D-202), his live journal always (D-973)
 pnpm db:migrate   # the ONLY thing that upgrades an existing journal (D-294). Takes an image first. His: only via release.ps1
 # his hand-over, run by HIM from this folder, never by a session (rule 19):
 #   powershell -ExecutionPolicy Bypass -File scripts\release.ps1 <commit> [-AllowOpenPositions]
+#   powershell -ExecutionPolicy Bypass -File scripts\move-data.ps1 [-Check]   (once: his data out of this tree, D-973)
 pnpm notify:test  # the OWNER's check of the phone push: appends test lines to MetaTrader's notify queue. A session never runs it.
 ```
 

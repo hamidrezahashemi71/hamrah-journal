@@ -104,9 +104,10 @@ export const SIM_WINDOW_E2E_BASES = { journal: 8840, web: 5200, replay: 18840 } 
  * other test can be handed while it is down. This machine's dynamic range is 1024–15000 (`netsh int ipv4 show
  * dynamicport tcp`), where any `listen(0)` may land, and under the integration stage one did (a raw server accepted
  * and never answered: 2 s health timeouts). These sit above it, beside the other fixed test bases — none of them his,
- * `pnpm sim`'s, any shard's, or either SIM spec's.
+ * `pnpm sim`'s, any shard's, or either SIM spec's. **`move`** is the scratch data move's (item 00, D-973;
+ * `server/deploy/move-data.integration.test.ts`), stopped and started the same way, in a worker of its own.
  */
-export const RELEASE_TEST_PORTS = { journal: 18850, devTree: 18851 } as const
+export const RELEASE_TEST_PORTS = { journal: 18850, devTree: 18851, move: 18852 } as const
 
 export function simWindowPorts(shard: TestShard): { journal: number; web: number; replay: number; root: string } {
   return {

@@ -32,6 +32,10 @@ export interface ResetOptions {
   readonly env: NodeJS.ProcessEnv
   /** The folder that is his journal. Injected by tests, so a broken guard can only destroy a temp folder. */
   readonly journalRoot?: string
+  /** What his live checkout serves (`live.json`, D-973) — never reset from here. Injected by tests, as `journalRoot` is. */
+  readonly servedRoots?: readonly string[]
+  /** The checkout whose `data.moved-*` (his old journal after the move) is never reset. Injected by tests. */
+  readonly checkoutRoot?: string
   readonly confirm: Confirm
 }
 
@@ -41,9 +45,10 @@ export interface ResetReport {
   readonly applied: string[]
 }
 
-export async function resetDataRoot({ env, journalRoot = DEFAULT_DATA_ROOT, confirm }: ResetOptions): Promise<ResetReport> {
-  const { root, isJournal } = resetTargetFrom(env, journalRoot)
+export async function resetDataRoot({ env, journalRoot = DEFAULT_DATA_ROOT, servedRoots, checkoutRoot, confirm }: ResetOptions): Promise<ResetReport> {
+  const { root, isJournal, served } = resetTargetFrom(env, journalRoot, servedRoots, checkoutRoot)
   const { dbFile, mediaRoot, backupsRoot } = dataPathsOf(root)
+  if (served) throw new ResetRefused(`${root} is his journal — the one his live checkout serves (hamrah-live\\live.json), or its old folder after the move — db:reset never touches it; nothing was deleted`)
 
   if (isJournal) {
     const typed = await confirm(

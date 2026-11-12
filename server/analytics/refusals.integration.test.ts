@@ -85,6 +85,13 @@ describe('the analytics exporter refuses', () => {
     expect(listing()).toEqual([])
   })
 
+  it('an export root inside his live journal — hamrah-data, named by hamrah-live\\live.json, whichever journal this is (D-973)', () => {
+    const db = journalOf('PROP')
+    const his = path.join(root, 'hamrah-data')
+    expect(() => exportAnalytics(request(db, { exportRoot: path.join(his, 'exports'), protectedRoot: path.join(root, 'scratch-journal'), servedRoots: [his] }))).toThrow('is inside the journal\'s data folder')
+    expect(listing()).toEqual([])
+  })
+
   it('a folder name or temp name that could climb out of the export root — before anything is written or removed', () => {
     for (const [name, tempName] of [['..', 'test'], ['a/b', 'test'], ['ok', '..'], ['ok', 'x\\y']] as const) {
       expect(() => { writeFolderWhole(root, name, tempName, () => undefined) }).toThrow('not a file name an export may use')

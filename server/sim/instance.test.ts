@@ -19,7 +19,9 @@ const OWN: NodeJS.ProcessEnv = {
   HAMRAH_RECORDER_FOLDER: path.join(SIM_ROOT, 'mt5'),
   HAMRAH_EXEC_FOLDER: path.join(SIM_ROOT, 'mt5', 'exec'),
 }
-const refusals = (env: NodeJS.ProcessEnv, port = 8790, dataRoot = SIM_ROOT): string[] => simRefusals(env, port, dataRoot, WORK_DATA)
+/** His journal after item 00's move (D-973): outside the development tree, named by hamrah-live\live.json. */
+const MOVED = 'C:\\Forex Trading\\hamrah-data'
+const refusals = (env: NodeJS.ProcessEnv, port = 8790, dataRoot = SIM_ROOT, served: readonly string[] = []): string[] => simRefusals(env, port, dataRoot, WORK_DATA, served)
 
 describe('which journal this is', () => {
   it('is WORK when unset, SIM only when named so, and refused for anything else', () => {
@@ -38,6 +40,12 @@ describe('a SIM journal', () => {
   it('refuses his data root — itself, a folder inside it, or spelt in another case', () => {
     for (const root of [WORK_DATA, path.join(WORK_DATA, 'sim'), WORK_DATA.toUpperCase()]) {
       expect(refusals(OWN, 8790, root), root).toEqual([expect.stringMatching(/data root .* is his journal's.*\(SIM-D2\)/)])
+    }
+  })
+
+  it('refuses hamrah-data, which hamrah-live serves — his journal after the move, outside this tree (D-973)', () => {
+    for (const root of [MOVED, path.join(MOVED, 'sim')]) {
+      expect(refusals(OWN, 8790, root, [MOVED]), root).toEqual([`its data root ${root} is his journal's (${MOVED}); SIM keeps its own, set HAMRAH_DATA_ROOT (SIM-D2)`])
     }
   })
 

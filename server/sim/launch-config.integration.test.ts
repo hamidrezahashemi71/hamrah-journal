@@ -66,4 +66,12 @@ describe('the launch config', () => {
     const onHisJournal = { ...DEFAULT_SIM_CONFIG, ports: { ...DEFAULT_SIM_CONFIG.ports, journal: 8787 } }
     expect(launchRefusals(layout, onHisJournal, process.env)).toContainEqual(expect.stringMatching(/port 8787 is his journal's/))
   })
+
+  it('refuses a SIM root, or a SIM journal, inside hamrah-data — his journal after the move, outside this tree (D-973)', () => {
+    const his = path.join(scratch, 'hamrah-data')
+    const work = path.join(scratch, 'dev', 'data')
+    expect(rootRefusals(path.join(his, 'hamrah-sim'), work, [his])).toEqual([`the SIM root ${path.join(his, 'hamrah-sim')} is inside his journal's ${his}; SIM keeps its own folder (SIM-D2)`])
+    const layout = simLayout(path.join(his, 'hamrah-sim'))
+    expect(launchRefusals(layout, DEFAULT_SIM_CONFIG, process.env, work, [his])).toContainEqual(expect.stringMatching(/is his journal's .*hamrah-data\)/))
+  })
 })
