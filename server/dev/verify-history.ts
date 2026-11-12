@@ -78,6 +78,18 @@ export function fileHistory(file: string): HistoryStore {
   }
 }
 
+/**
+ * **Every record a history file holds, in order** — what `scripts\release.ps1` reads to refuse a commit whose own tree has
+ * no green gate (DEPLOY-1, D-971). Damaged lines are passed over, as `lastComplete` passes them; never a throw.
+ */
+export function recordsIn(text: string): VerifyRecord[] {
+  return text.split('\n').flatMap((line) => {
+    if (line.trim() === '') return []
+    const record = parsed(line)
+    return record === null ? [] : [record]
+  })
+}
+
 /** A line that is not a record — damaged, or from a shape this file no longer writes — is passed over, never a throw. */
 function parsed(line: string): VerifyRecord | null {
   try {

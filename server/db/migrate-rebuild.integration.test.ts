@@ -55,6 +55,9 @@ afterEach(() => {
  * `migrate(db, dir)` reads only the directory it is given, and `schema_migrations` already records
  * `0001_init.sql` from `makeTempDb`, so a scratch directory holding one file applies exactly that
  * file to a fully-migrated database.
+ *
+ * **Numbered 9xxx, so the fixture is the newest migration**, as a real one is: a folder whose newest file sorts before
+ * the journal's newest is older code, and `migrate()` refuses it as `ahead` (DEPLOY-1, D-970).
  */
 function writeMigration(name: string, sql: string): void {
   fs.writeFileSync(path.join(scratch, name), sql, 'utf8')
@@ -118,8 +121,8 @@ describe('a migration that rebuilds the cards table', () => {
     const { cardId } = seedJournal()
     expect(countImages()).toBe(2)
 
-    writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
-    expect(migrateDeliberately(temp.db, scratch)).toEqual(['0002_stub_rebuild.sql'])
+    writeMigration('9002_stub_rebuild.sql', REBUILD_CARDS)
+    expect(migrateDeliberately(temp.db, scratch)).toEqual(['9002_stub_rebuild.sql'])
 
     expect(countImages()).toBe(2)
 
@@ -139,7 +142,7 @@ describe('a migration that rebuilds the cards table', () => {
 
   it('leaves the cards themselves intact', () => {
     seedJournal()
-    writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
+    writeMigration('9002_stub_rebuild.sql', REBUILD_CARDS)
     migrateDeliberately(temp.db, scratch)
 
     const cards = (temp.db.prepare('SELECT COUNT(*) AS n FROM cards').get() as { n: number }).n
@@ -155,7 +158,7 @@ describe('a migration that rebuilds the cards table', () => {
    */
   it('has the day index back afterwards', () => {
     seedJournal()
-    writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
+    writeMigration('9002_stub_rebuild.sql', REBUILD_CARDS)
     migrateDeliberately(temp.db, scratch)
 
     const index = temp.db
@@ -325,7 +328,7 @@ describe('the runner turning foreign keys off around a migration', () => {
     const { cardId } = seedJournal()
 
     writeMigration(
-      '0002_orphan.sql',
+      '9002_orphan.sql',
       `DELETE FROM cards WHERE id = '${cardId}';
        CREATE TABLE marker (id INTEGER PRIMARY KEY);`,
     )
@@ -359,12 +362,12 @@ describe('the runner turning foreign keys off around a migration', () => {
   it('restores foreign keys afterwards, on both paths', () => {
     seedJournal()
 
-    writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
+    writeMigration('9002_stub_rebuild.sql', REBUILD_CARDS)
     migrateDeliberately(temp.db, scratch)
     expect(temp.db.pragma('foreign_keys', { simple: true })).toBe(1)
 
-    fs.rmSync(path.join(scratch, '0002_stub_rebuild.sql'))
-    writeMigration('0003_broken.sql', 'SELECT this is not valid sql;')
+    fs.rmSync(path.join(scratch, '9002_stub_rebuild.sql'))
+    writeMigration('9003_broken.sql', 'SELECT this is not valid sql;')
     expect(() => migrateDeliberately(temp.db, scratch)).toThrow()
     expect(temp.db.pragma('foreign_keys', { simple: true })).toBe(1)
   })
@@ -376,7 +379,7 @@ describe('the runner turning foreign keys off around a migration', () => {
    */
   it('leaves cascades working, proven by one', () => {
     seedJournal()
-    writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
+    writeMigration('9002_stub_rebuild.sql', REBUILD_CARDS)
     migrateDeliberately(temp.db, scratch)
 
     temp.db.prepare('DELETE FROM accounts').run()

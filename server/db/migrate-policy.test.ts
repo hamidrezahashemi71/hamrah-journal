@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MigrationRefused, planMigration, refusalMessage } from './migrate-policy.ts'
+import { aheadMessage, MigrationRefused, newerThanCode, planMigration, refusalMessage } from './migrate-policy.ts'
 
 /**
  * The four branches, one test each.
@@ -13,7 +13,7 @@ import { MigrationRefused, planMigration, refusalMessage } from './migrate-polic
  */
 describe('planMigration', () => {
   it('does nothing when nothing is pending — every ordinary restart', () => {
-    expect(planMigration({ applied: ['0001_init.sql'], pending: [], deliberate: false })).toEqual({
+    expect(planMigration({ applied: ['0001_init.sql'], pending: [], unknown: [], deliberate: false })).toEqual({
       action: 'none',
       pending: [],
     })
@@ -21,7 +21,7 @@ describe('planMigration', () => {
 
   it('migrates a database that has never been migrated, without being asked', () => {
     // makeTempDb, pnpm db:reset, and a fresh install. There is no journal here to lose.
-    expect(planMigration({ applied: [], pending: ['0001_init.sql', '0002_x.sql'], deliberate: false })).toEqual({
+    expect(planMigration({ applied: [], pending: ['0001_init.sql', '0002_x.sql'], unknown: [], deliberate: false })).toEqual({
       action: 'create',
       pending: ['0001_init.sql', '0002_x.sql'],
     })
@@ -31,12 +31,12 @@ describe('planMigration', () => {
     // The 2026-10-07 case exactly: eleven applied, 0012 on disk, a start that nobody thought of as a
     // migration. This is the branch the whole module exists for.
     expect(
-      planMigration({ applied: ['0001_init.sql'], pending: ['0012_trade_costs.sql'], deliberate: false }),
+      planMigration({ applied: ['0001_init.sql'], pending: ['0012_trade_costs.sql'], unknown: [], deliberate: false }),
     ).toEqual({ action: 'refuse', pending: ['0012_trade_costs.sql'] })
   })
 
   it('upgrades an existing journal only when the request is deliberate', () => {
-    expect(planMigration({ applied: ['0001_init.sql'], pending: ['0012_trade_costs.sql'], deliberate: true })).toEqual(
+    expect(planMigration({ applied: ['0001_init.sql'], pending: ['0012_trade_costs.sql'], unknown: [], deliberate: true })).toEqual(
       { action: 'upgrade', pending: ['0012_trade_costs.sql'] },
     )
   })
@@ -47,14 +47,52 @@ describe('planMigration', () => {
    */
   it('is the only thing `deliberate` changes', () => {
     for (const deliberate of [false, true]) {
-      expect(planMigration({ applied: [], pending: ['0001_init.sql'], deliberate }).action).toBe('create')
-      expect(planMigration({ applied: ['0001_init.sql'], pending: [], deliberate }).action).toBe('none')
+      expect(planMigration({ applied: [], pending: ['0001_init.sql'], unknown: [], deliberate }).action).toBe('create')
+      expect(planMigration({ applied: ['0001_init.sql'], pending: [], unknown: [], deliberate }).action).toBe('none')
     }
   })
 })
 
+/**
+ * **A journal ahead of its code is refused, whoever asks** (DEPLOY-1, D-970) — a rollback that did not put the image
+ * back, or a development tree's `db:migrate` against his journal. Old code on a newer schema says nothing while it errs.
+ */
+describe('a journal ahead of this code', () => {
+  it('is refused at a start and from db:migrate alike — no request makes old code safe on a newer schema', () => {
+    for (const deliberate of [false, true]) {
+      expect(planMigration({ applied: ['0066_note1a.sql', '0067_next.sql'], pending: [], unknown: ['0067_next.sql'], deliberate })).toEqual(
+        { action: 'ahead', pending: [], unknown: ['0067_next.sql'] },
+      )
+    }
+  })
+
+  it('wins over pending files, so nothing is applied to it first', () => {
+    expect(planMigration({ applied: ['0001_a.sql', '0009_z.sql'], pending: ['0002_b.sql'], unknown: ['0009_z.sql'], deliberate: true }).action).toBe('ahead')
+  })
+
+  it('is what sorts after the newest file here — not a version merely absent from the folder', () => {
+    const files = ['0001_init.sql', '0066_note1a.sql']
+    expect(newerThanCode(['0001_init.sql', '0066_note1a.sql', '0067_next.sql', '0068_more.sql'], files)).toEqual(['0067_next.sql', '0068_more.sql'])
+    // A stepped migration test: the journal at 0007, a folder holding only 0008. Behind, not ahead.
+    expect(newerThanCode(['0001_init.sql', '0007_x.sql'], ['0008_y.sql'])).toEqual([])
+    expect(newerThanCode(['0001_init.sql'], [])).toEqual([])
+  })
+
+  it('says which versions, which journal, which code, and both ways forward — never a stop', () => {
+    const message = aheadMessage({ unknown: ['0067_next.sql'], dbFile: 'C:\\j\\data\\hamrah.db', migrationsDir: 'C:\\live\\server\\db\\migrations' })
+    expect(message).toContain('0067_next.sql')
+    expect(message).toContain('C:\\j\\data\\hamrah.db')
+    expect(message).toContain('C:\\live\\server\\db\\migrations')
+    expect(message).toContain('scripts\\release.ps1 <commit>')
+    expect(message).toContain('backups\\pre-migration-0067-')
+    expect(message).toContain('Nothing has been written.')
+    expect(message).not.toContain('-Stop')
+    expect(message).not.toContain('install-startup')
+  })
+})
+
 describe('refusalMessage', () => {
-  it('names every pending file, the journal, and the command to type', () => {
+  it('names every pending file, the journal, and the commands to type — a release, or db:migrate in a development checkout', () => {
     const message = refusalMessage({
       pending: ['0012_trade_costs.sql', '0013_us30.sql'],
       dbFile: 'C:\\Forex Trading\\hamrah-journal\\data\\hamrah.db',

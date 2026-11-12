@@ -24,6 +24,7 @@ const THE_LOOP = 'server/live/loop.ts'
  */
 const HAND_RUN_TOOLS = new Set([
   'server/dev/sim-record-day.ts', // reads at the guard's 5 s cadence, never faster (HAMRAH_SIM_SPEC.md §7)
+  'server/deploy/release.ts', // scripts\release.ps1: bounded waits for the stopped ports and the started health (D-971)
 ])
 /**
  * The simulator's supervisor (SIM-3, owner's ruling 2026-10-24): one deadline re-armed by the window's heartbeat, and the

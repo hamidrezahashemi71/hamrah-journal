@@ -63,11 +63,11 @@ const request = (where: string, init?: RequestInit): Request => new Request(`htt
 async function race(where: string, init?: RequestInit) {
   const events: string[] = []
   const root = temp.dataRoot
-  const shell = createShell({ health: { dataRoot: root, mediaRoot: temp.mediaRoot, backupsRoot: temp.backupsRoot, identity: { commit: null, build: null }, instance: 'WORK' }, clientRoot: null })
+  const shell = createShell({ health: { dataRoot: root, mediaRoot: temp.mediaRoot, backupsRoot: temp.backupsRoot, identity: { root: null, commit: null, build: null }, instance: 'WORK' }, clientRoot: null })
   const held = Promise.resolve(shell.fetch(request(where, init))).then((response) => { events.push('answered'); return response })
   const heldBeforeCompose = !(await settled(held))
   const armed = await composeJournal({
-    db: temp.db, instance: 'WORK', identity: { commit: null, build: null }, connectorUrl: 'http://127.0.0.1:9', clientRoot: null, clientUrl: 'http://127.0.0.1:5173',
+    db: temp.db, instance: 'WORK', identity: { root: null, commit: null, build: null }, connectorUrl: 'http://127.0.0.1:9', clientRoot: null, clientUrl: 'http://127.0.0.1:5173',
     env: { HAMRAH_DATA_ROOT: root, HAMRAH_LIVE_GUARD: 'on', APPDATA: path.join(root, 'appdata'), HAMRAH_EXEC_FOLDER: execFolder, HAMRAH_PREP_FOLDER: path.join(root, 'prep'), HAMRAH_SIM_ROOT: path.join(root, 'sim') },
     paths: { dataRoot: root, mediaRoot: temp.mediaRoot, backupsRoot: temp.backupsRoot, secretsRoot: path.join(root, 'secrets'), exportRoot: path.join(root, 'exports'), dbFile: temp.dbFile },
     startLoop: () => { events.push('armed') },

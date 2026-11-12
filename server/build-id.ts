@@ -93,8 +93,14 @@ export function readClientBuild(clientRoot: string | null): ClientBuild | null {
   }
 }
 
-/** Both identities, as `/api/health` reports them. */
+/** Both identities, as `/api/health` reports them — and the folder the code was loaded from. */
 export interface BuildIdentity {
+  /**
+   * **The checkout this process runs from** (DEPLOY-1, D-969): `C:\Forex Trading\hamrah-live` for his journal once it is
+   * released from there, the development tree for `pnpm dev`. The commit alone cannot say which — both can be on one.
+   * Null where no process loaded code from a checkout (a test's app).
+   */
+  readonly root: string | null
   readonly commit: string | null
   readonly build: ClientBuild | null
 }

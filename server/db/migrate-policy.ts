@@ -40,10 +40,19 @@ export type MigrationAction =
   | 'upgrade'
   /** An existing journal, and nobody asked. Touch nothing and say so. */
   | 'refuse'
+  /**
+   * **A journal AHEAD of this code** (DEPLOY-1, D-970): it records a migration newer than any file this checkout has. Old code on
+   * a newer schema reads and writes it wrongly and says nothing, so it is refused like `refuse` — whoever asks, a start or
+   * `pnpm db:migrate`. It happens after a rollback that did not put the pre-migration image back, or a development tree's
+   * `db:migrate` run against his journal: either way the remedy is a person's, never this code's.
+   */
+  | 'ahead'
 
 export interface MigrationPlan {
   readonly action: MigrationAction
   readonly pending: readonly string[]
+  /** Only on `ahead`: the versions the journal holds that are newer than this checkout's newest file. */
+  readonly unknown?: readonly string[]
 }
 
 export interface MigrationInput {
@@ -51,11 +60,29 @@ export interface MigrationInput {
   readonly applied: readonly string[]
   /** The migration files not in `applied`, in apply order. */
   readonly pending: readonly string[]
+  /** The versions in `applied` newer than this checkout's newest file (`newerThanCode`) — the code is older than the journal. */
+  readonly unknown: readonly string[]
   /** True only from `pnpm db:migrate`. Never from an environment variable — see `migrate-cli.ts`. */
   readonly deliberate: boolean
 }
 
-export function planMigration({ applied, pending, deliberate }: MigrationInput): MigrationPlan {
+/**
+ * **The journal's versions that sort after this checkout's newest migration file** — the ones this code cannot know.
+ *
+ * "After the newest", not "without a file": the stepped migration tests point `migrate()` at a folder holding only the
+ * next file (`test-support/migrate.ts`), on purpose, and a journal at 0007 is not ahead of a folder holding 0008. The
+ * cases this exists for are all "newer": a rollback to an older commit (journal at 0067, code ending at 0066), and a
+ * development tree's `db:migrate` against his journal. The zero-padded prefix makes the sort the apply order. A folder
+ * with no file at all says nothing, so nothing is ahead of it. Shared with `scripts\release.ps1`'s own check (D-971).
+ */
+export function newerThanCode(applied: readonly string[], files: readonly string[]): string[] {
+  const newest = [...files].sort().at(-1)
+  return newest === undefined ? [] : applied.filter((version) => version > newest).sort()
+}
+
+export function planMigration({ applied, pending, unknown, deliberate }: MigrationInput): MigrationPlan {
+  // First, and whatever `deliberate` says: no person's request makes old code safe on a newer schema.
+  if (unknown.length > 0) return { action: 'ahead', pending, unknown }
   if (pending.length === 0) return { action: 'none', pending }
   if (applied.length === 0) return { action: 'create', pending }
   return { action: deliberate ? 'upgrade' : 'refuse', pending }
@@ -88,13 +115,41 @@ ${files}
 
   journal  ${dbFile}
 
-  A start never upgrades an existing journal — only a deliberate command does:
+  A start never upgrades an existing journal — only a deliberate command does. His journal
+  is upgraded by a release, run from the development folder (hamrah-journal):
 
-    pnpm db:migrate
+    powershell -ExecutionPolicy Bypass -File scripts\\release.ps1 <commit>
 
-  That takes a full copy of the journal first, then applies these and names the copy.
-  Run it in the journal's own folder (the one holding package.json), then start the
-  journal again the way you normally do — signing out and back in is enough.
-  Nothing has been written by this start.
+  It takes a full copy of the journal first, applies these, names the copy and starts the
+  journal again. A development journal (pnpm dev, a scratch root): pnpm db:migrate, in its
+  own checkout. Nothing has been written by this start.
+`
+}
+
+/**
+ * **The refusal for a journal ahead of this code** (DEPLOY-1, D-970): which versions, which journal, which code, and the
+ * two ways forward — a release that has them, or the image taken before them put back. Nothing was written.
+ */
+export function aheadMessage({ unknown, dbFile, migrationsDir }: { unknown: readonly string[]; dbFile: string; migrationsDir: string }): string {
+  const count = unknown.length
+  const files = unknown.map((file) => `    ${file}`).join('\n')
+
+  return `
+  Refusing this journal: it is ahead of this code.
+
+  ${String(count)} migration${count === 1 ? '' : 's'} recorded in it ${count === 1 ? 'is' : 'are'} newer than any in this checkout:
+${files}
+
+  journal  ${dbFile}
+  code     ${migrationsDir}
+
+  Old code on a newer schema can read and write it wrongly without a word, so it is not
+  opened for use. Either release a commit that has ${count === 1 ? 'it' : 'them'}, from the development folder:
+
+    powershell -ExecutionPolicy Bypass -File scripts\\release.ps1 <commit>
+
+  or, to run this code, first put back the copy taken before ${count === 1 ? 'it was' : 'they were'} applied —
+  backups\\pre-migration-${unknown[0]?.slice(0, 4) ?? '????'}-… beside the journal (scripts\\README.md, "Going back").
+  Nothing has been written.
 `
 }

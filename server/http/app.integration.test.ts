@@ -742,17 +742,19 @@ describe('health', () => {
   })
 
   /** Nothing loaded, nothing claimed: an app given no identity says null rather than inventing one (D-308). */
-  it('reports no commit and no build when it was given neither', async () => {
+  it('reports no code root, no commit and no build when it was given none', async () => {
     const body = (await (await app.request('/api/health')).json()) as Record<string, unknown>
+    expect(body.code_root).toBeNull()
     expect(body.commit).toBeNull()
     expect(body.build).toBeNull()
   })
 
-  it('reports the commit and the client build it was started with, exactly', async () => {
-    const identity = { commit: 'c'.repeat(40), build: { commit: 'd'.repeat(40), built_at: '2026-10-08T12:00:00+03:30' } }
+  it('reports the folder, the commit and the client build it was started with, exactly', async () => {
+    const identity = { root: 'D:/hamrah-live', commit: 'c'.repeat(40), build: { commit: 'd'.repeat(40), built_at: '2026-10-08T12:00:00+03:30' } }
     const started = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, identity })
     const body = (await (await started.request('/api/health')).json()) as Record<string, unknown>
-    expect({ commit: body.commit, build: body.build }).toEqual(identity)
+    // DEPLOY-1 (D-969): the folder the code runs from, beside the commit — both can be on one commit.
+    expect({ root: body.code_root, commit: body.commit, build: body.build }).toEqual(identity)
   })
 })
 

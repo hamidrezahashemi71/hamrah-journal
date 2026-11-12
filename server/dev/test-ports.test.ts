@@ -7,6 +7,7 @@ import {
   CONNECTOR_PORT,
   DEFAULT_SHARDS,
   JOURNAL_SERVER_PORT,
+  RELEASE_TEST_PORTS,
   shardEnv,
   simShardPorts,
   simWindowPorts,
@@ -112,6 +113,15 @@ describe('the one-window spec’s simulator, on every shard (SIM-3c)', () => {
   it('keeps its three ranges apart, and each shard’s its own', () => {
     const ports = testShards(MAX_SHARDS).flatMap((shard) => { const sim = simWindowPorts(shard); return [sim.journal, sim.web, sim.replay] })
     expect(new Set(ports).size).toBe(ports.length)
+  })
+
+  it('leaves the scratch release’s two ports to it (DEPLOY-1) — above the dynamic range, and nobody else’s', () => {
+    const everyOther = new Set([...taken, ...windows.flatMap(({ sim }) => [sim.journal, sim.web, sim.replay])])
+    for (const port of Object.values(RELEASE_TEST_PORTS)) {
+      expect(everyOther.has(port), String(port)).toBe(false)
+      expect(port).toBeGreaterThan(15_000)
+    }
+    expect(RELEASE_TEST_PORTS.journal).not.toBe(RELEASE_TEST_PORTS.devTree)
   })
 
   it('puts its root under data-e2e/ beside the shard’s journal, never inside it', () => {

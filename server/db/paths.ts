@@ -1,6 +1,8 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { defaultDataRootOf } from './live-config.ts'
+
 /**
  * Where the app's data lives. One folder, so a backup is a folder copy (D-004).
  * `data/` is gitignored; nothing here is ever committed.
@@ -14,11 +16,15 @@ import { fileURLToPath } from 'node:url'
  * database, the media tree, the backups), and moving it later would mean moving his data as well as
  * changing code. No environments mechanism comes with it — one user, one machine (D-001).
  *
- * **Unset means `<repo>/data`, exactly as before.** `main.ts` prints the root it resolved, and says when
- * the variable is set, because a variable left over from a debugging session sends a day's entries
- * somewhere he never looks (D-059).
+ * **Unset means `<repo>/data`, exactly as before — unless this checkout is the live one** (DEPLOY-1, D-969): then its
+ * `live.json` names his journal's folder, by absolute path (`live-config.ts`). `main.ts` prints the root it resolved, and
+ * says when the variable is set, because a variable left over from a debugging session sends a day's entries somewhere
+ * he never looks (D-059).
  */
-export const DEFAULT_DATA_ROOT = fileURLToPath(new URL('../../data', import.meta.url))
+const DEFAULT_DATA = defaultDataRootOf(fileURLToPath(new URL('../..', import.meta.url)))
+export const DEFAULT_DATA_ROOT = DEFAULT_DATA.root
+/** `live.json` in the live checkout; `checkout` (its own `data/`) everywhere else. */
+export const DEFAULT_DATA_ROOT_SOURCE = DEFAULT_DATA.source
 
 /**
  * The one reading of the variable — `paths.ts` and the e2e reset (`e2e/reset-journal.ts`) both go through

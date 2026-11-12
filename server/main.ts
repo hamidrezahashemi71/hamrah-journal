@@ -9,7 +9,8 @@ import { openDb } from './db/connection.ts'
 import { migrate, MIGRATIONS_DIR } from './db/migrate.ts'
 import { MigrationRefused } from './db/migrate-policy.ts'
 import { imageBeforeMigrations } from './db/pre-migration-image.ts'
-import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, EXPORT_ROOT, MEDIA_ROOT, SECRETS_ROOT } from './db/paths.ts'
+import { liveRootOverridden, servedElsewhere } from './db/live-config.ts'
+import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, DEFAULT_DATA_ROOT_SOURCE, EXPORT_ROOT, MEDIA_ROOT, SECRETS_ROOT } from './db/paths.ts'
 import { readClientBuild, readGitCommit } from './build-id.ts'
 import { API_PREFIXES, assertClientBuilt } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
@@ -50,6 +51,15 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const { values: flags } = parseArgs({ options: { client: { type: 'string' } } })
 const CLIENT_ROOT = flags.client === undefined ? null : path.resolve(REPO_ROOT, flags.client)
 if (CLIENT_ROOT !== null) assertClientBuilt(CLIENT_ROOT)
+
+// A development tree never opens the journal the live checkout serves (DEPLOY-1, D-969): it reaches him by a release.
+// And the live checkout serves only live.json's journal, never one a leftover HAMRAH_DATA_ROOT picked (D-969, N1).
+const WRONG_JOURNAL = servedElsewhere(REPO_ROOT, DATA_ROOT) ??
+  liveRootOverridden({ source: DEFAULT_DATA_ROOT_SOURCE, instance: INSTANCE, dataRoot: DATA_ROOT, liveRoot: DEFAULT_DATA_ROOT })
+if (WRONG_JOURNAL !== null) {
+  console.error(WRONG_JOURNAL)
+  process.exit(1)
+}
 
 /**
  * **Where the app is, said correctly even when Vite is not on 5173.**
@@ -129,7 +139,8 @@ if (applied.length > 0) {
 refuseOtherInstanceAccounts(db, INSTANCE) // SIM-D7: neither journal opens on the other's accounts
 
 // Read now, once, so `/api/health` describes what THIS process loaded rather than the tree today (D-308).
-const IDENTITY = { commit: readGitCommit(REPO_ROOT), build: readClientBuild(CLIENT_ROOT) }
+// `root` is the checkout this runs from — hamrah-live for his released journal (DEPLOY-1, D-969).
+const IDENTITY = { root: path.resolve(REPO_ROOT), commit: readGitCommit(REPO_ROOT), build: readClientBuild(CLIENT_ROOT) }
 // The MetaTrader connector — optional, always (D-241); `HAMRAH_CONNECTOR_URL` points it elsewhere (`start/journal.ts`).
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
 // What `mountLiveGuard` will say, said before it loads: the start-up lines print it at listen.
@@ -173,7 +184,9 @@ const server = serve({ fetch: shell.fetch, port: PORT, hostname: '127.0.0.1' }, 
   // normal `pnpm dev` to a scratch database, and every entry written that day would go somewhere
   // he never looks — silently, because a journal with no cards in it is indistinguishable from a
   // new one. One printed line is the whole mitigation.
-  console.log(`  data ${DATA_ROOT}${DATA_ROOT === DEFAULT_DATA_ROOT ? '' : '   <- HAMRAH_DATA_ROOT is set'}`)
+  console.log(`  data ${DATA_ROOT}${DATA_ROOT !== DEFAULT_DATA_ROOT ? '   <- HAMRAH_DATA_ROOT is set' : DEFAULT_DATA_ROOT_SOURCE === 'live.json' ? '   (named by live.json)' : ''}`)
+  // Which code (DEPLOY-1, D-969): the live checkout, or a development tree.
+  console.log(`  code ${IDENTITY.root}   ${IDENTITY.commit ?? '(commit unknown)'}`)
   console.log(`  mt5  ${CONNECTOR_URL}   (optional; read when a page asks${GUARD_ON ? ', and every 5 s by the live guard' : '; the live guard is off'})`)
 
   // His journal: loaded now, whether or not anything asks — the loop and its gates arm with it (D-958). A load that throws

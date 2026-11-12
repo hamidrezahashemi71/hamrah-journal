@@ -43,6 +43,8 @@ export function healthRoutes({ dataRoot, mediaRoot, backupsRoot, identity, insta
       media_root: mediaRoot,
       backups_root: backupsRoot,
       pid: process.pid,
+      // The folder this code runs from (DEPLOY-1, D-969): hamrah-live for his released journal.
+      code_root: identity.root,
       commit: identity.commit,
       build: identity.build,
       instance,

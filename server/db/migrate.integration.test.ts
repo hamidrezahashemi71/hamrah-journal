@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { migrate } from './migrate.ts'
+import { MigrationRefused } from './migrate-policy.ts'
 import { makeTempDb, migrationVersions, type TempDb } from '../test-support/temp-db.ts'
 
 let temp: TempDb
@@ -191,5 +192,23 @@ describe('migrations', () => {
     const rows = temp.db.prepare('SELECT version, applied_at FROM schema_migrations').all()
     expect(rows).toHaveLength(migrationVersions().length)
     expect((rows[0] as { applied_at: string }).applied_at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+  })
+
+  /**
+   * **A journal ahead of this code is refused, and nothing is written** (DEPLOY-1, D-970): what an older checkout meets
+   * after a rollback that did not put the image back, or after a development tree's `db:migrate` ran against it.
+   */
+  it('refuses a journal that records a migration newer than any file here — at a start and deliberately — writing nothing', () => {
+    temp.db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)').run('9999_from_a_newer_commit.sql', '2026-11-12T09:00:00.000Z')
+    const before = temp.db.prepare('SELECT version, applied_at FROM schema_migrations ORDER BY version').all()
+    const tables = temp.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all()
+
+    expect(() => migrate(temp.db)).toThrow(MigrationRefused)
+    expect(() => migrate(temp.db)).toThrow(/9999_from_a_newer_commit\.sql/)
+    expect(() => migrate(temp.db, undefined, { deliberate: true, beforeApply: () => { throw new Error('no image is taken for a refusal') } })).toThrow(/ahead of this code/)
+
+    expect(temp.db.prepare('SELECT version, applied_at FROM schema_migrations ORDER BY version').all()).toEqual(before)
+    expect(temp.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all()).toEqual(tables)
+    expect(temp.db.pragma('foreign_keys', { simple: true })).toBe(1)
   })
 })

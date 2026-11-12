@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
 import { SIM_HEARTBEAT_DEADLINE_MS } from '../../shared/sim/engine.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from '../http/listen.ts'
@@ -11,6 +12,7 @@ import { realOf } from './e2e-root.ts'
 import { migrate, MIGRATIONS_DIR } from './migrate.ts'
 import { MigrationRefused } from './migrate-policy.ts'
 import { BASIS_ZERO_MIGRATION, writeBasisZeroAudit } from './basis-zero.ts'
+import { servedElsewhere } from './live-config.ts'
 import { DATA_ROOT, dataPathsOf } from './paths.ts'
 import { imageBeforeMigrations } from './pre-migration-image.ts'
 
@@ -31,10 +33,10 @@ import { imageBeforeMigrations } from './pre-migration-image.ts'
  *
  * **The owner runs it, not a session** (D-309, 2026-10-08). Until then rule 19 had a session stop his two
  * services, run this, and start them again. A session can be suspended between any two of those steps,
- * and a journal left stopped with a migration half-way to applied is worse than one never touched — so a
- * session that adds a migration now ends with `pnpm verify` green and `dist/` rebuilt, and hands him the
- * three commands (`-Stop`, this, `-Start`) as the first thing in its final message. `CLAUDE.md` rules 18
- * and 19 carry it.
+ * and a journal left stopped with a migration half-way to applied is worse than one never touched. Since DEPLOY-1
+ * (D-971) his journal runs from the live checkout, and `scripts\release.ps1 <commit>` — his one command — stops it, runs
+ * this there (his journal, then `--journal sim`), and starts it again; a session's hand-over is that one line.
+ * `CLAUDE.md` rules 18 and 19 carry it.
  *
  * ## And it refuses while the journal server is up
  *
@@ -53,6 +55,14 @@ import { imageBeforeMigrations } from './pre-migration-image.ts'
  * The simulator's journal (`<SIM root>/journal`, D-739) is served on its own port — 8790, or `sim.json`'s — and
  * migrating it while HIS journal runs on 8787 is exactly right, since that server never opens it. Checking 8787 for
  * every root refused the SIM journal for the wrong server, and the remedy it printed was to stop his.
+ *
+ * ## `--journal work|sim` — which journal, said as a word (DEPLOY-1, D-970)
+ *
+ * `--journal sim` is the simulator's journal (`<SIM root>/journal`), named without a variable a shell could keep; what
+ * `scripts\release.ps1` runs from the live checkout after his own, so the SIM journal follows the live checkout's
+ * migrations as his does. It never creates one (no `hamrah.db` there is refused: `pnpm sim` makes it), and it is refused
+ * beside `HAMRAH_DATA_ROOT`, which would name a second journal. `work`, the default, is the checkout's own: `live.json`'s
+ * in the live checkout, `data/` in a development tree, or `HAMRAH_DATA_ROOT`.
  */
 export interface MigrationTarget {
   readonly instance: 'WORK' | 'SIM'
@@ -75,7 +85,7 @@ export function migrationTargetOf(env: NodeJS.ProcessEnv, dataRoot: string): Mig
   }
 }
 
-function refusal({ instance, port }: MigrationTarget, dataRoot: string): string {
+function refusal({ instance, port }: MigrationTarget, dataRoot: string, again: string): string {
   if (instance === 'SIM') {
     return `
   db:migrate — refusing: something is listening on ${String(port)}, the simulator journal's port.
@@ -89,7 +99,7 @@ function refusal({ instance, port }: MigrationTarget, dataRoot: string): string 
       nothing for ${String(SIM_HEARTBEAT_DEADLINE_MS / 1000)} seconds (D-751)
     - started with 'pnpm sim': press Ctrl+C there
 
-    pnpm db:migrate
+    ${again}
 `
   }
   return `
@@ -99,35 +109,74 @@ function refusal({ instance, port }: MigrationTarget, dataRoot: string): string 
   runs can lose the exclusive lock the pre-migration image needs, and the server would go on serving
   the old schema until it restarted anyway.
 
-  **This is the one time stopping it is correct** (CLAUDE.md rule 19):
+  His journal is upgraded by a release (CLAUDE.md rule 19), which stops it, takes the image, migrates
+  and starts it again. From the development folder (hamrah-journal):
 
-    powershell -ExecutionPolicy Bypass -File scripts\\install-startup.ps1 -Stop
-    pnpm db:migrate
-    powershell -ExecutionPolicy Bypass -File scripts\\install-startup.ps1 -Start
+    powershell -ExecutionPolicy Bypass -File scripts\\release.ps1 <commit>
 
-  Then confirm the server and the connector are both listening again, and say the image's name.
+  A development journal (pnpm dev): stop that server, then run this again.
 `
 }
 
 export interface MigrateCliDeps {
   readonly env: NodeJS.ProcessEnv
+  /** The checkout's own journal (`paths.ts`' `DATA_ROOT`) — what `--journal work` names. */
   readonly dataRoot: string
   /** `assertPortFree` by default; a test hands one that binds nothing. */
   readonly portFree: (port: number) => Promise<void>
+  /** The command line after the script; none means `--journal work`. */
+  readonly argv?: readonly string[]
+  /** The checkout this runs from — `servedElsewhere` asks whether its sibling `hamrah-live` serves the journal. */
+  readonly checkoutRoot?: string
 }
 
-const RUNNING: MigrateCliDeps = { env: process.env, dataRoot: DATA_ROOT, portFree: (port) => assertPortFree(port) }
+const CHECKOUT_ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)))
+
+const RUNNING: MigrateCliDeps = { env: process.env, dataRoot: DATA_ROOT, portFree: (port) => assertPortFree(port), argv: process.argv.slice(2) }
+
+/** Which journal the command line names, or the sentence refusing it. Reads whether a SIM journal exists; writes nothing. */
+export function journalRootOf(argv: readonly string[], env: NodeJS.ProcessEnv, dataRoot: string): { readonly root: string } | { readonly refusal: string } {
+  let journal: string | undefined
+  try {
+    journal = parseArgs({ args: [...argv], options: { journal: { type: 'string' } }, strict: true, allowPositionals: false }).values.journal
+  } catch (cause: unknown) {
+    return { refusal: `db:migrate takes only --journal work|sim: ${cause instanceof Error ? cause.message : String(cause)}` }
+  }
+  if (journal === undefined || journal === 'work') return { root: dataRoot }
+  if (journal !== 'sim') return { refusal: `db:migrate --journal takes work or sim, not ${JSON.stringify(journal)}` }
+  if ((env.HAMRAH_DATA_ROOT?.trim() ?? '') !== '') {
+    return { refusal: 'db:migrate --journal sim names the simulator\'s journal, and HAMRAH_DATA_ROOT names another. Unset one of them.' }
+  }
+  const root = simLayout(env.HAMRAH_SIM_ROOT?.trim() || DEFAULT_SIM_ROOT).journal
+  if (!fs.existsSync(dataPathsOf(root).dbFile)) {
+    return { refusal: `db:migrate --journal sim: there is no simulator journal at ${root} — nothing to migrate (pnpm sim creates it).` }
+  }
+  return { root }
+}
 
 export async function main(deps: MigrateCliDeps = RUNNING): Promise<void> {
-  const target = migrationTargetOf(deps.env, deps.dataRoot)
-  const { dbFile, backupsRoot } = dataPathsOf(deps.dataRoot)
+  const chosen = journalRootOf(deps.argv ?? [], deps.env, deps.dataRoot)
+  if ('refusal' in chosen) {
+    console.error(`\n  ${chosen.refusal}\n`)
+    process.exitCode = 1
+    return
+  }
+  const dataRoot = chosen.root
+  const served = servedElsewhere(deps.checkoutRoot ?? CHECKOUT_ROOT, dataRoot)
+  if (served !== null) {
+    console.error(served)
+    process.exitCode = 1
+    return
+  }
+  const target = migrationTargetOf(deps.env, dataRoot)
+  const { dbFile, backupsRoot } = dataPathsOf(dataRoot)
   try {
     // `assertPortFree`, because `net.listen` reports EADDRINUSE as an *event*, not a throw — a
     // try/catch around it is a check that never fires, which is worse than no check at all.
     await deps.portFree(target.port)
   } catch (cause: unknown) {
     if (!(cause instanceof PortTaken)) throw cause
-    console.error(refusal(target, deps.dataRoot))
+    console.error(refusal(target, dataRoot, ['pnpm db:migrate', ...(deps.argv ?? [])].join(' ')))
     process.exitCode = 1
     return
   }
@@ -148,7 +197,7 @@ export async function main(deps: MigrateCliDeps = RUNNING): Promise<void> {
       },
     })
 
-    console.log(`db:migrate — journal ${deps.dataRoot}`)
+    console.log(`db:migrate — journal ${dataRoot}`)
 
     if (applied.length === 0) {
       console.log('db:migrate — nothing was pending; the journal is already up to date')
@@ -158,12 +207,11 @@ export async function main(deps: MigrateCliDeps = RUNNING): Promise<void> {
     console.log(`db:migrate — applied ${String(applied.length)}: ${applied.join(', ')}`)
     console.log(target.instance === 'SIM'
       ? 'db:migrate — the simulator journal is up to date; start the simulator again from his journal\'s window'
-      : 'db:migrate — now start the journal server and the connector again (install-startup.ps1 -Start), and confirm both are listening')
+      : 'db:migrate — the journal is up to date; start it again (a release does this itself, and prints both health answers)')
   } catch (cause: unknown) {
-    // A refusal cannot reach here — this is the deliberate path — so if one does, the policy and this
-    // caller disagree about what deliberate means, and that is worth saying rather than swallowing.
+    // The one refusal a deliberate run meets: a journal ahead of this code (`ahead`, D-970) — no request makes that safe.
     if (cause instanceof MigrationRefused) {
-      console.error(`\n  db:migrate was refused, which should be impossible:\n${cause.message}`)
+      console.error(`\n  db:migrate was refused:\n${cause.message}`)
       process.exitCode = 1
       return
     }

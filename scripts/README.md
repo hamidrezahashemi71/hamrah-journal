@@ -7,6 +7,12 @@ simply stays up. Decisions: ARCHITECTURE.md D-194 to D-200.
 On the machine where MetaTrader is open there is a third thing, the **connector**, and it starts at logon the
 same way. See *The MetaTrader connector* below. Decisions: D-245, D-268, D-269.
 
+**Both run from the live checkout, `C:\Forex Trading\hamrah-live`** (DEPLOY-1, D-969…D-971) — a git worktree of this
+repository, detached at the last commit you released, with its own `dist\` and `node_modules\`. Development happens in
+`hamrah-journal`; nothing done there — a new migration, half-written code, a stash — reaches your journal until you
+release it. **Your data does not move**: `hamrah-live\live.json` names `C:\Forex Trading\hamrah-journal\data`, the
+same folder as always — one journal, never copied. See *Releasing* and *Going back* below.
+
 ## How to run these commands
 
 `install-startup.ps1` is a PowerShell script. **Typing its name on its own does not work in any shell** —
@@ -23,11 +29,9 @@ Bypass -File` form works in both shells, so when in doubt, use it.
 
 ## Once
 
-1. **Build the app.** In the repo folder: `pnpm build`
-2. **Start the server at logon.** In the repo folder:
-   `powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1`
-   This puts a shortcut in the startup folder (`shell:startup`) and starts the server now.
-3. **Install the app.** In Chrome, open **http://127.0.0.1:8787**, then click the install icon at the right
+1. **Release a commit** (this also builds it and puts both shortcuts in the startup folder). In the repo folder:
+   `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 <commit>` — see *Releasing*.
+2. **Install the app.** In Chrome, open **http://127.0.0.1:8787**, then click the install icon at the right
    of the address bar, or open ⋮ → *Cast, save and share* → *Install page as app…*. From then on, open the
    journal from its Start menu or taskbar icon.
 
@@ -35,12 +39,15 @@ Bypass -File` form works in both shells, so when in doubt, use it.
 
 | file | what it does |
 |---|---|
-| `journal-server.cmd` | runs `node server/main.ts --client dist` from the repo root: the built app and the API on port 8787, against `data/`. Output goes to `logs\journal-server.log`. |
+| `journal-server.cmd` | runs `node server/main.ts --client dist` from its own checkout: the built app and the API on port 8787, against the journal `live.json` names. Output goes to that checkout's `logs\journal-server.log` — `hamrah-live\logs\`. |
 | `journal-server-hidden.vbs` | runs the `.cmd` with no console window. The startup shortcut points here. |
 | `connector.cmd` | runs the MetaTrader connector on port 18813, with the interpreter pinned in `connector-python.txt`. Output goes to `logs\connector.log`. |
 | `connector-hidden.vbs` | runs that `.cmd` with no console window. The connector's startup shortcut points here. |
 | `connector-python.txt` | **generated, not committed** — the absolute path of the Python that has `MetaTrader5`. Written by `install-startup.ps1`. |
-| `install-startup.ps1` | creates both startup shortcuts and starts both. `-Server` / `-Connector` narrow it to one; `-Remove` deletes the shortcut(s), `-Start` starts now, `-Stop` stops. |
+| `install-startup.ps1` | creates both startup shortcuts and starts both. `-Server` / `-Connector` narrow it to one; `-Remove` deletes the shortcut(s), `-Start` starts now, `-Stop` stops. Acts on the live checkout once one exists, from whichever folder it is run (it says which). |
+| `release.ps1` | **your hand-over command**: moves `hamrah-live` to one commit and starts both from there — see *Releasing*. |
+| `hamrah-live\live.json` | **generated, not committed** — the absolute path of your journal's folder. Written by `release.ps1`, last, in the live checkout only. A checkout with it is the live one. |
+| `hamrah-live\released.json` | **generated, not committed** — the commit the last release brought up healthy, and when. Until it exists, a release re-points both startup shortcuts at `hamrah-live`; after, it only starts them. |
 
 `pnpm start` does the same as the server `.cmd`, in a terminal. `pnpm connector` does the same as the
 connector `.cmd`, in a terminal, and is for development only.
@@ -72,7 +79,7 @@ resolve to at logon is not a decision anybody made. The pin is re-resolved every
 | is it up? | open <http://127.0.0.1:18813/health> — `{"ok": true, ...}` |
 | does it see the terminal? | open <http://127.0.0.1:18813/snapshot> — the account and the orders, or `503` with `"reason": "terminal"` when MetaTrader is closed |
 | what does the journal think? | the **MetaTrader** page in the app, `#/terminal`. It says which connector address it read, and says absence plainly |
-| what happened at logon? | `logs\connector.log` — each start writes the date and the interpreter it used |
+| what happened at logon? | `hamrah-live\logs\connector.log` — each start writes the date and the interpreter it used |
 
 There is no window and no tray icon, by design. The page and the log are how you see it.
 
@@ -92,24 +99,96 @@ There is no window and no tray icon, by design. The page and the log are how you
   On 2026-10-07 `-Stop` was run before verify on the belief that it needed 8787; it killed the server *and*
   the connector twice, and the `-Start` afterwards applied migration 0012 to the real journal (D-291, D-292).
 
+## Releasing
+
+A session ends with one line for you. Run it from `hamrah-journal`, when you are flat:
+
+    powershell -ExecutionPolicy Bypass -File scripts\release.ps1 <commit>
+
+It checks everything first, and **a refusal stops nothing**:
+
+- the commit's own tree must have a green `pnpm verify` recorded — a commit nobody gated is refused;
+- MetaTrader must show **no open position and no pending order**. When the connector cannot tell (it is down, or
+  MetaTrader is closed) that is refused too. `-AllowOpenPositions` goes ahead anyway and prints what it saw;
+- your journal must hold no migration the commit lacks — by name (that is a rollback — see *Going back*). A
+  simulator journal in that state is only reported: it is left alone, and refuses its own start;
+- the commit must be DEPLOY-1 or newer (an older one would not find your journal from `hamrah-live`);
+- `hamrah-live` must hold nothing a release did not put there.
+
+`-Check` runs all of this and prints the plan, and stops, checks out and migrates nothing.
+
+Then it prints its plan and: stops both → checks out the commit in `hamrah-live` → `pnpm install` and `pnpm build`
+there **only if** the lockfile or the client changed → `pnpm db:migrate` there, when a migration is pending (the
+pre-migration image first, and named) → the simulator's journal too, if you have one → starts both → prints both
+health answers. The last line is `release — done: <commit> runs from C:\Forex Trading\hamrah-live`.
+
+**The first release is the cut-over.** `hamrah-live` does not exist yet, so it is created (`git worktree add`),
+installed and built, and `live.json` written — all while your journal still runs from `hamrah-journal`. Only then is
+it stopped, and started again from `hamrah-live`, with both startup shortcuts re-pointed there. `/api/health`'s
+`code_root` says `C:\Forex Trading\hamrah-live` from then on.
+
+If anything fails after the stop, it says **HIS JOURNAL IS STOPPED** in capitals, what state it reached, and the way
+back. Nothing is rolled back automatically.
+
+## Going back
+
+**To the commit that ran before** (a release you regret). Do it soon after the release: the image is your journal as it
+was *before* the release's migration, so **everything written since is not in it** — it stays in the files you move
+aside, and nothing merges it back. Screenshots added since stay in `data\media\` with no card; ones deleted since come
+back as cards with no picture.
+
+1. **Check first, stop nothing:**
+   `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 <the commit before> -Check`
+   If the release you are undoing migrated, the only refusal should be *"his journal holds 00NN…, which … does not
+   have"* — the image is what fixes that. Anything else refused (no gate recorded, `hamrah-live` has changes…): stop
+   here; nothing has been touched.
+2. **Put the image back**, with both stopped:
+   - `powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1 -Stop`
+   - move `hamrah.db`, `hamrah.db-wal` and `hamrah.db-shm` out of `data\` (keep them — they hold what you wrote since);
+   - copy every `hamrah.db*` file of the image folder the release named (`data\backups\pre-migration-<number>-…\`)
+     into `data\`. **Never** put `hamrah.db` back beside a newer `-wal`: SQLite would replay it into the old file.
+   - If the release also migrated the simulator's journal, do the same in `<SIM root>\journal\` with its own
+     `backups\pre-migration-…` (the release's output names it). Otherwise the simulator refuses to start; your journal
+     does not mind.
+3. `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 <the commit before> -AllowOpenPositions`
+   (with the connector stopped it cannot tell whether you are flat, so the flag is needed).
+4. **If step 3 refuses anyway**, undo step 2 — move the image's files out and your files back — then
+   `install-startup.ps1 -Start`: you are where you were before step 2, on the newer commit.
+
+A release needs the gate's record of its commit, kept in `hamrah-journal\node_modules\.cache\hamrah-verify\history.jsonl`
+(never rotated). Deleting `node_modules` loses it, and the commit must be gated again before it can be released.
+
+**To the arrangement before DEPLOY-1** (the first start from `hamrah-live` failed):
+
+1. rename `C:\Forex Trading\hamrah-live\live.json` to `live.json.off`;
+2. from `hamrah-journal`: `powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1` — with no live
+   checkout in sight it re-points both shortcuts at `hamrah-journal` and starts both from there, as before;
+3. read `C:\Forex Trading\hamrah-live\logs\journal-server.log` for why. A later release finds `hamrah-live`
+   without `live.json` and finishes its setup again.
+
+A commit older than DEPLOY-1 is never released (it would not read `live.json`, and would make an empty journal in
+`hamrah-live\data\`); this is the only way back to running one.
+
 ## Everyday
 
-- **After an update** (`git pull`, or a session's commit): run `pnpm build`, then restart the server —
-  `install-startup.ps1 -Stop`, then `install-startup.ps1 -Start`. The server does not watch files, so it
-  keeps serving the old build until it restarts. Nothing is cached in the browser, so the next window you
-  open shows the new build.
-- **If the server refuses to start and says a migration is pending**, that is deliberate (D-294): a start
-  never upgrades your journal, because then it would happen at a moment nobody chose. Run **`pnpm
-  db:migrate`** — it copies the journal first and prints where the copy is — then start the server again.
-  A session that adds a migration is supposed to do this for you and tell you the copy's name, so if you
-  are reading this message, say so.
-- **Before `pnpm dev`:** `install-startup.ps1 -Stop` — which now stops the connector too. Development uses
-  the same port, 8787, on purpose: the two can never both be running against `data/`. If you forget,
-  `pnpm dev` refuses to start and says so. Start them again afterwards with `-Start`.
-- **Nothing opens?** The server is not running. Read `logs\journal-server.log`: the most common causes are
-  a missing build (`pnpm build`) and a `pnpm dev` still holding the port.
-- **Where is my data?** In `data\`, as always. Set the `HAMRAH_DATA_ROOT` environment variable to use a
-  different folder. The server prints the folder it uses when it starts, and `/api/health` reports it.
+- **After a session's commit**: release it (*Releasing*). The server does not watch files; nothing a session does in
+  `hamrah-journal` changes what runs until you release. Nothing is cached in the browser, so the next window you open
+  after a release shows the new build.
+- **If the server refuses to start and says a migration is pending**, that is deliberate (D-294): a start never
+  upgrades your journal. With the live checkout that should not happen — a release migrates before it starts. Release
+  the commit again: `release.ps1 <commit>`. **If it says the journal is ahead of this code**, the live checkout is
+  older than your journal: see *Going back*.
+- **`pnpm dev` in `hamrah-journal` never opens your journal** once `hamrah-live` serves it: it refuses by name
+  (*"Refusing to open this journal from a development tree"*), and so does `pnpm db:migrate` there — what that tree
+  holds reaches your journal only through a release. To try development code, give it a journal of its own, **in a
+  window of its own**: `set HAMRAH_DATA_ROOT=C:\some\scratch\folder` there, and stop your journal for the port
+  (`install-startup.ps1 -Stop`, then `-Start` afterwards). Your journal never takes that folder: `-Start` drops the
+  variable, and the live checkout refuses any folder but the one `live.json` names.
+- **Nothing opens?** The server is not running. Read `C:\Forex Trading\hamrah-live\logs\journal-server.log`:
+  the most common causes are a refusal written there by name, and a `pnpm dev` still holding the port.
+- **Where is my data?** In `hamrah-journal\data\`, as always — the live checkout reads it from there (`live.json`).
+  The server prints the folder it uses and the folder its code runs from when it starts; `/api/health` reports
+  both (`data_root`, `code_root`) and the commit.
 
 ## The service worker
 

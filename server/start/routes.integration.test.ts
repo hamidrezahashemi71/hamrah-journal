@@ -30,7 +30,7 @@ afterEach(() => {
 function depsOf(clientRoot: string | null): JournalDeps {
   const root = temp.dataRoot
   return {
-    db: temp.db, instance: 'WORK', identity: { commit: null, build: null }, connectorUrl: 'http://127.0.0.1:9', clientRoot, clientUrl: 'http://127.0.0.1:5173',
+    db: temp.db, instance: 'WORK', identity: { root: null, commit: null, build: null }, connectorUrl: 'http://127.0.0.1:9', clientRoot, clientUrl: 'http://127.0.0.1:5173',
     // Every folder a pass or a reader could reach is this test's own — never his MetaTrader folders (`notifyFolder` reads APPDATA).
     env: { HAMRAH_DATA_ROOT: root, HAMRAH_LIVE_GUARD: 'off', APPDATA: path.join(root, 'appdata'), HAMRAH_EXEC_FOLDER: path.join(root, 'exec'), HAMRAH_PREP_FOLDER: path.join(root, 'prep'), HAMRAH_SIM_ROOT: path.join(root, 'sim') },
     paths: { dataRoot: root, mediaRoot: temp.mediaRoot, backupsRoot: temp.backupsRoot, secretsRoot: path.join(root, 'secrets'), exportRoot: path.join(root, 'exports'), dbFile: temp.dbFile },

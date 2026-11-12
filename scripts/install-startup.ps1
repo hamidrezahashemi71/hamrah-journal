@@ -10,6 +10,10 @@
     the journal server   port 8787    node       always needed
     the connector        port 18813   python     only on the machine where MetaTrader is open
 
+  Both run from the LIVE checkout, C:\Forex Trading\hamrah-live, once scripts\release.ps1 has made it
+  (DEPLOY-1, D-969) - from whichever folder this is run. Before that first release, from this checkout.
+  A session never runs this script, any switch of it (CLAUDE.md rule 18).
+
   With no switch: creates both shortcuts and starts both. Running it again replaces them.
 
   -Server     act on the journal server only.
@@ -39,9 +43,36 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$Root = Split-Path $PSScriptRoot -Parent
+<#
+  Which checkout both services run from (DEPLOY-1, D-969).
+
+  His journal runs from C:\Forex Trading\hamrah-live - a worktree detached at the last released commit, made by
+  scripts\release.ps1 - so nothing a session leaves in the development tree reaches it. A checkout is the live one when
+  it holds live.json (release.ps1 writes it last). So: this checkout if it is the live one; else its sibling hamrah-live
+  once that is the live one; else this checkout, as before the cut-over. Run from either folder, every switch below acts
+  on the same one. The way back to the development tree is to rename hamrah-live\live.json (scripts\README.md).
+
+  A function, so a test runs exactly this and nothing else of the script (serving-checkout.integration.test.ts).
+#>
+function Resolve-ServingCheckout {
+  param([Parameter(Mandatory = $true)][string]$ScriptsDir)
+  $own = Split-Path $ScriptsDir -Parent
+  if (Test-Path -LiteralPath (Join-Path $own 'live.json')) {
+    return [pscustomobject]@{ Root = $own; Why = 'this is the live checkout' }
+  }
+  $sibling = Join-Path (Split-Path $own -Parent) 'hamrah-live'
+  if (Test-Path -LiteralPath (Join-Path $sibling 'live.json')) {
+    return [pscustomobject]@{ Root = $sibling; Why = 'the live checkout, which a release made' }
+  }
+  return [pscustomobject]@{ Root = $own; Why = 'there is no live checkout yet, so this one, as before' }
+}
+
+$Serving = Resolve-ServingCheckout -ScriptsDir $PSScriptRoot
+$Root = $Serving.Root
+$Scripts = Join-Path $Root 'scripts'
+Write-Host "Acting on $Root ($($Serving.Why))."
 $Startup = [Environment]::GetFolderPath('Startup')
-$PinFile = Join-Path $PSScriptRoot 'connector-python.txt'
+$PinFile = Join-Path $Scripts 'connector-python.txt'
 
 # One description per thing that starts at logon. Everything below is driven by these, so the two
 # never drift apart in how they are started, stopped or reported on.
@@ -50,18 +81,18 @@ $Targets = @(
     Name    = 'journal server'
     Port    = 8787
     Process = 'node'
-    Hidden  = Join-Path $PSScriptRoot 'journal-server-hidden.vbs'
+    Hidden  = Join-Path $Scripts 'journal-server-hidden.vbs'
     Link    = Join-Path $Startup 'Hamrah Journal Server.lnk'
-    Log     = 'logs\journal-server.log'
+    Log     = Join-Path $Root 'logs\journal-server.log'
     Opens   = 'http://127.0.0.1:8787'
   },
   [pscustomobject]@{
     Name    = 'MetaTrader connector'
     Port    = 18813
     Process = 'python'
-    Hidden  = Join-Path $PSScriptRoot 'connector-hidden.vbs'
+    Hidden  = Join-Path $Scripts 'connector-hidden.vbs'
     Link    = Join-Path $Startup 'Hamrah Journal Connector.lnk'
-    Log     = 'logs\connector.log'
+    Log     = Join-Path $Root 'logs\connector.log'
     Opens   = 'http://127.0.0.1:18813/health'
   }
 )
@@ -160,12 +191,15 @@ function Start-Target {
   if ($Target.Port -eq 18813 -and -not (Test-Path $PinFile)) {
     throw "No interpreter pinned. Run: install-startup.ps1 -Connector"
   }
+  # wscript hands this shell's environment on: his journal must never inherit a test's journal or port from it
+  # (data-integrity-reviewer N1, D-969). Removed from this script's own process only.
+  foreach ($name in @('HAMRAH_DATA_ROOT', 'PORT')) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
   Start-Process -FilePath 'wscript.exe' -ArgumentList "`"$($Target.Hidden)`""
   Write-Host "Started the $($Target.Name). $($Target.Opens)  (log: $($Target.Log))"
   # A start never upgrades the journal (D-294), so a pending migration makes the server refuse and exit,
   # silently, behind wscript. Said once here so he is never stuck (D-309) - a line, not a probe.
   if ($Target.Port -eq 8787) {
-    Write-Host "If the journal does not come up, read that log: a pending migration is refused there by name - run 'pnpm db:migrate', then -Start again."
+    Write-Host "If the journal does not come up, read that log: a refusal is written there by name, with what to run."
   }
 }
 
@@ -198,7 +232,7 @@ foreach ($t in $chosen) {
   $shortcut = $shell.CreateShortcut($t.Link)
   $shortcut.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'
   $shortcut.Arguments = "`"$($t.Hidden)`""
-  $shortcut.WorkingDirectory = $PSScriptRoot
+  $shortcut.WorkingDirectory = $Scripts
   $shortcut.Description = "Starts the Hamrah $($t.Name) at logon (scripts\README.md)"
   $shortcut.Save()
   Write-Host "Created $($t.Link)"

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { Db } from './connection.ts'
-import { MigrationRefused, planMigration, refusalMessage } from './migrate-policy.ts'
+import { aheadMessage, MigrationRefused, newerThanCode, planMigration, refusalMessage } from './migrate-policy.ts'
 import { POST_STEPS } from './post-steps.ts'
 
 export const MIGRATIONS_DIR = fileURLToPath(new URL('./migrations', import.meta.url))
@@ -89,11 +89,13 @@ export function migrate(db: Db, dir: string = MIGRATIONS_DIR, options: MigrateOp
     .map((row) => (row as { version: string }).version)
   const already = new Set(applied)
 
-  const pending = fs
+  const files = fs
     .readdirSync(dir)
     .filter((file) => file.endsWith('.sql'))
     .sort()
-    .filter((file) => !already.has(file))
+  const pending = files.filter((file) => !already.has(file))
+  // The journal's versions newer than this checkout's newest file: the code is older than the journal (DEPLOY-1, D-970).
+  const unknown = newerThanCode(applied, files)
 
   /**
    * **Whether this is a database being created or a journal being upgraded** (`migrate-policy.ts`).
@@ -102,8 +104,9 @@ export function migrate(db: Db, dir: string = MIGRATIONS_DIR, options: MigrateOp
    * its way through. And an existing journal is never upgraded by a start of any kind: the throw below
    * happens before `beforeApply`, before the pragma, and before any transaction is opened.
    */
-  const plan = planMigration({ applied, pending, deliberate: options.deliberate ?? false })
+  const plan = planMigration({ applied, pending, unknown, deliberate: options.deliberate ?? false })
 
+  if (plan.action === 'ahead') throw new MigrationRefused(aheadMessage({ unknown, dbFile: db.name, migrationsDir: dir }))
   if (plan.action === 'none') return pending
   if (plan.action === 'refuse') throw new MigrationRefused(refusalMessage({ pending, dbFile: db.name }))
 

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { brokerDayOfUnix, brokerDayStart, brokerNowUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
@@ -11,7 +11,8 @@ import type { LevelReading } from '../../shared/schemas/level-move.ts'
 import { recorderSources, type RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import { openDb, type Db } from '../db/connection.ts'
-import { DB_FILE } from '../db/paths.ts'
+import { servedElsewhere } from '../db/live-config.ts'
+import { DATA_ROOT, DB_FILE } from '../db/paths.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from '../http/listen.ts'
 import { readRecorderMoves, recordRecorderMoves } from '../live/level-moves.ts'
 import { notifyFolder } from '../live/notify-files.ts'
@@ -28,6 +29,8 @@ import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
  *   no `EXIT` line yet: the connector is not asked.
  * - **Writing, it refuses while the journal server is up**, as `db:migrate` does: that server holds the database open.
  *   `--dry-run` opens it read-only, writes nothing, and can be run at any time.
+ * - **Writing, it refuses the journal `hamrah-live` serves when run from a development tree** (DEPLOY-1, D-969): its
+ *   code there is unreleased. Run it from the live checkout.
  * - **It stores a line once** (`uq_level_move`): run twice, or after the live tick has kept the same lines, it adds
  *   nothing. It prints, per position, what the files hold — never a move they do not.
  */
@@ -100,11 +103,17 @@ export async function main(args: readonly string[]): Promise<number> {
     return 1
   }
   if (write) {
+    // A development tree never writes the journal the live checkout serves (DEPLOY-1, D-969; data-integrity-reviewer m-a).
+    const served = servedElsewhere(path.resolve(fileURLToPath(new URL('../..', import.meta.url))), DATA_ROOT)
+    if (served !== null) {
+      console.error(served)
+      return 1
+    }
     try {
       await assertPortFree(JOURNAL_SERVER_PORT)
     } catch (cause: unknown) {
       if (!(cause instanceof PortTaken)) throw cause
-      console.error(`  moves:backfill — refusing: something is listening on ${String(JOURNAL_SERVER_PORT)}, almost certainly the journal server,\n  which has this database open. Run it after \`pnpm db:migrate\` and before \`install-startup.ps1 -Start\`,\n  or add --dry-run to only see what it would store.`)
+      console.error(`  moves:backfill — refusing: something is listening on ${String(JOURNAL_SERVER_PORT)}, almost certainly the journal server,\n  which has this database open. Run it while the journal is stopped (install-startup.ps1 -Stop, then -Start after),\n  or add --dry-run to only see what it would store.`)
       return 1
     }
   }

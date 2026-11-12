@@ -13,7 +13,7 @@ import { createShell } from './shell.ts'
  * **What answers between listen and the journal's arrival** (VERIFY-3b, D-958): health and the page at once; anything
  * else held — never a 404, never partial — and handed to the journal untouched once it is ready.
  */
-const HEALTH: HealthRouteDeps = { dataRoot: 'D:/data', mediaRoot: 'D:/data/media', backupsRoot: 'D:/data/backups', identity: { commit: null, build: null }, instance: 'WORK' }
+const HEALTH: HealthRouteDeps = { dataRoot: 'D:/data', mediaRoot: 'D:/data/media', backupsRoot: 'D:/data/backups', identity: { root: null, commit: null, build: null }, instance: 'WORK' }
 
 /** A journal that says it is the journal — so an answer from it can never be mistaken for one from the shell. */
 function journal(): ArmedJournal {

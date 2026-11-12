@@ -122,7 +122,7 @@ export function createApp({
   now = () => new Date(),
   newId = () => crypto.randomUUID(),
   dailyBackup,
-  identity = { commit: null, build: null },
+  identity = { root: null, commit: null, build: null },
   instance = 'WORK',
 }: AppDeps) {
   const stamp = (): string => nowIsoWithOffset(now())

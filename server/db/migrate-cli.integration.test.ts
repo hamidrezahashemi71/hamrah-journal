@@ -106,13 +106,129 @@ describe('db:migrate on the simulator journal', () => {
 })
 
 describe('db:migrate on any other journal', () => {
-  it('refuses while 8787 is held, with the three commands of rule 19', async () => {
+  /** Rule 19 since DEPLOY-1 (D-971): his journal is upgraded by a release, which stops and starts it — never by hand. */
+  it('refuses while 8787 is held, naming the release and never the stop', async () => {
     const journal = path.join(scratch, 'data')
     await main({ env: { HAMRAH_SIM_ROOT: path.join(scratch, 'hamrah-sim') }, dataRoot: journal, portFree: heldOnly(JOURNAL_SERVER_PORT) })
 
     expect(process.exitCode).toBe(1)
     expect(errors.join('\n')).toContain(`listening on ${String(JOURNAL_SERVER_PORT)}`)
-    expect(errors.join('\n')).toContain('install-startup.ps1 -Stop')
+    expect(errors.join('\n')).toContain('powershell -ExecutionPolicy Bypass -File scripts\\release.ps1 <commit>')
+    expect(errors.join('\n')).not.toContain('install-startup.ps1 -Stop')
     expect(fs.existsSync(dataPathsOf(journal).dbFile)).toBe(false)
+  })
+})
+
+/**
+ * **`--journal sim` — the simulator's journal, named as a word, checked on ITS port** (DEPLOY-1, D-970). What
+ * `scripts\release.ps1` runs in the live checkout after his own journal, so the SIM journal follows the live code too.
+ */
+describe('db:migrate --journal sim', () => {
+  const simRoot = (): string => path.join(scratch, 'hamrah-sim')
+  const his = (): string => path.join(scratch, 'data')
+
+  it('migrates the SIM root\'s journal while HIS journal holds 8787 — and never touches his', async () => {
+    const journal = simLayout(simRoot()).journal
+    const withheld = journalOneBehind(journal)
+    await main({ env: { HAMRAH_SIM_ROOT: simRoot() }, dataRoot: his(), portFree: heldOnly(JOURNAL_SERVER_PORT), argv: ['--journal', 'sim'] })
+
+    expect(errors).toEqual([])
+    expect(process.exitCode).toBeUndefined()
+    expect(logs).toContain(`db:migrate — journal ${journal}`)
+    expect(logs).toContain(`db:migrate — applied 1: ${withheld}`)
+    expect(fs.existsSync(dataPathsOf(his()).dbFile)).toBe(false)
+  })
+
+  it('refuses while the simulator holds its port, naming that port — sim.json\'s when it names one', async () => {
+    const layout = simLayout(simRoot())
+    journalOneBehind(layout.journal)
+    fs.writeFileSync(layout.config, JSON.stringify({ ...DEFAULT_SIM_CONFIG, ports: { journal: 8795, replay: 18825 } }))
+    const before = fs.statSync(dataPathsOf(layout.journal).dbFile).mtimeMs
+    await main({ env: { HAMRAH_SIM_ROOT: simRoot() }, dataRoot: his(), portFree: heldOnly(8795), argv: ['--journal', 'sim'] })
+
+    expect(process.exitCode).toBe(1)
+    expect(errors.join('\n')).toContain('listening on 8795')
+    expect(errors.join('\n')).not.toContain(`listening on ${String(JOURNAL_SERVER_PORT)}`)
+    expect(fs.statSync(dataPathsOf(layout.journal).dbFile).mtimeMs).toBe(before)
+  })
+
+  it('refuses where there is no simulator journal, and creates none', async () => {
+    await main({ env: { HAMRAH_SIM_ROOT: simRoot() }, dataRoot: his(), portFree: heldOnly(), argv: ['--journal', 'sim'] })
+
+    expect(process.exitCode).toBe(1)
+    expect(errors.join('\n')).toContain('there is no simulator journal at')
+    expect(fs.existsSync(dataPathsOf(simLayout(simRoot()).journal).dbFile)).toBe(false)
+  })
+
+  it('refuses beside HAMRAH_DATA_ROOT, which would name a second journal', async () => {
+    journalOneBehind(simLayout(simRoot()).journal)
+    await main({ env: { HAMRAH_SIM_ROOT: simRoot(), HAMRAH_DATA_ROOT: his() }, dataRoot: his(), portFree: heldOnly(), argv: ['--journal', 'sim'] })
+
+    expect(process.exitCode).toBe(1)
+    expect(errors.join('\n')).toContain('HAMRAH_DATA_ROOT names another')
+  })
+
+  it.each([[['--journal', 'live']], [['--force']]])('refuses a command line it does not know: %j', async (argv) => {
+    await main({ env: { HAMRAH_SIM_ROOT: simRoot() }, dataRoot: his(), portFree: heldOnly(), argv })
+
+    expect(process.exitCode).toBe(1)
+    expect(fs.existsSync(dataPathsOf(his()).dbFile)).toBe(false)
+  })
+})
+
+/**
+ * **A development tree never migrates the journal the live checkout serves** (DEPLOY-1, D-969; data-integrity-reviewer
+ * S1): the remedy a pending refusal prints, typed in hamrah-journal after the cut-over, would otherwise put an
+ * unreleased migration on his journal. Laid out in a temp root: a dev tree, its sibling hamrah-live, a journal in data/.
+ */
+describe('db:migrate from a development tree, after the cut-over', () => {
+  const layout = (): { dev: string; live: string; journal: string } => {
+    const dev = path.join(scratch, 'hamrah-journal')
+    const live = path.join(scratch, 'hamrah-live')
+    const journal = path.join(dev, 'data')
+    fs.mkdirSync(live, { recursive: true })
+    fs.writeFileSync(path.join(live, 'live.json'), JSON.stringify({ v: 1, data_root: journal }))
+    return { dev, live, journal }
+  }
+
+  it('refuses the journal hamrah-live serves, names where it is served from, and writes nothing', async () => {
+    const { dev, live, journal } = layout()
+    const withheld = journalOneBehind(journal)
+    await main({ env: { HAMRAH_SIM_ROOT: path.join(scratch, 'hamrah-sim') }, dataRoot: journal, portFree: heldOnly(), checkoutRoot: dev })
+
+    expect(process.exitCode).toBe(1)
+    expect(errors.join('\n')).toContain('Refusing to open this journal from a development tree')
+    expect(errors.join('\n')).toContain(`served   from ${live}`)
+    expect(logs.some((line) => line.includes(withheld))).toBe(false)
+  })
+
+  it('the live checkout itself migrates it', async () => {
+    const { live, journal } = layout()
+    const withheld = journalOneBehind(journal)
+    await main({ env: { HAMRAH_SIM_ROOT: path.join(scratch, 'hamrah-sim') }, dataRoot: journal, portFree: heldOnly(), checkoutRoot: live })
+
+    expect(errors).toEqual([])
+    expect(logs).toContain(`db:migrate — applied 1: ${withheld}`)
+  })
+})
+
+/** A journal ahead of this code is refused on the deliberate path too (D-970) — said, exit 1, nothing applied. */
+describe('db:migrate on a journal ahead of this code', () => {
+  it('refuses, says which version, and applies nothing', async () => {
+    const journal = path.join(scratch, 'data')
+    fs.mkdirSync(journal, { recursive: true })
+    const db = openDb(dataPathsOf(journal).dbFile)
+    try {
+      migrateDeliberately(db)
+      db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)').run('9999_newer.sql', '2026-11-12T09:00:00.000Z')
+    } finally {
+      db.close()
+    }
+    await main({ env: { HAMRAH_SIM_ROOT: path.join(scratch, 'hamrah-sim') }, dataRoot: journal, portFree: heldOnly() })
+
+    expect(process.exitCode).toBe(1)
+    expect(errors.join('\n')).toContain('ahead of this code')
+    expect(errors.join('\n')).toContain('9999_newer.sql')
+    expect(logs.some((line) => line.startsWith('db:migrate — image before'))).toBe(false)
   })
 })

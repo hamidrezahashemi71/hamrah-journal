@@ -19,6 +19,17 @@ playwright-report/
 # path, and this machine's is not the next one's (D-263).
 /scripts/connector-python.txt
 
+# The live checkout's pointer to his journal (DEPLOY-1, D-969), written by scripts\release.ps1 inside
+# C:\Forex Trading\hamrah-live only. Generated for the same reason as the pin above: an absolute path.
+# The star keeps live.json.off — the file set aside on the way back (scripts\README.md) — from making it dirty.
+/live.json*
+# Written there after a release came up healthy: from then on a release only -Starts (D-971).
+/released.json
+
+# The PREP-1 indicator self-test's output, copied from the terminal (owner's ruling, DEPLOY-1). Anchored, so the
+# trusted tree hash equals HEAD^{tree} and a gated commit is releasable (release.ps1 checks the commit's own tree).
+/indicator/tests/selftest-output/
+
 # The owner's own note, kept untracked by his ruling (day 15b). Anchored.
 /start.txt
 

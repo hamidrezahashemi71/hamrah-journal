@@ -170,6 +170,10 @@ never the real Common folder):
 - **SIM-D8 — the SIM journal's clock is the replay's** (D-735): `server/sim/sim-time.ts` (a preload only `pnpm sim`
   passes) and the SIM page's `browser-clock.js` make `Date.now()` and the no-argument `new Date()` T less the broker's
   offset; nothing of his journal's code changes for it, and his page is served byte for byte.
+- **Since DEPLOY-1 (D-969, D-970)** the simulator runs from whichever journal launches it — from his window, the live
+  checkout `hamrah-live` (its `main.ts`, its migrations, its pinned Python) — and its journal is migrated by
+  `scripts\release.ps1`, as `db:migrate --journal sim` in that checkout, checked on the SIM journal's own port; a SIM
+  journal ahead of the code that starts it is refused, as his is.
 
 ## 6. Fill rules (SIM-2)
 

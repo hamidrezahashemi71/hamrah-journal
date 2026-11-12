@@ -93,28 +93,34 @@ No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framew
 15. Every non-obvious decision gets three lines in `ARCHITECTURE.md` §6: what, why, what it rules out.
 16. After any diff touching schema, migrations, deletes, or the balance: run `data-integrity-reviewer`.
 17. Before implementing any plan: run `scope-warden`.
-18. **Never touch the owner's live services.** The journal server (port 8787, serving the real
-    `data/`) and the MetaTrader connector (18813) may be running at any time. **Nothing in a test
-    run needs either.** Do not stop, restart, signal or reuse them — and in particular never run
-    `install-startup.ps1 -Stop`, which acts on *both* targets. On 2026-10-07 that command, run on
-    the belief that `pnpm verify` needed 8787, killed both services twice; the `-Start` that
+18. **Never touch the owner's live services, or his live checkout.** His journal (8787) and the
+    MetaTrader connector (18813) run from `C:\Forex Trading\hamrah-live` — a git worktree of this
+    repository, detached at the last commit he released, with its own `dist/` and `node_modules` and a
+    generated `live.json` naming his journal: `hamrah-journal\data`, one database, never copied
+    (DEPLOY-1, D-969). **Nothing in a test run needs any of it.** A session never writes inside
+    `hamrah-live` (no checkout, install, build or file), never opens `data\hamrah.db`, never runs
+    `install-startup.ps1` (any switch) or `release.ps1`, and never migrates a journal of his — his or the
+    simulator's. Do not stop, restart, signal or reuse his services. On 2026-10-07 `install-startup.ps1
+    -Stop`, run on the belief that `pnpm verify` needed 8787, killed both services twice; the `-Start` that
     followed applied migration 0012 to his real journal before verify had passed (D-291, D-290).
-    `pnpm verify` is safe to run beside them and says so: it begins with a preflight that reports
-    them and leaves them alone. **There is no exception** (D-309).
-    **Even an explicit instruction from the owner to stop them is unsafe to carry out** when the
-    session can be suspended mid-sequence — a stop that is never followed by its start leaves his
-    journal down, with nothing to say why. So **"make it live" means: rebuild `dist/` (`pnpm build`)
-    and stop there**, then tell him to restart — sign out and back in, or
-    `install-startup.ps1 -Start`. Never run `-Stop` yourself. `/health` on both (`commit`, the
-    server's `build`, the connector's `allow_list`) says whether the restart took (D-308).
-19. **A session that adds a migration hands it over; it does not apply it** (owner's ruling,
-    2026-10-08, D-309 — this replaced "the session applies it as its last step"). A start never
-    upgrades an existing journal (D-294), so until the migration is applied **a reboot or a sign-in
-    leaves his journal refusing to start**. So, *after* the full `pnpm verify` is green and `dist/` is
-    rebuilt, the session's **final message puts first**, copy-pasteable, the three commands —
-    `install-startup.ps1 -Stop`, `pnpm db:migrate`, `install-startup.ps1 -Start` — with the output
-    or `/health` he should see after each (including the pre-migration image's `hamrah.db` path,
-    D-261b), and that warning. The refusal he would otherwise meet names `pnpm db:migrate` itself.
+    `pnpm verify` is safe beside them and says so in its preflight. **There is no exception** (D-309):
+    even his explicit instruction to stop them is unsafe in a session that can be suspended mid-sequence.
+    What this tree holds — a new migration, uncommitted code — is invisible to his journal until he
+    releases it. `/api/health` on 8787 (`code_root`, `commit`, `build`) and the connector's `/health`
+    (`commit`) say what is live (D-308).
+19. **A session's hand-over is one line** (DEPLOY-1, D-971; it replaced D-309's three commands). After the
+    full `pnpm verify` is green **on the commit's own tree** — `ready to commit: yes`, and the `tree:` it
+    names equals `git rev-parse <commit>^{tree}` (an untracked file in the gate's tree makes the commit
+    unreleasable) — and the commit is made, the final message puts first, copy-pasteable:
+    `powershell -ExecutionPolicy Bypass -File scripts\release.ps1 <commit>`, with what it should print
+    (its checks; the image, if a migration is pending; both health answers naming `hamrah-live` and the
+    commit) and the way back (`scripts/README.md`, "Going back"). He runs it when flat: it refuses an
+    ungated commit, an open position or pending order (or a MetaTrader it cannot read), and a journal
+    ahead of the commit. The session does not run it, builds no `dist/` for him (a release builds the live
+    checkout's own), and applies no migration. A migration in this tree no longer downs his journal at a
+    reboot. **Until the cut-over** — while `/api/health` on 8787 has no `code_root`, or names
+    `hamrah-journal` — his journal still runs from this tree and a migration file here still downs it at
+    the next sign-in: say that first; the hand-over is the same line, and its first run is the cut-over.
 
 ---
 
@@ -155,7 +161,9 @@ pnpm test:watch
 pnpm test:e2e           # all of e2e, as 4 parallel shards    (--shards=N to change the count)
 pnpm test:e2e:one <f>   # one Playwright run, unsharded — for debugging a single spec
 pnpm db:reset     # drop and re-migrate HAMRAH_DATA_ROOT's DB — refuses data/ unless its path is typed (D-202)
-pnpm db:migrate   # the ONLY thing that upgrades an existing journal (D-294). Takes an image first.
+pnpm db:migrate   # the ONLY thing that upgrades an existing journal (D-294). Takes an image first. His: only via release.ps1
+# his hand-over, run by HIM from this folder, never by a session (rule 19):
+#   powershell -ExecutionPolicy Bypass -File scripts\release.ps1 <commit> [-AllowOpenPositions]
 pnpm notify:test  # the OWNER's check of the phone push: appends test lines to MetaTrader's notify queue. A session never runs it.
 ```
 

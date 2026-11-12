@@ -39,7 +39,7 @@ afterEach(() => {
   fs.rmSync(backups, { recursive: true, force: true })
 })
 
-/** A migration in a directory of its own, the pattern `migrate-rebuild.integration.test.ts` uses. */
+/** A migration in a directory of its own, the pattern `migrate-rebuild.integration.test.ts` uses — numbered 9xxx, the newest (D-970). */
 function writeMigration(name: string, sql: string): void {
   fs.writeFileSync(path.join(scratch, name), sql, 'utf8')
 }
@@ -58,11 +58,11 @@ function imagesTaken(): string[] {
 
 describe('the pre-migration image', () => {
   it('is named for the migration it precedes, and for the instant', () => {
-    writeMigration('0042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
+    writeMigration('9042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
     const { images } = migrateWithImage()
 
-    expect(path.basename(images[0] ?? '')).toBe('pre-migration-0042-20261006T082124Z')
-    expect(imagesTaken()).toEqual(['pre-migration-0042-20261006T082124Z'])
+    expect(path.basename(images[0] ?? '')).toBe('pre-migration-9042-20261006T082124Z')
+    expect(imagesTaken()).toEqual(['pre-migration-9042-20261006T082124Z'])
   })
 
   /** A run with several pending says so, rather than naming only the first and implying the rest. */
@@ -81,7 +81,7 @@ describe('the pre-migration image', () => {
    * no set of files that has to stay together to mean anything.
    */
   it('leaves exactly one self-sufficient file, and an empty live log behind it', () => {
-    writeMigration('0042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
+    writeMigration('9042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
     const { images } = migrateWithImage()
 
     // One file, not a set that has to be kept together. The sidecars left by the verification read are
@@ -102,7 +102,7 @@ describe('the pre-migration image', () => {
     // the data read back below was the one global row a migration seeded; there is no such row now (INSTR-1), so it
     // is a row the journal itself held — which is the stronger form of "the data is really there".
     const account = createAccount(temp.db, makeAccount({ name: 'held before the migration' }))
-    writeMigration('0042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
+    writeMigration('9042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
     const { images } = migrateWithImage()
 
     expect(temp.db.prepare('PRAGMA table_info(instruments)').all().map((c) => (c as { name: string }).name)).toContain('note')
@@ -112,7 +112,7 @@ describe('the pre-migration image', () => {
       const columns = image.prepare('PRAGMA table_info(instruments)').all().map((c) => (c as { name: string }).name)
       expect(columns).not.toContain('note')
       expect(
-        image.prepare('SELECT COUNT(*) n FROM schema_migrations WHERE version = ?').get('0042_add_a_column.sql'),
+        image.prepare('SELECT COUNT(*) n FROM schema_migrations WHERE version = ?').get('9042_add_a_column.sql'),
       ).toEqual({ n: 0 })
       // And the data is really there, not just the shape.
       expect(image.prepare('SELECT name FROM accounts WHERE id = ?').get(account.id)).toEqual({ name: 'held before the migration' })
@@ -138,7 +138,7 @@ describe('the pre-migration image', () => {
    * prevent. Proven by pointing the copy at a backups root that cannot be created.
    */
   it('refuses the whole run when the image cannot be written, and applies nothing', () => {
-    writeMigration('0042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
+    writeMigration('9042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
 
     // A file where the directory would have to go: mkdir cannot succeed through it.
     const blocked = path.join(backups, 'blocked')
@@ -153,13 +153,13 @@ describe('the pre-migration image', () => {
     const columns = temp.db.prepare('PRAGMA table_info(instruments)').all().map((c) => (c as { name: string }).name)
     expect(columns).not.toContain('note')
     expect(
-      temp.db.prepare('SELECT COUNT(*) n FROM schema_migrations WHERE version = ?').get('0042_add_a_column.sql'),
+      temp.db.prepare('SELECT COUNT(*) n FROM schema_migrations WHERE version = ?').get('9042_add_a_column.sql'),
     ).toEqual({ n: 0 })
   })
 
   /** And it leaves nothing behind that a later reader could mistake for a usable image. */
   it('leaves no half-written image when it fails', () => {
-    writeMigration('0042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
+    writeMigration('9042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
 
     expect(() =>
       migrateDeliberately(temp.db, scratch, (pending) => {
