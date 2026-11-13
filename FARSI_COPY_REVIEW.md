@@ -4916,3 +4916,20 @@ Each `failure.*` follows «آمار خوانده نشد: » (§108's `loadError`
 
 - **Q6** — «ژورنال همان لحظه مشغول بود — چند لحظه بعد صفحه را دوباره باز کنید» — yours, or shorter («ژورنال مشغول بود — دوباره باز کنید»)?
 - **Q7** — «از معاملهٔ 10:55» / «رفتن به معامله» — keep, or «بستنِ معاملهٔ 10:55» / «برو به #trade»?
+
+
+## 122. GREEN-4 — a prep plan's link, the order type, the news marks (GREEN-4 session, D-982 … D-985) — **PROPOSED with the plan (2026-11-13), for the owner's ruling**
+
+Figures and MetaTrader's words stay Latin. Your plan-mode rulings: the order type from the connector's read, old trades
+filled as their days are synced, high releases in front of the news line.
+
+### N3 — a prep level's plan keeps its prep card (`client/features/plan-build/locale`)
+
+Was the server's English sentence («a plan waits for its trigger only when it is made from a prep card …»). Now the
+form says it under «از تحلیل» before anything is sent; your text stays.
+
+| key | English | Farsi |
+|---|---|---|
+| `prepLink` | This plan was made from a prep level and waits for its trigger — keep «From analysis» on the prep card it was made from (automatic prep 09:30). | این پلن از سطح پرپ ساخته شده و منتظر تریگر است — «از تحلیل» را روی همان کارت «پرپ خودکار 09:30» نگه دارید. |
+
+- **Q1** — keep the sentence, or shorter («پلن پرپ — «از تحلیل» باید همان کارت پرپ بماند.»)?

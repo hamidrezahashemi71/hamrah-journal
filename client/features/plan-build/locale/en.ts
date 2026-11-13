@@ -42,6 +42,8 @@ const en = {
     AFTER_TRIGGER: 'Entry, stop and target after the trigger — their approximate figures are in the plan’s text.', // §121 (UX-8 A1)
   },
   atrHint: 'ATR: the mean range of the last 14 closed M5 bars (high − low).',
+  /** A prep level's plan whose «از تحلیل» was moved off its prep card before the first save (N3, §122). */
+  prepLink: 'This plan was made from a prep level and waits for its trigger — keep «From analysis» on the prep card it was made from (automatic prep 09:30).',
   grade: {
     label: 'Plan grade',
     line: (grade: string): string => `Plan grade: ${grade}`,

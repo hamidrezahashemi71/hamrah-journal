@@ -15,6 +15,7 @@ import type { PlanRules } from '../../../shared/schemas/plan-rules.ts'
 import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { PlanSourcesSchema, type PlanSources } from '../../../shared/schemas/plan-sources.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import type { PositionForm } from '../cards/risk/PositionForm.tsx'
@@ -22,6 +23,8 @@ import { useWeightInputs } from '../day-context/useWeightInputs.ts'
 import { readGuardSettings } from '../live-guard/api.ts'
 import { readBuildInputs } from './api.ts'
 import { panelLots } from './buildSeed.ts'
+import { PLAN_BUILD_WORDS } from './locale/index.ts'
+import { prepLinkRefused } from './prepLink.ts'
 
 /**
  * **A plan form's PLAN-3 half** (D-837, D-838): the grade, each figure's source, «ورود دور از سطح پلن», and what the
@@ -47,6 +50,8 @@ export interface PlanBuildForm {
   rulesFor(entryType: EntryType | null): PlanRules | null
   /** The columns the save adds: the grade always; on a built plan's create, its derivation and rules. */
   columns(entryType: EntryType | null): Partial<Card>
+  /** «از تحلیل» moved off a prep level's own card before the first save: refused here, in his language (N3). */
+  linkErrors(analysisCardId: string | null): Record<string, string>
   readonly draftValues: Record<string, string>
   restore(values: Record<string, string | undefined>): void
 }
@@ -62,6 +67,7 @@ export function usePlanBuildForm({ card, seed, position, accountId, instruments 
   instruments: readonly Instrument[]
 }): PlanBuildForm {
   const opening = card ?? seed
+  const words = useWords(PLAN_BUILD_WORDS)
   const [sources, setSources] = useState<PlanSources | null>(opening?.plan_sources ?? null)
   const [chosen, setChosen] = useState<Grade | null | undefined>(card !== undefined || sources !== null ? (opening?.grade ?? null) : undefined)
   // A typed new plan reads what the panel grades by — the day's context and the guard's news window; an edit reads nothing.
@@ -115,6 +121,7 @@ export function usePlanBuildForm({ card, seed, position, accountId, instruments 
       const prep = card === undefined && seed?.trigger_required === 1 ? { trigger_required: 1 as const } : {}
       return card !== undefined || built === null || rules === null ? { grade, ...prep } : { grade, plan_sources: built, ...rules, ...prep }
     },
+    linkErrors: (analysisCardId) => (prepLinkRefused(seed, card !== undefined, analysisCardId) ? { analysis_card_id: words.prepLink } : {}),
     // His choice only: the rule's grade arrives after the form opens, and a figure the app filled is no edit of his.
     draftValues: { grade: chosen === undefined ? '' : GRADE_TEXT(chosen), planSources: sources === null ? '' : JSON.stringify(sources) },
     restore(values) {

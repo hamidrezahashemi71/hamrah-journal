@@ -116,7 +116,7 @@ export function PlanForm({
      * page's language, from the rule's answer rather than its English sentence (D-163).
      */
     const blank = 'risk_pct_bp' in blankRiskError(position) ? { risk_pct_bp: words.fields.blankRisk } : {}
-    const unreadable = { ...positionErrors(position, words.refuse), ...blank }
+    const unreadable = { ...positionErrors(position, words.refuse), ...blank, ...built.linkErrors(extraColumns(extras).analysis_card_id) }
     if (Object.keys(unreadable).length > 0) {
       setErrors(unreadable)
       return null
