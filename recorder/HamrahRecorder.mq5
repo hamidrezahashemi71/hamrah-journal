@@ -81,10 +81,19 @@
 //| month's past days. The header says the range it covers:          |
 //|     #hamrah-calendar v2,<written>,<from>,<to>   broker times     |
 //| Same three calendar functions, still read only.                  |
+//|                                                                  |
+//| v1.50 (GREEN-4) - medium-impact releases too, each line naming   |
+//| its importance, under a new header so an older journal reads the |
+//| file as not whole rather than as a day with no news:             |
+//|     #hamrah-calendar v3,<written>,<from>,<to>                    |
+//|     v2,<value_id>,<event_id>,<broker time>,<currency>,<code>,    |
+//|        <name>,<HIGH|MEDIUM>,end         one per release          |
+//| MetaTrader's MODERATE is MEDIUM. Only HIGH acts in the journal;  |
+//| MEDIUM is shown on the day's news line. Still read only.         |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.40"
-#property description "Records stop and target changes and closing deals to a file for the journal, sends the journal's alerts to the phone, takes a chart picture at every fill, and exports the high-impact news calendar. Watches and warns only."
+#property version   "1.50"
+#property description "Records stop and target changes and closing deals to a file for the journal, sends the journal's alerts to the phone, takes a chart picture at every fill, and exports the high- and medium-impact news calendar. Watches and warns only."
 
 #define EVENTS_HEADER "#hamrah-events v1"
 #define NOTIFY_HEADER "#hamrah-notify-sent v1"
@@ -146,7 +155,7 @@ long     g_calendar_login = 0;
 //+------------------------------------------------------------------+
 int OnInit()
   {
-   PrintFormat("HamrahRecorder 1.40: started. Algo trading allowed for this EA = %s (V1: record this, it should be false). Phone notifications enabled in the terminal = %s.",
+   PrintFormat("HamrahRecorder 1.50: started. Algo trading allowed for this EA = %s (V1: record this, it should be false). Phone notifications enabled in the terminal = %s.",
                MQLInfoInteger(MQL_TRADE_ALLOWED) ? "true" : "false",
                TerminalInfoInteger(TERMINAL_NOTIFICATIONS_ENABLED) ? "true" : "false");
    EventSetTimer(RETRY_SECONDS);
@@ -524,7 +533,8 @@ void WriteShotNote(const string name, const string reason, const int error, cons
   }
 
 //+------------------------------------------------------------------+
-//| The week's high-impact releases, for the journal's news alerts.  |
+//| The releases of high and (1.50) medium impact, for the journal:  |
+//| its alerts act on high ones only, its news line shows both.      |
 //| Only read here: the calendar functions change nothing. The file  |
 //| is rewritten whole, its #end line last, so the journal never     |
 //| takes a file cut short for a calendar with fewer releases in it. |
@@ -558,13 +568,15 @@ void ExportCalendar()
       MqlCalendarCountry country;
       if(!CalendarEventById(values[i].event_id, event))
          continue;
-      if(event.importance != CALENDAR_IMPORTANCE_HIGH || event.time_mode != CALENDAR_TIMEMODE_DATETIME)
+      // 1.50 (GREEN-4): medium (MetaTrader's MODERATE) as well as high, each line naming which.
+      if((event.importance != CALENDAR_IMPORTANCE_HIGH && event.importance != CALENDAR_IMPORTANCE_MODERATE) || event.time_mode != CALENDAR_TIMEMODE_DATETIME)
          continue;
       if(!CalendarCountryById(event.country_id, country) || StringLen(country.currency) != 3)
          continue;
       ArrayResize(lines, count + 1);
-      lines[count] = StringFormat("v1,%I64u,%I64u,%I64d,%s,%s,%s,end", values[i].id, values[i].event_id, (long)values[i].time,
-                                  country.currency, CalendarText(event.event_code, 64, true), CalendarText(event.name, 120, false));
+      lines[count] = StringFormat("v2,%I64u,%I64u,%I64d,%s,%s,%s,%s,end", values[i].id, values[i].event_id, (long)values[i].time,
+                                  country.currency, CalendarText(event.event_code, 64, true), CalendarText(event.name, 120, false),
+                                  event.importance == CALENDAR_IMPORTANCE_HIGH ? "HIGH" : "MEDIUM");
       count++;
      }
    string name = StringFormat("calendar-%I64d.csv", login);
@@ -574,7 +586,7 @@ void ExportCalendar()
       PrintFormat("HamrahRecorder: %s could not be written (error %d); it is tried again in a minute.", name, GetLastError());
       return;
      }
-   FileWriteString(handle, StringFormat("#hamrah-calendar v2,%I64d,%I64d,%I64d\n", (long)now, (long)range_from, (long)range_to));
+   FileWriteString(handle, StringFormat("#hamrah-calendar v3,%I64d,%I64d,%I64d\n", (long)now, (long)range_from, (long)range_to));
    for(int i = 0; i < count; i++)
       FileWriteString(handle, lines[i] + "\n");
    FileWriteString(handle, StringFormat("#end,%d\n", count));

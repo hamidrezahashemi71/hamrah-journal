@@ -25,7 +25,7 @@ const FACTS = dayFacts({
   // Two moods (FIELD-1F): the review freezes the sequence, read-only.
   moods: [{ mood: 'CALM', at: '2026-10-12T05:05:00.000Z', note: 'خواب خوب' }, { mood: 'IMPATIENT', at: '2026-10-12T09:12:00.000Z', note: null }],
   // A news day (WRAP-2): the review freezes it as «روز خبر», at his time.
-  news: { state: 'known', events: [{ value_id: '1', name: 'CPI', code: 'cpi', currency: 'USD', at_broker_unix: 0, at: '2026-10-12T16:00:00+03:30', ignored: false }] },
+  news: { state: 'known', events: [{ value_id: '1', name: 'CPI', code: 'cpi', currency: 'USD', at_broker_unix: 0, at: '2026-10-12T16:00:00+03:30', ignored: false, importance: 'HIGH' }] },
   levelMoves: {},
   stamps: NO_STAMP_INPUT,
   dayEnd: null,

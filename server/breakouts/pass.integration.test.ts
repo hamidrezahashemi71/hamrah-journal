@@ -137,7 +137,7 @@ describe('a plan at its save, from his October bars', () => {
 
   it('names the nearest release of its currency, from the login\'s calendar', async () => {
     const plan = planAt(at(12, 7, 30))
-    const calendar: CalendarSource = { of: (login) => (login !== LOGIN ? null : { written_unix: at(9, 0), from_unix: at(0, 0), to_unix: at(23, 59), events: [{ value_id: '1', event_id: '1', at_unix: at(12, 52, 30), currency: 'USD', code: 'cpi', name: 'CPI' }] }) }
+    const calendar: CalendarSource = { of: (login) => (login !== LOGIN ? null : { written_unix: at(9, 0), from_unix: at(0, 0), to_unix: at(23, 59), events: [{ value_id: '1', event_id: '1', at_unix: at(12, 52, 30), currency: 'USD', code: 'cpi', name: 'CPI', importance: 'HIGH' }] }) }
     await settleAt(passOf(connector(), calendar), at(12, 7, 35))
     expect(snapshotOf(plan)?.brk_news_minutes).toBe(-45)
   })

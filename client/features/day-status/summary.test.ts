@@ -17,7 +17,7 @@ const own = (worst_minor: number | null): LimitWorst => ({ limit: 'own-daily', l
 const survive = (limits: LimitWorst[], unknown: SurviveFacts['unknown'] = null): SurviveFacts => ({ limits, unknown, last_chance: false })
 
 const release = (hhmm: string, ignored = false): NewsDayEvent => ({
-  value_id: hhmm, name: 'CPI', code: 'cpi', currency: 'USD', ignored, at: `2026-10-29T${hhmm}:00+03:30`, at_broker_unix: 0,
+  value_id: hhmm, name: 'CPI', code: 'cpi', currency: 'USD', ignored, importance: 'HIGH', at: `2026-10-29T${hhmm}:00+03:30`, at_broker_unix: 0,
 })
 const known = (...events: NewsDayEvent[]): NewsDay => ({ state: 'known', events })
 

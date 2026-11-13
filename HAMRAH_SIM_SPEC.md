@@ -125,7 +125,8 @@ simulated state into the SIM data root's own folder (`HAMRAH_EXEC_FOLDER` and th
 never the real Common folder):
 
 - **SIM-R1** `events-<login>-<YYYYMMDD>.csv` — `#hamrah-events v1`, `v1,<KIND>,<broker_time_msc>,<login>,<position>,<deal>,<symbol>,<sl>,<tp>`.
-- **SIM-R2** `calendar-<login>.csv` — `#hamrah-calendar v2,…`, lines `v1,…,end`, `#end,<count>` (`shared/news/calendar.ts`).
+- **SIM-R2** `calendar-<login>.csv` — `#hamrah-calendar v3,…`, lines `v2,…,<HIGH|MEDIUM>,end`, `#end,<count>` since recorder 1.50
+  (GREEN-4, D-984; v2 headers with `v1,…,end` lines still read, all HIGH) (`shared/news/calendar.ts`).
   **Not written in SIM-1** (D-731): there is no calendar of historical days to replay, and one of no events would
   say the day was quiet. News reads absent, which is true.
 - **SIM-R3** `notify-reader-<login>.csv` / `notify-sent-<login>.csv` — so the journal sees a recorder present; the SIM

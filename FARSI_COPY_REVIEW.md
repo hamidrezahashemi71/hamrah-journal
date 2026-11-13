@@ -4947,3 +4947,19 @@ The card's history names the field with the card's word (`labels-agree.test.ts`)
 
 - **Q2** — «سفارش: Stop» with the Latin word — keep, or «سفارش: استاپ» / «نوع سفارش: Stop»?
 - **Q3** — the statistics table «نوع سفارش» — keep, or «سفارش»?
+
+### 1b — the news line's marks (`client/features/news-day/locale`)
+
+One mark per release on «برنامهٔ خبر» — ● high-impact, ○ medium — told apart by shape, never by colour alone. Each
+mark's word is read to a screen reader; the legend is the (i) beside «برنامهٔ خبر». Release names stay Latin.
+
+| key | English | Farsi |
+|---|---|---|
+| `importance.HIGH` | High impact | مهم |
+| `importance.MEDIUM` | Medium impact | متوسط |
+| `legend` | ● High impact: the ±15-minute window and the alerts are for these · ○ Medium impact: shown here only — it blocks, grades and warns of nothing | ● مهم: پنجرهٔ ±15 دقیقه و هشدارها برای این‌هاست · ○ متوسط: فقط این‌جا دیده می‌شود — نه چیزی را می‌بندد، نه درجه می‌دهد، نه هشدار |
+
+A day with medium releases only keeps «امروز خبر مهمی نیست» (§66) and the toggle «و N رویداد دیگر» (§65) — no new words.
+
+- **Q4** — «مهم» / «متوسط» for the two — keep, or «خبر مهم» / «خبر متوسط», or «پراثر» / «کم‌اثر»?
+- **Q5** — the legend's sentence — keep, or shorter («● مهم — پنجره و هشدار · ○ متوسط — فقط نمایش»)?

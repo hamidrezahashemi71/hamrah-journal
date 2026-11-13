@@ -6,8 +6,8 @@ import { brokerClockOf, newsWindowsOf } from './news-windows.ts'
 
 const DAY = brokerMidnight('2026-11-09')
 const at = (hh: number, mm: number): number => DAY + hh * 3600 + mm * 60
-const event = (name: string, brokerUnix: number, ignored = false): NewsDayEvent => ({
-  value_id: name, name, code: name, currency: 'USD', at_broker_unix: brokerUnix, at: '2026-11-09T16:00:00+03:30', ignored,
+const event = (name: string, brokerUnix: number, ignored = false, importance: NewsDayEvent['importance'] = 'HIGH'): NewsDayEvent => ({
+  value_id: name, name, code: name, currency: 'USD', at_broker_unix: brokerUnix, at: '2026-11-09T16:00:00+03:30', ignored, importance,
 })
 
 describe('the day’s ±15-minute windows', () => {
@@ -38,6 +38,12 @@ describe('the day’s ±15-minute windows', () => {
 })
 
 describe('a broker clock', () => {
+  // GREEN-4 (D-985). Red-proof, against this file alone: `isHigh` taken out of `newsWindowsOf` — ISM opened a window.
+  it('opens no window for a medium release: the prep card’s no-order windows are the high-impact ones', () => {
+    expect(newsWindowsOf({ state: 'known', events: [event('ISM', at(13, 0), false, 'MEDIUM')] })).toEqual([])
+    expect(newsWindowsOf({ state: 'known', events: [event('ISM', at(15, 20), false, 'MEDIUM'), event('CPI', at(15, 30))] })?.map((one) => one.names)).toEqual([['CPI']])
+  })
+
   it('reads the wall clock a broker time encodes', () => {
     expect([brokerClockOf(at(0, 0)), brokerClockOf(at(9, 30)), brokerClockOf(at(23, 59))]).toEqual(['00:00', '09:30', '23:59'])
   })

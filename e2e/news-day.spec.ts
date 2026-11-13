@@ -26,7 +26,7 @@ test.use({ timezoneId: 'Asia/Tehran' })
 
 /** A release at his `HH:MM`, the broker's clock 30 minutes behind it. */
 const release = (day: string, value_id: string, name: string, hhmm: string): NewsDayEvent => ({
-  value_id, name, code: name.toLowerCase(), currency: 'USD', ignored: false, at: `${day}T${hhmm}:00+03:30`,
+  value_id, name, code: name.toLowerCase(), currency: 'USD', ignored: false, importance: 'HIGH', at: `${day}T${hhmm}:00+03:30`,
   at_broker_unix: Date.parse(`${day}T${hhmm}:00Z`) / 1000 - 1_800,
 })
 

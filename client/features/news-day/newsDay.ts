@@ -1,6 +1,7 @@
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { NEWS_LEAD_MINUTES, NEWS_WINDOW_AFTER_MINUTES } from '../../../shared/news/news-alerts.ts'
-import { clockOf, newsOf, type NewsDay, type NewsDayEvent } from '../../../shared/news/news-days.ts'
+import { isHigh } from '../../../shared/news/calendar.ts'
+import { clockOf, newsLineOf, newsOf, type NewsDay, type NewsDayEvent } from '../../../shared/news/news-days.ts'
 
 /**
  * **A news day, as the page says it** (WRAP-2 item 2, D-565). Pure: the server's `NewsDay` in, figures out — each a
@@ -30,10 +31,16 @@ const lineOf = (event: NewsDayEvent): NewsLine => ({
   flatBy: clockOf(shiftIso(event.at, -NEWS_LEAD_MINUTES)),
 })
 
+/** One release on the opened line: its name, and whether it acts (● high) or is only shown (○ medium) — UX-8 A7. */
+export interface NewsItem {
+  readonly name: string
+  readonly importance: NewsDayEvent['importance']
+}
+
 /** Releases at one minute on his clock, said on one line. */
 export interface NewsGroup {
   readonly local: string
-  readonly names: readonly string[]
+  readonly items: readonly NewsItem[]
   /** Its minute has come: a release at exactly now is under way, not ahead. */
   readonly past: boolean
 }
@@ -42,9 +49,14 @@ export interface NewsGroup {
  * **«برنامهٔ خبر», collapsed and open** (BUG-1, D-568). Collapsed it is `next` — the first release still ahead, in full —
  * and a toggle for the `others`; open, every release grouped by its minute, past ones muted. When every release has
  * passed it is the last one, muted, and nothing to open. Null on a day with none. Pure: `nowMs` is the caller's.
+ *
+ * **High stays in front** (UX-8 A7 in GREEN-4, the owner's plan-mode ruling, D-985): `next`, its flat-by time and the
+ * countdown are the high-impact releases' alone, exactly as before; a medium release is one more of the `others` and a
+ * hollow mark in the open list. A day of medium releases only has no `next` — «امروز خبر مهمی نیست» — and its toggle.
  */
 export interface NewsPlanView {
-  readonly next: NewsLine & { readonly past: boolean }
+  /** The next high-impact release, or null on a day whose releases are all medium. */
+  readonly next: (NewsLine & { readonly past: boolean }) | null
   readonly others: number
   readonly groups: readonly NewsGroup[]
   /** How long until the next release — or that one was just released (WRAP-3-LIVE item 2, D-763). */
@@ -68,23 +80,26 @@ function countdownOf(events: readonly NewsDayEvent[], nowMs: number): Countdown 
 }
 
 export function newsPlan(day: NewsDay | undefined, nowMs: number): NewsPlanView | null {
-  const events = day === undefined ? [] : newsOf(day)
-  const last = events.at(-1)
-  if (last === undefined) return null
+  const shown = day === undefined ? [] : newsLineOf(day)
+  if (shown.length === 0) return null
+  const high = shown.filter(isHigh)
   const isPast = (event: NewsDayEvent): boolean => Date.parse(event.at) <= nowMs
-  const ahead = events.find((event) => !isPast(event))
-  const countdown = countdownOf(events, nowMs)
-  if (ahead === undefined) return { next: { ...lineOf(last), past: true }, others: 0, groups: [], countdown }
+  const countdown = countdownOf(high, nowMs)
+  const last = high.at(-1)
+  const ahead = high.find((event) => !isPast(event))
+  const next = ahead !== undefined ? { ...lineOf(ahead), past: false } : last === undefined ? null : { ...lineOf(last), past: true }
+  if (shown.every(isPast)) return { next, others: 0, groups: [], countdown }
 
-  const groups: { minute: string; local: string; names: string[]; past: boolean }[] = []
-  for (const event of events) {
+  const groups: { minute: string; local: string; items: NewsItem[]; past: boolean }[] = []
+  for (const event of shown) {
     // The date stays in the key, so the same HH:MM on two of his dates never merges.
     const minute = event.at.slice(0, 16)
+    const item = { name: event.name, importance: event.importance }
     const group = groups.at(-1)
-    if (group?.minute === minute) group.names.push(event.name)
-    else groups.push({ minute, local: clockOf(event.at), names: [event.name], past: isPast(event) })
+    if (group?.minute === minute) group.items.push(item)
+    else groups.push({ minute, local: clockOf(event.at), items: [item], past: isPast(event) })
   }
-  return { next: { ...lineOf(ahead), past: false }, others: events.length - 1, groups: groups.map(({ local, names, past }) => ({ local, names, past })), countdown }
+  return { next, others: next === null ? shown.length : shown.length - 1, groups: groups.map(({ local, items, past }) => ({ local, items, past })), countdown }
 }
 
 /**

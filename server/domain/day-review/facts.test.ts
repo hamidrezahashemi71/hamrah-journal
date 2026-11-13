@@ -298,13 +298,13 @@ describe('whether a day has changed since its snapshot', () => {
 
   /** The calendar is MetaTrader's, and rolls out of the recorder's range: a day whose news now reads otherwise is not edited. */
   it('is no when only the day’s news reads differently now', () => {
-    const cpi = { value_id: '1', name: 'CPI m/m', code: 'cpi', currency: 'USD', at_broker_unix: 0, at: `${DAY}T16:00:00+03:30`, ignored: false }
+    const cpi = { value_id: '1', name: 'CPI m/m', code: 'cpi', currency: 'USD', at_broker_unix: 0, at: `${DAY}T16:00:00+03:30`, ignored: false, importance: 'HIGH' as const }
     expect(factsDiffer(frozen, dayFacts(input({ cards: [one], news: { state: 'known', events: [cpi] } })))).toBe(false)
   })
 
   it('freezes the releases that made it a news day — not one he set aside — and unknown as unknown', () => {
     const at = `${DAY}T16:00:00+03:30`
-    const release = (value_id: string, ignored: boolean) => ({ value_id, name: `R${value_id}`, code: 'x', currency: 'USD', at_broker_unix: 0, at, ignored })
+    const release = (value_id: string, ignored: boolean) => ({ value_id, name: `R${value_id}`, code: 'x', currency: 'USD', at_broker_unix: 0, at, ignored, importance: 'HIGH' as const })
     expect(dayFacts(input({ news: { state: 'known', events: [release('1', false), release('2', true)] } })).news).toEqual({ state: 'known', events: [{ name: 'R1', currency: 'USD', at }] })
     expect(dayFacts(input()).news).toEqual({ state: 'unknown' })
     expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(13)

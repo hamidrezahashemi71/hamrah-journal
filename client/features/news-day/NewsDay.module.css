@@ -67,3 +67,38 @@
 .past {
   color: var(--text-faint);
 }
+
+/*
+ * One mark per release (UX-8 A7, GREEN-4, D-985): filled = high-impact, the one that acts; hollow = medium, shown only.
+ * The shape carries it — never the colour alone (law 1) — in the badge's own --news, muted with its line once past.
+ */
+.mark {
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: var(--space-1);
+  border: 1.5px solid var(--news);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.high {
+  background: var(--news);
+}
+
+.medium {
+  background: transparent;
+}
+
+.past .mark {
+  border-color: var(--text-faint);
+}
+
+.past .high {
+  background: var(--text-faint);
+}
+
+/* A name and its mark never part at a line's end. */
+.item {
+  white-space: nowrap;
+}

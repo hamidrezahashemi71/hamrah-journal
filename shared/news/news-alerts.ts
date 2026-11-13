@@ -1,6 +1,6 @@
 import type { Alert, Fired } from '../live-guard/facts.ts'
 import { hasFired } from '../live-guard/facts.ts'
-import type { CalendarEvent } from './calendar.ts'
+import { isHigh, type CalendarEvent } from './calendar.ts'
 
 /**
  * **R22 and R23 — a high-impact release on a currency this account trades** (5L-D, owner's brief 2026-10-14, D-550).
@@ -11,6 +11,7 @@ import type { CalendarEvent } from './calendar.ts'
  * - **R23, level 1**: the news window, from fifteen minutes before to fifteen after — one line on the day view, stored
  *   once when the window is first seen open.
  * - **An event he marked «نادیده» fires neither** (`ignored`, by occurrence).
+ * - **A medium release fires neither** (`isHigh`, GREEN-4, D-985): it is on the news line, and nothing more.
  * - Both are stored like every alert, so the day review's alert block and the AI export carry them with no change.
  *
  * His 2026-10-14 brief sets R22 at level 2 both times; the spec's older "level 3 if a position is open five minutes
@@ -38,7 +39,7 @@ export function newsAlerts({ events, currencies, brokerNow, ignored, fired }: {
 }): Alert[] {
   const alerts: Alert[] = []
   for (const event of events) {
-    if (!currencies.has(event.currency) || ignored.has(event.value_id)) continue
+    if (!isHigh(event) || !currencies.has(event.currency) || ignored.has(event.value_id)) continue
     const subject = newsSubject(event)
     const minutesLeft = (event.at_unix - brokerNow) / MINUTE
     const measured = { currency: event.currency, event: event.name === '' ? event.code : event.name, at_broker_unix: event.at_unix }

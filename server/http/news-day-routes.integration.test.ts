@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import { CALENDAR_HEADER } from '../../shared/news/calendar.ts'
+import { CALENDAR_HEADER, CALENDAR_HEADER_V2 } from '../../shared/news/calendar.ts'
 import type { NewsDay } from '../../shared/news/news-days.ts'
 import { createCalendarSource } from '../live/calendar-source.ts'
 import { createAccount } from '../repository/accounts.ts'
@@ -32,7 +32,10 @@ const days = async (id: string, from = '2026-10-06', to = '2026-10-07'): Promise
   const response = await routes().request(`/${id}?from=${from}&to=${to}`)
   return ((await response.json()) as { days: Record<string, NewsDay> }).days
 }
-const file = (...lines: string[]): string => [`${CALENDAR_HEADER},${String(MIDNIGHT + 10 * HOUR)},${String(MIDNIGHT - 35 * 86_400)},${String(MIDNIGHT + 7 * 86_400)}`, ...lines, `#end,${String(lines.length)}`].join(String.fromCharCode(13, 10))
+/** A recorder 1.40 file — v2, every release high-impact; `fileV3` is 1.50's, each line naming its importance (GREEN-4). */
+const file = (...lines: string[]): string => fileUnder(CALENDAR_HEADER_V2, lines)
+const fileV3 = (...lines: string[]): string => fileUnder(CALENDAR_HEADER, lines)
+const fileUnder = (header: string, lines: readonly string[]): string => [`${header},${String(MIDNIGHT + 10 * HOUR)},${String(MIDNIGHT - 35 * 86_400)},${String(MIDNIGHT + 7 * 86_400)}`, ...lines, `#end,${String(lines.length)}`].join(String.fromCharCode(13, 10))
 
 beforeEach(() => {
   temp = makeTempDb()
@@ -53,6 +56,15 @@ describe('GET /api/news-days/:id', () => {
       ['Retail Sales', '2026-10-06T17:30:00+03:30', true],
     ])
     expect(answer['2026-10-07']).toEqual({ state: 'known', events: [] })
+  })
+
+  it('carries each release’s importance from a 1.50 file — a 1.40 one’s are all HIGH (GREEN-4, D-984)', async () => {
+    calendar = fileV3(`${line('1', MIDNIGHT + 15 * HOUR + 1_800).slice(0, -4).replace(/^v1,/, 'v2,')},HIGH,end`, `${line('2', MIDNIGHT + 14 * HOUR).slice(0, -4).replace(/^v1,/, 'v2,')},MEDIUM,end`)
+    const today = (await days(accountId))['2026-10-06']
+    expect(today?.state === 'known' ? today.events.map((event) => [event.value_id, event.importance]) : today).toEqual([['2', 'MEDIUM'], ['1', 'HIGH']])
+    calendar = file(line('1', MIDNIGHT + 15 * HOUR + 1_800))
+    const older = (await days(accountId))['2026-10-06']
+    expect(older?.state === 'known' ? older.events.map((event) => event.importance) : older).toEqual(['HIGH'])
   })
 
   it('says unknown with no calendar file, and for an account with no measured clock', async () => {

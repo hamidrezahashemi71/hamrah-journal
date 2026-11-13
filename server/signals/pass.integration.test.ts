@@ -217,7 +217,7 @@ describe('news within ±15 minutes of the moment a hit completes', () => {
   }
   const calendarWith = (eventAt: number, currency = 'USD', range: readonly [number, number] = [DAY_START, DAY_START + 86_400]): WholeCalendar => ({
     written_unix: DAY_START, from_unix: range[0], to_unix: range[1],
-    events: [{ value_id: '1', event_id: '2', at_unix: eventAt, currency, code: 'nfp', name: 'Nonfarm Payrolls' }],
+    events: [{ value_id: '1', event_id: '2', at_unix: eventAt, currency, code: 'nfp', name: 'Nonfarm Payrolls', importance: 'HIGH' }],
   })
 
   it.each([

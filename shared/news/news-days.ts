@@ -1,5 +1,5 @@
 import { brokerMidnight, DAY_SECONDS } from '../broker-day.ts'
-import type { CalendarEvent } from './calendar.ts'
+import { isHigh, type CalendarEvent, type Importance } from './calendar.ts'
 
 /**
  * **Which broker days are news days, and with what** (WRAP-2 item 2, owner 2026-10-14, D-565). Pure.
@@ -23,6 +23,8 @@ export interface NewsDayEvent {
   /** The same instant on his clock, ISO-8601 with his offset — what every time in the journal is. */
   readonly at: string
   readonly ignored: boolean
+  /** `HIGH` or `MEDIUM` (GREEN-4, D-984) — only a high one makes a news day; the news line marks both. */
+  readonly importance: Importance
 }
 
 export type NewsDay = { readonly state: 'unknown' } | { readonly state: 'known'; readonly events: readonly NewsDayEvent[] }
@@ -63,6 +65,7 @@ export function newsDays(input: {
       .map((event): NewsDayEvent => ({
         value_id: event.value_id, name: nameOf(event), code: event.code, currency: event.currency,
         at_broker_unix: event.at_unix, at: input.localIso(new Date((event.at_unix - offsetMinutes * 60) * 1000)), ignored: input.ignored.has(event.value_id),
+        importance: event.importance,
       }))
     answer[day] = { state: 'known', events }
   }
@@ -78,8 +81,20 @@ function nameOf(event: Pick<CalendarEvent, 'name' | 'code' | 'value_id'>): strin
   return event.code !== '' ? event.code : `release ${event.value_id}`
 }
 
-/** The releases that make the day a news day: on his currencies, not set aside. Empty for an unknown day. */
+/**
+ * The releases that make the day a news day: on his currencies, not set aside, **high-impact** (GREEN-4, D-985) — what
+ * the badge, the edges, the review, day.md, the AI packs, the routine and the weight's "later today" read. Empty for
+ * an unknown day.
+ */
 export function newsOf(day: NewsDay): readonly NewsDayEvent[] {
+  return day.state === 'known' ? day.events.filter((event) => !event.ignored && isHigh(event)) : []
+}
+
+/**
+ * **Every release the day's news line names** (UX-8 A7, GREEN-4): not set aside, high and medium alike — a medium one
+ * is drawn hollow there and acts nowhere else (`newsOf`). Empty for an unknown day.
+ */
+export function newsLineOf(day: NewsDay): readonly NewsDayEvent[] {
   return day.state === 'known' ? day.events.filter((event) => !event.ignored) : []
 }
 

@@ -6,7 +6,7 @@ import { laterToday, newsLines, newsPlan } from './newsDay.ts'
 /** WRAP-2 item 2: the strip, the tooltip and the weight row read the day's releases on his clock. */
 const DAY = '2026-10-15'
 const release = (value_id: string, hhmm: string, over: Partial<NewsDayEvent> = {}): NewsDayEvent => ({
-  value_id, name: 'CPI', code: 'cpi', currency: 'USD', ignored: false, at: `${DAY}T${hhmm}:00+03:30`,
+  value_id, name: 'CPI', code: 'cpi', currency: 'USD', ignored: false, importance: 'HIGH', at: `${DAY}T${hhmm}:00+03:30`,
   // The broker's clock is 30 minutes behind his.
   at_broker_unix: Date.parse(`${DAY}T${hhmm}:00Z`) / 1000 - 1_800, ...over,
 })
@@ -40,15 +40,16 @@ describe('newsPlan (BUG-1, D-568)', () => {
     const plan = newsPlan(six, at('12:00'))
     expect(plan?.next).toEqual({ name: 'Retail Sales', currency: 'USD', local: '16:00', broker: '15:30', flatBy: '15:45', past: false })
     expect(plan?.others).toBe(5)
+    const high = (name: string) => ({ name, importance: 'HIGH' })
     expect(plan?.groups).toEqual([
-      { local: '16:00', names: ['Retail Sales', 'Core Retail Sales', 'PPI', 'Philly Fed', 'Initial Jobless Claims'], past: false },
-      { local: '18:30', names: ['EIA Crude Oil Stocks Change'], past: false },
+      { local: '16:00', items: ['Retail Sales', 'Core Retail Sales', 'PPI', 'Philly Fed', 'Initial Jobless Claims'].map(high), past: false },
+      { local: '18:30', items: [high('EIA Crude Oil Stocks Change')], past: false },
     ])
   })
 
   it('counts a release at exactly now as under way: the next is the one after it, and its minute is muted', () => {
     const plan = newsPlan(six, at('16:00'))
-    expect(plan?.next.name).toBe('EIA Crude Oil Stocks Change')
+    expect(plan?.next?.name).toBe('EIA Crude Oil Stocks Change')
     expect(plan?.others).toBe(5)
     expect(plan?.groups.map((group) => group.past)).toEqual([true, false])
   })
@@ -80,7 +81,45 @@ describe('newsPlan (BUG-1, D-568)', () => {
   it('never merges the same HH:MM on two of his dates', () => {
     const next = '2026-10-16'
     const twoDates = known(release('1', '23:00'), release('2', '23:00', { at: `${next}T23:00:00+03:30` }))
-    expect(newsPlan(twoDates, at('12:00'))?.groups.map((group) => group.names.length)).toEqual([1, 1])
+    expect(newsPlan(twoDates, at('12:00'))?.groups.map((group) => group.items.length)).toEqual([1, 1])
+  })
+})
+
+/**
+ * **One mark per release, high in front** (UX-8 A7 in GREEN-4, the owner's plan-mode ruling; D-985). Red-proof, against
+ * this file alone: `newsPlan` reading `newsOf` again — the medium releases were gone from the line.
+ */
+describe('newsPlan with medium releases (GREEN-4)', () => {
+  const at = (hhmm: string): number => Date.parse(`${DAY}T${hhmm}:00+03:30`)
+  const medium = (value_id: string, name: string, hhmm: string): NewsDayEvent => release(value_id, hhmm, { name, importance: 'MEDIUM' })
+  const day = known(medium('1', 'ISM Services PMI', '13:00'), release('2', '16:00'), medium('3', 'Crude Oil Inventories', '17:00'))
+
+  it('keeps the next high-impact release in front, with its flat-by, and counts and lists the medium ones behind the toggle', () => {
+    const plan = newsPlan(day, at('12:00'))
+    expect(plan?.next).toMatchObject({ name: 'CPI', local: '16:00', flatBy: '15:45', past: false })
+    expect(plan?.others).toBe(2)
+    expect(plan?.groups.map((group) => [group.local, group.items.map((item) => `${item.importance}:${item.name}`)])).toEqual([
+      ['13:00', ['MEDIUM:ISM Services PMI']], ['16:00', ['HIGH:CPI']], ['17:00', ['MEDIUM:Crude Oil Inventories']],
+    ])
+  })
+
+  it('counts down to the high release only: a medium one at now is no window', () => {
+    expect(newsPlan(day, at('13:00'))?.countdown).toEqual({ state: 'ahead', minutes: 180 })
+  })
+
+  it('has no next on a day of medium releases only, and still lists them', () => {
+    const plan = newsPlan(known(medium('1', 'ISM Services PMI', '13:00')), at('12:00'))
+    expect([plan?.next, plan?.others, plan?.groups.length, plan?.countdown]).toEqual([null, 1, 1, null])
+  })
+
+  it('once every release has passed, high and medium, is the last high one, muted, with nothing to open', () => {
+    expect(newsPlan(day, at('17:01'))).toMatchObject({ next: { name: 'CPI', past: true }, others: 0, groups: [] })
+  })
+
+  it('never makes a medium release a news line, nor the weight row’s «later today»', () => {
+    expect(newsLines(known(medium('1', 'ISM Services PMI', '13:00')))).toEqual([])
+    expect(laterToday(day, DAY, at('12:00'))).toBe('16:00')
+    expect(laterToday(day, DAY, at('16:01'))).toBeNull()
   })
 })
 

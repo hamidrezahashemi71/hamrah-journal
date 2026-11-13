@@ -1,5 +1,5 @@
 import { DAY_SECONDS } from '../broker-day.ts'
-import { NEWS_BLOCK_MINUTES } from '../news/calendar.ts'
+import { isHigh, NEWS_BLOCK_MINUTES } from '../news/calendar.ts'
 import type { NewsDay } from '../news/news-days.ts'
 
 /**
@@ -9,7 +9,7 @@ import type { NewsDay } from '../news/news-days.ts'
  * Each high-impact release on the account's currencies is a window of ±`NEWS_BLOCK_MINUTES` on the broker's clock — the
  * same fifteen minutes SIG-A's `news_blocked` and STATS-1B's buckets read (D-907), never a copy. Releases whose windows
  * overlap are one window, naming them all. A release he set aside («نادیده») is left out, as the badge and the alerts
- * leave it out (D-565). A day the calendar does not cover whole is `null` — «نامعلوم», never "no news".
+ * leave it out (D-565); so is a medium one, which blocks nothing (`isHigh`, GREEN-4, D-985). A day the calendar does not cover whole is `null` — «نامعلوم», never "no news".
  */
 export interface NewsWindow {
   readonly from_broker_unix: number
@@ -22,7 +22,7 @@ export function newsWindowsOf(day: NewsDay): readonly NewsWindow[] | null {
   const half = NEWS_BLOCK_MINUTES * 60
   const windows: NewsWindow[] = []
   for (const event of day.events) {
-    if (event.ignored) continue
+    if (event.ignored || !isHigh(event)) continue
     const from = event.at_broker_unix - half
     const to = event.at_broker_unix + half
     const last = windows.at(-1)

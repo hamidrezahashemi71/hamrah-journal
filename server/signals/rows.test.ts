@@ -11,10 +11,16 @@ import { newsBlocked } from './rows.ts'
 const AT = 1_791_286_560
 const CALENDAR: WholeCalendar = {
   written_unix: AT - 3600, from_unix: AT - 86_400, to_unix: AT + 86_400,
-  events: [{ value_id: '1', event_id: '2', at_unix: AT + 600, currency: 'USD', code: 'cpi', name: 'CPI' }],
+  events: [{ value_id: '1', event_id: '2', at_unix: AT + 600, currency: 'USD', code: 'cpi', name: 'CPI', importance: 'HIGH' }],
 }
 
 describe('newsBlocked', () => {
+  // GREEN-4 (D-985). Red-proof, against this file alone: `isHigh` taken out of `activeCurrencies` — the signal was blocked.
+  it('is 0 for a medium release of the symbol\'s currency inside the 15 minutes: a medium release blocks no signal', () => {
+    const medium: WholeCalendar = { ...CALENDAR, events: CALENDAR.events.map((event) => ({ ...event, importance: 'MEDIUM' as const })) }
+    expect(newsBlocked(medium, 'XAUUSD', AT)).toBe(0)
+  })
+
   it('is 1 for a release of the symbol\'s currency within 15 minutes, 0 beyond', () => {
     expect(newsBlocked(CALENDAR, 'XAUUSD', AT)).toBe(1)
     expect(newsBlocked(CALENDAR, 'XAUUSD', AT + 600 + 16 * 60)).toBe(0)

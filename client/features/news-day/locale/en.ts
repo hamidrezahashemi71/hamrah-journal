@@ -2,6 +2,10 @@
  * A news day (WRAP-2 item 2, D-565) — `FARSI_COPY_REVIEW.md` §64, APPROVED; §65 (BUG-1) and §66 (BUG-2) PROPOSED. Times are his clock first, the broker's
  * beside it; the flat-or-breakeven time is the existing rule, 15 minutes before, said as advice.
  */
+import type { ReactNode } from 'react'
+
+import { sentence } from '../../../app/locale/isolate.ts'
+
 const en = {
   /** The badge beside the date and on the day's tab: «خبر», «خبر ×2» when more than one. */
   badge: (count: number): string => (count > 1 ? `News ×${String(count)}` : 'News'),
@@ -17,8 +21,11 @@ const en = {
   inWindow: 'in the window',
   /** The strip's toggle, collapsed or open (BUG-1, §65): the releases besides the next one. */
   more: (count: number): string => `and ${String(count)} more`,
-  /** One minute's releases on one line, once the strip is open (BUG-1, §65). */
-  planGroup: (local: string, names: readonly string[]): string => `${local} · ${names.join(', ')}`,
+  /** One minute's releases on one line, once the strip is open (BUG-1, §65) — each name after its mark (GREEN-4, §122). */
+  planGroup: (local: string, names: readonly ReactNode[]): ReactNode => sentence(`${local} · `, ...names.flatMap((name, at) => (at === 0 ? [name] : [', ', name]))),
+  /** A release's mark, said to a screen reader; and the legend in the (i) beside «News plan» (UX-8 A7, GREEN-4, §122). */
+  importance: { HIGH: 'High impact', MEDIUM: 'Medium impact' },
+  legend: '● High impact: the ±15-minute window and the alerts are for these · ○ Medium impact: shown here only — it blocks, grades and warns of nothing',
   /** The strip's one muted line on a day with no release (BUG-2, §66). */
   quiet: 'No major news today',
   /** …and on a day the calendar cannot answer for (BUG-2, §66). */

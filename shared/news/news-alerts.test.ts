@@ -5,8 +5,8 @@ import type { CalendarEvent } from './calendar.ts'
 import { newsAlerts, newsSubject, valueIdOfSubject } from './news-alerts.ts'
 
 const AT = 1_792_069_800 // the release, on the broker's clock
-const NFP: CalendarEvent = { value_id: '1001', event_id: '840030016', at_unix: AT, currency: 'USD', code: 'nonfarm-payrolls', name: 'Nonfarm Payrolls' }
-const ECB: CalendarEvent = { value_id: '1002', event_id: '999010001', at_unix: AT, currency: 'EUR', code: 'ecb', name: '' }
+const NFP: CalendarEvent = { value_id: '1001', event_id: '840030016', at_unix: AT, currency: 'USD', code: 'nonfarm-payrolls', name: 'Nonfarm Payrolls', importance: 'HIGH' }
+const ECB: CalendarEvent = { value_id: '1002', event_id: '999010001', at_unix: AT, currency: 'EUR', code: 'ecb', name: '', importance: 'HIGH' }
 const USD = new Set(['USD'])
 const minutes = (count: number): number => count * 60
 
@@ -57,6 +57,14 @@ describe('R22 and R23 — a high-impact release on a currency this account trade
   it('names an event with no name by its code', () => {
     const [alert] = newsAlerts({ events: [ECB], currencies: new Set(['EUR']), brokerNow: AT - minutes(15), ignored: new Set(), fired: [] })
     expect(alert?.measured.event).toBe('ecb')
+  })
+
+  // GREEN-4 (D-985): a medium release warns nothing and opens no window — and cannot stand in for a high one at its
+  // minute. Red-proof, against this file alone: `isHigh` taken out of `newsAlerts` — R22 and R23 fired for ISM.
+  it('says nothing for a medium release, at any minute, and still warns of the high one beside it', () => {
+    const ISM: CalendarEvent = { ...NFP, value_id: '1003', code: 'ism-services-pmi', name: 'ISM Services PMI', importance: 'MEDIUM' }
+    for (const offset of [-minutes(15), -minutes(5), 0, minutes(10)]) expect(at(offset, [], new Set(), [ISM])).toEqual([])
+    expect(at(-minutes(15), [], new Set(), [ISM, NFP]).map((alert) => alert.subject)).toEqual(['NEWS:1001', 'NEWS:1001'])
   })
 
   it('reads its own subject back', () => {

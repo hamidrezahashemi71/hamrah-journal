@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { brokerStampIso } from '../broker-clock.ts'
 import { brokerMidnight } from '../broker-day.ts'
-import type { CalendarEvent } from './calendar.ts'
-import { clockOf, newsDays, newsOf, type CalendarCoverage } from './news-days.ts'
+import type { CalendarEvent, Importance } from './calendar.ts'
+import { clockOf, newsDays, newsLineOf, newsOf, type CalendarCoverage } from './news-days.ts'
 
 /**
  * WRAP-2 item 2 (D-565): a news day is read off the calendar file, for the account's currencies, on days the file
@@ -12,8 +12,8 @@ import { clockOf, newsDays, newsOf, type CalendarCoverage } from './news-days.ts
 const DAY = '2026-10-15'
 const MIDNIGHT = brokerMidnight(DAY)
 const at = (hhmm: string): number => MIDNIGHT + Number(hhmm.slice(0, 2)) * 3600 + Number(hhmm.slice(3)) * 60
-const release = (value_id: string, hhmm: string, currency = 'USD', name = 'CPI m/m'): CalendarEvent =>
-  ({ value_id, event_id: '1', at_unix: at(hhmm), currency, code: 'cpi-mm', name })
+const release = (value_id: string, hhmm: string, currency = 'USD', name = 'CPI m/m', importance: Importance = 'HIGH'): CalendarEvent =>
+  ({ value_id, event_id: '1', at_unix: at(hhmm), currency, code: 'cpi-mm', name, importance })
 /** Tehran, UTC+3:30, as `nowIsoWithOffset` says it there. */
 const tehran = (instant: Date): string => `${brokerStampIso(instant.getTime() / 1000 + 210 * 60)}+03:30`
 const covering = (...events: CalendarEvent[]): CalendarCoverage => ({ from_unix: MIDNIGHT - 35 * 86_400, to_unix: MIDNIGHT + 7 * 86_400, events })
@@ -42,6 +42,15 @@ describe('newsDays', () => {
 
   it('is known on a day covered exactly to its last second', () => {
     expect(read({ from_unix: MIDNIGHT, to_unix: MIDNIGHT + 86_400 - 1, events: [] })).toEqual({ state: 'known', events: [] })
+  })
+
+  // GREEN-4 (D-985). Red-proof, against this file alone: `isHigh` taken out of `newsOf` — a medium-only day was a news day.
+  it('lists a medium release with its importance, but never counts it toward a news day; the news line names both', () => {
+    const day = read(covering(release('1', '13:00', 'USD', 'ISM Services PMI', 'MEDIUM'), release('2', '15:30')))
+    expect(day?.state === 'known' ? day.events.map((event) => [event.value_id, event.importance]) : null).toEqual([['1', 'MEDIUM'], ['2', 'HIGH']])
+    expect(day === undefined ? null : [newsOf(day).map((event) => event.value_id), newsLineOf(day).map((event) => event.value_id)]).toEqual([['2'], ['1', '2']])
+    const mediumOnly = read(covering(release('1', '13:00', 'USD', 'ISM Services PMI', 'MEDIUM')))
+    expect(mediumOnly === undefined ? null : newsOf(mediumOnly)).toEqual([])
   })
 
   it('keeps a release he set aside listed but out of the news day', () => {

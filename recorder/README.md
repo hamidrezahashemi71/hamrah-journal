@@ -6,7 +6,8 @@ It **watches only**: `shared/recorder-guard.ts` refuses every name that could tr
 Since version 1.10 it also sends the journal's alerts to your phone — see "Version 1.10" below — since 1.20 it
 takes a chart picture at every fill for the card ("Version 1.20"), and since 1.30 it exports the high-impact news
 calendar for the journal's news alerts ("Version 1.30"); since 1.40 that calendar reaches five weeks back too, so the
-journal can mark news days ("Version 1.40").
+journal can mark news days ("Version 1.40"); since 1.50 it writes medium-impact releases too, each named, for the
+day's news line only ("Version 1.50").
 
 Day 23A shipped the source. **Since 23C-1 the connector reads its files** (`GET /recorder-events`), and
 `shared/stops/` decides what each line means. The `#trade` card shows the stops from 23C-2, which adds the columns
@@ -289,6 +290,46 @@ badge — never "no news". The journal still reads a 1.30 file.
    only — close it again): the first line is `#hamrah-calendar v2,<three numbers>`, the last `#end,<n>`, and the lines
    now include last weeks' releases as well as the coming week's.
 2. **The Experts tab must not show** `the news calendar could not be read`. If it does, paste the line.
+
+Report each as **pass** or **fail**.
+
+## Version 1.50 — medium-impact releases too (GREEN-4)
+
+1.40 wrote the high-impact releases only. 1.50 writes the **medium** ones too (MetaTrader's `MODERATE`), each line
+naming its importance, so the journal's news line can mark every event of the day — ● high, ○ medium. **Only a
+high-impact release acts in the journal**: R22 and R23, the news weight and the plan grade («نزدیک خبر»), the prep
+grade's ±30 minutes, SIG-A's ±15-minute block, the prep card's windows and a day's «خبر» badge all read high ones only.
+A medium release blocks, grades, sizes, warns and silences nothing (D-985).
+
+```
+#hamrah-calendar v3,<written>,<from>,<to>                                        the header, as v2's
+v2,<value_id>,<event_id>,<broker time>,<currency>,<code>,<name>,<HIGH|MEDIUM>,end  one per release
+#end,<n>
+```
+
+A new header, not a new field under v2, on purpose: a journal older than GREEN-4 reading v2 lines of nine fields would
+skip every one and say "no news today". Under v3 it reads the file as not whole and says the calendar is unavailable —
+never an all-clear. A 1.30 or 1.40 file still reads, every release in it high-impact.
+
+### Install 1.50 — after the journal's release, never before
+
+1. **Release the journal first** (`scripts\release.ps1`). A journal from before GREEN-4 does not know v3: within two hours
+   its day view says the calendar is stale and the news weight is «نامعلوم», and after any restart it has **no R22 or
+   R23 at all** until the release. A GREEN-4 journal reads a 1.40 file exactly as today.
+2. Copy `HamrahRecorder.mq5` over the old one, open it in MetaEditor, press **Compile**. Expect **0 errors,
+   0 warnings**. **If it does not compile, stop and paste the errors** — no session can compile MQL5.
+3. Remove 1.40 from its chart and attach 1.50, with no position open. Allow Algo Trading stays **unticked**; the toolbar
+   button stays **off**.
+4. The Experts tab prints `HamrahRecorder 1.50: started. Algo trading allowed for this EA = false …`.
+
+### Check — after attaching
+
+1. Within a few seconds `calendar-<login>.csv` is rewritten: its first line is `#hamrah-calendar v3,<three numbers>`, and
+   its lines end `,HIGH,end` or `,MEDIUM,end`. Open it in Notepad (read only — close it again).
+2. The day's news line shows a filled mark before each high-impact release and a hollow one before each medium release
+   when opened; the (i) beside «برنامهٔ خبر» explains the two.
+3. A medium release fires no R22, opens no window, and leaves the size's news weight at 1.00.
+4. **The Experts tab must not show** `the news calendar could not be read`. If it does, paste the line.
 
 Report each as **pass** or **fail**.
 
