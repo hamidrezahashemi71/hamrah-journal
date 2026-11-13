@@ -47,13 +47,14 @@ export function dataDictionary(datasets: readonly Dataset[], mode: JournalInstan
   ].join('\n')
 }
 
-/** **The statistics page's figures** (STATS-1B, D-905 … D-907) — how each is made from the columns above. */
+/** **The statistics page's figures** (STATS-1B, D-905 … D-907; STATS-1C, D-986) — how each is made from the columns above. */
 function formulas(): string[] {
   return [
-    '## The statistics page’s figures (STATS-1B)',
+    '## The statistics page’s figures (STATS-1B, STATS-1C)',
     '',
     'Computed on every read from the files above, stored nowhere. Money leads every R (R5); a figure of fewer than its',
-    'minimum n is its n and «نمونه کم» only. His rules are read as Settings stand at the export.',
+    'minimum n is its n and «نمونه کم» only — except STATS-1C’s expectancy figures, which stay, marked «نمونه کم است».',
+    'His rules are read as Settings stand at the export.',
     '',
     '| figure | how it is made |',
     '|---|---|',

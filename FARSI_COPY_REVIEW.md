@@ -4963,3 +4963,41 @@ A day with medium releases only keeps «امروز خبر مهمی نیست» (�
 
 - **Q4** — «مهم» / «متوسط» for the two — keep, or «خبر مهم» / «خبر متوسط», or «پراثر» / «کم‌اثر»?
 - **Q5** — the legend's sentence — keep, or shorter («● مهم — پنجره و هشدار · ○ متوسط — فقط نمایش»)?
+
+## 123. STATS-1C — «آمار»: R completeness and the page's layout (STATS-1C, D-986 …) — **PROPOSED with the plan (2026-11-13), for the owner's ruling**
+
+Figures stay Latin (UX rule 5); money comes first and R after it, always beside it (R5). Your brief's own words are yours:
+«R نامعلوم: n» and «نمونه کم است». The no-play rows reuse the review form's words you ruled in §48 — «بدون ستاپ (به
+تشخیص خودم)» and «انتخاب نشده» — so a play reads the same on the card and on «آمار». Labels and figures only.
+
+### Group A — expectancy, average win and loss, rolling, per play (`client/features/stats/locale`)
+
+| key | English | Farsi |
+|---|---|---|
+| `expectancy.title` | Expectancy | امید ریاضی |
+| `expectancy.mean` | Expectancy per trade | امید ریاضی هر معامله |
+| `expectancy.interval` | 95% interval −0.18R to +0.64R | بازهٔ 95%: −0.18R تا +0.64R |
+| `expectancy.n` | n 12 · with an R 11 | n 12 · با R 11 |
+| `expectancy.unknownR` | R unknown: 1 | R نامعلوم: 1 — *yours* |
+| `expectancy.small` | small sample | نمونه کم است — *yours* |
+| `expectancy.winLoss` | Average win · average loss | میانگین سود · میانگین زیان |
+| `expectancy.win` / `.loss` | Average win / Average loss | میانگین سود / میانگین زیان |
+| `expectancy.ratio` | Ratio 1.67 · in R 1.39 | نسبت 1.67 · به R 1.39 |
+| `expectancy.noRatio` | Ratio: needs a win and a loss | نسبت: یک سود و یک زیان لازم است |
+| `expectancy.flat` | Net exactly 0: 1 | خالص دقیقاً صفر: 1 |
+| `unit.label` (the chips' name; the chips themselves are the account's currency and the symbol R, not words) | Show in | نمایش به |
+| `rolling.title` | Expectancy over time | امید ریاضی در طول زمان |
+| `rolling.question` (the chart's title) | Is my expectancy holding over my last 20 and last 50 trades? | امید ریاضی‌ام در 20 و 50 معاملهٔ آخر پایدار مانده است؟ |
+| `rolling.w20` / `.w50` | Last 20 trades / Last 50 trades | 20 معاملهٔ آخر / 50 معاملهٔ آخر |
+| `rolling.notYet` | Drawn from 20 closed trades — 12 so far. | با 20 معاملهٔ بسته رسم می‌شود — تا الان 12. |
+| `rolling.latest` | latest | آخرین |
+| `plays.title` | By play | به تفکیک پلی |
+| `plays.columns.play` | Play (setup) | پلی (ستاپ) |
+| `plays.columns.winRate` | Win rate | نرخ برد |
+| `plays.columns.expectancy` | Expectancy | امید ریاضی |
+| `plays.columns.net` | Net | خالص |
+
+- **Q1** — «امید ریاضی» for expectancy — keep, or «انتظار سود»?
+- **Q2** — «میانگین سود» / «میانگین زیان» — keep, or «میانگین برد» / «میانگین باخت» (beside «نرخ برد»)?
+- **Q3** — «بازهٔ 95%» — keep, or «بازهٔ اطمینان 95%»?
+- **Q4** — «به تفکیک پلی» and «پلی (ستاپ)» — keep, or «بر اساس ستاپ» / «ستاپ», since a play is read from the setup?

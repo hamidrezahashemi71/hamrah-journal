@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { MISTAKE_IDS } from '../mistakes/index.ts'
 import { IdSchema, LocalDaySchema, MinorAmountSchema } from './primitives.ts'
 import { BreakoutsSchema, CaptureSchema, ProcessSchema, SkillsSchema, SpeedSchema, VersusSchema } from './stats-blocks.ts'
+import { ExpectancySchema, PlayRowSchema, RollingSchema, WinLossSchema } from './stats-expectancy.ts'
 import { AmountSchema, CountSchema, MoneyRSchema } from './stats-figures.ts'
 
 export { AmountSchema, MoneyRSchema, STATS_MIN_N, type Amount, type MoneyR } from './stats-figures.ts'
@@ -11,9 +12,10 @@ export { AmountSchema, MoneyRSchema, STATS_MIN_N, type Amount, type MoneyR } fro
  * **The statistics page's report — STATS-1A** (D-893 … D-897). Computed on every read from ANALYTICS-1's datasets and
  * stored nowhere. Its rules are this file's shape:
  *
- * - **Dollars lead, R follows (RESEARCH_RULES R5, the brief's amendment E).** An R figure exists only as the
- *   `r_hundredths` of a `MoneyR` — beside the net it was measured from, over the same trades. No other key holds an R;
- *   `stats.test.ts` walks the schema and the report for one.
+ * - **Dollars lead, R follows (RESEARCH_RULES R5, the brief's amendment E).** An R figure exists only in an object that
+ *   holds its money — the `r_hundredths` of a `MoneyR` beside the net it was measured from, over the same trades; since
+ *   STATS-1C also an expectancy's interval beside its mean, and a ratio's R beside its money ratio (`net_hundredths`).
+ *   `report.test.ts` walks the schema and the report for an R anywhere else.
  * - **Every figure carries its n.** A cell under `STATS_MIN_N` trades is listed apart (`small`) and drawn with its n and
  *   «نمونه کم» only (UI_DESIGN_SYSTEM §6; the owner's ruling R2 of 2026-11-02).
  * - **Absence is null, never 0** — no R where no trade had a stop, no profit factor with no loss to divide by.
@@ -109,6 +111,13 @@ export const StatsReportSchema = z.strictObject({
   /** «مکانیکی در برابر من» — null outside a SIM account in a live pair with the mechanical player. */
   versus: VersusSchema.nullable(),
   speed: SpeedSchema,
+  // STATS-1C group A (D-986): R completeness — `stats-expectancy.ts`.
+  /** The range's expectancy with its interval; null with no closed trade. */
+  expectancy: ExpectancySchema.nullable(),
+  win_loss: WinLossSchema,
+  rolling: RollingSchema,
+  /** One row per setup value, «بدون ستاپ» and never-tagged included — Σ n = closed_n. Ordered by net, the most first. */
+  plays: z.array(PlayRowSchema),
 })
 export type StatsReport = z.infer<typeof StatsReportSchema>
 

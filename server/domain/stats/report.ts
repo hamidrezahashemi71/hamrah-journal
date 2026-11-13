@@ -1,12 +1,16 @@
 import type { StatsReport } from '../../../shared/schemas/stats.ts'
+import { ROLLING_WINDOWS } from '../../../shared/schemas/stats-expectancy.ts'
 import { breakoutRows } from './breakout-rows.ts'
 import { breakoutsOf } from './breakouts.ts'
 import { captureOf } from './capture.ts'
 import { cellsOf, listsOf, mistakesOf, type ClosedTrade } from './cells.ts'
 import { afterPeakDays, equityPoints } from './equity.ts'
 import { executionOf } from './execution.ts'
+import { expectancyOf, winLossOf } from './expectancy.ts'
 import { inCloseOrder, losingStreakOf, maxDrawdownOf, profitFactorOf, worstDayOf } from './figures.ts'
+import { playsOf } from './plays.ts'
 import { entryVerdictOf, processOf } from './process.ts'
+import { rollingOf } from './rolling.ts'
 import { dayRows, planRows, tradeRows, whoOf, type DayRow, type PlanRow, type Table, type TradeRow, type Who } from './rows.ts'
 import { skillsOf, type SkillRules } from './skills.ts'
 import { speedOf } from './speed.ts'
@@ -93,5 +97,10 @@ export function statsOf(tables: readonly Table[], scope: StatsScope, pair: Pair 
     capture: captureOf(closed),
     versus: pair === null ? null : versusOf(pair, from, to),
     speed: speedOf(rangePlans),
+    // STATS-1C group A (D-986) — over the closed trades in close order, so the bootstrap reads them in one order.
+    expectancy: expectancyOf(ordered.map((trade) => trade.figure)),
+    win_loss: winLossOf(ordered.map((trade) => trade.figure)),
+    rolling: { w20: rollingOf(ordered, ROLLING_WINDOWS.w20), w50: rollingOf(ordered, ROLLING_WINDOWS.w50) },
+    plays: playsOf(ordered),
   }
 }

@@ -540,13 +540,18 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821).
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin
   digits, axes labelled with units (`R`, `%`, `USD`), **n on every cell or tile**, below the minimum n a muted «نمونه کم»
-  with no value; no dual y-axes, no pies; a chart's title is the question it answers; charts consume analytics reads
+  with no value — **except an expectancy** (STATS-1C, the owner's A1 and Q2, D-986): never a bare mean, it stays with its
+  95 % interval, n, «R نامعلوم: n», and below 20 trades a muted «نمونه کم است» beside it; no dual y-axes, no pies; a chart's title is the question it answers; charts consume analytics reads
   (ANALYTICS-1) and compute nothing. Chart internals are on the CSS lint allowlist (`charts/` path). **Chart colours
   are the five `--chart-*` tokens of §2.1** (STATS-1A, D-900; §8 Q8): no new hue — three lines are the text's own
   neutrals, the limits are the caution's rust — each line also told apart by its dash and named in a legend in words
   (law 1); `tokens.test.ts` holds each at 3:1 on the page and the surface. A hand-drawn SVG, no chart library; a
-  value not known breaks a line rather than being guessed. The page's order is one list (`stats/sections.ts`):
-  «اجرای پلن» first (Toma A), Jeff's 2×2, the skill tiles, the curve, «چه چیزی کار می‌کند», «پیش‌بینی بریک‌اوت», «ضبط
+  value not known breaks a line rather than being guessed. **A chart that can be read in money or R opens in money** (his
+  Q1): a `ChipGroup` of the account's currency and «R» above it (cleared is money; remembered per browser), and every
+  labelled figure it carries — a legend's latest value — is money then R whatever the axis shows (R5). The page's order
+  is one list (`stats/sections.ts`): «اجرای پلن» first (Toma A), then STATS-1C's expectancy tiles, the rolling
+  expectancy (the last 20 trades solid `--chart-balance`, the last 50 dashed `--chart-equity`) and the per-play table
+  (D-986), Jeff's 2×2, the skill tiles, the curve, «چه چیزی کار می‌کند», «پیش‌بینی بریک‌اوت», «ضبط
   حرکت», then «چه چیزی هزینه داشت» (G-RES), the small samples, the missed setups, «مکانیکی در برابر من», speed, and the
   exports (STATS-1B filled its six places where part 1 held them, D-905). **The 2×2** is a table — labels and his two
   captions only, each cell's trades behind a native `<details>`. **A skill tile** is its name, its 0–100 score (or

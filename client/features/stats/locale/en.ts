@@ -142,6 +142,37 @@ const en = {
     aiDone: (days: number): string => `${String(days)} days and the range’s statistics written in`,
     failed: (why: string): string => `Not done: ${why}`,
   },
+  // STATS-1C group A (D-986) — FARSI_COPY_REVIEW §123, PROPOSED. «R نامعلوم» and «نمونه کم است» are his (the brief).
+  expectancy: {
+    title: 'Expectancy',
+    mean: 'Expectancy per trade',
+    interval: (low: string, high: string): string => `95% interval ${low} to ${high}`,
+    n: (n: number, withR: number): string => `n ${String(n)} · with an R ${String(withR)}`,
+    unknownR: (n: number): string => `R unknown: ${String(n)}`,
+    /** Below the minimum n the figure stays, marked (his A1, Q2) — not R2's «نمونه کم» that hides it. */
+    small: 'small sample',
+    winLoss: 'Average win · average loss',
+    win: 'Average win',
+    loss: 'Average loss',
+    ratio: (money: string, r: string): string => `Ratio ${money} · in R ${r}`,
+    noRatio: 'Ratio: needs a win and a loss',
+    flat: (n: number): string => `Net exactly 0: ${String(n)}`,
+  },
+  /** The charts' unit chips (his Q1: dollars first) — named by the account's currency and R's symbol, not by words. */
+  unit: { label: 'Show in' },
+  rolling: {
+    title: 'Expectancy over time',
+    /** The chart's title is the question it answers (UI_DESIGN_SYSTEM §6). */
+    question: 'Is my expectancy holding over my last 20 and last 50 trades?',
+    w20: 'Last 20 trades',
+    w50: 'Last 50 trades',
+    notYet: (n: number, needed: number): string => `Drawn from ${String(needed)} closed trades — ${String(n)} so far.`,
+    latest: 'latest',
+  },
+  plays: {
+    title: 'By play',
+    columns: { play: 'Play (setup)', winRate: 'Win rate', expectancy: 'Expectancy', net: 'Net' },
+  },
 }
 
 export default en

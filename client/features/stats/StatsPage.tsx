@@ -15,12 +15,16 @@ import { ExecutionBlock, EquityBlock, MissedBlock } from './Blocks.tsx'
 import { BreakoutAnticipation, MoveCapture } from './BreakoutBlocks.tsx'
 import { CellTable, MistakeTable, SmallSamples } from './CellTables.tsx'
 import { readStats } from './api.ts'
+import { ExpectancyTiles } from './ExpectancyTiles.tsx'
 import type en from './locale/en.ts'
 import { STATS_WORDS } from './locale/index.ts'
+import { PlaysTable } from './PlaysTable.tsx'
 import { ProcessBlock } from './ProcessBlock.tsx'
+import { RollingBlock } from './RollingBlock.tsx'
 import { STATS_SECTIONS, type StatsSectionId } from './sections.ts'
 import { SkillTiles } from './SkillTiles.tsx'
 import { StatsExports } from './StatsExports.tsx'
+import { useStatsUnit } from './unit.ts'
 import { SpeedBlock, VersusBlock } from './VersusSpeed.tsx'
 import styles from './Stats.module.css'
 
@@ -82,9 +86,13 @@ export function loadErrorText(words: Pick<Words<typeof en>, 'loadError' | 'failu
 /** **The report, in the page's one order** (`sections.ts`) — part 1's blocks and, since STATS-1B, the six it held places for. */
 export function StatsBody({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS)
+  const [unit, setUnit] = useStatsUnit()
   if (report.execution.trades_n === 0) return <p className={styles.quiet} data-stats-empty>{words.empty}</p>
   const draw: Record<StatsSectionId, () => ReactNode> = {
     execution: () => <ExecutionBlock report={report} />,
+    expectancy: () => <ExpectancyTiles report={report} />,
+    rolling: () => <RollingBlock report={report} unit={unit} onUnit={setUnit} />,
+    plays: () => <PlaysTable report={report} />,
     'jeff-2x2': () => <ProcessBlock report={report} />,
     'skill-scores': () => <SkillTiles report={report} />,
     equity: () => <EquityBlock report={report} />,

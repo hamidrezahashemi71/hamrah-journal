@@ -78,6 +78,20 @@ describe('GET /accounts/:id — the report', () => {
     expect(r.small.map((cell) => [cell.dimension, cell.key])).toEqual([['entry_type', 'FIRST_TOUCH'], ['plan_age', '10_60'], ['after_peak', 'YES']])
   })
 
+  it('gives STATS-1C’s group A by hand — expectancy, average win and loss, the one play (D-986)', async () => {
+    const r = await report()
+    // Σ net 9.42 − 4.71 + 4.71 − 4.71 − 2.35 + 9.42 = 11.78 ÷ 6 = 1.963 → 1.96; Σ R 2.50 ÷ 6 = 0.417 → 0.42; every trade has an R.
+    expect(r.expectancy).toMatchObject({ n: 6, net_minor: 196, r_hundredths: 42, r_n: 6, r_unknown_n: 0 })
+    expect(r.expectancy?.r_low_hundredths).toBeLessThan(42)
+    expect(r.expectancy?.r_high_hundredths).toBeGreaterThan(42)
+    // wins 23.55 · 5.00R over 3, losses −11.77 · −2.50R over 3: 23.55 ÷ 11.77 = 2.0008 → 2.00; 5.00 ÷ 2.50 = 2.00.
+    expect(r.win_loss.payoff).toEqual({ net_hundredths: 200, r_hundredths: 200 })
+    expect(r.win_loss.flat_n).toBe(0)
+    // No trade of the fixture names a setup: one row, the never-tagged — the same trades in the same order as the whole.
+    expect(r.plays).toEqual([{ setup: null, n: 6, wins_n: 3, win_bp: 5000, expectancy: r.expectancy, total: { net_minor: 1178, r_hundredths: 250, r_n: 6 } }])
+    expect(r.rolling).toEqual({ w20: [], w50: [] })
+  })
+
   it('is, figure for figure, what a parse of the exported CSVs gives', async () => {
     const reader = openDb(temp.dbFile, { readonly: true })
     try {

@@ -138,6 +138,34 @@ const fa: Words<typeof en> = {
     aiDone: (days: number): string => `${String(days)} روز و آمار بازه نوشته شد در`,
     failed: (why: string): string => `انجام نشد: ${why}`,
   },
+  // STATS-1C group A (D-986) — §123, PROPOSED. «R نامعلوم» and «نمونه کم است» are his (the brief); figures Latin.
+  expectancy: {
+    title: 'امید ریاضی',
+    mean: 'امید ریاضی هر معامله',
+    interval: (low: string, high: string): string => `بازهٔ 95%: ${low} تا ${high}`,
+    n: (n: number, withR: number): string => `n ${String(n)} · با R ${String(withR)}`,
+    unknownR: (n: number): string => `R نامعلوم: ${String(n)}`,
+    small: 'نمونه کم است',
+    winLoss: 'میانگین سود · میانگین زیان',
+    win: 'میانگین سود',
+    loss: 'میانگین زیان',
+    ratio: (money: string, r: string): string => `نسبت ${money} · به R ${r}`,
+    noRatio: 'نسبت: یک سود و یک زیان لازم است',
+    flat: (n: number): string => `خالص دقیقاً صفر: ${String(n)}`,
+  },
+  unit: { label: 'نمایش به' },
+  rolling: {
+    title: 'امید ریاضی در طول زمان',
+    question: 'امید ریاضی‌ام در 20 و 50 معاملهٔ آخر پایدار مانده است؟',
+    w20: '20 معاملهٔ آخر',
+    w50: '50 معاملهٔ آخر',
+    notYet: (n: number, needed: number): string => `با ${String(needed)} معاملهٔ بسته رسم می‌شود — تا الان ${String(n)}.`,
+    latest: 'آخرین',
+  },
+  plays: {
+    title: 'به تفکیک پلی',
+    columns: { play: 'پلی (ستاپ)', winRate: 'نرخ برد', expectancy: 'امید ریاضی', net: 'خالص' },
+  },
 }
 
 export default fa

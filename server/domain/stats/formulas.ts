@@ -1,11 +1,13 @@
 import { BREAKOUT_BUCKETS } from '../../../shared/breakout/buckets.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { EXITS_BY_RULE } from '../../../shared/schemas/exit-why.ts'
+import { BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED, EXPECTANCY_MIN_N, ROLLING_WINDOWS } from '../../../shared/schemas/stats-expectancy.ts'
 import { STATS_MIN_N } from '../../../shared/schemas/stats-figures.ts'
+import { TAIL_DIVISOR } from './bootstrap.ts'
 
 /**
- * **How the statistics page's STATS-1B figures are made — in words, from the constants that make them** (amendment D:
- * "formulas in DATA_DICTIONARY"; D-905 … D-907). `DATA_DICTIONARY.md` prints this list after the datasets
+ * **How the statistics page's STATS-1B and STATS-1C figures are made — in words, from the constants that make them**
+ * (amendment D: "formulas in DATA_DICTIONARY"; D-905 … D-907, D-986). `DATA_DICTIONARY.md` prints this list after the datasets
  * (`server/analytics/dictionary.ts`), so a reader of the export finds every block's rule beside the columns it reads.
  * Every number here is interpolated from the constant the code uses — `formulas.test.ts` holds each block, part and
  * bucket to a line, and each line's numbers to its constant — so the text cannot drift from the arithmetic.
@@ -21,6 +23,11 @@ const { compressionBp, touchesOrMore, roomEdgeHundredths, newsMinutes } = BREAKO
 const FOLLOW = `${hundredths(roomEdgeHundredths)}R`
 const SMALL = `fewer than ${String(STATS_MIN_N)}: its n and «نمونه کم», no figure (the owner's ruling R2)`
 const SHARE = 'a share in basis points of its own n'
+// STATS-1C (D-986): the bootstrap's own numbers, and the expectancy's mark — a figure that stays, unlike R2's.
+const TAIL = BOOTSTRAP_RESAMPLES / TAIL_DIVISOR
+const INTERVAL = `its 95 % bootstrap interval: ${String(BOOTSTRAP_RESAMPLES)} resamples, with replacement, of the r of the trades that have one, in close order (closed_at, then card_id), drawn by mulberry32 from the fixed seed ${String(BOOTSTRAP_SEED)} — the same datasets give the same interval; the percentile method: each resample's Σ r sorted, the sums at ${String(TAIL)} and ${String(BOOTSTRAP_RESAMPLES - 1 - TAIL)} (counting from 0) ÷ their n, half away from zero; none under two`
+const MARKED = `fewer than ${String(EXPECTANCY_MIN_N)}: the figure stays, with its interval, marked «نمونه کم است» (the owner's ruling Q2, 2026-11-13) — the R by its own n`
+const UNKNOWN_R = 'a trade with r empty is counted as «R نامعلوم» — in n and the money, never in the R, never as 0'
 
 export const STATS_FORMULAS: readonly Formula[] = [
   { figure: 'process (Jeff’s 2×2)', formula: `every closed trade of the range (v_trades_enriched, state closed) in exactly one of four cells. RIGHT = plan_adherence YES and gates_at_fill empty and setup_outside N and entry_far N — each known to hold; an unanswered question, an unread lock or a fill that cannot be judged is BROKEN. WON = net > 0, else LOST. A cell: n, Σ and per-trade net · R; ${SMALL}` },
@@ -48,4 +55,9 @@ export const STATS_FORMULAS: readonly Formula[] = [
   { figure: 'capture (BRK-3 B)', formula: `the range’s closed trades with mfe_money: the median of capture_pct (empty when mfe_r ≤ 0 — never a division by zero), Σ mfe_money · Σ mfe_r available, Σ net · Σ r realised, available − realised given back (its R over the trades with both). ${SMALL}` },
   { figure: 'versus («مکانیکی در برابر من»)', formula: `simulator only, his SIM account beside its mechanical twin (sim_players): the range’s journal days on which the twin has a v_plans_enriched row (ruling Q3); each side’s closed trades filed on those days, n, Σ and per-trade net · R; the two sides read apart, never merged; ${SMALL}` },
   { figure: 'speed', formula: `the median of analysis_to_plan_s, and of plan_to_send_s, over the range’s plans that have each (an even count: the mean of the middle two); a negative span — an analysis link re-pointed to one written after the plan — is left out; ${SMALL}` },
+  // STATS-1C group A (D-986)
+  { figure: 'expectancy (STATS-1C)', formula: `the range’s closed trades: Σ net ÷ n, and beside it Σ r ÷ the trades with an r, half away from zero; ${UNKNOWN_R}. Beside the R mean, ${INTERVAL}. ${MARKED}` },
+  { figure: 'average win · average loss', formula: 'wins are net > 0, losses net < 0, a net of exactly 0 in neither (counted); each side its n, Σ and per-trade net · r, every trade at its own r. The ratio: average win ÷ |average loss| from the sums, Σ win × n of the losses ÷ (|Σ loss| × n of the wins), in money and beside it in r over the trades with one; none with no win or no loss' },
+  { figure: 'rolling expectancy', formula: `for the k-th closed trade in close order, from k = ${String(ROLLING_WINDOWS.w20)} (and k = ${String(ROLLING_WINDOWS.w50)}): the mean net of the ${String(ROLLING_WINDOWS.w20)} (${String(ROLLING_WINDOWS.w50)}) trades ending at it, and beside it the mean r of those of them that have one; no point before the window is full` },
+  { figure: 'per play', formula: `a play is v_trades_enriched.setup as it is spelled — name and version (D-450: the statistics group by the version); none, his «بدون ستاپ», and empty, never tagged, are rows of their own, never dropped, so the rows’ n add up to the closed trades. Each: n, wins (net > 0) ÷ n, its expectancy and interval as above, Σ net · Σ r; by net, the most first. ${MARKED}` },
 ]

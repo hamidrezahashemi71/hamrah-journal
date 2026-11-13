@@ -42,15 +42,22 @@ describe('«اجرای پلن» — the block the page opens with (Toma, amendme
   })
 })
 
+/**
+ * The keys an R figure may have — `MoneyR`'s, and since STATS-1C an expectancy's interval — each only in an object that
+ * holds its money: `net_minor`, or a ratio's `net_hundredths` (the payoff, D-986). Two counts are R-named and are no R.
+ */
+const R_FIGURES = ['r_hundredths', 'r_low_hundredths', 'r_high_hundredths']
+const R_COUNTS = ['r_n', 'r_unknown_n']
+
 /** Every key holding an R figure, and whether its object holds the money beside it (R5, the brief's amendment E). */
 function rKeysWithoutMoney(value: unknown, at = '$'): string[] {
   if (Array.isArray(value)) return value.flatMap((one, index) => rKeysWithoutMoney(one, `${at}[${String(index)}]`))
   if (value === null || typeof value !== 'object') return []
   const object = value as Record<string, unknown>
   const own = Object.keys(object).flatMap((key) => {
-    if (key === 'r_n') return []
-    if (key === 'r_hundredths') return 'net_minor' in object ? [] : [`${at}.${key}`]
-    return /(^|_)r(_|$)|r_sum/.test(key) ? [`${at}.${key} (an R named apart from r_hundredths)`] : []
+    if (R_COUNTS.includes(key)) return []
+    if (R_FIGURES.includes(key)) return 'net_minor' in object || 'net_hundredths' in object ? [] : [`${at}.${key}`]
+    return /(^|_)r(_|$)|r_sum/.test(key) ? [`${at}.${key} (an R named apart from the figures above)`] : []
   })
   return [...own, ...Object.entries(object).flatMap(([key, child]) => rKeysWithoutMoney(child, `${at}.${key}`))]
 }
@@ -77,5 +84,19 @@ describe('dollars lead, R follows — no R figure without its money beside it (R
     expect(rKeysWithoutMoney(report)).toEqual([])
     expect(rKeysWithoutMoney({ cell: { r_hundredths: 30, r_n: 1 } })).toEqual(['$.cell.r_hundredths'])
     expect(rKeysWithoutMoney({ r_sum: 30 })).toHaveLength(1)
+    // STATS-1C: an interval or a ratio's R with no money beside it is caught; a new R-named key is caught by name.
+    expect(rKeysWithoutMoney({ ci: { r_low_hundredths: -10, r_high_hundredths: 40, n: 6 } })).toEqual(['$.ci.r_low_hundredths', '$.ci.r_high_hundredths'])
+    expect(rKeysWithoutMoney({ payoff: { r_hundredths: 150 } })).toEqual(['$.payoff.r_hundredths'])
+    expect(rKeysWithoutMoney({ mean: { net_minor: 5, avg_r: 30 } })).toHaveLength(1)
+  })
+
+  it('holds for STATS-1C’s figures: the expectancy, its interval, the payoff and every play beside their money', () => {
+    const trades = Array.from({ length: 6 }, (_, index) => trade(D1, `09:0${String(index)}`, { net: index % 2 === 0 ? '3.00' : '-2.00', r: index % 2 === 0 ? '0.30' : '-0.20', setup: index < 3 ? 'SP2L v1.0' : null }))
+    const report = statsOf(tables({ days: [day(D1)], trades }), scope)
+    expect(report.expectancy).toMatchObject({ n: 6, net_minor: 50, r_hundredths: 5, r_n: 6, r_unknown_n: 0 })
+    expect(report.expectancy?.r_low_hundredths).not.toBeNull()
+    expect(report.win_loss.payoff).toEqual({ net_hundredths: 150, r_hundredths: 150 })
+    expect(report.plays.map((row) => row.setup)).toEqual(['SP2L v1.0', null])
+    expect(rKeysWithoutMoney(report)).toEqual([])
   })
 })

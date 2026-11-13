@@ -16,6 +16,8 @@ const FORBIDDEN_CODE: readonly [RegExp, string][] = [
   [/new Date\(\s*\)/, 'new Date() with no instant'],
   [/\bswitch\s*\(/, 'a switch'],
   [/\.prepare\s*\(/, 'SQL'],
+  // STATS-1C (D-986): the bootstrap is seeded — the same journal gives the same interval, so no unseeded randomness.
+  [/\bMath\.random\s*\(/, 'Math.random()'],
 ]
 
 const code = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
@@ -33,7 +35,7 @@ describe('server/domain/stats', () => {
     expect(found).toEqual([])
   })
 
-  it('reads no clock, runs no SQL and switches on nothing', () => {
+  it('reads no clock, runs no SQL, draws no unseeded random number and switches on nothing', () => {
     const found = files.flatMap((file) => {
       const text = code(readFileSync(join(ROOT, file), 'utf8'))
       return FORBIDDEN_CODE.filter(([pattern]) => pattern.test(text)).map(([, what]) => `${file}: ${what}`)

@@ -1,5 +1,6 @@
-/* The equity chart (STATS-1A, D-900). Under `charts/`, on the CSS lint allowlist (UI_DESIGN_SYSTEM §6): a chart is LTR in
-   both languages, so its internals may name a physical side. Colours are the `--chart-*` tokens only. */
+/* The statistics charts (STATS-1A, D-900; STATS-1C, D-986) — the equity curve's sheet, shared by the rolling
+   expectancy. Under `charts/`, on the CSS lint allowlist (UI_DESIGN_SYSTEM §6): a chart is LTR in both languages, so its
+   internals may name a physical side. Colours are the `--chart-*` tokens only. */
 .figure {
   margin: 0;
   display: grid;
@@ -64,6 +65,17 @@
 .r30 {
   stroke: var(--chart-limit);
   stroke-width: 2;
+}
+
+/* STATS-1C A3: the last 20 trades solid, the last 50 dashed — told apart by dash as well as tone, and named (law 1). */
+.w20 {
+  stroke: var(--chart-balance);
+  stroke-width: 2;
+}
+
+.w50 {
+  stroke: var(--chart-equity);
+  stroke-dasharray: 4 3;
 }
 
 .bound {

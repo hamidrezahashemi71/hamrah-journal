@@ -6,8 +6,10 @@ import { NEWS_BLOCK_MINUTES } from '../../../shared/news/calendar.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { EXITS_BY_RULE } from '../../../shared/schemas/exit-why.ts'
 import { SKILL_COMPONENTS, SKILLS } from '../../../shared/schemas/stats-blocks.ts'
+import { BOOTSTRAP_RESAMPLES, BOOTSTRAP_SEED, EXPECTANCY_MIN_N, ROLLING_WINDOWS } from '../../../shared/schemas/stats-expectancy.ts'
 import { STATS_MIN_N } from '../../../shared/schemas/stats-figures.ts'
 import { dataDictionary } from '../../analytics/dictionary.ts'
+import { TAIL_DIVISOR } from './bootstrap.ts'
 import { STATS_FORMULAS } from './formulas.ts'
 
 /**
@@ -23,7 +25,18 @@ describe('the statistics page’s figures in DATA_DICTIONARY.md', () => {
     const named = STATS_FORMULAS.map((one) => one.figure)
     for (const figure of [...SKILLS, ...Object.values(SKILL_COMPONENTS).flat(), ...BREAKOUT_DIMENSIONS, 'skill score', 'process: a pyramid add']) expect(named).toContain(figure)
     for (const block of ['process', 'breakouts', 'capture', 'versus', 'speed']) expect(named.some((figure) => figure.startsWith(block))).toBe(true)
+    for (const figure of ['expectancy (STATS-1C)', 'average win · average loss', 'rolling expectancy', 'per play']) expect(named).toContain(figure) // D-986
     expect(new Set(named).size).toBe(named.length)
+  })
+
+  it('states the bootstrap with the numbers the code draws it with (STATS-1C A1)', () => {
+    const tail = BOOTSTRAP_RESAMPLES / TAIL_DIVISOR
+    expect(line('expectancy (STATS-1C)')).toContain(`${String(BOOTSTRAP_RESAMPLES)} resamples`)
+    expect(line('expectancy (STATS-1C)')).toContain(`fixed seed ${String(BOOTSTRAP_SEED)}`)
+    expect(line('expectancy (STATS-1C)')).toContain(`the sums at ${String(tail)} and ${String(BOOTSTRAP_RESAMPLES - 1 - tail)}`)
+    expect(line('expectancy (STATS-1C)')).toContain(`fewer than ${String(EXPECTANCY_MIN_N)}: the figure stays`)
+    expect(line('per play')).toContain(`fewer than ${String(EXPECTANCY_MIN_N)}`)
+    expect(line('rolling expectancy')).toContain(`from k = ${String(ROLLING_WINDOWS.w20)} (and k = ${String(ROLLING_WINDOWS.w50)})`)
   })
 
   it('writes each number from the constant the code uses', () => {
@@ -43,7 +56,7 @@ describe('the statistics page’s figures in DATA_DICTIONARY.md', () => {
 
   it('prints them after the datasets, one table row each', () => {
     const text = dataDictionary([], 'WORK')
-    expect(text).toContain('## The statistics page’s figures (STATS-1B)')
+    expect(text).toContain('## The statistics page’s figures (STATS-1B, STATS-1C)')
     for (const one of STATS_FORMULAS) expect(text).toContain(`| ${one.figure.replaceAll('|', '\\|')} | `)
   })
 })

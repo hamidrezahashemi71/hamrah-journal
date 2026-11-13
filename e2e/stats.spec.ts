@@ -31,7 +31,8 @@ test('the sidebar opens the account’s statistics, its blocks in the page’s o
   await expect(page.getByRole('heading', { name: 'Plan execution' })).toBeVisible()
   const order = await page.locator('[data-stats-section]').evaluateAll((sections) => sections.map((section) => section.getAttribute('data-stats-section')))
   expect(order).toEqual([
-    'execution', 'jeff-2x2', 'skill-scores', 'equity', 'works', 'breakout-anticipation', 'move-capture', 'costs', 'mistakes', 'small', 'missed',
+    'execution', 'expectancy', 'rolling', 'plays', // STATS-1C group A (D-986)
+    'jeff-2x2', 'skill-scores', 'equity', 'works', 'breakout-anticipation', 'move-capture', 'costs', 'mistakes', 'small', 'missed',
     'mechanical-vs-me', 'speed', 'exports',
   ])
 })

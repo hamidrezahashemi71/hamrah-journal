@@ -491,6 +491,14 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > من» (inside the simulator only: his trades beside the player's on the days it placed a plan, never merged) and the two
 > speed medians; the weekly `stats.md` carries them after «اجرای پلن». Still out besides the above: "legs with
 > precondition met" (no stored fact; measuring it is a schema change of its own), a stored score, and any word of advice.
+> **R completeness is in, on «آمار» only, by the owner's STATS-1C brief and his plan-mode rulings of 2026-11-13**
+> (STATS-1C group A, D-986), from `v_trades_enriched` alone: expectancy as the mean per trade, never bare — money and R,
+> its n, «R نامعلوم: n» for the trades with no R (never 0, never dropped) and the 95 % bootstrap interval of the R mean
+> (10 000 resamples, a fixed seed: the same journal, the same interval); below 20 trades the figure stays, marked «نمونه
+> کم است» (his Q2 — an exception to R2 for these figures); average win and loss with their ratio; rolling expectancy over
+> the last 20 and 50 trades as a line, in dollars first with R one press away (Q1); and the same per play — a play being
+> the trade's setup version, his «بدون ستاپ» and the never-tagged as rows of their own. Still out: a stored play or play
+> field, a figure in the weekly `stats.md` (scope-warden's cut), and anything of it on the day page.
 >
 > **The day told in order: #live and one card drawn under another are in, by the owner's LIVE-1 decision and its
 > AMENDMENT A (2026-11-02 14:27–14:42) and his rulings recorded with them** (D-910 … D-912; migration 0057, handed over).
