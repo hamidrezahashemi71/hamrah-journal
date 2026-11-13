@@ -10,7 +10,8 @@ import { SP2L_1_0_ID } from '../settings-before-0029.ts'
  * - **A version a card names is never edited.** Its name, its version label, whether it has its own exit plan and its
  *   checklist — every item, wording and place — stay as they were when the card was written, because the statistics
  *   will compare trades taken under one version.
- *   - Changing only the **description** is a correction, and is saved in place.
+ *   - Changing only the **description** is a correction, and is saved in place — and so is the **day mark**
+ *     («روز روند / روز رنج», PLAY-1A, D-991): it says which day's prep pre-fills the version, nothing a card already says.
  *   - Changing the checklist, the exit-plan flag or its least R:R (CTX-1) saves a **new version**: a new row with a new version label
  *     (`SP2L v1.1`), and the old one untouched. A new label is therefore required, and must differ from the old.
  *   - Changing only the name or the version label of a version in use is refused: that is renaming history.
@@ -24,7 +25,7 @@ export type SetupEdit =
   | { readonly how: 'new-version' }
   | { readonly how: 'refused'; readonly reason: 'needs-a-new-version-label' | 'renames-a-version-in-use' }
 
-type Compared = Pick<Setup, 'name' | 'version' | 'description' | 'own_exit_plan' | 'rr_min_hundredths' | 'checklist'>
+type Compared = Pick<Setup, 'name' | 'version' | 'description' | 'own_exit_plan' | 'rr_min_hundredths' | 'day_context' | 'checklist'>
 
 /**
  * **Whether a version is "in use", and so never edited.** A card names it — or it is `SP2L@1.0`, the one setup that
@@ -46,7 +47,8 @@ export function sameChecklist(before: readonly ChecklistItem[], after: SetupInpu
 export function planSetupEdit(current: Compared, inUse: boolean, input: SetupInput): SetupEdit {
   const relabelled = current.name !== input.name || current.version !== input.version
   const rules = current.own_exit_plan !== input.own_exit_plan || current.rr_min_hundredths !== input.rr_min_hundredths || !sameChecklist(current.checklist, input.checklist)
-  const described = current.description !== input.description
+  // The description and the day mark are notes about the version, not its rules: both are saved in place (D-991).
+  const described = current.description !== input.description || current.day_context !== input.day_context
 
   if (!relabelled && !rules && !described) return { how: 'unchanged' }
   if (!inUse) return { how: 'in-place', fields: 'all' }

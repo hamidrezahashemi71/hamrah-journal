@@ -74,6 +74,13 @@ const fa: Words<typeof en> = {
     title: 'ستاپ‌های از دست رفته',
     line: (n: number, target: number, stop: number, neither: number, ambiguous: number, unread: number): string =>
       `${String(n)} از دست رفته — به هدف ${String(target)} · به حد ضرر ${String(stop)} · هیچ‌کدام ${String(neither)} · نامعلوم ${String(ambiguous)} · خوانده نشده ${String(unread)}`,
+    // PLAY-1A (D-994) — FARSI_COPY_REVIEW §124, PROPOSED. «فرضی» and «هرگز جمع نمی‌شود» are the brief's.
+    plays: {
+      caption: 'به تفکیک پلی — فرضی: اگر گرفته بودم. هرگز با معامله‌های واقعی جمع نمی‌شود.',
+      columns: { play: 'پلی', target: 'به هدف', stop: 'به حد ضرر', winRate: 'نرخ برد فرضی', meanR: 'میانگین R فرضی' },
+      noDecided: 'هنوز هیچ‌کدام به هدف یا حد ضرر نرسیده',
+      unknownR: (n: number): string => `R نامعلوم: ${String(n)}`,
+    },
   },
   // STATS-1B — §109 PROPOSED. His: the two captions, «پیش‌بینی بریک‌اوت», «ضبط حرکت», «مکانیکی در برابر من», «کمترین»;
   // «ادامه داد» and «فعال نشد» §105's, «فشردگی · تاچ · جا · خبر» §104's, «مکانیکی» §106's. The rest proposed.

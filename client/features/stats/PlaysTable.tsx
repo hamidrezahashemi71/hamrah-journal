@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+
 import type { StatsReport } from '../../../shared/schemas/stats.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { formatPct } from '../cards/risk/format.ts'
@@ -16,10 +18,14 @@ export function usePlayName(): (value: string | null) => string {
   return (value) => (value === null ? setup.blank : value === 'none' ? setup.none : value)
 }
 
+/** A version as a setup's title spells it — `v1.0`, Latin, the same in both languages (`setupTitle`). */
+export const versionText = (version: string): string => `v${version}`
+
 /**
- * **By play** (STATS-1C A4, D-986). A play is the trade's setup as the dataset spells it — a version each; his «بدون
- * ستاپ» and the never-tagged are rows of their own (the review form's own words for them), never dropped. Each row: n,
- * win rate, expectancy with its interval, net — money first (R5), the server's order (net, the most first).
+ * **By play** (STATS-1C A4, D-986; by NAME since PLAY-1A, D-991). A play is a setup's name, its versions on the rows
+ * under it — indented, quieter, adding up to it; his «بدون ستاپ» and the never-tagged are rows of their own (the review
+ * form's own words for them), never dropped. Each row: n, win rate, expectancy with its interval, net — money first
+ * (R5), the server's order (net, the most first).
  */
 export function PlaysTable({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS)
@@ -38,13 +44,24 @@ export function PlaysTable({ report }: { report: StatsReport }) {
           </thead>
           <tbody>
             {report.plays.map((row) => (
-              <tr key={row.setup ?? ''} data-play={row.setup ?? ''}>
-                <th scope="row"><bdi dir="auto">{name(row.setup)}</bdi></th>
-                <td className="tabular" data-cell="n">{row.n}</td>
-                <td className="tabular" data-cell="win-rate">{formatPct(row.win_bp)}</td>
-                <td data-cell="expectancy"><ExpectancyFigure figure={row.expectancy} currency={report.currency} /></td>
-                <td data-cell="net"><MoneyR figure={row.total} currency={report.currency} /></td>
-              </tr>
+              <Fragment key={row.play ?? ''}>
+                <tr data-play={row.play ?? ''}>
+                  <th scope="row"><bdi dir="auto">{name(row.play)}</bdi></th>
+                  <td className="tabular" data-cell="n">{row.n}</td>
+                  <td className="tabular" data-cell="win-rate">{formatPct(row.win_bp)}</td>
+                  <td data-cell="expectancy"><ExpectancyFigure figure={row.expectancy} currency={report.currency} /></td>
+                  <td data-cell="net"><MoneyR figure={row.total} currency={report.currency} /></td>
+                </tr>
+                {row.versions.map((version) => (
+                  <tr key={version.version} className={styles.version} data-play-version={version.version}>
+                    <th scope="row"><bdi dir="ltr">{versionText(version.version)}</bdi></th>
+                    <td className="tabular" data-cell="n">{version.n}</td>
+                    <td className="tabular" data-cell="win-rate">{formatPct(version.win_bp)}</td>
+                    <td data-cell="expectancy"><ExpectancyFigure figure={version.expectancy} currency={report.currency} /></td>
+                    <td data-cell="net"><MoneyR figure={version.total} currency={report.currency} /></td>
+                  </tr>
+                ))}
+              </Fragment>
             ))}
           </tbody>
         </table>

@@ -33,7 +33,7 @@ const LATER = '2026-10-28T09:00:00+03:30'
 const [CLAUDE, CHATGPT] = AI_SOURCES_BEFORE_0029.map((source) => source.id) as [string, string]
 const BLSH_ID = '7f1c2f4e-6b7a-4d3e-8a91-2c5d7e9f0a1b'
 const GEMINI_ID = '7f1c2f4e-6b7a-4d3e-8a91-2c5d7e9f0a1c'
-const BLSH: SetupInput = { name: 'BLSH', version: '1', description: 'Buy low, sell high.', own_exit_plan: 0, rr_min_hundredths: null, checklist: [{ wording: 'خرید در کف' }, { wording: 'حجم طبق پلن است' }] }
+const BLSH: SetupInput = { name: 'BLSH', version: '1', description: 'Buy low, sell high.', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist: [{ wording: 'خرید در کف' }, { wording: 'حجم طبق پلن است' }] }
 
 let temp: TempDb
 beforeEach(() => {
@@ -89,6 +89,26 @@ describe('a backup taken since 0029', () => {
     expect(listSetups(temp.db).map((setup) => [setup.id, setup.cards])).toEqual([[BLSH_ID, 1], ['SP2L@1.0', 1], ['NONE', 0]])
     expect(listAiSources(temp.db).map((source) => [source.name, source.cards])).toEqual([['ChatGPT', 0], ['Claude', 1], ['Gemini', 1]])
     expect(temp.db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  it('carries his day mark through a backup and back — and a file from before 0070, with no mark, restores none (PLAY-1A, D-991)', () => {
+    const { blsh } = journalInUse()
+    // In use, so only a note may change in place — the mark is one: his checklist sent as stored, with its ids.
+    const asStored = { ...BLSH, checklist: blsh.checklist }
+    expect(saveSetup(temp.db, BLSH_ID, { ...asStored, day_context: 'RANGE' }, () => crypto.randomUUID(), LATER)).toMatchObject({ edit: { how: 'in-place', fields: 'description' } })
+    const stored = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+    saveSetup(temp.db, BLSH_ID, asStored, () => crypto.randomUUID(), LATER) // cleared after the backup
+    const mark = (): string | null | undefined => listAllSetups(temp.db).find((setup) => setup.id === BLSH_ID)?.day_context
+    expect(mark()).toBeNull()
+
+    restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, stored.name)
+    expect(mark()).toBe('RANGE')
+
+    const journal = readBackupJournal(stored)
+    const before0070 = journal.setups?.map((setup) => Object.fromEntries(Object.entries(setup).filter(([column]) => column !== 'day_context')))
+    fs.writeFileSync(path.join(stored.directory, 'journal.json'), JSON.stringify({ ...journal, setups: before0070 }))
+    restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, stored.name)
+    expect(mark()).toBeNull()
   })
 
   it('refuses a file whose card names a setup or a source it does not hold, before anything is touched', () => {
@@ -196,7 +216,7 @@ describe('a backup from before 0029', () => {
     const stored = olderBackupOf({})
     temp.db.prepare('DELETE FROM cards').run()
     // No card names it now — and still a shorter checklist is a new version, not an edit of the one the file answers.
-    expect(saveSetup(temp.db, 'SP2L@1.0', { name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, rr_min_hundredths: null, checklist: SETUPS_BEFORE_0029[0]?.checklist.slice(0, 5) ?? [] }, () => crypto.randomUUID(), LATER))
+    expect(saveSetup(temp.db, 'SP2L@1.0', { name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, rr_min_hundredths: null, day_context: null, checklist: SETUPS_BEFORE_0029[0]?.checklist.slice(0, 5) ?? [] }, () => crypto.randomUUID(), LATER))
       .toEqual({ edit: { how: 'refused', reason: 'needs-a-new-version-label' } })
 
     restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, stored.name)

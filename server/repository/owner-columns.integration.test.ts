@@ -81,7 +81,9 @@ describe('the columns a sync may fill', () => {
 /**
  * **The one exception, and how narrow it is** (owner's ruling, 2026-10-13, D-536): the write that sets a trade's plan
  * link carries the plan's setup into a trade that names none. `setup_id` is still in neither fill list (the first case
- * above), and the other three columns are still written by nothing but his form.
+ * above), and the other three columns are still written by nothing but his form. **And his press since PLAY-1A** (his
+ * ruling Q3, 2026-11-13, D-993): `card-play.ts`'s `tagPlays` — his one press on a trade «پایان روز» lists — writes the
+ * same column the same narrow way, into a blank only (`play-routes.integration.test.ts`). Two writers, each named.
  */
 describe('the setup a plan link carries', () => {
   const planWith = (accountId: string, setupId: string | null) =>
@@ -144,7 +146,7 @@ describe('the setup a plan link carries', () => {
       .filter((path) => !path.endsWith('.test.ts') && !path.startsWith('server/test-support/'))
       // Anywhere in the SET list of an UPDATE of cards, within one literal: `SET updated_at = ?, setup_id = ?` is a writer too.
       .filter((path) => /UPDATE\s+cards\b[^`'"]*\bSET\b[^`'"]*\bsetup_id\s*=/.test(readFileSync(join(ROOT, path), 'utf8')))
-    expect(writers).toEqual(['server/repository/card-link.ts'])
+    expect(writers).toEqual(['server/repository/card-link.ts', 'server/repository/card-play.ts'])
   }, 60_000)
 })
 

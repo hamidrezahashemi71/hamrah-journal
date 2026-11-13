@@ -34,7 +34,7 @@ function journal() {
   // Two calls of one second: the later-written is the day's context, and a restore must keep that.
   const calls = [call('DOWN', `${DAY}T08:10:00+03:30`, 'زیر سقف دیروز'), call('RANGE', `${DAY}T09:43:00+03:30`), call('UP', `${DAY}T09:43:00+03:30`)]
   saveGuardSettings(temp.db, account.id, { ...DEFAULT_GUARD_SETTINGS, ctx_against_bp: 3_000 }, INSTANT)
-  createSetup(temp.db, testId('setup'), { name: 'BLSH', version: '1.1', description: '', own_exit_plan: 0, rr_min_hundredths: 100, checklist: [] }, INSTANT)
+  createSetup(temp.db, testId('setup'), { name: 'BLSH', version: '1.1', description: '', own_exit_plan: 0, rr_min_hundredths: 100, day_context: null, checklist: [] }, INSTANT)
   const backUp = () => takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
   const restore = (name: string) => restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name)
   return { account, calls, backUp, restore }

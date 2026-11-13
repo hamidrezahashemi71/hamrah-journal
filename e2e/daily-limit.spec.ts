@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { dialogClosed, openADay, saveSettings, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, pressAPlayIfAsked, saveSettings, unfoldAll } from './helpers.ts'
 import { accountOnPage, loss, patchAccount, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -46,6 +46,7 @@ test('today: the loss so far, on the day and on a new plan — and past the limi
   await page.getByRole('button', { name: '#plan' }).click()
   await expect(dialog(page)).toContainText(reached)
   await dialog(page).getByLabel('Notes', { exact: true }).fill('Revenge setup — writing it down anyway')
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await dialog(page).getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
   await expect(page.locator('ol > li').filter({ hasText: '#plan' })).toContainText('writing it down anyway')

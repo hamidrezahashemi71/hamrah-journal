@@ -42,6 +42,9 @@ export interface TradeRow {
   readonly order_type: string | null
   // STATS-1C (D-987): entry, stop and target at one scale, for the R:R its prices planned
   readonly prices: readonly [number, number, number] | null
+  // PLAY-1A (D-991): the play — the setup's name — and its version, apart
+  readonly setup_name: string | null
+  readonly setup_version: string | null
 }
 
 export interface DayRow {
@@ -67,6 +70,10 @@ export interface PlanRow {
   readonly missed_at: string | null
   readonly hypo_outcome: string | null
   readonly grade: string | null
+  // PLAY-1A (D-991, D-994): its play, and a missed plan's hypothetical R — never a trade's, never money
+  readonly setup_name: string | null
+  readonly setup_version: string | null
+  readonly hypo_r_hundredths: number | null
   readonly analysis_to_plan_s: number | null
   readonly plan_to_send_s: number | null
 }
@@ -144,6 +151,8 @@ export function tradeRows(tables: readonly Table[]): TradeRow[] {
     panel_lots_hundredths: hundredths(cell('panel_lots')),
     order_type: cell('order_type'),
     prices: scaledPrices(cell('entry'), cell('stop'), cell('target')),
+    setup_name: cell('setup_name'),
+    setup_version: cell('setup_version'),
   }))
 }
 
@@ -172,6 +181,9 @@ export function planRows(tables: readonly Table[]): PlanRow[] {
     journal_day: required(cell('journal_day'), 'journal_day'),
     missed_at: cell('missed_at'),
     hypo_outcome: cell('hypo_outcome'),
+    setup_name: cell('setup_name'),
+    setup_version: cell('setup_version'),
+    hypo_r_hundredths: hundredths(cell('hypo_r')),
     grade: cell('grade'),
     analysis_to_plan_s: integer(cell('analysis_to_plan_s')),
     plan_to_send_s: integer(cell('plan_to_send_s')),

@@ -1,0 +1,16 @@
+/* PLAY-1A: the label above, the chips below it — `EntryTypeChips`' compact block; a refusal under them, as `Field`'s. */
+.row {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--loss);
+}

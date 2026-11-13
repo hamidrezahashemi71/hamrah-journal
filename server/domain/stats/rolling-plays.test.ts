@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ACCOUNT, day, tables, trade } from '../../test-support/stats-tables.ts'
+import { ACCOUNT, day, plan, tables, trade } from '../../test-support/stats-tables.ts'
 import { statsOf } from './report.ts'
 
 /**
@@ -28,23 +28,88 @@ describe('rolling expectancy', () => {
 })
 
 describe('per play', () => {
-  it('has a row for every setup, «بدون ستاپ» and the never-tagged — their n adding up to the closed trades', () => {
+  const blsh = (version: string) => ({ setup: `BLSH v${version}`, setup_name: 'BLSH', setup_version: version })
+
+  it('has a row for every play by NAME, «بدون ستاپ» and the never-tagged — their n adding up to the closed trades (PLAY-1A, D-991)', () => {
     const trades = [
-      trade(D1, '09:00', { net: '9.42', r: '2.00', setup: 'BLSH v1.0' }),
-      trade(D1, '09:30', { net: '-4.71', r: '-1.00', setup: 'BLSH v1.0' }),
-      trade(D1, '10:00', { net: '4.71', r: '1.00', setup: 'none' }),
+      trade(D1, '09:00', { net: '9.42', r: '2.00', ...blsh('1.0') }),
+      trade(D1, '09:30', { net: '-4.71', r: '-1.00', ...blsh('1.0') }),
+      trade(D1, '09:45', { net: '2.35', r: '0.50', ...blsh('1.1') }),
+      trade(D1, '10:00', { net: '4.71', r: '1.00', setup: 'none', setup_name: 'none' }),
       trade(D2, '09:00', { net: '-4.71' }),
       trade(D2, '09:30', { net: '2.35', r: '0.50' }),
-      trade(D2, '10:00', { state: 'open', closed_at: null, closed_day: null, setup: 'SP2L v1.1' }),
+      trade(D2, '10:00', { state: 'open', closed_at: null, closed_day: null, setup: 'SP2L v1.1', setup_name: 'SP2L', setup_version: '1.1' }),
     ]
     const report = statsOf(tables({ days: [day(D1), day(D2)], trades }), scope)
-    // By net, the most first; BLSH and «بدون ستاپ» tie at +4.71 and go by their spelling; the never-tagged last.
-    expect(report.plays.map((row) => [row.setup, row.n, row.wins_n, row.win_bp, row.total.net_minor])).toEqual([
-      ['BLSH v1.0', 2, 1, 5_000, 471],
+    // By net, the most first; the never-tagged last. BLSH's two versions are ONE play: 9.42 − 4.71 + 2.35 = +7.06.
+    expect(report.plays.map((row) => [row.play, row.n, row.wins_n, row.win_bp, row.total.net_minor])).toEqual([
+      ['BLSH', 3, 2, 6_667, 706],
       ['none', 1, 1, 10_000, 471],
       [null, 2, 1, 5_000, -236],
     ])
     expect(report.plays.reduce((total, row) => total + row.n, 0)).toBe(report.closed_n)
     expect(report.plays.at(-1)?.expectancy).toMatchObject({ n: 2, net_minor: -118, r_hundredths: 50, r_n: 1, r_unknown_n: 1 })
+  })
+
+  it('draws a named play’s versions under it, adding up to it — and none under «بدون ستاپ» or the never-tagged', () => {
+    const trades = [
+      trade(D1, '09:00', { net: '9.42', r: '2.00', ...blsh('1.0') }),
+      trade(D1, '09:30', { net: '-4.71', r: '-1.00', ...blsh('1.0') }),
+      trade(D1, '09:45', { net: '2.35', r: '0.50', ...blsh('1.1') }),
+      trade(D1, '10:00', { net: '4.71', r: '1.00', setup: 'none', setup_name: 'none' }),
+      trade(D2, '09:00', { net: '-4.71' }),
+    ]
+    const [play, none, never] = statsOf(tables({ days: [day(D1), day(D2)], trades }), scope).plays
+    expect(play?.versions.map((row) => [row.version, row.n, row.wins_n, row.total.net_minor])).toEqual([['1.0', 2, 1, 471], ['1.1', 1, 1, 235]])
+    expect(play?.versions.reduce((total, row) => total + row.n, 0)).toBe(play?.n)
+    expect(play?.versions[0]?.expectancy).toMatchObject({ n: 2, net_minor: 236, r_hundredths: 50, r_n: 2, r_unknown_n: 0 })
+    expect([none?.versions, never?.versions]).toEqual([[], []])
+  })
+})
+
+describe('a play’s name, as the table compares it (data-integrity-reviewer m1)', () => {
+  it('groups PLAY-1 and Play-1 as one play, under the spelling met first', () => {
+    const trades = [
+      trade(D1, '09:00', { net: '9.42', r: '2.00', setup: 'PLAY-1 v1', setup_name: 'PLAY-1', setup_version: '1' }),
+      trade(D1, '09:30', { net: '-4.71', r: '-1.00', setup: 'Play-1 v2', setup_name: 'Play-1', setup_version: '2' }),
+    ]
+    const plays = statsOf(tables({ days: [day(D1)], trades }), scope).plays
+    expect(plays.map((row) => [row.play, row.n, row.versions.map((version) => version.version)])).toEqual([['PLAY-1', 2, ['1', '2']]])
+  })
+})
+
+/**
+ * **The missed plans per play — hypothetical** (PLAY-1A 1.4, D-994). Red-proofs, each against this file alone: a NEITHER
+ * counted in the R mean as 0; a missed plan of another range counted; the win rate over every verdict, not target + stop.
+ */
+describe('missed plans per play', () => {
+  const play1 = { setup_name: 'PLAY-1', setup_version: '1' }
+  const missed = (verdict: string | null, hypo_r: string | null, cells: Record<string, string | null> = play1) =>
+    plan(D1, { missed_at: `${D1}T07:00:00Z`, state: 'missed', hypo_outcome: verdict, hypo_r, ...cells })
+
+  it('counts each verdict, the win rate over target and stop, and the mean of the R’s it has — never a NEITHER as 0', () => {
+    const plans = [
+      missed('TARGET', '2.00'), missed('TARGET', '1.50'), missed('STOP', '-1.00'), missed('NEITHER', null), missed('AMBIGUOUS', null), missed(null, null),
+      missed('STOP', '-1.00', { setup_name: 'T-3ID', setup_version: '0.1' }),
+      missed('TARGET', '2.00', { setup_name: null, setup_version: null }),
+      plan(D1, { ...play1, hypo_outcome: null }), // not missed: never counted
+      plan(D2, { ...play1, missed_at: `${D2}T07:00:00Z`, hypo_outcome: 'TARGET', hypo_r: '2.00' }), // another range
+    ]
+    const rows = statsOf(tables({ days: [day(D1)], plans }), { account: ACCOUNT, from: D1, to: D1 }).missed_plays
+    expect(rows.map((row) => [row.play, row.n])).toEqual([['PLAY-1', 6], ['T-3ID', 1], [null, 1]])
+    // (2.00 + 1.50 − 1.00) ÷ 3 = 0.8333 → 0.83; the win rate 2 of 3 decided.
+    expect(rows[0]).toMatchObject({ target_n: 2, stop_n: 1, neither_n: 1, ambiguous_n: 1, unread_n: 1, win_bp: 6_667, r_n: 3, r_mean_hundredths: 83 })
+    expect(rows[0]?.r_low_hundredths).not.toBeNull()
+    expect(rows[0]?.versions.map((row) => [row.version, row.n])).toEqual([['1', 6]])
+    expect(rows[1]).toMatchObject({ win_bp: 0, r_n: 1, r_mean_hundredths: -100, r_low_hundredths: null, versions: [{ version: '0.1', n: 1 }] })
+    expect(rows[2]?.versions).toEqual([])
+    expect(rows.reduce((total, row) => total + row.n, 0)).toBe(statsOf(tables({ days: [day(D1)], plans }), { account: ACCOUNT, from: D1, to: D1 }).missed.n)
+  })
+
+  it('has no win rate and no mean with nothing decided — counted, never a 0', () => {
+    const rows = statsOf(tables({ days: [day(D1)], plans: [missed('NEITHER', null), missed(null, null)] }), { account: ACCOUNT, from: D1, to: D1 }).missed_plays
+    expect(rows).toEqual([{ play: 'PLAY-1', n: 2, target_n: 0, stop_n: 0, neither_n: 1, ambiguous_n: 0, unread_n: 1, win_bp: null, r_n: 0, r_mean_hundredths: null, r_low_hundredths: null, r_high_hundredths: null, versions: [
+      { version: '1', n: 2, target_n: 0, stop_n: 0, neither_n: 1, ambiguous_n: 0, unread_n: 1, win_bp: null, r_n: 0, r_mean_hundredths: null, r_low_hundredths: null, r_high_hundredths: null },
+    ] }])
   })
 })

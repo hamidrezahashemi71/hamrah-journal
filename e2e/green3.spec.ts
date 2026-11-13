@@ -84,3 +84,33 @@ test('«End the day» ends it, the sizing panel says so above a size still given
   await expect(page.locator('[data-day-end]')).toBeVisible()
   await expect(panel.locator('[data-sizing-gate="DAY_END"]')).toHaveCount(0)
 })
+
+/**
+ * **Today's untagged trades, at «پایان روز»** (PLAY-1A item 1.3; the owner's ruling Q3, D-993) — his journey: nothing asks
+ * in-session; once he ends the day, the trade that names no play is listed under «Day ended», and one press settles it.
+ * A trade that already names «بدون پلی» is never listed. Red-proof, against this file alone: the list drawn before the end.
+ */
+test('«End the day» lists today’s trades with no play under it, and one press settles each (PLAY-1A)', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Untagged (${testInfo.project.name})`, NO_RULES)
+  const position = { account_id: accountId, kind: 'TRADE', day: today, timeframe: 'M1', symbol: 'XAUUSD', direction: 'LONG' } as const
+  const untagged = await postCard(page, { ...position, occurred_at: `${today}T10:40:00+03:30`, body: 'no plan' })
+  await postCard(page, { ...position, occurred_at: `${today}T10:50:00+03:30`, body: 'his own call', setup_id: 'NONE' })
+  await answerGuard(page, accountId, today)
+  await openDayOf(page, accountId, today)
+  await expect(page.locator('[data-day-end]')).toBeVisible()
+  await expect(page.locator('[data-untagged-today]'), 'in-session, nothing asks').toHaveCount(0)
+
+  await page.locator('[data-day-end]').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('[data-chips="day-end"] [data-chip="MANUAL"]').click()
+  await dialog.locator('[data-day-end-save]').click()
+  const list = page.locator('[data-untagged-today]')
+  await expect(list.locator('p')).toHaveText('Today’s trades with no play: 1 — one press each')
+  const row = list.locator(`[data-untagged-trade="${untagged.id}"]`)
+  await expect(row).toContainText('Long')
+  await row.locator('[data-chip="NONE"]').click()
+  await expect(list).toHaveCount(0)
+  const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json()) as { cards: { id: string; setup_id: string | null }[] }
+  expect(day.cards.find((card) => card.id === untagged.id)?.setup_id).toBe('NONE')
+})

@@ -17,7 +17,7 @@ import { isSetupInUse, planSetupEdit, sameChecklist, withItemIds } from './edit.
  * turned a case below red.
  */
 const SP2L = SETUPS_BEFORE_0029[0] as Setup
-const asTyped: SetupInput = { name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, rr_min_hundredths: null, checklist: SP2L.checklist }
+const asTyped: SetupInput = { name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, rr_min_hundredths: null, day_context: null, checklist: SP2L.checklist }
 const IN_USE = true
 const FREE = false
 
@@ -52,6 +52,11 @@ describe('a version no card names', () => {
 describe('a version a card names', () => {
   it('takes a corrected description in place, and nothing else with it', () => {
     expect(planSetupEdit(SP2L, IN_USE, { ...asTyped, description: 'Breakout after a base.' })).toEqual({ how: 'in-place', fields: 'description' })
+  })
+
+  it('takes his day mark in place too — it changes nothing a card says (PLAY-1A, D-991)', () => {
+    expect(planSetupEdit(SP2L, IN_USE, { ...asTyped, day_context: 'TREND' })).toEqual({ how: 'in-place', fields: 'description' })
+    expect(planSetupEdit({ ...SP2L, day_context: 'TREND' }, IN_USE, asTyped)).toEqual({ how: 'in-place', fields: 'description' })
   })
 
   it.each([

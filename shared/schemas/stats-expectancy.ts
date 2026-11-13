@@ -52,16 +52,48 @@ export const RollingPointSchema = z.strictObject({ k: z.int().positive(), day: L
 export type RollingPoint = z.infer<typeof RollingPointSchema>
 export const RollingSchema = z.strictObject({ w20: z.array(RollingPointSchema), w50: z.array(RollingPointSchema) })
 
-/**
- * **A play's row** (A4) — a play is the trade's setup, as `v_trades_enriched.setup` spells it (`name vX`; `none` his
- * «بدون ستاپ»; null never tagged): its n, wins and win rate, expectancy with its interval, and its net (money first).
- */
-export const PlayRowSchema = z.strictObject({
-  setup: z.string().nullable(),
+/** A play's figures (A4): its n, wins and win rate, expectancy with its interval, and its net (money first). */
+const PlayFigures = {
   n: z.int().positive(),
   wins_n: CountSchema,
   win_bp: Bp,
   expectancy: ExpectancySchema,
   total: MoneyRSchema,
-})
+}
+
+/** **One version of a play** (PLAY-1A, D-991): `v_trades_enriched.setup_version`, under its name. */
+export const PlayVersionRowSchema = z.strictObject({ version: z.string(), ...PlayFigures })
+export type PlayVersionRow = z.infer<typeof PlayVersionRowSchema>
+
+/**
+ * **A play's row** (A4; by NAME since PLAY-1A, D-991) — a play is the setup's name, as `v_trades_enriched.setup_name`
+ * spells it (`none` his «بدون ستاپ»; null never tagged), its versions under it (none for those two). The versions' n add
+ * up to the play's; the plays' to the closed trades.
+ */
+export const PlayRowSchema = z.strictObject({ play: z.string().nullable(), ...PlayFigures, versions: z.array(PlayVersionRowSchema) })
 export type PlayRow = z.infer<typeof PlayRowSchema>
+
+/**
+ * **A play's MISSED plans — hypothetical, never a trade's figure** (PLAY-1A 1.4, D-994). Of the missed plans of the range
+ * that name the play: n, each GREEN-3 verdict counted (unread = no verdict yet), the win rate target ÷ (target + stop)
+ * (null with neither), and the mean of `v_plans_enriched.hypo_r` over the `r_n` that have one — TARGET's planned R:R,
+ * STOP's −1 — with the same seeded 95 % interval as an expectancy (`meanInterval`, unchanged). No money: a missed plan
+ * moved none. Never summed with, or drawn in a row of, the real trades' figures.
+ */
+const HypoFigures = {
+  n: z.int().positive(),
+  target_n: CountSchema,
+  stop_n: CountSchema,
+  neither_n: CountSchema,
+  ambiguous_n: CountSchema,
+  unread_n: CountSchema,
+  win_bp: Bp.nullable(),
+  r_n: CountSchema,
+  r_mean_hundredths: z.int().nullable(),
+  r_low_hundredths: z.int().nullable(),
+  r_high_hundredths: z.int().nullable(),
+}
+export const HypoVersionRowSchema = z.strictObject({ version: z.string(), ...HypoFigures })
+export const HypoPlayRowSchema = z.strictObject({ play: z.string().nullable(), ...HypoFigures, versions: z.array(HypoVersionRowSchema) })
+export type HypoPlayRow = z.infer<typeof HypoPlayRowSchema>
+export type HypoVersionRow = z.infer<typeof HypoVersionRowSchema>

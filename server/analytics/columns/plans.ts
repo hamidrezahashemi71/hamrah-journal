@@ -40,4 +40,8 @@ export const PLAN_COLUMNS: readonly ColumnDoc[] = [
   // UX-8 (D-978) — after `actor`, as every new column is (C6).
   { name: 'target_rule', unit: 'AUTO_1R', source: 'cards.target_rule — the target was the plan form\'s 1R price, 2·entry − stop, and nothing he typed (0068, the owner\'s ruling of 2026-11-10)', origin: 'frozen', nullMeans: 'a target he typed or a derivation gave, or none' },
   { name: 'triggered_at', unit: UNIT.utc, source: 'cards.triggered_at — his «تریگر زد» on a plan made from a prep level, before which it could not be sent (0068)', origin: 'frozen', nullMeans: 'not a prep plan, or its trigger never pressed' },
+  // PLAY-1A (D-991, D-994) — after `triggered_at`, as every new column is (C6).
+  { name: 'setup_name', unit: 'the setup\'s name — the play; none = his "no setup"', source: 'cards.setup_id, its setup\'s name alone (setupParts)', origin: 'derived', nullMeans: 'no setup named' },
+  { name: 'setup_version', unit: UNIT.text, source: 'the same setup\'s version label', origin: 'derived', nullMeans: 'no setup named, or his "no setup"' },
+  { name: 'hypo_r', unit: UNIT.r, source: 'hypoRHundredths (shared/hypo-r.ts): the missed plan\'s HYPOTHETICAL R by its own prices — TARGET + |target − entry| ÷ |entry − stop|, STOP −1; never a trade\'s R and never money', origin: 'derived', nullMeans: 'not missed, no verdict, NEITHER (never filled, or filled and neither level by the day\'s end — the bars cannot tell) or AMBIGUOUS — never 0' },
 ]

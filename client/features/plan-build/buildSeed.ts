@@ -12,6 +12,8 @@ import type { Grade } from '../../../shared/schemas/grade.ts'
 import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { SetupFamily } from '../../../shared/schemas/plan-sources.ts'
+import type { Setup } from '../../../shared/schemas/setup.ts'
+import { playSetupOf } from '../../../shared/setups/day-play.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
 import { sizingAnswer } from '../sizing/sizingAnswer.ts'
@@ -64,6 +66,16 @@ export function panelLots(inputs: BuildInputs, plan: {
 export interface Built {
   readonly seed: CardSeed
   readonly derivation: Derivation
+}
+
+/**
+ * **A prep level's plan opens with the day's play** (PLAY-1A; his Q4, D-992): the prep's PLAY_1 (a trend day) or
+ * PLAY_2 (a range day) is the setup he marked «روز روند» or «روز رنج» (`playSetupOf`). Prep-born only — no other plan is
+ * pre-filled, and with no setup marked the form asks him. A press of his to change it, as any chip.
+ */
+export function withPrepPlay(seed: CardSeed, facts: PlanBuildFacts, setups: readonly Setup[]): CardSeed {
+  const setup = facts.after_trigger === null ? null : playSetupOf(facts.after_trigger.play, setups)
+  return setup === null ? seed : { ...seed, setup_id: setup.id }
 }
 
 export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT', inputs: BuildInputs, body: string): Built {

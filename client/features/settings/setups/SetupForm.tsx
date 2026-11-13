@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 
-import type { SetupInUse } from '../../../../shared/schemas/setup.ts'
+import { DayContextMarkSchema, type SetupInUse } from '../../../../shared/schemas/setup.ts'
+import { dayContextHolder } from '../../../../shared/setups/day-play.ts'
 import { isSetupInUse, planSetupEdit, type SetupEdit } from '../../../../shared/setups/edit.ts'
 import { setupTitle } from '../../../../shared/setups/index.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
-import { Button, Dialog, Field, InfoHint, TextArea, TextInput, useToast } from '../../../design/index.ts'
+import { Button, ChipGroup, Dialog, Field, InfoHint, TextArea, TextInput, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { createSetup, saveSetup } from '../api.ts'
+import { useSettingsLists } from '../lists.ts'
 import { SETTINGS_WORDS } from '../locale/index.ts'
 import { addItem, formInput, formProblems, moveItem, openingForm, removeItem, typeItem, type SetupFormProblems, type SetupFormState } from './setupForm.ts'
 import styles from '../Settings.module.css'
@@ -24,6 +26,10 @@ type Refusal = Extract<SetupEdit, { how: 'refused' }>['reason']
  * under the old label, or renaming a version in use, is refused in words under the box concerned. The server decides
  * again when it is sent, and its answer is shown the same way.
  *
+ * **His day mark** (PLAY-1A, D-991): «روز روند / روز رنج», the version a prep-born plan of that day opens with. Another
+ * play already marked for that day is said under the chips before he saves — `dayContextHolder`, the function the one
+ * writer refuses with — and the save waits until he clears one of the two.
+ *
  * A save that fails keeps everything typed (UX rule 4), and says why in a toast (D-818). `Ctrl+Enter` saves; `Esc` cancels, asking first once he has
  * changed anything (D-574), as on a card.
  */
@@ -32,6 +38,7 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
   const say = useToast()
+  const { setups } = useSettingsLists()
   const [form, setForm] = useState<SetupFormState>(() => openingForm(setup))
   const [problems, setProblems] = useState<SetupFormProblems>({})
   const [state, setState] = useState<{ readonly busy: boolean; readonly refused: Refusal | null }>({ busy: false, refused: null })
@@ -40,6 +47,7 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
   const plan = setup === null ? null : planSetupEdit(setup, isSetupInUse(setup), input)
   const refused = plan?.how === 'refused' ? plan.reason : state.refused
   const asNewVersion = plan?.how === 'new-version' || refused === 'needs-a-new-version-label'
+  const markHeldBy = dayContextHolder(setups, input, setup?.id ?? null)
 
   const change = (next: SetupFormState): void => {
     setForm(next)
@@ -49,7 +57,7 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
   async function save(): Promise<void> {
     const found = formProblems(form)
     setProblems(found)
-    if (state.busy || Object.keys(found).length > 0 || plan?.how === 'refused') return
+    if (state.busy || Object.keys(found).length > 0 || plan?.how === 'refused' || markHeldBy !== null) return
     if (plan?.how === 'unchanged') return void onClose()
 
     setState({ busy: true, refused: null })
@@ -118,6 +126,12 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
             <TextInput id={id} aria-describedby={describedBy} invalid={invalid} inputMode="decimal" dir="ltr" value={form.rrMin} placeholder="1.00" data-setup-field="rr-min" onChange={(event) => { change({ ...form, rrMin: event.target.value }) }} />
           )}
         </Field>
+        <ChipGroup name="setup-day-context" label={words.dayContext} value={form.dayContext} onChange={(dayContext) => { change({ ...form, dayContext }) }}
+          chips={DayContextMarkSchema.options.map((value) => ({ value, label: words.dayContextChip[value] }))} />
+        <p className={styles.intro}>{words.dayContextHint}</p>
+        {markHeldBy !== null && form.dayContext !== null && (
+          <p className={styles.error} role="alert" data-setup-day-context-held>{words.dayContextHeld(markHeldBy, words.dayContextChip[form.dayContext])}</p>
+        )}
         <span className={styles.tickRow}>
           <label className={styles.tick}>
             <input type="checkbox" checked={form.ownExitPlan} data-setup-field="own-exit" onChange={(event) => { change({ ...form, ownExitPlan: event.target.checked }) }} />

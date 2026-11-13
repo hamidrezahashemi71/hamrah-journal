@@ -15,13 +15,7 @@ import { PositionFields } from '../../risk/PositionFields.tsx'
 import { usePositionForm } from '../../risk/PositionForm.tsx'
 import { checksOf } from '../../risk/PositionNotes.tsx'
 import { blankRiskError, positionErrors, positionPayload } from '../../risk/positionRules.ts'
-import {
-  RiskGroup,
-  RiskMoneyField,
-  RiskPercentField,
-  RiskRow,
-  VolumeField,
-} from '../../risk/RiskFields.tsx'
+import { RiskGroup, RiskMoneyField, RiskPercentField, RiskRow, VolumeField } from '../../risk/RiskFields.tsx'
 import { NoBalance } from '../../risk/RiskNotices.tsx'
 import { BreakEvenFigure, RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
@@ -30,7 +24,8 @@ import { PlanGateRows } from '../../../plan-executor/PlanGateRows.tsx'
 import { usePlanGates } from '../../../plan-executor/usePlanGates.ts'
 import { useCardFormSupply } from '../../CardFormSupply.ts'
 import { planDraftOf } from './planDraft.ts'
-import { alternativeToSend, extraColumns, extrasDraft, extrasFromDraft, openingExtras } from './planExtras.ts'
+import { alternativeToSend, extraColumns, extrasDraft, extrasFromDraft, openingExtras, playMissing } from './planExtras.ts'
+import { PLAY_WORDS } from '../../../plays/locale/index.ts'
 import { LiveEntry } from './LiveEntry.tsx'
 import { PlanExtrasFields } from './PlanExtrasFields.tsx'
 import { PlanRiskNote, PlanRrNote } from './PlanRuleNotes.tsx'
@@ -82,6 +77,7 @@ export function PlanForm({
   const [timeframe, setTimeframe] = useState<Timeframe | null>(openingTimeframe)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const words = useWords(RISK_WORDS)
+  const playWords = useWords(PLAY_WORDS)
 
   const position = usePositionForm({ card, seed, instruments, balanceMinor })
   // The setup and the scenario (PLAN-1, 0030). Captured once, like every opening value: the draft's fingerprint is
@@ -116,7 +112,9 @@ export function PlanForm({
      * page's language, from the rule's answer rather than its English sentence (D-163).
      */
     const blank = 'risk_pct_bp' in blankRiskError(position) ? { risk_pct_bp: words.fields.blankRisk } : {}
-    const unreadable = { ...positionErrors(position, words.refuse), ...blank, ...built.linkErrors(extraColumns(extras).analysis_card_id) }
+    // PLAY-1A (his Q4, D-992): a play, or «بدون پلی», is pressed before a plan is saved — never blank.
+    const noPlay = playMissing(extras) ? { setup_id: playWords.required } : {}
+    const unreadable = { ...positionErrors(position, words.refuse), ...blank, ...noPlay, ...built.linkErrors(extraColumns(extras).analysis_card_id) }
     if (Object.keys(unreadable).length > 0) {
       setErrors(unreadable)
       return null

@@ -6,6 +6,7 @@ import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { pick } from './form-cases.ts'
 import { todayAndYesterday } from './journal-api.ts'
+import { pressAPlayIfAsked } from './helpers.ts'
 
 /**
  * **Within, broken, not checked — three appearances, never two** (14f, D-220, D-222).
@@ -113,6 +114,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
 
       // The plan saves with nothing checked — no note is in the way of a save (B1).
       await fill(page, 'Notes', 'No target yet')
+      await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
       await dialog(page).getByRole('button', { name: 'Add Plan' }).click()
       await expect(dialog(page)).toHaveCount(0)
     })

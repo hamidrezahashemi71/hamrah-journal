@@ -10,13 +10,13 @@ import scenarioStyles from '../../../scenarios/Scenario.module.css'
 import { useDayCards } from '../../dayCards.ts'
 import { EntryTypeSchema } from '../../../../../shared/schemas/entry-type.ts'
 import { EntryTypeChips } from '../../../entry-type/EntryTypeChips.tsx'
-import { SetupSelect } from '../trade/review/SetupSelect.tsx'
+import { PlayChips } from '../../../plays/PlayChips.tsx'
 import { alternativeChoices, choiceName, type CardChoice, type PlanExtras } from './planExtras.ts'
 
 /**
- * **A plan's setup, and its scenario** (PLAN-1): the setup he means to take it with, his name for this alternative,
- * the plan it is an either/or with, and the analysis it was drawn from. Every one is his to leave blank — a plan that
- * names none of them is every plan written before 0030.
+ * **A plan's play, and its scenario** (PLAN-1; the play since PLAY-1A, D-992): the play he means to take it with — one
+ * press, never blank on a save (his Q4; the form refuses, `playMissing`) — his name for this alternative, the plan it is
+ * an either/or with, and the analysis it was drawn from. The other three are his to leave blank.
  *
  * Plain boxes, so the keyboard reaches each in order. The scenario's name is `dir="auto"`: «فروش از سقف» and
  * "Sell high" both sit right in it (UX rule 5).
@@ -49,7 +49,7 @@ export function PlanExtrasFields({ cardId, day, definition, extras, errors, onCh
 
   return (
     <>
-      <SetupSelect value={extras.setup} onChange={(setup) => { onChange({ ...extras, setup }) }} />
+      <PlayChips name="plan-play" value={extras.setup} error={errors.setup_id} onChange={(setup) => { onChange({ ...extras, setup }) }} />
       <EntryTypeChips value={EntryTypeSchema.safeParse(extras.entryType).data ?? null} onChange={(entryType) => { onChange({ ...extras, entryType: entryType ?? '' }) }} />
       <fieldset className={scenarioStyles.group} data-scenario-fields>
         <legend className={scenarioStyles.legend}>{words.legend}</legend>

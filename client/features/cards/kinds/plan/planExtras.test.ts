@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CardSchema, type Card } from '../../../../../shared/schemas/card.ts'
 import type { ScenarioMember } from '../../../../../shared/schemas/scenario.ts'
-import { alternativeChoices, alternativeToSend, choiceName, extraColumns, extrasDraft, extrasFromDraft, openingExtras } from './planExtras.ts'
+import { alternativeChoices, alternativeToSend, choiceName, extraColumns, extrasDraft, extrasFromDraft, openingExtras, playMissing } from './planExtras.ts'
 
 /**
  * **A plan's setup, scenario and analysis, as its form holds them** (PLAN-1).
@@ -119,5 +119,17 @@ describe('choiceName and alternativeChoices', () => {
   it('offers every open plan to a new one, each once', () => {
     const [sell, buy] = [plan({ scenario_group_id: G }), plan({ scenario_group_id: G })]
     expect(alternativeChoices(undefined, [sell, buy], [member(sell), member(buy)], '#plan', '2026-10-13').map((one) => one.id)).toEqual([sell.id, buy.id])
+  })
+})
+
+/** PLAY-1A (his Q4, D-992): the one field that blocks the plan form's save — a play, or «بدون پلی», never blank. */
+describe('playMissing', () => {
+  const blank = openingExtras(undefined, undefined, [], null)
+  it('refuses a plan with no play pressed', () => {
+    expect(playMissing(blank)).toBe(true)
+  })
+  it('takes a play, and «بدون پلی» — a decision, not a blank', () => {
+    expect(playMissing({ ...blank, setup: 'SP2L@1.0' })).toBe(false)
+    expect(playMissing({ ...blank, setup: 'NONE' })).toBe(false)
   })
 })

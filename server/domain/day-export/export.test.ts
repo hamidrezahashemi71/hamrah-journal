@@ -21,7 +21,7 @@ const ACCOUNT = testId('account')
 const DAY = '2026-10-12'
 /** day.md's line ending, as a code point: a backslash escape does not survive every tool that writes this file. */
 const EOL = String.fromCharCode(10)
-const SETUP: Setup = { id: 'SP2L@1.0', name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, retired_at: null, created_at: INSTANT, updated_at: INSTANT, checklist: [] }
+const SETUP: Setup = { id: 'SP2L@1.0', name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, retired_at: null, created_at: INSTANT, updated_at: INSTANT, checklist: [] }
 const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
 
 const input = (over: Partial<DayReviewInput>): DayReviewInput => ({

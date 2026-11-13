@@ -1,3 +1,4 @@
+import { dayContextHolder } from '../../shared/setups/day-play.ts'
 import { isSetupInUse, planSetupEdit, withItemIds, type SetupEdit } from '../../shared/setups/edit.ts'
 import { SetupSchema, type ChecklistItem, type Setup, type SetupInput, type SetupInUse } from '../../shared/schemas/setup.ts'
 import type { Db } from '../db/connection.ts'
@@ -21,7 +22,7 @@ export class SetupRefused extends WriteRefused {
   override name = 'SetupRefused'
 }
 
-const COLUMNS = 'id, name, version, description, own_exit_plan, rr_min_hundredths, retired_at, created_at, updated_at'
+const COLUMNS = 'id, name, version, description, own_exit_plan, rr_min_hundredths, day_context, retired_at, created_at, updated_at'
 
 /** Cards that name a setup, deleted ones too: a deleted card is restored whole (D-218), so it holds its setup still. */
 const IN_USE = '(SELECT COUNT(*) FROM cards c WHERE c.setup_id = setups.id)' // cards-visibility: counted whole, on purpose
@@ -60,7 +61,7 @@ export function listAllSetups(db: Db): Setup[] {
 /** A setup as it is, by a create or a restore: the row, then its items in their order. Through the schema first. */
 export function putBackSetup(db: Db, setup: Setup): Setup {
   const row = SetupSchema.parse(setup)
-  db.prepare(`INSERT INTO setups (${COLUMNS}) VALUES (@id, @name, @version, @description, @own_exit_plan, @rr_min_hundredths, @retired_at, @created_at, @updated_at)`).run(row)
+  db.prepare(`INSERT INTO setups (${COLUMNS}) VALUES (@id, @name, @version, @description, @own_exit_plan, @rr_min_hundredths, @day_context, @retired_at, @created_at, @updated_at)`).run(row)
   const insert = db.prepare('INSERT INTO setup_checklist_items (setup_id, item_id, position, wording) VALUES (?, ?, ?, ?)')
   row.checklist.forEach((item, position) => insert.run(row.id, item.item_id, position, item.wording))
   return row
@@ -74,6 +75,16 @@ export function deleteEverySetup(db: Db): number {
 function assertNameFree(db: Db, input: Pick<SetupInput, 'name' | 'version'>, except: string | null): void {
   const taken = db.prepare('SELECT id FROM setups WHERE name = ? COLLATE NOCASE AND version = ? COLLATE NOCASE AND id IS NOT ?').get(input.name, input.version, except)
   if (taken !== undefined) throw new SetupRefused(`${input.name} v${input.version} already exists: a setup's name and version are used once`)
+}
+
+/**
+ * **One play per day mark** (PLAY-1A, D-991): a version he still trades, of another name, already marked for that day,
+ * is refused in words — the prep pre-fill would otherwise be a guess between two plays. `dayContextHolder` decides, the
+ * same function the Settings form asks before he saves. A restore puts back what the backup held and is not judged here.
+ */
+function assertContextFree(db: Db, input: Pick<SetupInput, 'name' | 'day_context'>, except: string | null): void {
+  const holder = dayContextHolder(listSetups(db), input, except)
+  if (holder !== null) throw new SetupRefused(`${holder} already carries the ${input.day_context === 'TREND' ? 'trend' : 'range'}-day mark: one play per day mark`)
 }
 
 /** Every item id any version of a setup of this name has ever held — the ids a new line of it may never take. */
@@ -91,6 +102,7 @@ function lineageItemIds(db: Db, name: string): string[] {
 export function createSetup(db: Db, id: string, input: SetupInput, at: string, own: readonly string[] = []): Setup {
   return db.transaction((): Setup => {
     assertNameFree(db, input, null)
+    assertContextFree(db, input, null)
     const checklist = withItemIds(input.checklist, lineageItemIds(db, input.name), own)
     return putBackSetup(db, { id, ...input, checklist, retired_at: null, created_at: at, updated_at: at })
   })()
@@ -118,14 +130,16 @@ export function saveSetup(db: Db, id: string, input: SetupInput, newId: () => st
     const own = current.checklist.map((item) => item.item_id)
     if (edit.how === 'new-version') return { edit, setup: createSetup(db, newId(), input, at, own) }
 
+    assertContextFree(db, input, id)
     if (edit.fields === 'description') {
-      db.prepare('UPDATE setups SET description = ?, updated_at = ? WHERE id = ?').run(input.description, at, id)
+      // The two notes about a version — his description and his day mark — and nothing a card reads (D-991).
+      db.prepare('UPDATE setups SET description = ?, day_context = ?, updated_at = ? WHERE id = ?').run(input.description, input.day_context, at, id)
     } else {
       assertNameFree(db, input, id)
       // Read before the items go: the ids this version holds now are among those a new line may not take.
       const before = [...lineageItemIds(db, current.name), ...lineageItemIds(db, input.name)]
-      db.prepare('UPDATE setups SET name = ?, version = ?, description = ?, own_exit_plan = ?, rr_min_hundredths = ?, updated_at = ? WHERE id = ?')
-        .run(input.name, input.version, input.description, input.own_exit_plan, input.rr_min_hundredths, at, id)
+      db.prepare('UPDATE setups SET name = ?, version = ?, description = ?, own_exit_plan = ?, rr_min_hundredths = ?, day_context = ?, updated_at = ? WHERE id = ?')
+        .run(input.name, input.version, input.description, input.own_exit_plan, input.rr_min_hundredths, input.day_context, at, id)
       db.prepare('DELETE FROM setup_checklist_items WHERE setup_id = ?').run(id)
       const insert = db.prepare('INSERT INTO setup_checklist_items (setup_id, item_id, position, wording) VALUES (?, ?, ?, ?)')
       withItemIds(input.checklist, before, own).forEach((item, position) => insert.run(id, item.item_id, position, item.wording))

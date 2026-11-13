@@ -18,11 +18,11 @@ describe('opening the form', () => {
     const form = openingForm(SP2L)
     expect(form).toMatchObject({ name: 'SP2L', version: '1.0', description: '', ownExitPlan: true })
     expect(form.items.map((item) => item.item_id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
-    expect(formInput(form)).toEqual({ name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, rr_min_hundredths: null, checklist: SP2L?.checklist })
+    expect(formInput(form)).toEqual({ name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, rr_min_hundredths: null, day_context: null, checklist: SP2L?.checklist })
   })
 
   it('is empty for a new setup, with no exit plan and no item', () => {
-    expect(formInput(openingForm(null))).toEqual({ name: '', version: '', description: '', own_exit_plan: 0, rr_min_hundredths: null, checklist: [] })
+    expect(formInput(openingForm(null))).toEqual({ name: '', version: '', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist: [] })
   })
 })
 
@@ -85,7 +85,7 @@ describe('the least R:R of a version', () => {
   const typed = (rrMin: string) => ({ ...openingForm(null), name: 'BLSH', version: '1.1', rrMin })
   it('reads 1.00 as 100 and shows 100 back as 1.00', () => {
     expect(formInput(typed('1')).rr_min_hundredths).toBe(100)
-    expect(openingForm({ name: 'BLSH', version: '1.1', description: '', own_exit_plan: 0, rr_min_hundredths: 150, checklist: [] }).rrMin).toBe('1.50')
+    expect(openingForm({ name: 'BLSH', version: '1.1', description: '', own_exit_plan: 0, rr_min_hundredths: 150, day_context: null, checklist: [] }).rrMin).toBe('1.50')
   })
   it('takes an empty box as none — the account’s minimum stands', () => {
     expect(formInput(typed(' ')).rr_min_hundredths).toBeNull()
@@ -93,5 +93,18 @@ describe('the least R:R of a version', () => {
   })
   it.each(['0', '0.00', 'one', '1.005', '-1'])('refuses %s at its own box', (text) => {
     expect(formProblems(typed(text))).toEqual({ rrMin: true })
+  })
+})
+
+/** PLAY-1A (D-991): his «روز روند / روز رنج» mark — opened as the row holds it, sent as pressed, none by default. */
+describe('the day mark of a version', () => {
+  it('opens as the row holds it, and none on a new setup', () => {
+    expect(openingForm(null).dayContext).toBeNull()
+    expect(openingForm({ name: 'PLAY-1', version: '1', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: 'TREND', checklist: [] }).dayContext).toBe('TREND')
+  })
+  it('sends what is pressed, and null when nothing is', () => {
+    const base = { ...openingForm(null), name: 'PLAY-2', version: '0' }
+    expect(formInput({ ...base, dayContext: 'RANGE' }).day_context).toBe('RANGE')
+    expect(formInput(base).day_context).toBeNull()
   })
 })

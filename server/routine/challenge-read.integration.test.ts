@@ -40,7 +40,7 @@ const settle = (from: string | null, list: string[] | null): void => {
 
 describe('the challenge, read from the statistics’ trades', () => {
   it('counts the stats trades by their day, setup and setup lock, and the routine day with no trade', () => {
-    const setup = createSetup(temp.db, testId('sp2l'), { name: 'SP2L', version: '1.1', description: '', own_exit_plan: 0, rr_min_hundredths: null, checklist: [] }, INSTANT)
+    const setup = createSetup(temp.db, testId('sp2l'), { name: 'SP2L', version: '1.1', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist: [] }, INSTANT)
     temp.db.prepare(`UPDATE cards SET setup_id = ? WHERE day = ? AND kind = 'TRADE'`).run(setup.id, D2)
     const note = createCard(temp.db, makeCard(accountId, { day: BEFORE_D1, body: 'No-Trade' }), 'as-recorded')
     linkNoTradeOnce(temp.db, accountId, BEFORE_D1, note.id)

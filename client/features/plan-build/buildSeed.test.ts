@@ -6,7 +6,8 @@ import type { PackLevel, PlanBuildFacts } from '../../../shared/plan-build/facts
 import { DEFAULT_GUARD_SETTINGS } from '../../../shared/schemas/guard-settings.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { WeightInputs } from '../day-context/weightInputs.ts'
-import { buildPlanSeed, panelLots, type BuildInputs } from './buildSeed.ts'
+import type { Setup } from '../../../shared/schemas/setup.ts'
+import { buildPlanSeed, panelLots, withPrepPlay, type BuildInputs } from './buildSeed.ts'
 
 /**
  * **A whole plan from one press** (PLAN-3 item 2, D-836, D-837): the seed carries every figure the pack or a named formula
@@ -84,6 +85,30 @@ describe('buildPlanSeed', () => {
     const { seed } = buildPlanSeed(FACTS, 'SHORT', inputs({ guard: null }), '')
     expect(seed).not.toHaveProperty('volume_lots_hundredths')
     expect(seed.plan_sources?.lots_hundredths).toBeNull()
+  })
+})
+
+/**
+ * **A prep level's plan opens with the day's play** (PLAY-1A; his Q4, D-992) — and no other plan does. Red-proof,
+ * against this file alone: the play given to a plan made from an #analysis.
+ */
+describe('withPrepPlay', () => {
+  const setup = (id: string, name: string, day_context: 'TREND' | 'RANGE' | null): Setup => ({
+    id, name, version: '1', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context, retired_at: null, created_at: '2026-11-13T08:00:00Z', updated_at: '2026-11-13T08:00:00Z', checklist: [],
+  })
+  const SETUPS = [setup('p1', 'PLAY-1', 'TREND'), setup('p2', 'PLAY-2', 'RANGE'), setup('t3', 'T-3ID', null)]
+  const prep = (play: 'PLAY_1' | 'PLAY_2'): PlanBuildFacts => ({
+    ...FACTS, after_trigger: { kind: 'OR-H', touches_48h: 2, play, atr1_scaled: 162, atr5_scaled: 427, structural_scaled: null, levels: [], close_scaled: null },
+  })
+
+  it('presses the setup marked for the prep’s day: PLAY_1 a trend day’s, PLAY_2 a range day’s', () => {
+    expect(withPrepPlay({ body: 'x' }, prep('PLAY_1'), SETUPS)).toEqual({ body: 'x', setup_id: 'p1' })
+    expect(withPrepPlay({ body: 'x' }, prep('PLAY_2'), SETUPS)).toEqual({ body: 'x', setup_id: 'p2' })
+  })
+
+  it('presses nothing on a plan not made from a prep level, or when no setup carries the day’s mark — the form asks', () => {
+    expect(withPrepPlay({ body: 'x' }, FACTS, SETUPS)).toEqual({ body: 'x' })
+    expect(withPrepPlay({ body: 'x' }, prep('PLAY_2'), SETUPS.filter((one) => one.id !== 'p2'))).toEqual({ body: 'x' })
   })
 })
 

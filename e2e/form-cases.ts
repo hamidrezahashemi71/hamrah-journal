@@ -22,6 +22,8 @@ export interface FormCase {
 
 /** Every kind's time box is typed as bare digits, so `normaliseTimeInput` is in the loop too. */
 export const TIME: Step = { label: 'Time', fill: '1430' }
+/** PLAY-1A (D-992): a #plan saves only with a play pressed — «بدون پلی», his decision, in every case not about plays. */
+export const NO_PLAY: Step = { label: 'Play', select: 'NONE' }
 
 /**
  * One entry per case, **at least one per kind** — asserted against `CARD_KIND_IDS`, so a sixth kind
@@ -71,8 +73,8 @@ export const CASES: readonly FormCase[] = [
       { label: 'Risk amount', fill: '30.00' },
       // Last, so D-083 is in the loop: a typed volume writes back the percentage it really risks.
       { label: 'Volume (lots)', fill: '0.08' },
-      // 0030 (PLAN-1): the setup he means to take it with, and his own name for the scenario — Farsi, as he would type it.
-      { label: 'Setup', select: 'SP2L@1.0' },
+      // 0030 (PLAN-1): the play he means to take it with (PLAY-1A's chips), and his own name for the scenario — Farsi, as he would type it.
+      { label: 'Play', select: 'SP2L@1.0' },
       { label: 'Scenario name', fill: 'فروش از سقف' },
       TIME,
     ],
@@ -89,6 +91,7 @@ export const CASES: readonly FormCase[] = [
       { label: 'Notes', fill: 'منتظر لندن' },
       { label: 'Direction', select: 'SHORT' },
       { label: 'Risk %', fill: '2.00' },
+      NO_PLAY,
       TIME,
     ],
   },
@@ -102,7 +105,7 @@ export const CASES: readonly FormCase[] = [
      */
     kind: 'PLAN',
     name: 'words only, Symbol never touched',
-    steps: [{ label: 'Notes', fill: 'منتظر لندن، هنوز معامله‌ای نیست' }, TIME],
+    steps: [{ label: 'Notes', fill: 'منتظر لندن، هنوز معامله‌ای نیست' }, NO_PLAY, TIME],
   },
   {
     /**
@@ -115,7 +118,7 @@ export const CASES: readonly FormCase[] = [
      */
     kind: 'PLAN',
     name: 'an entry only, Symbol picked',
-    steps: [{ label: 'Notes', fill: 'Sell zone' }, { label: 'Symbol', select: 'XAUUSD' }, { label: 'Entry', fill: '4394.12' }, TIME],
+    steps: [{ label: 'Notes', fill: 'Sell zone' }, { label: 'Symbol', select: 'XAUUSD' }, { label: 'Entry', fill: '4394.12' }, NO_PLAY, TIME],
   },
   {
     /**
@@ -126,7 +129,7 @@ export const CASES: readonly FormCase[] = [
     kind: 'PLAN',
     name: 'a stop the lot step does not divide, risk never touched',
     // Gold picked by hand: with two instruments the journal no longer picks one (D-273, D-305).
-    steps: [{ label: 'Notes', fill: 'Buy the dip' }, PICK_GOLD, { label: 'Entry', fill: '4394.12' }, { label: 'Stop', fill: '4381.12' }, TIME],
+    steps: [{ label: 'Notes', fill: 'Buy the dip' }, PICK_GOLD, { label: 'Entry', fill: '4394.12' }, { label: 'Stop', fill: '4381.12' }, NO_PLAY, TIME],
   },
   {
     /**
@@ -141,6 +144,7 @@ export const CASES: readonly FormCase[] = [
       { label: 'Entry', fill: '4394.12' },
       { label: 'Stop', fill: '4381.12' },
       { label: 'Risk amount', fill: '150.37' },
+      NO_PLAY,
       TIME,
     ],
   },
@@ -326,6 +330,11 @@ export async function readForm(page: Page): Promise<ScreenState> {
  */
 export async function pick(page: Page, label: string, value: string): Promise<void> {
   const control = page.getByRole('dialog').getByLabel(label, { exact: true })
+  // A chip group (PLAY-1A's play): the chip of that value, pressed — by `data-chip`, the value the row stores.
+  if ((await control.getAttribute('data-chips')) !== null) {
+    await control.locator(`[data-chip="${value}"]`).click()
+    return
+  }
   if ((await control.evaluate((element) => element.tagName)) === 'SELECT') {
     await control.selectOption(value)
     return

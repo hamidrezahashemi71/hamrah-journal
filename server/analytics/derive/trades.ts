@@ -9,7 +9,7 @@ import type { TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import { brokerWall } from '../../../shared/trade-stamps/broker-wall.ts'
 import { tradeStamps, type TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { initialRiskMinor, tradeOutcome } from '../../../shared/trade-outcome.ts'
-import { setupName } from '../../domain/day-export/csv.ts'
+import { setupName, setupParts } from '../../domain/day-export/csv.ts'
 import { STAMP_COLUMNS, stampCells } from '../../domain/day-export/stamp-text.ts'
 import type { DayReviewInput } from '../../domain/day-review/input.ts'
 import { tradeFacts } from '../../domain/day-review/trades.ts'
@@ -33,7 +33,12 @@ export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<
   for (const fact of tradeFacts(input).rows) {
     const card = input.cards.find((one) => one.id === fact.card_id)
     if (card === undefined) throw new DatasetIncoherent(`trade ${fact.card_id} has facts but no card of the day`)
-    rows.set(card.id, { ...tradeCells(card, fact, stamps.get(card.id) ?? null, input), ...fillCells(card, input, account), ...planBuildCells(card, input, account) })
+    // PLAY-1A (D-991): the play is the setup's name — of the setup `setup` spells, its own or its leg 1's.
+    const play = setupParts(input.setups, fact.setup_id)
+    rows.set(card.id, {
+      ...tradeCells(card, fact, stamps.get(card.id) ?? null, input), ...fillCells(card, input, account), ...planBuildCells(card, input, account),
+      setup_name: blankToNull(play.name), setup_version: blankToNull(play.version),
+    })
   }
   return rows
 }

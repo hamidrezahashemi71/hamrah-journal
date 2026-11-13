@@ -202,7 +202,8 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
      * alone in a group nobody else shares shows a blank box over a non-null column; no case here makes one, and
      * every reader of the group treats it as standing alone (`standing.ts`, `openRisk.ts`).
      */
-    asIs('Setup', 'setup_id'),
+    // PLAY-1A (D-992): the setup is the play — one press on chips, the pressed chip's value the column's; never blank on a save.
+    asIs('Play', 'setup_id'),
     asIs('Scenario name', 'scenario_label'),
     asIs('From analysis', 'analysis_card_id'),
     { key: 'Either/or with', columns: ['scenario_group_id'], screen: (text) => String(!blank(text)), row: ({ row }) => String(row.scenario_group_id !== null) },

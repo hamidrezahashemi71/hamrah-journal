@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
-import { dialogClosed, openADay } from './helpers.ts'
+import { dialogClosed, openADay, pressAPlayIfAsked } from './helpers.ts'
 
 /**
  * **Break-even win rate** (14, D-203): `1 / (1 + R)` beside the R:R — on the plan form and in the calculator with
@@ -48,6 +48,7 @@ test('a plan shows the win rate its R:R needs, before costs, and the saved card 
   await expect(breakEven).not.toContainText('%')
 
   await fill(page, 'Target', '4402.00')
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await dialog(page).getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 

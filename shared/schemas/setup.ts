@@ -47,6 +47,14 @@ export const SetupDescriptionSchema = z.string().refine(
   `expected at most ${String(SETUP_DESCRIPTION_MAX)} characters`,
 )
 
+/**
+ * **The day a play is played on** (PLAY-1A, 0070 `day_context_is_known`, D-991): his mark on a setup, so a plan made from
+ * a prep level on a TREND day opens with the setup marked TREND (PLAY-1), on a RANGE day the one marked RANGE (PLAY-2) —
+ * his playbook's two contexts (MARKET_PREP step 1). The words are the playbook's, not the prep run's UP / DOWN / RANGE.
+ */
+export const DayContextMarkSchema = z.enum(['TREND', 'RANGE'])
+export type DayContextMark = z.infer<typeof DayContextMarkSchema>
+
 /** `checklist_item_id_is_a_key` — the key a card's `checklist_answers` holds for the item. */
 export const ChecklistItemIdSchema = z.string().regex(/^[0-9a-z]{1,8}$/)
 /** `checklist_wording_is_a_line`: one line, his words. */
@@ -72,6 +80,11 @@ const SetupShape = z.strictObject({
    * before 0033, which restores as that migration would have left it.
    */
   rr_min_hundredths: RrMinHundredthsSchema.nullable().default(null),
+  /**
+   * **Which day's prep context this version is pre-filled on** (PLAY-1A, 0070, D-991). Null: no mark. Defaults to null for
+   * a backup from before 0070, which restores as that migration would have left it.
+   */
+  day_context: DayContextMarkSchema.nullable().default(null),
   /** Null while he trades it. Retired, it leaves every picker and stays readable on the cards that name it. */
   retired_at: IsoInstantSchema.nullable(),
   created_at: IsoInstantSchema,
@@ -87,6 +100,8 @@ export const SetupSchema = SetupShape.superRefine((setup, ctx) => {
   if (setup.id === NO_SETUP_ID && (setup.retired_at !== null || setup.own_exit_plan !== 0 || setup.checklist.length > 0)) {
     ctx.addIssue({ code: 'custom', path: ['id'], message: '"no setup" is never retired, has no exit plan and no checklist' })
   }
+  // `no_setup_has_no_day_context` (0070): "no setup" is no play, so no day pre-fills it.
+  if (setup.name === null && setup.day_context !== null) ctx.addIssue({ code: 'custom', path: ['day_context'], message: '"no setup" carries no day mark' })
   const seen = new Set<string>()
   setup.checklist.forEach((item, index) => {
     if (seen.has(item.item_id)) ctx.addIssue({ code: 'custom', path: ['checklist', index, 'item_id'], message: 'an item id is used once in a checklist' })
@@ -100,11 +115,21 @@ export type Setup = z.infer<typeof SetupSchema>
  * item he has just added has no `item_id` yet; the server gives it the next free one (`shared/setups/edit.ts`).
  */
 export const SetupInputSchema = z.strictObject({
-  name: SetupNameSchema,
+  /**
+   * Not `none`, whatever its capitals (PLAY-1A, data-integrity-reviewer m2): the export spells his «بدون ستاپ» `none`, so a
+   * setup of that name would merge with it in every per-play row. Refused on input only — a row of it put back by a
+   * restore is read as it is.
+   */
+  name: SetupNameSchema.refine((name) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) !== 'none', '"none" is the spelling of "no setup"'),
   version: SetupVersionSchema,
   description: SetupDescriptionSchema,
   own_exit_plan: FlagSchema,
   rr_min_hundredths: RrMinHundredthsSchema.nullable(),
+  /**
+   * His «روز روند / روز رنج» mark (PLAY-1A, D-991) — always sent: a page from before 0070 sends none, and is refused rather
+   * than read as clearing a mark it never showed (data-integrity-reviewer n6). A backup's row defaults (`SetupSchema`).
+   */
+  day_context: DayContextMarkSchema.nullable(),
   checklist: z.array(z.strictObject({ item_id: ChecklistItemIdSchema.optional(), wording: ChecklistWordingSchema })).max(CHECKLIST_ITEMS_MAX),
 })
 export type SetupInput = z.infer<typeof SetupInputSchema>

@@ -3,6 +3,7 @@ import type { StatsReport } from '../../../shared/schemas/stats.ts'
 import { useLanguage, useWords } from '../../app/locale/useWords.ts'
 import { formatPct, formatRr } from '../cards/risk/format.ts'
 import { EquityChart } from './charts/EquityChart.tsx'
+import { MissedPlaysTable } from './MissedPlays.tsx'
 import { STATS_WORDS } from './locale/index.ts'
 import { MoneyR } from './MoneyR.tsx'
 import styles from './Stats.module.css'
@@ -65,7 +66,10 @@ export function EquityBlock({ report }: { report: StatsReport }) {
   )
 }
 
-/** **The missed setups** — how many he marked «از دست رفت», and GREEN-3's verdict of each. */
+/**
+ * **The missed setups** — how many he marked «از دست رفت», and GREEN-3's verdict of each; since PLAY-1A, the same per
+ * play, hypothetical and apart (`MissedPlaysTable`, D-994).
+ */
 export function MissedBlock({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS).missed
   const m = report.missed
@@ -73,6 +77,7 @@ export function MissedBlock({ report }: { report: StatsReport }) {
     <section className={styles.block} aria-labelledby="stats-missed" data-stats-section="missed">
       <h2 id="stats-missed" className={styles.heading}>{words.title}</h2>
       <p>{words.line(m.n, m.target, m.stop, m.neither, m.ambiguous, m.unread)}</p>
+      <MissedPlaysTable report={report} />
     </section>
   )
 }

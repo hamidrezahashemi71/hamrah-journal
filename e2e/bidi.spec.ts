@@ -4,7 +4,7 @@ import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { apply } from './form-cases.ts'
-import { blur, dialogClosed, openAccountForm, unfoldAll } from './helpers.ts'
+import { blur, dialogClosed, openAccountForm, pressAPlayIfAsked, unfoldAll } from './helpers.ts'
 
 /**
  * **Numbers read the way MetaTrader prints them, whichever way the page runs** — PHASE3 spec §3 and §4.
@@ -124,6 +124,7 @@ test('every figure reads in the order it is written — money, risk, a sign, a h
   await apply(page, { label: 'Time', fill: '1332' })
   // 1.00% of 10,000.00 over a 1.00 stop on gold: 1.00 lot, which risks 100.00.
   await readsLeftToRight(dialog.getByText('100.00 USD · 1.00%'))
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await dialog.getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 

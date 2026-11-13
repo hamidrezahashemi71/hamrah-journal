@@ -51,9 +51,9 @@ const read = async <T>(path: string): Promise<T> => (await (await app.request(pa
 const setups = (): Promise<SetupInUse[]> => read<SetupInUse[]>('/api/setups')
 const sources = (): Promise<AiSourceInUse[]> => read<AiSourceInUse[]>('/api/ai-sources')
 const asInput = (setup: Setup, change: Partial<SetupInput> = {}): SetupInput => ({
-  name: setup.name ?? '', version: setup.version ?? '', description: setup.description, own_exit_plan: setup.own_exit_plan, rr_min_hundredths: setup.rr_min_hundredths, checklist: setup.checklist, ...change,
+  name: setup.name ?? '', version: setup.version ?? '', description: setup.description, own_exit_plan: setup.own_exit_plan, rr_min_hundredths: setup.rr_min_hundredths, day_context: setup.day_context, checklist: setup.checklist, ...change,
 })
-const BLSH: SetupInput = { name: 'BLSH', version: '1', description: 'Buy low, sell high.', own_exit_plan: 0, rr_min_hundredths: null, checklist: [{ wording: 'خرید در کف' }, { wording: 'حجم طبق پلن است' }] }
+const BLSH: SetupInput = { name: 'BLSH', version: '1', description: 'Buy low, sell high.', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist: [{ wording: 'خرید در کف' }, { wording: 'حجم طبق پلن است' }] }
 
 async function account(): Promise<string> {
   const response = await app.request('/api/accounts', json('POST', { name: 'Alpari demo', account_type: 'PROP', broker: 'FTMO', opened_on: '2026-09-01', initial_balance_minor: 1_000_000 }))
@@ -98,6 +98,7 @@ describe('the setups he keeps', () => {
     ['a line too long', { checklist: [{ wording: 'x'.repeat(121) }] }],
     ['a line of two lines', { checklist: [{ wording: 'a\nb' }] }],
     ['an id it may not choose', { id: 'mine' }],
+    ['the name "none", whatever its capitals — the spelling of «بدون ستاپ» (PLAY-1A, data-integrity-reviewer m2)', { name: 'None' }],
   ])('refuse %s before anything is written', async (_label, change) => {
     expect((await app.request('/api/setups', json('POST', { ...BLSH, ...change }))).status).toBe(400)
     expect(await setups()).toHaveLength(2)
@@ -211,6 +212,39 @@ describe('saving a version a card names', () => {
     const clash = await app.request('/api/setups/SP2L@1.0', json('PUT', asInput(SP2L, { version: '1.1', own_exit_plan: 0 })))
     expect(clash.status).toBe(400)
     expect(await setups()).toHaveLength(3)
+  })
+})
+
+/** PLAY-1A (0070, D-991): his «روز روند / روز رنج» mark. Red-proof, against this file alone: `assertContextFree` left out of the in-place save. */
+describe('his day mark — which play a prep-born plan of that day opens with', () => {
+  it('is saved in place on a version a card names, under the same id, and cleared the same way', async () => {
+    await trade(await account(), { setup_id: 'SP2L@1.0' })
+    const marked = await app.request('/api/setups/SP2L@1.0', json('PUT', asInput(SP2L, { day_context: 'TREND' })))
+    expect(await marked.json()).toMatchObject({ saved: 'in-place', setup: { id: 'SP2L@1.0', day_context: 'TREND' } })
+    const cleared = await app.request('/api/setups/SP2L@1.0', json('PUT', asInput(SP2L)))
+    expect(await cleared.json()).toMatchObject({ saved: 'in-place', setup: { id: 'SP2L@1.0', day_context: null } })
+    expect(await setups()).toHaveLength(2)
+  })
+
+  it('is one play per day: another name’s mark refused in words — on a create and on an edit — and nothing written', async () => {
+    await app.request('/api/setups/SP2L@1.0', json('PUT', asInput(SP2L, { day_context: 'TREND' })))
+    const created = await app.request('/api/setups', json('POST', { ...BLSH, name: 'PLAY-1', day_context: 'TREND' }))
+    expect([created.status, await created.json()]).toEqual([400, { error: 'SP2L already carries the trend-day mark: one play per day mark' }])
+    expect(await setups()).toHaveLength(2)
+
+    const blsh = (await (await app.request('/api/setups', json('POST', BLSH))).json()) as Setup
+    const edited = await app.request(`/api/setups/${blsh.id}`, json('PUT', asInput(blsh, { day_context: 'TREND' })))
+    expect(edited.status).toBe(400)
+    expect((await setups()).find((setup) => setup.id === blsh.id)?.day_context).toBeNull()
+    // The other day is free.
+    expect(await (await app.request(`/api/setups/${blsh.id}`, json('PUT', asInput(blsh, { day_context: 'RANGE' })))).json()).toMatchObject({ setup: { day_context: 'RANGE' } })
+  })
+
+  it('may be carried by a new version of the same play, beside the old one', async () => {
+    await trade(await account(), { setup_id: 'SP2L@1.0' })
+    await app.request('/api/setups/SP2L@1.0', json('PUT', asInput(SP2L, { day_context: 'TREND' })))
+    const next = await app.request('/api/setups/SP2L@1.0', json('PUT', asInput(SP2L, { version: '1.1', own_exit_plan: 0, day_context: 'TREND' })))
+    expect(await next.json()).toMatchObject({ saved: 'new-version', setup: { name: 'SP2L', version: '1.1', day_context: 'TREND' } })
   })
 })
 

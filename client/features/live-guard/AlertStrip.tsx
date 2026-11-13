@@ -11,6 +11,7 @@ import { clockTime } from '../cards/time.ts'
 import { useBalanceVeil, useDayRules } from '../day-rules/dayRules.ts'
 import { DAY_RULES_WORDS } from '../day-rules/locale/index.ts'
 import { DayEndButton } from '../day-end/DayEndButton.tsx'
+import { UntaggedToday } from '../plays/UntaggedToday.tsx'
 import { dayGates } from '../sizing/gates.ts'
 import { SIZING_WORDS } from '../sizing/locale/index.ts'
 import { SizingPanel } from '../sizing/SizingPanel.tsx'
@@ -116,7 +117,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
         trades={now === null ? null : tradesLine(now, accountId, words)}
         phone={now === null ? null : phoneLine(now, accountId, words)}
         lookouts={now === null ? [] : lookoutLines(now, accountId, words)}
-        dayEnd={live && rules !== null && rules.day !== null && <DayEndButton accountId={accountId} ended={rules.day_end} />}
+        dayEnd={live && rules !== null && rules.day !== null && <DayEndButton accountId={accountId} ended={rules.day_end} />} untagged={live && rules !== null && rules.day_end !== null && <UntaggedToday accountId={accountId} />}
         sizing={guard !== null && now?.state === 'watching' && now.account_id === accountId && (
           <SizingPanel budget={now.budget} sizing={now.sizing} prop={now.prop} propDrawdown={now.prop_drawdown ?? null} survive={now.survive ?? null} instruments={instruments} accountName={accountName} currency={currency}
             weights={guard.weights} balanceAtDayStartMinor={now.balance_at_day_start_minor}

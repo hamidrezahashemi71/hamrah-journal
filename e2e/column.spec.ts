@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { apply } from './form-cases.ts'
-import { dialogClosed, openADay, pressCardAction } from './helpers.ts'
+import { dialogClosed, openADay, pressAPlayIfAsked, pressCardAction } from './helpers.ts'
 
 /**
  * **13a's shell, measured on screen** — PHASE4 spec §2, §3 and Part E.
@@ -80,6 +80,7 @@ test('a plan leads with risk and R:R, keeps every figure, and its ledger lines u
   ]) {
     await apply(page, step)
   }
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 

@@ -5048,3 +5048,51 @@ overlapping positions (§108's «≤ بدترین حالت»), so it used at mos
 - **Q7** — the split's parts «برد · باخت · سربه‌سر · خروج پیش از هدف · خارج از پلن» — keep, or «سود / زیان» for the first two?
 - **Q8** — «جمع تا این روز» for the running total — keep, or «تجمعی»?
 - **Q9** — R31 trailing opens with your live strip's own words «از سقف بالانس» (§77); keep the sentence after it, or shorter («از سقف بالانس — این‌جا سنجیده نمی‌شود»)?
+
+## 124. PLAY-1A — a play on every plan, trade and MISSED plan (PLAY-1A, D-990 … D-994) — **PROPOSED with the plan (2026-11-13), for the owner's ruling**
+
+Figures stay Latin (UX rule 5). Your brief's own words are yours: «پلی», «بدون پلی», «فرضی», «هرگز جمع نمی‌شود». A play's
+name and version are your own spelling (`PLAY-1 v1`), the same in both languages. Item 00 adds no string: the curve's
+legend says R31 trailing in the KPI tile's own words (§123 Q9) — «حد کل (R31): » then that sentence.
+
+### The play, one press (`client/features/plays/locale`)
+
+| key | English | Farsi |
+|---|---|---|
+| `label` (the chips' name, on the plan form) | Play | پلی — *yours* |
+| `none` (the last chip) | No play | بدون پلی — *yours* |
+| `required` (the plan form's refusal, his Q4) | Choose a play — or “No play”. | یک پلی انتخاب کنید — یا «بدون پلی». |
+| `side.LONG` / `.SHORT` | Long / Short | خرید / فروش (as §77) |
+| `untagged.title` (under «روز تمام شد») | Today’s trades with no play: 1 — one press each | معامله‌های امروز بدون پلی: 1 — برای هر کدام یک انتخاب |
+| `untagged.saved` (toast) | Play saved | پلی ثبت شد |
+| `untagged.failed` (toast) | Not saved: … | ثبت نشد: … |
+
+### The day mark on a setup (`client/features/settings/locale`, form)
+
+| key | English | Farsi |
+|---|---|---|
+| `form.dayContext` | This play’s day | روز این پلی |
+| `form.dayContextChip.TREND` / `.RANGE` | Trend day / Range day | روز روند / روز رنج — *yours* (MARKET_PREP) |
+| `form.dayContextHint` | A plan made from a prep level opens with this play on a day of that context. Optional. | پلنی که از سطح پرپ ساخته شود، در روزی با همین ساختار روز با این پلی باز می‌شود. اختیاری. |
+| `form.dayContextHeld` | PLAY-1 already has “Trend day” — one play per day. Clear one of them. | «روز روند» را PLAY-1 دارد — هر روز یک پلی. یکی را بردارید. |
+
+### The missed plans per play (`client/features/stats/locale`, `missed.plays`)
+
+| key | English | Farsi |
+|---|---|---|
+| `missed.plays.caption` | By play — hypothetical: had I taken them. Never added to the real trades. | به تفکیک پلی — فرضی: اگر گرفته بودم. هرگز با معامله‌های واقعی جمع نمی‌شود. — *yours* in part |
+| `missed.plays.columns.play` | Play | پلی |
+| `missed.plays.columns.target` / `.stop` | To the target / To the stop | به هدف / به حد ضرر (as the missed line) |
+| `missed.plays.columns.winRate` | Hypothetical win rate | نرخ برد فرضی |
+| `missed.plays.columns.meanR` | Hypothetical mean R | میانگین R فرضی |
+| `missed.plays.noDecided` | none has reached its target or its stop yet | هنوز هیچ‌کدام به هدف یا حد ضرر نرسیده |
+| `missed.plays.unknownR` | R unknown: 3 | R نامعلوم: 3 (as §123) |
+
+- **Q1** — the field's word: the new surfaces say «پلی»; the **existing** ones still say «ستاپ» — the trade form's select,
+  the plan card's line «ستاپ …», the Settings page's list «ستاپ‌ها», «آمار»'s «پلی (ستاپ)» column and its no-play rows
+  «بدون ستاپ (به تشخیص خودم)» / «انتخاب نشده» (§48). **Proposed: «پلی» everywhere, «بدون پلی» for «بدون ستاپ»** — one
+  locale edit per key, no code; or keep «ستاپ» where it stands?
+- **Q2** — «روز این پلی» for the Settings mark — keep, or «کانتکست روز» / «روز بازی»? («کانتکست» is retired outside the five
+  questions — «ساختار», D-934; the hint therefore says «ساختار روز».)
+- **Q3** — the untagged list's line «برای هر کدام یک انتخاب» — keep, or «با یک کلیک ثبت کنید»?
+- **Q4** — the caption's «اگر گرفته بودم» — keep, or «اگر معامله شده بود»?

@@ -96,10 +96,12 @@ test('a plan’s form shows its alternative and its setup, and saving it untouch
   await cardOf(page, 'Buy the sweep').getByRole('button', { name: 'Edit' }).click()
   await expect(dialog.getByLabel('Scenario name', { exact: true })).toHaveValue('Buy the sweep')
   await expect(dialog.getByLabel('Either/or with', { exact: true })).toHaveValue(a)
-  await expect(dialog.getByLabel('Setup', { exact: true })).toHaveValue('')
+  // PLAY-1A (D-992): the plan's setup is its play, pressed on chips — none yet on a plan written before it asked.
+  const play = dialog.locator('[data-chips="plan-play"]')
+  await expect(play).toHaveAttribute('data-value', '')
 
   // An ordinary edit — a setup, nothing about the scenario — leaves the group exactly where it was.
-  await dialog.getByLabel('Setup', { exact: true }).selectOption({ label: 'SP2L v1.0' })
+  await play.locator('[data-chip="SP2L@1.0"]').click()
   await dialog.getByRole('button', { name: 'Save' }).click()
   await dialogClosed(page)
   await expect(cardOf(page, 'Buy the sweep').locator('[data-plan-setup]')).toHaveText('Setup SP2L v1.0')

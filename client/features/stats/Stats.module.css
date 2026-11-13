@@ -70,6 +70,13 @@
   font-size: var(--text-xs);
 }
 
+/* PLAY-1A (D-991): a play's version, on the row under its name — indented one step, quieter, never a colour of its own. */
+.version th {
+  padding-inline-start: var(--space-6);
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
+}
+
 /* STATS-1C B4: the trade table folds behind a native disclosure, its summary as quiet as the 2×2's lists. */
 .details summary {
   cursor: pointer;

@@ -10,6 +10,7 @@ import { afterPeakDays, dayReadings, equityPoints } from './equity.ts'
 import { executionOf } from './execution.ts'
 import { expectancyOf, winLossOf } from './expectancy.ts'
 import { inCloseOrder, losingStreakOf, maxDrawdownOf, profitFactorOf, worstDayOf } from './figures.ts'
+import { missedPlaysOf } from './missed-plays.ts'
 import { outcomesOf, winRateOf } from './outcomes.ts'
 import { playsOf } from './plays.ts'
 import { entryVerdictOf, processOf } from './process.ts'
@@ -113,5 +114,7 @@ export function statsOf(tables: readonly Table[], scope: StatsScope, pair: Pair 
     daily: dailyOf(rangeDays),
     outcomes: outcomesOf(closed),
     trades: tradesTableOf(ordered),
+    // PLAY-1A (D-994) — the missed plans per play: hypothetical, read from the plans alone, never beside a trade.
+    missed_plays: missedPlaysOf(rangePlans),
   }
 }

@@ -5,7 +5,7 @@ import { CARD_KIND_IDS } from '../shared/card-kinds/types.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { apply, CASES, readForm, type ScreenState } from './form-cases.ts'
-import { dialogClosed, openADay, pressCardAction } from './helpers.ts'
+import { dialogClosed, openADay, pressAPlayIfAsked, pressCardAction } from './helpers.ts'
 import { SHOWN, screenVsRow } from './screen-vs-row.ts'
 
 /**
@@ -86,6 +86,7 @@ test('#plan: Ctrl+Enter from inside Risk amount saves the request the card can r
   await apply(page, { label: 'Stop', fill: '4384.12' })
   const money = page.getByRole('dialog').getByLabel('Risk amount', { exact: true })
   await money.fill('159.99')
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await money.press('Control+Enter')
   await dialogClosed(page)
 
@@ -136,6 +137,7 @@ test('#plan: a restored draft, tabbed through, keeps the volume he typed and sho
   await expect(box('Volume (lots)'), 'leaving an untouched box resized nothing').toHaveValue('0.04')
   await expect(box('Risk amount'), 'the request is shown, not a blank').toHaveValue('53.00')
 
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed — pressed before the screen is read
   const screen = await readForm(page)
   await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
@@ -158,6 +160,7 @@ test('#trade: recorded from a plan and saved untouched — the row holds what th
   await apply(page, { label: 'Symbol', select: 'XAUUSD' })
   await apply(page, { label: 'Entry', fill: '4394.12' })
   await apply(page, { label: 'Stop', fill: '4389.12' })
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 

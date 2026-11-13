@@ -47,11 +47,15 @@ describe('«اجرای پلن» — the block the page opens with (Toma, amendme
  * - `r_hundredths` beside `net_minor` (a `MoneyR`), or beside `net_hundredths` (the payoff: a ratio beside its money's);
  * - `r_low_hundredths` / `r_high_hundredths` (STATS-1C's interval) only beside BOTH `net_minor` and the `r_hundredths` mean;
  * - `rr_hundredths` is the trade table's planned R:R, a ratio of two price distances and no R result (D-987) — named here,
- *   not passed by an accident of its spelling.
+ *   not passed by an accident of its spelling;
+ * - `r_mean_hundredths` and its interval only in a MISSED plan's row — an object holding the verdict counts (`target_n`,
+ *   `stop_n`): a hypothetical R, and a missed plan moved no money (PLAY-1A, D-994; the brief's "expectancy in R"). Named
+ *   here, and nowhere else allowed.
  * Two counts are R-named and are no R. Any other R-named key is flagged by name.
  */
 const R_COUNTS = ['r_n', 'r_unknown_n']
 const PLANNED_RATIOS = ['rr_hundredths']
+const HYPOTHETICAL_R = ['r_mean_hundredths', 'r_low_hundredths', 'r_high_hundredths']
 
 /** Every key holding an R figure, and whether its object holds the money beside it (R5, the brief's amendment E). */
 function rKeysWithoutMoney(value: unknown, at = '$'): string[] {
@@ -60,6 +64,7 @@ function rKeysWithoutMoney(value: unknown, at = '$'): string[] {
   const object = value as Record<string, unknown>
   const own = Object.keys(object).flatMap((key) => {
     if (R_COUNTS.includes(key) || PLANNED_RATIOS.includes(key)) return []
+    if (HYPOTHETICAL_R.includes(key) && 'target_n' in object && 'stop_n' in object && !('net_minor' in object)) return []
     if (key === 'r_hundredths') return 'net_minor' in object || 'net_hundredths' in object ? [] : [`${at}.${key}`]
     if (key === 'r_low_hundredths' || key === 'r_high_hundredths') return 'net_minor' in object && 'r_hundredths' in object ? [] : [`${at}.${key}`]
     return /(^|_)r(_|$)|r_sum|rr_/.test(key) ? [`${at}.${key} (an R named apart from the figures above)`] : []
@@ -95,15 +100,19 @@ describe('dollars lead, R follows — no R figure without its money beside it (R
     expect(rKeysWithoutMoney({ row: { rr_target: 200 } })).toHaveLength(1) // a planned ratio under any other name
     expect(rKeysWithoutMoney({ payoff: { r_hundredths: 150 } })).toEqual(['$.payoff.r_hundredths'])
     expect(rKeysWithoutMoney({ mean: { net_minor: 5, avg_r: 30 } })).toHaveLength(1)
+    // PLAY-1A: a hypothetical mean passes only in a missed plan's row — never alone, never beside money.
+    expect(rKeysWithoutMoney({ row: { target_n: 2, stop_n: 1, r_mean_hundredths: 83, r_low_hundredths: -100 } })).toEqual([])
+    expect(rKeysWithoutMoney({ row: { n: 3, r_mean_hundredths: 83 } })).toEqual(['$.row.r_mean_hundredths (an R named apart from the figures above)'])
+    expect(rKeysWithoutMoney({ row: { target_n: 2, stop_n: 1, net_minor: 5, r_mean_hundredths: 83 } })).toHaveLength(1)
   })
 
   it('holds for STATS-1C’s figures: the expectancy, its interval, the payoff and every play beside their money', () => {
-    const trades = Array.from({ length: 6 }, (_, index) => trade(D1, `09:0${String(index)}`, { net: index % 2 === 0 ? '3.00' : '-2.00', r: index % 2 === 0 ? '0.30' : '-0.20', setup: index < 3 ? 'SP2L v1.0' : null }))
+    const trades = Array.from({ length: 6 }, (_, index) => trade(D1, `09:0${String(index)}`, { net: index % 2 === 0 ? '3.00' : '-2.00', r: index % 2 === 0 ? '0.30' : '-0.20', setup: index < 3 ? 'SP2L v1.0' : null, setup_name: index < 3 ? 'SP2L' : null, setup_version: index < 3 ? '1.0' : null }))
     const report = statsOf(tables({ days: [day(D1)], trades }), scope)
     expect(report.expectancy).toMatchObject({ n: 6, net_minor: 50, r_hundredths: 5, r_n: 6, r_unknown_n: 0 })
     expect(report.expectancy?.r_low_hundredths).not.toBeNull()
     expect(report.win_loss.payoff).toEqual({ net_hundredths: 150, r_hundredths: 150 })
-    expect(report.plays.map((row) => row.setup)).toEqual(['SP2L v1.0', null])
+    expect(report.plays.map((row) => [row.play, row.versions.map((version) => version.version)])).toEqual([['SP2L', ['1.0']], [null, []]])
     expect(rKeysWithoutMoney(report)).toEqual([])
   })
 })

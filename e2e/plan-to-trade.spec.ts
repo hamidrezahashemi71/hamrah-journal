@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { accountByApi, openDayOf } from './account-api.ts'
 import { pick } from './form-cases.ts'
-import { dialogClosed, openADay, pressCardAction, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, pressAPlayIfAsked, pressCardAction, unfoldAll } from './helpers.ts'
 import { goldPlan, openPlansOf, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -51,6 +51,7 @@ test('a plan, recorded as the trade that filled, keeps what it intended', async 
   await fill(page, 'Target', '4380.00')
   const plannedVolume = await box(page, 'Volume (lots)').inputValue()
   expect(plannedVolume, 'the form sized the plan').not.toBe('')
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await dialog(page).getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 

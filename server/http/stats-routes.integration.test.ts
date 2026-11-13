@@ -88,7 +88,7 @@ describe('GET /accounts/:id — the report', () => {
     expect(r.win_loss.payoff).toEqual({ net_hundredths: 200, r_hundredths: 200 })
     expect(r.win_loss.flat_n).toBe(0)
     // No trade of the fixture names a setup: one row, the never-tagged — the same trades in the same order as the whole.
-    expect(r.plays).toEqual([{ setup: null, n: 6, wins_n: 3, win_bp: 5000, expectancy: r.expectancy, total: { net_minor: 1178, r_hundredths: 250, r_n: 6 } }])
+    expect(r.plays).toEqual([{ play: null, n: 6, wins_n: 3, win_bp: 5000, expectancy: r.expectancy, total: { net_minor: 1178, r_hundredths: 250, r_n: 6 }, versions: [] }])
     expect(r.rolling).toEqual({ w20: [], w50: [] })
   })
 

@@ -65,9 +65,15 @@ export const REPORT: StatsReport = StatsReportSchema.parse({
   win_loss: { wins: amount(6, 2_355, 500), losses: amount(5, -1_177, -300), flat_n: 1, payoff: { net_hundredths: 167, r_hundredths: 139 } },
   rolling: { w20: [], w50: [] },
   plays: [
-    { setup: 'SP2L v1.0', n: 7, wins_n: 4, win_bp: 5714, expectancy: expectancy(7, 214, 7, 43, -10, 96), total: pair(1_500, 300, 7) },
-    { setup: 'none', n: 1, wins_n: 0, win_bp: 0, expectancy: expectancy(1, -147, 1, -50, null, null), total: pair(-147, -50, 1) },
-    { setup: null, n: 4, wins_n: 2, win_bp: 5000, expectancy: expectancy(4, -46, 3, -7, -40, 30), total: pair(-185, -20, 3) },
+    // PLAY-1A (D-991): by name, the versions under it — SP2L's two add up to it.
+    {
+      play: 'SP2L', n: 7, wins_n: 4, win_bp: 5714, expectancy: expectancy(7, 214, 7, 43, -10, 96), total: pair(1_500, 300, 7), versions: [
+        { version: '1.0', n: 5, wins_n: 3, win_bp: 6000, expectancy: expectancy(5, 260, 5, 50, -10, 110), total: pair(1_300, 250, 5) },
+        { version: '1.1', n: 2, wins_n: 1, win_bp: 5000, expectancy: expectancy(2, 100, 2, 25, -50, 100), total: pair(200, 50, 2) },
+      ],
+    },
+    { play: 'none', n: 1, wins_n: 0, win_bp: 0, expectancy: expectancy(1, -147, 1, -50, null, null), total: pair(-147, -50, 1), versions: [] },
+    { play: null, n: 4, wins_n: 2, win_bp: 5000, expectancy: expectancy(4, -46, 3, -7, -40, 30), total: pair(-185, -20, 3), versions: [] },
   ],
   // STATS-1C group B (D-987)
   win_rate: { n: 12, wins_n: 6, bp: 5000 },
@@ -87,6 +93,13 @@ export const REPORT: StatsReport = StatsReportSchema.parse({
       { part: 'early_exit', n: 1, share_bp: 833 }, { part: 'outside_plan', n: 1, share_bp: 833 },
     ],
   },
+  // PLAY-1A (D-994): the missed plans per play — hypothetical; Σ n = missed.n (2).
+  missed_plays: [
+    {
+      play: 'T-3ID', n: 2, target_n: 1, stop_n: 0, neither_n: 0, ambiguous_n: 0, unread_n: 1, win_bp: 10_000, r_n: 1, r_mean_hundredths: 200, r_low_hundredths: null, r_high_hundredths: null,
+      versions: [{ version: '0.1', n: 2, target_n: 1, stop_n: 0, neither_n: 0, ambiguous_n: 0, unread_n: 1, win_bp: 10_000, r_n: 1, r_mean_hundredths: 200, r_low_hundredths: null, r_high_hundredths: null }],
+    },
+  ],
   trades: [
     { card_id: 't0001', journal_day: '2026-10-22', occurred_at: '2026-10-22T10:42:00+03:30', setup: 'SP2L v1.0', figure: pair(942, 200, 1), plan_adherence: 'YES', rr_hundredths: 200 },
     { card_id: 't0002', journal_day: '2026-10-20', occurred_at: '2026-10-20T09:00:00+03:30', setup: null, figure: pair(-471, null, 0), plan_adherence: null, rr_hundredths: null },
@@ -100,9 +113,16 @@ export const text = (markup: string): string => markup.replace(/<[^>]+>/g, '').r
 /**
  * Every marked cell whose text holds an R figure but no money figure — what R5 forbids. Cells and list items are read
  * apart, so a list item inside a marked cell (the 2×2's trades) is held on its own, not by its cell's other money.
+ *
+ * **R5's one named exception** (PLAY-1A, D-994; the schema's in `report.test.ts`): the missed plans' table — a
+ * hypothetical R, and a missed plan moved no money. It is cut out here, whole and by name, and held by
+ * `stats-render-play1a.test.ts` to carry no money at all; every other cell is walked as before.
  */
-export function rWithoutMoney(markup: string): string[] {
-  return ['td', 'li'].flatMap((tag) => [...markup.matchAll(new RegExp(`<${tag}\\b[^>]*data-cell="[^"]+"[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))])
+export const HYPOTHETICAL_TABLE = /<table\b[^>]*data-missed-plays[^>]*>[\s\S]*?<\/table>/g
+
+export function rWithoutMoney(markup: string, hypothetical: 'skip' | 'walk' = 'skip'): string[] {
+  const walked = hypothetical === 'skip' ? markup.replace(HYPOTHETICAL_TABLE, '') : markup
+  return ['td', 'li'].flatMap((tag) => [...walked.matchAll(new RegExp(`<${tag}\\b[^>]*data-cell="[^"]+"[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))])
     .map((match) => text(match[1] ?? ''))
     .filter((cell) => /\d\.\d{2}R/.test(cell) && !/\d\.\d{2}\s*USD/.test(cell))
 }

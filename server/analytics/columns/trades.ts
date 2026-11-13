@@ -78,4 +78,7 @@ export const TRADE_COLUMNS: readonly ColumnDoc[] = [
   ...CONTEXT_COLUMNS,
   // GREEN-4 (D-983) — after the context answers, as every new column is (C6).
   { name: 'order_type', unit: 'MARKET, STOP or LIMIT', source: 'cards.order_type — MetaTrader’s type of the order that opened the deal, from the sync’s read (BUY/SELL → MARKET, *_STOP → STOP, *_LIMIT → LIMIT)', origin: 'frozen', nullMeans: 'not read: typed by hand, an order the terminal did not return, or a stop-limit — never read as MARKET' },
+  // PLAY-1A (D-991) — after `order_type`, as every new column is (C6). A play is a setup's name; its versions stay apart.
+  { name: 'setup_name', unit: 'the setup\'s name — the play; none = his "no setup"', source: 'the setup `setup` spells (its own, else its pyramid\'s leg 1), its name alone (setupParts)', origin: 'derived', nullMeans: 'no setup named' },
+  { name: 'setup_version', unit: UNIT.text, source: 'the same setup\'s version label', origin: 'derived', nullMeans: 'no setup named, or his "no setup"' },
 ]

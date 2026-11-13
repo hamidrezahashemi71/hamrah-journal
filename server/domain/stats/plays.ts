@@ -1,26 +1,55 @@
-import type { PlayRow } from '../../../shared/schemas/stats-expectancy.ts'
+import type { PlayRow, PlayVersionRow } from '../../../shared/schemas/stats-expectancy.ts'
+import { foldName } from '../../../shared/setups/day-play.ts'
 import { shareBp, sumOf } from './arithmetic.ts'
 import type { ClosedTrade } from './cells.ts'
 import { expectancyOf } from './expectancy.ts'
 
 /**
- * **Per play** (STATS-1C A4, D-986). A play is not stored: a #trade reaches one only through its setup (Settings, a
- * version each — `v_trades_enriched.setup` spells it `name vX`, `none` for his «بدون ستاپ», empty when never tagged;
- * D-450: the statistics group by it). One row per value, the two without a play among them — never dropped, so the
- * rows' n add up to the closed trades. Each: n, wins (net > 0) and their share, expectancy with its interval, net. By
- * net, the most first (R5: money orders the lists); ties by the setup's spelling, never-tagged last.
+ * **Per play — by NAME, the versions under it** (STATS-1C A4, D-986; PLAY-1A, D-991). A play is a setup's name, stable
+ * across its versions (his ruling Q2: a setup carries the play, no new entity): `v_trades_enriched.setup_name` — its own
+ * setup's, else its pyramid's leg 1's — `none` for his «بدون ستاپ», null when never tagged. One row per name, the two
+ * without a play among them — never dropped, so the rows' n add up to the closed trades — and under each named play one
+ * row per `setup_version`, adding up to it. Each: n, wins (net > 0) and their share, expectancy with its interval, net. By
+ * net, the most first (R5: money orders the lists); ties by the spelling, never-tagged last.
  */
 export function playsOf(ordered: readonly ClosedTrade[]): PlayRow[] {
-  const groups = new Map<string | null, ClosedTrade[]>()
-  for (const trade of ordered) groups.set(trade.setup, [...(groups.get(trade.setup) ?? []), trade])
-  const rows = [...groups.entries()].flatMap(([setup, trades]) => {
-    const figures = trades.map((trade) => trade.figure)
-    const expectancy = expectancyOf(figures)
-    const wins = figures.filter((figure) => figure.net_minor > 0).length
-    const win_bp = shareBp(wins, figures.length)
-    return expectancy === null || win_bp === null ? [] : [{ setup, n: figures.length, wins_n: wins, win_bp, expectancy, total: sumOf(figures) }]
+  const rows = [...groupBy(ordered, (trade) => playKey(trade.setup_name))].flatMap(([, trades]) => {
+    const play = trades[0]?.setup_name ?? null
+    const figures = figuresOf(trades)
+    if (figures === null) return []
+    // A version is a named play's only: «بدون ستاپ» and a card naming none have none.
+    const versions = [...groupBy(trades.filter((trade) => trade.setup_version !== null), (trade) => trade.setup_version ?? '')].flatMap(([version, ofVersion]) => {
+      const own = figuresOf(ofVersion)
+      return own === null ? [] : [{ version, ...own }]
+    })
+    return [{ play, ...figures, versions: versions.sort(byNet((row: PlayVersionRow) => row.version)) }]
   })
-  return rows.sort((a, b) => b.total.net_minor - a.total.net_minor || bySetup(a.setup, b.setup))
+  return rows.sort(byNet((row: PlayRow) => row.play))
 }
 
-const bySetup = (a: string | null, b: string | null): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1)
+/**
+ * **A play's key: its name as the table compares names** (`foldName`, NOCASE) — `PLAY-1` and `Play-1` are one play, drawn
+ * under the spelling met first (data-integrity-reviewer m1); null, never tagged, its own.
+ */
+export const playKey = (name: string | null): string | null => (name === null ? null : foldName(name))
+
+/** Groups in the order given — close order, so each group's bootstrap reads its trades in one order. */
+export function groupBy<T, K>(items: readonly T[], keyOf: (item: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>()
+  for (const item of items) groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item])
+  return groups
+}
+
+function figuresOf(trades: readonly ClosedTrade[]): Omit<PlayVersionRow, 'version'> | null {
+  const figures = trades.map((trade) => trade.figure)
+  const expectancy = expectancyOf(figures)
+  const wins = figures.filter((figure) => figure.net_minor > 0).length
+  const win_bp = shareBp(wins, figures.length)
+  return expectancy === null || win_bp === null ? null : { n: figures.length, wins_n: wins, win_bp, expectancy, total: sumOf(figures) }
+}
+
+/** Net, the most first; ties by the spelling, null (never tagged) last. */
+const byNet = <R extends { readonly total: { readonly net_minor: number } }>(spelling: (row: R) => string | null) =>
+  (a: R, b: R): number => b.total.net_minor - a.total.net_minor || bySpelling(spelling(a), spelling(b))
+
+export const bySpelling = (a: string | null, b: string | null): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1)

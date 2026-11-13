@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
-import { dialogClosed, openADay, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, pressAPlayIfAsked, unfoldAll } from './helpers.ts'
 
 /**
  * **The warnings, in the browser** (D-140): beside the number, as he types, and never in the way of a save.
@@ -68,6 +68,7 @@ test('a plan under his R:R says so beside the R:R, clears at 2R, and saves anywa
   await expect(readout(page)).toContainText('Under your 2.00 minimum.')
   // The plan form's live S2 row says the same, as a warning — and the save below goes through it (PLAN-2, D-769).
   await expect(dialog(page).locator('[data-plan-gate="S2"]')).toHaveAttribute('data-gate-mark', 'warn')
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await dialog(page).getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
   await expect(page.locator('ol > li').filter({ hasText: '#plan' })).toContainText('R:R1.50')

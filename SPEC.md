@@ -509,6 +509,24 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > win → loss, the win rate beside it (Q4); and a trade table — new — with «طبق پلن» and the R:R its prices planned.
 > Still out: "markets by profit" until a second instrument has trades, hover or tooltips on the charts, sorting or
 > filtering the table, and a profit or loss tint on any chart.
+> **Plays are in, by the owner's PLAY-1 brief and his plan-mode rulings of 2026-11-13** (PLAY-1A, D-990 … D-995;
+> migration 0070), **as setups — no new entity** (his Q2): a play is a setup's **name**, stable across its versions
+> (PLAY-1, PLAY-2, a candidate such as T-3ID — rows he creates on Settings; SP2L v1.0 stays a row of its own), and a
+> version is a version. «آمار» groups the per-play rows **by name, the versions under it**, through two derived columns
+> (`setup_name`, `setup_version`) — which reverses STATS-1C's "a play being the trade's setup version". **A setup may carry
+> one mark, «روز روند» or «روز رنج»** (`setups.day_context`), so a **prep-born** `#plan` opens with the play of the day's
+> prep context; no other plan is pre-filled. **On the `#plan` form only, the play is the one field that blocks a save**
+> (his Q4): the form saves when a play or «بدون پلی» is pressed, never blank — a narrowing of "every one is advisory …
+> none can block a save" above for this one field, on this one form; a plan the sync or a restore writes, every plan
+> before 0070 and every `#trade` stay as they were, and a trade is never blocked. **Today's untagged trades** are listed
+> under «روز تمام شد» once he ends the day, one press each (his Q3); the write fills a blank only, never over a play he
+> set, «بدون پلی» included. **A MISSED plan's play is measured**: «آمار»'s missed block shows, per play, the verdicts,
+> target ÷ (target + stop) and the mean of a *hypothetical* R (TARGET = the plan's own reward ÷ risk, STOP = −1, the rest
+> unknown — never 0) — never summed with, and never in a row of, the real trades' figures. **Session B's, by
+> `scope-warden`'s split:** the one screen that tags past trades and MISSED plans in bulk, and the trades with no R —
+> each cause, and a risk he types afterwards, stored with its moment and **kept apart** from every R figure (his Q1).
+> Still out: a plays table or any play column on a card, a play on the day page beyond that list, and money on a
+> hypothetical figure.
 >
 > **The day told in order: #live and one card drawn under another are in, by the owner's LIVE-1 decision and its
 > AMENDMENT A (2026-11-02 14:27–14:42) and his rulings recorded with them** (D-910 … D-912; migration 0057, handed over).

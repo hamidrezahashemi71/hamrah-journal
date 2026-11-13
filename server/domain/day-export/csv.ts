@@ -87,6 +87,18 @@ export function setupName(setups: readonly Setup[], id: string | null): string {
   return (setup === null ? null : setupTitle(setup)) ?? id
 }
 
+/**
+ * **A setup's name and version, apart** (PLAY-1A, D-991): a play is a setup's NAME, stable across its versions, so the
+ * statistics group by `name` and show the versions under it. `none` / empty for his «بدون ستاپ»; both empty when the
+ * card names none; an id the list no longer holds is its own name, as `setupName` spells it.
+ */
+export function setupParts(setups: readonly Setup[], id: string | null): { readonly name: string; readonly version: string } {
+  if (id === null) return { name: '', version: '' }
+  if (id === NO_SETUP_ID) return { name: 'none', version: '' }
+  const setup = getSetup(setups, id)
+  return setup === null || setup.name === null || setup.version === null ? { name: id, version: '' } : { name: setup.name, version: setup.version }
+}
+
 /** `own`, `AI: Claude`, or empty when the trade's plan was drawn from no analysis (or it has no plan). */
 export function sourceText(source: AnalysisSource): string {
   if (source.how === 'none') return ''

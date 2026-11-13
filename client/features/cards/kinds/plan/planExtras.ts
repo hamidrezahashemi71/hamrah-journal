@@ -60,6 +60,14 @@ export function extraColumns(state: PlanExtras): ExtraColumns {
 }
 
 /**
+ * **A plan saves only with a play pressed** (PLAY-1A; the owner's ruling Q4, 2026-11-13; D-992): a play, or «بدون پلی» —
+ * never blank. The one field that blocks this form's save — a narrowing, for this field on this form, of "every one is
+ * advisory, none blocks a save" (SPEC §2). The form's rule, not the server's: a plan the sync or a restore writes, every
+ * plan before 0070, and every `#trade` are as they were. A prep-born plan opens with the day's play already pressed.
+ */
+export const playMissing = (state: PlanExtras): boolean => !SetupIdSchema.safeParse(state.setup).success
+
+/**
  * **Whether the save must also tell the scenario route** — only when what the box says differs from what is stored:
  * a new plan with an alternative chosen, or an existing one whose alternative he changed or cleared. `null` is "stand
  * alone again"; `undefined` is "nothing to say", so an ordinary edit of a grouped plan makes no second request.

@@ -75,6 +75,13 @@ const en = {
     title: 'Missed setups',
     line: (n: number, target: number, stop: number, neither: number, ambiguous: number, unread: number): string =>
       `${String(n)} missed — to the target ${String(target)} · to the stop ${String(stop)} · neither ${String(neither)} · unclear ${String(ambiguous)} · not read ${String(unread)}`,
+    // PLAY-1A (D-994) — FARSI_COPY_REVIEW §124, PROPOSED.
+    plays: {
+      caption: 'By play — hypothetical: had I taken them. Never added to the real trades.',
+      columns: { play: 'Play', target: 'To the target', stop: 'To the stop', winRate: 'Hypothetical win rate', meanR: 'Hypothetical mean R' },
+      noDecided: 'none has reached its target or its stop yet',
+      unknownR: (n: number): string => `R unknown: ${String(n)}`,
+    },
   },
   // STATS-1B (D-905 … D-907) — FARSI_COPY_REVIEW §109, PROPOSED. Labels and figures only; the 2×2's two captions are his.
   process: {

@@ -18,7 +18,7 @@ const DAY = '2026-10-12'
 const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
 
 const setup = (id: string, items: readonly string[]): Setup => ({
-  id, name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, retired_at: null, created_at: INSTANT, updated_at: INSTANT,
+  id, name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, retired_at: null, created_at: INSTANT, updated_at: INSTANT,
   checklist: items.map((item_id) => ({ item_id, wording: `item ${item_id}` })),
 })
 

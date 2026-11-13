@@ -1,5 +1,5 @@
 import { formatScaled, parseDecimalToScaled } from '../../../../shared/price.ts'
-import { SetupInputSchema, type Setup, type SetupInput } from '../../../../shared/schemas/setup.ts'
+import { SetupInputSchema, type DayContextMark, type Setup, type SetupInput } from '../../../../shared/schemas/setup.ts'
 
 /**
  * **A setup as the form holds it, and what it sends** (SET-1) — pure, so adding, removing and reordering checklist
@@ -23,12 +23,14 @@ export interface SetupFormState {
   readonly ownExitPlan: boolean
   /** The version's own least R:R as typed — `1.00`; empty is none, and the account's stands (CTX-1). */
   readonly rrMin: string
+  /** His «روز روند / روز رنج» mark — which day's prep pre-fills this version (PLAY-1A, D-991); null is none. */
+  readonly dayContext: DayContextMark | null
   readonly items: readonly FormItem[]
   readonly nextKey: number
 }
 
 /** The form for a new setup, or for one that exists — exactly what its row holds. */
-export function openingForm(setup: Pick<Setup, 'name' | 'version' | 'description' | 'own_exit_plan' | 'rr_min_hundredths' | 'checklist'> | null): SetupFormState {
+export function openingForm(setup: Pick<Setup, 'name' | 'version' | 'description' | 'own_exit_plan' | 'rr_min_hundredths' | 'day_context' | 'checklist'> | null): SetupFormState {
   const items = (setup?.checklist ?? []).map((item, key) => ({ key, item_id: item.item_id, wording: item.wording }))
   return {
     name: setup?.name ?? '',
@@ -36,6 +38,7 @@ export function openingForm(setup: Pick<Setup, 'name' | 'version' | 'description
     description: setup?.description ?? '',
     ownExitPlan: setup?.own_exit_plan === 1,
     rrMin: setup === null || setup.rr_min_hundredths === null ? '' : formatScaled(setup.rr_min_hundredths, 100),
+    dayContext: setup?.day_context ?? null,
     items,
     nextKey: items.length,
   }
@@ -86,6 +89,7 @@ export function formInput(state: SetupFormState): SetupInput {
     description: state.description.trim(),
     own_exit_plan: state.ownExitPlan ? 1 : 0,
     rr_min_hundredths: readRrMin(state.rrMin) ?? null,
+    day_context: state.dayContext,
     checklist: state.items
       .map((item) => ({ ...(item.item_id === undefined ? {} : { item_id: item.item_id }), wording: item.wording.trim() }))
       .filter((item) => item.wording !== ''),

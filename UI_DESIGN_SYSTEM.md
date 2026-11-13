@@ -519,6 +519,20 @@ Source: `client/features/routine/RoutineRow.tsx`, `client/features/routine/Routi
 - Don't: open it by itself, or alert, remind or colour anything about it — it is recorded, never a gate (SMB7); a dialog;
   a step that blocks a save or a send.
 
+### A play, one press (PLAY-1A)
+Source: `client/features/plays/PlayChips.tsx`, `client/features/plays/UntaggedToday.tsx`, `client/features/plays/choices.ts`
+- **The chips**: a `ChipGroup` — one chip per setup version he still trades (`PLAY-1 v1`, his spelling, Latin), the
+  version the card names even if retired, and «بدون پلی» last; named «پلی». Variant `field` draws the label above, as
+  `EntryTypeChips`; `bare` none, where its row says what it is. A refusal is a line under it in `--loss` at `--text-xs`,
+  `role="alert"`, in words (law 1).
+- **On the `#plan` form** (D-992): the one field that blocks that form's save — none pressed, the save and Ctrl+Enter say
+  «یک پلی انتخاب کنید — یا «بدون پلی»». A prep-born plan opens with the day's play pressed; every other plan with none.
+- **Under «روز تمام شد»** (D-993): once he ends the day, a strip row of its own under the sizing row — one line saying how
+  many, then a row per trade: time · side · symbol in `--text-secondary`, `--text-xs`, and the `bare` chips. One press
+  writes it, «پلی ثبت شد» as a toast, and the row leaves; a failure is a toast and the row stays.
+- Don't: a select (two presses where one does); a chip pressed for him on a plan not born of the prep; the list
+  in-session or in the «پایان روز» dialog (P4); a colour of its own — it is a reminder, never an alarm.
+
 ---
 
 ## 5. Specified, not built
@@ -560,8 +574,9 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   `--chart-equity`, LTR, `aria-hidden` — its words carry the figure. The page's order is one list
   (`stats/sections.ts`): STATS-1C's KPI row first (his B1, «a top KPI row», D-987), «اجرای پلن» (Toma A), the outcome
   split, the rolling expectancy (the last 20 trades solid `--chart-balance`, the last 50 dashed `--chart-equity`) and
-  the per-play table (D-986), Jeff's 2×2, the skill tiles, the curve, the daily P&L, «چه چیزی کار می‌کند»,
-  «پیش‌بینی بریک‌اوت», «ضبط حرکت», then «چه چیزی هزینه داشت» (G-RES), the small samples, the missed setups, the trade
+  the per-play table (D-986; by name since PLAY-1A, each version on an indented, quieter row under it — D-991), Jeff's 2×2, the skill tiles, the curve, the daily P&L, «چه چیزی کار می‌کند»,
+  «پیش‌بینی بریک‌اوت», «ضبط حرکت», then «چه چیزی هزینه داشت» (G-RES), the small samples, the missed setups (with, since
+  PLAY-1A, their per-play table — hypothetical, R only, captioned so, its own rows — D-994), the trade
   table (B4, in a native `<details>`), «مکانیکی در برابر من», speed, and the exports (STATS-1B filled its six places
   where part 1 held them, D-905). **The 2×2** is a table — labels and his two
   captions only, each cell's trades behind a native `<details>`. **A skill tile** is its name, its 0–100 score (or

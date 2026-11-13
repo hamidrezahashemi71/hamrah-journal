@@ -13,7 +13,7 @@ import styles from './AlertStrip.module.css'
  * The attributes the lines always had (`data-guard`, `data-budget`, `data-phone`, `data-lookout`) are on what they say,
  * never on the reserved row — so "no guard line" is still no element.
  */
-export function StripRows({ guard, budget, condition, survive, rules, prop, ceilings, trades, phone, lookouts, dayEnd, sizing }: {
+export function StripRows({ guard, budget, condition, survive, rules, prop, ceilings, trades, phone, lookouts, dayEnd, sizing, untagged }: {
   guard: { readonly state: string; readonly line: ReactNode } | null
   /**
    * The plan rule that fired last today (SIG-A engine, D-860): the notices row's first words — a calm line, never a
@@ -39,6 +39,8 @@ export function StripRows({ guard, budget, condition, survive, rules, prop, ceil
    * and never a line of its own (today would stand taller than any other day, D-569).
    */
   dayEnd: ReactNode
+  /** PLAY-1A (D-993): today's untagged trades, once the day is ended — a row of its own under the sizing row. */
+  untagged?: ReactNode
   sizing: ReactNode
 }) {
   const notices: ReactNode[] = [
@@ -71,6 +73,7 @@ export function StripRows({ guard, budget, condition, survive, rules, prop, ceil
         {sizing}
         {dayEnd !== null && dayEnd !== undefined && dayEnd !== false && <div className={styles.dayEnd}>{dayEnd}</div>}
       </div>
+      {untagged}
     </>
   )
 }

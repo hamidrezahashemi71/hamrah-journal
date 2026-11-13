@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
-import { blur, dialogClosed, discardPrompt, openADay, toastOf, unfoldAll } from './helpers.ts'
+import { blur, dialogClosed, discardPrompt, openADay, pressAPlayIfAsked, toastOf, unfoldAll } from './helpers.ts'
 import { openPlansOf } from './journal-api.ts'
 
 /**
@@ -346,8 +346,10 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   // --- Again, and this time he saves it: one plan, and the calculator is still open and says so.
   await toPlan.click()
   await inForm('Scenario name').fill('Buy pullback')
-  await inForm('Setup').selectOption({ label: 'SP2L v1.0' })
+  // PLAY-1A (D-992): the plan's setup is its play, one press on its chips.
+  await form.locator('[data-chips="plan-play"] [data-chip="SP2L@1.0"]').click()
   await expect(inForm('Either/or with')).toHaveValue('')
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await form.getByRole('button', { name: 'Add Plan' }).click()
   await expect(form).toHaveCount(0)
   await expect(cards).toHaveCount(1)
@@ -368,6 +370,7 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   await expect(inForm('Either/or with')).not.toHaveValue('')
   await expect(inForm('Either/or with').locator('option:checked')).toContainText('Buy pullback')
   await inForm('Scenario name').fill('Sell high')
+  await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await form.getByRole('button', { name: 'Add Plan' }).click()
   await expect(form).toHaveCount(0)
   await expect(cards).toHaveCount(2)
@@ -376,13 +379,13 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   await dialogClosed(page)
   await unfoldAll(page)
 
-  // --- Each plan names the other, and the first names its setup.
+  // --- Each plan names the other, and each its own play — the first SP2L, the second «بدون پلی», pressed (PLAY-1A, D-992).
   const buy = cards.filter({ hasText: 'Buy pullback' }).filter({ has: page.locator('[data-scenario-label]', { hasText: 'Buy pullback' }) })
   const sell = cards.filter({ has: page.locator('[data-scenario-label]', { hasText: 'Sell high' }) })
   await expect(buy.locator('[data-scenario-siblings]')).toHaveText('Either/or with: Sell high')
   await expect(sell.locator('[data-scenario-siblings]')).toHaveText('Either/or with: Buy pullback')
   await expect(buy.locator('[data-plan-setup]')).toHaveText('Setup SP2L v1.0')
-  await expect(sell.locator('[data-plan-setup]')).toHaveCount(0)
+  await expect(sell.locator('[data-plan-setup]')).toHaveText('Setup No setup (discretionary)')
   // Neither was taken, so neither says the other was.
   await expect(page.locator('[data-scenario-not-taken]')).toHaveCount(0)
 
@@ -396,7 +399,7 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   }[]
   expect(plans.map((plan) => [plan.scenario_label, plan.direction, plan.entry_price_scaled, plan.stop_price_scaled, plan.target_price_scaled, plan.setup_id, plan.mt5_ticket])).toEqual([
     ['Buy pullback', 'LONG', 439_412, 438_912, 440_412, 'SP2L@1.0', null],
-    ['Sell high', 'SHORT', 441_000, 441_600, 439_800, null, null],
+    ['Sell high', 'SHORT', 441_000, 441_600, 439_800, 'NONE', null], // «بدون پلی», pressed (PLAY-1A, D-992)
   ])
   expect(plans[0]?.volume_lots_hundredths).toBe(Math.round(Number(lots) * 100))
   expect(plans[0]?.scenario_group_id).not.toBeNull()
