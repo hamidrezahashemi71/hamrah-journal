@@ -533,6 +533,22 @@ Source: `client/features/plays/PlayChips.tsx`, `client/features/plays/UntaggedTo
 - Don't: a select (two presses where one does); a chip pressed for him on a plan not born of the prep; the list
   in-session or in the «پایان روز» dialog (P4); a colour of its own — it is a reminder, never an alarm.
 
+### «تکمیل داده‌ها» — every card with no play, one press each (PLAYS-1B)
+Source: `client/features/completion/CompletionPage.tsx`, `client/features/completion/PlayRows.tsx`, `client/features/completion/CompleteLink.tsx`
+- **A page of «آمار»** (`#/complete?account=:id&from&to`, D-996) with no sidebar item of its own — «آمار» stays
+  `aria-current`. **The way in** is a quiet link «تکمیل داده‌ها» at `--text-xs` beside «انتخاب نشده», on the never-tagged
+  row of the per-play table and of the missed plans' table, carrying the page's account and range.
+- «آمار»'s two date boxes; «بدون پلی: N مانده» at `--text-base`, medium; one hint line in `--text-secondary`; then the
+  rows, oldest first, each a dense block behind a hairline (`--border`, UX rule 9): one line of facts at `--text-sm` in
+  `--text-secondary` — the day (Gregorian, then Jalali), the time, the kind's hashtag in `--text-faint`, side, symbol, the
+  entry (Latin, tabular, at the instrument's decimals — P1) and what became of it in `--text-primary` (a closed trade's
+  net in `Money` with its sign, else its state in words: law 1); the plan's text on one line, clipped, `dir="auto"`; and
+  `PlayChips` `bare`.
+- One press writes into the blank (a trade takes its blank plan along — his Q1), says «پلی ثبت شد» as a toast and the row
+  leaves at once; a failure is a toast and the row stays. Empty: «همهٔ معامله‌ها و پلن‌های این بازه پلی دارند.»
+- Don't: a checkbox and a bulk button (his brief: one press per row); a plan's own row beside the trade it rides; a chip
+  pressed for him; a colour of its own.
+
 ---
 
 ## 5. Specified, not built

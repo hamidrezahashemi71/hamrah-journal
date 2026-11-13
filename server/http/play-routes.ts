@@ -38,8 +38,8 @@ export function playRoutes({ db, now }: { db: Db; now: () => Date }) {
     .post('/plays/accounts/:id/tag', zValidator('param', Param), zValidator('json', PlayTagInputSchema), (c) => {
       const account = getAccount(db, c.req.valid('param').id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
-      const { card_ids, setup_id } = c.req.valid('json')
-      return c.json(tagPlays(db, { accountId: account.id, cardIds: card_ids, setupId: setup_id, at: nowIsoWithOffset(now()), written: BY_OWNER }))
+      const { card_ids, setup_id, with_plan } = c.req.valid('json')
+      return c.json(tagPlays(db, { accountId: account.id, cardIds: card_ids, setupId: setup_id, withPlan: with_plan, at: nowIsoWithOffset(now()), written: BY_OWNER }))
     })
 }
 

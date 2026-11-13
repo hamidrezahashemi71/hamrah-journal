@@ -522,11 +522,16 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > under «روز تمام شد» once he ends the day, one press each (his Q3); the write fills a blank only, never over a play he
 > set, «بدون پلی» included. **A MISSED plan's play is measured**: «آمار»'s missed block shows, per play, the verdicts,
 > target ÷ (target + stop) and the mean of a *hypothetical* R (TARGET = the plan's own reward ÷ risk, STOP = −1, the rest
-> unknown — never 0) — never summed with, and never in a row of, the real trades' figures. **Session B's, by
-> `scope-warden`'s split:** the one screen that tags past trades and MISSED plans in bulk, and the trades with no R —
-> each cause, and a risk he types afterwards, stored with its moment and **kept apart** from every R figure (his Q1).
-> Still out: a plays table or any play column on a card, a play on the day page beyond that list, and money on a
-> hypothetical figure.
+> unknown — never 0) — never summed with, and never in a row of, the real trades' figures. **PLAYS-1B built the one
+> screen, «تکمیل داده‌ها»** (D-996 … D-999; his brief and plan-mode rulings of 2026-11-13): **every trade and every plan
+> of a range with no play** — widened from the split's "MISSED plans" by his Q1 — oldest first, one press each, written
+> into a blank only, each with its history row; a plan a listed trade was recorded from is never a row of its own: it
+> rides that trade's press there, and only there (today's «روز تمام شد» list is as it was). **Queued for PLAYS-1B's next
+> session, by `scope-warden`'s split:** the trades with no R — each cause, and a risk he types afterwards in money,
+> **once: final after a 15-second undo** (his Q3), stored with its moment and **kept apart** from every R figure (PLAY-1A's
+> Q1) — «آمار»'s line for them the expectancy's own figure, money · R, interval and n (his Q2), and nothing on the card
+> (his Q4). Still out: a plays table or any play column on a card, a play on the day page beyond that list, money on a
+> hypothetical figure, and a checkbox or bulk button on that screen (his brief: one press per row).
 >
 > **The day told in order: #live and one card drawn under another are in, by the owner's LIVE-1 decision and its
 > AMENDMENT A (2026-11-02 14:27–14:42) and his rulings recorded with them** (D-910 … D-912; migration 0057, handed over).

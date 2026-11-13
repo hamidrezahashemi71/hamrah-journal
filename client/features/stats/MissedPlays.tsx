@@ -5,6 +5,7 @@ import type { HypoVersionRow } from '../../../shared/schemas/stats-expectancy.ts
 import { useWords } from '../../app/locale/useWords.ts'
 import { formatPct } from '../cards/risk/format.ts'
 import { signedR } from '../cards/kinds/trade/outcome/excursionText.ts'
+import { CompleteLink } from '../completion/CompleteLink.tsx'
 import { STATS_WORDS } from './locale/index.ts'
 import { usePlayName, versionText } from './PlaysTable.tsx'
 import { isSmallSample } from './unit.ts'
@@ -36,7 +37,10 @@ export function MissedPlaysTable({ report }: { report: StatsReport }) {
         {report.missed_plays.map((row) => (
           <Fragment key={row.play ?? ''}>
             <tr data-missed-play={row.play ?? ''}>
-              <th scope="row"><bdi dir="auto">{name(row.play)}</bdi></th>
+              <th scope="row">
+                <bdi dir="auto">{name(row.play)}</bdi>
+                {row.play === null && <CompleteLink accountId={report.account_id} from={report.from} to={report.to} />}
+              </th>
               <HypoCells row={row} />
             </tr>
             {row.versions.map((version) => (

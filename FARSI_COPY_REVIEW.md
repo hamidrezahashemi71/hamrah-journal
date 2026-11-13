@@ -5096,3 +5096,32 @@ legend says R31 trailing in the KPI tile's own words (§123 Q9) — «حد کل 
   questions — «ساختار», D-934; the hint therefore says «ساختار روز».)
 - **Q3** — the untagged list's line «برای هر کدام یک انتخاب» — keep, or «با یک کلیک ثبت کنید»?
 - **Q4** — the caption's «اگر گرفته بودم» — keep, or «اگر معامله شده بود»?
+
+## 125. PLAYS-1B — «تکمیل داده‌ها»: every trade and plan with no play, one press each (PLAYS-1B item 1, D-996 …) — **PROPOSED with the plan (2026-11-13), for the owner's ruling**
+
+Figures stay Latin (UX rule 5). Your brief's own words are yours: «پلی», «بدون پلی». §124 is not ruled yet, so nothing of
+its Q1–Q4 is applied here: the existing «ستاپ» surfaces are as they were, and this screen speaks as PLAY-1A's new ones do.
+Reused, not new: the chips («پلی», «بدون پلی»), the toast «پلی ثبت شد» / «ثبت نشد: …» (§124), «آمار»'s «از» / «تا»
+(§108), and a side's «خرید» / «فروش» (§77).
+
+### The screen (`client/features/completion/locale`)
+
+| key | English | Farsi |
+|---|---|---|
+| `title` (the toolbar, and the link on «آمار»'s never-tagged rows) | Complete the data | تکمیل داده‌ها |
+| `remaining` | With no play: 3 left | بدون پلی: 3 مانده |
+| `hint` | One press each. A play already set is never changed; a trade’s plan takes the same play when it has none. | برای هر کدام یک انتخاب. پلی‌ای که گذاشته‌اید هرگز عوض نمی‌شود؛ پلنِ یک معامله اگر پلی نداشته باشد، همان را می‌گیرد. |
+| `empty` | Every trade and plan in this range has a play. | همهٔ معامله‌ها و پلن‌های این بازه پلی دارند. |
+| `state.OPEN` | Open | باز (as the day review) |
+| `state.CLOSED` | Closed | بسته شد |
+| `state.FILLED` | Filled | پر شد (as the day review) |
+| `state.NOT_TAKEN` | Not taken | گرفته نشد (as the day review) |
+| `state.NOT_FILLED` | Not filled | پر نشد (as the day review) |
+| `state.WITHDRAWN` | Set aside | کنار گذاشته شد (as §121, UX-8 A6) |
+| `state.MISSED` | Missed | از دست رفت — *yours* |
+| `kept` (a toast: the card already held a play) | This card already has a play — left as it was | این کارت پلی دارد — همان ماند |
+| `loadError` | Could not read the cards: … | کارت‌ها خوانده نشد: … |
+| `accountsError` | Could not read the accounts: … | حساب‌ها خوانده نشد: … |
+
+- **Q1** — the screen's name «تکمیل داده‌ها» (the queue block's) — keep, or «پلی‌های جامانده» / «برچسب‌گذاری پلی»?
+- **Q2** — «بدون پلی: 3 مانده» — keep, or «3 کارت بدون پلی مانده»?

@@ -4,6 +4,7 @@ import type { StatsReport } from '../../../shared/schemas/stats.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { formatPct } from '../cards/risk/format.ts'
 import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
+import { CompleteLink } from '../completion/CompleteLink.tsx'
 import { ExpectancyFigure } from './ExpectancyTiles.tsx'
 import { STATS_WORDS } from './locale/index.ts'
 import { MoneyR } from './MoneyR.tsx'
@@ -46,7 +47,10 @@ export function PlaysTable({ report }: { report: StatsReport }) {
             {report.plays.map((row) => (
               <Fragment key={row.play ?? ''}>
                 <tr data-play={row.play ?? ''}>
-                  <th scope="row"><bdi dir="auto">{name(row.play)}</bdi></th>
+                  <th scope="row">
+                    <bdi dir="auto">{name(row.play)}</bdi>
+                    {row.play === null && <CompleteLink accountId={report.account_id} from={report.from} to={report.to} />}
+                  </th>
                   <td className="tabular" data-cell="n">{row.n}</td>
                   <td className="tabular" data-cell="win-rate">{formatPct(row.win_bp)}</td>
                   <td data-cell="expectancy"><ExpectancyFigure figure={row.expectancy} currency={report.currency} /></td>

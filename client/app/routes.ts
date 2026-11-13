@@ -38,6 +38,11 @@ export type Route =
   | { name: 'terminal'; accountId: string | null; row: 'instruments' | null }
   /** «آمار» — the statistics page (STATS-1A, D-893), of one account: the one the address names, else the sidebar's. */
   | { name: 'stats'; accountId: string | null }
+  /**
+   * «تکمیل داده‌ها» — the cards of a range with no play, one press each (PLAYS-1B, D-996), of one account; reached from
+   * «آمار», so its range when the link carries one — a day the calendar does not hold is no day.
+   */
+  | { name: 'complete'; accountId: string | null; from: string | null; to: string | null }
   /** «درس‌ها» — the lesson library (MENTOR-1A, D-918): the journal's, one for every account, so no account in the address. */
   | { name: 'lessons' }
   | { name: 'unknown' }
@@ -45,7 +50,7 @@ export type Route =
 /**
  * `#/accounts` · `#/accounts/:id/:month` · `#/accounts/:id/:month?day=YYYY-MM-DD` · `#/terminal` · `#/archived` ·
  * `#/settings` · `#/settings/:category` · `#/settings/:category?account=:id` · `#/backups` (= `#/settings/backup`) ·
- * `#/stats?account=:id` · `#/lessons`
+ * `#/stats?account=:id` · `#/complete?account=:id&from=YYYY-MM-DD&to=YYYY-MM-DD` · `#/lessons`
  *
  * Anything malformed resolves to `unknown` rather than throwing: a hand-edited URL should land
  * on a "not found" screen, not a blank page with an exception behind it.
@@ -69,6 +74,7 @@ export function parseRoute(hash: string, veil: DateVeil = null): Route {
   if (segments[0] === 'archived') return segments.length === 1 ? { name: 'archived' } : { name: 'unknown' }
   if (segments[0] === 'lessons') return segments.length === 1 ? { name: 'lessons' } : { name: 'unknown' }
   if (segments[0] === 'stats') return segments.length === 1 ? { name: 'stats', accountId: accountParam(new URLSearchParams(query)) } : { name: 'unknown' }
+  if (segments[0] === 'complete') return segments.length === 1 ? completeRoute(new URLSearchParams(query)) : { name: 'unknown' }
   if (segments[0] === 'backups') return segments.length === 1 ? { name: 'settings', category: 'backup', accountId: null } : { name: 'unknown' }
   if (segments[0] === 'settings') {
     const category = segments[1] ?? DEFAULT_CATEGORY
@@ -116,6 +122,7 @@ export function routeToHash(route: Route, veil: DateVeil = null): string {
   if (route.name === 'archived') return '#/archived'
   if (route.name === 'lessons') return '#/lessons'
   if (route.name === 'stats') return route.accountId === null ? '#/stats' : `#/stats?account=${encodeURIComponent(route.accountId)}`
+  if (route.name === 'complete') return completeHash(route)
   if (route.name === 'settings') return `#/settings/${route.category}${route.accountId === null ? '' : `?account=${encodeURIComponent(route.accountId)}`}`
   return '#/accounts'
 }
@@ -124,6 +131,24 @@ export function routeToHash(route: Route, veil: DateVeil = null): string {
 function accountParam(query: URLSearchParams): string | null {
   const accountId = query.get('account')
   return accountId === null || accountId === '' ? null : accountId
+}
+
+/** `#/complete?account=:id&from=…&to=…` — each part only when it is there; a day that is not a real date is none. */
+function completeRoute(query: URLSearchParams): Route {
+  const day = (name: string): string | null => {
+    const value = query.get(name)
+    return value !== null && LocalDaySchema.safeParse(value).success ? value : null
+  }
+  return { name: 'complete', accountId: accountParam(query), from: day('from'), to: day('to') }
+}
+
+function completeHash(route: Extract<Route, { name: 'complete' }>): string {
+  const query = new URLSearchParams()
+  if (route.accountId !== null) query.set('account', route.accountId)
+  if (route.from !== null) query.set('from', route.from)
+  if (route.to !== null) query.set('to', route.to)
+  const text = query.toString()
+  return text === '' ? '#/complete' : `#/complete?${text}`
 }
 
 /** `#/terminal?account=:id&row=instruments` — each part only when it is there; any other `row` is no row. */

@@ -1,5 +1,5 @@
 {
-  "captured": "from a running node server/main.ts at HEAD 7241c89, before VERIFY-3b (D-958): every registered route in registration order, METHOD path; since, by hand: PLAN-LINES-1 (D-961) PUT /api/cards/:id/show-on-chart, twice as every validated route (its validator, its handler); NOTE-1A (D-966) PUT /api/cards/:id/autosave, twice; UX-8 (D-978) POST and DELETE /api/cards/:id/trigger, once each (no validator); PLAY-1A (D-993) GET /api/plays/accounts/:id/untagged-today twice and POST /api/plays/accounts/:id/tag three times (its param and json validators, its handler)",
+  "captured": "from a running node server/main.ts at HEAD 7241c89, before VERIFY-3b (D-958): every registered route in registration order, METHOD path; since, by hand: PLAN-LINES-1 (D-961) PUT /api/cards/:id/show-on-chart, twice as every validated route (its validator, its handler); NOTE-1A (D-966) PUT /api/cards/:id/autosave, twice; UX-8 (D-978) POST and DELETE /api/cards/:id/trigger, once each (no validator); PLAY-1A (D-993) GET /api/plays/accounts/:id/untagged-today twice and POST /api/plays/accounts/:id/tag three times (its param and json validators, its handler); PLAYS-1B (D-996) GET /api/stats/accounts/:id/completion three times (its param and query validators, its handler)",
   "work": [
     "ALL /*",
     "GET /api/health",
@@ -321,6 +321,9 @@
     "POST /api/stats/accounts/:id/ai-export",
     "POST /api/stats/accounts/:id/ai-export",
     "POST /api/stats/accounts/:id/ai-export",
+    "GET /api/stats/accounts/:id/completion",
+    "GET /api/stats/accounts/:id/completion",
+    "GET /api/stats/accounts/:id/completion",
     "GET /api/stats/accounts/:id/challenge",
     "GET /api/stats/accounts/:id/challenge"
   ],
@@ -645,6 +648,9 @@
     "POST /api/stats/accounts/:id/ai-export",
     "POST /api/stats/accounts/:id/ai-export",
     "POST /api/stats/accounts/:id/ai-export",
+    "GET /api/stats/accounts/:id/completion",
+    "GET /api/stats/accounts/:id/completion",
+    "GET /api/stats/accounts/:id/completion",
     "GET /api/stats/accounts/:id/challenge",
     "GET /api/stats/accounts/:id/challenge",
     "ALL /*"

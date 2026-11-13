@@ -20,6 +20,7 @@ import { writeFolderWhole } from '../export/write-package.ts'
 import { getAccount, listAccounts } from '../repository/accounts.ts'
 import { readChallenge } from '../routine/challenge-read.ts'
 import { playerOf, twinOf } from '../repository/sim-players.ts'
+import { completionOf } from './completion-read.ts'
 import { exportDays, type ExportDeps } from './day-export.ts'
 import { faultLine } from './error-response.ts'
 import { statsFailureOfCause } from './stats-failure.ts'
@@ -82,6 +83,7 @@ export function reportOf({ db, dbFile }: Pick<StatsDeps, 'db' | 'dbFile'>, accou
  *                                   into it — the same bytes, the same refusals (never into `data\`, WORK and SIM apart)
  * - `POST …/accounts/:id/ai-export` «خروجی برای AI», the weekly variant: the range's day packages (`exportDays`) and
  *                                   `stats_<from>_<to>/stats.md` beside them, «اجرای پلن» first
+ * - `GET  …/accounts/:id/completion?from&to` «تکمیل داده‌ها» (PLAYS-1B): the range's cards with no play, the same read
  * - `GET  …/accounts/:id/challenge` the 30-day one-setup challenge (SMB7-C), through the same readers
  */
 export function statsRoutes(deps: StatsDeps) {
@@ -123,6 +125,25 @@ export function statsRoutes(deps: StatsDeps) {
       if (account === null) return c.json({ error: 'not found' } as const, 404)
       const { from, to } = c.req.valid('json')
       return c.json(exportWeek(deps, account, from, to))
+    })
+    /**
+     * «تکمیل داده‌ها» (PLAYS-1B item 1, D-996): the range's cards with no play, as the datasets draw them — a read, on its
+     * own connection; the press is `POST /api/plays/accounts/:id/tag` with `with_plan`.
+     */
+    .get('/accounts/:id/completion', zValidator('param', Params), zValidator('query', StatsRangeSchema), (c) => {
+      const account = accountOf(c.req.valid('param').id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      const { from, to } = c.req.valid('query')
+      if (from > to) return c.json({ error: 'from is after to' } as const, 400)
+      try {
+        return c.json(completionOf(deps.dbFile, account, from, to))
+      } catch (cause: unknown) {
+        if (cause instanceof StatsRefused) return c.json({ error: cause.message }, 409)
+        // As the report's read (B3, D-981): a named failure for the page, the cause and its stack for the log.
+        const failure = statsFailureOfCause(cause)
+        console.error(`${faultLine('GET', c.req.path, cause instanceof Error ? cause : new Error(String(cause)))}\n  → ${failure}`)
+        return c.json({ error: failure } satisfies { error: StatsFailure }, 500)
+      }
     })
     /** The 30-day one-setup challenge's line atop the page (SMB7-C, R4) — a read; off answers `OFF`. */
     .get('/accounts/:id/challenge', zValidator('param', Params), (c) => {

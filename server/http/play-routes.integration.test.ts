@@ -93,6 +93,9 @@ describe('the press', () => {
     const other = await measuredAccount(53_238_766)
     const theirs = await trade(other, '2026-10-14', '2026-10-14T07:00:00Z')
     const pyramid = 'DEAL:1001'
+    // A later leg follows its live leg 1 (D-540). One whose leg 1 is in the bin or never recorded is its own press since
+    // PLAYS-1B (D-997; `card-play.integration.test.ts`), so this one's leg 1 is here.
+    await trade(id, '2026-10-14', '2026-10-14T11:00:00Z', { mt5_ticket: pyramid, pyramid_id: pyramid, leg_index: 1 })
     const leg2 = await trade(id, '2026-10-14', '2026-10-14T11:20:00Z', { pyramid_id: pyramid, leg_index: 2 })
     expect(await (await tag(id, [theirs.id, leg2.id], 'NONE')).json()).toEqual({ tagged: [], skipped: [theirs.id, leg2.id] })
     const refused = await tag(id, [leg2.id], 'PLAY-9@1')

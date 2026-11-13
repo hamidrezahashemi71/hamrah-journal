@@ -18,6 +18,7 @@ describe('sectionOf', () => {
     ['#/archived', 'archived'],
     ['#/terminal', 'terminal'],
     ['#/stats?account=x', 'stats'],
+    ['#/complete?account=x&from=2026-10-01&to=2026-10-31', 'stats'], // PLAYS-1B: «تکمیل داده‌ها» is reached from «آمار», marked as it
     ['#/lessons', 'lessons'],
     ['#/nowhere', null],
   ] as const)('%s is %s', (hash, section) => {

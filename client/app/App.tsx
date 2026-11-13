@@ -14,6 +14,7 @@ import { SettingsListsProvider } from '../features/settings/SettingsListsProvide
 import { SettingsCategories } from '../features/settings/SettingsCategories.tsx'
 import { monthOf } from '../features/journal/month.ts'
 import { StatsPage } from '../features/stats/StatsPage.tsx'
+import { CompletionPage } from '../features/completion/CompletionPage.tsx'
 import { LessonFormHost } from '../features/lessons/LessonFormHost.tsx'
 import { TipsProvider } from '../features/tips/TipsProvider.tsx'
 import { LessonsPage } from '../features/lessons/LessonsPage.tsx'
@@ -178,6 +179,8 @@ function Journal() {
           <TerminalPage accountId={route.accountId} row={route.row} />
         ) : route.name === 'stats' ? (
           <StatsPage accountId={route.accountId} />
+        ) : route.name === 'complete' ? (
+          <CompletionPage accountId={route.accountId} from={route.from} to={route.to} />
         ) : route.name === 'lessons' ? (
           <LessonsPage />
         ) : route.name === 'archived' ? (

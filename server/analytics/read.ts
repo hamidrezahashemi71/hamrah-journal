@@ -15,6 +15,19 @@ export function readAnalyticsOn(db: Db, scope: Scope, derivers: Derivers = DERIV
 }
 
 /**
+ * **Another read first, then the datasets it asks for — one snapshot** (PLAYS-1B, D-996): «تکمیل داده‌ها» lists the cards a
+ * press settles, then reads the datasets over the range that covers them (a leg 1 may be filed before the page's range),
+ * in the one read transaction — so a card listed is a card with a row.
+ */
+export function readAnalyticsAfter<T>(db: Db, first: (db: Db) => T, scopeOf: (found: T) => Scope): { readonly found: T; readonly datasets: Dataset[] } {
+  installAnalyticsViews(db)
+  return db.transaction(() => {
+    const found = first(db)
+    return { found, datasets: readDatasets(db, scopeOf(found)) }
+  })()
+}
+
+/**
  * **A read on its own read-only connection to the journal**, closed after — as the CLI opens it (`openDb`'s `readonly`).
  * The server's own connection is never handed to a reader: this one cannot write, and its TEMP views die with it.
  */
