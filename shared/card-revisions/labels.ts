@@ -78,6 +78,7 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   exit_price_scaled: { fa: 'قیمت خروج', en: 'Exit price' },
   exit_price_scale: { fa: 'مقیاس قیمت خروج', en: 'Exit price scale' }, // PROPOSED
   exit_reason: { fa: 'دلیل خروج', en: 'Exit reason' }, // PROPOSED
+  order_type: { fa: 'سفارش', en: 'Order' }, // §122, PROPOSED — the card's own word (`BROKER_FACTS_WORDS.order`)
   author: { fa: 'نویسنده', en: 'Written by' },
   author_source_id: { fa: 'نام AI', en: 'AI name' },
   copied_from_account: { fa: 'کپی از حساب', en: 'Copied from account' }, // PROPOSED
@@ -113,6 +114,8 @@ export const VALUE_LABELS: Readonly<Record<string, Readonly<Record<string, Label
   risk_input_mode: { MONEY: { fa: 'مبلغ', en: 'Amount' }, PERCENT: { fa: 'درصد', en: 'Percent' } }, // PROPOSED
   plan_source: { PENDING_ORDER: { fa: 'سفارش معلق', en: 'Pending order' }, OPEN_POSITION: { fa: 'پوزیشن باز', en: 'Open position' } }, // PROPOSED
   exit_reason: { STOP: { fa: 'حد ضرر', en: 'Stop' }, TARGET: { fa: 'حد سود', en: 'Target' }, OTHER: { fa: 'دیگر', en: 'Other' } }, // PROPOSED
+  /** GREEN-4 (0069): MetaTrader's own words, Latin in both languages — «سفارش: Stop» (his brief). §122, PROPOSED. */
+  order_type: { MARKET: { fa: 'Market', en: 'Market' }, STOP: { fa: 'Stop', en: 'Stop' }, LIMIT: { fa: 'Limit', en: 'Limit' } },
   /** GREEN-3 (0043) — the plan form's and the sizing panel's chips read these, so a chip and its history line agree. PROPOSED. */
   entry_type: {
     SP2L_E1: { fa: 'SP2L E1', en: 'SP2L E1' }, SP2L_E2: { fa: 'SP2L E2', en: 'SP2L E2' },

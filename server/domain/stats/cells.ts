@@ -39,6 +39,7 @@ export function keyOf(dimension: Dimension, trade: TradeRow, afterPeak: Readonly
       return reasons.length === 0 ? null : reasons.length === 1 ? (reasons[0] ?? null) : 'MIXED'
     },
     after_peak: () => (afterPeak.has(trade.journal_day) ? 'YES' : 'NO'),
+    order_type: () => trade.order_type, // GREEN-4 (D-983): MARKET, STOP or LIMIT — null, «ثبت نشده», when it was not read
   }
   return keys[dimension]()
 }

@@ -90,3 +90,16 @@ describe('the cells — the brief’s buckets, each with its n', () => {
     expect(r.mistakes.find((row) => row.tag === 'CHASED')?.amount).toEqual({ n: 0, sum: { net_minor: 0, r_hundredths: null, r_n: 0 }, per_trade: null })
   })
 })
+
+describe('by order type (GREEN-4, D-983)', () => {
+  it('cuts the trades by how their opening order was placed, an unread one apart as «ثبت نشده»', () => {
+    const r = report({ trades: [
+      trade(D1, '09:00', { net: '1.00', order_type: 'STOP' }),
+      trade(D1, '09:10', { net: '-1.00', order_type: 'STOP' }),
+      trade(D1, '09:20', { net: '1.00', order_type: 'MARKET' }),
+      trade(D1, '09:30', { net: '1.00' }),
+    ] })
+    expect(['STOP', 'MARKET', 'LIMIT', null].map((key) => cellOf(r, 'order_type', key)?.amount.n)).toEqual([2, 1, undefined, 1])
+    expect(cellOf(r, 'order_type', 'STOP')?.amount.sum.net_minor).toBe(0)
+  })
+})

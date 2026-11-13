@@ -38,6 +38,8 @@ export interface TradeRow {
   readonly entry_level_atr_hundredths: number | null
   readonly entry_far: boolean | null
   readonly panel_lots_hundredths: number | null
+  // GREEN-4 (D-983)
+  readonly order_type: string | null
 }
 
 export interface DayRow {
@@ -138,6 +140,7 @@ export function tradeRows(tables: readonly Table[]): TradeRow[] {
     entry_level_atr_hundredths: hundredths(cell('entry_level_atr')),
     entry_far: yesNo(cell('entry_far'), 'entry_far'),
     panel_lots_hundredths: hundredths(cell('panel_lots')),
+    order_type: cell('order_type'),
   }))
 }
 

@@ -290,9 +290,23 @@ describe('an order that is a plan he already wrote, in an either/or group', () =
  * Red first, against this file alone: the trade's link stayed null.
  */
 describe('a #plan written after the #trade recorded from its order', () => {
+  /** As the recording writes it since 0069: its order is the plan's Buy Limit, so it holds LIMIT (GREEN-4, D-983). */
   const recorded = (accountId: string, more: Partial<Card> = {}): Card => createCard(temp.db, makeTradeCard(accountId, {
-    day: DAY, occurred_at: '2026-10-06T12:40:00+03:30', mt5_ticket: 'DEAL:900000011', mt5_broker_time: '2026-10-06T12:10:00', body: '', ...more,
+    day: DAY, occurred_at: '2026-10-06T12:40:00+03:30', mt5_ticket: 'DEAL:900000011', mt5_broker_time: '2026-10-06T12:10:00', body: '', order_type: 'LIMIT', ...more,
   }), { by: 'owner' })
+
+  /**
+   * **A trade recorded before 0069 takes its order type on the preview, and the confirm still meets the preview**
+   * (GREEN-4, D-983). Red first, against this file alone: with the fill after the journal's facts (the closed volume's
+   * place), the preview's `plan_links` named the trade's old `updated_at` and the confirm was a 409.
+   */
+  it('stamps an older trade’s order type on the preview, and the confirm still meets its fingerprint', async () => {
+    const { account, preview, apply } = await journal(PLAN_AND_TRADE)
+    const trade = recorded(account.id, { order_type: null })
+    const seen = await preview()
+    expect(getCard(temp.db, trade.id)?.order_type).toBe('LIMIT')
+    expect((await apply(seen.fingerprint, ['ORDER:900000010'])).status).toBe(201)
+  })
 
   it('fills the trade’s empty plan link in the same write, and the plan is not open', async () => {
     const { account, preview, apply } = await journal(PLAN_AND_TRADE)

@@ -4933,3 +4933,17 @@ form says it under «از تحلیل» before anything is sent; your text stays.
 | `prepLink` | This plan was made from a prep level and waits for its trigger — keep «From analysis» on the prep card it was made from (automatic prep 09:30). | این پلن از سطح پرپ ساخته شده و منتظر تریگر است — «از تحلیل» را روی همان کارت «پرپ خودکار 09:30» نگه دارید. |
 
 - **Q1** — keep the sentence, or shorter («پلن پرپ — «از تحلیل» باید همان کارت پرپ بماند.»)?
+
+### 1a — how a #trade's order was placed (`client/features/cards/broker-facts/locale`, `shared/card-revisions/labels.ts`, `client/features/stats/locale`)
+
+Your brief's own line. MetaTrader's word stays Latin in both languages; a trade whose order was not read shows no line.
+The card's history names the field with the card's word (`labels-agree.test.ts`).
+
+| key | English | Farsi |
+|---|---|---|
+| `order` (card line, history field) | Order: Stop | سفارش: Stop |
+| `VALUE_LABELS.order_type` | Market / Stop / Limit | Market / Stop / Limit |
+| `dimension.order_type` (statistics table) | Order type | نوع سفارش |
+
+- **Q2** — «سفارش: Stop» with the Latin word — keep, or «سفارش: استاپ» / «نوع سفارش: Stop»?
+- **Q3** — the statistics table «نوع سفارش» — keep, or «سفارش»?

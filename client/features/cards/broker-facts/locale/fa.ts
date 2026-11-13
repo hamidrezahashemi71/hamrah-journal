@@ -19,6 +19,8 @@ const words: Words<typeof en> = {
   targetSlippage: 'اسلیپیج حد سود',
   // §53 (UX-5) — both RULED by the owner, 2026-10-12: «حجم بسته‌شده», and the figure with its unit. Figures stay Latin and isolated.
   closedPart: 'حجم بسته‌شده',
+  // §122 (GREEN-4), PROPOSED — his brief's own line, «سفارش: Stop»; MetaTrader's word stays Latin.
+  order: 'سفارش',
   partOf: (closed: string, whole: string): ReactNode => sentence(ltr(closed), ' از ', ltr(whole), ' لات'),
 }
 

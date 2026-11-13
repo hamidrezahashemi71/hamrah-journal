@@ -49,4 +49,5 @@ export const KIND_CONDITIONAL_COLUMNS = [
   'analysis_symbol', // 0054
   ...LIVE_COLUMNS, // 0057 — `attached_to_card_id` is every kind's
   ...PLAN_MARK_COLUMNS, // 0068
+  'order_type', // 0069 — a #trade's alone
 ] as const

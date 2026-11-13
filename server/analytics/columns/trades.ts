@@ -76,4 +76,6 @@ export const TRADE_COLUMNS: readonly ColumnDoc[] = [
   { name: 'panel_lots', unit: UNIT.lots, source: 'its plan\'s plan_sources.lots_hundredths ÷ 100 — the sizing panel\'s lots at the plan\'s grade when «ساخت #plan» built it (D-838)', origin: 'derived', nullMeans: 'no plan, a plan not built by «ساخت #plan» or built for another symbol, or the panel did not size it' },
   // SMB7-B (D-935) — after `panel_lots`, as every new column is (C6). STATS-1's future buckets (its AMENDMENT F).
   ...CONTEXT_COLUMNS,
+  // GREEN-4 (D-983) — after the context answers, as every new column is (C6).
+  { name: 'order_type', unit: 'MARKET, STOP or LIMIT', source: 'cards.order_type — MetaTrader’s type of the order that opened the deal, from the sync’s read (BUY/SELL → MARKET, *_STOP → STOP, *_LIMIT → LIMIT)', origin: 'frozen', nullMeans: 'not read: typed by hand, an order the terminal did not return, or a stop-limit — never read as MARKET' },
 ]

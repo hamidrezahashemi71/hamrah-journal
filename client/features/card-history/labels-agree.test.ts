@@ -52,6 +52,7 @@ const MIRRORED: readonly (readonly [string, Label, Label])[] = [
   ['author', FIELD_LABELS.author, both(AUTHOR_WORDS, (w) => w.field)],
   ['author_source_id', FIELD_LABELS.author_source_id, both(AUTHOR_WORDS, (w) => w.label)],
   ['closed_volume_lots_hundredths', FIELD_LABELS.closed_volume_lots_hundredths, both(BROKER_FACTS_WORDS, (w) => w.closedPart)],
+  ['order_type', FIELD_LABELS.order_type, both(BROKER_FACTS_WORDS, (w) => w.order)],
   ['scenario_label', FIELD_LABELS.scenario_label, both(SCENARIO_WORDS, (w) => w.label)],
   ['analysis_card_id', FIELD_LABELS.analysis_card_id, both(SCENARIO_WORDS, (w) => w.analysis)],
   ['body · entry', BODY_LABELS.entry, both(CARDS_WORDS, (w) => w.fields.entry)],

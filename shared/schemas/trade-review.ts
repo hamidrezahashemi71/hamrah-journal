@@ -19,6 +19,8 @@ import { ChecklistItemIdSchema, SetupIdSchema } from './setup.ts'
  * `settings-before-0029.ts` before a restore.
  */
 export { SetupIdSchema }
+/** How its opening order was placed (0069, GREEN-4) — a broker fact beside the position behind it. */
+export { OrderTypeSchema } from './order-type.ts'
 
 export const ChecklistAnswerSchema = z.enum(['YES', 'NO'])
 export type ChecklistAnswer = z.infer<typeof ChecklistAnswerSchema>

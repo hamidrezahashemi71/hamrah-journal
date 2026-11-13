@@ -56,6 +56,7 @@ describe('the export’s SMB7-B columns', () => {
     expect(of(asked.id)).toEqual(['YES', 'NO', 'UNKNOWN', 'SKIPPED', 'SKIPPED'])
     expect(of(skipped.id)).toEqual(['SKIPPED', 'SKIPPED', 'SKIPPED', 'SKIPPED', 'SKIPPED'])
     expect(of(never.id)).toEqual(['', '', '', '', ''])
-    expect(Object.keys(rows[0] ?? {}).slice(-6)).toEqual(['panel_lots', ...CONTEXT])
+    // GREEN-4's `order_type` follows them, as every column added since does (C6, D-983).
+    expect(Object.keys(rows[0] ?? {}).slice(-7)).toEqual(['panel_lots', ...CONTEXT, 'order_type'])
   })
 })

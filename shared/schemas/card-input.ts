@@ -40,13 +40,13 @@ export const SYNC_ONLY_STOP_COLUMNS = [
 export const NO_RECORDED_STOPS = {
   stop_source: null, stop_set_broker_time: null, startup_stop_scaled: null,
   startup_target_scaled: null, close_stop_scaled: null, close_target_scaled: null, mt5_position_ticket: null,
-  exit_price_scaled: null, exit_price_scale: null, exit_reason: null, closed_volume_lots_hundredths: null,
+  exit_price_scaled: null, exit_price_scale: null, exit_reason: null, closed_volume_lots_hundredths: null, order_type: null,
   copied_from_account: null, copied_from_day: null,
   mfe_price_scaled: null, mae_price_scaled: null, avg_exit_price_scaled: null, excursion_timeframe: null,
   scenario_group_id: null, // a plan joins a group through the scenario route, after it exists (0030)
   missed_at: null, hypo_outcome: null, hypo_at: null, // a plan is marked missed by its own press, after it exists (0043)
 } as const satisfies Record<
-  | (typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket' | 'scenario_group_id' | (typeof EXIT_FACT_COLUMNS)[number]
+  | (typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket' | 'scenario_group_id' | (typeof EXIT_FACT_COLUMNS)[number] | 'order_type'
   | (typeof COPY_ORIGIN_COLUMNS)[number] | (typeof EXCURSION_COLUMNS)[number] | (typeof MISSED_COLUMNS)[number], null
 >
 
@@ -140,8 +140,8 @@ export const CreateCardInputSchema = CardRowSchema.omit({
    * with no sentence saying so. The schema is strict, so a body that sends it is refused.
    */
   settles_card_id: true,
-  /** The position behind a `#trade` is the broker's fact, written by the sync alone (0023) — as the stops are. */
-  mt5_position_ticket: true,
+  /** The position behind a `#trade`, and how its opening order was placed, are the broker's facts, written by the sync alone (0023, 0069) — as the stops are. */
+  mt5_position_ticket: true, order_type: true,
   ...SCENARIO_GROUP,
   ...SYNC_ONLY_STOPS,
   ...EXIT_FACTS,
@@ -225,8 +225,8 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   commission_minor: true,
   swap_minor: true,
   mt5_broker_time: true,
-  /** Write-once with the ticket it belongs to (0023): which position this card's deal opened is never his to edit. */
-  mt5_position_ticket: true,
+  /** Write-once with the ticket it belongs to (0023): which position this card's deal opened, and how its order was placed (0069), are never his to edit. */
+  mt5_position_ticket: true, order_type: true,
   ...SCENARIO_GROUP,
   ...SYNC_ONLY_STOPS,
   ...EXIT_FACTS,

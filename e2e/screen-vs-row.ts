@@ -408,6 +408,8 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
     close_stop_scaled: '"stop at close"; written by the day sync only, never a field (D-375)',
     close_target_scaled: '"stop at close"; written by the day sync only, never a field (D-375)',
     mt5_position_ticket: 'the position its opening deal opened; written by the day sync only, never a field (0023)',
+    /** How its opening order was placed (0069, GREEN-4): MetaTrader's word, written by the sync only — the card's «سفارش: Stop», never the form's. */
+    order_type: 'how its opening order was placed; written by the day sync only, never a field (D-983)',
     /**
      * **0026's four (EXIT-PRICE part 2): read from MetaTrader's bars after the last exit, never by a form** — the create
      * and the patch refuse them (D-475). The card shows what is *derived* from them — MFE and MAE in R, the exit

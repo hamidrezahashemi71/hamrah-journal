@@ -24,7 +24,7 @@ export { AmountSchema, MoneyRSchema, STATS_MIN_N, type Amount, type MoneyR } fro
  */
 const Count = CountSchema
 
-export const DIMENSIONS = ['setup', 'entry_type', 'entry_mood', 'session', 'plan_age', 'since_loss', 'trade_no', 'exit_reason', 'after_peak'] as const
+export const DIMENSIONS = ['setup', 'entry_type', 'entry_mood', 'session', 'plan_age', 'since_loss', 'trade_no', 'exit_reason', 'after_peak', 'order_type'] as const
 export const DimensionSchema = z.enum(DIMENSIONS)
 export type Dimension = z.infer<typeof DimensionSchema>
 

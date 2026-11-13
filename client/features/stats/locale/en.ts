@@ -43,6 +43,7 @@ const en = {
   dimension: {
     setup: 'Setup', entry_type: 'Entry', entry_mood: 'Mood at entry', session: 'Session', plan_age: 'Plan age',
     since_loss: 'Since the last loss', trade_no: 'Trade of the day', exit_reason: 'Exit', after_peak: 'Day after a new peak',
+    order_type: 'Order type', // GREEN-4, §122
   },
   key: {
     notSaid: 'not recorded', NO_PLAN: 'no plan', LT10: 'under 10 min', '10_60': '10–60 min', GT60: 'over 60 min',

@@ -34,7 +34,7 @@ import { LegIndexSchema, PyramidIdSchema } from './pyramid-facts.ts'
 import { SCENARIO_PAYLOAD } from './scenario.ts'
 import { FlagSchema } from './setup.ts'
 import { TicketSchema } from './terminal.ts'
-import { ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from './trade-review.ts'
+import { ChecklistAnswersSchema, MistakeTagsSchema, OrderTypeSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from './trade-review.ts'
 
 /**
  * The `cards` row, field for field with SPEC.md §3.
@@ -167,12 +167,12 @@ export const CardRowSchema = z.strictObject({
    */
   pyramid_id: PyramidIdSchema.nullable().default(null),
   leg_index: LegIndexSchema.nullable().default(null),
-  /** **How a `#trade` was taken, and the position behind it** — 0023, session 6. His decisions; see `trade-review.ts`. */
+  /** **How a `#trade` was taken, the position behind it** — 0023 (his decisions, `trade-review.ts`) — **and its opening order's type**, 0069 (the broker's, `order-type.ts`). */
   setup_id: SetupIdSchema.nullable().default(null),
   checklist_answers: ChecklistAnswersSchema.nullable().default(null),
   plan_adherence: PlanAdherenceSchema.nullable().default(null),
   mistake_tags: MistakeTagsSchema.nullable().default(null),
-  mt5_position_ticket: PositionTicketSchema.nullable().default(null),
+  mt5_position_ticket: PositionTicketSchema.nullable().default(null), order_type: OrderTypeSchema.nullable().default(null),
   ...SCENARIO_PAYLOAD, // a #plan's either/or group, its label, the #analysis it was drawn from — 0030 (`scenario.ts`)
   ...EXIT_FACT_PAYLOAD, // a #result's exit, as its closing deal said it — 0024 (`exit-facts.ts`)
   ...EXCURSION_PAYLOAD, // how far a closed #trade went for and against him — 0026 (`excursion-facts.ts`)

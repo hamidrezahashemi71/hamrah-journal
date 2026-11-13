@@ -4,6 +4,7 @@ import { clockBasis, placeBy } from '../clock-history.ts'
 import { cardsOfKind, linkCandidates } from '../card-kinds/link.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrder } from '../schemas/day-order.ts'
+import { orderTypesOfRead, type OrderType } from '../schemas/order-type.ts'
 import { sideOfDeal, type Deal } from '../schemas/deal.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
 import { pyramidsWhereReadable, readRefusalsOf } from '../refused-deals.ts'
@@ -14,7 +15,7 @@ import { byStamp, planOf } from './propose-helpers.ts'
 import { presentOf, stopColumnsOf, stopRows, stopsOfDeal, stopSourcesOf, type HeldDeal } from './stop-rows.ts'
 import { deletedHolding, twinOf } from './look-alikes.ts'
 import { planMatchOf } from './plan-match.ts'
-import type { DaySyncProposal, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
+import type { DaySyncProposal, RowColumns, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
 import { withChoice } from './row-choice.ts'
 import { balanceRowsOf } from './balance-rows.ts'
 import { closureFactsOf, closureRows } from './closure-rows.ts'
@@ -143,6 +144,8 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   }
 
   const openingOrders = new Map(snapshot.opening_orders.map((order) => [order.order, order]))
+  const orderTypeOfDeal = orderTypesOfRead(snapshot.orders) // how each deal's order was placed (0069, GREEN-4): this read's word
+  const orderTypeColumn = (type: OrderType | null): Pick<RowColumns, 'order_type'> => (type === null ? {} : { order_type: type }) // unknown is not written
   const tradeTickets = tradeKind === null ? [] : cardsOfKind(input.ticketed, tradeKind.id).flatMap((card) => card.mt5_ticket ?? [])
   const handTrades = tradeKind === null ? [] : cardsOfKind(input.scopeCards, tradeKind.id).filter((card) => card.mt5_ticket === null)
   const deletedTrades = tradeKind === null ? [] : cardsOfKind(input.deletedTicketed, tradeKind.id)
@@ -193,6 +196,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
         columns: {
           ...fill.seed, ...presentOf(stops), mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
           mt5_broker_time: fill.broker_time, mt5_position_ticket: `POSITION:${String(fill.position_id)}`, occurred_at: occurredAt, ...pyramid,
+          ...orderTypeColumn(orderTypeOfDeal(deal.order)),
         },
         plan: planOf(fill, plans, planOrders), closure: null,
         add: leg?.state === 'leg' && began !== undefined ? { leg_index: leg.leg_index, began_broker_time: brokerStampIso(began) } : null,

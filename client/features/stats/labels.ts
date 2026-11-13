@@ -35,6 +35,7 @@ export function cellValue(cell: Pick<Cell, 'dimension' | 'key'>, words: StatsWor
     trade_no: () => (key === '3+' ? words.key.tradeLater : words.key.tradeNo(key)),
     exit_reason: () => (key === 'MIXED' ? words.key.MIXED : VALUE_LABELS.exit_why?.[key]?.[language]),
     after_peak: () => bucket(words, key),
+    order_type: () => VALUE_LABELS.order_type?.[key]?.[language], // the card's own word (GREEN-4)
   }
   return own[cell.dimension]() ?? key
 }

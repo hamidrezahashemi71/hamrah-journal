@@ -24,6 +24,8 @@ const words = {
    * `Closed 1.65 of 3.30` on the result; ` · 1.65 of 3.30` after a close's time in the trade's outcome line.
    */
   closedPart: 'Closed',
+  /** How the order that opened a #trade was placed (GREEN-4, 0069) — `FARSI_COPY_REVIEW.md` §122. `Order: Stop`. */
+  order: 'Order',
   partOf: (closed: string, whole: string): ReactNode => sentence(ltr(closed), ' of ', ltr(whole)),
 }
 

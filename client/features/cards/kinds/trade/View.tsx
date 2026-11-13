@@ -1,5 +1,6 @@
 import { CardShell } from '../../../../design/index.ts'
 import { BrokerClock, BrokerCostsLine } from '../../broker-facts/BrokerFacts.tsx'
+import { OrderTypeLine } from '../../broker-facts/OrderTypeLine.tsx'
 import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
@@ -68,6 +69,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
       <MistakeSuggestions card={card} layout="full" />
       {/* Its plan's entry type (GREEN-3 A) — read through the link, never copied. */}
       <EntryTypeLine card={card} />
+      {/* How its opening order was placed — «سفارش: Stop», MetaTrader's word, nothing when not read (GREEN-4, D-983). */}
+      <OrderTypeLine card={card} />
       {/* How it ended, from the cards that settle it — derived, never stored (UX-2, D-382). */}
       <OutcomeLine card={card} instruments={instruments} currency={currency} />
       {/* What the broker charged, read off the deal (21B) — shown since 23A, as the display guard demanded. */}

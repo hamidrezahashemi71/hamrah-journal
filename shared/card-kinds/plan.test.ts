@@ -162,6 +162,8 @@ describe('#plan and #trade carry the same position', () => {
       'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket',
       // 0026's four (EXIT-PRICE part 2): how far a closed position went for and against him — a plan was never open.
       'mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled', 'excursion_timeframe',
+      // 0069's one (GREEN-4): how the order that opened it was placed — MetaTrader's word for an execution.
+      'order_type',
     ]
 
     expect(Object.keys(PlanPayloadSchema.shape).filter((key) => !PLAN_ONLY.includes(key)).sort()).toEqual(

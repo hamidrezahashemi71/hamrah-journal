@@ -20,6 +20,10 @@ import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
  * read the account's whole history for the causes, the same read "sync what's missing" previews. Asked on page load
  * and after every card write (the client's re-check), never on a timer. **Never a false ✅**: a terminal it cannot
  * read, or one on another login, is "cannot reconcile", whatever the figures would have said.
+ *
+ * **That history read writes, as it always has** — the measured clock (23B-3) and, since GREEN-4, a blank order type
+ * on every trade since the account opened whose order the read returns (`readMissing`, D-983): broker facts into
+ * blanks, never a figure of his.
  */
 /**
  * **The two balances, and nothing else** — the fast read, `/snapshot` alone. What the badge starts from, and all the

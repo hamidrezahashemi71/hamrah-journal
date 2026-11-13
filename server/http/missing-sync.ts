@@ -19,6 +19,7 @@ import { loginOf, type DaySyncAnswer } from './day-sync.ts'
 import { historyWindowFor } from './deal-windows.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { fillClosedVolumesOf } from './closed-volume-pass.ts'
+import { fillOrderTypesOf } from './order-type-pass.ts'
 import { fillClosedExcursions } from './excursion-pass.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
 
@@ -41,6 +42,9 @@ export async function readMissing(
     return { account, reading, answer: { connector_url: source.url, reading, proposal: null, fingerprint: null } }
   }
   recordMeasuredClock(db, account, reading.snapshot, now) // the clock's history, before 10-25 (23B-3)
+  // Every trade since the account opened whose order type is blank takes it from this read (GREEN-4, D-983) — before the
+  // facts below are read, so the confirm's recomputed proposal meets the cards the preview did (the day sync's reason).
+  fillOrderTypesOf(db, account, { login: reading.snapshot.account.number, deals: reading.snapshot.deals, orders: reading.snapshot.orders }, now)
   const proposal = proposeSync({
     snapshot: reading.snapshot,
     ...readSyncFacts(db, account, reading.snapshot.account.number), // after the record above, so this read's own clock is kept first (23B-4)

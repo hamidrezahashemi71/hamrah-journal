@@ -6,7 +6,7 @@ import type { Card } from '../../shared/schemas/card.ts'
 import type { Deal, DealsSnapshot } from '../../shared/schemas/deal.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { applyDaySyncWrites } from '../repository/card-batch.ts'
-import { createCard, listCardsByDay } from '../repository/cards.ts'
+import { createCard, getCard, listCardsByDay } from '../repository/cards.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { makeAccount, makeCardOfKind, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
@@ -92,6 +92,30 @@ async function journal(snapshot: DealsSnapshot = TWO_DAYS, now?: () => Date, bar
 const rowsOf = (answer: DaySyncAnswer) => (answer.proposal?.ok === true ? answer.proposal.rows : [])
 
 describe('sync what is missing', () => {
+  /**
+   * GREEN-4 (D-983; data-integrity-reviewer's ask): a trade written before 0069 takes its order type on the read that
+   * opens the panel, before the journal's facts are read — so the confirm meets the preview's fingerprint. Red-proof,
+   * against this file alone: the fill moved below the proposal in `readMissing` — the confirm was a 409.
+   */
+  it('stamps an older trade’s order type on the read, and the confirm still meets its fingerprint', async () => {
+    const filled: DealsSnapshot = {
+      ...TWO_DAYS,
+      deals: [deal({ ticket: 'DEAL:900000011', order: 900_000_010, position_id: 900_000_010, broker_time_unix: MIDNIGHT + 43_800 })],
+      orders: [{
+        ticket: 'ORDER:900000010', symbol: 'XAUUSD', placed_type: 'BUY_LIMIT', direction: 'LONG', state: 'FILLED', setup_unix: MIDNIGHT + 43_200,
+        done_unix: MIDNIGHT + 43_800, position_id: 900_000_010, volume_lots_hundredths: 1, price_scale: 100, entry_scaled: 414_000, stop_scaled: 413_500, target_scaled: 415_000,
+      }],
+    }
+    const { account, preview, apply } = await journal(filled)
+    const trade = createCard(temp.db, makeTradeCard(account.id, {
+      day: '2026-10-06', occurred_at: '2026-10-06T12:40:00+03:30', mt5_ticket: 'DEAL:900000011', mt5_broker_time: '2026-10-06T12:10:00', body: '',
+    }), { by: 'owner' })
+    const seen = await preview()
+    expect(getCard(temp.db, trade.id)?.order_type).toBe('LIMIT')
+    expect(seen.proposal?.ok === true && seen.proposal.plan_links.map((link) => link.card)).toEqual([{ card_id: trade.id, updated_at: getCard(temp.db, trade.id)?.updated_at }])
+    expect((await apply(seen.fingerprint, ['ORDER:900000010'])).status).toBe(201)
+  })
+
   /**
    * UX-5 (0028, D-498): the read that opens the panel fills the closed volume of every result already in the journal,
    * on whichever day — there is nothing to confirm. Red-proof, against this file alone: the GET's fill removed.

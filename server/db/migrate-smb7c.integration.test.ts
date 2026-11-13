@@ -94,9 +94,9 @@ describe('0062 on a journal that already exists', () => {
     insertInto('prep_runs', run({ account_id: otherId, confirmed_at: '2026-11-09T10:20:00+03:30' }))
     const kept = (): unknown => journal.prepare(`SELECT ${columnsOf('prep_runs').filter((column) => column !== 'confirmed_at').join(', ')} FROM prep_runs ORDER BY rowid`).all()
     const before = kept()
-    // Today's views name 0068's two cards columns, which a journal at 0061 does not have: bare stand-ins, so the views
+    // Today's views name 0068's two cards columns and 0069's one, which a journal at 0061 does not have: bare stand-ins, so the views
     // compile here and 0062's DROP COLUMN still meets them installed — what this case is about.
-    journal.exec('ALTER TABLE cards ADD COLUMN triggered_at TEXT; ALTER TABLE cards ADD COLUMN target_rule TEXT;')
+    journal.exec('ALTER TABLE cards ADD COLUMN triggered_at TEXT; ALTER TABLE cards ADD COLUMN target_rule TEXT; ALTER TABLE cards ADD COLUMN order_type TEXT;')
     installAnalyticsViews(journal)
     apply()
     expect(columnsOf('prep_runs')).not.toContain('confirmed_at')

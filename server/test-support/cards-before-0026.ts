@@ -113,7 +113,15 @@ export const CARD_COLUMNS_OF_0068: readonly string[] = ['trigger_required', 'tri
 
 /** A card as the table holds it **before migration 0068**, for the migration tests that stop at 0067 or earlier. */
 export function cardBefore0068(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0068.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0069(card)).filter(([column]) => !CARD_COLUMNS_OF_0068.includes(column)))
+}
+
+/** 0069's one (GREEN-4): how a #trade's opening order was placed. */
+export const CARD_COLUMNS_OF_0069: readonly string[] = ['order_type']
+
+/** A card as the table holds it **before migration 0069**, for the migration tests that stop at 0068 or earlier. */
+export function cardBefore0069(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0069.includes(column)))
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -147,6 +155,11 @@ export function insertCardBefore0067(db: { prepare: (sql: string) => { run: (row
 /** **A card written into a journal that stops at 0067** — 0068's own migration test, as `insertCardBefore0067`. */
 export function insertCardBefore0068(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): Card {
   return insertRaw(db, cardBefore0068(rowOfCard(card)), card)
+}
+
+/** **A card written into a journal that stops at 0068** — 0069's own migration test, as `insertCardBefore0068`. */
+export function insertCardBefore0069(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): Card {
+  return insertRaw(db, cardBefore0069(rowOfCard(card)), card)
 }
 
 function insertRaw(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, row: Record<string, unknown>, card: Card): Card {

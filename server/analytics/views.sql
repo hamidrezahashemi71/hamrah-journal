@@ -62,7 +62,9 @@ SELECT
   x.volume                                                AS context_volume,
   x.institutions                                          AS context_institutions,
   x.catalyst                                              AS context_catalyst,
-  x.strength                                              AS context_strength
+  x.strength                                              AS context_strength,
+  -- GREEN-4 (D-983): how its opening order was placed, MetaTrader's word — after the context answers (C6).
+  c.order_type                                            AS order_type
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol

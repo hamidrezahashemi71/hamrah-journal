@@ -22,6 +22,7 @@ import { createInstrumentAuto, type AutoConfirmed, type InstrumentAuto } from '.
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import type { StopReads } from '../../shared/day-sync/sync-input.ts'
 import { fillClosedVolumesOf } from './closed-volume-pass.ts'
+import { fillOrderTypesOf } from './order-type-pass.ts'
 import { fillClosedExcursions } from './excursion-pass.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
@@ -79,6 +80,10 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
     // TERM-1 item 2 (D-831): a proving deal in this read confirms its symbol — before the journal's facts are read, so
     // this very preview prices it and its fingerprint is the one a confirm will meet (`data-integrity-reviewer` N2).
     const confirmed = await confirmFromHistory(account, reading.snapshot, signal)
+    // GREEN-4 (D-983): a trade already here takes how its order was placed from this read — before the journal's facts
+    // are read, as the clock is: filled after them, it moved a linked trade's `updated_at` between the preview and the
+    // confirm, and the confirm met another fingerprint (a 409 for nothing). Blank-only, so the confirm's read writes none.
+    fillOrderTypesOf(db, account, { login: reading.snapshot.account.number, deals: reading.snapshot.deals, orders: reading.snapshot.orders }, now())
     // Read before the journal's facts, not among them: nothing may be written between those facts and the proposal —
     // the live guard records on its own timer since 5L-B (`data-integrity-reviewer`).
     const stopReads = await readStops(stops, reading.snapshot.account.number, day, signal) // the recorder and the tab's log (23C-2)

@@ -45,6 +45,7 @@ const fa: Words<typeof en> = {
   dimension: {
     setup: 'ستاپ', entry_type: 'نوع ورود', entry_mood: 'حال هنگام ورود', session: 'سشن', plan_age: 'سن پلن',
     since_loss: 'فاصله از آخرین زیان', trade_no: 'معاملهٔ چندم روز', exit_reason: 'خروج', after_peak: 'روز بعد از سقف جدید',
+    order_type: 'نوع سفارش', // GREEN-4, §122 PROPOSED
   },
   key: {
     notSaid: 'ثبت نشده', NO_PLAN: 'بدون پلن', LT10: 'کمتر از 10 دقیقه', '10_60': '10 تا 60 دقیقه', GT60: 'بیش از 60 دقیقه',

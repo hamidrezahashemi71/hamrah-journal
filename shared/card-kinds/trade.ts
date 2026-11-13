@@ -6,7 +6,7 @@ import {
 import { EXCURSION_PAYLOAD } from '../schemas/excursion-facts.ts'
 import { GRADE_PAYLOAD } from '../schemas/plan-rules.ts'
 import { LegIndexSchema, PyramidIdSchema } from '../schemas/pyramid-facts.ts'
-import { ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from '../schemas/trade-review.ts'
+import { ChecklistAnswersSchema, MistakeTagsSchema, OrderTypeSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from '../schemas/trade-review.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -144,6 +144,12 @@ export const TradePayloadSchema = z.strictObject({
    * when it was acted on, never one changed after the outcome was known. Null on a trade with no graded plan.
    */
   ...GRADE_PAYLOAD,
+  /**
+   * **How the order that opened it was placed** — MARKET, STOP or LIMIT (0069, GREEN-4, `schemas/order-type.ts`).
+   * MetaTrader's, from the same day read as the deal: written by the sync at the insert or into a blank by a later read
+   * of that day; no form or patch may send it. Null — and nothing on the card — when it was not read.
+   */
+  order_type: OrderTypeSchema.nullable().default(null),
 })
 
 export const tradeKind = {
