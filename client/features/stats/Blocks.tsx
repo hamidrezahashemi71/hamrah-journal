@@ -42,7 +42,7 @@ export function EquityBlock({ report }: { report: StatsReport }) {
   return (
     <section className={styles.block} aria-labelledby="stats-equity" data-stats-section="equity">
       <h2 id="stats-equity" className={styles.heading}>{words.title}</h2>
-      <EquityChart points={equity.points} currency={currency} />
+      <EquityChart points={equity.points} currency={currency} r31Trailing={report.caps.total.state === 'trailing'} />
       <ul className={styles.facts}>
         <li data-cell="pf">{pf.hundredths === null ? words.noLoss(pf.n) : words.profitFactor(formatRr(pf.hundredths), pf.n)} <span className={styles.quiet}>{words.caption}</span></li>
         <li data-cell="drawdown">

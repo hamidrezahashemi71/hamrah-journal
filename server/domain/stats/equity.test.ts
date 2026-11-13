@@ -60,10 +60,21 @@ describe('the peak and the firm’s two lines', () => {
     expect(points({ days }, D1, D3).map((point) => [point.balance_minor, point.peak_minor])).toEqual([[1_010_000, 1_010_000], [1_060_000, 1_060_000], [1_055_000, 1_060_000]])
   })
 
-  it('draws R31 under the initial balance (static) or under the peak (trailing), and R30 under the day’s start balance', () => {
+  it('draws R31 under the initial balance (static) and none when it trails, and R30 under the day’s start balance', () => {
     expect(points({ days }, D1, D3).map((point) => [point.r31_floor_minor, point.r30_floor_minor])).toEqual([[880_000, 950_000], [880_000, 959_500], [880_000, 1_007_000]])
+    // Trailing is not measured (D-990): the journal keeps the peak by day, MetaTrader trails it by deal — no floor is drawn
+    // from a day-end peak, and R30 stays as it was.
     const trailing = days.map((one) => ({ ...one, r31_mode: 'trailing' }))
-    expect(points({ days: trailing }, D1, D3).map((point) => point.r31_floor_minor)).toEqual([888_800, 932_800, 932_800])
+    expect(points({ days: trailing }, D1, D3).map((point) => [point.r31_floor_minor, point.r30_floor_minor])).toEqual([[null, 950_000], [null, 959_500], [null, 1_007_000]])
+  })
+
+  it('agrees with the tile in trailing mode: no point has an R31 floor while the cap says trailing (D-988 S1, D-990)', () => {
+    // S1's first case: a dip to 9,940.00, then a gain the same day to 10,700.00. A day-end-peak floor (12 % under 10,700.00
+    // = 9,416.00) would sit above nothing here, but on a later dip it drew a breach the deals never made — so none at all.
+    const trailing = [day(D1, { r31_mode: 'trailing', r31_limit_bp: '1200', net: '700.00', pnl_day: '700.00', balance_end: '10700.00' })]
+    const report = statsOf(tables({ days: trailing, trades: [trade(D1, '09:00', { net: '700.00', mae_money: '-60.00' })] }), { account: ACCOUNT, from: D1, to: D1 })
+    expect(report.caps.total).toEqual({ state: 'trailing', limit_bp: 1200 })
+    expect(report.equity.points.map((point) => point.r31_floor_minor)).toEqual([null])
   })
 
   it('leaves R30 unknown on a day a position was carried into, unless he judges it by the start balance; off is empty', () => {

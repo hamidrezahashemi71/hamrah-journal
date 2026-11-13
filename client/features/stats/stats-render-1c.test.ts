@@ -100,6 +100,19 @@ describe('the KPI row (B1)', () => {
     expect(fa).toContain('≤ 80.00 USD از 500.00 USD (16.00%)')
     expect(fa).toContain('اندازه‌گیری نشده: 1 روز')
   })
+
+  it('agrees with the curve in trailing mode: the legend names R31 in the tile’s own words, and no R31 line is drawn (D-990)', () => {
+    // The server gives a trailing day no floor (`equity.ts`); the legend says why, in the words the tile says it.
+    const points = REPORT.equity.points.map((point) => ({ ...point, r31_floor_minor: null }))
+    const trailing = html({ ...REPORT, caps: { ...REPORT.caps, total: { state: 'trailing', limit_bp: 1200 } }, equity: { ...REPORT.equity, points } })
+    const chart = trailing.split('data-equity-chart')[1] ?? ''
+    expect(text(chart.match(/<li data-legend="r31-trailing">([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Total limit (R31): of the balance peak — not measured here: MetaTrader moves the peak with every deal, the journal keeps it by day')
+    expect(chart).not.toMatch(/<polyline[^>]*class="[^"]*r31/)
+    // Static: the line is drawn and no such words are said.
+    const statics = html().split('data-equity-chart')[1] ?? ''
+    expect(statics).toMatch(/<polyline[^>]*class="[^"]*r31/)
+    expect(statics).not.toContain('data-legend="r31-trailing"')
+  })
 })
 
 describe('the outcome split (B3)', () => {

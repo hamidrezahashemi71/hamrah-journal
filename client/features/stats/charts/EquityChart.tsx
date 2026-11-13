@@ -13,10 +13,17 @@ type Line = 'balance' | 'equity' | 'peak' | 'r31' | 'r30'
  * (Toma, the brief's amendment B; D-897, D-900). Hand-drawn SVG, no chart library. **Left to right in both languages**,
  * Latin figures, one y-axis in the account's currency, no second axis (UI_DESIGN_SYSTEM §6). Each line is told apart
  * by its dash as well as its tone, and named in the legend in words (law 1); a day whose lowest equity is not known
- * breaks the line rather than being guessed, and a worst-case point is hollow.
+ * breaks the line rather than being guessed, and a worst-case point is hollow. **R31 trailing is drawn by no line**
+ * (D-990): the points carry no floor, and the legend says why in the KPI tile's own words — the two never disagree.
  */
-export function EquityChart({ points, currency }: { points: readonly EquityPoint[]; currency: string }) {
-  const words = useWords(STATS_WORDS).equity
+export function EquityChart({ points, currency, r31Trailing }: {
+  points: readonly EquityPoint[]
+  currency: string
+  /** R31 trails the balance peak — `caps.total.state` is `trailing`: named in words, never a line. */
+  r31Trailing: boolean
+}) {
+  const all = useWords(STATS_WORDS)
+  const words = all.equity
   const drawing = drawEquity(points)
   if (drawing === null) return null
   const legend: readonly { line: Line; label: string; shown: boolean }[] = [
@@ -56,6 +63,7 @@ export function EquityChart({ points, currency }: { points: readonly EquityPoint
             {item.label}
           </li>
         ))}
+        {r31Trailing && <li data-legend="r31-trailing">{`${words.legend.r31}: ${all.kpi.trailing}`}</li>}
         {drawing.bounds.length > 0 && (
           <li>
             <svg className={styles.swatch} viewBox="0 0 24 8" aria-hidden="true"><circle className={styles.bound} cx={12} cy={4} r={3} /></svg>

@@ -8,8 +8,11 @@ import type { DayRow, TradeRow } from './rows.ts'
  *
  * - **Peak**: what he paid in, plus the highest his closed P/L has stood at a day's end — R8's own rule (`drawdownOf`)
  *   and the header's (D-558), so a deposit is never a new high. 0 P/L is the first peak.
- * - **R31's floor**: its base less `riskBudgetMinor` of it — the base the initial balance (static) or that peak
- *   (trailing), as `prop-drawdown.ts` judges it. **R30's floor**: the day's start basis less its limit — the start
+ * - **R31's floor**: its base less `riskBudgetMinor` of it — the base the initial balance (static), as
+ *   `prop-drawdown.ts` judges it. **Trailing has no floor here** (PLAY-1A item 00, D-990): MetaTrader trails the peak deal
+ *   by deal and the journal keeps it by day, so a floor under the day-end peak could draw a breach that never happened (a
+ *   dip, then a gain the same day) or more room than there was — the tile says "not measured", and so does the curve.
+ *   **R30's floor**: the day's start basis less its limit — the start
  *   balance, by his choice or when nothing was open across the day's start; otherwise unknown, never the balance passed
  *   off as an equity (D-674).
  * - **The day's lowest equity** (the owner's ruling R1): with nothing open across its start or end, and an MAE reading
@@ -92,8 +95,8 @@ const floorOf = (limitBp: number | null, baseMinor: number | null): number | nul
  * **A range day's readings — the curve's, and the only ones the caps read** (STATS-1C B1, D-987): its row, its peak,
  * its lowest equity (or null) and whether that is an overlap's worst case, and the bases R30 and R31 are judged from —
  * R30's the day's start balance when he judges by it or nothing was carried in, else null (D-674); R31's the initial
- * balance (static) or the day-end peak (trailing, the curve's line only: the bar does not measure trailing — `caps.ts`).
- * One computation, so the chart's floors and the drawdown bars read the same numbers.
+ * balance (static), and none when it trails (D-990: the journal keeps the peak by day, MetaTrader by deal — `caps.ts`).
+ * One computation, so the chart's floors and the drawdown bars read the same numbers — trailing too: neither has one.
  */
 export interface DayReading {
   readonly row: DayRow
@@ -101,8 +104,8 @@ export interface DayReading {
   readonly low_minor: number | null
   readonly bound: boolean
   readonly r30_base_minor: number | null
-  /** R31's base: the initial balance (static), or — trailing — the day-end peak the curve's floor line is drawn from (D-897). */
-  readonly r31_base_minor: number
+  /** R31's base: the initial balance (static); null when R31 trails — not measured, so no floor is drawn (D-990). */
+  readonly r31_base_minor: number | null
 }
 
 /** One reading per day of the range that has a row, in day order; `days` and `trades` reach back to the account's start. */
@@ -111,7 +114,7 @@ export function dayReadings(days: readonly DayRow[], trades: readonly TradeRow[]
     if (row.journal_day < from || row.journal_day > to) return []
     const { low, bound } = equityLow(row, trades)
     const r30_base_minor = row.r30_basis === 'balance_sod' || flatAtStart(row.journal_day, trades) ? row.balance_start_minor : null
-    return [{ row, peak_minor, low_minor: low, bound, r30_base_minor, r31_base_minor: row.r31_mode === 'trailing' ? peak_minor : row.initial_minor }]
+    return [{ row, peak_minor, low_minor: low, bound, r30_base_minor, r31_base_minor: row.r31_mode === 'trailing' ? null : row.initial_minor }]
   })
 }
 

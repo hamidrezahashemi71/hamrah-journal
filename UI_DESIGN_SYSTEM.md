@@ -546,7 +546,8 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   are the five `--chart-*` tokens of §2.1** (STATS-1A, D-900; §8 Q8): no new hue — three lines are the text's own
   neutrals, the limits are the caution's rust — each line also told apart by its dash and named in a legend in words
   (law 1); `tokens.test.ts` holds each at 3:1 on the page and the surface. A hand-drawn SVG, no chart library; a
-  value not known breaks a line rather than being guessed. **A chart that can be read in money or R opens in money** (his
+  value not known breaks a line rather than being guessed — **R31 trailing has no line at all** (D-990): the legend names
+  it in words with no swatch, the KPI tile's own sentence. **A chart that can be read in money or R opens in money** (his
   Q1): a `ChipGroup` of the account's currency and the symbol R above it (cleared is money; remembered per browser), and every
   labelled figure it carries — a legend's latest value — is money then R whatever the axis shows (R5). **Bars and a line
   share one axis** when they are one measure (the daily P&L and its running total, STATS-1C B2): bars in `--chart-equity`
