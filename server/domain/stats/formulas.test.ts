@@ -26,6 +26,7 @@ describe('the statistics page’s figures in DATA_DICTIONARY.md', () => {
     for (const figure of [...SKILLS, ...Object.values(SKILL_COMPONENTS).flat(), ...BREAKOUT_DIMENSIONS, 'skill score', 'process: a pyramid add']) expect(named).toContain(figure)
     for (const block of ['process', 'breakouts', 'capture', 'versus', 'speed']) expect(named.some((figure) => figure.startsWith(block))).toBe(true)
     for (const figure of ['expectancy (STATS-1C)', 'average win · average loss', 'rolling expectancy', 'per play']) expect(named).toContain(figure) // D-986
+    for (const figure of ['win rate', 'outcome split', 'drawdown against the caps', 'daily P&L', 'trade table']) expect(named).toContain(figure) // D-987
     expect(new Set(named).size).toBe(named.length)
   })
 

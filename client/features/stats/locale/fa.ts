@@ -166,6 +166,41 @@ const fa: Words<typeof en> = {
     title: 'به تفکیک پلی',
     columns: { play: 'پلی (ستاپ)', winRate: 'نرخ برد', expectancy: 'امید ریاضی', net: 'خالص' },
   },
+  // STATS-1C group B (D-987) — §123, PROPOSED. «طبق پلن» and «R:R هدف» are his (the brief).
+  kpi: {
+    title: 'نمای کلی',
+    winRate: 'نرخ برد',
+    winRateValue: (pct: string, wins: number, n: number): string => `${pct} (${String(wins)} از ${String(n)})`,
+    trades: 'معامله‌ها',
+    tradesValue: (closed: number, open: number): string => `${String(closed)} بسته · ${String(open)} باز`,
+    daily: 'افت روزانه (R30)',
+    total: 'افت کل (R31)',
+    used: (bound: boolean, used: string, cap: string, pct: string): string => `${bound ? '≤ ' : ''}${used} از ${cap} (${pct})`,
+    worstDay: (day: string): string => `بدترین روز ${day}`,
+    unmeasured: (n: number): string => `اندازه‌گیری نشده: ${String(n)} روز`,
+    noneMeasured: (n: number): string => `روزی اندازه‌گیری نشد — ${String(n)} روز بی‌خوانش`,
+    off: 'خاموش',
+    trailing: 'از سقف بالانس — این‌جا سنجیده نمی‌شود: متاتریدر سقف را با هر معامله جابه‌جا می‌کند، ژورنال روزانه نگهش می‌دارد',
+  },
+  outcomes: {
+    title: 'نتیجهٔ معامله‌ها',
+    question: 'معامله‌های بسته‌ام چطور تمام شدند؟',
+    part: { win: 'برد', loss: 'باخت', breakeven: 'سربه‌سر', early_exit: 'خروج پیش از هدف', outside_plan: 'خارج از پلن' },
+    winRate: (pct: string, wins: number, n: number): string => `نرخ برد ${pct} (${String(wins)} از ${String(n)})`,
+    count: (n: number, pct: string): string => `${String(n)} · ${pct}`,
+  },
+  daily: {
+    title: 'سود و زیان روزانه',
+    question: 'معامله‌های هر روز چقدر ساختند، و دوره کجا ایستاده است؟',
+    bars: 'معامله‌های روز',
+    line: 'جمع تا این روز',
+    total: 'جمع دوره',
+  },
+  trades: {
+    title: 'معامله‌ها',
+    summary: (n: number): string => `معامله‌های بسته (${String(n)})`,
+    columns: { day: 'روز', setup: 'ستاپ', net: 'خالص', adherence: 'طبق پلن', rr: 'R:R هدف' },
+  },
 }
 
 export default fa

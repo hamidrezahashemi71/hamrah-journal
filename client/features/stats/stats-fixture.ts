@@ -69,6 +69,28 @@ export const REPORT: StatsReport = StatsReportSchema.parse({
     { setup: 'none', n: 1, wins_n: 0, win_bp: 0, expectancy: expectancy(1, -147, 1, -50, null, null), total: pair(-147, -50, 1) },
     { setup: null, n: 4, wins_n: 2, win_bp: 5000, expectancy: expectancy(4, -46, 3, -7, -40, 30), total: pair(-185, -20, 3) },
   ],
+  // STATS-1C group B (D-987)
+  win_rate: { n: 12, wins_n: 6, bp: 5000 },
+  caps: {
+    daily: { state: 'measured', limit_bp: 500, day: '2026-10-21', used_minor: 8000, cap_minor: 50_000, used_bp: 1600, bound: true, measured_n: 1, unmeasured_n: 1 },
+    total: { state: 'off' },
+  },
+  daily: [
+    { day: '2026-10-20', total: pair(236, 50, 5), cumulative: pair(236, 50, 5) },
+    { day: '2026-10-21', total: null, cumulative: pair(236, 50, 5) },
+    { day: '2026-10-22', total: pair(942, 200, 1), cumulative: pair(1_178, 250, 6) },
+  ],
+  outcomes: {
+    n: 12,
+    parts: [
+      { part: 'win', n: 5, share_bp: 4167 }, { part: 'loss', n: 4, share_bp: 3333 }, { part: 'breakeven', n: 1, share_bp: 833 },
+      { part: 'early_exit', n: 1, share_bp: 833 }, { part: 'outside_plan', n: 1, share_bp: 833 },
+    ],
+  },
+  trades: [
+    { card_id: 't0001', journal_day: '2026-10-22', occurred_at: '2026-10-22T10:42:00+03:30', setup: 'SP2L v1.0', figure: pair(942, 200, 1), plan_adherence: 'YES', rr_hundredths: 200 },
+    { card_id: 't0002', journal_day: '2026-10-20', occurred_at: '2026-10-20T09:00:00+03:30', setup: null, figure: pair(-471, null, 0), plan_adherence: null, rr_hundredths: null },
+  ],
 })
 
 export const html = (report: StatsReport = REPORT, language: Language = 'en'): string =>

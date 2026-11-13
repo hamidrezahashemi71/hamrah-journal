@@ -5001,3 +5001,50 @@ Figures stay Latin (UX rule 5); money comes first and R after it, always beside 
 - **Q2** — «میانگین سود» / «میانگین زیان» — keep, or «میانگین برد» / «میانگین باخت» (beside «نرخ برد»)?
 - **Q3** — «بازهٔ 95%» — keep, or «بازهٔ اطمینان 95%»?
 - **Q4** — «به تفکیک پلی» and «پلی (ستاپ)» — keep, or «بر اساس ستاپ» / «ستاپ», since a play is read from the setup?
+
+### Group B — the KPI row, the drawdown bars, daily P&L, the outcome split, the trade table (`client/features/stats/locale`)
+
+The KPI row is the page's top (your B1). «طبق پلن» and «R:R هدف» are yours (the brief); the table's answers reuse the
+review form's «بله / تا حدی / نه / پاسخ داده نشده» (§48). «≤» before a drawdown means its day's low is the worst case of
+overlapping positions (§108's «≤ بدترین حالت»), so it used at most this.
+
+| key | English | Farsi |
+|---|---|---|
+| `kpi.title` | At a glance | نمای کلی |
+| `kpi.winRate` | Win rate | نرخ برد |
+| `kpi.winRateValue` | 50.00% (6 of 12) | 50.00% (6 از 12) |
+| `kpi.trades` | Trades | معامله‌ها |
+| `kpi.tradesValue` | 12 closed · 1 open | 12 بسته · 1 باز |
+| `kpi.daily` | Daily drawdown (R30) | افت روزانه (R30) |
+| `kpi.total` | Total drawdown (R31) | افت کل (R31) |
+| `kpi.used` | ≤ 80.00 USD of 500.00 USD (16.00%) | ≤ 80.00 USD از 500.00 USD (16.00%) |
+| `kpi.worstDay` | worst day 2026-10-21 | بدترین روز 2026-10-21 |
+| `kpi.unmeasured` | days not measured: 1 | اندازه‌گیری نشده: 1 روز |
+| `kpi.noneMeasured` | no day measured — 3 without a reading | روزی اندازه‌گیری نشد — 3 روز بی‌خوانش |
+| `kpi.off` | off | خاموش |
+| `kpi.trailing` (R31 trailing: said, not measured — the review's finding, D-987) | of the balance peak — not measured here: MetaTrader moves the peak with every deal, the journal keeps it by day | از سقف بالانس — این‌جا سنجیده نمی‌شود: متاتریدر سقف را با هر معامله جابه‌جا می‌کند، ژورنال روزانه نگهش می‌دارد |
+| `outcomes.title` | Outcomes | نتیجهٔ معامله‌ها |
+| `outcomes.question` (the bar's title) | How did my closed trades end? | معامله‌های بسته‌ام چطور تمام شدند؟ |
+| `outcomes.part.win` | Win | برد |
+| `outcomes.part.loss` | Loss | باخت |
+| `outcomes.part.breakeven` | Breakeven | سربه‌سر |
+| `outcomes.part.early_exit` | Exit before target | خروج پیش از هدف |
+| `outcomes.part.outside_plan` | Outside plan | خارج از پلن |
+| `outcomes.winRate` | Win rate 50.00% (6 of 12) | نرخ برد 50.00% (6 از 12) |
+| `outcomes.count` | 5 · 41.67% | 5 · 41.67% |
+| `daily.title` | Daily P&L | سود و زیان روزانه |
+| `daily.question` (the chart's title) | What did each day’s trades make, and where does the period stand? | معامله‌های هر روز چقدر ساختند، و دوره کجا ایستاده است؟ |
+| `daily.bars` | The day’s trades | معامله‌های روز |
+| `daily.line` | Running total | جمع تا این روز |
+| `daily.total` | period total | جمع دوره |
+| `trades.title` | Trades | معامله‌ها |
+| `trades.summary` | Closed trades (2) | معامله‌های بسته (2) |
+| `trades.columns.day` / `.setup` / `.net` | Day / Setup / Net | روز / ستاپ / خالص |
+| `trades.columns.adherence` | Per plan | طبق پلن — *yours* |
+| `trades.columns.rr` | R:R target | R:R هدف — *yours* |
+
+- **Q5** — «نمای کلی» for the KPI row — keep, or «شاخص‌ها» / no heading at all?
+- **Q6** — «افت روزانه (R30)» / «افت کل (R31)» — keep the rule numbers, or drop them («افت روزانه» / «افت کل»)?
+- **Q7** — the split's parts «برد · باخت · سربه‌سر · خروج پیش از هدف · خارج از پلن» — keep, or «سود / زیان» for the first two?
+- **Q8** — «جمع تا این روز» for the running total — keep, or «تجمعی»?
+- **Q9** — R31 trailing opens with your live strip's own words «از سقف بالانس» (§77); keep the sentence after it, or shorter («از سقف بالانس — این‌جا سنجیده نمی‌شود»)?

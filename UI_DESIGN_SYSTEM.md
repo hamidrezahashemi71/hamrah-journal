@@ -541,19 +541,28 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin
   digits, axes labelled with units (`R`, `%`, `USD`), **n on every cell or tile**, below the minimum n a muted «نمونه کم»
   with no value — **except an expectancy** (STATS-1C, the owner's A1 and Q2, D-986): never a bare mean, it stays with its
-  95 % interval, n, «R نامعلوم: n», and below 20 trades a muted «نمونه کم است» beside it; no dual y-axes, no pies; a chart's title is the question it answers; charts consume analytics reads
-  (ANALYTICS-1) and compute nothing. Chart internals are on the CSS lint allowlist (`charts/` path). **Chart colours
+  95 % interval, n, «R نامعلوم: n», and below 20 trades a muted «نمونه کم است» beside it; no dual y-axes, no pies; a
+  chart's title is the question it answers; charts consume analytics reads (ANALYTICS-1) and compute nothing. Chart internals are on the CSS lint allowlist (`charts/` path). **Chart colours
   are the five `--chart-*` tokens of §2.1** (STATS-1A, D-900; §8 Q8): no new hue — three lines are the text's own
   neutrals, the limits are the caution's rust — each line also told apart by its dash and named in a legend in words
   (law 1); `tokens.test.ts` holds each at 3:1 on the page and the surface. A hand-drawn SVG, no chart library; a
   value not known breaks a line rather than being guessed. **A chart that can be read in money or R opens in money** (his
-  Q1): a `ChipGroup` of the account's currency and «R» above it (cleared is money; remembered per browser), and every
-  labelled figure it carries — a legend's latest value — is money then R whatever the axis shows (R5). The page's order
-  is one list (`stats/sections.ts`): «اجرای پلن» first (Toma A), then STATS-1C's expectancy tiles, the rolling
-  expectancy (the last 20 trades solid `--chart-balance`, the last 50 dashed `--chart-equity`) and the per-play table
-  (D-986), Jeff's 2×2, the skill tiles, the curve, «چه چیزی کار می‌کند», «پیش‌بینی بریک‌اوت», «ضبط
-  حرکت», then «چه چیزی هزینه داشت» (G-RES), the small samples, the missed setups, «مکانیکی در برابر من», speed, and the
-  exports (STATS-1B filled its six places where part 1 held them, D-905). **The 2×2** is a table — labels and his two
+  Q1): a `ChipGroup` of the account's currency and the symbol R above it (cleared is money; remembered per browser), and every
+  labelled figure it carries — a legend's latest value — is money then R whatever the axis shows (R5). **Bars and a line
+  share one axis** when they are one measure (the daily P&L and its running total, STATS-1C B2): bars in `--chart-equity`
+  growing from zero, their sign told by their side of it, the line `--chart-balance` — never a profit or loss tint.
+  **A part-to-whole is one segmented bar, never a pie** (B3, his Q3): blocks in a fixed order as wide as their share,
+  2-px gaps, a count on a block wide enough, and a legend in words with each n and share. The quiet tones sit at one
+  lightness (a categorical check fails them, worst neighbours ΔE 4.1), so the blocks **alternate `--chart-balance` and
+  `--chart-equity` by position** (every neighbour ΔE ≥ 23, both themes) with the count in `--bg-page` (≥ 5.3:1).
+  **A use of a cap is a meter** (B1): the track `--chart-grid`, its end the limits' rust `--chart-limit`, the fill
+  `--chart-equity`, LTR, `aria-hidden` — its words carry the figure. The page's order is one list
+  (`stats/sections.ts`): STATS-1C's KPI row first (his B1, «a top KPI row», D-987), «اجرای پلن» (Toma A), the outcome
+  split, the rolling expectancy (the last 20 trades solid `--chart-balance`, the last 50 dashed `--chart-equity`) and
+  the per-play table (D-986), Jeff's 2×2, the skill tiles, the curve, the daily P&L, «چه چیزی کار می‌کند»,
+  «پیش‌بینی بریک‌اوت», «ضبط حرکت», then «چه چیزی هزینه داشت» (G-RES), the small samples, the missed setups, the trade
+  table (B4, in a native `<details>`), «مکانیکی در برابر من», speed, and the exports (STATS-1B filled its six places
+  where part 1 held them, D-905). **The 2×2** is a table — labels and his two
   captions only, each cell's trades behind a native `<details>`. **A skill tile** is its name, its 0–100 score (or
   «نمونه کم») and n, on `--bg-surface` with a hairline; «کمترین» is the word AND the strong hairline, never the edge alone.
   Help text beside a legend word is the shelf's `InfoHint` (§108's hollow point, D-904).

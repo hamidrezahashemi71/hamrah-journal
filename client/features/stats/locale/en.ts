@@ -173,6 +173,43 @@ const en = {
     title: 'By play',
     columns: { play: 'Play (setup)', winRate: 'Win rate', expectancy: 'Expectancy', net: 'Net' },
   },
+  // STATS-1C group B (D-987) — §123, PROPOSED. «طبق پلن» and «R:R هدف» are his (the brief).
+  kpi: {
+    title: 'At a glance',
+    winRate: 'Win rate',
+    winRateValue: (pct: string, wins: number, n: number): string => `${pct} (${String(wins)} of ${String(n)})`,
+    trades: 'Trades',
+    tradesValue: (closed: number, open: number): string => `${String(closed)} closed · ${String(open)} open`,
+    daily: 'Daily drawdown (R30)',
+    total: 'Total drawdown (R31)',
+    /** The worst measured day's use of the cap; `bound`: its low is an overlap's worst case, so it used at most this. */
+    used: (bound: boolean, used: string, cap: string, pct: string): string => `${bound ? '≤ ' : ''}${used} of ${cap} (${pct})`,
+    worstDay: (day: string): string => `worst day ${day}`,
+    unmeasured: (n: number): string => `days not measured: ${String(n)}`,
+    noneMeasured: (n: number): string => `no day measured — ${String(n)} without a reading`,
+    off: 'off',
+    /** R31 trailing is not measured on this page (D-987): said, not shown as a figure that may be too low. */
+    trailing: 'of the balance peak — not measured here: MetaTrader moves the peak with every deal, the journal keeps it by day',
+  },
+  outcomes: {
+    title: 'Outcomes',
+    question: 'How did my closed trades end?',
+    part: { win: 'Win', loss: 'Loss', breakeven: 'Breakeven', early_exit: 'Exit before target', outside_plan: 'Outside plan' },
+    winRate: (pct: string, wins: number, n: number): string => `Win rate ${pct} (${String(wins)} of ${String(n)})`,
+    count: (n: number, pct: string): string => `${String(n)} · ${pct}`,
+  },
+  daily: {
+    title: 'Daily P&L',
+    question: 'What did each day’s trades make, and where does the period stand?',
+    bars: 'The day’s trades',
+    line: 'Running total',
+    total: 'period total',
+  },
+  trades: {
+    title: 'Trades',
+    summary: (n: number): string => `Closed trades (${String(n)})`,
+    columns: { day: 'Day', setup: 'Setup', net: 'Net', adherence: 'Per plan', rr: 'R:R target' },
+  },
 }
 
 export default en

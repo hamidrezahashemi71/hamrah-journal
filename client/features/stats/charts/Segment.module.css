@@ -1,0 +1,71 @@
+/* The outcome split's segmented bar (STATS-1C B3, D-987). Under `charts/` (LTR in both languages). Colours are the
+   `--chart-*` tokens only, alternated by position so every neighbour differs in lightness; a count on a block is in the
+   page's ground colour (15.2:1 / 6.85:1 dark, 15.4:1 / 5.34:1 light, measured). Never profit or loss. */
+.figure {
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.question {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.bar {
+  display: flex;
+  gap: var(--space-hairline);
+  block-size: 28px;
+  max-inline-size: 560px;
+  direction: ltr;
+}
+
+.block {
+  flex-basis: 0;
+  min-inline-size: 2px;
+  display: flex;
+  align-items: center;
+  padding-inline-start: var(--space-1);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--bg-page);
+}
+
+.light {
+  background: var(--chart-balance);
+}
+
+.mid {
+  background: var(--chart-equity);
+}
+
+.legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.swatch {
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 8px;
+  border-radius: var(--radius-sm);
+}
+
+/* A part with no trade has no block: its swatch is an empty outline, so the legend still names all five in order. */
+.none {
+  border: 1px solid var(--chart-grid);
+}

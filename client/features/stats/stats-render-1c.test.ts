@@ -5,10 +5,12 @@ import { block, expectancy, html, pair, REPORT, rWithoutMoney, text } from './st
 import { isSmallSample, unitOf } from './unit.ts'
 
 /**
- * **STATS-1C's blocks as drawn** (D-986) — group A: the expectancy never bare (its interval, n, «R نامعلوم», «نمونه کم
- * است» below 20 with the figure kept), average win and loss with their ratio, the rolling lines in dollars first, and
- * every play with the two rows that have none. Red-proofs, each against this file alone: the mark drawn at 20; the
- * interval dropped; the never-tagged row's words lost; the chart opened in R.
+ * **STATS-1C's blocks as drawn** (D-986, D-987) — group A: the expectancy never bare (its interval, n, «R نامعلوم», «نمونه
+ * کم است» below 20 with the figure kept), average win and loss with their ratio, the rolling lines in dollars first, and
+ * every play with the two rows that have none; group B: the KPI row on top with the drawdown bars, the outcome split as
+ * a bar, the daily P&L, the trade table. Red-proofs, each against this file alone: the mark drawn at 20; the interval
+ * dropped; the never-tagged row's words lost; the chart opened in R; two neighbouring blocks in one tone; the bound's ≤
+ * lost; the table in close order.
  */
 const point = (k: number, net: number, r: number | null): RollingPoint => ({ k, day: `2026-10-${String(10 + Math.floor(k / 5)).padStart(2, '0')}`, mean: pair(net, r, 20) })
 
@@ -16,7 +18,7 @@ describe('the expectancy, never a bare mean (A1, A2)', () => {
   it('draws the mean in money then R, its 95% interval, n, «R نامعلوم» and «نمونه کم است» below 20', () => {
     const tile = text(html().match(/<li[^>]*data-cell="expectancy"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')
     expect(tile).toBe('Expectancy per trade+0.98 USD·+0.23R95% interval −0.18R to +0.64Rn 12 · with an R 11R unknown: 1small sample')
-    const fa = text(block('expectancy', html(REPORT, 'fa')))
+    const fa = text(block('kpi', html(REPORT, 'fa')))
     expect(fa).toContain('بازهٔ 95%: −0.18R تا +0.64R')
     expect(fa).toContain('R نامعلوم: 1')
     expect(fa).toContain('نمونه کم است')
@@ -28,8 +30,8 @@ describe('the expectancy, never a bare mean (A1, A2)', () => {
     expect(isSmallSample({ n: 25, r_n: 19 })).toBe(true)
     expect(isSmallSample({ n: 20, r_n: 0 })).toBe(false)
     const twenty = html({ ...REPORT, expectancy: expectancy(20, 98, 20, 23, -18, 64) })
-    expect(text(block('expectancy', twenty))).not.toContain('small sample')
-    expect(text(block('expectancy', twenty))).toContain('−0.18R to +0.64R')
+    expect(text(block('kpi', twenty))).not.toContain('small sample')
+    expect(text(block('kpi', twenty))).toContain('−0.18R to +0.64R')
   })
 
   it('draws the average win and loss in money then R, their ratio in both, and a net of exactly 0 apart', () => {
@@ -69,11 +71,80 @@ describe('rolling expectancy (A3)', () => {
     const report = { ...REPORT, rolling: { w20, w50: [] } }
     const fa = html(report, 'fa')
     expect(fa).toMatch(/<div[^>]*dir="ltr"[^>]*data-chart-ltr/)
-    expect(block('rolling', fa)).toMatch(/data-chips="stats-unit"[^>]*data-value="money"/)
+    expect(block('rolling', fa)).toMatch(/data-chips="stats-unit-rolling"[^>]*data-value="money"/)
     const en = text(block('rolling', html(report)))
     expect(en).toContain('Last 20 trades · latest −0.40 USD·no R')
     expect(en).toMatch(/^Expectancy over timeUSDR/) // the chips: the account's money, then R
     expect(en).toContain('1.500.00-0.40USD') // the y-axis in money, zero in view, and its unit
     expect(rWithoutMoney(html(report))).toEqual([])
+  })
+})
+
+describe('the KPI row (B1)', () => {
+  it('is the page’s top: win rate, trades, expectancy, average win and loss, the two drawdowns — in that order', () => {
+    const cells = [...block('kpi').matchAll(/<li[^>]*data-cell="([^"]+)"/g)].map((match) => match[1])
+    expect(cells).toEqual(['win-rate', 'trades', 'expectancy', 'win-loss', 'cap-daily', 'cap-total'])
+    expect(text(html().match(/<li[^>]*data-cell="win-rate"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Win rate50.00%50.00% (6 of 12)')
+    expect(text(html().match(/<li[^>]*data-cell="trades"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Trades12 closed · 1 open')
+  })
+
+  it('draws a drawdown as what the worst measured day used of the cap — ≤ on a bound — its day, its bar, and the days not measured', () => {
+    const daily = html().match(/<li[^>]*data-cell="cap-daily"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? ''
+    expect(text(daily)).toBe('Daily drawdown (R30)≤ 80.00 USD of 500.00 USD (16.00%)worst day 2026-10-21days not measured: 1')
+    expect(daily).toMatch(/data-cap-meter="1600"[^>]*><span[^>]*style="inline-size:16%"/)
+    expect(daily).toMatch(/dir="ltr"[^>]*aria-hidden="true"[^>]*data-cap-meter/)
+    expect(text(html().match(/<li[^>]*data-cell="cap-total"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Total drawdown (R31)off')
+    const trailing = html({ ...REPORT, caps: { ...REPORT.caps, total: { state: 'trailing', limit_bp: 1200 } } })
+    expect(text(trailing.match(/<li[^>]*data-cell="cap-total"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Total drawdown (R31)of the balance peak — not measured here: MetaTrader moves the peak with every deal, the journal keeps it by day')
+    const fa = text(block('kpi', html(REPORT, 'fa')))
+    expect(fa).toContain('≤ 80.00 USD از 500.00 USD (16.00%)')
+    expect(fa).toContain('اندازه‌گیری نشده: 1 روز')
+  })
+})
+
+describe('the outcome split (B3)', () => {
+  it('says the KPI row’s win rate, then one bar in the fixed order — neighbours alternating — with its legend in words', () => {
+    const outcomes = block('outcomes')
+    expect(text(outcomes)).toContain('Win rate 50.00% (6 of 12)')
+    const blocks = [...outcomes.matchAll(/<span class="([^"]+)" style="flex-grow:(\d+)" data-part="([^"]+)">(\d*)<\/span>/g)].map((match) => [match[3], match[2], match[4]])
+    expect(blocks).toEqual([['win', '5', '5'], ['loss', '4', '4'], ['breakeven', '1', '1'], ['early_exit', '1', '1'], ['outside_plan', '1', '1']])
+    const tones = [...outcomes.matchAll(/<span class="[^"]*?(light|mid)[^"]*" style/g)].map((match) => match[1])
+    expect(tones).toEqual(['light', 'mid', 'light', 'mid', 'light'])
+    const legend = [...outcomes.matchAll(/<li data-part="([^"]+)">([\s\S]*?)<\/li>/g)].map((match) => text(match[2] ?? ''))
+    expect(legend).toEqual(['Win 5 · 41.67%', 'Loss 4 · 33.33%', 'Breakeven 1 · 8.33%', 'Exit before target 1 · 8.33%', 'Outside plan 1 · 8.33%'])
+    expect(outcomes).toMatch(/dir="ltr"[^>]*data-chart-ltr/)
+  })
+
+  it('draws no block for a part with none, keeps the alternation over the blocks drawn, and prints no count on a block under 8%', () => {
+    const parts = [{ part: 'win', n: 23, share_bp: 9200 }, { part: 'loss', n: 1, share_bp: 400 }, { part: 'breakeven', n: 1, share_bp: 400 }, { part: 'early_exit', n: 0, share_bp: 0 }, { part: 'outside_plan', n: 0, share_bp: 0 }] as const
+    const outcomes = block('outcomes', html({ ...REPORT, outcomes: { n: 25, parts: [...parts] } }))
+    const blocks = [...outcomes.matchAll(/<span class="[^"]*?(light|mid)[^"]*" style="flex-grow:\d+" data-part="([^"]+)">(\d*)<\/span>/g)].map((match) => [match[2], match[1], match[3]])
+    expect(blocks).toEqual([['win', 'light', '23'], ['loss', 'mid', ''], ['breakeven', 'light', '']])
+    expect(text(outcomes)).toContain('Exit before target 0 · 0.00%')
+    expect(text(block('outcomes', html(REPORT, 'fa')))).toContain('سربه‌سر 1 · 8.33%')
+  })
+})
+
+describe('daily P&L (B2)', () => {
+  it('opens in dollars, left to right, the bars and the running total named — the period’s total in money and R', () => {
+    const daily = block('daily', html(REPORT, 'fa'))
+    expect(daily).toMatch(/data-chips="stats-unit-daily"[^>]*data-value="money"/)
+    expect(daily).toMatch(/<div[^>]*dir="ltr"[^>]*data-chart-ltr/)
+    expect([...daily.matchAll(/data-bar="([^"]+)"/g)].map((match) => match[1])).toEqual(['2026-10-20', '2026-10-22'])
+    expect(text(block('daily'))).toContain('Running total · period total +11.78 USD·+2.50R')
+  })
+})
+
+describe('the trade table (B4)', () => {
+  it('lists the closed trades as given, newest first — «طبق پلن» in the review form’s words, the R:R as a ratio', () => {
+    const rows = [...block('trades').matchAll(/<tr data-trade="[^"]+">([\s\S]*?)<\/tr>/g)].map((match) =>
+      [...(match[1] ?? '').matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((cell) => text(cell[1] ?? '')))
+    expect(rows).toEqual([
+      ['2026-10-22 10:42', 'SP2L v1.0', '+9.42 USD·+2.00R', 'Yes', '2.00'],
+      ['2026-10-20 09:00', 'Not tagged', '−4.71 USD·no R', 'Not answered', 'none'],
+    ])
+    expect(text(block('trades'))).toContain('Closed trades (2)')
+    const fa = text(block('trades', html(REPORT, 'fa')))
+    for (const word of ['طبق پلن', 'R:R هدف', 'بله', 'پاسخ داده نشده']) expect(fa).toContain(word)
   })
 })

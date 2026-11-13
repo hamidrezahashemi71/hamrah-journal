@@ -70,6 +70,13 @@
   font-size: var(--text-xs);
 }
 
+/* STATS-1C B4: the trade table folds behind a native disclosure, its summary as quiet as the 2×2's lists. */
+.details summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
 .moneyR {
   display: inline-flex;
   gap: var(--space-1);

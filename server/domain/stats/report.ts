@@ -2,18 +2,22 @@ import type { StatsReport } from '../../../shared/schemas/stats.ts'
 import { ROLLING_WINDOWS } from '../../../shared/schemas/stats-expectancy.ts'
 import { breakoutRows } from './breakout-rows.ts'
 import { breakoutsOf } from './breakouts.ts'
+import { capsOf } from './caps.ts'
 import { captureOf } from './capture.ts'
 import { cellsOf, listsOf, mistakesOf, type ClosedTrade } from './cells.ts'
-import { afterPeakDays, equityPoints } from './equity.ts'
+import { dailyOf } from './daily.ts'
+import { afterPeakDays, dayReadings, equityPoints } from './equity.ts'
 import { executionOf } from './execution.ts'
 import { expectancyOf, winLossOf } from './expectancy.ts'
 import { inCloseOrder, losingStreakOf, maxDrawdownOf, profitFactorOf, worstDayOf } from './figures.ts'
+import { outcomesOf, winRateOf } from './outcomes.ts'
 import { playsOf } from './plays.ts'
 import { entryVerdictOf, processOf } from './process.ts'
 import { rollingOf } from './rolling.ts'
 import { dayRows, planRows, tradeRows, whoOf, type DayRow, type PlanRow, type Table, type TradeRow, type Who } from './rows.ts'
 import { skillsOf, type SkillRules } from './skills.ts'
 import { speedOf } from './speed.ts'
+import { tradesTableOf } from './trades-table.ts'
 import { versusOf, type Pair } from './versus.ts'
 
 export interface StatsScope {
@@ -74,6 +78,7 @@ export function statsOf(tables: readonly Table[], scope: StatsScope, pair: Pair 
   const breakouts = breakoutRows(tables)
   const closedFromPlan = byPlan(closedOf(trades))
   const entryOf = entryVerdictOf(trades)
+  const readings = dayReadings(days, trades, from, to)
   return {
     ...who,
     from,
@@ -84,7 +89,7 @@ export function statsOf(tables: readonly Table[], scope: StatsScope, pair: Pair 
     ...listsOf(cellsOf(closed, afterPeakDays(days))),
     mistakes: mistakesOf(closed),
     equity: {
-      points: equityPoints(days, trades, from, to),
+      points: equityPoints(readings),
       profit_factor: profitFactorOf(closed),
       max_drawdown: maxDrawdownOf(ordered, rangeDays[0]?.balance_start_minor ?? null),
       losing_streak: losingStreakOf(ordered),
@@ -102,5 +107,11 @@ export function statsOf(tables: readonly Table[], scope: StatsScope, pair: Pair 
     win_loss: winLossOf(ordered.map((trade) => trade.figure)),
     rolling: { w20: rollingOf(ordered, ROLLING_WINDOWS.w20), w50: rollingOf(ordered, ROLLING_WINDOWS.w50) },
     plays: playsOf(ordered),
+    // STATS-1C group B (D-987) — the caps from the curve's own readings, never a second balance read.
+    win_rate: winRateOf(closed),
+    caps: capsOf(readings, { daily_bp: days.at(-1)?.r30_bp ?? null, total_bp: days.at(-1)?.r31_bp ?? null, total_trailing: days.at(-1)?.r31_mode === 'trailing' }),
+    daily: dailyOf(rangeDays),
+    outcomes: outcomesOf(closed),
+    trades: tradesTableOf(ordered),
   }
 }

@@ -499,6 +499,16 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > the last 20 and 50 trades as a line, in dollars first with R one press away (Q1); and the same per play — a play being
 > the trade's setup version, his «بدون ستاپ» and the never-tagged as rows of their own. Still out: a stored play or play
 > field, a figure in the weekly `stats.md` (scope-warden's cut), and anything of it on the day page.
+> **The page's layout is in, by the same brief and rulings** (STATS-1C group B, D-987), from `v_trades_enriched` and
+> `v_days` alone: a KPI row at the page's top (his B1 — «اجرای پلن» second) — win rate (net > 0 of every closed trade),
+> trades, expectancy, average win and loss, and the daily and total drawdown as bars against the account's own R30 and
+> R31 caps, each the range's worst measured day by the curve's own lowest equity (never today's; a day with no reading
+> counted, never read as 0) — R31 trailing said in words and not measured, since the journal keeps the peak by day and
+> MetaTrader trails it by deal; the daily P&L as bars with the running total on one axis, dollars first; the outcome split as
+> one segmented bar (Q3 — no donut): outside plan → exit before target → breakeven (every close «سر به سر», or net 0) →
+> win → loss, the win rate beside it (Q4); and a trade table — new — with «طبق پلن» and the R:R its prices planned.
+> Still out: "markets by profit" until a second instrument has trades, hover or tooltips on the charts, sorting or
+> filtering the table, and a profit or loss tint on any chart.
 >
 > **The day told in order: #live and one card drawn under another are in, by the owner's LIVE-1 decision and its
 > AMENDMENT A (2026-11-02 14:27–14:42) and his rulings recorded with them** (D-910 … D-912; migration 0057, handed over).

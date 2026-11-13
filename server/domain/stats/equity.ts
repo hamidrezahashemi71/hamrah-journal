@@ -88,20 +88,42 @@ function equityLow(row: DayRow, trades: readonly TradeRow[]): { low: number | nu
 const floorOf = (limitBp: number | null, baseMinor: number | null): number | null =>
   limitBp === null || baseMinor === null || baseMinor <= 0 ? null : baseMinor - riskBudgetMinor(limitBp, baseMinor)
 
-/** One point per day of the range that has a row, in day order; `days` and `trades` reach back to the account's start. */
-export function equityPoints(days: readonly DayRow[], trades: readonly TradeRow[], from: string, to: string): EquityPoint[] {
+/**
+ * **A range day's readings — the curve's, and the only ones the caps read** (STATS-1C B1, D-987): its row, its peak,
+ * its lowest equity (or null) and whether that is an overlap's worst case, and the bases R30 and R31 are judged from —
+ * R30's the day's start balance when he judges by it or nothing was carried in, else null (D-674); R31's the initial
+ * balance (static) or the day-end peak (trailing, the curve's line only: the bar does not measure trailing — `caps.ts`).
+ * One computation, so the chart's floors and the drawdown bars read the same numbers.
+ */
+export interface DayReading {
+  readonly row: DayRow
+  readonly peak_minor: number
+  readonly low_minor: number | null
+  readonly bound: boolean
+  readonly r30_base_minor: number | null
+  /** R31's base: the initial balance (static), or — trailing — the day-end peak the curve's floor line is drawn from (D-897). */
+  readonly r31_base_minor: number
+}
+
+/** One reading per day of the range that has a row, in day order; `days` and `trades` reach back to the account's start. */
+export function dayReadings(days: readonly DayRow[], trades: readonly TradeRow[], from: string, to: string): DayReading[] {
   return peaked(days).flatMap(({ row, peak_minor }) => {
     if (row.journal_day < from || row.journal_day > to) return []
     const { low, bound } = equityLow(row, trades)
-    const dailyBasis = row.r30_basis === 'balance_sod' || flatAtStart(row.journal_day, trades) ? row.balance_start_minor : null
-    return [{
-      day: row.journal_day,
-      balance_minor: row.balance_end_minor,
-      equity_low_minor: low,
-      bound,
-      peak_minor,
-      r31_floor_minor: floorOf(row.r31_bp, row.r31_mode === 'trailing' ? peak_minor : row.initial_minor),
-      r30_floor_minor: floorOf(row.r30_bp, dailyBasis),
-    }]
+    const r30_base_minor = row.r30_basis === 'balance_sod' || flatAtStart(row.journal_day, trades) ? row.balance_start_minor : null
+    return [{ row, peak_minor, low_minor: low, bound, r30_base_minor, r31_base_minor: row.r31_mode === 'trailing' ? peak_minor : row.initial_minor }]
   })
+}
+
+/** One point per day of the range that has a row, in day order — the readings, as the chart draws them. */
+export function equityPoints(readings: readonly DayReading[]): EquityPoint[] {
+  return readings.map(({ row, peak_minor, low_minor, bound, r30_base_minor, r31_base_minor }) => ({
+    day: row.journal_day,
+    balance_minor: row.balance_end_minor,
+    equity_low_minor: low_minor,
+    bound,
+    peak_minor,
+    r31_floor_minor: floorOf(row.r31_bp, r31_base_minor),
+    r30_floor_minor: floorOf(row.r30_bp, r30_base_minor),
+  }))
 }

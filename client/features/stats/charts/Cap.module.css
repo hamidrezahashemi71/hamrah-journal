@@ -1,0 +1,19 @@
+/* The drawdown-against-cap bar (STATS-1C B1, D-987). Under `charts/` (LTR in both languages); colours are the
+   `--chart-*` tokens only: the cap's end is the limits' rust, the fill a chart neutral — never profit or loss. */
+.track {
+  display: block;
+  position: relative;
+  block-size: 8px;
+  inline-size: 100%;
+  min-inline-size: 8rem;
+  background: var(--chart-grid);
+  border-inline-end: 2px solid var(--chart-limit);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  background: var(--chart-equity);
+}

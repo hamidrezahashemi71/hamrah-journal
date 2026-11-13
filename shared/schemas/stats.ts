@@ -4,6 +4,7 @@ import { MISTAKE_IDS } from '../mistakes/index.ts'
 import { IdSchema, LocalDaySchema, MinorAmountSchema } from './primitives.ts'
 import { BreakoutsSchema, CaptureSchema, ProcessSchema, SkillsSchema, SpeedSchema, VersusSchema } from './stats-blocks.ts'
 import { ExpectancySchema, PlayRowSchema, RollingSchema, WinLossSchema } from './stats-expectancy.ts'
+import { CapUseSchema, DailyPointSchema, OutcomesSchema, TradeLineSchema, WinRateSchema } from './stats-layout.ts'
 import { AmountSchema, CountSchema, MoneyRSchema } from './stats-figures.ts'
 
 export { AmountSchema, MoneyRSchema, STATS_MIN_N, type Amount, type MoneyR } from './stats-figures.ts'
@@ -118,6 +119,14 @@ export const StatsReportSchema = z.strictObject({
   rolling: RollingSchema,
   /** One row per setup value, «بدون ستاپ» and never-tagged included — Σ n = closed_n. Ordered by net, the most first. */
   plays: z.array(PlayRowSchema),
+  // STATS-1C group B (D-987): the page's layout — `stats-layout.ts`.
+  win_rate: WinRateSchema,
+  caps: z.strictObject({ daily: CapUseSchema, total: CapUseSchema }),
+  /** One point per range day with a row, in day order. */
+  daily: z.array(DailyPointSchema),
+  outcomes: OutcomesSchema,
+  /** The range's closed trades, newest first. */
+  trades: z.array(TradeLineSchema),
 })
 export type StatsReport = z.infer<typeof StatsReportSchema>
 

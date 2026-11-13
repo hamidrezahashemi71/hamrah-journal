@@ -21,7 +21,7 @@ export function RollingChart({ w20, w50, unit, currency }: { w20: readonly Rolli
   const words = useWords(STATS_WORDS)
   const say = words.rolling
   const drawing = drawRolling(w20, w50, unit)
-  if (drawing === null) return null
+  if (drawing === null) return <p className={styles.question} data-chart-empty>{words.none}</p>
   const label = (value: number): string => (unit === 'money' ? formatMinor(value) : signedR(value))
   const legend: readonly { line: Window; text: string; latest: RollingPoint | undefined }[] = [
     { line: 'w20', text: say.w20, latest: w20.at(-1) },

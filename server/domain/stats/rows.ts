@@ -1,5 +1,5 @@
 import { parseMoneyToMinor } from '../../../shared/money.ts'
-import { count, hundredths, integer, money, required, rowsOfView, StatsRefused, tokens, yesNo, type Table } from './read-cells.ts'
+import { count, hundredths, integer, money, required, rowsOfView, scaledPrices, StatsRefused, tokens, yesNo, type Table } from './read-cells.ts'
 
 export { StatsRefused, type Table } from './read-cells.ts'
 
@@ -40,6 +40,8 @@ export interface TradeRow {
   readonly panel_lots_hundredths: number | null
   // GREEN-4 (D-983)
   readonly order_type: string | null
+  // STATS-1C (D-987): entry, stop and target at one scale, for the R:R its prices planned
+  readonly prices: readonly [number, number, number] | null
 }
 
 export interface DayRow {
@@ -141,6 +143,7 @@ export function tradeRows(tables: readonly Table[]): TradeRow[] {
     entry_far: yesNo(cell('entry_far'), 'entry_far'),
     panel_lots_hundredths: hundredths(cell('panel_lots')),
     order_type: cell('order_type'),
+    prices: scaledPrices(cell('entry'), cell('stop'), cell('target')),
   }))
 }
 

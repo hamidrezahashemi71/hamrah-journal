@@ -78,6 +78,17 @@
   stroke-dasharray: 4 3;
 }
 
+/* STATS-1C B2: the day's bars in one neutral — the sign is the bar's side of zero, never a profit or loss tint (D-900) —
+   and the running total solid over them. */
+.bar {
+  fill: var(--chart-equity);
+}
+
+.cumulative {
+  stroke: var(--chart-balance);
+  stroke-width: 2;
+}
+
 .bound {
   fill: var(--bg-page);
   stroke: var(--chart-equity);

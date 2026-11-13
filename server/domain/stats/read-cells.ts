@@ -42,6 +42,28 @@ export function hundredths(text: string | null): number | null {
 
 export const money = (text: string | null): number | null => (text === null ? null : parseMoneyToMinor(text))
 
+const PRICE = /^(\d+)(?:\.(\d+))?$/
+
+/**
+ * **A trade's entry, stop and target as scaled integers** (STATS-1C B4, D-987) — the view prints each at the instrument's
+ * own scale, so the digits with the point taken out ARE the scaled price, digit by digit, never a float. Null when any is
+ * empty, is not a price, or the three do not share their decimal places (one row, one instrument, one scale): that row
+ * has no R:R — one unreadable cell never refuses the whole report (data-integrity-reviewer m2). The scale itself is not
+ * needed: an R:R is a ratio of two distances at the same scale.
+ */
+export function scaledPrices(entry: string | null, stop: string | null, target: string | null): readonly [number, number, number] | null {
+  if (entry === null || stop === null || target === null) return null
+  const read = [entry, stop, target].map((text) => {
+    const match = PRICE.exec(text)
+    if (match === null) return null
+    const [, whole = '', fraction = ''] = match
+    return { scaled: Number(`${whole}${fraction}`), places: fraction.length }
+  })
+  const [e, s, t] = read
+  if (e === undefined || s === undefined || t === undefined || e === null || s === null || t === null) return null
+  return s.places === e.places && t.places === e.places ? [e.scaled, s.scaled, t.scaled] : null
+}
+
 export const integer = (text: string | null): number | null => {
   if (text === null) return null
   if (!/^-?\d+$/.test(text)) throw new StatsRefused(`not an integer: ${text}`)

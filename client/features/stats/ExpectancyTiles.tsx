@@ -29,41 +29,46 @@ export function ExpectancyFigure({ figure, currency }: { figure: Expectancy; cur
   )
 }
 
-/**
- * **Expectancy, and average win and loss with their ratio** (STATS-1C A1, A2): two tiles, money first in each, every R
- * beside its money; a net of exactly 0 counted apart.
- */
-export function ExpectancyTiles({ report }: { report: StatsReport }) {
+/** **The expectancy tile** (STATS-1C A1): the figure never bare, in the KPI row. */
+export function ExpectancyTile({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS)
-  const say = words.expectancy
-  const { expectancy, win_loss: winLoss, currency } = report
-  const { wins, losses, payoff } = winLoss
   return (
-    <section className={styles.block} aria-labelledby="stats-expectancy" data-stats-section="expectancy">
-      <h2 id="stats-expectancy" className={styles.heading}>{say.title}</h2>
-      <ul className={blocks.tiles}>
-        <li className={blocks.tile} data-cell="expectancy">
-          <span className={blocks.tileName}>{say.mean}</span>
-          {expectancy === null ? <span>{words.none}</span> : <ExpectancyFigure figure={expectancy} currency={currency} />}
-        </li>
-        <li className={blocks.tile} data-cell="win-loss">
-          <span className={blocks.tileName}>{say.winLoss}</span>
-          <span>{say.win}: {wins.per_trade === null ? words.equity.noneYet : <MoneyR figure={wins.per_trade} currency={currency} />} <span className="tabular">n {wins.n}</span></span>
-          <span>{say.loss}: {losses.per_trade === null ? words.equity.noneYet : <MoneyR figure={losses.per_trade} currency={currency} />} <span className="tabular">n {losses.n}</span></span>
-          <span className="tabular">{payoff === null ? say.noRatio : say.ratio(formatRr(payoff.net_hundredths), payoff.r_hundredths === null ? words.noR : formatRr(payoff.r_hundredths))}</span>
-          {winLoss.flat_n > 0 && <span className={styles.quiet}>{say.flat(winLoss.flat_n)}</span>}
-        </li>
-      </ul>
-    </section>
+    <li className={blocks.tile} data-cell="expectancy">
+      <span className={blocks.tileName}>{words.expectancy.mean}</span>
+      {report.expectancy === null ? <span>{words.none}</span> : <ExpectancyFigure figure={report.expectancy} currency={report.currency} />}
+    </li>
   )
 }
 
-/** **The charts' unit** (his Q1): the account's money, or R — a cleared chip is money again, never "no unit". */
-export function UnitToggle({ unit, onChange, currency }: { unit: StatsUnit; onChange: (unit: StatsUnit) => void; currency: string }) {
+/**
+ * **Average win and loss with their ratio** (STATS-1C A2): money first on each side, every R beside its money; a net of
+ * exactly 0 counted apart.
+ */
+export function WinLossTile({ report }: { report: StatsReport }) {
+  const words = useWords(STATS_WORDS)
+  const say = words.expectancy
+  const { win_loss: winLoss, currency } = report
+  const { wins, losses, payoff } = winLoss
+  return (
+    <li className={blocks.tile} data-cell="win-loss">
+      <span className={blocks.tileName}>{say.winLoss}</span>
+      <span>{say.win}: {wins.per_trade === null ? words.equity.noneYet : <MoneyR figure={wins.per_trade} currency={currency} />} <span className="tabular">n {wins.n}</span></span>
+      <span>{say.loss}: {losses.per_trade === null ? words.equity.noneYet : <MoneyR figure={losses.per_trade} currency={currency} />} <span className="tabular">n {losses.n}</span></span>
+      <span className="tabular">{payoff === null ? say.noRatio : say.ratio(formatRr(payoff.net_hundredths), payoff.r_hundredths === null ? words.noR : formatRr(payoff.r_hundredths))}</span>
+      {winLoss.flat_n > 0 && <span className={styles.quiet}>{say.flat(winLoss.flat_n)}</span>}
+    </li>
+  )
+}
+
+/**
+ * **The charts' unit** (his Q1): the account's money, or R — a cleared chip is money again, never "no unit". Each chart
+ * carries its own chips over one choice (`useStatsUnit` in the page), so pressing either moves both.
+ */
+export function UnitToggle({ name, unit, onChange, currency }: { name: string; unit: StatsUnit; onChange: (unit: StatsUnit) => void; currency: string }) {
   const words = useWords(STATS_WORDS).unit
   return (
     <ChipGroup<StatsUnit>
-      name="stats-unit" label={words.label} value={unit} onChange={(next) => { onChange(next ?? 'money') }}
+      name={name} label={words.label} value={unit} onChange={(next) => { onChange(next ?? 'money') }}
       chips={[{ value: 'money', label: currency }, { value: 'r', label: R_SYMBOL }]}
     />
   )

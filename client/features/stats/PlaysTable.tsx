@@ -8,15 +8,23 @@ import { MoneyR } from './MoneyR.tsx'
 import styles from './Stats.module.css'
 
 /**
+ * **A setup's name as «آمار» says it** (STATS-1C): the dataset's spelling, his «بدون ستاپ» for `none` and «انتخاب نشده»
+ * for never tagged — the review form's own words (§48), so a play reads the same on the card and here.
+ */
+export function usePlayName(): (value: string | null) => string {
+  const setup = useWords(REVIEW_WORDS).setup
+  return (value) => (value === null ? setup.blank : value === 'none' ? setup.none : value)
+}
+
+/**
  * **By play** (STATS-1C A4, D-986). A play is the trade's setup as the dataset spells it — a version each; his «بدون
  * ستاپ» and the never-tagged are rows of their own (the review form's own words for them), never dropped. Each row: n,
  * win rate, expectancy with its interval, net — money first (R5), the server's order (net, the most first).
  */
 export function PlaysTable({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS)
-  const setup = useWords(REVIEW_WORDS).setup
   const columns = words.plays.columns
-  const name = (value: string | null): string => (value === null ? setup.blank : value === 'none' ? setup.none : value)
+  const name = usePlayName()
   return (
     <section className={styles.block} aria-labelledby="stats-plays" data-stats-section="plays">
       <h2 id="stats-plays" className={styles.heading}>{words.plays.title}</h2>

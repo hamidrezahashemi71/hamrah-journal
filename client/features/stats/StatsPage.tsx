@@ -15,7 +15,8 @@ import { ExecutionBlock, EquityBlock, MissedBlock } from './Blocks.tsx'
 import { BreakoutAnticipation, MoveCapture } from './BreakoutBlocks.tsx'
 import { CellTable, MistakeTable, SmallSamples } from './CellTables.tsx'
 import { readStats } from './api.ts'
-import { ExpectancyTiles } from './ExpectancyTiles.tsx'
+import { KpiRow } from './KpiRow.tsx'
+import { DailyBlock, OutcomeBlock, TradesTable } from './LayoutBlocks.tsx'
 import type en from './locale/en.ts'
 import { STATS_WORDS } from './locale/index.ts'
 import { PlaysTable } from './PlaysTable.tsx'
@@ -89,13 +90,15 @@ export function StatsBody({ report }: { report: StatsReport }) {
   const [unit, setUnit] = useStatsUnit()
   if (report.execution.trades_n === 0) return <p className={styles.quiet} data-stats-empty>{words.empty}</p>
   const draw: Record<StatsSectionId, () => ReactNode> = {
+    kpi: () => <KpiRow report={report} />,
     execution: () => <ExecutionBlock report={report} />,
-    expectancy: () => <ExpectancyTiles report={report} />,
+    outcomes: () => <OutcomeBlock report={report} />,
     rolling: () => <RollingBlock report={report} unit={unit} onUnit={setUnit} />,
     plays: () => <PlaysTable report={report} />,
     'jeff-2x2': () => <ProcessBlock report={report} />,
     'skill-scores': () => <SkillTiles report={report} />,
     equity: () => <EquityBlock report={report} />,
+    daily: () => <DailyBlock report={report} unit={unit} onUnit={setUnit} />,
     works: () => <CellTable id="works" title={words.works} cells={report.works} currency={report.currency} />,
     'breakout-anticipation': () => <BreakoutAnticipation report={report} />,
     'move-capture': () => <MoveCapture report={report} />,
@@ -107,6 +110,7 @@ export function StatsBody({ report }: { report: StatsReport }) {
     ),
     small: () => <SmallSamples cells={report.small} />,
     missed: () => <MissedBlock report={report} />,
+    trades: () => <TradesTable report={report} />,
     'mechanical-vs-me': () => <VersusBlock report={report} />,
     speed: () => <SpeedBlock report={report} />,
   }

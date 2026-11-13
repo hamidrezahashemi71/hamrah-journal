@@ -43,11 +43,15 @@ describe('«اجرای پلن» — the block the page opens with (Toma, amendme
 })
 
 /**
- * The keys an R figure may have — `MoneyR`'s, and since STATS-1C an expectancy's interval — each only in an object that
- * holds its money: `net_minor`, or a ratio's `net_hundredths` (the payoff, D-986). Two counts are R-named and are no R.
+ * Where an R figure may stand (R5) — always in an object that holds its money:
+ * - `r_hundredths` beside `net_minor` (a `MoneyR`), or beside `net_hundredths` (the payoff: a ratio beside its money's);
+ * - `r_low_hundredths` / `r_high_hundredths` (STATS-1C's interval) only beside BOTH `net_minor` and the `r_hundredths` mean;
+ * - `rr_hundredths` is the trade table's planned R:R, a ratio of two price distances and no R result (D-987) — named here,
+ *   not passed by an accident of its spelling.
+ * Two counts are R-named and are no R. Any other R-named key is flagged by name.
  */
-const R_FIGURES = ['r_hundredths', 'r_low_hundredths', 'r_high_hundredths']
 const R_COUNTS = ['r_n', 'r_unknown_n']
+const PLANNED_RATIOS = ['rr_hundredths']
 
 /** Every key holding an R figure, and whether its object holds the money beside it (R5, the brief's amendment E). */
 function rKeysWithoutMoney(value: unknown, at = '$'): string[] {
@@ -55,9 +59,10 @@ function rKeysWithoutMoney(value: unknown, at = '$'): string[] {
   if (value === null || typeof value !== 'object') return []
   const object = value as Record<string, unknown>
   const own = Object.keys(object).flatMap((key) => {
-    if (R_COUNTS.includes(key)) return []
-    if (R_FIGURES.includes(key)) return 'net_minor' in object || 'net_hundredths' in object ? [] : [`${at}.${key}`]
-    return /(^|_)r(_|$)|r_sum/.test(key) ? [`${at}.${key} (an R named apart from the figures above)`] : []
+    if (R_COUNTS.includes(key) || PLANNED_RATIOS.includes(key)) return []
+    if (key === 'r_hundredths') return 'net_minor' in object || 'net_hundredths' in object ? [] : [`${at}.${key}`]
+    if (key === 'r_low_hundredths' || key === 'r_high_hundredths') return 'net_minor' in object && 'r_hundredths' in object ? [] : [`${at}.${key}`]
+    return /(^|_)r(_|$)|r_sum|rr_/.test(key) ? [`${at}.${key} (an R named apart from the figures above)`] : []
   })
   return [...own, ...Object.entries(object).flatMap(([key, child]) => rKeysWithoutMoney(child, `${at}.${key}`))]
 }
@@ -86,6 +91,8 @@ describe('dollars lead, R follows — no R figure without its money beside it (R
     expect(rKeysWithoutMoney({ r_sum: 30 })).toHaveLength(1)
     // STATS-1C: an interval or a ratio's R with no money beside it is caught; a new R-named key is caught by name.
     expect(rKeysWithoutMoney({ ci: { r_low_hundredths: -10, r_high_hundredths: 40, n: 6 } })).toEqual(['$.ci.r_low_hundredths', '$.ci.r_high_hundredths'])
+    expect(rKeysWithoutMoney({ ci: { net_hundredths: 5, r_low_hundredths: -10 } })).toEqual(['$.ci.r_low_hundredths']) // a ratio licenses no interval
+    expect(rKeysWithoutMoney({ row: { rr_target: 200 } })).toHaveLength(1) // a planned ratio under any other name
     expect(rKeysWithoutMoney({ payoff: { r_hundredths: 150 } })).toEqual(['$.payoff.r_hundredths'])
     expect(rKeysWithoutMoney({ mean: { net_minor: 5, avg_r: 30 } })).toHaveLength(1)
   })

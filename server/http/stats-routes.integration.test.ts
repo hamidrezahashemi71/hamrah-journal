@@ -92,6 +92,22 @@ describe('GET /accounts/:id — the report', () => {
     expect(r.rolling).toEqual({ w20: [], w50: [] })
   })
 
+  it('gives STATS-1C’s group B by hand — the caps, the win rate, the split, the days, the table (D-987)', async () => {
+    const r = await report()
+    // D2 alone has an exact lowest equity (9,998.24). Daily: its start 10,002.36 − 9,998.24 = 4.12 of 5 % = 500.12 →
+    // 0.82 %. Total: 10,000.00 − 9,998.24 = 1.76 of 12 % = 1,200.00 → 0.146 %, floored to 0.14 %. D1 (no MAE) and D3 (open, a deposit) unmeasured.
+    expect(r.caps.daily).toEqual({ state: 'measured', limit_bp: 500, day: D2, used_minor: 412, cap_minor: 50_012, used_bp: 82, bound: false, measured_n: 1, unmeasured_n: 2 })
+    expect(r.caps.total).toEqual({ state: 'measured', limit_bp: 1200, day: D2, used_minor: 176, cap_minor: 120_000, used_bp: 14, bound: false, measured_n: 1, unmeasured_n: 2 })
+    expect(r.win_rate).toEqual({ n: 6, wins_n: 3, bp: 5000 })
+    expect(r.outcomes.parts.map((part) => [part.part, part.n])).toEqual([['win', 3], ['loss', 3], ['breakeven', 0], ['early_exit', 0], ['outside_plan', 0]])
+    expect(r.daily).toEqual([
+      { day: D1, total: { net_minor: 236, r_hundredths: 50, r_n: 5 }, cumulative: { net_minor: 236, r_hundredths: 50, r_n: 5 } },
+      { day: D2, total: { net_minor: 942, r_hundredths: 200, r_n: 1 }, cumulative: { net_minor: 1178, r_hundredths: 250, r_n: 6 } },
+      { day: D3, total: null, cumulative: { net_minor: 1178, r_hundredths: 250, r_n: 6 } },
+    ])
+    expect(r.trades.map((row) => [row.journal_day, row.figure.net_minor])).toEqual([[D2, 942], [D1, -235], [D1, -471], [D1, 471], [D1, -471], [D1, 942]])
+  })
+
   it('is, figure for figure, what a parse of the exported CSVs gives', async () => {
     const reader = openDb(temp.dbFile, { readonly: true })
     try {

@@ -16,13 +16,14 @@ describe('the statistics page as drawn', () => {
   it('draws every block in the page’s one order — STATS-1B’s six where part 1 held their places', () => {
     const order = [...html().matchAll(/data-stats-section="([^"]+)"/g)].map((match) => match[1])
     expect(order).toEqual([
-      'execution', 'expectancy', 'rolling', 'plays',
-      'jeff-2x2', 'skill-scores', 'equity', 'works', 'breakout-anticipation', 'move-capture', 'costs', 'mistakes', 'small', 'missed', 'mechanical-vs-me', 'speed',
+      'kpi', 'execution', 'outcomes', 'rolling', 'plays', // STATS-1C: the KPI row on top (his B1), then «اجرای پلن»
+      'jeff-2x2', 'skill-scores', 'equity', 'daily', 'works', 'breakout-anticipation', 'move-capture', 'costs', 'mistakes', 'small', 'missed',
+      'trades', 'mechanical-vs-me', 'speed',
     ])
     expect(order.filter((id) => id !== 'mistakes')).toEqual([...STATS_SECTIONS])
   })
 
-  it('opens with «اجرای پلن» — counts with their n, no sentence of judgement', () => {
+  it('draws «اجرای پلن» — counts with their n, no sentence of judgement (second since STATS-1C’s KPI row)', () => {
     const block = text(html().split('data-stats-section="equity"')[0] ?? '')
     expect(block).toContain('From a plan: 4 of 13')
     expect(block).toContain('Closes by my rule: 5 of 12 · other 6 · reason not known 1')
