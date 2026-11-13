@@ -21,7 +21,7 @@
 //| until the broker day ends; then cleared, and it waits again.     |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.01"
+#property version   "1.02"
 #property description "Hamrah Prep: the 09:30 structure and levels, read-only. Writes the journal's prep file."
 #property indicator_chart_window
 #property indicator_buffers 0
@@ -38,7 +38,7 @@ input int    AtrPeriod          = 14;             // ATR period (M5 and M1)
 input string BrokerDayEnd       = "23:55";        // The account's broker day end (Settings' rollover minute)
 input double RoundStep          = 50;             // Round-number grid, price units (display only)
 input double TouchTolAtr1       = 1.0;            // Touch tolerance, x ATR(14,M1)
-input int    TouchLookbackHours = 48;             // Touches counted over this many hours before OrEnd
+input int    TouchLookbackDays  = 1;              // Touches counted over the previous 1-2 trading days + today to OrEnd
 input bool   AlertNearLevel     = true;           // Alert when price nears PDH/PDL/OR-H/OR-L
 input double AlertDistanceAtr5  = 1.0;            // Alert distance, x ATR(14,M5)
 input bool   WriteCsv           = true;           // Write the journal's prep file
@@ -74,11 +74,12 @@ int OnInit()
    g_cfg.atr_period = AtrPeriod;
    g_cfg.round_step_pts = (long)MathRound(RoundStep / _Point);
    g_cfg.touch_tol_h = (long)MathRound(TouchTolAtr1 * 100);
-   g_cfg.lookback_hours = TouchLookbackHours;
+   g_cfg.lookback_days = TouchLookbackDays;
    g_cfg.min_bars = 60;
-   if(g_cfg.or_start_min < 0 || g_cfg.or_end_min <= g_cfg.or_start_min || g_cfg.day_end_min < 0 || AtrPeriod < 1 || g_cfg.round_step_pts <= 0 || TouchLookbackHours < 1)
+   if(g_cfg.or_start_min < 0 || g_cfg.or_end_min <= g_cfg.or_start_min || g_cfg.day_end_min < 0 || AtrPeriod < 1 || g_cfg.round_step_pts <= 0
+      || TouchLookbackDays < 1 || TouchLookbackDays > 2)
      {
-      Print("HamrahPrep: an input is not usable - OrStart before OrEnd, both HH:MM; BrokerDayEnd HH:MM; AtrPeriod, RoundStep and TouchLookbackHours above 0.");
+      Print("HamrahPrep: an input is not usable - OrStart before OrEnd, both HH:MM; BrokerDayEnd HH:MM; AtrPeriod and RoundStep above 0; TouchLookbackDays 1 or 2.");
       return(INIT_PARAMETERS_INCORRECT);
      }
    ObjectsDeleteAll(0, ObjPrefix);   // a previous day's objects never survive
@@ -134,16 +135,22 @@ void Freeze(const long day)
    long or_end = day + g_cfg.or_end_min * 60;
    MqlRates m5r[];
    MqlRates m1r[];
+   PrepBar m5[];
+   PrepBar m1[];
    if(!SeriesInfoInteger(_Symbol, PERIOD_M5, SERIES_SYNCHRONIZED) || !SeriesInfoInteger(_Symbol, PERIOD_M1, SERIES_SYNCHRONIZED)
-      || CopyRates(_Symbol, PERIOD_M5, (datetime)(day - 9 * PREP_DAY), (datetime)(or_end - 1), m5r) < 0
-      || CopyRates(_Symbol, PERIOD_M1, (datetime)(or_end - (long)g_cfg.lookback_hours * 3600 - 60 * (g_cfg.atr_period + 1)), (datetime)(or_end - 1), m1r) < 0)
+      || CopyRates(_Symbol, PERIOD_M5, (datetime)(day - 9 * PREP_DAY), (datetime)(or_end - 1), m5r) < 0)
      {
       Corner("PREP: loading history", "");
       return;   // tried again on the next tick
      }
-   PrepBar m5[];
-   PrepBar m1[];
    PrepBarsOf(m5r, _Point, m5);
+   // The M1 read starts where the lookback does - the previous trading day's start, Friday's on a Monday (D-982).
+   long m1_from = PrepLookbackFrom(g_cfg, m5, day) - 60 * (g_cfg.atr_period + 1);
+   if(CopyRates(_Symbol, PERIOD_M1, (datetime)m1_from, (datetime)(or_end - 1), m1r) < 0)
+     {
+      Corner("PREP: loading history", "");
+      return;
+     }
    PrepBarsOf(m1r, _Point, m1);
    g_day = day;
    if(!PrepCompute(g_cfg, m5, m1, day, g_result))

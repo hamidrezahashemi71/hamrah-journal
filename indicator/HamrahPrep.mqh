@@ -36,7 +36,7 @@ struct PrepConfig
    int               atr_period;      // 14
    long              round_step_pts;  // the round-number grid, in points
    long              touch_tol_h;     // 100  = 1.0 x ATR1
-   int               lookback_hours;  // 48
+   int               lookback_days;   // 1 = the previous trading day + today (D-982)
    int               min_bars;        // 60
   };
 
@@ -193,6 +193,65 @@ long PrepPreviousDay(const PrepBar &m5[], const long day, const int day_end_min,
   }
 
 //+------------------------------------------------------------------+
+//| The touch lookback (D-982): the previous `lookback_days` trading |
+//| days, each whole by BrokerDayEnd (Monday -> Friday), and today   |
+//| up to OrEnd. Weekend bars belong to no day, so they never count. |
+//| Clock hours did not: 48 h back from a Monday 09:30 is Saturday.  |
+//+------------------------------------------------------------------+
+//| The previous trading days, newest first; fewer when the M5 bars  |
+//| hold fewer (PrepCompute already refuses a day with none).        |
+int PrepLookbackDays(const PrepConfig &cfg, const PrepBar &m5[], const long day, long &days[])
+  {
+   ArrayResize(days, 0);
+   PrepBar unused[];
+   long from = day;
+   for(int n = 0; n < cfg.lookback_days; n++)
+     {
+      long prev = PrepPreviousDay(m5, from, cfg.day_end_min, unused);
+      if(prev == 0)
+         break;
+      ArrayResize(days, n + 1);
+      days[n] = prev;
+      from = prev;
+     }
+   return(ArraySize(days));
+  }
+
+//| Where the M1 read has to start: the oldest lookback day's start. |
+long PrepLookbackFrom(const PrepConfig &cfg, const PrepBar &m5[], const long day)
+  {
+   long days[];
+   int n = PrepLookbackDays(cfg, m5, day, days);
+   long oldest = day;
+   if(n > 0)
+      oldest = days[n - 1];
+   return(PrepDayStart(oldest, cfg.day_end_min));
+  }
+
+//| The bars opening in [from, to), added after those already there. |
+void PrepAppendSlice(const PrepBar &bars[], const long from, const long to, PrepBar &out[])
+  {
+   PrepBar part[];
+   PrepSlice(bars, from, to, part);
+   int at = ArraySize(out);
+   ArrayResize(out, at + ArraySize(part));
+   for(int j = 0; j < ArraySize(part); j++)
+      out[at + j] = part[j];
+  }
+
+//| The lookback's M1 bars, oldest day first, today's last.          |
+int PrepLookback(const PrepConfig &cfg, const PrepBar &m5[], const PrepBar &m1[], const long day, PrepBar &back[])
+  {
+   ArrayResize(back, 0);
+   long days[];
+   int n = PrepLookbackDays(cfg, m5, day, days);
+   for(int i = n - 1; i >= 0; i--)
+      PrepAppendSlice(m1, PrepDayStart(days[i], cfg.day_end_min), PrepDayEnd(days[i], cfg.day_end_min), back);
+   PrepAppendSlice(m1, PrepDayStart(day, cfg.day_end_min), day + cfg.or_end_min * 60, back);
+   return(ArraySize(back));
+  }
+
+//+------------------------------------------------------------------+
 //| ATR: the mean of n true ranges, kept as their sum                |
 //+------------------------------------------------------------------+
 long PrepTrueRange(const PrepBar &bars[], const int i)
@@ -318,7 +377,7 @@ bool PrepCompute(const PrepConfig &cfg, const PrepBar &m5[], const PrepBar &m1[]
    r.rn_above = r.rn_below + cfg.round_step_pts;
 
    PrepBar back[];
-   int k = PrepSlice(m1, or_end - (long)cfg.lookback_hours * 3600, or_end, back);
+   int k = PrepLookback(cfg, m5, m1, day, back);
    r.atr1_sum = PrepTrueRangeSum(back, k - 1, cfg.atr_period);
    if(k < cfg.atr_period + 1 || r.atr1_sum <= 0 || r.atr5_sum <= 0)
      {

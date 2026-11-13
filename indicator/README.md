@@ -1,7 +1,8 @@
 # Hamrah Prep (indicator)
 
 `HamrahPrep` does stage 1 of your pre-market routine (`playbook\MARKET_PREP.md` §1) by itself: at the close of the
-09:25 M5 bar it reads the 01:00–09:30 window, yesterday's high and low and the last 48 hours of M1, and
+09:25 M5 bar it reads the 01:00–09:30 window, yesterday's high and low, and the M1 bars of the previous trading day and
+of today up to 09:30 (Friday's on a Monday), and
 
 - draws six lines on the chart — **PDH, PDL, OR-H, OR-L** (solid, with `xN` touches) and **RN** above and below, plus
   **MM** on a trend day (dotted) — and a two-line label in the top-right corner;
@@ -47,7 +48,7 @@ takes each into the account with that login.
 | `RatioMin` · `AtrMult` · `AtrPeriod` | 0.60 · 3.0 · 14 | Trend when \|move\| ≥ 0.6 × range **and** ≥ 3 × ATR(14, M5) — SIG-A's rule, the same integers. ATR is the mean of 14 true ranges (MT5's own ATR), not Wilder's (D-937). |
 | `BrokerDayEnd` | 23:55 | The account's day end: the 23:55 bar belongs to the next day. `00:00` = midnight. PDH/PDL are the previous trading day by it (Monday → Friday). |
 | `RoundStep` | 50 | The RN grid, in price units. Display only. |
-| `TouchTolAtr1` · `TouchLookbackHours` | 1.0 · 48 | A touch: an M1 bar within 1 × ATR(14, M1) of the level that does not close beyond it; touches 5+ bars apart are separate. |
+| `TouchTolAtr1` · `TouchLookbackDays` | 1.0 · 1 | A touch: an M1 bar within 1 × ATR(14, M1) of the level that does not close beyond it; touches 5+ bars apart are separate. Counted over the previous trading day — whole, by `BrokerDayEnd`; Friday on a Monday — and today up to 09:30; `2` adds the day before it. Weekend bars belong to no day (D-982, replacing 48 clock hours, which on a Monday began on Saturday). |
 | `AlertNearLevel` · `AlertDistanceAtr5` | true · 1.0 | The Alert, and its distance in × ATR(14, M5). |
 | `WriteCsv` | true | Write the journal's file. |
 | `ColorTradable` · `ColorMagnet` · `ObjPrefix` | grey-blue · grey · `HP_` | Looks; every object it draws starts `HP_`. |
@@ -73,6 +74,11 @@ bytes. A day with fewer than 60 window bars writes no file and draws nothing (`P
 `close=` is the 09:30 close the window froze on (UX-8 A4): the journal grades each level of a trend day by which side
 of it the level stands. **A journal older than UX-8 refuses a file with it** — release the journal first, then recompile
 this indicator. A journal from UX-8 on reads a file with or without it.
+
+`touches_48h` keeps its name — the journal checks the header byte for byte — but since **1.02** (GREEN-4, D-982) it
+counts over the previous trading day and today up to 09:30, not 48 clock hours. **Recompile 1.02 before 09:30 or after
+your day end:** attached after the freeze, it writes today's file again with the new counts, and the journal keeps the
+morning's file and refuses the second (`prep: … not taken — DIFFERS` in the server log). The next day is normal.
 
 ## Plan lines — your #plans on the chart (PLAN-LINES-1)
 
@@ -100,11 +106,14 @@ five-second pass, then this indicator's five-second timer) the plan is on this c
 
 1. Drag **PrepSelfTest** (Navigator → Scripts → HamrahJournal) onto an **XAUUSD** chart. It draws and places nothing.
 2. The Experts tab prints one line per case — F1-prices, F1-context, F1-round, F1-touches, F2, F3, F4, F4-red-proof,
-   F5-bytes, F5-alerts, CTX-close, B1, B2-day-end, B2-monday, B3, L1-parse, L2-draw, L3-remove, L4-stale — then
-   `PrepSelfTest: 19 cases, 0 failed.` on Alpari's XAUUSD. **Every line must PASS.**
+   F5-bytes, F5-alerts, CTX-close, B1, B2-day-end, B2-monday, B2-monday-touches, B3, L1-parse, L2-draw, L3-remove,
+   L4-stale — then `PrepSelfTest: 20 cases, 0 failed.` on Alpari's XAUUSD. **Every line must PASS.**
    - **F1** is 2026-11-09 on this chart's own history, settled from the connector's M1 bars (NOTE-1A, D-963): close
-     4100.13, touches at the 09:30 freeze PDH 4 · OR-H 3 · OR-L 1. On a chart without that day, or another broker's, it
-     is one SKIPPED line — never four false FAILs.
+     4100.13; touches at the 09:30 freeze over Friday and Monday (D-982) PDH 8 · PDL 1 · OR-H 3 · OR-L 6 — the old 48 h
+     read Monday alone, 4 · 0 · 3 · 1. On a chart without that day, or another broker's, it is one SKIPPED line — never
+     four false FAILs.
+   - **B2-monday-touches** (D-982): on a Monday Friday's touch counts, Thursday's only with `TouchLookbackDays = 2`, and
+     a Saturday bar counts for nothing.
    - **CTX-close** (UX-8 A4): the CTX line ends with the 09:30 close.
    - **L1–L4** are the plan lines (below): the journal's file read, drawn, removed, and a stale one drawing nothing.
    - **F2** is SIG-A's own fixture day (2026-10-09, UP 0.77 · 11.9); `pnpm verify` holds that its figures are SIG-A's.

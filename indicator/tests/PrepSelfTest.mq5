@@ -14,6 +14,7 @@
 //|   F5  a second run writes the same bytes; one alert per approach |
 //|   B1  01:00 inside the window, 00:55 and 09:30 outside           |
 //|   B2  day end 23:55 vs midnight; Monday's previous day is Friday |
+//|       and Friday's touches count on Monday (D-982)               |
 //|   B3  a frozen day is stale once its broker day has ended        |
 //|   L1-L4 the journal's plans file (PLAN-LINES-1, D-962): parse -  |
 //|       half-written files wait - draw, remove, and a stale file   |
@@ -23,7 +24,7 @@
 //| that folder to indicator\tests\selftest-output\ in the journal.  |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.00"
+#property version   "1.01"
 #property description "Runs Hamrah Prep's arithmetic on fixtures F1-F5. Draws and places nothing."
 
 #include <HamrahJournal\HamrahPrep.mqh>
@@ -82,7 +83,7 @@ void Config(PrepConfig &c)
    c.atr_period = 14;
    c.round_step_pts = 5000;
    c.touch_tol_h = 100;
-   c.lookback_hours = 48;
+   c.lookback_days = 1;
    c.min_bars = 60;
   }
 
@@ -218,6 +219,7 @@ void OnStart()
    PrepResult r2m;
    PrepCompute(cfg, b2m, b2m1, monday, r2m);
    Check("B2-monday", r2m.known && r2m.pdh == 420000 && r2m.pdl == 390000, StringFormat("PDH %s PDL %s", PrepFixed(r2m.pdh, 2), PrepFixed(r2m.pdl, 2)));
+   MondayTouches(cfg, monday);
 
    // B3: frozen at Tuesday; current at 10:00, stale from 23:55 (the day end) and on Wednesday.
    bool b3 = PrepIsCurrent(tuesday, tuesday + 10 * 3600, 1435) && !PrepIsCurrent(tuesday, tuesday + 1435 * 60, 1435)
@@ -226,6 +228,37 @@ void OnStart()
 
    PlanCases();
    WriteResult();
+  }
+
+//+------------------------------------------------------------------+
+//| B2-monday-touches (D-982): on a Monday the lookback is Friday's  |
+//| whole broker day and Monday to OrEnd - a touch of PDH on Friday  |
+//| counts, Thursday's only with TouchLookbackDays = 2, and a        |
+//| Saturday bar touching PDL belongs to no day at all.              |
+//+------------------------------------------------------------------+
+void MondayTouches(const PrepConfig &cfg, const long monday)
+  {
+   long thursday = monday - 4 * PREP_DAY;
+   long friday = monday - 3 * PREP_DAY;
+   PrepBar m5[];
+   PrepBar m1[];
+   QuietDay(m5, thursday, 400000, 430000, 380000);
+   QuietDay(m5, friday, 400000, 420000, 390000);            // PDH 420000, PDL 390000
+   Window(m5, monday, 102);
+   Add(m1, thursday + 12 * 3600, 419500, 419950, 419400, 419500);   // reaches PDH, closes under it
+   for(long t = friday + 9 * 3600; t < friday + 9 * 3600 + 600; t += 60)
+      Add(m1, t, 405000, 405050, 404950, 405000);                   // ten quiet bars: a cluster apart
+   Add(m1, friday + 10 * 3600, 419500, 419950, 419400, 419500);     // Friday's touch of PDH
+   Add(m1, monday - 2 * PREP_DAY + 3600, 391000, 391050, 390050, 391000); // Saturday, at PDL
+   Minutes(m1, monday);                                             // ATR1 100 points: the tolerance
+   PrepConfig two = cfg;
+   two.lookback_days = 2;
+   PrepResult one_day;
+   PrepResult two_days;
+   PrepCompute(cfg, m5, m1, monday, one_day);
+   PrepCompute(two, m5, m1, monday, two_days);
+   Check("B2-monday-touches", one_day.known && two_days.known && one_day.t_pdh == 1 && one_day.t_pdl == 0 && two_days.t_pdh == 2 && two_days.t_pdl == 0,
+         StringFormat("1 day: PDH x%d PDL x%d; 2 days: PDH x%d PDL x%d (want 1, 0; 2, 0)", one_day.t_pdh, one_day.t_pdl, two_days.t_pdh, two_days.t_pdl));
   }
 
 //+------------------------------------------------------------------+
@@ -328,10 +361,13 @@ void PlanCases()
 //| Settled 2026-11-12 from the connector's own M1 bars of Alpari-   |
 //| MT5-Demo (D-963): close_last is the 09:25 M5 bar's close, the    |
 //| 09:29 M1 close 4100.13 (his 4095.87 is the 09:30 bar's, 4095.89).|
-//| Touches as of the 09:30 freeze - the M1 read and PrepCompute     |
-//| both stop at OrEnd: PDH x4, OR-H x3 (04:06, 04:40, 06:37), OR-L  |
-//| x1; the whole day would count 11, 5 and 1. Alpari's tape: on     |
-//| another server F1 is one SKIPPED case, never four false FAILs.   |
+//| Touches as of the 09:30 freeze over Friday 11-06 and Monday to   |
+//| OrEnd (D-982, recounted 2026-11-13 from Alpari's M1 export):     |
+//| PDH x8 (Fri 02:08 02:16 02:24 02:31, Mon 02:58 03:15 03:29       |
+//| 08:59), PDL x1 (Fri 15:30), OR-H x3 (Mon 04:06 04:40 06:37),     |
+//| OR-L x6 (Fri 09:54 15:15 17:12 17:55 19:40, Mon 01:56). The old  |
+//| 48 h read Monday alone: 4, 0, 3, 1. Alpari's tape: on another    |
+//| server F1 is one SKIPPED case, never four false FAILs.           |
 //+------------------------------------------------------------------+
 long Pts(const double price) { return((long)MathRound(price / _Point)); }
 
@@ -343,17 +379,22 @@ void F1(const PrepConfig &base)
    long or_end = day + base.or_end_min * 60;
    MqlRates m5r[];
    MqlRates m1r[];
-   if(StringFind(_Symbol, "XAU") < 0 || CopyRates(_Symbol, PERIOD_M5, (datetime)(day - 9 * PREP_DAY), (datetime)(or_end - 1), m5r) <= 0
-      || CopyRates(_Symbol, PERIOD_M1, (datetime)(or_end - 48 * 3600 - 900), (datetime)(or_end - 1), m1r) <= 0)
+   PrepBar m5[];
+   PrepBar m1[];
+   bool read = StringFind(_Symbol, "XAU") >= 0 && CopyRates(_Symbol, PERIOD_M5, (datetime)(day - 9 * PREP_DAY), (datetime)(or_end - 1), m5r) > 0;
+   if(read)
+     {
+      PrepBarsOf(m5r, _Point, m5);
+      // The indicator's own read start (D-982): Friday's day start, 15 minutes early.
+      read = CopyRates(_Symbol, PERIOD_M1, (datetime)(PrepLookbackFrom(base, m5, day) - 900), (datetime)(or_end - 1), m1r) > 0;
+     }
+   if(!read)
      {
       Report("F1", "SKIPPED", "no 2026-11-09 XAUUSD history on this chart");
       return;
      }
    PrepConfig cfg = base;
    cfg.round_step_pts = Pts(50);
-   PrepBar m5[];
-   PrepBar m1[];
-   PrepBarsOf(m5r, _Point, m5);
    PrepBarsOf(m1r, _Point, m1);
    PrepResult r;
    if(!PrepCompute(cfg, m5, m1, day, r))
@@ -372,7 +413,8 @@ void F1(const PrepConfig &base)
    Check("F1-context", r.label == "RANGE" && PrepAbs(r.ratio_bp - 4798) <= 100 && PrepAbs(r.move_h - 957) <= 25 && Near(atr5, 4.01, 0.05) && !r.has_mm,
          StringFormat("%s ratio %s move %s ATR5 %s", r.label, PrepFixed(r.ratio_bp, 4), PrepFixed(r.move_h, 2), PrepFixed(atr5, _Digits)));
    Check("F1-round", r.rn_above == Pts(4150) && r.rn_below == Pts(4100), StringFormat("RN %s and %s", PrepFixed(r.rn_above, _Digits), PrepFixed(r.rn_below, _Digits)));
-   Check("F1-touches", r.t_pdh == 4 && r.t_orh == 3 && r.t_orl == 1, StringFormat("PDH x%d OR-H x%d OR-L x%d (the terminal at 09:30: 4; 3; 1)", r.t_pdh, r.t_orh, r.t_orl));
+   Check("F1-touches", r.t_pdh == 8 && r.t_pdl == 1 && r.t_orh == 3 && r.t_orl == 6,
+         StringFormat("PDH x%d PDL x%d OR-H x%d OR-L x%d (Friday and Monday to 09:30: 8; 1; 3; 6)", r.t_pdh, r.t_pdl, r.t_orh, r.t_orl));
   }
 
 //+------------------------------------------------------------------+
