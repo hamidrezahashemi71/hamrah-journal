@@ -14,6 +14,7 @@ import type statsEn from '../stats/locale/en.ts'
 import { STATS_WORDS } from '../stats/locale/index.ts'
 import { readCompletion } from './api.ts'
 import { COMPLETION_WORDS } from './locale/index.ts'
+import { NoRSection } from './NoRRows.tsx'
 import { PlayRows } from './PlayRows.tsx'
 import styles from './Completion.module.css'
 
@@ -80,14 +81,18 @@ export function CompletionBody({ completion, settled, onSettled }: {
   const words = useWords(COMPLETION_WORDS)
   const rows = completion.plays.filter((row) => !settled.has(row.card_id))
   return (
-    <section className={styles.section} aria-label={words.remaining(rows.length)}>
-      <p className={styles.count} data-completion-remaining={rows.length}>{words.remaining(rows.length)}</p>
-      {rows.length === 0 ? <p className={styles.quiet} data-completion-empty>{words.empty}</p> : (
-        <>
-          <p className={styles.quiet}>{words.hint}</p>
-          <PlayRows accountId={completion.account_id} currency={completion.currency} rows={rows} onSettled={onSettled} />
-        </>
-      )}
-    </section>
+    <>
+      <section className={styles.section} aria-label={words.remaining(rows.length)}>
+        <p className={styles.count} data-completion-remaining={rows.length}>{words.remaining(rows.length)}</p>
+        {rows.length === 0 ? <p className={styles.quiet} data-completion-empty>{words.empty}</p> : (
+          <>
+            <p className={styles.quiet}>{words.hint}</p>
+            <PlayRows accountId={completion.account_id} currency={completion.currency} rows={rows} onSettled={onSettled} />
+          </>
+        )}
+      </section>
+      {/* PLAYS-1C: the range's closed trades with no R — each cause, and a risk typed afterwards (D-1002). */}
+      <NoRSection completion={completion} />
+    </>
   )
 }

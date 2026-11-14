@@ -159,6 +159,7 @@ const fa: Words<typeof en> = {
     ratio: (money: string, r: string): string => `نسبت ${money} · به R ${r}`,
     noRatio: 'نسبت: یک سود و یک زیان لازم است',
     flat: (n: number): string => `خالص دقیقاً صفر: ${String(n)}`,
+    typedLater: 'ریسک بعداً واردشده:', // §126, PROPOSED — the queue's own words
   },
   unit: { label: 'نمایش به' },
   rolling: {

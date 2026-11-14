@@ -115,6 +115,11 @@ export const StatsReportSchema = z.strictObject({
   // STATS-1C group A (D-986): R completeness — `stats-expectancy.ts`.
   /** The range's expectancy with its interval; null with no closed trade. */
   expectancy: ExpectancySchema.nullable(),
+  /**
+   * PLAYS-1C (D-1003): the same figure over the closed trades with no recorded R whose risk he typed afterwards — their
+   * R the typed one — and over them alone; never in `expectancy`, a play, a window or a day. Null with none.
+   */
+  typed_later: ExpectancySchema.nullable(),
   win_loss: WinLossSchema,
   rolling: RollingSchema,
   /**

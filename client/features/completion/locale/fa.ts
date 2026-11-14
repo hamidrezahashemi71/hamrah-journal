@@ -23,6 +23,28 @@ const fa = {
   kept: 'این کارت پلی دارد — همان ماند',
   loadError: (why: string): string => `کارت‌ها خوانده نشد: ${why}`,
   accountsError: (why: string): string => `حساب‌ها خوانده نشد: ${why}`,
+  /** §126, PROPOSED — «ریسک بعداً وارد شد» and the three causes are the queue block's; «برگرداندن» the trigger strip's (§121). */
+  noR: {
+    count: (n: number, typed: number): string => `بدون R از استاپ: ${String(n)}${typed > 0 ? ` · ریسک بعداً واردشده: ${String(typed)}` : ''}`,
+    hint: 'معاملهٔ بسته‌ای که استاپی برای سنجیدن R ندارد. می‌توانید ریسکش را یک بار به پول وارد کنید — 15 ثانیه برای برگرداندن، بعد قطعی است. «آمار» این‌ها را در خطی جدا نشان می‌دهد، هرگز در یک رقم R.',
+    empty: 'همهٔ معامله‌های بستهٔ این بازه R از استاپ دارند.',
+    cause: {
+      NO_STOP: 'بدون استاپ',
+      STOP_LATER_UNSEEN: 'استاپ بعداً گذاشته شد — زمانش دیده نشد',
+      RISK_UNKNOWN: 'ریسک نامعلوم',
+    },
+    label: (currency: string): string => `ریسک (${currency})`,
+    preview: (r: string): string => `= ${r}`,
+    invalid: 'مبلغی بیشتر از 0، حداکثر دو رقم اعشار',
+    save: 'ثبت',
+    strip: (money: string, seconds: number): string => `ریسک ${money} ثبت شد · ${String(seconds)} ثانیه`,
+    undo: 'برگرداندن',
+    dismiss: 'بستن',
+    typed: (money: string, r: string, time: string): string => `ریسک بعداً وارد شد: ${money} · ${r} · ${time}`,
+    untyped: 'ریسک برگردانده شد',
+    failed: (why: string): string => `ثبت نشد: ${why}`,
+    undoFailed: (why: string): string => `برگردانده نشد: ${why}`,
+  },
 } satisfies Words<typeof en>
 
 export default fa

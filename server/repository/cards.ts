@@ -8,7 +8,7 @@ import { MISSED_COLUMNS, VERDICT_INPUTS } from '../../shared/schemas/missed-fact
 import type { Db } from '../db/connection.ts'
 import { clearBuild, oneRKept, PLAN_BUILD_COLUMNS, refuseLinkedGradeEdit, unbuiltIfMoved } from './card-build.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
-import { assertDrawnAllowed, assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
+import { assertCreateAllowed, assertDrawnAllowed, assertSettingsKnown, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { appendRevision, AS_RECORDED, type AsRecorded, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
 import { withRef } from './card-ref.ts'
@@ -55,7 +55,7 @@ import { refuseOtherWriting, revisionBefore, withTextFollowing } from './card-wr
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', 'trigger_required', 'triggered_at', 'ref', 'order_type', ...MISSED_COLUMNS, ...PLAN_BUILD_COLUMNS, ...NESTING_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', 'trigger_required', 'triggered_at', 'ref', 'order_type', 'risk_typed_minor', 'risk_typed_at', ...MISSED_COLUMNS, ...PLAN_BUILD_COLUMNS, ...NESTING_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -87,10 +87,7 @@ export type LinkTargets = 'live' | AsRecorded
 export function createCard(db: Db, card: Card, written: WrittenBy | AsRecorded): Card {
   const links: LinkTargets = written === AS_RECORDED ? AS_RECORDED : 'live'
   const row = withRef(db, CardSchema.parse(card), written === AS_RECORDED) // its reference id: the file's on a restore, else a free one (D-975)
-  assertLinkAllowed(db, row, links)
-  assertDrawnAllowed(db, row, links)
-  assertTicketFree(db, row)
-  assertSettingsKnown(db, row)
+  assertCreateAllowed(db, row, links) // its links, its ticket, its Settings names — and no risk typed afterwards but a restore's
   // The row and its revision 0 in one transaction — a savepoint inside a caller's (better-sqlite3 nests them).
   db.transaction(() => {
     db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(rowOfCard(row))

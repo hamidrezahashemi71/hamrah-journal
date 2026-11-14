@@ -82,3 +82,17 @@
   color: var(--text-primary);
   font-weight: var(--weight-semibold);
 }
+
+/* PLAYS-1C (D-1003): the expectancy tile's second line — a risk typed afterwards, its own figure, apart under a hairline. */
+.typedLater {
+  display: grid;
+  gap: var(--space-hairline);
+  margin-block-start: var(--space-1);
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--border);
+}
+
+.typedLaterName {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}

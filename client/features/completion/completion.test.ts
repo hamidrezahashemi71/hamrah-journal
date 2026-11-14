@@ -29,7 +29,7 @@ const row = (over: Partial<CompletionRow>): CompletionRow => ({
 const TRADE = row({ plan_text: 'buy the pullback to PDH' })
 const PLAN = row({ card_id: 'c2', kind: 'PLAN', direction: 'SHORT', entry: '2671.10', state: 'MISSED', net_minor: null, plan_text: 'fade the spike' })
 const OPEN = row({ card_id: 'c3', state: 'OPEN', net_minor: null, entry: null })
-const COMPLETION: Completion = { account_id: 'acc', currency: 'USD', from: '2026-10-01', to: '2026-10-31', plays: [TRADE, PLAN, OPEN] }
+const COMPLETION: Completion = { account_id: 'acc', currency: 'USD', from: '2026-10-01', to: '2026-10-31', plays: [TRADE, PLAN, OPEN], no_r: [] }
 
 const wrap = (child: ReactNode, language: Language): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language },

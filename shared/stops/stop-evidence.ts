@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 
+import type { Card } from '../schemas/card.ts'
 import type { StopSourceSchema } from '../schemas/primitives.ts'
 import { logWhenSet, type PlacedLogModify } from './log-stops.ts'
 import type { RecorderEvent } from './recorder-file.ts'
@@ -107,6 +108,19 @@ export function secondsWithoutStop(whenSet: Pick<WhenSet, 'source' | 'broker_tim
   const seconds = whenSet.broker_time_unix - entryBrokerTimeUnix
   return Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : null // a stop before its own entry is a misread, not a fast hand
 }
+
+/**
+ * **A card's seconds without a stop — the card's own comparison** (`stopLines`' «N s», D-375), in one place so the
+ * export's `r_basis` (PLAYS-1C, D-1001) can never read it otherwise. Null when MetaTrader did not see the stop set, or
+ * the fill carries no broker stamp. Both stamps are the broker's clock with no offset, read the same way, so their
+ * difference is that clock's own.
+ */
+export function cardSecondsWithoutStop(card: Pick<Card, 'stop_source' | 'stop_set_broker_time' | 'mt5_broker_time'>): number | null {
+  if (card.stop_source === null || card.stop_set_broker_time === null || card.mt5_broker_time === null) return null
+  return secondsWithoutStop({ source: card.stop_source, broker_time_unix: brokerStampUnix(card.stop_set_broker_time) }, brokerStampUnix(card.mt5_broker_time))
+}
+
+const brokerStampUnix = (stamp: string): number => Date.parse(`${stamp}Z`) / 1000
 
 function orderWhenSet(order: StopPair, facts: PositionFacts): WhenSet | null {
   if (order.stop_scaled === null) return null

@@ -1,3 +1,4 @@
+import type { RMissingCause } from '../../../../shared/r-basis.ts'
 import type { CompletionState } from '../../../../shared/schemas/completion.ts'
 
 /** PLAYS-1B item 1 (D-996) — FARSI_COPY_REVIEW §125, PROPOSED. «پلی» and «بدون پلی» are his (PLAY-1A's brief). */
@@ -21,6 +22,28 @@ const en = {
   kept: 'This card already has a play — left as it was',
   loadError: (why: string): string => `Could not read the cards: ${why}`,
   accountsError: (why: string): string => `Could not read the accounts: ${why}`,
+  /** PLAYS-1C (D-1002) — FARSI_COPY_REVIEW §126, PROPOSED. «ریسک بعداً وارد شد» and the three causes are the queue block's. */
+  noR: {
+    count: (n: number, typed: number): string => `With no R from a stop: ${String(n)}${typed > 0 ? ` · risk typed afterwards: ${String(typed)}` : ''}`,
+    hint: 'A closed trade with no stop to measure its R by. You may type its risk in money, once — 15 seconds to take it back, then it is final. «آمار» shows these on a line of their own, never in an R figure.',
+    empty: 'Every closed trade in this range has an R from its stop.',
+    cause: {
+      NO_STOP: 'No stop',
+      STOP_LATER_UNSEEN: 'Stop set later — its moment not seen',
+      RISK_UNKNOWN: 'Risk unknown',
+    } satisfies Record<RMissingCause, string>,
+    label: (currency: string): string => `Risk (${currency})`,
+    preview: (r: string): string => `= ${r}`,
+    invalid: 'An amount above 0, at most two decimals',
+    save: 'Save',
+    strip: (money: string, seconds: number): string => `Risk ${money} saved · ${String(seconds)} s`,
+    undo: 'Undo',
+    dismiss: 'Close',
+    typed: (money: string, r: string, time: string): string => `Risk typed afterwards: ${money} · ${r} · ${time}`,
+    untyped: 'Risk taken back',
+    failed: (why: string): string => `Not saved: ${why}`,
+    undoFailed: (why: string): string => `Not taken back: ${why}`,
+  },
 }
 
 export default en

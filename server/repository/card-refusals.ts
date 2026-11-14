@@ -192,6 +192,27 @@ export class CardSettingRefused extends WriteRefused {
  * On create and on every update: all three are his to change. A retired setup or a hidden source is still a row, and a
  * card may go on naming it — retiring is about the pickers, not about what was true of a trade.
  */
+/**
+ * **What a create checks before its INSERT**, gathered in one place (`createCard`): the links and the drawn link, against
+ * live cards or — on a restore — any; the ticket; the Settings names. And **a risk typed afterwards is never written with
+ * a new card** (PLAYS-1C, 0071, D-1002): it is his press on «تکمیل داده‌ها» alone (`card-risk-typed.ts`), on a trade
+ * that exists and closed — so a create carrying one is refused, whoever calls, but a restore, which writes the file's rows
+ * as they were recorded (data-integrity-reviewer, PLAYS-1C pass 1: a future "duplicate a trade" would otherwise copy it).
+ */
+export function assertCreateAllowed(db: Db, row: Card, links: LinkTargets): void {
+  assertLinkAllowed(db, row, links)
+  assertDrawnAllowed(db, row, links)
+  assertTicketFree(db, row)
+  assertSettingsKnown(db, row)
+  if (links !== 'live') return
+  if (row.risk_typed_minor !== null || row.risk_typed_at !== null) throw new TypedRiskOnCreate('a risk typed afterwards is written by its own press on «تکمیل داده‌ها», never with a new card')
+}
+
+/** A create that carries a risk typed afterwards (`assertCreateAllowed`) — a 400 in words. */
+export class TypedRiskOnCreate extends WriteRefused {
+  override name = 'TypedRiskOnCreate'
+}
+
 export function assertSettingsKnown(db: Db, row: Card): void {
   if (row.setup_id !== null) {
     const items = checklistItemIds(db, row.setup_id)

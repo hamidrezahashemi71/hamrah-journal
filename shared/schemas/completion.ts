@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { CardKindIdSchema } from '../card-kinds/index.ts'
+import { R_MISSING_CAUSES } from '../r-basis.ts'
 import { DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema } from './primitives.ts'
 
 /**
@@ -40,6 +41,24 @@ export const CompletionRowSchema = z.strictObject({
 })
 export type CompletionRow = z.infer<typeof CompletionRowSchema>
 
+/**
+ * **A closed trade with no R from a stop, and why** (PLAYS-1C, D-1001, D-1002) — the second section. The facts the play
+ * rows show, its net, the cause (`r_missing`), and — once he typed one — the risk, the R it gives (`r_typed`) and the
+ * moment he typed it (the card's own: the export carries no `risk_typed_at`).
+ */
+export const NoRRowSchema = z.strictObject({
+  card_id: IdSchema,
+  journal_day: LocalDaySchema,
+  occurred_at: IsoInstantSchema,
+  direction: DirectionSchema.nullable(),
+  symbol: z.string().min(1).nullable(),
+  entry: PriceTextSchema.nullable(),
+  net_minor: z.int(),
+  cause: z.enum(R_MISSING_CAUSES),
+  typed: z.strictObject({ risk_minor: z.int().positive(), r_hundredths: z.int(), at: IsoInstantSchema }).nullable(),
+})
+export type NoRRow = z.infer<typeof NoRRowSchema>
+
 /** The range, the account's currency (the unit of every `net_minor`), and its rows oldest first — their count is what remains. */
 export const CompletionSchema = z.strictObject({
   account_id: IdSchema,
@@ -47,5 +66,7 @@ export const CompletionSchema = z.strictObject({
   from: LocalDaySchema,
   to: LocalDaySchema,
   plays: z.array(CompletionRowSchema),
+  /** PLAYS-1C: the range's closed trades with no R from a stop, oldest first — typed or not (`NoRRowSchema`). */
+  no_r: z.array(NoRRowSchema),
 })
 export type Completion = z.infer<typeof CompletionSchema>

@@ -108,6 +108,9 @@ export function statsOf(tables: readonly Table[], scope: StatsScope, pair: Pair 
     win_loss: winLossOf(ordered.map((trade) => trade.figure)),
     rolling: { w20: rollingOf(ordered, ROLLING_WINDOWS.w20), w50: rollingOf(ordered, ROLLING_WINDOWS.w50) },
     plays: playsOf(ordered),
+    // PLAYS-1C (D-1003) — a risk typed afterwards, KEPT APART: the expectancy's own figure over the closed trades with no
+    // recorded R and a typed one, alone — never added to the line above, nor to a play, a window or a day.
+    typed_later: expectancyOf(ordered.flatMap((trade) => (trade.figure.r_hundredths === null && trade.typed_later_r_hundredths !== null ? [{ net_minor: trade.figure.net_minor, r_hundredths: trade.typed_later_r_hundredths }] : []))),
     // STATS-1C group B (D-987) — the caps from the curve's own readings, never a second balance read.
     win_rate: winRateOf(closed),
     caps: capsOf(readings, { daily_bp: days.at(-1)?.r30_bp ?? null, total_bp: days.at(-1)?.r31_bp ?? null, total_trailing: days.at(-1)?.r31_mode === 'trailing' }),

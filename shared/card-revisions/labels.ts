@@ -79,6 +79,7 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   exit_price_scale: { fa: 'مقیاس قیمت خروج', en: 'Exit price scale' }, // PROPOSED
   exit_reason: { fa: 'دلیل خروج', en: 'Exit reason' }, // PROPOSED
   order_type: { fa: 'سفارش', en: 'Order' }, // §122, PROPOSED — the card's own word (`BROKER_FACTS_WORDS.order`)
+  risk_typed_minor: { fa: 'ریسک بعداً واردشده', en: 'Risk typed afterwards' }, // §126, PROPOSED — «تکمیل داده‌ها»'s and «آمار»'s own word (0071)
   author: { fa: 'نویسنده', en: 'Written by' },
   author_source_id: { fa: 'نام AI', en: 'AI name' },
   copied_from_account: { fa: 'کپی از حساب', en: 'Copied from account' }, // PROPOSED

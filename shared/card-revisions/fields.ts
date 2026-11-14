@@ -23,6 +23,7 @@ import type { Card } from '../schemas/card.ts'
  * - `trigger_required`: a plan made from a prep level — written once at its create (0068, UX-8 A2).
  * - `triggered_at`: his «تریگر زد» on a prep-born #plan — a press, its own route, as «از دست رفت» (0068, UX-8 A2).
  * - `target_rule`: whether the target is the form's 1R price — the target's own line is the edit; the mark follows it (0068, A3).
+ * - `risk_typed_at`: the moment of a risk typed afterwards — the amount's line is the press's one line (0071, his Q2).
  *
  * Everything else is watched, his columns and the broker facts a sync fills alike.
  */
@@ -31,6 +32,7 @@ export const UNTRACKED_FIELDS = [
   'scenario_group_id', 'missed_at', 'hypo_outcome', 'hypo_at',
   'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
   'live_revision_id', 'attached_to_card_id', 'body_marks', 'body_blocks', 'trigger_required', 'triggered_at', 'target_rule',
+  'risk_typed_at',
 ] as const satisfies readonly (keyof Card)[]
 
 export const TRACKED_FIELDS = [
@@ -42,7 +44,7 @@ export const TRACKED_FIELDS = [
   'mt5_position_ticket', 'exit_price_scaled', 'exit_price_scale', 'exit_reason', 'author', 'author_source_id',
   'copied_from_account', 'copied_from_day', 'mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled',
   'excursion_timeframe', 'closed_volume_lots_hundredths', 'scenario_label', 'analysis_card_id',
-  'entry_type', 'exit_why', 'grade', 'analysis_symbol', 'live_of_card_id', 'order_type',
+  'entry_type', 'exit_why', 'grade', 'analysis_symbol', 'live_of_card_id', 'order_type', 'risk_typed_minor',
 ] as const satisfies readonly (keyof Card)[]
 
 export type TrackedField = (typeof TRACKED_FIELDS)[number]

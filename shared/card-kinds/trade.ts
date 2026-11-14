@@ -7,6 +7,7 @@ import { EXCURSION_PAYLOAD } from '../schemas/excursion-facts.ts'
 import { GRADE_PAYLOAD } from '../schemas/plan-rules.ts'
 import { LegIndexSchema, PyramidIdSchema } from '../schemas/pyramid-facts.ts'
 import { ChecklistAnswersSchema, MistakeTagsSchema, OrderTypeSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from '../schemas/trade-review.ts'
+import { TYPED_RISK_PAYLOAD } from '../schemas/typed-risk.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -150,6 +151,12 @@ export const TradePayloadSchema = z.strictObject({
    * of that day; no form or patch may send it. Null — and nothing on the card — when it was not read.
    */
   order_type: OrderTypeSchema.nullable().default(null),
+  /**
+   * **A risk he typed afterwards, and its moment** (0071, PLAYS-1C, `schemas/typed-risk.ts`) — for a closed trade with no
+   * R, once, final after a 15-second undo; kept apart from every R a recorded stop gives. His press on «تکمیل داده‌ها»
+   * (`card-risk-typed.ts`), never a form's or a patch's; nothing on the card shows it.
+   */
+  ...TYPED_RISK_PAYLOAD,
 })
 
 export const tradeKind = {

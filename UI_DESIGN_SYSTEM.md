@@ -534,7 +534,7 @@ Source: `client/features/plays/PlayChips.tsx`, `client/features/plays/UntaggedTo
   in-session or in the «پایان روز» dialog (P4); a colour of its own — it is a reminder, never an alarm.
 
 ### «تکمیل داده‌ها» — every card with no play, one press each (PLAYS-1B)
-Source: `client/features/completion/CompletionPage.tsx`, `client/features/completion/PlayRows.tsx`, `client/features/completion/CompleteLink.tsx`
+Source: `client/features/completion/CompletionPage.tsx`, `client/features/completion/PlayRows.tsx`, `client/features/completion/CompleteLink.tsx`, `client/features/completion/NoRRows.tsx`, `client/features/completion/TypedRiskBox.tsx`
 - **A page of «آمار»** (`#/complete?account=:id&from&to`, D-996) with no sidebar item of its own — «آمار» stays
   `aria-current`. **The way in** is a quiet link «تکمیل داده‌ها» at `--text-xs` beside «انتخاب نشده», on the never-tagged
   row of the per-play table and of the missed plans' table, carrying the page's account and range.
@@ -548,6 +548,18 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
   leaves at once; a failure is a toast and the row stays. Empty: «همهٔ معامله‌ها و پلن‌های این بازه پلی دارند.»
 - Don't: a checkbox and a bulk button (his brief: one press per row); a plan's own row beside the trade it rides; a chip
   pressed for him; a colour of its own.
+- **The trades with no R** (PLAYS-1C, D-1002), a second section under the first, the same anatomy: «بدون R از استاپ: N»
+  (and «· ریسک بعداً واردشده: n» once one is typed) at `--text-base`, medium; the hint in `--text-secondary`; each closed
+  trade of the range with no R from a stop, oldest first — the play rows' facts line, then its net in `Money` and its
+  cause in words in `--text-primary` (law 1). **Untyped**: a `Field` «ریسک (USD)» with a `TextInput` (`dir="ltr"`,
+  decimal, no autofill) and «ثبت» (`primary`, `sm`; off only while its request runs); the field's note is the live
+  «= −1.20R» (P2: the figure says where it comes from — the box), or «مبلغی بیشتر از 0، حداکثر دو رقم اعشار» — the field's
+  `error` once a press found no amount. Enter presses it.
+  **Pressed**: the deletion strip's look (`UndoDeleteStrip`'s sheet, P5) «ریسک 50.00 USD ثبت شد · N ثانیه» with
+  «برگرداندن» its primary and ×, for 15 s; then final. **Typed**: one line at `--text-sm`, «ریسک بعداً وارد شد: 50.00 USD ·
+  −1.20R · 14:02». A failed press or undo is an error toast and the text stays; an undo says «ریسک برگردانده شد».
+  Empty: «همهٔ معامله‌های بستهٔ این بازه R از استاپ دارند.» Don't: the typed risk on the card (his Q4); a confirm on the
+  press (it is undoable); the R preview as a float.
 
 ---
 
@@ -584,6 +596,9 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   labelled figure it carries — a legend's latest value — is money then R whatever the axis shows (R5). **Bars and a line
   share one axis** when they are one measure (the daily P&L and its running total, STATS-1C B2): bars in `--chart-equity`
   growing from zero, their sign told by their side of it, the line `--chart-balance` — never a profit or loss tint.
+  **The expectancy tile's second line** (PLAYS-1C, D-1003): trades whose risk he typed afterwards, kept apart under a
+  hairline in `--border` — «ریسک بعداً واردشده:» in `--text-secondary` at `--text-xs`, then the tile's own figure over
+  them alone; beside «R نامعلوم», the quiet link «تکمیل داده‌ها». Never one figure of the two.
   **A part-to-whole is one segmented bar, never a pie** (B3, his Q3): blocks in a fixed order as wide as their share,
   2-px gaps, a count on a block wide enough, and a legend in words with each n and share. The quiet tones sit at one
   lightness (a categorical check fails them, worst neighbours ΔE 4.1), so the blocks **alternate `--chart-balance` and

@@ -81,8 +81,12 @@ export function initialRiskMinor(trade: OutcomeTrade, instrument: InstrumentSpec
   return riskForVolumeMinor({ instrument, entryScaled: entry, stopScaled: stop, volumeLotsHundredths: volume })
 }
 
-/** Rounded half away from zero, so a loss and a profit of the same size read as the same multiple. */
-function rHundredths(netMinor: number, riskMinor: number | null): number | null {
+/**
+ * Rounded half away from zero, so a loss and a profit of the same size read as the same multiple. Exported as the one
+ * rounding of an R: a risk typed afterwards (PLAYS-1C, `r-basis.ts`) and the screen's preview of it divide by this —
+ * this file itself never reads that risk (`typed-risk-apart.test.ts`).
+ */
+export function rHundredths(netMinor: number, riskMinor: number | null): number | null {
   if (riskMinor === null || riskMinor <= 0) return null
   const scaled = Math.abs(netMinor) * HUNDREDTHS
   if (!Number.isSafeInteger(scaled)) throw new Error(`net ${String(netMinor)} is too large to express as a multiple of risk`)

@@ -17,7 +17,8 @@ const point = (k: number, net: number, r: number | null): RollingPoint => ({ k, 
 describe('the expectancy, never a bare mean (A1, A2)', () => {
   it('draws the mean in money then R, its 95% interval, n, «R نامعلوم» and «نمونه کم است» below 20', () => {
     const tile = text(html().match(/<li[^>]*data-cell="expectancy"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')
-    expect(tile).toBe('Expectancy per trade+0.98 USD·+0.23R95% interval −0.18R to +0.64Rn 12 · with an R 11R unknown: 1small sample')
+    // …and, since PLAYS-1C, the way to «تکمیل داده‌ها» beside «R unknown» (D-1003).
+    expect(tile).toBe('Expectancy per trade+0.98 USD·+0.23R95% interval −0.18R to +0.64Rn 12 · with an R 11R unknown: 1small sampleComplete the data')
     const fa = text(block('kpi', html(REPORT, 'fa')))
     expect(fa).toContain('بازهٔ 95%: −0.18R تا +0.64R')
     expect(fa).toContain('R نامعلوم: 1')

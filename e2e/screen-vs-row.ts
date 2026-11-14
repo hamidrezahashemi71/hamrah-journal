@@ -411,6 +411,9 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
     mt5_position_ticket: 'the position its opening deal opened; written by the day sync only, never a field (0023)',
     /** How its opening order was placed (0069, GREEN-4): MetaTrader's word, written by the sync only — the card's «سفارش: Stop», never the form's. */
     order_type: 'how its opening order was placed; written by the day sync only, never a field (D-983)',
+    /** A risk typed afterwards (0071, PLAYS-1C): his press on «تکمیل داده‌ها», final after its undo — nothing on the card shows it (his Q4). */
+    risk_typed_minor: 'a risk typed afterwards on «تکمیل داده‌ها»; never on the card, never a field (D-1002)',
+    risk_typed_at: 'when that risk was typed; on «تکمیل داده‌ها» only, never a field (D-1002)',
     /**
      * **0026's four (EXIT-PRICE part 2): read from MetaTrader's bars after the last exit, never by a form** — the create
      * and the patch refuse them (D-475). The card shows what is *derived* from them — MFE and MAE in R, the exit

@@ -6,6 +6,7 @@ import { MISSED_COLUMNS } from './missed-facts.ts'
 import { PLAN_MARK_COLUMNS } from './plan-marks.ts'
 import { PLAN_BUILD_COLUMNS } from './plan-rules.ts'
 import { SCENARIO_COLUMNS } from './scenario.ts'
+import { TYPED_RISK_COLUMNS } from './typed-risk.ts'
 
 /**
  * The columns whose legality depends on the kind. Everything else is common to every card.
@@ -50,4 +51,5 @@ export const KIND_CONDITIONAL_COLUMNS = [
   ...LIVE_COLUMNS, // 0057 — `attached_to_card_id` is every kind's
   ...PLAN_MARK_COLUMNS, // 0068
   'order_type', // 0069 — a #trade's alone
+  ...TYPED_RISK_COLUMNS, // 0071 — a #trade's alone
 ] as const

@@ -45,6 +45,11 @@ export interface TradeRow {
   // PLAY-1A (D-991): the play — the setup's name — and its version, apart
   readonly setup_name: string | null
   readonly setup_version: string | null
+  /**
+   * PLAYS-1C (D-1003): the R a risk he typed afterwards gives — the export's `r_typed`, read under a name of its own so no
+   * figure computed from `r_hundredths` can be handed it. Only `typed_later` reads it (`typed-risk-apart.test.ts`).
+   */
+  readonly typed_later_r_hundredths: number | null
 }
 
 export interface DayRow {
@@ -153,6 +158,7 @@ export function tradeRows(tables: readonly Table[]): TradeRow[] {
     prices: scaledPrices(cell('entry'), cell('stop'), cell('target')),
     setup_name: cell('setup_name'),
     setup_version: cell('setup_version'),
+    typed_later_r_hundredths: hundredths(cell('r_typed')),
   }))
 }
 

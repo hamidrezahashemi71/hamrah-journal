@@ -1,5 +1,5 @@
 import type { Card } from '../../../../../../shared/schemas/card.ts'
-import { secondsWithoutStop, type StopSource } from '../../../../../../shared/stops/stop-evidence.ts'
+import { cardSecondsWithoutStop, type StopSource } from '../../../../../../shared/stops/stop-evidence.ts'
 
 /**
  * **Which of a `#trade`'s stop lines are drawn, and what each says** (day 23C-2, Addendum A, D-375). Pure.
@@ -31,9 +31,7 @@ export type StopLine =
 export function stopLinesOf(card: StopFacts): StopLine[] {
   const lines: StopLine[] = []
   if (card.stop_source !== null && card.stop_price_scaled !== null && card.stop_set_broker_time !== null) {
-    const seconds = card.mt5_broker_time === null
-      ? null
-      : secondsWithoutStop({ source: card.stop_source, broker_time_unix: unixOf(card.stop_set_broker_time) }, unixOf(card.mt5_broker_time))
+    const seconds = cardSecondsWithoutStop(card) // the export's r_basis reads the same comparison (D-1001)
     lines.push({ line: 'when-set', stop: card.stop_price_scaled, source: card.stop_source, seconds, approximate: card.stop_source === 'TERMINAL_LOG' })
   }
   if (card.startup_stop_scaled !== null || card.startup_target_scaled !== null) {
@@ -62,9 +60,4 @@ export function durationText(seconds: number, units: DurationUnits): string {
   const minutes = Math.floor((seconds % 3600) / 60)
   const hours = `${String(Math.floor(seconds / 3600))} ${units.h}`
   return minutes === 0 ? hours : `${hours} ${String(minutes)} ${units.min}`
-}
-
-/** A broker stamp carries no offset; read both the same way, and their difference is the broker clock's own. */
-function unixOf(brokerStamp: string): number {
-  return Date.parse(`${brokerStamp}Z`) / 1000
 }

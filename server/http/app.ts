@@ -27,6 +27,7 @@ import { waitTaskRoutes } from './wait-task-routes.ts'
 import { lessonRoutes } from './lesson-routes.ts'
 import { settingsRoutes } from './settings-routes.ts'
 import { playRoutes } from './play-routes.ts'
+import { typedRiskRoutes } from './typed-risk-routes.ts'
 import { tagRoutes } from './tag-routes.ts'
 import { tradeContextRoutes } from './trade-context-routes.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
@@ -187,6 +188,7 @@ export function createApp({
     .route('/api', accountRoutes({ db, now, mediaRoot }))
     .route('/api', settingsRoutes({ db, now, newId })) // the Settings page's two lists, setups and AI sources (SET-1, 0029)
     .route('/api', playRoutes({ db, now })) // a trade's play, settled after the fact: today's untagged list, the blank-only tag (PLAY-1A, D-993)
+    .route('/api', typedRiskRoutes({ db, now })) // a closed trade's risk typed afterwards, and its undo — «تکمیل داده‌ها» (PLAYS-1C, D-1002)
     .route('/api', reminderRoutes({ db, now, newId })).route('/api', waitTaskRoutes({ db, now, newId })).route('/api', lessonRoutes({ db, now, newId })) // reminders (FIELD-1C, D-587); «فهرست انتظار» (WAIT-1, D-785); «درس‌ها» (MENTOR-1A, D-917)
     .route('/api', tagRoutes({ db, now, newId })).route('/api', tradeContextRoutes({ db, now })) // tags and ★ (D-593, D-594), a trade's five answers (SMB7-B) — no card edit
     /** A card's images — attach, reorder, remove — each joining its save's revision — `card-image-routes.ts` (D-604). */

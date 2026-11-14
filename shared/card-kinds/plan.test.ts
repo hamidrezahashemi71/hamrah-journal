@@ -164,6 +164,8 @@ describe('#plan and #trade carry the same position', () => {
       'mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled', 'excursion_timeframe',
       // 0069's one (GREEN-4): how the order that opened it was placed — MetaTrader's word for an execution.
       'order_type',
+      // 0071's two (PLAYS-1C): a risk typed afterwards for a closed trade with no R — a plan is never closed with an R.
+      'risk_typed_minor', 'risk_typed_at',
     ]
 
     expect(Object.keys(PlanPayloadSchema.shape).filter((key) => !PLAN_ONLY.includes(key)).sort()).toEqual(

@@ -1,19 +1,19 @@
 import { z } from 'zod'
 
-import { CARD_KINDS, CardKindIdSchema, kindRecordedFrom } from '../card-kinds/index.ts'
+import { CardKindIdSchema } from '../card-kinds/index.ts'
 import { CardRefSchema } from '../card-ref/ref.ts'
-import { assertAuthorship, AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
-import { KIND_CONDITIONAL_COLUMNS } from './card-kind-columns.ts'
-import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
-import { assertExcursionIsWhole, EXCURSION_PAYLOAD } from './excursion-facts.ts'
+import { AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
+import { refineCardRow } from './card-refine.ts'
+import { EXCURSION_PAYLOAD } from './excursion-facts.ts'
 import { EntryTypeSchema } from './entry-type.ts'
-import { assertNestingIsWhole, ATTACHMENT_PAYLOAD, LIVE_PAYLOAD } from './live-facts.ts'
-import { assertTextFits, TEXT_PAYLOAD } from './card-text.ts'
-import { assertExitPriceHasItsScale, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
+import { ATTACHMENT_PAYLOAD, LIVE_PAYLOAD } from './live-facts.ts'
+import { TEXT_PAYLOAD } from './card-text.ts'
+import { EXIT_FACT_PAYLOAD } from './exit-facts.ts'
 import { ExitWhySchema } from './exit-why.ts'
-import { assertHypoIsWhole, MISSED_PAYLOAD } from './missed-facts.ts'
-import { assertPlanBuildIsWhole, GRADE_PAYLOAD, PLAN_BUILD_PAYLOAD } from './plan-rules.ts'
-import { assertPlanMarks, PLAN_MARKS_PAYLOAD } from './plan-marks.ts'
+import { MISSED_PAYLOAD } from './missed-facts.ts'
+import { GRADE_PAYLOAD, PLAN_BUILD_PAYLOAD } from './plan-rules.ts'
+import { PLAN_MARKS_PAYLOAD } from './plan-marks.ts'
+import { TYPED_RISK_PAYLOAD } from './typed-risk.ts'
 import {
   BrokerTimeSchema,
   DirectionSchema,
@@ -200,6 +200,7 @@ export const CardRowSchema = z.strictObject({
   /** NOTE-1B (0067, D-975): its reference id, `N-7K3QM` — written once by `createCard`, never by a form. Null only in an older backup. */
   ref: CardRefSchema.nullable().default(null),
   ...PLAN_MARKS_PAYLOAD, // UX-8 (0068, D-978): a #plan's «تریگر زد» and its automatic 1R target (`plan-marks.ts`)
+  ...TYPED_RISK_PAYLOAD, // PLAYS-1C (0071, D-1002): a closed #trade's risk typed afterwards, and its moment (`typed-risk.ts`)
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -207,44 +208,9 @@ export const CardRowSchema = z.strictObject({
   updated_at: IsoInstantSchema,
 })
 
-export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
-  const payloadShape = CARD_KINDS[row.kind].schema.shape
-  const columns: Record<string, unknown> = row
+export type CardRow = z.infer<typeof CardRowSchema>
 
-  // The kind's own payload schema judges the columns it declares — including whether each
-  // may be null. RESULT requires its two money columns; ANALYSIS allows a null timeframe.
-  const declared = Object.keys(payloadShape)
-  const payload = Object.fromEntries(declared.map((key) => [key, columns[key]]))
-  const parsed = CARD_KINDS[row.kind].schema.safeParse(payload)
-  if (!parsed.success) {
-    for (const issue of parsed.error.issues) {
-      ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message })
-    }
-  }
-
-  // A column the kind does not declare must be NULL, exactly as the CHECK says.
-  for (const column of KIND_CONDITIONAL_COLUMNS) {
-    if (!declared.includes(column) && columns[column] !== null) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [column],
-        message: `a ${row.kind} card carries no ${column}`,
-      })
-    }
-  }
-
-  assertStopOnLosingSide(row, ctx)
-  assertPriceHasItsInstrument(row, ctx)
-  assertLegHasItsPyramid(row, ctx)
-  assertExitPriceHasItsScale(row, ctx)
-  assertAuthorship(row, ctx)
-  assertExcursionIsWhole(row, ctx)
-  assertHypoIsWhole(row, ctx)
-  assertPlanBuildIsWhole(row, ctx)
-  assertNestingIsWhole(row, ctx)
-  assertPlanMarks(row, ctx, kindRecordedFrom(row.kind) !== null) // «نمایش روی چارت» only on a #plan (0065, D-961); AUTO_1R is 1R (0068)
-  if (row.ref !== null && !row.ref.startsWith(`${CARD_KINDS[row.kind].refLetter}-`)) ctx.addIssue({ code: 'custom', path: ['ref'], message: `a ${row.kind} card's reference id starts with ${CARD_KINDS[row.kind].refLetter}-` })
-  assertTextFits(row, ctx)
-})
+/** The row, with the rules between its columns (`card-refine.ts`). */
+export const CardSchema = CardRowSchema.superRefine(refineCardRow)
 
 export type Card = z.infer<typeof CardSchema>

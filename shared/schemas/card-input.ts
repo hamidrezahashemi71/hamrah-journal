@@ -8,6 +8,7 @@ import type { EXCURSION_COLUMNS } from './excursion-facts.ts'
 import type { EXIT_FACT_COLUMNS } from './exit-facts.ts'
 import { NESTING } from './live-facts.ts'
 import type { MISSED_COLUMNS } from './missed-facts.ts'
+import type { TYPED_RISK_COLUMNS } from './typed-risk.ts'
 import type { PLAN_BUILD_COLUMNS } from './plan-rules.ts'
 import { patchOf } from './patch.ts'
 import { ReminderInputSchema } from './reminder.ts'
@@ -31,24 +32,6 @@ import { ReminderInputSchema } from './reminder.ts'
 export const SYNC_ONLY_STOP_COLUMNS = [
   'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
 ] as const
-
-/**
- * A card created by a request: none of the six, nor the position behind it (0023), nor a result's exit facts (0024) —
- * only the day sync writes them — nor where a card was copied from (0025), which only the paste does, nor a trade's
- * excursion (0026), which only the read after its last exit does.
- */
-export const NO_RECORDED_STOPS = {
-  stop_source: null, stop_set_broker_time: null, startup_stop_scaled: null,
-  startup_target_scaled: null, close_stop_scaled: null, close_target_scaled: null, mt5_position_ticket: null,
-  exit_price_scaled: null, exit_price_scale: null, exit_reason: null, closed_volume_lots_hundredths: null, order_type: null,
-  copied_from_account: null, copied_from_day: null,
-  mfe_price_scaled: null, mae_price_scaled: null, avg_exit_price_scaled: null, excursion_timeframe: null,
-  scenario_group_id: null, // a plan joins a group through the scenario route, after it exists (0030)
-  missed_at: null, hypo_outcome: null, hypo_at: null, // a plan is marked missed by its own press, after it exists (0043)
-} as const satisfies Record<
-  | (typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket' | 'scenario_group_id' | (typeof EXIT_FACT_COLUMNS)[number] | 'order_type'
-  | (typeof COPY_ORIGIN_COLUMNS)[number] | (typeof EXCURSION_COLUMNS)[number] | (typeof MISSED_COLUMNS)[number], null
->
 
 /**
  * **A `#result`'s exit facts are MetaTrader's alone** (0024, D-460) — absent from the create and the patch, and from
@@ -117,6 +100,9 @@ const STAR = { starred: true, show_on_chart: true, triggered_at: true } as const
 /** **«از دست رفت» is its own press** (0043, GREEN-3): out of the create and the patch, as ★ is (`missed-facts.ts`). */
 const MISSED = { missed_at: true, hypo_outcome: true, hypo_at: true } as const satisfies Record<(typeof MISSED_COLUMNS)[number], true>
 
+/** **A risk typed afterwards is its own press too** (0071, PLAYS-1C): on «تکمیل داده‌ها», once, final — never a form's (`typed-risk.ts`). */
+const TYPED_RISK = { risk_typed_minor: true, risk_typed_at: true } as const satisfies Record<(typeof TYPED_RISK_COLUMNS)[number], true>
+
 /**
  * **What «ساخت #plan» derived is written once, with the plan** (0051, PLAN-3): on the create, out of the patch and of the
  * repository's UPDATE. A patch that could rewrite the derivation could make a figure he typed read as the pack's.
@@ -149,6 +135,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   ...EXCURSION,
   ...STAR,
   ...MISSED,
+  ...TYPED_RISK,
   ...NESTING,
 }).partial({
   day: true,
@@ -234,6 +221,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   ...EXCURSION,
   ...STAR,
   ...MISSED,
+  ...TYPED_RISK,
   ...PLAN_BUILD,
   ...NESTING,
 })).extend(CARD_REMINDER)

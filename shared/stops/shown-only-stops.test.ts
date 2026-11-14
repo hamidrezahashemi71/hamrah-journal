@@ -25,6 +25,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
   'shared/schemas/card.ts': 'the row',
   'shared/schemas/card-kind-columns.ts': 'the row\'s kind-conditional columns, moved out of card.ts whole (FIELD-1D)',
   'shared/schemas/card-input.ts': 'kept out of every request',
+  'shared/schemas/card-blanks.ts': 'blank on every card a request creates — moved whole out of card-input.ts (PLAYS-1C)',
   'shared/schemas/card-rules.ts': 'a price needs its symbol (0003\'s rule) — a check, no arithmetic',
   'shared/card-kinds/trade.ts': 'the kind declares them',
   'server/repository/card-columns.ts': 'the column list',
@@ -43,6 +44,9 @@ const ALLOWED: Readonly<Record<string, string>> = {
   // STOP-HIST-1 (D-571): compared with the last recorded move, and drawn as the «ثبت نشده» step when they differ. The R
   // beside each step is its distance over the stop when set — the trade's risk, R and R:R stay trade-outcome.ts's.
   'shared/level-moves/timeline.ts': 'the stop history\'s last word — equal to the last move, or a step the recorder missed; never the trade\'s risk or R',
+  // PLAYS-1C (D-1001): a stop seen only at startup or at close tells «استاپ بعداً گذاشته شد — زمانش دیده نشد» from
+  // «بدون استاپ» — whether one was seen, never its price; the risk and the R stay trade-outcome.ts's.
+  'shared/r-basis.ts': 'why a trade has no R — whether a startup or close stop was seen at all; no arithmetic on it',
 }
 
 /**

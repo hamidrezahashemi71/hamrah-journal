@@ -148,6 +148,22 @@ describe('the setup a plan link carries', () => {
       .filter((path) => /UPDATE\s+cards\b[^`'"]*\bSET\b[^`'"]*\bsetup_id\s*=/.test(readFileSync(join(ROOT, path), 'utf8')))
     expect(writers).toEqual(['server/repository/card-link.ts', 'server/repository/card-play.ts'])
   }, 60_000)
+
+  /**
+   * **A risk typed afterwards is his press alone** (PLAYS-1C, 0071, D-1002): no fill names it, and one file of the server
+   * writes it — the press and its undo. Red-proof, against this file alone: a second `SET risk_typed_minor` in another
+   * repository file.
+   */
+  it('has one writer of a typed risk: no fill names it, and no other statement in the server sets it', () => {
+    for (const column of ['risk_typed_minor', 'risk_typed_at']) {
+      expect(BLANK_FILL_COLUMNS as readonly string[]).not.toContain(column)
+      expect(STOP_FILL_COLUMNS as readonly string[]).not.toContain(column)
+    }
+    const writers = sourceFilesUnder('server')
+      .filter((path) => !path.endsWith('.test.ts') && !path.startsWith('server/test-support/'))
+      .filter((path) => /UPDATE\s+cards\b[^`'"]*\bSET\b[^`'"]*\brisk_typed_(?:minor|at)\s*=/.test(readFileSync(join(ROOT, path), 'utf8')))
+    expect(writers).toEqual(['server/repository/card-risk-typed.ts'])
+  }, 60_000)
 })
 
 describe('what R17 asks of a card', () => {

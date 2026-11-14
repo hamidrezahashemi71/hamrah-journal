@@ -93,6 +93,7 @@ export const COLUMN_NAMES = [
   'ref', // 0067
   'trigger_required', 'triggered_at', 'target_rule', // 0068
   'order_type', // 0069
+  'risk_typed_minor', 'risk_typed_at', // 0071
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

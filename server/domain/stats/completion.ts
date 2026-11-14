@@ -1,7 +1,8 @@
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
-import type { CompletionRow, CompletionState } from '../../../shared/schemas/completion.ts'
+import { R_MISSING_CAUSES, type RMissingCause } from '../../../shared/r-basis.ts'
+import type { CompletionRow, CompletionState, NoRRow } from '../../../shared/schemas/completion.ts'
 import { DirectionSchema } from '../../../shared/schemas/primitives.ts'
-import { money, required, rowsOfView, StatsRefused, type Cell, type Table } from './read-cells.ts'
+import { hundredths, money, required, rowsOfView, StatsRefused, type Cell, type Table } from './read-cells.ts'
 
 /**
  * **«تکمیل داده‌ها»'s rows** (PLAYS-1B item 1, D-996) — the cards a press settles, in the order they were listed (oldest
@@ -74,4 +75,48 @@ export function completionRowsOf(tables: readonly Table[], listed: readonly List
       plan_text: textOf === null ? '' : firstLine(texts.get(textOf) ?? ''),
     }
   })
+}
+
+/**
+ * **The range's closed trades with no R from a stop** (PLAYS-1C, D-1001, D-1002) — the second section, oldest first: each
+ * closed `v_trades_enriched` row of `from`…`to` whose `r` is empty — the trades «آمار» counts as «R نامعلوم» — with its
+ * cause (`r_missing`) and, once he typed one, his risk and the R it gives, from the same row (`risk_typed`, `r_typed`),
+ * and the moment from the card (`typedAt`, read in the same snapshot). What is listed untyped is what his press can type
+ * (`card-risk-typed.ts` reads the same facts). A row whose cells disagree — no cause, a typed risk with no moment — is
+ * refused, never drawn.
+ */
+export function noRRowsOf(tables: readonly Table[], from: string, to: string, typedAt: ReadonlyMap<string, string>): NoRRow[] {
+  return rowsOfView(tables, 'v_trades_enriched')
+    .filter((cell) => cell('state') === 'closed' && cell('r') === null)
+    .map((cell) => ({ cell, day: required(cell('journal_day'), 'journal_day'), at: required(cell('occurred_at'), 'occurred_at') }))
+    .filter(({ day }) => day >= from && day <= to)
+    .sort((a, b) => (a.day === b.day ? Date.parse(a.at) - Date.parse(b.at) : a.day < b.day ? -1 : 1))
+    .map(({ cell, day, at }) => {
+      const id = required(cell('card_id'), 'card_id')
+      const net = money(cell('net'))
+      if (net === null) throw new StatsRefused(`closed trade ${id} has no net`)
+      const direction = cell('direction')
+      return {
+        card_id: id, journal_day: day, occurred_at: at,
+        direction: direction === null ? null : DirectionSchema.parse(direction),
+        symbol: cell('symbol'), entry: cell('entry'), net_minor: net,
+        cause: causeOf(id, cell('r_missing')),
+        typed: typedOf(id, cell, typedAt),
+      }
+    })
+}
+
+function causeOf(id: string, cause: string | null): RMissingCause {
+  const known = R_MISSING_CAUSES.find((one) => one === cause)
+  if (known === undefined) throw new StatsRefused(`trade ${id} has no r and no cause for it (${cause ?? 'none'})`)
+  return known
+}
+
+function typedOf(id: string, cell: Cell, typedAt: ReadonlyMap<string, string>): NoRRow['typed'] {
+  const risk = money(cell('risk_typed'))
+  if (risk === null) return null
+  const r = hundredths(cell('r_typed'))
+  const at = typedAt.get(id)
+  if (r === null || at === undefined) throw new StatsRefused(`trade ${id} has a typed risk with no R or no moment`)
+  return { risk_minor: risk, r_hundredths: r, at }
 }

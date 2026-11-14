@@ -5125,3 +5125,45 @@ Reused, not new: the chips («پلی», «بدون پلی»), the toast «پلی
 
 - **Q1** — the screen's name «تکمیل داده‌ها» (the queue block's) — keep, or «پلی‌های جامانده» / «برچسب‌گذاری پلی»?
 - **Q2** — «بدون پلی: 3 مانده» — keep, or «3 کارت بدون پلی مانده»?
+
+## 126. PLAYS-1C — the trades with no R, each cause, and a risk typed afterwards (PLAYS-1C, D-1001 …) — **PROPOSED with the plan (2026-11-14), for the owner's ruling**
+
+Figures stay Latin (UX rule 5): an amount at two decimals with its currency code, an R as `−1.20R`, a time as `14:02`.
+The queue block's own words are used as written — «ریسک بعداً وارد شد», «بدون استاپ», «استاپ بعداً گذاشته شد — زمانش دیده
+نشد», «ریسک نامعلوم», «ریسک بعداً واردشده:» — and «برگرداندن» is the trigger strip's (§121). **§124 and §125 are still not
+ruled, so nothing of them is applied here**: the screen keeps PLAYS-1B's words, and no «ستاپ» surface was relabelled.
+
+### The trades with no R (`client/features/completion/locale`, `noR`)
+
+| key | English | Farsi |
+|---|---|---|
+| `noR.count` | With no R from a stop: 3 · risk typed afterwards: 1 | بدون R از استاپ: 3 · ریسک بعداً واردشده: 1 |
+| `noR.hint` | A closed trade with no stop to measure its R by. You may type its risk in money, once — 15 seconds to take it back, then it is final. «آمار» shows these on a line of their own, never in an R figure. | معاملهٔ بسته‌ای که استاپی برای سنجیدن R ندارد. می‌توانید ریسکش را یک بار به پول وارد کنید — 15 ثانیه برای برگرداندن، بعد قطعی است. «آمار» این‌ها را در خطی جدا نشان می‌دهد، هرگز در یک رقم R. |
+| `noR.empty` | Every closed trade in this range has an R from its stop. | همهٔ معامله‌های بستهٔ این بازه R از استاپ دارند. |
+| `noR.cause.NO_STOP` | No stop | بدون استاپ — *the queue's* |
+| `noR.cause.STOP_LATER_UNSEEN` | Stop set later — its moment not seen | استاپ بعداً گذاشته شد — زمانش دیده نشد — *the queue's* |
+| `noR.cause.RISK_UNKNOWN` | Risk unknown | ریسک نامعلوم — *the queue's* |
+| `noR.label` (the box) | Risk (USD) | ریسک (USD) |
+| `noR.preview` (under the box, as he types) | = −1.20R | = −1.20R |
+| `noR.invalid` (under the box) | An amount above 0, at most two decimals | مبلغی بیشتر از 0، حداکثر دو رقم اعشار |
+| `noR.save` | Save | ثبت |
+| `noR.strip` (the 15-second strip) | Risk 50.00 USD saved · 12 s | ریسک 50.00 USD ثبت شد · 12 ثانیه |
+| `noR.undo` / `noR.dismiss` | Undo / Close | برگرداندن (as §121) / بستن |
+| `noR.typed` (a typed row's line) | Risk typed afterwards: 50.00 USD · −1.20R · 14:02 | ریسک بعداً وارد شد: 50.00 USD · −1.20R · 14:02 — *the queue's* |
+| `noR.untyped` (toast) | Risk taken back | ریسک برگردانده شد |
+| `noR.failed` / `noR.undoFailed` (toasts) | Not saved: … / Not taken back: … | ثبت نشد: … / برگردانده نشد: … |
+
+### «آمار» and the card's history (`client/features/stats/locale`, `shared/card-revisions/labels.ts`)
+
+| key | English | Farsi |
+|---|---|---|
+| `expectancy.typedLater` (the expectancy tile's second line) | Risk typed afterwards: | ریسک بعداً واردشده: — *the queue's* |
+| `FIELD_LABELS.risk_typed_minor` (a history line: «— → 50.00») | Risk typed afterwards | ریسک بعداً واردشده |
+
+The tile's link beside «R نامعلوم» is §125's «تکمیل داده‌ها» — no new word.
+
+- **Q1** — the section's line «بدون R از استاپ: 3» — keep, or «R نامعلوم: 3» (the tile's own words, §123)?
+- **Q2** — two forms of one phrase, both from the queue: «ریسک بعداً وارد شد» on a typed row, «ریسک بعداً واردشده» on
+  «آمار»'s line, the count and the history — keep both, or one everywhere?
+- **Q3** — «استاپ بعداً گذاشته شد — زمانش دیده نشد» — keep, or shorter («استاپ دیرتر — زمانش نامعلوم»)?
+- **Q4** — the hint's last sentence («… هرگز در یک رقم R») — keep, or drop it (the line on «آمار» says it by being apart)?

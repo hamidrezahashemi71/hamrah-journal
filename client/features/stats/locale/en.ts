@@ -164,6 +164,8 @@ const en = {
     ratio: (money: string, r: string): string => `Ratio ${money} · in R ${r}`,
     noRatio: 'Ratio: needs a win and a loss',
     flat: (n: number): string => `Net exactly 0: ${String(n)}`,
+    /** PLAYS-1C (D-1003): the tile's second line — the trades whose risk he typed afterwards, kept apart. */
+    typedLater: 'Risk typed afterwards:',
   },
   /** The charts' unit chips (his Q1: dollars first) — named by the account's currency and R's symbol, not by words. */
   unit: { label: 'Show in' },

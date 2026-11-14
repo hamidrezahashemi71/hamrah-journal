@@ -62,6 +62,7 @@ export const REPORT: StatsReport = StatsReportSchema.parse({
   speed: { analysis_to_plan: { median_s: 210, n: 6 }, plan_to_send: { median_s: 45, n: 3 } },
   // STATS-1C group A (D-986)
   expectancy: expectancy(12, 98, 11, 23, -18, 64),
+  typed_later: null, // PLAYS-1C: none typed here — `stats-render-plays1c.test.ts` draws one
   win_loss: { wins: amount(6, 2_355, 500), losses: amount(5, -1_177, -300), flat_n: 1, payoff: { net_hundredths: 167, r_hundredths: 139 } },
   rolling: { w20: [], w50: [] },
   plays: [

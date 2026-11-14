@@ -8,7 +8,8 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import { brokerWall } from '../../../shared/trade-stamps/broker-wall.ts'
 import { tradeStamps, type TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
-import { initialRiskMinor, tradeOutcome } from '../../../shared/trade-outcome.ts'
+import { rBasisOf, rMissingOf } from '../../../shared/r-basis.ts'
+import { initialRiskMinor, rHundredths, tradeOutcome } from '../../../shared/trade-outcome.ts'
 import { setupName, setupParts } from '../../domain/day-export/csv.ts'
 import { STAMP_COLUMNS, stampCells } from '../../domain/day-export/stamp-text.ts'
 import type { DayReviewInput } from '../../domain/day-review/input.ts'
@@ -38,9 +39,25 @@ export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<
     rows.set(card.id, {
       ...tradeCells(card, fact, stamps.get(card.id) ?? null, input), ...fillCells(card, input, account), ...planBuildCells(card, input, account),
       setup_name: blankToNull(play.name), setup_version: blankToNull(play.version),
+      ...rBasisCells(card, fact, input),
     })
   }
   return rows
+}
+
+/**
+ * **What each R stands on, why a trade has none, and a risk typed afterwards** (PLAYS-1C, D-1001, D-1003). `r` is the
+ * fact's, untouched; the typed R is its own cell, by `r`'s own rounding, and only on a closed trade — `rBasisOf` names
+ * which of the two the trade's R is, a recorded stop always first.
+ */
+function rBasisCells(card: Card, fact: TradeFactV4, input: DayReviewInput): Cells {
+  const typedR = fact.state === 'closed' && fact.net_minor !== null && card.risk_typed_minor !== null ? rHundredths(fact.net_minor, card.risk_typed_minor) : null
+  return {
+    risk_typed: moneyCell(card.risk_typed_minor),
+    r_basis: rBasisOf(card, fact.r_hundredths, typedR),
+    r_missing: rMissingOf(card, initialRiskMinor(card, definitionFor(input.instruments, card.symbol) ?? undefined)),
+    r_typed: hundredthsCell(typedR),
+  }
 }
 
 function tradeCells(card: Card, fact: TradeFactV4, stamps: TradeStamps | null, input: DayReviewInput): Cells {
