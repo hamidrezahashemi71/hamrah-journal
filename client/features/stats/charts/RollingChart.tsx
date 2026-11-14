@@ -33,7 +33,7 @@ export function RollingChart({ w20, w50, unit, currency }: { w20: readonly Rolli
       <div className={styles.frame} dir="ltr" data-chart-ltr>
         <svg className={styles.chart} viewBox={`0 0 ${String(SIZE.width)} ${String(SIZE.height)}`} role="img" aria-label={say.question}>
           {drawing.yTicks.map((tick) => (
-            <g key={`y${String(tick.y)}`}>
+            <g key={`y${String(tick.value)}`}>
               <line className={styles.grid} x1={SIZE.left} x2={SIZE.width - SIZE.right} y1={tick.y} y2={tick.y} />
               <text className={styles.tick} x={SIZE.left - 6} y={tick.y + 4} textAnchor="end">{label(tick.value)}</text>
             </g>

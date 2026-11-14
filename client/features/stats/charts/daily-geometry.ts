@@ -1,7 +1,7 @@
 import type { MoneyR } from '../../../../shared/schemas/stats-figures.ts'
 import type { DailyPoint } from '../../../../shared/schemas/stats-layout.ts'
 import type { StatsUnit } from '../unit.ts'
-import { SIZE, type Mark } from './geometry.ts'
+import { distinctTicks, SIZE, type Mark, type YTick } from './geometry.ts'
 
 /**
  * **The daily P&L's drawing, in whole pixels** (STATS-1C B2, D-987) — projection only (UI_DESIGN_SYSTEM §6). One y-axis in
@@ -21,7 +21,7 @@ export interface DailyDrawing {
   readonly bars: readonly Bar[]
   readonly cumulative: readonly string[]
   readonly zeroY: number
-  readonly yTicks: readonly { readonly y: number; readonly value: number }[]
+  readonly yTicks: readonly YTick[]
   readonly xTicks: readonly { readonly x: number; readonly day: string }[]
 }
 
@@ -62,7 +62,7 @@ export function drawDaily(points: readonly DailyPoint[], unit: StatsUnit): Daily
     bars,
     cumulative: runs.filter((run) => run.length > 0).map((run) => run.map((mark) => `${String(mark.x)},${String(mark.y)}`).join(' ')),
     zeroY,
-    yTicks: [...new Set([top, 0, bottom])].map((value) => ({ y: y(value), value })),
+    yTicks: distinctTicks([0, top, bottom], y),
     xTicks: (n === 1 ? [0] : [0, n - 1]).map((index) => ({ x: x(index), day: points[index]?.day ?? '' })),
   }
 }

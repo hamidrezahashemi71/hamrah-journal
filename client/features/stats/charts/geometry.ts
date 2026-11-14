@@ -7,6 +7,29 @@ import type { EquityPoint } from '../../../../shared/schemas/stats.ts'
  */
 export const SIZE = { width: 560, height: 200, left: 72, right: 8, top: 8, bottom: 22 } as const
 
+/** A y label's line: two labels closer than this would be drawn over each other (`.tick` is `--text-xs`, 11 px). */
+export const TICK_GAP_PX = 12
+
+export interface YTick {
+  readonly y: number
+  readonly value: number
+}
+
+/**
+ * **Each y label once, never two on one line** (PLAYS-1C item 00, D-1000) — the one tick rule of the three charts. The
+ * values come in priority order (the chart's own reference first); one already labelled, or one whose line falls within
+ * `TICK_GAP_PX` of a line already labelled, is left out. Top to bottom. A chart keys its ticks by value, so a key is
+ * never shared.
+ */
+export function distinctTicks(values: readonly number[], y: (value: number) => number): YTick[] {
+  const kept: YTick[] = []
+  for (const value of values) {
+    const at = y(value)
+    if (!kept.some((tick) => tick.value === value || Math.abs(tick.y - at) < TICK_GAP_PX)) kept.push({ y: at, value })
+  }
+  return kept.sort((a, b) => a.y - b.y)
+}
+
 export interface Mark {
   readonly x: number
   readonly y: number
@@ -34,8 +57,9 @@ export function drawEquity(points: readonly EquityPoint[]): Drawing | null {
   const values = points.flatMap((point) => [point.balance_minor, point.peak_minor, point.equity_low_minor, point.r31_floor_minor, point.r30_floor_minor].filter((value) => value !== null))
   const top = Math.max(...values)
   const bottom = Math.min(...values)
-  const spanMinor = Math.max(1, top - bottom)
-  const y = (valueMinor: number): number => SIZE.top + Math.round(((top - valueMinor) * plotHeight) / spanMinor)
+  // A flat range (no closed trade moved it) is one level: drawn across the plot's middle, labelled once.
+  const middle = SIZE.top + Math.round(plotHeight / 2)
+  const y = top === bottom ? (): number => middle : (valueMinor: number): number => SIZE.top + Math.round(((top - valueMinor) * plotHeight) / (top - bottom))
   const x = (index: number): number => SIZE.left + (points.length === 1 ? Math.round(plotWidth / 2) : Math.round((index * plotWidth) / (points.length - 1)))
   const half = points.length === 1 ? 12 : Math.max(2, Math.round(plotWidth / (2 * (points.length - 1))))
   const line = (marks: readonly Mark[]): string => marks.map((mark) => `${String(mark.x)},${String(mark.y)}`).join(' ')
@@ -57,7 +81,7 @@ export function drawEquity(points: readonly EquityPoint[]): Drawing | null {
     peak: line(points.map((point, index) => ({ x: x(index), y: y(point.peak_minor) }))),
     r31: runs((point) => point.r31_floor_minor),
     r30: points.flatMap((point, index) => (point.r30_floor_minor === null ? [] : [`M${String(x(index) - half)} ${String(y(point.r30_floor_minor))} H${String(x(index) + half)}`])),
-    yTicks: [top, bottom + Math.round((top - bottom) / 2), bottom].map((minor) => ({ y: y(minor), minor })),
+    yTicks: distinctTicks([top, bottom, bottom + Math.round((top - bottom) / 2)], y).map((tick) => ({ y: tick.y, minor: tick.value })),
     xTicks: (points.length === 1 ? [0] : [0, points.length - 1]).map((index) => ({ x: x(index), day: points[index]?.day ?? '' })),
   }
 }

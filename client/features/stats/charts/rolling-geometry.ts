@@ -1,6 +1,6 @@
 import type { RollingPoint } from '../../../../shared/schemas/stats-expectancy.ts'
 import type { StatsUnit } from '../unit.ts'
-import { SIZE, type Mark } from './geometry.ts'
+import { distinctTicks, SIZE, type Mark, type YTick } from './geometry.ts'
 
 /**
  * **The rolling expectancy's drawing, in whole pixels** (STATS-1C A3, D-986) — projection only: every value is the
@@ -11,7 +11,7 @@ export interface RollingDrawing {
   readonly w20: readonly string[]
   readonly w50: readonly string[]
   readonly zeroY: number
-  readonly yTicks: readonly { readonly y: number; readonly value: number }[]
+  readonly yTicks: readonly YTick[]
   readonly xTicks: readonly { readonly x: number; readonly day: string; readonly k: number }[]
 }
 
@@ -43,12 +43,11 @@ export function drawRolling(w20: readonly RollingPoint[], w50: readonly RollingP
     }
     return found.filter((run) => run.length > 0).map((run) => run.map((mark) => `${String(mark.x)},${String(mark.y)}`).join(' '))
   }
-  const ticks = [...new Set([top, 0, bottom])]
   return {
     w20: runs(w20),
     w50: runs(w50),
     zeroY: y(0),
-    yTicks: ticks.map((value) => ({ y: y(value), value })),
+    yTicks: distinctTicks([0, top, bottom], y),
     xTicks: (first.k === last.k ? [first] : [first, last]).map((point) => ({ x: x(point.k), day: point.day, k: point.k })),
   }
 }
