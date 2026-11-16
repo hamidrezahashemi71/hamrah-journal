@@ -694,6 +694,23 @@ describe('R18 — the day that ended', () => {
     expect(alertsOf('R18')).toHaveLength(1)
   })
 
+  /**
+   * A voided alert is counted nowhere (0072, D-1008) — the day's line included, when it is written after the void. The
+   * raw rows still decide whether the line exists, so a voided line is never written again. Red-proof, against this file
+   * alone: `recording.ts` counting the raw rows — the line said one alert more.
+   */
+  it('does not count an alert voided before the day was summed up', async () => {
+    const guard = guardOn()
+    await seen(guard, AT_CLOSE)
+    const [first] = listAllAlerts(temp.db)
+    if (first === undefined) throw new Error('the day fired nothing to void')
+    temp.db.prepare("INSERT INTO alert_voids (alert_id, decision, reason, evidence, voided_at) VALUES (?, 'D-1008', 'a test', '{}', ?)").run(first.id, INSTANT)
+    const fired = listAllAlerts(temp.db).length
+
+    await seen(guard, { ...AT_CLOSE, now: nowAt(at(24, 5)) })
+    expect(alertsOf('R18')).toMatchObject([{ measured: { alerts: fired - 1 } }])
+  })
+
   it('counts a trade whose reason he wrote as written, and says nothing of a day with no deal', async () => {
     const guard = guardOn()
     await seen(guard, AT_ENTRY)

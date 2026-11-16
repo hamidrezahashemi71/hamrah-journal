@@ -1,4 +1,4 @@
-import type { AlertEvent } from './alert-event.ts'
+import type { AlertEvent, AlertVoid } from './alert-event.ts'
 import type { AlertPush } from './alert-push.ts'
 import type { DeletedTicket } from './deleted-ticket.ts'
 import type { GuardSettingsRow } from './guard-settings.ts'
@@ -27,6 +27,7 @@ export function guardIssues(
   alerts: readonly AlertEvent[],
   accountIds: ReadonlySet<string>,
   pushes: readonly AlertPush[] = [],
+  voids: readonly AlertVoid[] = [],
 ): GuardIssue[] {
   const issues: GuardIssue[] = []
   const seen = new Set<string>()
@@ -52,6 +53,11 @@ export function guardIssues(
   pushes.forEach((push, index) => {
     once(`push/${push.alert_id}`, ['alert_pushes', index], `the push of alert ${push.alert_id}`)
     if (!alertIds.has(push.alert_id)) issues.push({ path: ['alert_pushes', index, 'alert_id'], message: `a push belongs to alert ${push.alert_id}, which is not in this backup` })
+  })
+  // 0072 (D-1008): a void once per alert, and its alert in the file — the same two rules as a push.
+  voids.forEach((row, index) => {
+    once(`void/${row.alert_id}`, ['alert_voids', index], `the void of alert ${row.alert_id}`)
+    if (!alertIds.has(row.alert_id)) issues.push({ path: ['alert_voids', index, 'alert_id'], message: `a void names alert ${row.alert_id}, which is not in this backup` })
   })
   return issues
 }

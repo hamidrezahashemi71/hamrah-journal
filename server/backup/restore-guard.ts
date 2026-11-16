@@ -1,7 +1,9 @@
 import type { Backup } from '../../shared/schemas/backup.ts'
+import { nowIsoWithOffset } from '../../shared/time.ts'
+import { voidsOf } from '../db/alert-voids-0072.ts'
 import { basisZeroOf } from '../db/basis-zero.ts'
 import type { Db } from '../db/connection.ts'
-import { putBackAlert } from '../repository/alert-events.ts'
+import { putBackAlert, putBackAlertVoid } from '../repository/alert-events.ts'
 import { putBackPush } from '../repository/alert-pushes.ts'
 import { putBackDeletedTicket } from '../repository/deleted-tickets.ts'
 import { putBackGuardSettings } from '../repository/guard-settings.ts'
@@ -22,12 +24,13 @@ import { putBackTelegramMute, putBackTelegramSkip } from '../repository/telegram
  * send after their alert. A file from before 0032 holds none of the three new lists, and the journal is replaced as
  * that file was (D-541's rule, D-552).
  */
-export function putBackGuardRows(db: Db, journal: Backup): void {
+export function putBackGuardRows(db: Db, journal: Backup, now: Date): void {
   // A backup from before 0050 still holds the rows measured on a basis of 0: put back no more than 0050 left (D-830).
   const voided = basisZeroOf(journal)
   const kept = <Row extends { readonly alert_id: string }>(rows: readonly Row[] | undefined): Row[] => (rows ?? []).filter((row) => !voided.alertIds.has(row.alert_id))
   for (const row of journal.account_guard_settings ?? []) putBackGuardSettings(db, row)
   for (const alert of journal.alert_events ?? []) if (!voided.alertIds.has(alert.id)) putBackAlert(db, alert)
+  putBackVoids(db, journal, nowIsoWithOffset(now))
   for (const push of kept(journal.alert_pushes)) putBackPush(db, push)
   // A send still pending when the backup was taken is put back as failed: restored, it would go out now, days late.
   for (const send of kept(journal.telegram_sends)) {
@@ -39,6 +42,17 @@ export function putBackGuardRows(db: Db, journal: Backup): void {
   for (const alert of journal.price_alerts ?? []) putBackPriceAlert(db, alert)
   for (const row of journal.news_ignores ?? []) putBackNewsIgnore(db, row)
   putBackHygieneRows(db, journal, voided.alertIds)
+}
+
+/**
+ * **The voids, after their alerts** (0072, D-1008): the file's own, and 0072's again — a backup from before 0072 still
+ * holds the rows of 2026-11-16 measured on 4.92 with no void, and a restore must not bring the false breach back. The
+ * void a row already has stands (`putBackAlertVoid`'s `ON CONFLICT`); a re-void is stamped with the restore's moment.
+ */
+function putBackVoids(db: Db, journal: Backup, at: string): void {
+  for (const row of journal.alert_voids ?? []) putBackAlertVoid(db, row)
+  const login = new Map(journal.accounts.map((account) => [account.id, account.mt5_account_number]))
+  for (const planned of voidsOf(journal.alert_events ?? [], (accountId) => login.get(accountId) ?? null)) putBackAlertVoid(db, { ...planned, voided_at: at })
 }
 
 /**

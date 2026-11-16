@@ -9,7 +9,7 @@ import { sideOfDeal, type Deal, type DealsSnapshot } from '../../shared/schemas/
 import type { RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
-import { listAlertsOfBrokerDay } from '../repository/alert-events.ts'
+import { listAlertsOfBrokerDay, listCountedAlertsOfBrokerDay } from '../repository/alert-events.ts'
 import { listNotesByTicket } from '../repository/trade-reasons.ts'
 import { autoRecord } from './auto-record.ts'
 
@@ -109,7 +109,9 @@ export function createRecording(deps: RecordingDeps): Recording {
       // The day's line counts the trades without a reason, and only that (§44): a setup or a plan answer is not in it.
       const reasons = (): Map<string, boolean> =>
         new Map([...notesOf(account, deals.filter((deal) => sideOfDeal(deal.entry) === 'opening'))].map(([ticket, card]) => [ticket, card.has_reason]))
-      const line = fired.some((alert) => alert.rule === 'R18') ? null : daySummary({ deals, alerts: fired.length, reasons: reasons() })
+      // The raw rows say whether the line exists (a voided one is never written again); it COUNTS no voided alert (D-1008).
+      const counted = () => listCountedAlertsOfBrokerDay(deps.db, account.id, endedDay).length
+      const line = fired.some((alert) => alert.rule === 'R18') ? null : daySummary({ deals, alerts: counted(), reasons: reasons() })
       // Done only once the row is there, or there is nothing to say: a tick that failed to store it writes it again.
       if (line === null) return (summarised = key, null)
       // Stored under the day it is about, at that day's last second on the broker's clock, and on that day's tab.

@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { AccountSchema } from './account.ts'
 import { AiSourceSchema } from './ai-source.ts'
-import { AlertEventSchema } from './alert-event.ts'
+import { AlertEventSchema, AlertVoidSchema } from './alert-event.ts'
 import { AlertPushSchema } from './alert-push.ts'
 import { clockMeasurementIssues } from './backup-clock.ts'
 import { closureIssues } from './backup-closures.ts'
@@ -106,6 +106,7 @@ const BackupShapeSchema = z.strictObject({
   account_guard_settings: z.array(GuardSettingsRowSchema).optional(),
   alert_events: z.array(AlertEventSchema).optional(),
   alert_pushes: z.array(AlertPushSchema).optional(), // 0019 (5L-A-2): what became of each alert's phone push
+  alert_voids: z.array(AlertVoidSchema).optional(), // 0072 (D-1008): the alerts proven wrong, kept and never counted
   /** **What the guard kept of pyramids and lock days** (0021, 5L-B2): optional likewise, and cascading with the account. */
   pyramid_legs: z.array(PyramidLegSchema).optional(),
   profit_lock_days: z.array(ProfitLockDaySchema).optional(),
@@ -191,7 +192,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
     ctx.addIssue({ code: 'custom', ...issue })
   }
 
-  for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds, backup.alert_pushes ?? [])) ctx.addIssue({ code: 'custom', ...issue })
+  for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds, backup.alert_pushes ?? [], backup.alert_voids ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of pyramidFactIssues(backup.pyramid_legs ?? [], backup.profit_lock_days ?? [], accountIds, backup.deleted_card_tickets ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of definitionIssues(backup.instruments, backup.instrument_confirmation_history ?? [], backup.cards, accountIds)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of settingsIssues(backup.setups, backup.ai_sources, backup.cards)) ctx.addIssue({ code: 'custom', ...issue })

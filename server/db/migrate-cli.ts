@@ -11,6 +11,7 @@ import { openDb } from './connection.ts'
 import { realOf } from './e2e-root.ts'
 import { migrate, MIGRATIONS_DIR } from './migrate.ts'
 import { MigrationRefused } from './migrate-policy.ts'
+import { ALERT_VOIDS_MIGRATION, countVoids, describeVoids } from './alert-voids-0072.ts'
 import { BASIS_ZERO_MIGRATION, writeBasisZeroAudit } from './basis-zero.ts'
 import { servedElsewhere } from './live-config.ts'
 import { DATA_ROOT, dataPathsOf } from './paths.ts'
@@ -154,6 +155,13 @@ export function journalRootOf(argv: readonly string[], env: NodeJS.ProcessEnv, d
   return { root }
 }
 
+/** 0072's rows, each named before it runs (D-1008) — and how many it must then have voided. */
+function sayVoids(db: ReturnType<typeof openDb>): { readonly count: number } {
+  const said = describeVoids(db)
+  for (const line of said.lines) console.log(`db:migrate — ${line}`)
+  return { count: said.count }
+}
+
 export async function main(deps: MigrateCliDeps = RUNNING): Promise<void> {
   const chosen = journalRootOf(deps.argv ?? [], deps.env, deps.dataRoot)
   if ('refusal' in chosen) {
@@ -182,6 +190,7 @@ export async function main(deps: MigrateCliDeps = RUNNING): Promise<void> {
   }
 
   const db = openDb(dbFile)
+  const voids: { said: number | null } = { said: null } // what 0072 said it would void, checked once it has (D-1008)
 
   try {
     const applied = migrate(db, MIGRATIONS_DIR, {
@@ -194,8 +203,15 @@ export async function main(deps: MigrateCliDeps = RUNNING): Promise<void> {
         console.log(`db:migrate — the image's journal file: ${path.join(image, path.basename(dbFile))}`)
         // 0050 deletes rows (D-830): every one of them is written beside the image before it runs, and named here.
         if (pending.includes(BASIS_ZERO_MIGRATION)) console.log(`db:migrate — the rows 0050 deletes, kept: ${writeBasisZeroAudit(db, image)}`)
+        // 0072 voids rows (D-1008): each one is named here before it runs, and the count is checked after (his Q1).
+        if (pending.includes(ALERT_VOIDS_MIGRATION)) voids.said = sayVoids(db).count
       },
     })
+    if (voids.said !== null && countVoids(db) !== voids.said) {
+      console.error(`\n  db:migrate — 0072 voided ${String(countVoids(db))} row(s), not the ${String(voids.said)} named above: restore the image above.\n`)
+      process.exitCode = 1
+      return
+    }
 
     console.log(`db:migrate — journal ${dataRoot}`)
 

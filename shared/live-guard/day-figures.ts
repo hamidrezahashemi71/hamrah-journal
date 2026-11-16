@@ -36,8 +36,11 @@ export type DayBasis =
   | { readonly from: 'day-start' | 'opening'; readonly minor: number }
   | { readonly from: 'unknown' }
 
+/** His last line (2026-11-17, D-1007): a day start below this share of the account's initial balance is not believed. */
+export const DAY_START_FLOOR_PCT = 10
+
 /**
- * **The balance the day is judged from** (D-404, D-829) — null when today's deals were not read.
+ * **The balance the day is judged from** (D-404, D-829, D-1007) — null when today's deals were not read.
  *
  *   derived = balance now − today's realized − today's deposits          > 0 → `day-start`
  *   = 0 on an account first funded today (today has balance rows, the read nothing older) → `opening`:
@@ -45,6 +48,14 @@ export type DayBasis =
  *       there, or both when they agree
  *   anything else → `unknown`: below 0 is a row not read; an old account cannot have started the day with nothing;
  *       his figure and MetaTrader's disagreeing is not settled by preferring one (`data-integrity-reviewer`)
+ *
+ * **On a first-funded day the derivation must be exactly 0** (HOTFIX-BASIS-1). A residue either way means the read does
+ * not answer for the balance — a close in one and not yet in the other — so its realized is wrong by the same amount,
+ * and neither the residue nor the opening is a start to judge it from: `unknown`, until a read agrees (`read-agrees.ts`).
+ * On 2026-11-16 a +4.92 residue was taken as the start, and R1's limit came out at 0.15.
+ *
+ * **And a start below `DAY_START_FLOOR_PCT` of his initial balance is `unknown`** — never a base for a limit, whatever
+ * produced it. No bound when the account names no initial balance.
  */
 export function dayBasis(facts: GuardFacts): DayBasis | null {
   const today = facts.today
@@ -52,14 +63,21 @@ export function dayBasis(facts: GuardFacts): DayBasis | null {
   const realized_minor = today.deals.reduce((sum, deal) => sum + dealMoneyMinor(deal), 0)
   const deposits_minor = today.balanceDeals.reduce((sum, row) => sum + row.amount_minor, 0)
   const derived = facts.account.balance_minor - realized_minor - deposits_minor
-  if (derived > 0) return { from: 'day-start', minor: derived }
+  const firstFunded = !today.anythingBefore && today.balanceDeals.length > 0
+  if (derived > 0) return firstFunded || belowFloor(derived, facts.initialBalanceMinor) ? { from: 'unknown' } : { from: 'day-start', minor: derived }
   if (derived < 0 || today.anythingBefore || today.balanceDeals.length === 0) return { from: 'unknown' }
   const firstDeal = Math.min(...today.deals.map((deal) => deal.broker_time_unix))
   const funded = today.balanceDeals.filter((row) => row.broker_time_unix <= firstDeal).reduce((sum, row) => sum + row.amount_minor, 0)
   const initial = facts.initialBalanceMinor
   if (funded > 0 && initial > 0 && funded !== initial) return { from: 'unknown' }
   const opening = funded > 0 ? funded : initial
+  // Never below the floor: it is the funding that equals his initial balance, or that balance itself.
   return opening > 0 ? { from: 'opening', minor: opening } : { from: 'unknown' }
+}
+
+/** Below a tenth of the initial balance, in whole minor units — no bound when there is no initial balance. */
+function belowFloor(start_minor: number, initial_minor: number): boolean {
+  return initial_minor > 0 && start_minor * 100 < initial_minor * DAY_START_FLOOR_PCT
 }
 
 /** Everything a deal moved the balance by. */

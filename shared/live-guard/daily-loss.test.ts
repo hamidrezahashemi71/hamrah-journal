@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { dayFigures } from './day-figures.ts'
+import { dayBasis, dayFigures } from './day-figures.ts'
 import { evaluate } from './evaluate.ts'
 import type { Fired } from './facts.ts'
 import { DAY_START, deal, facts, firedFrom, NOON, position } from './test-facts.ts'
@@ -88,6 +88,63 @@ describe('the day figures of an account first funded today', () => {
 
   it('are back to the derivation once the day began with money in it', () => {
     expect(dayFigures(facts())).toMatchObject({ balance_at_day_start_minor: 1_000_000, basis: 'day-start' })
+  })
+})
+
+/**
+ * **A residue on a first-funded day is never its start** (HOTFIX-BASIS-1, D-1007) — 53270668 on 2026-11-16, funded with
+ * 10,000.00, read at 18:04:22 with a balance of 9,980.16 and the day's deals realizing −24.76:
+ *
+ *   derived = 9,980.16 − (−24.76) − 10,000.00 = +4.92     R1's 2 % of it: 0.10, so −24.76 "reached the limit"
+ *
+ * Two routes give the same figure: (a) the balance holds a +4.92 close MetaTrader's history does not yet hold — the 16th;
+ * (b) the deals hold a −4.92 close the balance read before them does not, its position still floating in the snapshot.
+ * Either way the read does not answer for the balance, so neither the start nor the day's P/L can be taken from it.
+ * Red-proof, against this file alone: `dayBasis` without the first-funded test — both read `day-start` 492.
+ */
+describe('a residue on an account first funded today', () => {
+  const FUNDED = 1_000_000
+  const losses = () => [deal({ entry: 'OUT', profit_minor: -2_400, commission_minor: -76, broker_time_unix: DAY_START + 16 * 3600 })]
+  const funded = (more: Parameters<typeof facts>[0]) => facts({
+    sod_minor: 0, deposits_minor: FUNDED, initial_minor: FUNDED, opened_today: true, deposit_at: DAY_START + 9 * 3600, now: DAY_START + 16 * 3600 + 34 * 60, ...more,
+  })
+  const atBalance = (seen: ReturnType<typeof facts>, balance_minor: number, floating_minor = 0) => ({ ...seen, account: { balance_minor, equity_minor: balance_minor + floating_minor } })
+
+  it('(a) a close in the balance and not yet in the deals: unknown, and R1 says nothing', () => {
+    const seen = atBalance(funded({ deals: losses() }), 998_016) // 9,980.16: the −24.76 and a +4.92 close the deals lack
+    expect(dayBasis(seen)).toEqual({ from: 'unknown' })
+    expect(dayFigures(seen)).toBeNull()
+    expect(r1(seen)).toEqual([])
+  })
+
+  it('(b) a losing close in the deals and not yet in the balance: unknown, and R1 says nothing', () => {
+    // −19.84 closed before, and the −4.92 close the balance (9,980.16 = 10,000.00 − 19.84) does not hold yet: still floating.
+    const before = deal({ entry: 'OUT', profit_minor: -1_908, commission_minor: -76, broker_time_unix: DAY_START + 16 * 3600 })
+    const closed = deal({ entry: 'OUT', profit_minor: -492, broker_time_unix: DAY_START + 16 * 3600 + 33 * 60 })
+    const seen = atBalance(funded({ deals: [before, closed], positions: [position()] }), 998_016, -492)
+    expect(dayBasis(seen)).toEqual({ from: 'unknown' })
+    expect(dayFigures(seen)).toBeNull()
+    expect(r1(seen)).toEqual([])
+  })
+
+  it('still judges an exact derivation of 0 from the opening, so the day is judged once the read catches up', () => {
+    expect(dayBasis(funded({ deals: losses() }))).toEqual({ from: 'opening', minor: FUNDED })
+  })
+})
+
+/**
+ * **The last line: a start below a tenth of his initial balance is unknown** (his ruling 2026-11-17, D-1007) — never a
+ * base for a limit. Integer arithmetic only; no bound when the account names no initial balance.
+ * Red-proof, against this file alone: `dayBasis` without the bound — 999.99 of 10,000.00 read `day-start`.
+ */
+describe('a day start below the floor', () => {
+  it('is unknown one cent under 10 % of the initial balance, and a start at exactly 10 % stands', () => {
+    expect(dayBasis(facts({ sod_minor: 99_999, initial_minor: 1_000_000 }))).toEqual({ from: 'unknown' })
+    expect(dayBasis(facts({ sod_minor: 100_000, initial_minor: 1_000_000 }))).toEqual({ from: 'day-start', minor: 100_000 })
+  })
+
+  it('has no bound when the account names no initial balance', () => {
+    expect(dayBasis(facts({ sod_minor: 492, initial_minor: 0 }))).toEqual({ from: 'day-start', minor: 492 })
   })
 })
 

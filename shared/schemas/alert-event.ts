@@ -41,6 +41,19 @@ export const AlertEventSchema = z.strictObject({
   measured: MeasuredSchema,
 })
 
+/**
+ * **An alert proven wrong, voided — kept with its evidence, never counted** (`alert_voids`, migration 0072; D-1008).
+ * Written by a migration naming an ended broker day, and by a restore putting one back; no route writes one.
+ */
+export const AlertVoidSchema = z.strictObject({
+  alert_id: IdSchema,
+  decision: z.string().regex(/^D-[0-9]{1,6}$/),
+  reason: z.string().trim().min(1).max(500),
+  evidence: MeasuredSchema,
+  voided_at: IsoInstantSchema,
+})
+
 export type AlertLevel = z.infer<typeof AlertLevelSchema>
 export type Measured = z.infer<typeof MeasuredSchema>
 export type AlertEvent = z.infer<typeof AlertEventSchema>
+export type AlertVoid = z.infer<typeof AlertVoidSchema>

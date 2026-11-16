@@ -510,10 +510,19 @@ describe('the daily risk budget and the recorder’s stops (5L-B1)', () => {
     expect(stored().filter((alert) => alert.rule === 'R16')).toEqual([])
   })
 
-  /** Widened and then stopped out between two ticks: the position is gone from the terminal, and R16 still fires. */
+  /**
+   * Widened and then stopped out between two ticks: the position is gone from the terminal, and R16 still fires. The
+   * stop-out is in the deals and the balance, as MetaTrader has them: 0.05 lot from 4150.00 to 4140.00 is −50.00, and
+   * −0.35 commission — a read that opens a position the terminal no longer holds is not judged (HOTFIX-BASIS-1, D-1007).
+   */
   it('fires R16 for a position that closed before the next tick saw it', async () => {
-    history = { state: 'present', snapshot: { ...HISTORY, opening_orders: [{ order: 342_000_003, stop_scaled: 414_500, target_scaled: null }] } }
-    live = { state: 'present', snapshot: { ...LIVE, positions: [] } }
+    const stoppedOut = deal(342_000_004, 386_000_001, 'OUT', BROKER_NOW - 1, { price_scaled: 414_000, profit_minor: -5_000, commission_minor: -35 })
+    const balance_minor = 995_865 - 5_035
+    history = { state: 'present', snapshot: {
+      ...HISTORY, account: { ...HISTORY.account, balance_minor }, deals: [...HISTORY.deals, stoppedOut],
+      opening_orders: [{ order: 342_000_003, stop_scaled: 414_500, target_scaled: null }],
+    } }
+    live = { state: 'present', snapshot: { account: { ...LIVE.account, balance_minor, equity_minor: balance_minor }, positions: [] } }
     recorderFiles = fileOf(line(30, '4140.00'))
     await guardOn().tick()
     expect(stored().filter((alert) => alert.rule === 'R16')).toMatchObject([{ subject: 'POSITION:386000001', measured: { from_scaled: 414_500, to_scaled: 414_000 } }])

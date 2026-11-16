@@ -51,6 +51,7 @@ describe('migrations', () => {
       'ai_threads', // 0048
       'alert_events', // 0018
       'alert_pushes', // 0019
+      'alert_voids', // 0072
       'breakout_snapshots', // 0054
       'broker_clock_offsets', // 0015
       'card_images',

@@ -4,7 +4,7 @@ import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { isPlan, isTrade, type DayReviewInput } from '../domain/day-review/input.ts'
 import { listAllAiSources } from '../repository/ai-sources.ts'
-import { listAlertsOfBrokerDay } from '../repository/alert-events.ts'
+import { listCountedAlertsOfBrokerDay } from '../repository/alert-events.ts'
 import { listTicketedCards } from '../repository/card-batch.ts'
 import { listCardsByDay } from '../repository/cards.ts'
 import { listDayContexts } from '../repository/day-contexts.ts'
@@ -67,7 +67,7 @@ export function readDayReviewInput(db: Db, accountId: string, day: string, news:
     setups: listAllSetups(db),
     instruments: listInstruments(db, accountId),
     aiSources: listAllAiSources(db),
-    alerts: listAlertsOfBrokerDay(db, accountId, day),
+    alerts: listCountedAlertsOfBrokerDay(db, accountId, day), // a voided alert is counted nowhere (D-1008)
     lock: getLockDay(db, accountId, day),
     settings,
     contexts: listDayContexts(db, accountId, day),

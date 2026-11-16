@@ -49,6 +49,9 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > rest of MetaTrader integration is `docs/specs/PHASE2_MT5_FILL_SPEC.md`'s and the day sync's, each ruled in on its own.
 > The guard's **daily risk budget and profit lock** (`HAMRAH_LIVE_ASSISTANT_ADDENDUM_B` v0.3, part 1; D-403 … D-410) are
 > part of it: more figures it measures and warns about, and still nothing it does. A prop-firm rule tracker stays out.
+> **A day's start it cannot vouch for is «نامعلوم», and an alert proven wrong is voided, never deleted** (HOTFIX-BASIS-1,
+> the owner's brief and rulings of 2026-11-17; D-1007 … D-1009): no limit is ever a share of a residue or of a start below
+> a tenth of the account's initial balance, and a voided alert is kept with its evidence and counted by no reader.
 >
 > **Two prop-firm limits are in, by the owner's ruling of 2026-10-19/20** (PROP-1, `HAMRAH_PROMPT_QUEUE.md`; D-644 …
 > D-651): the most the open positions may risk to their stops, and the most they may be down floating — each an optional

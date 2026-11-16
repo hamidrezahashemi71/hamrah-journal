@@ -8,7 +8,7 @@ import { listAllDayMoods } from '../repository/day-moods.ts'
 import { listAllDayEnds } from '../repository/day-ends.ts'
 import { listAllLevelMoves } from '../repository/level-moves.ts'
 import { listAllDayReviews, listAllSnapshots } from '../repository/day-reviews.ts'
-import { listAllAlerts } from '../repository/alert-events.ts'
+import { listAllAlerts, listAllAlertVoids } from '../repository/alert-events.ts'
 import { listAllPushes } from '../repository/alert-pushes.ts'
 import { listAllDeletedTickets } from '../repository/deleted-tickets.ts'
 import { listAllLegs, listAllLockDays } from '../repository/pyramid-facts.ts'
@@ -86,6 +86,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     account_guard_settings: listAllGuardSettings(db),
     alert_events: listAllAlerts(db),
     alert_pushes: listAllPushes(db),
+    alert_voids: listAllAlertVoids(db), // 0072 (D-1008)
     pyramid_legs: listAllLegs(db),
     profit_lock_days: listAllLockDays(db),
     deleted_card_tickets: listAllDeletedTickets(db),

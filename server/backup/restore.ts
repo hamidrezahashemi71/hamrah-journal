@@ -212,7 +212,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
       for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)
       // The live guard's rows (0018 onward): the file's own only, as the cards are — all went with the accounts above.
       putBackWaitTasks(db, journal) // his waiting list, when the file holds it (0047) — before the reminders, which may be a task's
-      putBackGuardRows(db, journal)
+      putBackGuardRows(db, journal, now)
       putBackTagRows(db, journal) // his tags, then the cards' (0036)
       putBackRevisionRows(db, journal) // every card's history, a revision 0 for a card the file has none for (0037)
       putBackNesting(db, cards) // what each card is drawn under, and a #live's revision — now that all of both are in (0057)

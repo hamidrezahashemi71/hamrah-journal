@@ -1,5 +1,6 @@
 import type { Breach } from '../../shared/prop-challenge/challenge.ts'
 import type { Db } from '../db/connection.ts'
+import { COUNTED } from './alert-events.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -25,13 +26,14 @@ export function listTradingDays(db: Db, accountId: string): string[] {
 
 /**
  * **The guard's first breach of the firm's ceilings on this account, any day** — R30's or R31's state row that moved to
- * `breach` (`r30-r31-prop-drawdown.ts`). The row is the memory: no column stores a breach.
+ * `breach` (`r30-r31-prop-drawdown.ts`). The row is the memory: no column stores a breach. A voided one is no breach
+ * (0072, D-1008): 53270668's R30 of 2026-11-16, measured on a day start of 4.92, is why.
  */
 export function firstPropBreach(db: Db, accountId: string): Breach | null {
   const row = db
     .prepare(
       `SELECT rule, broker_day FROM alert_events
-        WHERE account_id = ? AND rule IN ('R30', 'R31') AND subject = '' AND json_extract(measured, '$.state') = 'breach'
+        WHERE account_id = ? AND rule IN ('R30', 'R31') AND subject = '' AND json_extract(measured, '$.state') = 'breach' AND ${COUNTED}
         ORDER BY unixepoch(occurred_at, 'subsec'), id LIMIT 1`,
     )
     .get(accountId) as { rule: 'R30' | 'R31'; broker_day: string } | undefined
