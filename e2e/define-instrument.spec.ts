@@ -114,7 +114,7 @@ async function serveSync(page: Page, accountId: string, login: number, definitio
     const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${DAY}`)).json()) as { cards: Card[] }
     const proposal = proposeDaySync({
       day: DAY, snapshot, instruments: definitions(), binding: 'matching', ticketed: [], dayCards: day.cards, deletedTicketed: [], openPlans: [],
-      closedPlanIds: [], clockHistory: [], balanceFacts: null, stopReads: null,
+      closedPlanIds: [], executorTickets: [], clockHistory: [], balanceFacts: null, stopReads: null,
     })
     const answer: DaySyncAnswer = { connector_url: 'http://127.0.0.1:9', reading: { state: 'present', account: { number: login, company: snapshot.account.company } }, proposal, fingerprint: daySyncFingerprint(proposal) }
     await route.fulfill({ json: answer })

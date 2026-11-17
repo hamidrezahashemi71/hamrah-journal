@@ -104,7 +104,7 @@ describe('the undo', () => {
     await press(plan.id, 'POST')
     insertExecutorOrder(temp.db, {
       id: 'h4mr4h01', account_id: accountId, plan_card_id: plan.id, login: 53_238_766, status: 'SENT', refusal: null, retcode: null, risk_minor: 5_200,
-      expires_broker: `${DAY}T11:00:00`, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, last_ack_n: 0,
+      expires_broker: `${DAY}T11:00:00`, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null, last_ack_n: 0,
       created_at: NOW.toISOString(), updated_at: NOW.toISOString(),
     })
     expect(await (await press(plan.id, 'DELETE')).json()).toEqual({ error: 'an order was sent for this plan — its trigger stays' })

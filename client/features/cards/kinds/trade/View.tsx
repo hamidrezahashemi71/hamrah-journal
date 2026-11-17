@@ -18,6 +18,7 @@ import { StopLines } from './stops/StopLines.tsx'
 import styles from '../shared.module.css'
 import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 import { ContextLine } from '../../../trade-context/ContextAsk.tsx'
+import { TradePlanLine } from '../../../settled-link/SettledTradeLine.tsx'
 
 /**
  * The entry itself. What it earned is a Result, not a Trade.
@@ -51,6 +52,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
         // construction, and he copies a trade's too. 14b's plan-only restriction was an unevidenced guess.
         copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
+      {/* The #plan it was recorded from, on this day, and a press to it — B4's line (UX-9 4d); nothing with no plan. */}
+      <TradePlanLine card={card} />
       {/* What stood behind it when he took it — session, trade N, plan age, the gap since a loss, his mood (GREEN-1). */}
       <StampLine cardId={card.id} />
       {/* His five context answers after the open, once written (SMB7-B) — one read-only line; nothing if never asked. */}

@@ -16,6 +16,8 @@ import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { createCard, listCardsByDay, updateCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
+import { insertExecutorOrder } from '../repository/executor-orders.ts'
+import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { listScenarioMembers } from '../repository/scenario-groups.ts'
@@ -603,6 +605,72 @@ describe('a #plan beside the entry', () => {
     await seen(guardOn(), { ...AT_CLOSE, orders: [PENDING] })
     expect(written().filter(([, ticket]) => ticket !== null)).toEqual([['TRADE', TRADE], ['RESULT', FIRST], ['RESULT', SECOND]])
     expect(alertsOf('R19')).toEqual([])
+  })
+
+  /**
+   * **A plan the executor sent** (UX-9 4a, 4b; D-708, D-1012, D-1013): the plan holds no ticket of its own — the ledger
+   * lends it its order's. The trade is recorded from it whether the ledger learned the order before the fill was read
+   * or after it, and a plan sent again links the fill of its newest order. Its other orders are the executor's: never a
+   * #plan of their own, never a closure of the plan (M3, his ruling with the plan).
+   */
+  describe('sent by the executor', () => {
+    const EARLIER: DayOrder = { ...PENDING, ticket: 'ORDER:700000001', state: 'EXPIRED', setup_unix: at(9), done_unix: at(10), position_id: null }
+    const sent = (planId: string, id: string, more: Partial<ExecutorOrder> = {}): ExecutorOrder => insertExecutorOrder(temp.db, {
+      id, account_id: accountId, plan_card_id: planId, login: LOGIN, status: 'SENT', refusal: null, retcode: null, risk_minor: 1_000,
+      expires_broker: '2026-10-06T11:30:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null,
+      last_ack_n: 0, created_at: '2026-10-06T06:30:00.000Z', updated_at: '2026-10-06T06:30:00.000Z', ...more,
+    })
+    const answered = (id: string, status: 'PLACED' | 'FILLED', ticket: string): void => {
+      temp.db.prepare('UPDATE executor_orders SET status = ?, order_ticket = ?, last_ack_n = last_ack_n + 1 WHERE id = ?').run(status, ticket, id)
+    }
+    // A pending order's row is a #plan row: its ticket is the order's own (`ORDER:<n>`), a deal's is `DEAL:<n>`.
+    const planRows = (answer: DaySyncAnswer): string[] =>
+      answer.proposal?.ok === true ? answer.proposal.rows.map((row) => row.ticket).filter((ticket) => ticket.startsWith('ORDER:')) : ['no proposal']
+    const closuresOf = (answer: DaySyncAnswer): string[] => (answer.proposal?.ok === true ? answer.proposal.closures.map((row) => row.ticket) : ['no proposal'])
+
+    it('links the fill when the order was placed before the fill was read', async () => {
+      const plan = planned({ setup_id: 'SP2L@1.0' })
+      answered(sent(plan.id, 'k3f9x2ab').id, 'PLACED', PENDING.ticket)
+      await seen(guardOn(), { ...AT_ENTRY, orders: [PENDING] })
+      expect(tradeCard()).toMatchObject({ from_plan_card_id: plan.id, setup_id: 'SP2L@1.0' })
+    })
+
+    it('links the fill on the next look when the ledger learns the order only after the #trade was written (gap a)', async () => {
+      const plan = planned({ setup_id: 'SP2L@1.0' })
+      const order = sent(plan.id, 'k3f9x2ab')
+      const guard = guardOn()
+      await seen(guard, { ...AT_ENTRY, orders: [PENDING] })
+      expect(tradeCard().from_plan_card_id).toBeNull()
+
+      answered(order.id, 'PLACED', PENDING.ticket)
+      await seen(guard, { ...AT_ENTRY, orders: [PENDING], now: nowAt(at(11, 2)) }) // nothing in MetaTrader moved
+      expect(tradeCard()).toMatchObject({ from_plan_card_id: plan.id, setup_id: 'SP2L@1.0' })
+    })
+
+    it('links the fill of a plan sent again to that plan, and offers its earlier order as nothing (gap b)', async () => {
+      const plan = planned({})
+      answered(sent(plan.id, 'a0000001', { status: 'SENT' }).id, 'PLACED', EARLIER.ticket)
+      temp.db.prepare("UPDATE executor_orders SET status = 'EXPIRED', last_ack_n = 2 WHERE id = 'a0000001'").run()
+      answered(sent(plan.id, 'b0000002', { created_at: '2026-10-06T07:05:00.000Z', updated_at: '2026-10-06T07:05:00.000Z' }).id, 'PLACED', PENDING.ticket)
+      const { preview } = await app()
+      await seen(guardOn(), { ...AT_ENTRY, orders: [EARLIER, PENDING] })
+      expect(tradeCard().from_plan_card_id).toBe(plan.id)
+      const answer = await preview()
+      expect(planRows(answer)).toEqual([])
+      expect(closuresOf(answer)).toEqual([])
+    })
+
+    it('offers no closure of the plan when its only order expired unfilled — the plan stays open to be sent again (M3)', async () => {
+      const plan = planned({})
+      answered(sent(plan.id, 'a0000001').id, 'PLACED', EARLIER.ticket)
+      temp.db.prepare("UPDATE executor_orders SET status = 'EXPIRED', last_ack_n = 2 WHERE id = 'a0000001'").run()
+      const { preview } = await app()
+      moment = { deals: [], positions: [], now: nowAt(at(10, 30)), orders: [EARLIER] }
+      const answer = await preview()
+      expect(planRows(answer)).toEqual([])
+      expect(closuresOf(answer)).toEqual([])
+      expect(listOpenPlans(temp.db, accountId).map((card) => card.id)).toEqual([plan.id])
+    })
   })
 })
 

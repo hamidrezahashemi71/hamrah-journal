@@ -99,10 +99,11 @@ export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; new
       const instant = now()
       const verdict = headerCallVerdict(db, account, day, instant)
       if (verdict !== 'OK') return c.json({ refused: verdict } as const, 409)
-      const { mood, note } = c.req.valid('json')
-      // One transaction: the read that finds the mood in force and the insert after it are one step.
+      const { mood, note, from } = c.req.valid('json')
+      // One transaction: the read that finds the mood in force and the insert after it are one step. A result's answer is
+      // written even when it repeats the mood in force — the row is the answer (UX-9 item 2, his Q4); the header's is not.
       db.transaction(() => {
-        if (isSameMood(listDayMoods(db, account.id, day), mood)) return
+        if (from === 'header' && isSameMood(listDayMoods(db, account.id, day), mood)) return
         addDayMood(db, { id: newId(), account_id: account.id, broker_day: day, at: instant.toISOString(), mood, note: note === '' ? null : note })
       })()
       return c.json(viewOf(account, day, instant))

@@ -67,7 +67,7 @@ async function serve(page: Page, accountId: string, login: number) {
     const openPlans = (await (await page.request.get(`/api/accounts/${accountId}/open-plans`)).json()) as Card[]
     const ticketed = day.cards.filter((card) => card.mt5_ticket !== null)
     const proposal = proposeSync({
-      snapshot, instruments, binding: 'matching', ticketed, deletedTicketed: [], openPlans, closedPlanIds: [], clockHistory: [], balanceFacts: null, stopReads: null,
+      snapshot, instruments, binding: 'matching', ticketed, deletedTicketed: [], openPlans, closedPlanIds: [], executorTickets: [], clockHistory: [], balanceFacts: null, stopReads: null,
       scopeCards: day.cards, inScope: (one) => one >= DAY,
     })
     return { proposal, ticketed, scopeCards: day.cards }

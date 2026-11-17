@@ -5,6 +5,50 @@
 }
 
 /*
+ * A kind that writes in the editor (the #note, UX-9 item 3): the form fills the dialog's body, and ONLY the text
+ * scrolls — the editor's page. Every other part keeps its own height: the formatting bars, the fields under them, Save
+ * and Cancel stay in reach at any length and at any window height down to 600 px. The room is the part marked
+ * `data-editor-room` by the kind's form; the dialog (`chat` / `reader`) gives the body its definite height.
+ */
+.form[data-layout='editor'] {
+  display: grid;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  /* Measured at 1280×720 stacked: the fields took ~500 of the dialog's 576 px and left the text one line. Side by side,
+     two by two, they give it back. An absent notice or error is an empty track. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto;
+  grid-template-areas:
+    'notice notice'
+    'room room'
+    'author when'
+    'reminder when'
+    'images images'
+    'error error'
+    'actions actions';
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+}
+
+.form[data-layout='editor'] > [data-form-part='notice'] { grid-area: notice; }
+.form[data-layout='editor'] > [data-editor-room] { grid-area: room; align-self: stretch; min-block-size: 0; }
+.form[data-layout='editor'] > [data-form-part='author'] { grid-area: author; }
+.form[data-layout='editor'] > [data-reminder-fields] { grid-area: reminder; }
+.form[data-layout='editor'] > .when { grid-area: when; }
+.form[data-layout='editor'] > [data-form-part='images'] { grid-area: images; }
+.form[data-layout='editor'] > .error { grid-area: error; }
+.form[data-layout='editor'] > .actions { grid-area: actions; }
+
+/* A narrow window: one column again, in the form's own order. */
+@media (max-width: 40rem) {
+  .form[data-layout='editor'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto auto;
+    grid-template-areas: 'notice' 'room' 'author' 'reminder' 'images' 'when' 'error' 'actions';
+  }
+}
+
+/*
  * When it happened, and where it is filed. These are already correct almost every time, so they
  * take the space they need to be checked and no more — the entry itself is what the dialog is for.
  *

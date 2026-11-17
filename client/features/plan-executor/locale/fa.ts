@@ -62,8 +62,14 @@ const fa: Words<typeof en> = {
     hours: '✖ بیرون از ساعت مجاز',
     nearRollover: '✖ کمتر از 15 دقیقه تا پایان روز معاملاتی',
     noLive: '✓ این پلن سفارش زنده ندارد',
-    planLive: '✖ این پلن سفارش زنده دارد',
-    planPlaced: '✖ برای این پلن یک بار سفارش گذاشته شده — هر پلن یک سفارش؛ پلن تازه بنویسید',
+    // §128 (UX-9 item 1, D-1013) — PROPOSED with the plan: sent again after an unfilled end; never beside a live order or after a fill.
+    resend: (how: string) => `✓ سفارش قبلی این پلن ${how} — ارسال دوباره`,
+    ended: { REMOVED: 'برداشته شد', EXPIRED: 'منقضی شد', REFUSED: 'رد شد', WOULD_PLACE: 'آزمایشی بود', UNSENT: 'فرستاده نشد' },
+    planWaiting: '✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود',
+    planLive: (until: string) => `✖ سفارش این پلن در متاتریدر است (تا ${until} بروکر) — اول «لغو سفارش»`,
+    planCancelling: '✖ لغو سفارش فرستاده شد — منتظر برداشته شدن',
+    planUnknown: '✖ نتیجهٔ سفارش قبلی معلوم نیست — در متاتریدر ببینید؛ این پلن دوباره فرستاده نمی‌شود',
+    planFilled: '✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود',
     siblingLive: '✖ گزینهٔ دیگر این سناریو سفارش زنده دارد',
     healthy: (mode: string, version: string) => `✓ اجراکننده روشن است (${mode}، ${version})`,
     guardStale: '✖ نگهبان این حساب را نمی‌خواند',
@@ -88,6 +94,9 @@ const fa: Words<typeof en> = {
     FILLED: 'پر شد',
   },
   cancelled: (why: string) => `لغو شد: ${why}`,
+  // §128 (UX-9, his Q3) — PROPOSED: every send and every cancel listed on the plan, each with its own time.
+  cancelledAt: (time: string, why: string) => `لغو ${time}: ${why}`,
+  sentAt: (time: string) => `ارسال ${time}`,
   cancelRefused: (why: string) => `لغو رد شد: ${why}`,
   cancelOrder: 'لغو سفارش',
   reasons: {

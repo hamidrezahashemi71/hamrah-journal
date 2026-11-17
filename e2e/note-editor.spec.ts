@@ -225,3 +225,53 @@ test('a retry after a screenshot that failed is never refused as changed elsewhe
   await expect.poll(async () => ((await (await page.request.get(`/api/accounts/${at.accountId}/days/${at.day}`)).json()) as { images: Record<string, unknown[]> }).images[at.id]?.length ?? 0).toBe(1)
   expect((await stored(page, at)).body).toBe('Race one two three')
 })
+
+/**
+ * **Only the text scrolls** (UX-9 item 3, D-1014): in a window 600 px tall, in the dialog and in full screen, a long
+ * note's page scrolls inside itself; the formatting bars, Save, Cancel and × stay on the screen, and the dialog itself
+ * never scrolls, and the text keeps a room of three lines at least. Geometry is the browser's own — an e2e by rule 13.
+ * Red-proofs, this file alone: the page's own `overflow-y` taken out (nothing scrolled — red); the fields stacked again
+ * (the text's room fell under three lines — red, as at HEAD, where it had none at 600 px and one line at 720).
+ */
+for (const full of [false, true]) {
+  test(`a long note scrolls only its text, its bars and Save in reach at 600 px — ${full ? 'full screen' : 'the dialog'}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 })
+    const body = Array.from({ length: 200 }, (_unused, n) => `Line ${String(n + 1)} of a long note.`).join('\n')
+    await aNote(page, `Long note ${full ? 'full screen' : 'dialog'}`, body)
+    await openEditor(page, 'Line 1 of a long note.')
+    const dialog = page.getByRole('dialog')
+    if (full) await dialog.locator('[data-editor-full]').click()
+
+    const parts: [string, Locator][] = [
+      ['the paragraph bar', dialog.locator('[data-block-bar]')],
+      ['the format bar', dialog.locator('[data-format-bar]')],
+      ['Save', dialog.getByRole('button', { name: 'Save changes' })],
+      ['Cancel', dialog.getByRole('button', { name: 'Cancel', exact: true })],
+      ['×', dialog.locator('[data-dialog-close]')],
+    ]
+    const onScreen = async (): Promise<void> => {
+      for (const [what, part] of parts) {
+        const box = await part.boundingBox()
+        expect(box, `${what} is drawn`).not.toBeNull()
+        if (box === null) continue
+        expect(box.y, `${what} starts on the screen`).toBeGreaterThanOrEqual(0)
+        expect(box.y + box.height, `${what} ends on the screen`).toBeLessThanOrEqual(600)
+      }
+    }
+    await onScreen()
+    const text = dialog.locator('[data-editor-page]')
+    const { scroll, client, line } = await text.evaluate((element) => ({
+      scroll: element.scrollHeight, client: element.clientHeight, line: element.querySelector('p')?.getBoundingClientRect().height ?? 0,
+    }))
+    expect(scroll, 'the text is longer than its room, so it scrolls').toBeGreaterThan(client)
+    // A room he can write in: three of its own lines at least (measured 2026-11-17: 3 in the dialog, 6 in full screen;
+    // stacked, the fields had left it none at 600 px and one line at 720).
+    expect(line).toBeGreaterThan(0)
+    expect(client, 'the text shows three lines at least').toBeGreaterThanOrEqual(3 * line)
+    // Scrolled to its end, the text moved and nothing else did: the dialog itself has nothing to scroll.
+    await text.evaluate((element) => { element.scrollTop = element.scrollHeight })
+    expect(await text.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
+    expect(await dialog.evaluate((element) => { element.scrollTop = element.scrollHeight; return element.scrollTop })).toBe(0)
+    await onScreen()
+  })
+}

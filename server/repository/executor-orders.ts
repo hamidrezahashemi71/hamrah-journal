@@ -21,7 +21,7 @@ import { visible } from './card-visibility.ts'
  */
 const COLUMN_LIST = [
   'id', 'account_id', 'plan_card_id', 'login', 'status', 'refusal', 'retcode', 'risk_minor', 'expires_broker',
-  'order_ticket', 'position_ticket', 'cancel_id', 'cancel_reason', 'cancel_refusal', 'last_ack_n', 'created_at', 'updated_at',
+  'order_ticket', 'position_ticket', 'cancel_id', 'cancel_reason', 'cancel_refusal', 'cancel_at', 'last_ack_n', 'created_at', 'updated_at',
 ] as const
 const COLUMNS = COLUMN_LIST.join(', ')
 const VALUES = COLUMN_LIST.map((column) => `@${column}`).join(', ')
@@ -64,17 +64,15 @@ export function listOrdersOfPlans(db: Db, planCardIds: readonly string[]): Execu
   return rows.map(rowOf)
 }
 
-/** The account's live orders at `now` — written and unanswered, or placed, and inside their window (`isLiveAt`). */
-export function listLiveOrders(db: Db, accountId: string, now: string): ExecutorOrder[] {
+/**
+ * **The account's orders not yet at an end, at any age** — SENT or PLACED, however old (UX-9, D-1013): what an either/or
+ * sibling's send is refused by. Age is not an end: an EA that was off may still have the order in MetaTrader (S2).
+ */
+export function listUnendedOrders(db: Db, accountId: string): ExecutorOrder[] {
   const rows: unknown[] = db
-    .prepare(`SELECT ${COLUMNS} FROM executor_orders WHERE account_id = @accountId AND ${LIVE_NOW} ORDER BY unixepoch(created_at, 'subsec'), id`)
-    .all({ accountId, now })
+    .prepare(`SELECT ${COLUMNS} FROM executor_orders WHERE account_id = ? AND status IN (${LIVE}) ORDER BY unixepoch(created_at, 'subsec'), id`)
+    .all(accountId)
   return rows.map(rowOf)
-}
-
-/** Whether a broker order was ever placed for this plan — one per plan, ever (S7; data-integrity-reviewer, M1). */
-export function planHadAnOrder(db: Db, planCardId: string): boolean {
-  return db.prepare('SELECT 1 FROM executor_orders WHERE plan_card_id = ? AND order_ticket IS NOT NULL').get(planCardId) !== undefined
 }
 
 /**
@@ -116,8 +114,9 @@ export function countLiveOrders(db: Db, accountId: string, now: string): number 
  * the ids it marked: a row already cancelled is left as it is, which is the once-per-order rule (E-6).
  */
 export function markCancelled(db: Db, ids: readonly string[], cancelId: string, reason: CancelReason, at: string): string[] {
-  const update = db.prepare('UPDATE executor_orders SET cancel_id = ?, cancel_reason = ?, updated_at = ? WHERE id = ? AND cancel_id IS NULL')
-  return db.transaction(() => ids.filter((id) => update.run(cancelId, reason, at, id).changes === 1))()
+  // The cancel's moment is kept with it (0073, UX-9): a plan sent again lists each send and each cancel (his Q3).
+  const update = db.prepare('UPDATE executor_orders SET cancel_id = ?, cancel_reason = ?, cancel_at = ?, updated_at = ? WHERE id = ? AND cancel_id IS NULL')
+  return db.transaction(() => ids.filter((id) => update.run(cancelId, reason, at, at, id).changes === 1))()
 }
 
 /** Whether `n` is the next answer for this row — the reader applies none out of order and none twice. */
@@ -160,9 +159,10 @@ export function markCancelRefused(db: Db, cancelId: string, code: CancelRefusalC
  * **The plans the executor placed an order for, holding that order's ticket** (D-708) — for the day sync's facts
  * (`readSyncFacts`) only. A plan's `mt5_ticket` is written once, at its creation (`NEVER_UPDATED`), so the PLACED answer
  * never writes it; the sync reads the ledger's `ORDER:<n>` here instead, as if the plan held it. So the D-359 paths
- * stay exact and stay one: the fill is recorded from this plan (`planForDeal`), the order's end closes it (closure
- * rows), and the order is never proposed again as a #plan of its own. Live plans holding no ticket of their own; the
- * newest placed order of each. The card itself is not changed.
+ * stay exact and stay one: the fill is recorded from this plan (`planForDeal`) and the order is never proposed again as
+ * a #plan of its own. Live plans holding no ticket of their own; the newest placed order of each. The card itself is not
+ * changed. An executor order's unfilled end no longer closes its plan (UX-9, M3): `listExecutorTickets` keeps every one
+ * of them the plan's own.
  */
 export function listExecutorTicketedPlans(db: Db, accountId: string): Card[] {
   const rows = db
@@ -176,6 +176,29 @@ export function listExecutorTicketedPlans(db: Db, accountId: string): Card[] {
     )
     .all(accountId) as (Record<string, unknown> & { executor_ticket: string })[]
   return rows.map(({ executor_ticket, ...row }) => ({ ...cardOfRow(row), mt5_ticket: executor_ticket }))
+}
+
+/**
+ * **Every order ticket the executor placed on this login for this account** — of any plan, a deleted one's too, ended or
+ * not (UX-9, D-1013). The sync's "the executor's own": none is ever a #plan of its own or a closure of its plan. Two
+ * kept out (data-integrity-reviewer's minors 3, 4): another login's ticket — numbers are per broker server — and one a
+ * live card holds as its OWN ticket (a #plan an earlier sync made of it), which keeps that card's closure.
+ */
+export function listExecutorTickets(db: Db, accountId: string, login: number): string[] {
+  const rows = db
+    .prepare(
+      `SELECT o.order_ticket AS order_ticket FROM executor_orders AS o
+        WHERE o.account_id = ? AND o.login = ? AND o.order_ticket IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM cards WHERE cards.account_id = o.account_id AND cards.mt5_ticket = o.order_ticket AND ${visible('live')})
+        ORDER BY o.order_ticket`,
+    )
+    .all(accountId, login) as { order_ticket: string }[]
+  return rows.map((row) => row.order_ticket)
+}
+
+/** How many order tickets the ledger has learned for this account — a look is made again when it grows (`recording.ts`). */
+export function countExecutorTickets(db: Db, accountId: string): number {
+  return (db.prepare('SELECT COUNT(order_ticket) AS n FROM executor_orders WHERE account_id = ?').get(accountId) as { n: number }).n
 }
 
 /** Every row as a backup holds it — ordered so two backups of one journal are byte-equal. */

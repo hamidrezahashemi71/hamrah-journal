@@ -81,6 +81,7 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
   return (
     <div
       className={over ? `${styles.zone} ${styles.over}` : styles.zone}
+      data-form-part="images"
       onDrop={handleDrop}
       onDragOver={(event) => {
         // Without this the browser navigates away to the dropped file — the default that makes

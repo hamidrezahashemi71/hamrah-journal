@@ -20,6 +20,14 @@ import { readyAccount, startSimInstance, until, type SimInstance } from '../test
  */
 const DAY = '2025-03-12'
 
+/** What the day's read answers of a card, as far as this test reads it. */
+interface RecordedCard {
+  readonly kind: string
+  readonly from_plan_card_id: string | null
+  readonly setup_id: string | null
+  readonly plan_adherence: string | null
+}
+
 function bars(): BarRow[] {
   return Array.from({ length: 60 }, (_unused, minute): BarRow => {
     const time = brokerUnix(`${DAY}T01:05:00`) + minute * 60
@@ -37,7 +45,7 @@ describe('a plan sent in the simulator', () => {
     const accountId = await readyAccount(sim)
     const plan = await sim.send<{ id: string }>('POST', '/api/cards', {
       account_id: accountId, kind: 'PLAN', day: DAY, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 289_850, stop_price_scaled: 289_750,
-      target_price_scaled: 290_200, volume_lots_hundredths: 10, risk_pct_bp: 10, risk_input_mode: 'PERCENT',
+      target_price_scaled: 290_200, volume_lots_hundredths: 10, risk_pct_bp: 10, risk_input_mode: 'PERCENT', setup_id: 'SP2L@1.0',
     })
 
     // Every send gate ✓ — the guard has judged the played day, the EA's double beats, and the risk is priced.
@@ -55,11 +63,17 @@ describe('a plan sent in the simulator', () => {
     await sim.send('POST', '/api/sim/clock', { op: 'play' })
     await until(ordersOf, (orders) => orders[0]?.status === 'FILLED', 'the order FILLED')
     const cards = await until(
-      async () => (await sim.get<{ cards: { kind: string }[] }>(`/api/accounts/${accountId}/days/${DAY}`)).cards,
+      async () => (await sim.get<{ cards: RecordedCard[] }>(`/api/accounts/${accountId}/days/${DAY}`)).cards,
       (all) => all.map((card) => card.kind).includes('RESULT'), 'the #trade and its #result recorded',
     )
     await sim.send('POST', '/api/sim/clock', { op: 'pause' })
     expect(cards.map((card) => card.kind).sort()).toEqual(['PLAN', 'RESULT', 'TRADE'])
+    /**
+     * **UX-9 4a — what the automatic #trade holds** (the owner's report: "the trade reads «پلن —»"): it is recorded from
+     * its plan (the ledger's lent ticket, D-708) and takes the plan's play (D-536). «طبق پلن بودم؟» is his own answer, so
+     * it is empty — the slot the card's review line drew as «پلن —» before UX-9 relabelled it «طبق پلن؟ —».
+     */
+    expect(cards[cards.map((card) => card.kind).indexOf('TRADE')]).toMatchObject({ from_plan_card_id: plan.id, setup_id: 'SP2L@1.0', plan_adherence: null })
 
     // The export says what the card says: from the plan, by the executor, +35.00 at 3.50 R, its excursion, in SIM.
     const exported = await sim.send<{ ok: boolean; written: string[] }>('POST', `/api/day-review/accounts/${accountId}/export`, { from: DAY, to: DAY })

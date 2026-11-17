@@ -110,6 +110,42 @@ test('a result names its trade and goes to it; the pointer on either outlines th
   expect(await page.locator('ol > li').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-card-id'))), 'no row moved').toEqual(order)
 })
 
+/**
+ * **A #plan and the #trade recorded from it name each other** (UX-9 4d, D-1012) — B4's line, press and pair, both ways.
+ * Both are real rows: the trade is created from the plan through the create route's own `from_plan_card_id`, as
+ * «ثبت معامله» writes it — nothing is stubbed.
+ */
+test('a plan names the trade recorded from it and the trade its plan; each goes to the other, the pointer outlines the pair', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Plan pair en', NO_RULES)
+  const plan = await postCard(page, { ...goldPlan(accountId, today, 438_941, 2), body: 'Plan Charlie' })
+  await postCard(page, {
+    ...goldPlan(accountId, today, 438_941, 2), kind: 'TRADE' as const, entry_price_scaled: 439_412, target_price_scaled: 440_354,
+    from_plan_card_id: plan.id, body: 'Trade Charlie',
+  })
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  const planRow = rowOf(page, 'Plan Charlie')
+  const tradeRow = rowOf(page, 'Trade Charlie')
+  await expect(planRow.locator('[data-plan-link]')).toHaveText(/^The trade of \d\d:\d\dGo to the trade$/)
+  await expect(tradeRow.locator('[data-plan-link]')).toHaveText(/^From the plan of \d\d:\d\dGo to the plan$/)
+  const order = await page.locator('ol > li').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-card-id')))
+
+  await tradeRow.locator('[data-prose]').hover()
+  await expect(planRow).toHaveAttribute('data-pair', '')
+  await planRow.locator('[data-prose]').hover()
+  await expect(tradeRow).toHaveAttribute('data-pair', '')
+  await expect(planRow).not.toHaveAttribute('data-pair')
+
+  // Folded, the plan is still reached from its trade: the press unfolds it.
+  await planRow.getByRole('button', { name: 'Fold card' }).click()
+  await expect(planRow.getByRole('button', { name: 'Unfold card' })).toBeVisible()
+  await tradeRow.getByRole('button', { name: 'Go to the plan' }).click()
+  await expect(planRow.getByRole('button', { name: 'Fold card' })).toBeVisible()
+  await expect(planRow).toBeInViewport()
+  expect(await page.locator('ol > li').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-card-id'))), 'no row moved').toEqual(order)
+})
+
 test("the trade's three labelled stop lines are on the card", async ({ page }) => {
   await aSettledTrade(page, 'Stop lines')
 

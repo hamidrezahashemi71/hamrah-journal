@@ -96,10 +96,17 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   const closings: Deal[] = []
   const held: HeldDeal[] = []
 
+  const executorOrders = new Set(input.executorTickets)
   for (const order of byStamp(snapshot.orders, (row) => row.setup_unix)) {
     if (planKind === null) continue
     const pending = PendingTypeSchema.safeParse(order.placed_type)
     if (!pending.success) continue // a market order is an execution, never a plan (R-c, D-313)
+    // The executor's order is its plan's (UX-9, D-1013): the newest is lent to the plan above; one before it ended before
+    // the plan was sent again. Never a #plan row, never another plan's twin, and an unfilled end never closes it (M3).
+    if (executorOrders.has(order.ticket)) {
+      if (isToday(order.setup_unix)) synced.push({ ticket: order.ticket, kind: planKind.id })
+      continue
+    }
     const closure = closureFactsOf(order, placed)
     if (closure !== null) ended.push(order) // its plan's closure, judged on the day it ended (`closure-rows.ts`)
     if (closure !== null && planTickets.has(order.ticket)) continue

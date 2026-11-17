@@ -40,7 +40,8 @@ function Asking({ accountId, day, closedAt }: { accountId: string; day: string; 
   async function pick(mood: Mood): Promise<void> {
     setSaving(true)
     try {
-      await setDayMood(accountId, day, { mood, note: '' })
+      // Any mood answers — the one in force included: the row at this minute is the answer (UX-9 item 2).
+      await setDayMood(accountId, day, { mood, note: '', from: 'result' })
     } catch {
       say({ key: 'day-mood', tone: 'error', text: words.saveError })
     }

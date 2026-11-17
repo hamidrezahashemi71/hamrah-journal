@@ -8,7 +8,7 @@ import type { Db } from '../db/connection.ts'
 import { listOffsetsFor } from './broker-clock-offsets.ts'
 import { listRemovedTickets, listTicketedCards } from './card-batch.ts'
 import { getMaxSortIndex, listBalanceAffectingCards } from './cards.ts'
-import { listExecutorTicketedPlans } from './executor-orders.ts'
+import { listExecutorTicketedPlans, listExecutorTickets } from './executor-orders.ts'
 import { listInstruments } from './instruments.ts'
 import { listOpenPlans } from './open-plans.ts'
 import { closedPlanIds } from './plan-closures.ts'
@@ -27,6 +27,7 @@ export interface SyncJournalFacts {
   readonly deletedTicketed: readonly RemovedTicket[]
   readonly openPlans: readonly Card[]
   readonly closedPlanIds: readonly string[]
+  readonly executorTickets: readonly string[]
 }
 
 /** `login` is the MetaTrader account the read came from: the clock's history is kept per login. */
@@ -39,6 +40,8 @@ export function readSyncFacts(db: Db, account: Pick<Account, 'id'>, login: numbe
     deletedTicketed: listRemovedTickets(db, account.id),
     openPlans: listOpenPlans(db, account.id),
     closedPlanIds: closedPlanIds(db, account.id),
+    // Every order the executor placed — a plan sent again holds several; none is a #plan row or a closure (UX-9, D-1013).
+    executorTickets: listExecutorTickets(db, account.id, login),
   }
 }
 

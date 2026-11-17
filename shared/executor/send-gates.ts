@@ -6,6 +6,7 @@ import { plannedRrHundredths, riskForVolumeMinor } from '../risk.ts'
 import type { Mood } from '../schemas/day-mood.ts'
 import type { Direction } from '../schemas/primitives.ts'
 import { budgetRoom, dailyLimitReached, expiryOf, moodGateClosed, outsideHours, revengeUntil, tradesToday, type Judged } from './day-gates.ts'
+import type { OwnOrders, OwnOrdersReason } from './plan-orders.ts'
 import type { Heartbeat } from './protocol.ts'
 
 /**
@@ -35,7 +36,7 @@ export type GateReason =
   | { readonly key: 'day-ok' } | { readonly key: 'day-ended' } | { readonly key: 'mood-gate'; readonly mood: Mood }
   | { readonly key: 'max-trades'; readonly n: number; readonly max: number } | { readonly key: 'revenge'; readonly until_broker_unix: number }
   | { readonly key: 'hours' } | { readonly key: 'near-rollover' }
-  | { readonly key: 'no-live' } | { readonly key: 'plan-live' } | { readonly key: 'plan-placed' } | { readonly key: 'sibling-live' }
+  | OwnOrdersReason | { readonly key: 'sibling-live' }
   | { readonly key: 'healthy'; readonly mode: Heartbeat['mode']; readonly version: string }
   | { readonly key: 'guard-stale' } | { readonly key: 'heartbeat-stale' } | { readonly key: 'ea-disabled' } | { readonly key: 'algo-off' } | { readonly key: 'wrong-login'; readonly login: number }
   | { readonly key: 'switch-on' } | { readonly key: 'switch-off' } | { readonly key: 'no-token' } | { readonly key: 'no-login' }
@@ -63,8 +64,8 @@ export interface SendPlan {
   readonly scenario_group_id: string | null
   /** The plan's setup's own minimum R:R, when it names a setup that has one (CTX-1's first source). */
   readonly setup_rr_min_hundredths: number | null
-  /** Whether a broker order was ever placed for it — one per plan, ever (data-integrity-reviewer, M1). */
-  readonly had_order: boolean
+  /** Its own orders, every one ever sent, judged with no clock (`ownOrdersOf`; UX-9 item 1, D-1013). */
+  readonly own_orders: OwnOrders
   readonly awaiting_trigger: boolean // made from a prep level, «تریگر زد» not pressed: locked at the send (UX-8 A2, D-978)
 }
 
@@ -208,15 +209,14 @@ export function s6(facts: SendFacts, moment: GateMoment = 'send'): GateRow {
 }
 
 /**
- * S7 — one order per plan, and none while an alternative of its either/or group has one (R20's groups). **One broker
- * order per plan, ever** (data-integrity-reviewer, M1): once one was placed, the plan is that order's — the sync lends
- * the plan its ticket (D-708) — and a second would leave the first's end closing the plan, or its fill linked wrong.
+ * S7 — at most one live order per plan, none after its fill, and none while an alternative of its either/or group has
+ * one (R20's groups). D-713's "one per plan, ever" is narrowed by his ruling (UX-9, D-1013): a plan whose orders all
+ * ended unfilled may be sent again (ownOrdersOf); the sync keeps every one of them the plan's own (executorTickets).
  */
 function s7({ plan, live }: SendFacts): GateRow {
-  if (live.some((order) => order.plan_card_id === plan.id)) return row('S7', false, { key: 'plan-live' })
-  if (plan.had_order) return row('S7', false, { key: 'plan-placed' })
+  if (!plan.own_orders.pass) return row('S7', false, plan.own_orders.reason)
   if (plan.scenario_group_id !== null && live.some((order) => order.scenario_group_id === plan.scenario_group_id)) return row('S7', false, { key: 'sibling-live' })
-  return row('S7', true, { key: 'no-live' })
+  return row('S7', true, plan.own_orders.reason)
 }
 
 function s8({ judged, heartbeat, login }: SendFacts): GateRow {

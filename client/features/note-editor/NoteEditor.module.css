@@ -6,6 +6,7 @@
 
 .editor {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-2);
   min-block-size: 0;
@@ -14,7 +15,14 @@
   --mark-up: var(--text-lg);
 }
 
+/*
+ * The page is the ONE part of the dialog that scrolls (UX-9 item 3): it takes the room the form leaves, and a long
+ * note scrolls inside it — the bars below and the form's Save and Cancel never move.
+ */
 .page {
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow-y: auto;
   inline-size: 100%;
   max-inline-size: 48rem;
   margin-inline: auto;
@@ -22,7 +30,8 @@
 
 /* The editable page: ProseMirror's own needs (pre-wrap, break-word, no ligature merging) and the feed's text. */
 .surface {
-  min-block-size: 12rem;
+  box-sizing: border-box;
+  min-block-size: 100%;
   padding: var(--space-3);
   border: 1px solid var(--border-control);
   border-radius: var(--radius);
@@ -111,10 +120,10 @@
   color: var(--text-mark-rust);
 }
 
-/* The foot stays in reach however long the note: the paragraph row, READ-1's bar, the autosave's line. */
+/* The foot stays in reach however long the note: the paragraph row, READ-1's bar, the autosave's line — a row of its
+   own under the page that scrolls (UX-9 item 3), so it never moves. */
 .foot {
-  position: sticky;
-  inset-block-end: 0;
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

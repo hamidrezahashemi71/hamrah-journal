@@ -41,7 +41,7 @@ function history(overrides: { snapshot?: DealsSnapshot; ticketed?: Card[]; scope
   const ticketed = overrides.ticketed ?? []
   const scopeCards = overrides.scopeCards ?? []
   const proposal = proposeSync({
-    snapshot, instruments: JOURNAL, binding: 'matching', ticketed, deletedTicketed: [], openPlans: [], closedPlanIds: [], clockHistory: [], stopReads: null, balanceFacts: null,
+    snapshot, instruments: JOURNAL, binding: 'matching', ticketed, deletedTicketed: [], openPlans: [], closedPlanIds: [], executorTickets: [], clockHistory: [], stopReads: null, balanceFacts: null,
     scopeCards, inScope: (day) => day >= '2026-10-06',
   })
   return { state: 'read', snapshot, proposal, ticketed, scopeCards, openedOn: '2026-10-06', initialBalanceMinor: overrides.initial ?? INITIAL, clockHistory: [] }

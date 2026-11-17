@@ -5,6 +5,7 @@ import { expiryOf } from '../../shared/executor/day-gates.ts'
 import {
   execIdOf, formatRequest, heartbeatFileOf, lotsTextOf, priceTextOf, requestFileOf, type CancelReason, type ExecRequest,
 } from '../../shared/executor/protocol.ts'
+import { ownOrdersOf } from '../../shared/executor/plan-orders.ts'
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
 import { sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
 import { plannedRrHundredths, riskPctBpOf } from '../../shared/risk.ts'
@@ -17,7 +18,7 @@ import { getAccount } from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getCard } from '../repository/cards.ts'
 import { getInstrument } from '../repository/instruments.ts'
-import { execIdTaken, insertExecutorOrder, listLiveOrders, markCancelled, markUnsent, planHadAnOrder } from '../repository/executor-orders.ts'
+import { execIdTaken, insertExecutorOrder, listOrdersOfPlan, listUnendedOrders, markCancelled, markUnsent } from '../repository/executor-orders.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { awaitsTrigger } from '../../shared/plan-trigger.ts'
@@ -87,8 +88,11 @@ function heartbeatOf(deps: ExecutorDeps, login: number | null, instant: Date): S
 }
 
 function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context): SendFacts {
-  const live = listLiveOrders(deps.db, account.id, instant.toISOString())
+  // Every order not yet ended, at any age (S2's reasoning, for the either/or sibling too — reviewer's minor 2).
+  const live = listUnendedOrders(deps.db, account.id)
     .map((order) => ({ plan_card_id: order.plan_card_id, scenario_group_id: order.plan_card_id === null ? null : (getCard(deps.db, order.plan_card_id)?.scenario_group_id ?? null) }))
+  // An order the day's deals name is filled, whatever its row says (reviewer M-B: a part fill while the EA was off).
+  const dealtOrders = new Set((judged?.deals ?? []).map((deal) => `ORDER:${String(deal.order)}`))
   return {
     ...dayFactsOf(deps, account, judged, instant),
     plan: {
@@ -96,7 +100,7 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context
       symbol: plan.symbol, direction: plan.direction, entry_price_scaled: plan.entry_price_scaled, stop_price_scaled: plan.stop_price_scaled,
       target_price_scaled: plan.target_price_scaled, volume_lots_hundredths: plan.volume_lots_hundredths, scenario_group_id: plan.scenario_group_id,
       setup_rr_min_hundredths: plan.setup_id === null ? null : (getSetupInUse(deps.db, plan.setup_id)?.rr_min_hundredths ?? null),
-      had_order: planHadAnOrder(deps.db, plan.id),
+      own_orders: ownOrdersOf(listOrdersOfPlan(deps.db, plan.id), dealtOrders), // every order it ever had, no window (UX-9, D-1013)
       awaiting_trigger: awaitsTrigger(plan), // UX-8 A2: a prep-born plan before «تریگر زد» — S1 locks the send
     },
     live,
@@ -152,8 +156,10 @@ function freshId(deps: ExecutorDeps, login: number): string {
  * **His press, confirmed**: the gates judged again at this instant — a ✖ writes nothing — then the ledger row, committed,
  * and only then the request file (data-integrity-reviewer, M3). A file can therefore never exist without its row: a
  * write that throws ends the row UNSENT, and a process that dies between the two leaves a SENT row with no file, which
- * holds nothing in MetaTrader and ages out with its window (`isLiveAt`). The reverse — a file the ledger never heard
- * of — is the one silent failure a send must not have.
+ * holds nothing in MetaTrader: it no longer counts for R9 or the account's delete once its window (`isLiveAt`) is past,
+ * but it keeps its plan from being sent again (UX-9, D-1013 — failing closed: the way out is a new plan, never a row
+ * marked UNSENT because its file is absent). The reverse — a file the ledger never heard of — is the one silent failure
+ * a send must not have. The gates' read and the insert below are one synchronous step: nothing is awaited between them.
  */
 export function send(deps: ExecutorDeps, planId: string): ExecutorOrder | Refused {
   const context = contextOf(deps, planId)
@@ -176,7 +182,7 @@ export function send(deps: ExecutorDeps, planId: string): ExecutorOrder | Refuse
   const order = deps.db.transaction(() => insertExecutorOrder(deps.db, {
     id: freshId(deps, login), account_id: account.id, plan_card_id: plan.id, login, status: 'SENT', refusal: null, retcode: null, risk_minor: risk,
     expires_broker: brokerStampIso(expiry), order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null,
-    cancel_refusal: null, last_ack_n: 0, created_at: utc, updated_at: utc,
+    cancel_refusal: null, cancel_at: null, last_ack_n: 0, created_at: utc, updated_at: utc,
   }))()
   const request: ExecRequest = {
     op: 'PLACE', id: order.id, plan: plan.id, login, symbol, side: direction === 'LONG' ? 'BUY' : 'SELL',

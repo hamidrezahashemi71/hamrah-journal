@@ -4,6 +4,7 @@ import { evaluate } from '../live-guard/evaluate.ts'
 import { DAY_START, deal, facts, NOON, position } from '../live-guard/test-facts.ts'
 import type { GuardFacts } from '../live-guard/facts.ts'
 import { planGates, type PlanGateFacts } from './plan-gates.ts'
+import { NO_ORDERS } from './plan-orders.ts'
 import { sendGates, type GateReason, type SendFacts, type SendPlan } from './send-gates.ts'
 
 /**
@@ -14,7 +15,7 @@ import { sendGates, type GateReason, type SendFacts, type SendPlan } from './sen
 const PLAN: SendPlan = {
   id: 'plan-1', day: '2026-10-12', open: true, symbol: 'XAUUSD', direction: 'LONG',
   entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5,
-  scenario_group_id: null, setup_rr_min_hundredths: null, had_order: false, awaiting_trigger: false,
+  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, awaiting_trigger: false,
 }
 const OLD_OPENING = deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })
 

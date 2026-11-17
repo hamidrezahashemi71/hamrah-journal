@@ -12,6 +12,15 @@
   color: var(--text-secondary);
 }
 
+/* A plan sent again (UX-9): its earlier sends, one quiet line each under the newest's — the ledger is the record. */
+.sends {
+  margin: var(--space-hairline) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
 .numbers {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));

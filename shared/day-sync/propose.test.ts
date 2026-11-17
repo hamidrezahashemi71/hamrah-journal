@@ -41,7 +41,7 @@ const ACCOUNT = 'acct-his'
 const DAY = '2026-10-06'
 
 function input(overrides: Partial<DaySyncInput> = {}): DaySyncInput {
-  return { day: DAY, snapshot: DEALS, instruments: JOURNAL, binding: 'matching', ticketed: [], dayCards: [], deletedTicketed: [], openPlans: [], closedPlanIds: [], clockHistory: [], stopReads: null, balanceFacts: null, ...overrides }
+  return { day: DAY, snapshot: DEALS, instruments: JOURNAL, binding: 'matching', ticketed: [], dayCards: [], deletedTicketed: [], openPlans: [], closedPlanIds: [], executorTickets: [], clockHistory: [], stopReads: null, balanceFacts: null, ...overrides }
 }
 
 /** The rows a deal became — his three cancelled orders are `#plan` rows of their own since 23B-5 (D-359). */

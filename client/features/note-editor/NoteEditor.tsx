@@ -144,7 +144,7 @@ export function NoteEditor({ initial, label, onChange, onKeep, full, onFull, sta
 
   return (
     <div className={styles.editor}>
-      <div ref={host} className={styles.page} />
+      <div ref={host} className={styles.page} data-editor-page />
       <div className={styles.foot}>
         <div className={styles.bar} role="toolbar" aria-label={words.blocks} data-block-bar>
           {BLOCKS.map((block) => (

@@ -10,7 +10,10 @@ export function currentMood<Row extends Pick<DayMood, 'mood'>>(rows: readonly Ro
   return rows.at(-1) ?? null
 }
 
-/** Setting the mood already in force changes nothing — its note too (owner's answer Q3: only the mood is compared). */
+/**
+ * Setting the mood already in force changes nothing — its note too (owner's answer Q3: only the mood is compared). Narrowed
+ * by UX-9 item 2: «حالت الان؟» under a #result writes it again, as his answer (`from: 'result'` in `day-mood-routes.ts`).
+ */
 export function isSameMood(rows: readonly Pick<DayMood, 'mood'>[], mood: Mood): boolean {
   return currentMood(rows)?.mood === mood
 }

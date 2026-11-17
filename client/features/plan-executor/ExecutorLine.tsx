@@ -4,7 +4,7 @@ import { isLive, type ExecutorOrder } from '../../../shared/schemas/executor-ord
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast } from '../../design/index.ts'
 import { cancelOrder, readPlanOrders } from './api.ts'
-import { statusText } from './gateText.ts'
+import { sendLine, statusText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
 import styles from './PlanExecutor.module.css'
@@ -21,7 +21,8 @@ const LIVE_REFRESH_MS = 5_000
 export function ExecutorLine({ planId }: { planId: string }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const { ordersOf, changed } = usePlanExecutor()
-  const fromDay = ordersOf(planId)[0] ?? null
+  const sends = ordersOf(planId)
+  const fromDay = sends[0] ?? null
   const [order, setOrder] = useState<ExecutorOrder | null>(fromDay)
   const [busy, setBusy] = useState(false)
   const say = useToast()
@@ -54,13 +55,22 @@ export function ExecutorLine({ planId }: { planId: string }) {
       setBusy(false)
     }
   }
+  // A plan sent again (UX-9 item 1, his Q3): every earlier send, newest first, under the newest's line — the ledger's rows.
+  const earlier = sends.filter((one) => one.id !== order.id)
   return (
-    <p className={styles.line} data-executor-status={order.status} data-executor-cancel-reason={order.cancel_reason ?? undefined}>
-      <span>{statusText(order, words)}</span>
-      {/* Only a placed order: a SENT one may not be in MetaTrader yet, and a cancel could overtake it (M2). */}
-      {order.status === 'PLACED' && order.cancel_id === null && (
-        <Button variant="ghost" size="sm" disabled={busy} data-executor-cancel onClick={() => { void cancel() }}>{words.cancelOrder}</Button>
+    <>
+      <p className={styles.line} data-executor-status={order.status} data-executor-cancel-reason={order.cancel_reason ?? undefined}>
+        <span>{statusText(order, words)}</span>
+        {/* Only a placed order: a SENT one may not be in MetaTrader yet, and a cancel could overtake it (M2). */}
+        {order.status === 'PLACED' && order.cancel_id === null && (
+          <Button variant="ghost" size="sm" disabled={busy} data-executor-cancel onClick={() => { void cancel() }}>{words.cancelOrder}</Button>
+        )}
+      </p>
+      {earlier.length > 0 && (
+        <ol className={styles.sends} data-executor-sends>
+          {earlier.map((one) => <li key={one.id} data-executor-send={one.status}>{sendLine(one, words)}</li>)}
+        </ol>
       )}
-    </p>
+    </>
   )
 }

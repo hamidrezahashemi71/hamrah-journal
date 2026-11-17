@@ -74,6 +74,25 @@ describe('setting the day\'s mood', () => {
     expect(listAllDayMoods(temp.db).map((row) => row.note)).toEqual(['اول'])
   })
 
+  /**
+   * **«حالت الان؟» under a #result is answered by any mood — the one in force included** (UX-9 item 2, the owner's bug
+   * of 2026-11-17, his Q4): the answer is a row at its minute, so the line under the result closes. The header's own
+   * press keeps the rule above. Pinned first: on HEAD this wrote nothing and the line stayed open.
+   */
+  it('writes the mood in force again when it answers a result, at its own minute — the header still writes nothing', async () => {
+    const id = measuredAccount()
+    await set(id, { mood: 'IMPATIENT', note: '' })
+    later(5)
+    const answered = await set(id, { mood: 'IMPATIENT', note: '', from: 'result' })
+    expect(answered.status).toBe(200)
+    expect(((await answered.json()) as DayMoodsView).rows.map((row) => [row.mood, row.at])).toEqual([
+      ['IMPATIENT', '2026-10-14T20:45:00.000Z'], ['IMPATIENT', '2026-10-14T20:50:00.000Z'],
+    ])
+    later(6)
+    await set(id, { mood: 'IMPATIENT', note: '', from: 'header' })
+    expect(listAllDayMoods(temp.db)).toHaveLength(2)
+  })
+
   it('refuses his own day while the broker is still on yesterday, and a past day — and says so on the read', async () => {
     const id = measuredAccount()
     for (const day of ['2026-10-15', '2026-10-13']) {

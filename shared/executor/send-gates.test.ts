@@ -4,6 +4,7 @@ import { evaluate } from '../live-guard/evaluate.ts'
 import { DAY_START, deal, facts, NOON, position } from '../live-guard/test-facts.ts'
 import type { GuardFacts } from '../live-guard/facts.ts'
 import { expiryOf, redDayGate } from './day-gates.ts'
+import { NO_ORDERS, ownOrdersOf } from './plan-orders.ts'
 import { sendGates, type GateId, type SendFacts, type SendPlan } from './send-gates.ts'
 
 /**
@@ -16,7 +17,7 @@ import { sendGates, type GateId, type SendFacts, type SendPlan } from './send-ga
 const PLAN: SendPlan = {
   id: 'plan-1', day: '2026-10-12', open: true, symbol: 'XAUUSD', direction: 'LONG',
   entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5,
-  scenario_group_id: null, setup_rr_min_hundredths: null, had_order: false, awaiting_trigger: false,
+  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, awaiting_trigger: false,
 }
 
 /** The read's newest XAUUSD opening, two days back: 1.00 for 0.05 lot — the commission the plan's exit cost reserves. */
@@ -144,9 +145,18 @@ describe('S6 — the day’s rules', () => {
 })
 
 describe('S7 — one live order', () => {
-  it('refuses a second for the plan, and one while its either/or alternative has one', () => {
-    expect(gate(sendGates(input({ live: [{ plan_card_id: 'plan-1', scenario_group_id: null }] })), 'S7')?.reason.key).toBe('plan-live')
-    const grouped = input({ plan: { ...PLAN, scenario_group_id: 'g-1' }, live: [{ plan_card_id: 'plan-2', scenario_group_id: 'g-1' }] })
+  const orders = (...statuses: ('PLACED' | 'EXPIRED' | 'FILLED')[]) => ownOrdersOf(statuses.map((status) => ({
+    status, refusal: null, retcode: null, cancel_id: null, expires_broker: '2026-10-12T13:00:00', created_at: '2026-10-12T09:00:00.000Z', order_ticket: null,
+  })))
+  it('says the plan’s own orders (UX-9: sent again after an unfilled end, never beside a live one or after a fill)', () => {
+    expect(gate(sendGates(input({ plan: { ...PLAN, own_orders: orders('PLACED') } })), 'S7')?.reason).toEqual({ key: 'plan-live', expires_broker: '2026-10-12T13:00:00' })
+    expect(gate(sendGates(input({ plan: { ...PLAN, own_orders: orders('FILLED') } })), 'S7')).toMatchObject({ pass: false, reason: { key: 'plan-filled' } })
+    expect(gate(sendGates(input({ plan: { ...PLAN, own_orders: orders('EXPIRED') } })), 'S7')).toMatchObject({ pass: true, reason: { key: 'resend', last: 'EXPIRED' } })
+    expect(gate(sendGates(input({ plan: { ...PLAN, own_orders: NO_ORDERS } })), 'S7')).toMatchObject({ pass: true, reason: { key: 'no-live' } })
+  })
+
+  it('refuses one while its either/or alternative has one — after its own ended orders too', () => {
+    const grouped = input({ plan: { ...PLAN, scenario_group_id: 'g-1', own_orders: orders('EXPIRED') }, live: [{ plan_card_id: 'plan-2', scenario_group_id: 'g-1' }] })
     expect(gate(sendGates(grouped), 'S7')?.reason.key).toBe('sibling-live')
     expect(gate(sendGates(input({ live: [{ plan_card_id: 'plan-3', scenario_group_id: 'g-9' }] })), 'S7')?.pass).toBe(true)
   })

@@ -77,7 +77,7 @@ async function serve(page: Page, accountId: string, login: number, read: DealsSn
     const proposal = proposeDaySync({
       day: DAY, snapshot, instruments, binding: bindingOf(account.mt5_account_number, login),
       ticketed: day.cards.filter((card) => card.mt5_ticket !== null), dayCards: day.cards,
-      deletedTicketed: deleted.filter((card) => card.mt5_ticket !== null), openPlans, closedPlanIds: [], clockHistory: [], balanceFacts: null, stopReads: null,
+      deletedTicketed: deleted.filter((card) => card.mt5_ticket !== null), openPlans, closedPlanIds: [], executorTickets: [], clockHistory: [], balanceFacts: null, stopReads: null,
     })
     return { connector_url: 'http://127.0.0.1:9', reading: { state: 'present', account: { number: login, company: snapshot.account.company } }, proposal, fingerprint: daySyncFingerprint(proposal) }
   }

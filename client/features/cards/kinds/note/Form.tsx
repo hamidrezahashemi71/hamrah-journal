@@ -177,7 +177,7 @@ export function NoteForm({ card, day, definition, images, draftKey, onSubmit, on
         setReminder(draftFromValues(values, reminderBaseline))
       }}
     >
-      <div ref={host} className={styles.editorHost}>
+      <div ref={host} className={styles.editorHost} data-editor-room>
         <NoteEditor
           handle={editor}
           initial={text}

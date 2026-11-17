@@ -27,7 +27,7 @@ import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard, updateCard } from '../repository/cards.ts'
 import { addDayEnd } from '../repository/day-ends.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
-import { countLiveOrders, getExecutorOrder, listAllExecutorOrders, listExecutorPositions, listExecutorTicketedPlans } from '../repository/executor-orders.ts'
+import { countLiveOrders, getExecutorOrder, listAllExecutorOrders, listExecutorPositions, listExecutorTicketedPlans, listExecutorTickets } from '../repository/executor-orders.ts'
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { withdrawPlan } from '../repository/plan-closures.ts'
 import { markTriggered } from '../repository/plan-trigger.ts'
@@ -144,10 +144,11 @@ describe('the send', () => {
     expect(listAllExecutorOrders(temp.db)).toEqual([])
   })
 
-  it('a second send of one plan is S7 ✖', async () => {
+  it('a second send of one plan is S7 ✖ while the first waits — the read and the insert are one synchronous step', async () => {
     const order = await sent()
     const again = await sendIt(order.plan_card_id ?? '')
     expect(again.status).toBe(409)
+    expect(((await again.json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }).verdict.rows.find((row) => row.gate === 'S7')?.reason.key).toBe('plan-waiting')
     expect(requests()).toHaveLength(1)
   })
 
@@ -318,16 +319,116 @@ describe('E-6: a red day gate removes the live orders — silently, once per ord
   })
 })
 
-describe('data-integrity-reviewer’s cases (D-713)', () => {
-  it('M1 — one broker order per plan, ever: after its order expired the plan is not sent again', async () => {
-    const order = await placed()
-    answer(order, 2, { status: 'EXPIRED' })
+/**
+ * **A plan sent again** (UX-9 item 1 — his ruling narrowing D-713's M1 "one broker order per plan, ever"; D-1013): after
+ * its order was removed, expired or refused before sending, the plan is sent again — a second row, a second request.
+ * Never beside an order whose end has not been answered, at any age (data-integrity-reviewer S2), never after a refusal
+ * that cannot rule out a placed order (M1), never after a fill.
+ */
+describe('a plan sent again (UX-9)', () => {
+  const s7Of = async (response: Response): Promise<string | undefined> =>
+    ((await response.json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }).verdict.rows.find((row) => row.gate === 'S7')?.reason.key
+  const later = (minutes: number): void => {
+    now = new Date(NOW.getTime() + minutes * 60_000)
+    judged = judgedOf(facts(), now.getTime())
+  }
+
+  it.each([
+    ['expired', (order: ExecutorOrder) => { answer(order, 2, { status: 'EXPIRED' }) }],
+    ['removed', (order: ExecutorOrder) => { answer(order, 2, { status: 'REMOVED' }) }],
+  ])('after its order %s, it is sent again: a second row and a second request file', async (_how, end) => {
+    const first = await placed()
+    end(first)
     pass().tick()
-    const again = await sendIt(order.plan_card_id ?? '')
-    expect(again.status).toBe(409)
-    const body = (await again.json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }
-    expect(body.verdict.rows.find((row) => row.gate === 'S7')?.reason.key).toBe('plan-placed')
+    const again = await sendIt(first.plan_card_id ?? '')
+    expect(again.status).toBe(201)
+    const second = (await again.json()) as ExecutorOrder
+    expect(second.id).not.toBe(first.id)
+    expect(requests()).toEqual([`req-96440-${first.id}.txt`, `req-96440-${second.id}.txt`].sort())
+    const listed = (await (await app().request(`/api/executor/plans/${first.plan_card_id ?? ''}/orders`)).json()) as ExecutorOrder[]
+    expect(listed.map((row) => row.id)).toEqual([second.id, first.id])
   })
+
+  it('after a refusal its check gave before sending, it is sent again', async () => {
+    const first = await sent()
+    answer(first, 1, { status: 'REFUSED', reason: 'TOO_CLOSE' })
+    pass().tick()
+    expect((await sendIt(first.plan_card_id ?? '')).status).toBe(201)
+  })
+
+  it('never while its order is waiting for the EA, or placed with no end answered — at any age', async () => {
+    const waiting = await sent()
+    expect(await s7Of(await sendIt(waiting.plan_card_id ?? ''))).toBe('plan-waiting')
+    const live = await placed()
+    later(66) // past `LIVE_FOR_MS`: the EA may be off, and a GTC order still in MetaTrader (S2)
+    expect(await s7Of(await sendIt(live.plan_card_id ?? ''))).toBe('plan-live')
+    expect(await s7Of(await sendIt(waiting.plan_card_id ?? ''))).toBe('plan-waiting')
+    expect(requests()).toHaveLength(2)
+  })
+
+  it('never while its cancel is not yet answered; once REMOVED, again — and the cancel keeps its moment (0073)', async () => {
+    const order = await placed()
+    expect((await app().request(`/api/executor/orders/${order.id}/cancel`, { method: 'POST' })).status).toBe(201)
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ cancel_reason: 'OWNER', cancel_at: NOW.toISOString() })
+    expect(await s7Of(await sendIt(order.plan_card_id ?? ''))).toBe('plan-cancelling')
+    answer(order, 2, { status: 'REMOVED' })
+    pass().tick()
+    expect((await sendIt(order.plan_card_id ?? '')).status).toBe(201)
+  })
+
+  it.each([
+    ['DUPLICATE_ID', null],
+    ['SEND_FAILED', 10_012],
+    ['SEND_FAILED', 10_031],
+  ] as const)('never after a refusal that cannot rule out a placed order: %s %s', async (reason, code) => {
+    const order = await sent()
+    answer(order, 1, { status: 'REFUSED', reason, code })
+    pass().tick()
+    expect(await s7Of(await sendIt(order.plan_card_id ?? ''))).toBe('plan-unknown')
+  })
+
+  it('never after a fill', async () => {
+    const order = await placed()
+    answer(order, 2, { status: 'FILLED', order: '385816903', position: '385816903' })
+    pass().tick()
+    expect(await s7Of(await sendIt(order.plan_card_id ?? ''))).toBe('plan-filled')
+    expect(requests()).toHaveLength(1)
+  })
+
+  /**
+   * **A fill the row does not say** (data-integrity-reviewer M-B): the EA answers REMOVED or EXPIRED from the order's state,
+   * not from a part fill made while it was off (D-718). The day's deals naming the order are a fill (S7), and a trade
+   * recorded from the plan closes it (S1) — either way the plan is not sent again.
+   */
+  it('never after a fill its row does not say: a deal of its order in the day’s read, or a trade recorded from it', async () => {
+    const order = await placed()
+    answer(order, 2, { status: 'REMOVED' })
+    pass().tick()
+    // The guard's read holds a deal of that very order (the read's deals, as `onJudged` hands them on).
+    const read = judgedOf(facts())
+    judged = { ...read, deals: [...read.deals, deal({ entry: 'IN', order: 385_816_903, position_id: 385_816_903 })] }
+    expect(await s7Of(await sendIt(order.plan_card_id ?? ''))).toBe('plan-filled')
+
+    judged = judgedOf(facts())
+    createCard(temp.db, makeCard(accountId, { ...PLAN, kind: 'TRADE', from_plan_card_id: order.plan_card_id }), BY_OWNER)
+    const again = await sendIt(order.plan_card_id ?? '')
+    expect(((await again.json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }).verdict.rows.find((row) => row.gate === 'S1')?.reason.key).toBe('not-open')
+    expect(requests()).toHaveLength(1)
+  })
+})
+
+describe('the sync’s own orders (UX-9)', () => {
+  it('are the executor’s tickets of this login only, and never one a live card holds as its own', async () => {
+    const order = await placed()
+    expect(listExecutorTickets(temp.db, accountId, LOGIN)).toEqual(['ORDER:385816903'])
+    expect(listExecutorTickets(temp.db, accountId, 7_000_001)).toEqual([])
+    createCard(temp.db, makeCard(accountId, { ...PLAN, mt5_ticket: 'ORDER:385816903', plan_source: 'PENDING_ORDER' }), BY_OWNER)
+    expect(listExecutorTickets(temp.db, accountId, LOGIN)).toEqual([])
+    expect(order.plan_card_id).not.toBeNull()
+  })
+})
+
+describe('data-integrity-reviewer’s cases (D-713)', () => {
 
   it('M2 — an order still SENT is never cancelled; its PLACED answer is, on the next tick', async () => {
     const order = await sent()

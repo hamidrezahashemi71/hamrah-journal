@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { formatMinor } from '../../../shared/money.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
-import { gateText, statusText } from './gateText.ts'
+import { gateText, sendLine, statusText } from './gateText.ts'
 import en from './locale/en.ts'
 import fa from './locale/fa.ts'
 
@@ -16,7 +16,7 @@ const mood = (name: string): string => name
 const ORDER: ExecutorOrder = {
   id: 'k3f9x2ab', account_id: 'a', plan_card_id: 'p', login: 96_440, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_200,
   expires_broker: '2026-10-22T12:52:00', order_ticket: 'ORDER:1', position_ticket: null, cancel_id: null, cancel_reason: null,
-  cancel_refusal: null, last_ack_n: 1, created_at: '2026-10-22T08:52:00.000Z', updated_at: '2026-10-22T08:52:01.000Z',
+  cancel_refusal: null, cancel_at: null, last_ack_n: 1, created_at: '2026-10-22T08:52:00.000Z', updated_at: '2026-10-22T08:52:01.000Z',
 }
 
 describe('a gate row', () => {
@@ -52,5 +52,31 @@ describe('a sent order’s line', () => {
     expect(statusText({ ...ORDER, status: 'REMOVED', cancel_id: 'c0ffee00', cancel_reason: 'GATE_R29' }, fa)).toBe('لغو شد: قانون Q1')
     expect(statusText({ ...ORDER, cancel_id: 'c0ffee00', cancel_reason: 'OWNER' }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو شد: به دستور شما')
     expect(statusText({ ...ORDER, cancel_id: 'c0ffee00', cancel_reason: 'OWNER', cancel_refusal: 'BAD_TOKEN' }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: توکن نادرست')
+  })
+})
+
+/** His clock, as the browser's is: a ledger instant (UTC) is said on it — 08:52Z is 12:22 in Tehran. */
+const originalTz = process.env.TZ
+beforeAll(() => { process.env.TZ = 'Asia/Tehran' })
+afterAll(() => { process.env.TZ = originalTz })
+
+describe('S7 — a plan sent again (UX-9 item 1, §128)', () => {
+  it('words each state of its own orders: an end that frees it, a live one, a cancel pending, an unknown outcome, a fill', () => {
+    expect(gateText({ key: 'no-live' }, fa, money, mood)).toBe('✓ این پلن سفارش زنده ندارد')
+    expect(gateText({ key: 'resend', last: 'EXPIRED' }, fa, money, mood)).toBe('✓ سفارش قبلی این پلن منقضی شد — ارسال دوباره')
+    expect(gateText({ key: 'resend', last: 'REMOVED' }, en, money, mood)).toBe('✓ This plan’s last order was removed — it can be sent again')
+    expect(gateText({ key: 'plan-waiting' }, fa, money, mood)).toBe('✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود')
+    expect(gateText({ key: 'plan-live', expires_broker: '2026-10-22T12:52:00' }, fa, money, mood)).toBe('✖ سفارش این پلن در متاتریدر است (تا 12:52 بروکر) — اول «لغو سفارش»')
+    expect(gateText({ key: 'plan-cancelling' }, fa, money, mood)).toBe('✖ لغو سفارش فرستاده شد — منتظر برداشته شدن')
+    expect(gateText({ key: 'plan-unknown' }, fa, money, mood)).toBe('✖ نتیجهٔ سفارش قبلی معلوم نیست — در متاتریدر ببینید؛ این پلن دوباره فرستاده نمی‌شود')
+    expect(gateText({ key: 'plan-filled' }, fa, money, mood)).toBe('✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود')
+  })
+
+  it('a cancel says its own time when the ledger kept it (0073), and an earlier send is listed with its time and how it ended', () => {
+    const cancelled = { ...ORDER, status: 'REMOVED' as const, cancel_id: 'c0ffee00', cancel_reason: 'OWNER' as const, cancel_at: '2026-10-22T08:55:00.000Z' }
+    expect(statusText(cancelled, fa)).toBe('لغو 12:25: به دستور شما')
+    expect(sendLine(cancelled, fa)).toBe('ارسال 12:22 · لغو 12:25: به دستور شما')
+    expect(sendLine({ ...ORDER, status: 'EXPIRED' }, fa)).toBe('ارسال 12:22 · منقضی شد')
+    expect(sendLine({ ...ORDER, status: 'EXPIRED' }, en)).toBe('Sent 12:22 · Expired')
   })
 })

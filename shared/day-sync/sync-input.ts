@@ -77,4 +77,10 @@ interface SyncFacts {
   readonly openPlans: readonly Card[]
   /** The ids of the account's plans a closure already holds (23B-5): an ended order's plan already closed is synced. */
   readonly closedPlanIds: readonly string[]
+  /**
+   * **Every order ticket the plan executor placed in this account** (UX-9, D-1013) — a plan sent again holds several.
+   * Each is its plan's own: never a #plan row, never matched to a typed plan, and its unfilled end never closes the plan
+   * (M3: the plan stays open to be sent again). Required, so no caller can forget it.
+   */
+  readonly executorTickets: readonly string[]
 }

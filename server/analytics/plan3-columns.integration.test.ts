@@ -50,7 +50,7 @@ describe('the export’s PLAN-3 columns', () => {
     const order: ExecutorOrder = {
       id: 'k3f9x2ab', account_id: account.id, plan_card_id: built.id, login: 53_238_766, status: 'FILLED', refusal: null, retcode: 10_009,
       risk_minor: 5_200, expires_broker: '2026-10-30T12:52:00', order_ticket: 'ORDER:1', position_ticket: 'POSITION:1',
-      cancel_id: null, cancel_reason: null, cancel_refusal: null, last_ack_n: 2, created_at: '2026-10-30T06:45:00.000Z', updated_at: '2026-10-30T06:50:00.000Z',
+      cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null, last_ack_n: 2, created_at: '2026-10-30T06:45:00.000Z', updated_at: '2026-10-30T06:50:00.000Z',
     }
     insertExecutorOrder(temp.db, order)
     reader = openDb(temp.dbFile, { readonly: true })

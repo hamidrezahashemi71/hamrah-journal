@@ -10,6 +10,7 @@ import type { RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { listAlertsOfBrokerDay, listCountedAlertsOfBrokerDay } from '../repository/alert-events.ts'
+import { countExecutorTickets } from '../repository/executor-orders.ts'
 import { listNotesByTicket } from '../repository/trade-reasons.ts'
 import { autoRecord } from './auto-record.ts'
 
@@ -65,7 +66,9 @@ export function createRecording(deps: RecordingDeps): Recording {
 
   return {
     look({ account, snapshot, brokerDay, recorder, now, signature }) {
-      const key = `${account.id}|${brokerDay}|${signature}`
+      // The executor's orders are part of what a look reads (D-708): an order the ledger learns after its fill was read
+      // is a new look, so that trade is linked to its plan on the next tick, not at the next move in MetaTrader (UX-9 4a).
+      const key = `${account.id}|${brokerDay}|${signature}|${String(countExecutorTickets(deps.db, account.id))}`
       // The same answer until something changes: the alert's own key stores it once, and a tick whose transaction
       // failed after this look hands it on again (`data-integrity-reviewer`, 5L-B).
       if (looked?.key === key) return looked.unrecorded

@@ -40,9 +40,17 @@ export const DayMoodSchema = z.strictObject({
 })
 export type DayMood = z.infer<typeof DayMoodSchema>
 
-/** What the header sends: the mood and his note, trimmed — `''` is none. The day is the route's, the instant the server's. */
-export const DayMoodInputSchema = z.strictObject({ mood: MoodSchema, note: z.union([z.literal(''), MoodNoteSchema]) })
-export type DayMoodInput = z.infer<typeof DayMoodInputSchema>
+/**
+ * What the header sends: the mood and his note, trimmed — `''` is none. The day is the route's, the instant the server's.
+ * `from` says which question it answers (UX-9 item 2): the header's own press (the default) writes nothing for the mood
+ * in force; «حالت الان؟» under a #result writes it again — that row, at its minute, is his answer, and closes the line.
+ */
+export const DayMoodInputSchema = z.strictObject({
+  mood: MoodSchema,
+  note: z.union([z.literal(''), MoodNoteSchema]),
+  from: z.enum(['header', 'result']).default('header'),
+})
+export type DayMoodInput = z.input<typeof DayMoodInputSchema>
 
 /** A day's moods as the header reads them: every row in the order set, and whether he may set another (as D-559). */
 export const DayMoodsViewSchema = z.strictObject({

@@ -1,4 +1,5 @@
 import { planGates, type PlanGateAnswer } from '../../shared/executor/plan-gates.ts'
+import { NO_ORDERS } from '../../shared/executor/plan-orders.ts'
 import type { PlanDraft } from '../../shared/schemas/plan-draft.ts'
 import { setupOutside } from '../../shared/survive/setup-lock.ts'
 import { getAccount } from '../repository/accounts.ts'
@@ -27,7 +28,7 @@ export function previewPlan(deps: ExecutorDeps, draft: PlanDraft): PlanGateAnswe
       symbol: draft.symbol, direction: draft.direction, entry_price_scaled: draft.entry_price_scaled, stop_price_scaled: draft.stop_price_scaled,
       target_price_scaled: draft.target_price_scaled, volume_lots_hundredths: draft.volume_lots_hundredths, scenario_group_id: null,
       setup_rr_min_hundredths: setup?.rr_min_hundredths ?? null,
-      had_order: false,
+      own_orders: NO_ORDERS, // the plan's moment judges no S7 (`shared/executor/plan-gates.ts`)
       awaiting_trigger: false, // the plan moment leaves the trigger to the send (S1, UX-8 A2)
     },
   }, outside)

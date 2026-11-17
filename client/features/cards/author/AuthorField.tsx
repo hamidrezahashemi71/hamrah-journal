@@ -60,7 +60,7 @@ export function AuthorField({ state, error }: { state: AuthorState; error?: stri
   }
 
   return (
-    <div className={styles.row}>
+    <div className={styles.row} data-form-part="author">
       <Field label={words.field} {...(error !== undefined ? { error } : {})}>
         {({ id, describedBy, invalid }) => (
           <Select

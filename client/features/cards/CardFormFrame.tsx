@@ -231,6 +231,8 @@ export function CardFormFrame({
   return (
     <form
       className={styles.form}
+      // A kind that writes in the editor fills the dialog, and only its text scrolls (UX-9 item 3) — the registry's field.
+      data-layout={definition.writing}
       onSubmit={(event) => void handleSubmit(event)}
       /**
        * **`Ctrl`/`Cmd`+`Enter` saves** (UX rule 2), and it is on the form for exactly D-053's
@@ -361,9 +363,7 @@ export function CardFormFrame({
       )}
 
       <div className={styles.actions}>
-        <Button variant="secondary" onClick={onCancel}>
-          {common.cancel}
-        </Button>
+        <Button variant="secondary" onClick={onCancel}>{common.cancel}</Button>
         <Button variant="primary" type="submit" disabled={saving}>
           {saving ? words.form.saving : card === undefined ? words.kinds.add(kindLabel) : words.form.saveChanges}
         </Button>

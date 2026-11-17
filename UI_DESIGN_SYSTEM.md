@@ -198,7 +198,8 @@ Source: `client/design/Dialog.tsx` · Exports: `Dialog`
 - Rules (FIELD-1A, D-574): Esc and × close every modal; **while `dirty()` says yes they ask «تغییرات ذخیره نشده — بسته
   شود؟»** first («بستن» keeps a card's draft, «ادامهٔ ویرایش» returns). **A click beside a modal never closes it.**
   `closeButton="none"` only on that question itself. Sizes `standard` (≤ 32rem) / `viewer` / `chat` (≤ 44rem ×
-  80% of the window; its body fills it and scrolls inside — the «گفت‌وگو» panel, D-850) / `reader` (the whole window
+  80% of the window; its body fills it and scrolls inside — the «گفت‌وگو» panel, D-850; holding the #note's editor form,
+  the window less a margin up to 48rem, UX-9) / `reader` (the whole window
   less a margin; the head and the docked foot stay, the page inside scrolls — the read screen, D-914).
 - Don't: a hand-made modal; closing on backdrop click; losing typed text on close.
 
@@ -317,9 +318,14 @@ Source: `client/features/note-editor/NoteEditor.tsx`, `client/features/cards/kin
   author, reminder, the screenshots' strip — so nothing a note had is lost.
 - His page in a 48rem column, the read screen's text size and the feed's paragraph shapes: what he writes is what he
   reads (`BlockText`). The paragraph row (heading, subheading, list, numbered list, quote, code · right to left, left to
-  right · «تمام‌صفحه») and **READ-1's own bar** (size, colour, bold) are docked at the foot, sticky, with the autosave's
+  right · «تمام‌صفحه») and **READ-1's own bar** (size, colour, bold) are docked at the foot, with the autosave's
   one line under them (saved at HH:MM:SS · failed, will retry · stopped, changed elsewhere). Each button is `aria-pressed`
   for the paragraphs or words selected, and a press never takes the selection.
+- **Only the text scrolls** (UX-9 item 3, D-1014): the form fills the dialog (`data-layout="editor"`), the page is the one
+  scroller (`data-editor-page`), and the bars, the fields under them, Save and Cancel keep their height — in `chat` and in
+  `reader`, at any length, down to a window 600 px tall. The dialog itself never scrolls. The fields sit two by two
+  (author · time, reminder · time, the screenshots across), and the chat holding the editor is the window less a margin,
+  up to 48rem: measured at 1280 px, the text's room is 3 lines at 600, 8 at 720, 6 in full screen at 600.
 - Keyboard: Ctrl+S saves and stays; Ctrl+Enter saves and closes; Ctrl+B bold; Ctrl+Z / Ctrl+Y the editor's own undo; Esc
   and × close — asking «تغییرات ذخیره نشده — بسته شود؟» only while words are unwritten (an autosave writes them), and
   sealing what autosave wrote into the card's history first. Enter keeps a list, a quote or a code run going; on an
@@ -463,6 +469,9 @@ Source: `client/features/settled-link/SettledTradeLine.tsx`, `client/features/se
   day's trade, a deleted one, or none: no line. In the bin, the time without the press.
 - The pointer on either card outlines the other: a 1-px `--border-strong` outline inset on its row (`data-pair`), on every
   result of a trade closed in parts. Nothing moves, nothing is reordered.
+- **The same line between a #plan and the #trade recorded from it** (UX-9 4d, D-1012), by the same rule: «معاملهٔ 16:04»
+  and «رفتن به معامله» on the plan (its earliest trade of the day), «از پلن 16:02» and «رفتن به پلن» on the trade
+  (`PlanTradeLine`, `TradePlanLine`, `data-plan-link`); the pointer on either outlines the other.
 - Don't: a colour of money for the pair; a line to another day; drawing the result under its trade (that is attach's).
 
 ### A silenced alert (UX-8 B1)

@@ -58,8 +58,8 @@ const words = {
     setup: (name: string): ReactNode => `Setup ${name}`,
     setupInherited: (name: string, from: string): ReactNode => `Setup ${name} (${from})`,
     noSetup: 'Setup —',
-    adherence: (answer: string): ReactNode => `Plan: ${answer.toLowerCase()}`,
-    noAdherence: 'Plan —',
+    adherence: (answer: string): ReactNode => `As planned: ${answer.toLowerCase()}`,
+    noAdherence: 'As planned? —',
     mistakes: (count: string): ReactNode => `Mistakes ${count}`,
   },
 }

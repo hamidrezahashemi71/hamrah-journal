@@ -43,7 +43,7 @@ const snapshot = {
 
 const input: DaySyncInput = {
   day: '2026-10-06', snapshot, instruments: [instrument('XAUUSD', 100, 10_000), instrument('US30', 10, 100)], binding: 'matching',
-  ticketed: [], dayCards: [], deletedTicketed: [], openPlans: [], closedPlanIds: [], clockHistory: [], stopReads: null, balanceFacts: null,
+  ticketed: [], dayCards: [], deletedTicketed: [], openPlans: [], closedPlanIds: [], executorTickets: [], clockHistory: [], stopReads: null, balanceFacts: null,
 }
 
 describe('a #trade row and its opening order', () => {

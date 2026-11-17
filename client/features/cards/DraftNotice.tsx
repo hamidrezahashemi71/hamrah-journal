@@ -36,7 +36,7 @@ export function DraftNotice({ prompt, onAccept, onDismiss, onDiscard }: DraftNot
 
   if (prompt.state === 'offered') {
     return (
-      <div className={styles.notice} role="status">
+      <div className={styles.notice} role="status" data-form-part="notice">
         <p className={styles.line}>{words.offered(at)}</p>
         {lostImages !== null && <p className={styles.lost}>{lostImages}</p>}
         <div className={styles.actions}>
@@ -52,7 +52,7 @@ export function DraftNotice({ prompt, onAccept, onDismiss, onDiscard }: DraftNot
   }
 
   return (
-    <div className={styles.notice} role="status">
+    <div className={styles.notice} role="status" data-form-part="notice">
       <p className={styles.line}>{words.restored(at)}</p>
       {lostImages !== null && <p className={styles.lost}>{lostImages}</p>}
       <div className={styles.actions}>

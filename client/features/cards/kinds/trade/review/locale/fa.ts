@@ -54,8 +54,9 @@ const words: Words<typeof en> = {
     setup: (name: string): ReactNode => sentence('ستاپ ', ltr(name)),
     setupInherited: (name: string, from: string): ReactNode => sentence('ستاپ ', ltr(name), ' (', from, ')'),
     noSetup: 'ستاپ —',
-    adherence: (answer: string): ReactNode => sentence('پلن: ', answer),
-    noAdherence: 'پلن —',
+    // «طبق پلن؟» (UX-9, his Q2): the slot is his «طبق پلنم عمل کردم؟», never the plan's link — «پلن —» was read as «no plan».
+    adherence: (answer: string): ReactNode => sentence('طبق پلن: ', answer),
+    noAdherence: 'طبق پلن؟ —',
     mistakes: (count: string): ReactNode => sentence('اشتباه‌ها ', ltr(count)),
   },
 }

@@ -2,6 +2,7 @@ import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import type { GateReason, PlanField } from '../../../shared/executor/send-gates.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { formatScaled } from '../../../shared/price.ts'
+import { localDateTime } from '../../../shared/time.ts'
 import type en from './locale/en.ts'
 
 /**
@@ -14,6 +15,8 @@ const hundredths = (value: number): string => formatScaled(value, 100)
 /** A broker wall time's `HH:MM` — what the files carry, said as broker time beside it. */
 const brokerClock = (wall: string): string => wall.slice(11, 16)
 const brokerClockOfUnix = (unix: number): string => brokerClock(brokerStampIso(unix))
+/** A ledger instant (UTC) on his own clock, `HH:MM` — as every card's time is said. */
+const localClock = (utc: string): string => localDateTime(utc).slice(11)
 
 export function gateText(reason: GateReason, words: Words, money: (minor: number) => string, moodName: (mood: string) => string): string {
   const gates = words.gates
@@ -50,8 +53,12 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'hours': return gates.hours
     case 'near-rollover': return gates.nearRollover
     case 'no-live': return gates.noLive
-    case 'plan-live': return gates.planLive
-    case 'plan-placed': return gates.planPlaced
+    case 'resend': return gates.resend(gates.ended[reason.last])
+    case 'plan-waiting': return gates.planWaiting
+    case 'plan-live': return gates.planLive(brokerClock(reason.expires_broker))
+    case 'plan-cancelling': return gates.planCancelling
+    case 'plan-unknown': return gates.planUnknown
+    case 'plan-filled': return gates.planFilled
     case 'sibling-live': return gates.siblingLive
     case 'healthy': return gates.healthy(reason.mode, reason.version)
     case 'guard-stale': return gates.guardStale
@@ -98,6 +105,17 @@ export function statusText(order: ExecutorOrder, words: Words): string {
     }
   })()
   if (order.cancel_reason === null) return status
-  const cancel = order.cancel_refusal !== null ? words.cancelRefused(words.refusals[order.cancel_refusal]) : words.cancelled(words.reasons[order.cancel_reason])
+  const why = words.reasons[order.cancel_reason]
+  // The cancel's own moment where the ledger kept it (0073, UX-9); before 0073 it was never kept.
+  const cancel = order.cancel_refusal !== null ? words.cancelRefused(words.refusals[order.cancel_refusal])
+    : order.cancel_at !== null ? words.cancelledAt(localClock(order.cancel_at), why) : words.cancelled(why)
   return order.status === 'REMOVED' ? cancel : `${status} · ${cancel}`
+}
+
+/**
+ * **An earlier send of the plan, listed under its status line** (UX-9 item 1, his Q3): «ارسال 10:42 · منقضی شد»,
+ * «ارسال 11:05 · لغو 11:20: به دستور شما». The ledger is the record — one row per send (D-708).
+ */
+export function sendLine(order: ExecutorOrder, words: Words): string {
+  return `${words.sentAt(localClock(order.created_at))} · ${statusText(order, words)}`
 }

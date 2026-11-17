@@ -5195,3 +5195,54 @@ button (TERM-1). A plan's name is the card's own — his label for an either/or 
   with a small one in its corner, «پنل پلن‌ها» as its tooltip) would give about 40 px more.
 - **Q2** — the approximate line — keep, or shorter: «ارقام تقریبی — چیزی برای کپی نیست.»?
 - **Q3** — «در متاتریدر» — keep, or «سفارشش در متاتریدر است»?
+
+## 128. UX-9 — a plan sent again, the plan ↔ trade lines, «طبق پلن؟» (UX-9, D-1012 … D-1014) — **PROPOSED with the plan (2026-11-17), for the owner's ruling**
+
+Figures and times stay Latin (UX rule 5). A send's time and a cancel's are his own clock (as every card's); the order's
+expiry stays «… بروکر», the status line's own words (§82). Reused unchanged: «برداشته شد», «منقضی شد», «رد شد», «پر شد»,
+the cancel reasons («به دستور شما», «قانون Q1», …) and «لغو سفارش» (§82), «رفتن به معامله» (§121 B4).
+His plan-mode rulings that this section carries: **Q2** — the review line's slot is his «طبق پلن بودم؟», so it says so;
+**Q3** — every send and every cancel listed on the plan.
+
+### S7 in the send dialog — a plan sent again (`client/features/plan-executor/locale`, `gates.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `noLive` | never sent *(unchanged, §82)* | ✓ No live order for this plan | ✓ این پلن سفارش زنده ندارد |
+| `resend` + `ended.*` | its orders all ended unfilled; names how the newest ended | ✓ This plan’s last order expired — it can be sent again | ✓ سفارش قبلی این پلن منقضی شد — ارسال دوباره |
+| `ended` | the five ends | was removed · expired · was refused · was a dry run · was not sent | برداشته شد · منقضی شد · رد شد · آزمایشی بود · فرستاده نشد |
+| `planWaiting` | a send still unanswered by the EA, at any age | ✖ The last order still awaits the executor’s answer — not sent again until it comes | ✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود |
+| `planLive` | an order in MetaTrader with no end answered | ✖ This plan’s order is in MetaTrader (until 12:52 broker time) — cancel it first | ✖ سفارش این پلن در متاتریدر است (تا 12:52 بروکر) — اول «لغو سفارش» |
+| `planCancelling` | his cancel written, not yet answered | ✖ Its cancel was sent — waiting for the order to be removed | ✖ لغو سفارش فرستاده شد — منتظر برداشته شدن |
+| `planUnknown` | a refusal that cannot rule out a placed order (DUPLICATE_ID; a timeout or lost connection) | ✖ The last order’s outcome is not known — look in MetaTrader; this plan is not sent again | ✖ نتیجهٔ سفارش قبلی معلوم نیست — در متاتریدر ببینید؛ این پلن دوباره فرستاده نمی‌شود |
+| `planFilled` | the plan's order filled, ever | ✖ This plan’s order filled — a filled plan is not sent again | ✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود |
+| *(removed)* `planPlaced` | §82's "one order per plan, ever" — no longer said | — | ~~✖ برای این پلن یک بار سفارش گذاشته شده — هر پلن یک سفارش؛ پلن تازه بنویسید~~ |
+
+### Every send and every cancel, on the plan card (his Q3)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `sentAt` | an earlier send, under the plan's status line: `ارسال 10:42 · منقضی شد` | Sent 10:42 | ارسال 10:42 |
+| `cancelledAt` | a cancel whose moment was kept (0073): `ارسال 11:05 · لغو 11:20: به دستور شما` | Cancel sent 11:20: by you | لغو 11:20: به دستور شما |
+
+A cancel written before 0073 keeps §82's «لغو شد: …» — its moment was never kept.
+
+### A plan and the trade recorded from it (`client/features/settled-link/locale`, UX-9 4d)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `planTrade` | on the plan, its trade of the day, beside «رفتن به معامله» (§121 B4) | The trade of 16:04 | معاملهٔ 16:04 |
+| `tradePlan` | on the trade, its plan of the day | From the plan of 16:02 | از پلن 16:02 |
+| `goPlan` | the press on the trade's line | Go to the plan | رفتن به پلن |
+
+### The trade's review line (`client/features/cards/kinds/trade/review/locale`, his Q2)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `line.noAdherence` | «طبق پلنم عمل کردم؟» not answered — it read «پلن —», taken for "no plan" | As planned? — | طبق پلن؟ — |
+| `line.adherence` | answered: `طبق پلن: بله` | As planned: yes | طبق پلن: … |
+
+- **Q1** — `resend`: «ارسال دوباره» at the end of a ✓ row — keep, or «— می‌شود دوباره فرستاد»?
+- **Q2** — `planLive` ends «اول «لغو سفارش»» — keep, or «برای ارسال دوباره اول سفارش را لغو کنید»?
+- **Q3** — `planUnknown` — keep, or shorter: «✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید»?
+- **Q4** — the plan's line «معاملهٔ 16:04» — keep, or «پر شد: معاملهٔ 16:04»?

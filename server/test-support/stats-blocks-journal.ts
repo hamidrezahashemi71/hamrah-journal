@@ -53,7 +53,7 @@ export function seedBlocksJournal(db: Db) {
   insertExecutorOrder(db, {
     id: 'k3f9x2ab', account_id: account.id, plan_card_id: p1.id, login: 53_238_766, status: 'FILLED', refusal: null, retcode: 10_009,
     risk_minor: 471, expires_broker: '2026-10-27T12:52:00', order_ticket: 'ORDER:1', position_ticket: 'POSITION:1',
-    cancel_id: null, cancel_reason: null, cancel_refusal: null, last_ack_n: 2, created_at: '2026-10-27T06:35:00.000Z', updated_at: '2026-10-27T06:40:00.000Z',
+    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null, last_ack_n: 2, created_at: '2026-10-27T06:35:00.000Z', updated_at: '2026-10-27T06:40:00.000Z',
   })
   const closed = (hhmm: string, money: Partial<Card>, extra: Partial<Card>): Card => {
     const trade = createCard(db, makeTradeCard(account.id, { day: DAY, occurred_at: at(hhmm), volume_lots_hundredths: 1, plan_adherence: 'YES', ...extra }), owner)

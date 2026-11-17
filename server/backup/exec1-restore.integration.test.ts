@@ -33,7 +33,7 @@ function journal() {
   const order: ExecutorOrder = {
     id: 'k3f9x2ab', account_id: account.id, plan_card_id: plan.id, login: 96_440, status: 'FILLED', refusal: null, retcode: 10_009,
     risk_minor: 5_200, expires_broker: '2026-10-22T12:52:00', order_ticket: 'ORDER:385816903', position_ticket: 'POSITION:385816903',
-    cancel_id: null, cancel_reason: null, cancel_refusal: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
+    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
   }
   insertExecutorOrder(temp.db, order)
   addPlanSweep(temp.db, { card_id: old.id, account_id: account.id, broker_day: '2026-10-22', choice: 'MISSED', actor: 'system', at: '2026-10-21T21:00:05.000Z' })
@@ -87,6 +87,23 @@ describe('0044 across a restore', () => {
     expect(listAllExecutorOrders(temp.db)).toEqual([])
     expect(listAllPlanSweeps(temp.db)).toEqual([])
     expect(temp.db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  /** 0073 (UX-9): a cancel's moment comes back with its row; a file from before 0073, which has no such key, restores NULL. */
+  it('brings a cancel’s moment back, and restores a file from before 0073 with none', () => {
+    const { order, backUp, restore } = journal()
+    const cancelled = { ...order, id: 'c0000001', status: 'REMOVED' as const, position_ticket: null, cancel_id: 'c0ffee01', cancel_reason: 'OWNER' as const, cancel_at: '2026-10-22T08:30:00.000Z' }
+    insertExecutorOrder(temp.db, cancelled)
+    const stored = backUp()
+    restore(stored.name)
+    expect(listAllExecutorOrders(temp.db).find((row) => row.id === cancelled.id)).toEqual(cancelled)
+
+    const file = path.join(stored.directory, 'journal.json')
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { executor_orders: Record<string, unknown>[] }
+    parsed.executor_orders = parsed.executor_orders.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'cancel_at')))
+    fs.writeFileSync(file, JSON.stringify(parsed))
+    restore(stored.name)
+    expect(listAllExecutorOrders(temp.db).find((row) => row.id === cancelled.id)).toEqual({ ...cancelled, cancel_at: null })
   })
 
   it('refuses an order twice, an order of a plan of another account, a sweep twice, or a sweep of an account it does not hold', () => {

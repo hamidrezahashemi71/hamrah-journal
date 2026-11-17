@@ -26,8 +26,9 @@ export const isLive = (status: ExecutorStatus): boolean => LIVE_STATUSES.include
 /**
  * **How long an order can be live at all**: its expiry is at most 60 minutes after the send (`expiryOf`), and the EA
  * removes it then (ORDER_TIME_SPECIFIED, or its own removal). Five minutes' grace past that. An order still SENT or
- * PLACED after it is one whose end the EA never reported (the EA off): it no longer blocks S7, no longer adds to E-6's
- * R9 sum, and no longer holds an account's delete (data-integrity-reviewer's minor note).
+ * PLACED after it is one whose end the EA never reported (the EA off): it no longer adds to E-6's R9 sum and no longer
+ * holds an account's delete (data-integrity-reviewer's minor note) — but it still keeps its plan, and an either/or
+ * sibling, from being sent again: age is not an end (UX-9, D-1013; `ownOrdersOf`).
  */
 export const LIVE_FOR_MS = 65 * 60_000
 export const isLiveAt = (order: Pick<ExecutorOrder, 'status' | 'created_at'>, nowMs: number): boolean =>
@@ -53,6 +54,11 @@ export const ExecutorOrderSchema = z
     cancel_id: ExecIdSchema.nullable(),
     cancel_reason: z.enum(CANCEL_REASONS).nullable(),
     cancel_refusal: z.enum(CANCEL_REFUSAL_CODES).nullable(),
+    /**
+     * When the cancel was written (0073, UX-9) — null for one written before it, whose moment was never kept. Defaults to
+     * null so a backup from before 0073, which has no such key, restores as it was.
+     */
+    cancel_at: UtcInstantSchema.nullable().default(null),
     last_ack_n: z.int().nonnegative(),
     created_at: UtcInstantSchema,
     updated_at: UtcInstantSchema,
@@ -60,4 +66,5 @@ export const ExecutorOrderSchema = z
   .refine((row) => (row.refusal !== null) === (row.status === 'REFUSED'), { message: 'a refusal goes with REFUSED, and only with it', path: ['refusal'] })
   .refine((row) => (row.cancel_id === null) === (row.cancel_reason === null), { message: 'a cancel has both its id and its reason', path: ['cancel_reason'] })
   .refine((row) => row.cancel_refusal === null || row.cancel_id !== null, { message: 'a cancel refusal needs a cancel', path: ['cancel_refusal'] })
+  .refine((row) => row.cancel_at === null || row.cancel_id !== null, { message: 'a cancel’s moment needs a cancel', path: ['cancel_at'] })
 export type ExecutorOrder = z.infer<typeof ExecutorOrderSchema>
