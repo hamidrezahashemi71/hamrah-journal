@@ -457,6 +457,24 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > clipboard and nothing else: it does not read from MT5, write to it, or place an order. The integration above stays
 > OUT, and when it comes it is read-only under the advisory-only rule above. See D-207.
 
+> **The open plans' numbers in an always-on-top panel are in, by the owner's PIN-1 brief and his plan-mode rulings of
+> 2026-11-16** (D-1005, D-1006). His words: "I copy a plan's numbers into MetaTrader by hand, and every switch hides the
+> journal."
+> - **What it is**: «پنل پلن‌ها» on the day view's toolbar opens the browser's own Document Picture-in-Picture window
+>   (Chrome/Edge 116+). It is feature-detected, so where the browser has no such window there is no button.
+> - **What it lists**: the active account's open `#plan`s, drawn from the day page's own reads. Each shows its name,
+>   play, side, and the four numbers of MetaTrader's ticket. One press copies one number, exactly as 14b's icons do, and
+>   the panel says «کپی شد».
+> - **Read and copy only**, under the note above. It has no send, no edit, and no money of any kind.
+> - **Not a desktop shell**: it is Chrome's own window around the same client, so D-006 and 13c's line stand.
+> - **Its rulings**:
+>   - The guard's five-second read keeps running while the panel is open, so a fill MetaTrader records leaves it (Q1;
+>     amends D-386).
+>   - It closes with the day view (Q2).
+>   - A plan MetaTrader already holds is marked «در متاتریدر» and stays copyable (Q3).
+> - **The play shown there** is his brief's. PLAY-1's "a play on the day page beyond that list" is unchanged, because
+>   the panel is not the day page.
+
 > **A practice simulator is in, by the owner's briefs of 2026-10-22/23** (the SIM track, SIM-0 … SIM-3,
 > `HAMRAH_SIM_SPEC.md`; D-72x … D-758): a replay of recorded bars drives a second journal instance (`instance
 > SIM`) with its own data root, ports and account, and **no path to WORK's data, the real connector or the

@@ -1,0 +1,15 @@
+/*
+ * «پنل پلن‌ها» is not drawn where the day view's toolbar cannot hold it (PIN-1, D-1005): the bar's reload, theme and
+ * language never leave the screen (WRAP-1 item 5, owner's brief 2026-10-14). Measured in English, the widest: the bar's
+ * fixed parts take 504 px and the button 94 more — 598 of the column's 600 — so with the 10rem rail beside it, a window
+ * of 47.5rem. Narrower (a phone, a narrow window) there is no panel to want: it sits beside MetaTrader on a desktop.
+ */
+.pin {
+  display: contents;
+}
+
+@media (max-width: 47.5rem) {
+  .pin {
+    display: none;
+  }
+}

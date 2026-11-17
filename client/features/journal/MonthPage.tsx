@@ -5,11 +5,8 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { localDay } from '../../../shared/time.ts'
 import { announceDayChanged } from '../../app/dayChanged.ts'
-import { useWords } from '../../app/locale/useWords.ts'
 import { parseRoute } from '../../app/routes.ts'
 import { navigate } from '../../app/useRoute.ts'
-import { Button, Toolbar } from '../../design/index.ts'
-import { JOURNAL_WORDS } from './locale/index.ts'
 import { ScratchCalculator, useCalculatorOpen } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
 import { CardFormSupplyContext, type CardFormSupply } from '../cards/CardFormSupply.ts'
@@ -21,6 +18,7 @@ import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { SyncDay } from '../day-sync/SyncDay.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
+import { JournalToolbar } from './JournalToolbar.tsx'
 import { DayPanel } from './DayPanel.tsx'
 import { useNewsDays } from '../news-day/useNewsDays.ts'
 import { AlertStrip } from '../live-guard/AlertStrip.tsx'
@@ -53,7 +51,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const data = useMonthData(accountId, month, day)
   const news = useNewsDays(accountId, month) // the month's news days, from the recorder's calendar (WRAP-2)
   const { account, view, dayView, openPlans, instruments } = data
-  const words = useWords(JOURNAL_WORDS)
 
   // The day's fold state, lifted out of `CardList` on day 17 §4 because `DayControls` sits above the list (D-209).
   const folds = useCardFolds()
@@ -145,14 +142,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         (D-809). Each measured, so the day's controls sit directly under what sticks however either wraps.
       */}
       <div className={styles.top} ref={toolbarRef}>
-      <Toolbar title={<span dir="auto">{account.data?.name ?? '…'}</span>}>
-        <Button variant="ghost" size="sm" aria-keyshortcuts="c" onClick={() => { setCalculating(true) }}>
-          {words.toolbar.positionSize}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => { navigate({ name: 'accounts' }) }}>
-          {words.toolbar.accounts}
-        </Button>
-      </Toolbar>
+      <JournalToolbar onCalculate={() => { setCalculating(true) }} pin={{ accountName: account.data?.name ?? null, openPlans, instruments }} />
       </div>
 
       <div className={styles.headerStick} ref={headerRef} data-unstuck={statusOpen ? '' : undefined} style={{ '--toolbar-offset': `${String(toolbar)}px` } as CSSProperties}>

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
 import { useResource, type Resource } from '../../app/useResource.ts'
+import { guardMayRead } from '../plan-pin/panelOpen.ts'
 import { readAlerts, RULES_CHANGED, type AlertsAnswer } from './api.ts'
 
 /** How often today's alerts are re-read. The server's guard looks at MetaTrader on the same beat. */
@@ -11,7 +12,8 @@ export const REFRESH_MS = 5000
  *
  * The first read in the client that repeats on its own, and a narrow one:
  * - **only today's view** — a past day's alerts are a record, read once;
- * - **only while the tab is visible** — a hidden journal asks nothing;
+ * - **only while the tab is visible** — a hidden journal asks nothing, unless its plans panel is open (PIN-1, his Q1:
+ *   the panel sits over MetaTrader exactly while the journal is covered, and must not keep a filled plan);
  * - **never when this process runs no guard** (`off`): nothing will ever arrive, so nothing is asked again.
  *
  * It reads the journal's own rows. No request here reaches MetaTrader.
@@ -26,7 +28,7 @@ export function useAlerts(accountId: string, day: string | null, live: boolean):
   useEffect(() => {
     if (!live || !guardRuns) return
     const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') reload()
+      if (guardMayRead(document.visibilityState)) reload()
     }, REFRESH_MS)
     return () => {
       window.clearInterval(timer)

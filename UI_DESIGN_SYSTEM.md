@@ -561,6 +561,41 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
   Empty: «همهٔ معامله‌های بستهٔ این بازه R از استاپ دارند.» Don't: the typed risk on the card (his Q4); a confirm on the
   press (it is undoable); the R preview as a float.
 
+### «پنل پلن‌ها» — the open plans' numbers, always on top (PIN-1)
+Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`
+- **The button** (D-1005) is a `ghost` `sm` `Button` «پنل پلن‌ها» in the day view's toolbar, between «محاسبهٔ حجم» and
+  «حساب‌ها».
+  - It is `aria-pressed` while the window is open, and pressing it again closes the window.
+  - It is drawn only where the browser has Document Picture-in-Picture, never in a framed page, and not in a window
+    narrower than 47.5rem: measured, that is where the bar can hold it with its reload, theme and language on screen
+    (WRAP-1 item 5).
+  - Leaving the day view closes the window (his Q2).
+- **The window** is the browser's own always-on-top one, asked at 320 × 420 every time; the browser keeps where he left
+  it. It is the journal's look: its stylesheets and `<html>`'s theme, direction and language are copied at open, so it
+  uses tokens only and both themes.
+- **The panel** is laid out for about 320 px:
+  - The heading at `--text-base`, medium: «پلن‌های باز · account».
+  - Then one dense block per open plan behind a `--border` hairline (UX rule 9):
+    - the name · the play;
+    - side · symbol (· «در متاتریدر») in `--text-secondary` at `--text-xs`;
+    - one LTR row of four figures in MetaTrader's order (حجم · قیمت ورود · حد ضرر · حد سود), whatever the language.
+  - **A figure** is a button on `--bg-raised` with a `--border-control` edge: its caption at `--text-xs`, its number at
+    `--text-sm`, `.tabular`, Latin, exactly what a press copies (P1). An empty one is «—» on no ground and is not a
+    button.
+- **A press** turns the caption to «کپی شد» for 1.5 s, in place, so nothing moves. A refused copy turns it to «کپی نشد»
+  in `--loss` for 5 s, with the number selected and the approved sentence in a `role="alert"` line. That is the
+  panel's own channel: the toast host is the journal, hidden behind MetaTrader (D-1006).
+- **The lines, each said in words**:
+  - no open plan → «پلن بازی نیست.»;
+  - a plan with approximate figures only → its line, and nothing to copy;
+  - a read that failed → its line, and **no number at all**.
+- **Don't**:
+  - money of any kind (balance, P&L, risk);
+  - a send, an edit or any write;
+  - a toast for its copy;
+  - a read or a timer of its own (it is the page's two reads);
+  - a menu or a portal of the app's (they would open in the journal).
+
 ---
 
 ## 5. Specified, not built
@@ -577,7 +612,8 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   cards»; a #live under its trade, «پیش‌نویس» until he touches it); a click on a card reads it (§4 «Read screen»), its
   marks shown in the row; on today's tab «آیین پیش‌بازار»'s row (§4 «Pre-market routine») and the mentor's tips of its
   moments under its controls (§4 «Tip»); side column
-  beside it when it fits; panels from sticky bars via `BelowBar`.
+  beside it when it fits; panels from sticky bars via `BelowBar`; the toolbar's «پنل پلن‌ها», where the browser has
+  Document Picture-in-Picture, opens the open plans' numbers in an always-on-top window (§4, PIN-1).
 - **Settings**: the category page of §4 — `#/settings/<category>`; the account editor, the simulator's settings and
   the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821).
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin

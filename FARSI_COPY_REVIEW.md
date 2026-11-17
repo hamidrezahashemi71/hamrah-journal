@@ -5167,3 +5167,31 @@ The tile's link beside «R نامعلوم» is §125's «تکمیل داده‌�
   «آمار»'s line, the count and the history — keep both, or one everywhere?
 - **Q3** — «استاپ بعداً گذاشته شد — زمانش دیده نشد» — keep, or shorter («استاپ دیرتر — زمانش نامعلوم»)?
 - **Q4** — the hint's last sentence («… هرگز در یک رقم R») — keep, or drop it (the line on «آمار» says it by being apart)?
+
+## 127. PIN-1 — the open plans' numbers in an always-on-top panel (PIN-1, D-1005, D-1006) — **PROPOSED with the plan (2026-11-16), for the owner's ruling**
+
+Figures stay Latin (UX rule 5) and are exactly what a press copies: `1.50`, `3358.42`. Most of the panel's words are
+already approved and are reused unchanged: the figure captions are the card's own (§4: «حجم», «قیمت ورود», «حد ضرر»,
+«حد سود» — in MetaTrader's order, as the order strip, §66), the side «خرید» / «فروش» (R3), «کپی شد» and the failure
+sentence «کپی نشد — کلیپ‌بورد هنوز محتوای قبلی را دارد.» (§15), «در حال بارگذاری…» (§1), the play's «بدون پلی» (§124,
+still unruled — the panel says what the code says), and the root-cause line «نماد این حساب هنوز ثبت نشده» with its
+button (TERM-1). A plan's name is the card's own — his label for an either/or plan, else `#plan · XAUUSD · 10:42`.
+
+### The toolbar and the panel (`client/features/plan-pin/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `button` | the day view's toolbar, between «محاسبهٔ حجم» and «حساب‌ها» | Plans panel | پنل پلن‌ها |
+| `heading` | the panel's first line, then `· account name`; also the window's title | Open plans | پلن‌های باز |
+| `none` | the panel, no open plan | No open plan. | پلن بازی نیست. |
+| `approximate` | a plan with no entry, stop or target typed — a prep plan before its trigger | Approximate figures only, in the plan's text — nothing to copy. | فقط ارقام تقریبی، در متن پلن — چیزی برای کپی نیست. |
+| `readFailed` | the panel, when the open plans could not be read (no number is shown then) | The plans could not be read — nothing to copy until they are read again. | پلن‌ها خوانده نشد — تا دوباره خوانده نشوند چیزی برای کپی نیست. |
+| `inMt5` | beside the side, on a plan MetaTrader already holds (his Q3) | In MetaTrader | در متاتریدر |
+| `notCopied` | a figure's caption for 5 s after a refused copy (the sentence above shows under the list) | Not copied | کپی نشد |
+| `openFailed` (toast, in the journal) | the browser refused to open the window | The panel did not open: … | پنل باز نشد: … |
+
+- **Q1** — the button «پنل پلن‌ها» — keep, or «پنجرهٔ پلن‌ها» / «پلن‌ها کنار متاتریدر»? The toolbar is tight: at 1280 px the
+  button leaves the account's name 54 px in Farsi (none in English). A shorter word («پنل») gives some back; an icon (a window
+  with a small one in its corner, «پنل پلن‌ها» as its tooltip) would give about 40 px more.
+- **Q2** — the approximate line — keep, or shorter: «ارقام تقریبی — چیزی برای کپی نیست.»?
+- **Q3** — «در متاتریدر» — keep, or «سفارشش در متاتریدر است»?

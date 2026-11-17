@@ -30,8 +30,8 @@ export function useNoInstrument(): boolean {
   return use(Cause) !== null
 }
 
-/** `place` names where it stands — `strip`, `sync`, `price-alerts`, `review`, `card-form` — for the specs, not for him. */
-export function NoInstrumentLine({ place }: { readonly place: 'strip' | 'sync' | 'price-alerts' | 'review' | 'card-form' }) {
+/** `place` names where it stands — `strip`, `sync`, `price-alerts`, `review`, `card-form`, `panel` (PIN-1) — for the specs, not for him. */
+export function NoInstrumentLine({ place }: { readonly place: 'strip' | 'sync' | 'price-alerts' | 'review' | 'card-form' | 'panel' }) {
   const words = useWords(CHECKLIST_WORDS)
   const cause = use(Cause)
   if (cause === null) return null

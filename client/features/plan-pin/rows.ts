@@ -1,0 +1,87 @@
+import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import { definitionFor } from '../../../shared/instrument-definition.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import { NO_SETUP_ID, type Setup } from '../../../shared/schemas/setup.ts'
+import { getSetup, setupTitle } from '../../../shared/setups/index.ts'
+import { choiceName } from '../cards/kinds/plan/planExtras.ts'
+import { clipboardValueOf, COPY_FIELDS, type CopyField } from '../cards/risk/clipboardValue.ts'
+
+/**
+ * **What the plans panel shows of each open plan** (PIN-1, D-1005) — pure, so every figure it offers is tested as data.
+ *
+ * - **The list is the page's own**: `listOpenPlans`' answer, read by the day view (`useMonthData`), in its order. The panel
+ *   decides nothing about which plans are open — a filled, withdrawn, missed or broker-closed plan is simply not in it.
+ * - **Every number is `clipboardValueOf`'s** (D-207): exactly the string a press copies, the record un-scaled at the
+ *   instrument's decimals — never a rendered figure. In MetaTrader's order (Volume · Price · SL · TP), as the order strip
+ *   (D-545), so the paste stays mechanical. A symbol with no definition has no scale, so no figure of it is offered
+ *   (scope-warden: «—», no state of its own).
+ * - **Approximate only** — no entry, stop or target on the card, as a prep plan before its figures are typed (UX-8 A1:
+ *   the approximate figures are words in its text). It offers nothing to copy, lots included: the brief's words.
+ * - **No money** of any kind — no balance, P&L or risk amount — so nothing the day page veils can appear (the brief).
+ */
+export interface PanelFigure {
+  readonly field: CopyField
+  /** What a press copies; null for an empty box, or a symbol with no definition — drawn «—», not a button. */
+  readonly value: string | null
+}
+
+/** A play as he named it (`PLAY-1 v1`), «بدون پلی», or nothing chosen. */
+export type PanelPlay = { readonly title: string } | 'none' | null
+
+export interface PanelRow {
+  readonly id: string
+  /** The card's own name: his label for an either/or plan, else `#plan · XAUUSD · 10:42` (+ its day, if not today). */
+  readonly name: string
+  readonly play: PanelPlay
+  readonly side: Card['direction']
+  readonly symbol: string | null
+  /** MetaTrader already holds its order (his Q3): marked, and still copyable. */
+  readonly inMt5: boolean
+  readonly approximate: boolean
+  /** Empty when `approximate`. */
+  readonly figures: readonly PanelFigure[]
+}
+
+export function panelRowsOf(plans: readonly Card[], instruments: readonly Instrument[], setups: readonly Setup[], today: string): PanelRow[] {
+  return plans.map((plan) => {
+    const approximate = plan.entry_price_scaled === null && plan.stop_price_scaled === null && plan.target_price_scaled === null
+    const instrument = definitionFor(instruments, plan.symbol)
+    return {
+      id: plan.id,
+      name: choiceName({ ...plan, label: plan.scenario_label }, getCardKind(plan.kind).hashtag, today),
+      play: playOf(plan.setup_id, setups),
+      side: plan.direction,
+      symbol: plan.symbol,
+      inMt5: plan.mt5_ticket !== null,
+      approximate,
+      figures: approximate ? [] : COPY_FIELDS.map((field) => ({ field, value: instrument === null ? null : clipboardValueOf(field, plan, instrument) })),
+    }
+  })
+}
+
+/** A setup the list does not hold reads as its id, never as nothing — `setupName`'s rule. */
+function playOf(id: string | null, setups: readonly Setup[]): PanelPlay {
+  if (id === null) return null
+  if (id === NO_SETUP_ID) return 'none'
+  const setup = getSetup(setups, id)
+  return { title: (setup === null ? null : setupTitle(setup)) ?? id }
+}
+
+/** What the panel can say of the page's two reads: a failure of either shows no number at all (D-1005). */
+export type PanelRead = { readonly state: 'loading' } | { readonly state: 'failed' } | { readonly state: 'ready'; readonly rows: readonly PanelRow[] }
+
+interface Read<T> {
+  readonly data: T | null
+  readonly error: string | null
+}
+
+/**
+ * The page's reads keep their last answer while a re-read fails (`useResource`), so a failed re-read must not leave the
+ * old numbers on offer: a withdrawn plan's stop pasted into MetaTrader is the expensive failure. Failed wins.
+ */
+export function panelReadOf(plans: Read<readonly Card[]>, instruments: Read<readonly Instrument[]>, setups: readonly Setup[], today: string): PanelRead {
+  if (plans.error !== null || instruments.error !== null) return { state: 'failed' }
+  if (plans.data === null || instruments.data === null) return { state: 'loading' }
+  return { state: 'ready', rows: panelRowsOf(plans.data, instruments.data, setups, today) }
+}
