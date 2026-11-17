@@ -58,8 +58,6 @@ const words: Words<typeof en> = {
   },
   survival: {
     capName: 'سقف ریسک بقا',
-    label: (value: string, dd: string, safety: string, total: string): ReactNode =>
-      sentence('ریسک بقا ', pct(value), ' (بدترین افت ', ltr(`${dd}R × ${safety}`), ' در ', pct(total), ')'),
     live: (value: string): string => `ریسک بقا ${value} %`,
     off: 'ریسک بقا: خاموش، تا وقتی بدترین افت و افت کل هر دو وارد شوند.',
     above: (value: string): string => `بالاتر از ریسک بقا ${value} % — تنظیمات ← حساب.`,

@@ -34,7 +34,7 @@ test('«Day status» folds to one line of three facts, stays folded across a rel
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(status.locator('[data-balance-tile]')).toBeVisible()
   await expect(status.locator('[data-alert-strip]')).toBeVisible()
-  await expect(page.getByRole('tabpanel').locator('[data-alert-strip], [data-sizing]')).toHaveCount(0)
+  await expect(page.getByRole('tabpanel').locator('[data-alert-strip]')).toHaveCount(0)
   // Items 3 and 2: «پلن‌های باز» is gone from the page (D-811); the sizing panel, when the guard draws it, is inside (D-810).
   await expect(page.getByRole('region', { name: /^Open plans/ })).toHaveCount(0)
   const openHeight = (await boxOf(header, 'the open header')).height

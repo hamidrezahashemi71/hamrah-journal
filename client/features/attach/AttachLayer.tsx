@@ -16,8 +16,9 @@ import { ATTACH_WORDS } from './locale/index.ts'
  * in one place: the card being dragged and the row it is over, whether a row may take it (`attachRefusal`, the server's
  * own rule, against the day the list holds), the «…» menu's list, and the fifteen seconds after a detach.
  *
- * - **Upward only**: a row takes a drop only when it is older — above. Anywhere else nothing is prevented, so the
- *   browser shows its own "no", and the drop never happens.
+ * - **Onto an older card only**: a row takes a drop only when its card is older — above it in the day as it happened,
+ *   below it when the day is drawn newest first (UX-10A item 2): the rule is time, never the place on screen. Anywhere
+ *   else nothing is prevented, so the browser shows its own "no", and the drop never happens.
  * - **A detach is at once, with fifteen seconds to undo** (P5's deletion window — the same constant, the same strip's
  *   look): undo draws it back under the same card, which restores the link the detach cleared.
  * - Every press says what it did (S4): an attach a toast, a detach the strip, a refusal its reason.
@@ -27,7 +28,7 @@ interface Nesting {
   readonly dragOf: (card: Card) => ChipDrag | undefined
   /** A row's drop handlers, and its mark while a card it may take is over it. */
   readonly rowOf: (card: Card) => RowDrop
-  /** The cards above this one it may go under — the one it is under included. */
+  /** The older cards this one may go under — the one it is under included. */
   readonly parentsOf: (card: Card) => readonly Card[]
   readonly attach: (card: Card, parent: Card) => void
   readonly detach: (card: Card) => void

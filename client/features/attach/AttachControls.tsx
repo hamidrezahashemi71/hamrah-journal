@@ -1,8 +1,10 @@
+import { useState } from 'react'
+
 import { placedByItsLink } from '../../../shared/card-kinds/attach.ts'
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { HeaderMenuCheck, HeaderMenuLabel, HeaderMenuNote, HeaderMenuSeparator, IconButton } from '../../design/index.ts'
+import { HeaderMenuCheck, HeaderMenuFold, HeaderMenuNote, HeaderMenuSeparator, IconButton } from '../../design/index.ts'
 import { firstLineOf } from '../cards/fold/CardSummary.tsx'
 import { clockTime } from '../cards/time.ts'
 import { useNesting } from './AttachLayer.tsx'
@@ -13,20 +15,22 @@ const NAME_CHARS = 40
 
 /**
  * **The keyboard's way to draw a card under another** (DS law 6; `scope-warden`: the existing menu, a plain list) — in
- * the card's «…» menu, after his tags: every card above it that it may go under (`attachRefusal`), ticked where it is.
- * A tick draws it under that card; un-ticking the one it is under takes it out, with the strip's fifteen seconds.
+ * the card's «…» menu, after his tags: every older card it may go under (`attachRefusal`), ticked where it is. A tick
+ * draws it under that card; un-ticking the one it is under takes it out, with the strip's fifteen seconds. **Folded by
+ * default** (UX-10A item 1, his brief): one press opens the list — on a long day its cards no longer fill the menu.
  */
 export function AttachMenuSection({ card }: { card: Card }) {
   const nesting = useNesting()
   const words = useWords(ATTACH_WORDS)
+  const [open, setOpen] = useState(false)
   if (nesting === null || placedByItsLink(card.kind)) return null
   const parents = nesting.parentsOf(card)
   return (
     <>
       <HeaderMenuSeparator />
-      <HeaderMenuLabel>{words.menuTitle}</HeaderMenuLabel>
-      {parents.length === 0 && <HeaderMenuNote>{words.menuNone}</HeaderMenuNote>}
-      {parents.map((parent) => (
+      <HeaderMenuFold open={open} onToggle={() => { setOpen((was) => !was) }} data-attach-fold={open ? 'open' : 'folded'}>{words.menuTitle}</HeaderMenuFold>
+      {open && parents.length === 0 && <HeaderMenuNote>{words.menuNone}</HeaderMenuNote>}
+      {open && parents.map((parent) => (
         <HeaderMenuCheck
           key={parent.id}
           checked={card.attached_to_card_id === parent.id}
@@ -41,7 +45,7 @@ export function AttachMenuSection({ card }: { card: Card }) {
   )
 }
 
-/** **«جدا کردن از کارت بالا»** — on a card drawn under another by him; a #live stays under its trade. */
+/** **«جدا کردن از کارت مادر»** — on a card drawn under another by him; a #live stays under its trade. */
 export function DetachButton({ card }: { card: Card }) {
   const nesting = useNesting()
   const words = useWords(ATTACH_WORDS)

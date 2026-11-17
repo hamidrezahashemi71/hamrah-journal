@@ -1,3 +1,4 @@
+import { useDirection } from '@radix-ui/react-direction'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import type { ReactNode } from 'react'
 
@@ -65,6 +66,21 @@ export function HeaderMenuCheck({ checked, disabled, onChange, children, ...data
       <span className={styles.tick} aria-hidden="true">{checked ? '✓' : ''}</span>
       {children}
     </Menu.CheckboxItem>
+  )
+}
+
+/**
+ * **A list folded under one item** (UX-10A item 1, D-1015) — «زیر کارتی قدیمی‌تر»: one press opens or folds it and the menu
+ * stays open, so the list's ticks are a second press away and a long day's cards do not crowd the menu. `aria-expanded`
+ * says which; the glyph is the chevron's own, turned by the page's direction.
+ */
+export function HeaderMenuFold({ open, onToggle, children, ...data }: { open: boolean; onToggle: () => void; children: ReactNode } & Record<`data-${string}`, string>) {
+  const rtl = useDirection() === 'rtl'
+  return (
+    <Menu.Item className={styles.item} aria-expanded={open} onSelect={(event) => { event.preventDefault(); onToggle() }} {...data}>
+      <span className={styles.tick} aria-hidden="true">{open ? '▾' : rtl ? '◂' : '▸'}</span>
+      {children}
+    </Menu.Item>
   )
 }
 

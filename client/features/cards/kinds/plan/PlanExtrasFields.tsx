@@ -10,6 +10,11 @@ import scenarioStyles from '../../../scenarios/Scenario.module.css'
 import { useDayCards } from '../../dayCards.ts'
 import { EntryTypeSchema } from '../../../../../shared/schemas/entry-type.ts'
 import { EntryTypeChips } from '../../../entry-type/EntryTypeChips.tsx'
+import { firstTouchRow } from '../../../entry-type/firstTouch.ts'
+import { useDayRules } from '../../../day-rules/dayRules.ts'
+import { GateLine } from '../../../sizing/GateLine.tsx'
+import { SIZING_WORDS } from '../../../sizing/locale/index.ts'
+import { useCardFormSupply } from '../../CardFormSupply.ts'
 import { PlayChips } from '../../../plays/PlayChips.tsx'
 import { alternativeChoices, choiceName, type CardChoice, type PlanExtras } from './planExtras.ts'
 
@@ -34,6 +39,10 @@ export function PlanExtrasFields({ cardId, day, definition, extras, errors, onCh
   onChange: (next: PlanExtras) => void
 }) {
   const words = useWords(SCENARIO_WORDS)
+  const sizingWords = useWords(SIZING_WORDS)
+  const { accountId } = useCardFormSupply()
+  const entryType = EntryTypeSchema.safeParse(extras.entryType).data ?? null
+  const firstTouch = firstTouchRow(entryType, useDayRules(accountId)?.first_touch_warning ?? null, sizingWords.gates)
   const { members } = useScenarios()
   const { openPlans } = usePlanLinks()
   const dayCards = useDayCards()
@@ -50,7 +59,9 @@ export function PlanExtrasFields({ cardId, day, definition, extras, errors, onCh
   return (
     <>
       <PlayChips name="plan-play" value={extras.setup} error={errors.setup_id} onChange={(setup) => { onChange({ ...extras, setup }) }} />
-      <EntryTypeChips value={EntryTypeSchema.safeParse(extras.entryType).data ?? null} onChange={(entryType) => { onChange({ ...extras, entryType: entryType ?? '' }) }} />
+      <EntryTypeChips value={entryType} onChange={(next) => { onChange({ ...extras, entryType: next ?? '' }) }} />
+      {/* His «تاچ اول» warning, moved here from the sizing panel (UX-10A item 4, D-1015): a warning only — the plan saves. */}
+      {firstTouch !== null && <GateLine mark="warn" gate={{ attribute: 'data-plan-gate', value: firstTouch.key }}>{firstTouch.text}</GateLine>}
       <fieldset className={scenarioStyles.group} data-scenario-fields>
         <legend className={scenarioStyles.legend}>{words.legend}</legend>
         <div className={scenarioStyles.row}>

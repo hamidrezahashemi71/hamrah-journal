@@ -5,6 +5,8 @@
  */
 const en = {
   title: 'hamrah journal',
+  /** The back icon at the start of every bar but the journal's (UX-10A item 5) — `FARSI_COPY_REVIEW.md` §129, PROPOSED. */
+  back: 'Back',
   notFound: {
     title: 'Not found',
     body: 'That address does not point anywhere in this journal.',

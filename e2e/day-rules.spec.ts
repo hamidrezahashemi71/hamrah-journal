@@ -34,7 +34,7 @@ async function setMood(page: Page, accountId: string, day: string, mood: string)
   expect(response.ok(), await response.text()).toBe(true)
 }
 
-/** The guard watching this account, today — what the strip and the sizing panel read (as `sizing-panel.spec.ts`). */
+/** The guard watching this account, today — what the strip reads. */
 async function answerGuard(page: Page, accountId: string, day: string, trades: Extract<GuardStatus, { state: 'watching' }>['trades']): Promise<void> {
   const guard: GuardStatus = {
     state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day, trades,
@@ -87,23 +87,15 @@ test('a mood of his day’s end puts the banner on every view, and a calm one af
   await expect(banner(page)).toBeVisible()
 })
 
-test('the sizing panel shows the ✖ Q1 row and still sizes; the strip says the day’s trades against his most', async ({ page }, testInfo) => {
+/** The sizing panel's ✖ Q1 row left with the panel (UX-10A item 4, D-1015); Q1 is still the banner's, above. */
+test('the strip says the day’s trades against his most', async ({ page }, testInfo) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, `Gate row (${testInfo.project.name})`, NO_RULES)
   await answerGuard(page, accountId, today, { n: 0, max: 2 })
   await setMood(page, accountId, today, 'IMPATIENT')
   await openDayOf(page, accountId, today)
   await expect(page.locator('[data-trades]')).toHaveText('Trade 0 of 2')
-
-  const panel = page.locator('[data-sizing]')
-  await panel.locator('summary').click()
-  await expect(panel.locator('[data-sizing-gate="Q1"]')).toHaveText('✖ Q1 — mood Impatient logged; the day is over')
-  await panel.locator('[data-sizing-input="symbol"]').selectOption('XAUUSD')
-  await panel.locator('[data-sizing-input="entry"]').fill('4150.00')
-  await panel.locator('[data-sizing-input="stop"]').fill('4140.00')
-  // A warning, never a block: the size is still given beside it (FIELD-1F — a mood has no effect on a size).
-  await expect(panel.locator('[data-sizing-answer]')).toContainText('lot')
-  await expect(panel.locator('[data-sizing-blocked]')).toHaveCount(0)
+  await expect(page.locator('[data-sizing]')).toHaveCount(0)
 })
 
 test('with the balance off, the balance and today’s net are nowhere in the page until the eye is pressed — and the look is counted', async ({ page }, testInfo) => {

@@ -42,7 +42,7 @@ test('with no Document Picture-in-Picture the toolbar draws no panel button', as
   })
   await openADay(page, 'Pin without API')
   expect(await page.evaluate(() => (window as { documentPictureInPicture?: unknown }).documentPictureInPicture), 'the API is gone').toBeUndefined()
-  await expect(page.locator('[data-toolbar]').getByRole('button', { name: 'Position size', exact: true }), 'the toolbar is drawn').toBeVisible()
+  await expect(page.locator('[data-toolbar]').getByRole('button', { name: 'Accounts', exact: true }), 'the toolbar is drawn').toBeVisible()
   await expect(pinButton(page)).toHaveCount(0)
 })
 

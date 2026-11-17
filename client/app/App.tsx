@@ -12,7 +12,6 @@ import { MonthPage } from '../features/journal/MonthPage.tsx'
 import { RemindersProvider } from '../features/reminders/RemindersProvider.tsx'
 import { SettingsListsProvider } from '../features/settings/SettingsListsProvider.tsx'
 import { SettingsCategories } from '../features/settings/SettingsCategories.tsx'
-import { monthOf } from '../features/journal/month.ts'
 import { StatsPage } from '../features/stats/StatsPage.tsx'
 import { CompletionPage } from '../features/completion/CompletionPage.tsx'
 import { LessonFormHost } from '../features/lessons/LessonFormHost.tsx'
@@ -24,11 +23,12 @@ import { isSim } from '../features/sim/simClock.ts'
 import { TransportBar } from '../features/sim/TransportBar.tsx'
 import { SimShell } from '../features/sim-switch/SimShell.tsx'
 import { SimEngineContext, useSimEngineState } from '../features/sim-switch/useSimEngine.ts'
-import { Button, ToastProvider, Toolbar, ToolbarEndContext } from '../design/index.ts'
+import { Button, ToastProvider, Toolbar, ToolbarBackContext, ToolbarEndContext } from '../design/index.ts'
 import { COMMON_WORDS } from '../design/locale/index.ts'
 import { APP_WORDS } from './locale/index.ts'
 import { useWords } from './locale/useWords.ts'
-import { landingAccount, readLastAccount, writeLastAccount } from './landing.ts'
+import { BACK } from './BackButton.tsx'
+import { landingRoute, readLastAccount, writeLastAccount } from './landing.ts'
 import { Preferences } from './Preferences.tsx'
 import { Sidebar } from './sidebar/Sidebar.tsx'
 import { usePhoneWidth } from './sidebar/usePhoneWidth.ts'
@@ -116,19 +116,7 @@ function Journal() {
 
     const controller = new AbortController()
     listAccounts(controller.signal)
-      .then((accounts) => {
-        const landing = landingAccount(accounts, readLastAccount(() => window.localStorage))
-        navigateReplacing(
-          landing === null
-            ? { name: 'accounts' }
-            : {
-                name: 'month',
-                accountId: landing.id,
-                month: monthOf(localDay()),
-                day: localDay(),
-              },
-        )
-      })
+      .then((accounts) => { navigateReplacing(landingRoute(accounts, readLastAccount(() => window.localStorage), localDay())) })
       .catch(() => {
         // The accounts screen shows the real error; landing there is the right fallback.
         navigateReplacing({ name: 'accounts' })
@@ -141,6 +129,8 @@ function Journal() {
     // Every screen sits in one centred column, whatever the window's width (PHASE4 spec §3). One wrapper here
     // rather than a width on each page, so a fourth route cannot forget it.
     <ToolbarEndContext value={PREFERENCES}>
+      {/* Every page but the journal starts its bar with the back icon (UX-10A item 5): the journal is where it leads. */}
+      <ToolbarBackContext value={route.name === 'month' || route.name === 'played' ? null : BACK}>
       <CalculatorRequests value={calculatorRequests}>
       <CardClipboardContext value={cardClipboard}>
       {/* The setups and AI sources, read once for every page that names one (SET-1) — and again after a restore. */}
@@ -211,6 +201,7 @@ function Journal() {
       </SettingsListsProvider>
       </CardClipboardContext>
       </CalculatorRequests>
+      </ToolbarBackContext>
     </ToolbarEndContext>
   )
 }

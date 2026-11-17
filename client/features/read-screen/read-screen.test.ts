@@ -15,11 +15,15 @@ describe('the walk — ruling (c): a card, then the cards drawn under it, each o
   const day = [card('trade'), card('note'), card('live', 'trade'), card('deeper', 'live'), card('result')]
 
   it('visits the children right after their parent, depth-first, then goes on with the day', () => {
-    expect(walkOrder(day)).toEqual(['trade', 'live', 'deeper', 'note', 'result'])
+    expect(walkOrder(day, 'oldest')).toEqual(['trade', 'live', 'deeper', 'note', 'result'])
+  })
+
+  it('walks the list as drawn newest first — the threads turned, each still its parent, then its own (UX-10A item 2)', () => {
+    expect(walkOrder(day, 'newest')).toEqual(['result', 'note', 'trade', 'live', 'deeper'])
   })
 
   it('steps one card either way, and nowhere past either end', () => {
-    const order = walkOrder(day)
+    const order = walkOrder(day, 'oldest')
     expect(walkStep(order, 'trade', 1)).toBe('live')
     expect(walkStep(order, 'deeper', 1)).toBe('note')
     expect(walkStep(order, 'note', -1)).toBe('deeper')

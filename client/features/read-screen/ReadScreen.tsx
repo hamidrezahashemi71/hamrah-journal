@@ -11,6 +11,7 @@ import { applyMark, type MarkChange, type Marks } from '../../../shared/text-mar
 import { useWords } from '../../app/locale/useWords.ts'
 import { Dialog, useToast } from '../../design/index.ts'
 import { dayStepOf } from '../cards/keymap.ts'
+import { useCardOrder } from '../cards/order/useCardOrder.ts'
 import { clockTime } from '../cards/time.ts'
 import { TagChips } from '../tags/TagChips.tsx'
 import { saveMarks } from './api.ts'
@@ -62,8 +63,9 @@ export function ReadScreen({ card, cards, images, event, instruments, onWalk, on
     selectIn(text.current, to.start, to.end)
   })
 
+  const order = useCardOrder() // the list's own order, so the next card is the one below it on screen (UX-10A item 2)
   const walk = (step: 1 | -1): void => {
-    const next = walkStep(walkOrder(cards), card.id, step)
+    const next = walkStep(walkOrder(cards, order), card.id, step)
     if (next !== null) onWalk(next)
   }
 

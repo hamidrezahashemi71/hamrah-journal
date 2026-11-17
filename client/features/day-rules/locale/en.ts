@@ -28,7 +28,7 @@ const en = {
     balance: 'Show the balance during the day',
     balanceHint: 'Default: off for a prop account. Off, the balance and today’s money read ••••; R, the budget in %, open risk and floating stay.',
     firstTouch: 'The «first touch» warning',
-    firstTouchHint: 'Shown with ⚠ in the sizing panel when you pick «first touch». It only warns.',
+    firstTouchHint: 'Shown with ⚠ in the plan form when you pick «first touch». It only warns.',
     firstTouchError: 'Write one line of 1 to 120 characters.',
     missedUrge: 'Minutes of «an urge to make it back?» after a missed setup',
     missedUrgeHint: 'For this many minutes after «missed», the sizing panel shows ⚠ «an urge to make it back?». 0 is off.',

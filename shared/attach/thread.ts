@@ -53,3 +53,23 @@ export function threadCards<T extends Nestable>(cards: readonly T[]): ThreadedCa
   for (const card of cards) visit(card, 0) // what a loop left unreached
   return out
 }
+
+/** The day's order on screen (UX-10A item 2, his brief): newest first by default, or the day as it happened. */
+export type CardOrder = 'newest' | 'oldest'
+
+/**
+ * **The threads in the order he chose** (UX-10A item 2, D-1015). `oldest` is `threadCards` as it is; `newest` reverses
+ * the **threads**, never the cards in them — each root keeps its cards under it, a parent first and its children in their
+ * own time order, so a card drawn under another stays under it either way (his brief: "attached cards stay with their
+ * parent"). Display only: day.md, the AI package, the review and the server's order stay the day as it happened.
+ */
+export function orderThreads<T>(threaded: readonly ThreadedCard<T>[], order: CardOrder): ThreadedCard<T>[] {
+  if (order === 'oldest') return [...threaded]
+  const threads: ThreadedCard<T>[][] = []
+  for (const entry of threaded) {
+    const last = threads[threads.length - 1]
+    if (entry.depth === 0 || last === undefined) threads.push([entry])
+    else last.push(entry)
+  }
+  return threads.reverse().flat()
+}

@@ -90,6 +90,13 @@ const en = {
     foldAll: 'Fold all',
     unfoldAll: 'Unfold all',
   },
+  /** The day's order, beside the filter (UX-10A item 2): the name says the order on screen, the hint what a press does. */
+  order: {
+    newest: 'Newest first',
+    oldest: 'Oldest first',
+    toOldest: 'Press for the day as it happened, oldest first. A card drawn under another stays under it.',
+    toNewest: 'Press for the newest first. A card drawn under another stays under it.',
+  },
   draft: {
     offered: (at: string): ReactNode =>
       `You have an unsaved draft from ${at}, written before this card changed somewhere else. Showing the saved card.`,

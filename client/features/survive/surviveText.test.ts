@@ -7,7 +7,7 @@ import type { SurviveFacts } from '../../../shared/survive/tomorrow.ts'
 import { textOfNode } from '../live-guard/collapse.ts'
 import en from './locale/en.ts'
 import fa from './locale/fa.ts'
-import { findingDetail, rulesStripLine, survivalLabel, surviveNotices, tomorrowLine } from './surviveText.ts'
+import { findingDetail, rulesStripLine, surviveNotices, tomorrowLine } from './surviveText.ts'
 
 /**
  * **SURVIVE-1's sentences** — the strip's «فردا» and «قوانین» lines, a finding's row, and R32's label, in his words.
@@ -54,13 +54,5 @@ describe('«سازگاری قوانین»', () => {
     expect(textOfNode(c.detail)).toBe('خودت 1 % · پراپ 0.73 %')
     expect(findingDetail(finding({ key: 'a', field: 'prop_daily_dd_max_bp', ours_bp: null, theirs_bp: null, missing: ['prop_daily_dd_max_bp', 'prop_target_bp'] }), fa).detail)
       .toBe('خالی: افت روزانه، هدف سود')
-  })
-})
-
-describe('R32’s label', () => {
-  it('reads «ریسک بقا 0.73 % (بدترین افت 11R × 1.5 در 12 %)», and nothing while R32 is off', () => {
-    const his = { prop_total_dd_max_bp: 1_200, strategy_max_dd_r_hundredths: 1_100, survival_safety_hundredths: 150 }
-    expect(textOfNode(survivalLabel(his, fa))).toBe('ریسک بقا 0.73 % (بدترین افت 11R × 1.5 در 12 %)')
-    expect(survivalLabel({ ...his, strategy_max_dd_r_hundredths: null }, fa)).toBeNull()
   })
 })

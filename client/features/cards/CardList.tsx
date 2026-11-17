@@ -1,4 +1,4 @@
-import { threadCards } from '../../../shared/attach/thread.ts'
+import { orderThreads, threadCards } from '../../../shared/attach/thread.ts'
 import { isUntouchedDraft } from '../../../shared/card-kinds/draft.ts'
 import { getCardKind, kindRecordedFrom } from '../../../shared/card-kinds/index.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
@@ -25,7 +25,7 @@ import { usePlanFromCard } from '../live-trade/planFromCard.ts'
 import { cardOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
 import { ReadLayer, ReadMenuItem, useReading } from '../read-screen/ReadLayer.tsx'
 import { PromoteMenuItem } from '../lessons/Promote.tsx'
-import { ChartLinesMenuItem } from '../plan-lines/ChartLinesMenuItem.tsx'
+import { ChartLinesToggle } from '../plan-lines/ChartLinesToggle.tsx'
 import { RefMenuItem } from '../card-ref/RefMenuItem.tsx'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
@@ -33,6 +33,7 @@ import { TagMenu } from '../tags/TagMenu.tsx'
 import { usePressToRead } from './pressToRead.ts'
 import { usePairHover } from '../settled-link/pairs.ts'
 import { CardImages } from './images/CardImages.tsx'
+import { useCardOrder } from './order/useCardOrder.ts'
 import type { CardFolds } from './fold/useCardFolds.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import { RowActions } from './RowActions.tsx'
@@ -47,7 +48,8 @@ import type { CardListVariant } from '../sim/player/twin.ts'
 import type { PrepCardView } from '../../../shared/prep/view.ts'
 
 /**
- * A day's cards, in order — each card, then the cards drawn under it (`threadCards`, LIVE-1 AMENDMENT A).
+ * A day's cards, in order — each card, then the cards drawn under it (`threadCards`, LIVE-1 AMENDMENT A); newest thread
+ * first unless he turned it (`orderThreads`, UX-10A item 2).
  *
  * **There is not one card-kind name in this file, and there must never be.** It looks a definition up in the shared
  * registry and a View up in the client registry, and renders whatever comes back. That is the whole acceptance
@@ -118,29 +120,11 @@ export function CardList(props: CardListProps) {
   )
 }
 
-function Rows({
-  cards,
-  images,
-  balances,
-  currency,
-  instruments,
-  recordable,
-  folds,
-  onEdit,
-  onDelete,
-  onRecord,
-  closures,
-  onClosureChange,
-  kept,
-  keptHint,
-  revisionCounts,
-  planOffers,
-  prepCards,
-  planConditions,
-  liveEvents,
-  variant = 'own',
-}: CardListProps) {
+function Rows(props: CardListProps) {
+  const { cards, images, balances, currency, instruments, recordable, folds, onEdit, onDelete, onRecord, closures, onClosureChange } = props
+  const { kept, keptHint, revisionCounts, planOffers, prepCards, planConditions, liveEvents, variant = 'own' } = props
   const mechanical = variant === 'mechanical'
+  const order = useCardOrder() // newest first unless he turned it (UX-10A item 2) — threads reversed whole, never split
   const foldWords = useWords(CARDS_WORDS).fold
   const onPlan = usePlanFromCard()
   const planExecutor = usePlanExecutor()
@@ -155,7 +139,7 @@ function Rows({
       {/* An ordered list, because that is what a day of a journal is: the order carries meaning and
           the count is worth announcing. Each View renders an <article> inside its <li>. */}
       <ol className={styles.list} {...pairHover}>
-        {threadCards(cards).map(({ card, visualDepth }) => {
+        {orderThreads(threadCards(cards), order).map(({ card, visualDepth }) => {
           const definition = getCardKind(card.kind)
           const { View, Summary } = getCardKindUi(card.kind)
           const folded = folds.isFolded(card.id)
@@ -217,8 +201,9 @@ function Rows({
                   summary: <><Summary card={card} />{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? cardOfferButtons(card.id, planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
-                // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595).
-                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><ChartLinesMenuItem card={card} open={recordsAs !== null} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card) }}
+                // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595); an open
+                // plan's «نمایش روی چارت» beside the ★ (UX-10A item 9), by `recordsAs` — no kind named.
+                marks={mechanical ? undefined : { star: <><StarToggle card={card} /><ChartLinesToggle card={card} open={recordsAs !== null} /></>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card) }}
                 // Built here, placed by the kind. The list still names no kind; the View still decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (
                   <RowActions

@@ -1,0 +1,35 @@
+/*
+ * **An icon at a mark's size** (UX-10A item 9, D-1015): beside the ★ on a card's header, the star's own box — 1.25rem,
+ * no padding, no border — so a header that carries one is no taller than one that does not (UX rule 9). Quiet at rest,
+ * as the star is; on is a fill behind the glyph as well as the ink, never colour alone (DS law: selection is not hue).
+ * Semantic tokens and logical properties only (`palette-use.test.ts`, `logical-properties.test.ts`).
+ */
+.mark {
+  flex: none;
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.25rem;
+  min-block-size: 1.25rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-faint);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mark:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.mark[aria-pressed='true'] {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+}
+
+.mark:disabled {
+  cursor: not-allowed;
+  color: var(--text-disabled);
+}

@@ -12,7 +12,6 @@ const trades = (closed: number): string => (closed === 0 ? 'No trades' : closed 
  */
 const en = {
   toolbar: {
-    positionSize: 'Position size',
     accounts: 'Accounts',
   },
   header: {

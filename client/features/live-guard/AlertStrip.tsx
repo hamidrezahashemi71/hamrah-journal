@@ -6,15 +6,10 @@ import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/statu
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
-import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { clockTime } from '../cards/time.ts'
 import { useBalanceVeil, useDayRules } from '../day-rules/dayRules.ts'
-import { DAY_RULES_WORDS } from '../day-rules/locale/index.ts'
 import { DayEndButton } from '../day-end/DayEndButton.tsx'
 import { UntaggedToday } from '../plays/UntaggedToday.tsx'
-import { dayGates } from '../sizing/gates.ts'
-import { SIZING_WORDS } from '../sizing/locale/index.ts'
-import { SizingPanel } from '../sizing/SizingPanel.tsx'
 import { SURVIVE_WORDS } from '../survive/locale/index.ts'
 import { surviveNotices } from '../survive/surviveText.ts'
 import { AlertList } from './AlertList.tsx'
@@ -48,12 +43,13 @@ import styles from './AlertStrip.module.css'
  *   that once, in a line of its own.
  * - **Today, the daily risk budget in one line** (5L-B1): the budget, the risk used and what is left — or, when the
  *   risk used is not known, why — and the profit lock's state. An account judged from the connector alone says so.
- * - **Today, the sizing panel as a fold** (5L-B2, `features/sizing/`): what the next entry may risk, from the same status.
+ * - **No sizing panel** (UX-10A item 4, D-1015): «حجم ورود بعدی» left the day status by his brief — sizing lives in the
+ *   plan form; his «تاچ اول» warning moved there with it.
  * - **Consecutive repeats of one alert are one row** (`collapse.ts`, PLAN-1): `22:21–22:25 · R13a ×5` and the sentence
  *   once, opening to the five rows. Display only — every row is still in the page, and nothing is written. Its tooltip
  *   counts the rows the Telegram gate held back (FIELD-1C): «4 پیام به تلگرام فرستاده نشد».
  * - **The list is an accordion, folded by default** (FIELD-2, `AlertList`): one line of counts by level, and today's
- *   level-3 alerts under it. The lines above it — the guard, the budget, the phone, the sizing — are never folded.
+ *   level-3 alerts under it. The lines above it — the guard, the budget, the phone, «پایان روز» — are never folded.
  * - **One height on every day** (FIELD-3 item 2, D-638): those lines are reserved rows (`StripRows`), blank where they do
  *   not apply, and the alerts' area is fixed for each state of the fold — so the first card starts at the same point on
  *   a day of no alerts, of thirty, and while the read is on its way.
@@ -61,26 +57,18 @@ import styles from './AlertStrip.module.css'
  *
  * It warns. It never blocks a save and never touches MetaTrader (spec §1.1, §1.3).
  */
-export function AlertStrip({ accountId, accountName, day, today, currency, instruments }: {
+export function AlertStrip({ accountId, day, today, currency }: {
   accountId: string
-  /** Named in the sizing panel's source line: whose definition sized the entry. */
-  accountName: string
   day: string
   today: string
   currency: string
-  /** This account's definitions (0027), for the sizing panel's symbols and scales. */
-  instruments: readonly Instrument[]
 }) {
   const words = useWords(LIVE_GUARD_WORDS)
-  const dayRuleWords = useWords(DAY_RULES_WORDS)
-  const sizingWords = useWords(SIZING_WORDS)
   const surviveWords = useWords(SURVIVE_WORDS)
   const conditionWords = useWords(PLAN_CONDITIONS_WORDS)
   const live = day === today
-  // GREEN-2: Q1's gate for the sizing panel's row, and G8's veil over the budget's money — today's alone.
+  // GREEN-3's «پایان روز» and PLAY-1A's untagged row read today's rules; G8's veil covers the budget's money — today's alone.
   const rules = useDayRules(accountId)
-  // GREEN-3: the day ended and the missed-setup urge beside it, in the same rows — today's alone.
-  const gates = live && rules !== null ? dayGates(rules, { q1: (mood) => dayRuleWords.gateRow(dayRuleWords.short[mood]), ...sizingWords.gates }) : []
   const veiled = useBalanceVeil(accountId).veiled(day)
   // The day panel's one read of the guard (`dayGuard.tsx`), shared with the open #trade cards (FIELD-1B).
   const guard = useDayGuard()
@@ -118,11 +106,6 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
         phone={now === null ? null : phoneLine(now, accountId, words)}
         lookouts={now === null ? [] : lookoutLines(now, accountId, words)}
         dayEnd={live && rules !== null && rules.day !== null && <DayEndButton accountId={accountId} ended={rules.day_end} />} untagged={live && rules !== null && rules.day_end !== null && <UntaggedToday accountId={accountId} />}
-        sizing={guard !== null && now?.state === 'watching' && now.account_id === accountId && (
-          <SizingPanel budget={now.budget} sizing={now.sizing} prop={now.prop} propDrawdown={now.prop_drawdown ?? null} survive={now.survive ?? null} instruments={instruments} accountName={accountName} currency={currency}
-            weights={guard.weights} balanceAtDayStartMinor={now.balance_at_day_start_minor}
-            gates={gates} firstTouchWarning={rules?.first_touch_warning ?? null} />
-        )}
       />
       <AlertList alerts={data?.alerts ?? []} known={data !== null} live={live} keyOf={(alert) => ({
         // The same thing said again: the rule, its level, and the words on screen. One that did not reach his phone stands alone.

@@ -1,6 +1,8 @@
+import { useDirection } from '@radix-ui/react-direction'
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 
 import { Button } from './Button.tsx'
+import styles from './IconButton.module.css'
 import { Tooltip } from './Tooltip.tsx'
 
 /**
@@ -12,23 +14,44 @@ import { Tooltip } from './Tooltip.tsx'
  * required — it is the button's accessible name (`aria-label`) and the tooltip's text, so an icon can never be unnamed,
  * and a spec or a screen reader finds it by the same word the text button had. A confirmation before a delete stays the
  * caller's, unchanged.
+ *
+ * The day bar's controls are icons too (UX-10A item 3, D-1015) — filter, fold all, unfold all, sync, the day's order —
+ * each named by the words its text button had. `badge` is what a control must still say beside its glyph (the filter's
+ * dot and «N از M» while it is on); `hint` is a longer tooltip under the name, where the text button had a `title`.
  */
-export type IconName = 'edit' | 'delete' | 'show' | 'hide' | 'copy' | 'detach' | 'like' | 'dislike'
+export type IconName =
+  | 'edit' | 'delete' | 'show' | 'hide' | 'copy' | 'detach' | 'like' | 'dislike'
+  | 'filter' | 'foldAll' | 'unfoldAll' | 'sync' | 'newestFirst' | 'oldestFirst' | 'back' | 'chart'
 export type IconTone = 'neutral' | 'danger'
+/** `action`: a `Button` `sm`, for a row's or a bar's actions. `mark`: the ★'s own box, for a toggle beside it on a header. */
+export type IconSize = 'action' | 'mark'
 
 interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children' | 'aria-label' | 'title'> {
   icon: IconName
   label: string
   tone?: IconTone
+  size?: IconSize
+  /** Said beside the glyph, inside the button — never the name; `label` names it. */
+  badge?: ReactNode
+  /** The tooltip's second line, under `label`. */
+  hint?: string
   ref?: Ref<HTMLButtonElement>
 }
 
-export function IconButton({ icon, label, tone = 'neutral', ...props }: IconButtonProps) {
+export function IconButton({ icon, label, tone = 'neutral', size = 'action', badge, hint, ...props }: IconButtonProps) {
   return (
-    <Tooltip text={label}>
-      <Button {...props} variant={tone === 'danger' ? 'danger' : 'ghost'} size="sm" aria-label={label} data-icon={icon}>
-        <Glyph icon={icon} />
-      </Button>
+    <Tooltip text={hint === undefined ? label : <>{label}<br />{hint}</>}>
+      {size === 'mark' ? (
+        <button {...props} type="button" className={styles.mark} aria-label={label} data-icon={icon}>
+          <Glyph icon={icon} />
+          {badge}
+        </button>
+      ) : (
+        <Button {...props} variant={tone === 'danger' ? 'danger' : 'ghost'} size="sm" aria-label={label} data-icon={icon}>
+          <Glyph icon={icon} />
+          {badge}
+        </Button>
+      )}
     </Tooltip>
   )
 }
@@ -89,12 +112,50 @@ const STROKES: Readonly<Record<IconName, ReactNode>> = {
       <path d="M7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6a2 2 0 0 1-2 1.7H7" />
     </g>
   ),
+  // The day bar (UX-10A item 3): every one symmetric about its vertical axis, or round, so an RTL page draws it as is.
+  filter: <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z" />,
+  // Two chevrons closing on a line, and the same two opening away from it.
+  foldAll: (
+    <>
+      <path d="m7 3 5 5 5-5M7 21l5-5 5 5" />
+      <path d="M4 12h16" />
+    </>
+  ),
+  unfoldAll: (
+    <>
+      <path d="m7 8 5-5 5 5M7 16l5 5 5-5" />
+      <path d="M4 12h16" />
+    </>
+  ),
+  sync: (
+    <>
+      <path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3" />
+      <path d="M18 3v4h-4M6 21v-4h4" />
+    </>
+  ),
+  // The day's order: the widest line where the newest card is — at the top, or at the foot.
+  newestFirst: <path d="M4 6h16M7 12h10M10 18h4" />,
+  oldestFirst: <path d="M10 6h4M7 12h10M4 18h16" />,
+  // «بازگشت» (UX-10A item 5): an arrow to the start edge — drawn for a left-to-right page, turned over on an RTL one.
+  back: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  // «نمایش روی چارت» (UX-10A item 9): a price line over its axes — a chart's own picture, the same in both directions.
+  chart: (
+    <>
+      <path d="M4 4v16h16" />
+      <path d="m7 15 4-4 3 3 5-6" />
+    </>
+  ),
 }
 
+/** The one glyph that points along the line of text, so it follows the page's direction (DS law 4). */
+const FOLLOWS_DIRECTION: ReadonlySet<IconName> = new Set(['back'])
+
 function Glyph({ icon }: { icon: IconName }) {
+  const rtl = useDirection() === 'rtl'
+  const turned = rtl && FOLLOWS_DIRECTION.has(icon)
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {STROKES[icon]}
+      {turned ? <g transform="matrix(-1 0 0 1 24 0)">{STROKES[icon]}</g> : STROKES[icon]}
     </svg>
   )
 }

@@ -17,6 +17,12 @@ import styles from './Toolbar.module.css'
 export const ToolbarEndContext = createContext<ReactNode>(null)
 
 /**
+ * **What a toolbar starts with on every page but the journal: the back icon** (UX-10A item 5, D-1015) — a slot for the
+ * end slot's reasons: `App.tsx` knows the route and fills it; this layer only says it goes first, at the start edge.
+ */
+export const ToolbarBackContext = createContext<ReactNode>(null)
+
+/**
  * A row of actions with a title and an optional trailing group.
  *
  * Composition over configuration: the caller passes the controls as children rather than
@@ -29,9 +35,11 @@ interface ToolbarProps {
 
 export function Toolbar({ title, children }: ToolbarProps) {
   const end = useContext(ToolbarEndContext)
+  const back = useContext(ToolbarBackContext)
 
   return (
     <div className={styles.toolbar} data-toolbar>
+      {back}
       <Mark />
       {title !== undefined && <div className={styles.title}>{title}</div>}
       <div className={styles.actions}>{children}</div>

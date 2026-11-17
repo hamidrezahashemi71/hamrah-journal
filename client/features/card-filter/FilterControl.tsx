@@ -4,7 +4,7 @@ import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { tagLabel, type Tag } from '../../../shared/schemas/tag.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { BelowBar, Button } from '../../design/index.ts'
+import { BelowBar, Button, IconButton } from '../../design/index.ts'
 import { EMPTY_FILTER, type CardFilter } from './filter.ts'
 import { FILTER_WORDS } from './locale/index.ts'
 import type { DayFilter } from './useCardFilter.ts'
@@ -27,18 +27,19 @@ export function FilterControl({ filter, tags }: { filter: DayFilter; tags: reado
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
+      <IconButton
+        icon="filter"
+        label={words.button}
+        hint={words.hint}
         aria-expanded={open}
-        title={words.hint}
         data-card-filter={on ? 'on' : 'off'}
         onClick={() => { setOpen((was) => !was) }}
-      >
-        {on && <span className={styles.dot} aria-hidden="true" />}
-        {words.button}
-        {on && day !== null && <span className={`${styles.count} tabular`} data-filter-count>{words.count(day.shown.length, day.total)}</span>}
-      </Button>
+        // An icon since UX-10A item 3 (D-1015); while on, it still says so beside the glyph — the dot and «N از M».
+        badge={on && <>
+          <span className={styles.dot} aria-hidden="true" />
+          {day !== null && <span className={`${styles.count} tabular`} data-filter-count>{words.count(day.shown.length, day.total)}</span>}
+        </>}
+      />
       {open && (
         <BelowBar>
           <div className={styles.panel} data-filter-panel onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}>

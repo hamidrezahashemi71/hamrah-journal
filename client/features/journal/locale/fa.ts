@@ -13,7 +13,6 @@ const trades = (closed: number): string => (closed === 0 ? 'بدون معامل�
  */
 const fa = {
   toolbar: {
-    positionSize: 'محاسبهٔ حجم',
     accounts: 'حساب‌ها',
   },
   header: {

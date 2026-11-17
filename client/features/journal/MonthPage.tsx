@@ -142,7 +142,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         (D-809). Each measured, so the day's controls sit directly under what sticks however either wraps.
       */}
       <div className={styles.top} ref={toolbarRef}>
-      <JournalToolbar onCalculate={() => { setCalculating(true) }} pin={{ accountName: account.data?.name ?? null, openPlans, instruments }} />
+      <JournalToolbar pin={{ accountName: account.data?.name ?? null, openPlans, instruments }} />
       </div>
 
       <div className={styles.headerStick} ref={headerRef} data-unstuck={statusOpen ? '' : undefined} style={{ '--toolbar-offset': `${String(toolbar)}px` } as CSSProperties}>
@@ -153,7 +153,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         onSynced={announceDayChanged}
         currency={currency}
         status={{ open: statusOpen, onOpenChange: setStatusOpen }}
-        strip={day !== null && <AlertStrip accountId={accountId} accountName={account.data?.name ?? ''} day={day} today={today} currency={currency} instruments={instrumentRows} />}
+        strip={day !== null && <AlertStrip accountId={accountId} day={day} today={today} currency={currency} />}
         onShiftMonth={(delta) => { navigate({ name: 'month', accountId, month: shiftMonth(month, delta), day: null }) }}
         onToday={() => { navigate({ name: 'month', accountId, month: monthOf(today), day: today }) }}
       />

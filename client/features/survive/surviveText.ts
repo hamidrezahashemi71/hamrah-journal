@@ -45,13 +45,6 @@ export function findingDetail(finding: Finding, words: SurviveWords): { readonly
 export const survivalOf = (settings: Pick<GuardSettings, 'prop_total_dd_max_bp' | 'strategy_max_dd_r_hundredths' | 'survival_safety_hundredths'>): number | null =>
   survivalRiskBp(settings.prop_total_dd_max_bp, settings.strategy_max_dd_r_hundredths, settings.survival_safety_hundredths)
 
-/** «ریسک بقا 0.73 % (بدترین افت 11R × 1.5 در 12 %)» — the gate row's words; null while R32 is off. */
-export function survivalLabel(settings: Pick<GuardSettings, 'prop_total_dd_max_bp' | 'strategy_max_dd_r_hundredths' | 'survival_safety_hundredths'>, words: SurviveWords): ReactNode | null {
-  const bp = survivalOf(settings)
-  const { prop_total_dd_max_bp: total, strategy_max_dd_r_hundredths: dd } = settings
-  if (bp === null || total === null || dd === null) return null
-  return words.survival.label(bpText(bp), bpText(dd), bpText(settings.survival_safety_hundredths), bpText(total))
-}
 
 /**
  * **The strip's two SURVIVE-1 notices** — today, while the guard watches this account: «فردا …» first in the notices

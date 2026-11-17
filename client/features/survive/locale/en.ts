@@ -53,8 +53,6 @@ const words = {
   },
   survival: {
     capName: 'survival risk',
-    label: (value: string, dd: string, safety: string, total: string): ReactNode =>
-      sentence('Survival risk ', pct(value), ' (worst drawdown ', ltr(`${dd}R × ${safety}`), ' in ', pct(total), ')'),
     live: (value: string): string => `Survival risk ${value} %`,
     off: 'Survival risk: off until the worst drawdown and the total drawdown are both set.',
     above: (value: string): string => `Above the survival risk ${value} % — see Settings → Account.`,

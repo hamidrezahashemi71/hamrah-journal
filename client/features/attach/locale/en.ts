@@ -4,13 +4,16 @@ import type { AttachRefusal } from '../../../../shared/attach/rules.ts'
 
 /** One card drawn under an older one (LIVE-1 AMENDMENT A) — `FARSI_COPY_REVIEW.md` §110, APPROVED 2026-11-03. */
 const words = {
-  /** The «…» menu's section: the cards above this one it may go under, ticked where it is. */
-  menuTitle: 'Under a card above',
-  menuNone: 'No card above it to go under',
+  /**
+   * The «…» menu's section: the older cards this one may go under, ticked where it is — folded until pressed. «older», not
+   * «above», since the day can be drawn newest first (UX-10A item 2, §129).
+   */
+  menuTitle: 'Under an older card',
+  menuNone: 'No older card to go under',
   /** `HH:MM #kind — its first words`. */
   option: (time: string, hashtag: string, firstLine: string) => (firstLine === '' ? `${time} ${hashtag}` : `${time} ${hashtag} — ${firstLine}`),
-  detach: 'Detach from the card above',
-  attached: 'Drawn under the card above',
+  detach: 'Detach from its parent card',
+  attached: 'Drawn under the older card',
   detached: (seconds: number): ReactNode => `Detached · ${String(seconds)} s`,
   undo: 'Undo',
   dismiss: 'Close',
@@ -21,7 +24,7 @@ const words = {
     DELETED: 'That card is in the bin.',
     OTHER_ACCOUNT: 'Only under a card of the same account.',
     OTHER_DAY: 'Only under a card of the same day.',
-    NOT_ABOVE: 'Only onto an older card, above it.',
+    NOT_ABOVE: 'Only onto a card older than it.',
     CYCLE: 'That card is itself under this one.',
     LINK_ELSEWHERE: 'This trade already answers another plan.',
     LINK_NOT_HIS: 'That link is set by the sync, not by a drag.',

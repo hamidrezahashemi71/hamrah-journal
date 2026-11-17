@@ -5,7 +5,7 @@ import styles from './AlertStrip.module.css'
 
 /**
  * **The strip's four lines above the alerts, always drawn** (FIELD-3 item 2, D-638): the guard, the budget, the prop
- * limits, the phone and lookouts on one line, and the sizing fold. The prop line (PROP-1, D-650) leads the notices row,
+ * limits, the phone and lookouts on one line, and «پایان روز»'s line. The prop line (PROP-1, D-650) leads the notices row,
  * which is empty on a day nothing is wrong — so it costs no height. Each is one line high on every day — today with its words, a past day
  * or a read still on its way blank — so the cards below start at the same height whatever the day holds (BUG-2's
  * reserved rows, D-569). A line too long for the column is cut with an ellipsis, its whole text in the tooltip.
@@ -13,7 +13,7 @@ import styles from './AlertStrip.module.css'
  * The attributes the lines always had (`data-guard`, `data-budget`, `data-phone`, `data-lookout`) are on what they say,
  * never on the reserved row — so "no guard line" is still no element.
  */
-export function StripRows({ guard, budget, condition, survive, rules, prop, ceilings, trades, phone, lookouts, dayEnd, sizing, untagged }: {
+export function StripRows({ guard, budget, condition, survive, rules, prop, ceilings, trades, phone, lookouts, dayEnd, untagged }: {
   guard: { readonly state: string; readonly line: ReactNode } | null
   /**
    * The plan rule that fired last today (SIG-A engine, D-860): the notices row's first words — a calm line, never a
@@ -34,14 +34,13 @@ export function StripRows({ guard, budget, condition, survive, rules, prop, ceil
   phone: { readonly reader: string; readonly line: ReactNode } | null
   lookouts: readonly { readonly key: string; readonly line: ReactNode }[]
   /**
-   * «پایان روز» (GREEN-3 D): today only — the button, or how the day was ended. On the sizing fold's own line, at its
-   * inline end — never in a one-line row (a row is cut with an ellipsis, and a control cut in half cannot be pressed),
-   * and never a line of its own (today would stand taller than any other day, D-569).
+   * «پایان روز» (GREEN-3 D): today only — the button, or how the day was ended. On a reserved line of its own, at its
+   * inline end — never in a one-line text row (a row is cut with an ellipsis, and a control cut in half cannot be
+   * pressed); the line is one high on every day (D-569), as the sizing fold's was before it left (UX-10A, D-1015).
    */
   dayEnd: ReactNode
-  /** PLAY-1A (D-993): today's untagged trades, once the day is ended — a row of its own under the sizing row. */
+  /** PLAY-1A (D-993): today's untagged trades, once the day is ended — a row of its own under «پایان روز»'s line. */
   untagged?: ReactNode
-  sizing: ReactNode
 }) {
   const notices: ReactNode[] = [
     ...(condition === null ? [] : [<span key="condition" data-plan-condition={condition.condition}>{condition.line}</span>]),
@@ -68,9 +67,7 @@ export function StripRows({ guard, budget, condition, survive, rules, prop, ceil
       <Row name="notices">
         {notices.map((notice, index) => <span key={index}>{index > 0 ? ' ' : ''}{notice}</span>)}
       </Row>
-      {/* The size of the next entry (5L-B2): today, while the guard watches this account. Opened, it is his to close. */}
-      <div className={styles.sizingRow} data-strip-row="sizing">
-        {sizing}
+      <div className={styles.endRow} data-strip-row="day-end">
         {dayEnd !== null && dayEnd !== undefined && dayEnd !== false && <div className={styles.dayEnd}>{dayEnd}</div>}
       </div>
       {untagged}

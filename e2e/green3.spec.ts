@@ -14,11 +14,13 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
  *
  * - «Missed» on an open plan marks it — the plan says so, with no verdict while there are no bars (this run has no
  *   connector), and stops offering «Missed»; «Undo» puts it back.
- * - «End the day» in the guard strip asks why, ends the day, and the sizing panel shows ✖ «The day is over» above an
- *   answer still given; «first touch» in the panel adds his FIRST_TOUCH warning; «Undo» takes the end back.
+ * - «End the day» in the guard strip asks why, ends the day and says how; «Undo» takes the end back. «first touch» in
+ *   a plan's form shows his FIRST_TOUCH warning — the sizing panel that showed it left the day status (UX-10A item 4,
+ *   D-1015; his ruling: the warning moved to where an entry type is picked).
  *
  * Red-proofs, each against this file alone: the missed line drawn without the mark; the DAY_END row not raised after
- * the end — each turned a case below red.
+ * the end (at the time of the panel); the first-touch row drawn for every entry type in the plan form — each turned a
+ * case below red.
  */
 // English, with the harness's two pins: the mood picker stays shut and the balance unveiled (`harness-pins.ts`).
 test.use({ storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...HARNESS_PINS] }] } })
@@ -59,7 +61,7 @@ test('«Missed» marks an open plan, says no verdict without bars, and «Undo» 
   await expect(card.locator('[data-missed-mark]')).toBeVisible()
 })
 
-test('«End the day» ends it, the sizing panel says so above a size still given, and «Undo» takes it back', async ({ page }, testInfo) => {
+test('«End the day» ends it and says how, and «Undo» takes it back', async ({ page }, testInfo) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, `Day end (${testInfo.project.name})`, NO_RULES)
   await answerGuard(page, accountId, today)
@@ -73,16 +75,23 @@ test('«End the day» ends it, the sizing panel says so above a size still given
   await dialog.locator('[data-day-end-save]').click()
   await expect(page.locator('[data-day-ended="TWO_TRADES"]')).toContainText('Day ended — Two trades')
 
-  const panel = page.locator('[data-sizing]')
-  await panel.locator('summary').click()
-  await expect(panel.locator('[data-sizing-gate="DAY_END"]')).toHaveText('✖ The day is over — ended with «پایان روز»')
-  await expect(panel.locator('[data-sizing-gate="FIRST_TOUCH"]')).toHaveCount(0)
-  await panel.locator('[data-chips="entry-type"] [data-chip="FIRST_TOUCH"]').click()
-  await expect(panel.locator('[data-sizing-gate="FIRST_TOUCH"]')).toHaveText('⚠ تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند')
-
   await page.locator('[data-day-end-undo]').click()
   await expect(page.locator('[data-day-end]')).toBeVisible()
-  await expect(panel.locator('[data-sizing-gate="DAY_END"]')).toHaveCount(0)
+  await expect(page.locator('[data-day-ended]')).toHaveCount(0)
+})
+
+/** His «تاچ اول» warning, in a plan's form (GREEN-3 A; moved from the sizing panel, UX-10A item 4, D-1015). */
+test('«first touch» picked in a plan’s form shows his warning — a warning only, for that entry type alone', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `First touch (${testInfo.project.name})`, NO_RULES)
+  await openDayOf(page, accountId, today)
+  await page.getByRole('button', { name: '#plan' }).click()
+  const form = page.getByRole('dialog')
+  await expect(form.locator('[data-plan-gate="FIRST_TOUCH"]')).toHaveCount(0)
+  await form.locator('[data-chips="entry-type"] [data-chip="FIRST_TOUCH"]').click()
+  await expect(form.locator('[data-plan-gate="FIRST_TOUCH"]')).toHaveText('⚠ تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند')
+  await form.locator('[data-chips="entry-type"] [data-chip="SECOND_ENTRY"]').click()
+  await expect(form.locator('[data-plan-gate="FIRST_TOUCH"]')).toHaveCount(0)
 })
 
 /**

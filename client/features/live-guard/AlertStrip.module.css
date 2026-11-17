@@ -32,18 +32,14 @@
   color: var(--text-faint);
 }
 
-/* The sizing fold: one line folded, as tall as he opens it. */
-.sizingRow {
+/* «پایان روز»'s line (GREEN-3 D): one line on every day, the button at its inline end. The sizing fold that once took
+   the rest of it left the day status (UX-10A item 4, D-1015). */
+.endRow {
   min-block-size: 1lh;
   display: flex;
   align-items: flex-start;
+  justify-content: flex-end;
   gap: var(--space-2);
-}
-
-/* The sizing fold takes the line; «پایان روز» sits at its inline end (GREEN-3 D). */
-.sizingRow > details {
-  flex: 1 1 auto;
-  min-inline-size: 0;
 }
 
 .dayEnd {

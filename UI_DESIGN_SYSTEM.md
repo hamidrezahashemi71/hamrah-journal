@@ -66,7 +66,7 @@ before first render (stored choice, else `prefers-color-scheme`). With no script
 | `--compliance-within` | a rule kept (D-222) | `#96ab87` | `#516a3e` | stamps, verdicts |
 | `--news` | a news day (WRAP-2) | `#b3a68e` | `#69563a` | day edge, «خبر» badge |
 | `--mood-steady` / `-heated` / `-low` | mood tones (FIELD-1F) | olive / `#b4978e` / secondary | olive / `#82584a` / secondary | MoodControl |
-| `--caution` | a ⚠ gate row (GREEN-3) — never the loss red | `#b4978e` | `#82584a` | sizing panel |
+| `--caution` | a ⚠ gate row (GREEN-3) — never the loss red | `#b4978e` | `#82584a` | `GateLine` (plan form, send dialog) |
 | `--practice` | the simulator, and only it (SIM-3, D-758) | `#b692b0` | `#7a4a70` | TransportBar, SimShell, DayPicker |
 | `--chart-balance` / `-equity` / `-peak` | the equity chart's three lines (STATS-1A, D-900) — solid, dashed, dotted | = `--text-primary` / `-secondary` / `-faint` | follow | `stats/charts/` |
 | `--chart-limit` | the chart's R31 (long dash) and R30 (one level per day) lines — never the loss red | = `--caution` | follow | `stats/charts/` |
@@ -139,7 +139,18 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   `show` / `hide` eye and `copy` for a secret, D-846; `detach`, a broken link, to take a card out from under another,
   LIVE-1; `like` / `dislike`, one thumb turned over, his two answers to a tip, MENTOR-1B), inside a `Tooltip`. `label` is required: it is the `aria-label`
   and the tooltip text (D-813).
-- Fits the fixed action slots (UX-1 rule 1, D-762). Keyboard: Tab stop, tooltip on focus. RTL: glyphs are symmetric.
+- The day's bar (UX-10A item 3, D-1015): `filter` (a funnel), `foldAll` / `unfoldAll` (two chevrons closing on a line,
+  opening from it), `sync` (two turning arrows), `newestFirst` / `oldestFirst` (the widest line where the newest card is) —
+  each named by the words its text button had, so a screen reader and a spec find it as before. `back`, an arrow to the
+  start edge, at the head of every bar but the journal's (item 5); `chart`, a price line over its axes, «نمایش روی چارت»
+  beside an open plan's ★ (item 9, `aria-pressed`).
+- `size`: `action` (the default, a `Button` `sm`) or `mark` — the ★'s own 1.25rem box, no padding, for a toggle beside
+  it on a card's header, so that header is no taller than any other (UX rule 9); on is a fill behind the glyph as well
+  as the ink. Its styles are `IconButton.module.css`.
+- `badge`: what a control must still say beside its glyph — the filter's dot and «N از M» while on. `hint`: a second
+  line in the tooltip, under the name, where a text button had a `title`.
+- Fits the fixed action slots (UX-1 rule 1, D-762). Keyboard: Tab stop, tooltip on focus. RTL: every glyph is symmetric
+  or round, but `back`, which points along the line and is turned over on an RTL page.
 - Do: every row's edit/delete is this (`icon-actions.test.ts`). Don't: a text «ویرایش»/«حذف» button; an icon without label.
 
 ### InfoHint
@@ -227,8 +238,9 @@ Source: `client/design/StepperInput.tsx` · Exports: `StepperInput`
 - A text number box + two step buttons (out of tab order); wheel steps only while focused; text, never a float.
 
 ### HeaderMenu
-Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuAction`, `HeaderMenuCheck`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuNote`, `HeaderMenuSeparator`
+Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuAction`, `HeaderMenuCheck`, `HeaderMenuFold`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuNote`, `HeaderMenuSeparator`
 - A card's «…» (Radix DropdownMenu, portalled above the sticky bar): tag ticks, one link out, overflowed actions, and a command (`HeaderMenuAction`: «خواندن», READ-1).
+- A list folded under one item (`HeaderMenuFold`, UX-10A item 1): one press opens or folds it, the menu stays open, `aria-expanded` says which, the chevron turned by the page's direction — «زیر کارتی قدیمی‌تر»'s cards, folded by default.
 
 ### RecentChanges
 Source: `client/design/RecentChanges.tsx` · Exports: `RecentChanges`, `DisclosureButton`
@@ -247,7 +259,9 @@ Source: `client/design/Mark.tsx` · Exports: `Mark` — the logo, inline so its 
 
 Source: `client/design/Skeleton.tsx` · Exports: `Skeleton` — variants `sync-rows`, `terminal-facts`; words kept in a `role="status"`; still under reduced motion.
 
-Source: `client/design/Toolbar.tsx` · Exports: `Toolbar`, `ToolbarEndContext` — title + actions + the app's end slot.
+Source: `client/design/Toolbar.tsx` · Exports: `Toolbar`, `ToolbarBackContext`, `ToolbarEndContext` — the back slot + title +
+actions + the app's end slot. `App.tsx` fills the back slot on every page but the journal (UX-10A item 5, D-1015):
+«بازگشت» steps back if this tab moved inside the app (`client/app/back.ts`, in memory), else goes to the journal.
 
 ---
 
@@ -281,16 +295,23 @@ Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/Cha
 
 ### Nested cards (one card drawn under an older one)
 Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/AttachControls.tsx`, `client/features/cards/CardList.tsx`
-- LIVE-1 AMENDMENT A (D-912): a card dragged by its kind chip onto a card **above** it is drawn under it; a drop below is
-  not prevented, so the browser says no. The row: indented a `--space-6` step per level (two at most), an elbow in the
+- LIVE-1 AMENDMENT A (D-912): a card dragged by its kind chip onto an **older** card is drawn under it — above it in the
+  day as it happened, below it newest first (UX-10A item 2, D-1015): the rule is time, never the place; a drop on a
+  newer card is not prevented, so the browser says no. The row: indented a `--space-6` step per level (two at most), an elbow in the
   gutter from the card above with its arrowhead at the parent's end (`--text-faint`), and a step smaller (`[data-nest]`).
   Logical properties only, so it mirrors by itself. A row that would take the drop shows a dashed `--border-control`.
 - The order is `threadCards`' — a parent, then its children in their own time — the same in the feed, the read screen's
   walk and `day.md`. A #live is placed by its trade and never dragged.
-- Keyboard: the card's «…» lists the cards above it may go under, ticked where it is. **Detach** is an `IconButton`
+- **Newest first by default** (UX-10A item 2, D-1015): `orderThreads` turns the **threads**, never the cards in them — a
+  parent stays first, its children under it in their own time. The icon beside «فیلتر» turns it («جدیدترین بالا» /
+  «قدیمی‌ترین بالا»), remembered per browser (`hamrah.dayOrder`); the read screen's walk follows it. Display only:
+  `day.md`, the AI package, the review and the server's order stay the day as it happened.
+- Keyboard: the card's «…» holds «زیر کارتی قدیمی‌تر» (`HeaderMenuFold`), **folded until pressed** (UX-10A item 1): open,
+  it lists the older cards it may go under, ticked where it is. **Detach** is an `IconButton`
   (`detach`) on a card he drew under another; at once, with the deletion strip's look and fifteen seconds to undo (P5).
 - Every press says what it did: an attach a toast, a detach the strip, a refusal its reason in words.
-- Don't: a downward attach; moving a card in the day's order; a second drag handle on the card.
+- Don't: an attach onto a newer card; «بالا» in its words (the order turns; «قدیمی‌تر» / «مادر» do not); moving a card in
+  the day's order; a second drag handle on the card.
 
 ### Read screen (one card, full-screen, to read)
 Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-screen/ReadScreen.tsx`, `client/features/read-screen/ReadPage.tsx`, `client/features/read-screen/FormatBar.tsx`, `client/features/text-marks/MarkedText.tsx`
@@ -300,8 +321,8 @@ Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-scree
   under it — they are never drawn inline. The text at `--text-lg` in a 48rem column, a #live's event lines without
   thumbnails, the screenshots large (up to 80rem); a press on one fills the page **inside the same dialog** (P4), and
   a press or Esc gives the page back.
-- ←/→ by the page's direction (the viewer's convention) and a swipe (`swipeStepOf`) walk the day in `threadCards`'
-  order: a card, then its children, each on its own page, which starts at its top. Esc and × close it to the same place
+- ←/→ by the page's direction (the viewer's convention) and a swipe (`swipeStepOf`) walk the day in the list's own order
+  (`orderThreads` over `threadCards`, UX-10A item 2 — the next card is the one below it on screen): a card, then its children, each on its own page, which starts at its top. Esc and × close it to the same place
   on the page — the card he opened at the same height — and the keyboard to the «…» it came from.
 - **The formatting bar**, docked at the foot, ONE row (a second only on a narrow window): size (کوچک · عادی · بزرگ),
   three tones + بی‌رنگ, پررنگ (`aria-pressed`). It acts on the words selected in the text and says so while none are;
@@ -572,8 +593,8 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
 
 ### «پنل پلن‌ها» — the open plans' numbers, always on top (PIN-1)
 Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`
-- **The button** (D-1005) is a `ghost` `sm` `Button` «پنل پلن‌ها» in the day view's toolbar, between «محاسبهٔ حجم» and
-  «حساب‌ها».
+- **The button** (D-1005) is a `ghost` `sm` `Button` «پنل پلن‌ها» in the day view's toolbar, before «حساب‌ها» («محاسبهٔ حجم»
+  left the bar with UX-10A item 4, D-1015: the calculator is the sidebar's entry and the `C` key).
   - It is `aria-pressed` while the window is open, and pressing it again closes the window.
   - It is drawn only where the browser has Document Picture-in-Picture, never in a framed page, and not in a window
     narrower than 47.5rem: measured, that is where the bar can hold it with its reload, theme and language on screen

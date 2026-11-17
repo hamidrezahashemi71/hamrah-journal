@@ -108,9 +108,15 @@ test('the «…» tick draws it under a card above; one press takes it back out,
   await threeNotes(page)
   const newest = row(page, 'Waiting for the retest.')
 
-  // The keyboard's way: the card's «…», ticking the card above it may go under.
+  // The keyboard's way: the card's «…», ticking the card above it may go under — the list folded until one press opens
+  // it, and the menu stays open (UX-10A item 1).
   await newest.locator('[data-card-chip]').hover()
   await newest.locator('[data-card-menu]').click()
+  await expect(page.locator('[data-attach-fold]')).toHaveAttribute('data-attach-fold', 'folded')
+  await expect(page.locator('[data-attach-fold]')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('[data-attach-option]')).toHaveCount(0)
+  await page.locator('[data-attach-fold]').click()
+  await expect(page.locator('[data-attach-fold]')).toHaveAttribute('aria-expanded', 'true')
   await page.locator('[data-attach-option]').filter({ hasText: 'Swept the high.' }).click()
   await page.keyboard.press('Escape')
   await expect(newest).toHaveAttribute('data-nest', '1')

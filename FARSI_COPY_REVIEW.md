@@ -5246,3 +5246,45 @@ A cancel written before 0073 keeps §82's «لغو شد: …» — its moment wa
 - **Q2** — `planLive` ends «اول «لغو سفارش»» — keep, or «برای ارسال دوباره اول سفارش را لغو کنید»?
 - **Q3** — `planUnknown` — keep, or shorter: «✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید»?
 - **Q4** — the plan's line «معاملهٔ 16:04» — keep, or «پر شد: معاملهٔ 16:04»?
+
+## 129. UX-10A — the day newest first, the day bar's icons, «بازگشت», «نمایش روی چارت» beside ★ (UX-10A, D-1015) — **PROPOSED with the plan (2026-11-17), for the owner's ruling**
+
+Figures stay Latin (UX rule 5). Reused unchanged as icon names (`aria-label` and tooltip): «فیلتر» and its hint (§71),
+«جمع کردن همه» / «باز کردن همه» (§16), «همگام‌سازی این روز» (§29), «نمایش روی چارت» (§118, APPROVED). Removed with the
+day status's sizing panel (item 4; his ruling: «تاچ اول» moves, the rest goes): its «حجم ورود بعدی» lines (§43, §52);
+«محاسبهٔ حجم» leaves the top bar and stays the sidebar's (§36). «تاچ اول»'s warning is his own text (§81), now in the
+plan form under the entry type; only its hint moved:
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `day-rules.firstTouchHint` | Settings → the day rules, under «تاچ اول» | Shown with ⚠ in the plan form when you pick «first touch». It only warns. | وقتی در فرم پلن «تاچ اول» را انتخاب کنید، همین جمله با ⚠ نشان داده می‌شود. فقط هشدار است. |
+
+### Attaching, no longer «above» (`client/features/attach/locale`, §110 — item 2: the day can be drawn newest first)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `menuTitle` | the «…» item, folded until pressed (item 1) | Under an older card | زیر کارتی قدیمی‌تر |
+| `menuNone` | open, with no card to go under | No older card to go under | کارتی قدیمی‌تر برای قرار گرفتن زیرش نیست |
+| `detach` | the icon on a card drawn under another | Detach from its parent card | جدا کردن از کارت مادر |
+| `attached` | the toast after an attach | Drawn under the older card | زیر کارت قدیمی‌تر قرار گرفت |
+| `refused.NOT_ABOVE` | a drop or a tick onto a newer card | Only onto a card older than it. | فقط روی کارتی قدیمی‌تر از آن. |
+
+### The day's order (`client/features/cards/locale`, `order.*` — item 2)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `newest` | the icon beside «فیلتر», its name while newest first (the default) | Newest first | جدیدترین بالا |
+| `oldest` | its name while oldest first | Oldest first | قدیمی‌ترین بالا |
+| `toOldest` | its tooltip's second line while newest first | Press for the day as it happened, oldest first. A card drawn under another stays under it. | با یک کلیک: روز به ترتیب وقوع، قدیمی‌ترین بالا. کارت متصل زیر کارت مادرش می‌ماند. |
+| `toNewest` | … while oldest first | Press for the newest first. A card drawn under another stays under it. | با یک کلیک: جدیدترین بالا. کارت متصل زیر کارت مادرش می‌ماند. |
+
+### «بازگشت» (`client/app/locale`, `back` — item 5) and «نمایش روی چارت»'s state (`client/features/plan-lines/locale` — item 9)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `back` | the arrow at the head of every bar but the journal's | Back | بازگشت |
+| `on` / `off` | «نمایش روی چارت»'s tooltip, under its name | On · Off | روشن · خاموش |
+
+- **Q1** — «کارت مادر» for the card a card is drawn under — keep, or «کارت اصلی»?
+- **Q2** — the order's names «جدیدترین بالا» / «قدیمی‌ترین بالا» — keep, or «اول جدیدترها» / «اول قدیمی‌ترها»?
+- **Q3** — `toOldest` «روز به ترتیب وقوع» — keep, or «به ترتیب زمان»?

@@ -1,5 +1,7 @@
 import type { Account } from '../../shared/schemas/account.ts'
+import { monthOf } from '../features/journal/month.ts'
 import type { ReadableStorage, WritableStorage } from './language.ts'
+import type { Route } from './routes.ts'
 
 /**
  * **Where an empty hash lands: the account he used last** (UX-1 item 4, D-365). It always opened the first account
@@ -39,4 +41,13 @@ export function writeLastAccount(storage: () => WritableStorage, accountId: stri
 export function landingAccount(accounts: readonly Account[], lastId: string | null): Account | null {
   const listed = accounts.filter((account) => account.archived_at === null)
   return listed.find((account) => account.id === lastId) ?? listed[0] ?? null
+}
+
+/**
+ * **The journal, as an address**: the landing account's `today`, else the accounts screen — where an empty hash lands,
+ * and where the back icon goes when this tab has no step inside the app to go back to (UX-10A item 5, D-1015).
+ */
+export function landingRoute(accounts: readonly Account[], lastId: string | null, today: string): Route {
+  const landing = landingAccount(accounts, lastId)
+  return landing === null ? { name: 'accounts' } : { name: 'month', accountId: landing.id, month: monthOf(today), day: today }
 }

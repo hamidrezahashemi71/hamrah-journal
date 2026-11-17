@@ -330,7 +330,7 @@ const STRUCTURAL: Record<string, string> = {
   starred: 'his ★, a toggle on the card header, never a field of the form (0036, D-594)',
   attached_to_card_id: 'the card it is drawn under — his drag, or a #live’s birth; never a field of the form (0057, LIVE-1)',
   body_marks: 'his size, colour and bold on the text — the read screen’s bar, never a field of the form (0058, READ-1)',
-  show_on_chart: '«نمایش روی چارت», a tick in an open #plan’s «…», never a field of the form (0065, PLAN-LINES-1)',
+  show_on_chart: '«نمایش روی چارت», an icon beside an open #plan’s ★ (UX-10A item 9; its «…» before), never a field of the form (0065, PLAN-LINES-1)',
   body_blocks: 'what a #note’s paragraphs are — the editor’s toolbar, never a field of a form (0066, NOTE-1A)',
   ref: 'its reference id, N-7K3QM — written once by createCard, shown in «…», never a field of a form (0067, NOTE-1B)',
   trigger_required: 'a plan made from a prep level — written once at its create by «ساخت #plan», never a field of the form (0068, UX-8 A2)',

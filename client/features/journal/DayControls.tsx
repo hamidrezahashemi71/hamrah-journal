@@ -4,6 +4,7 @@ import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { FoldControls } from '../cards/fold/FoldControls.tsx'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 import { NewCardBar } from '../cards/NewCardBar.tsx'
+import { CardOrderToggle } from '../cards/order/CardOrderToggle.tsx'
 import { BarSlotProvider } from '../../design/index.ts'
 import styles from './MonthPage.module.css'
 import { useScrollPaddingBelow } from './useScrollPaddingBelow.ts'
@@ -62,6 +63,7 @@ export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, 
         <BarSlotProvider value={panels}>{paste}</BarSlotProvider>
         <FoldControls folds={folds} />
         <BarSlotProvider value={panels}>{filter}</BarSlotProvider>
+        <CardOrderToggle />{/* newest first unless he turned it (UX-10A item 2) */}
         {deleteAll}
         <BarSlotProvider value={panels}>{sync}</BarSlotProvider>
       </div>

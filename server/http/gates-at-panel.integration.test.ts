@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { dayGates, entryGate } from '../../client/features/sizing/gates.ts'
+import { firstTouchRow } from '../../client/features/entry-type/firstTouch.ts'
 import { gatesAt, type DayGateKey } from '../../shared/day-mood/gates-at.ts'
 import type { DayRulesToday } from '../../shared/schemas/day-mood.ts'
 import type { EntryType } from '../../shared/schemas/entry-type.ts'
@@ -17,15 +17,17 @@ import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { dayMoodRoutes } from './day-mood-routes.ts'
 
 /**
- * **`gatesAt` says, of a past instant, what the sizing panel said at it** (STATS-1A, D-894; scope-warden's must-fix):
- * the panel's own rows — the real `/today` route, then the client's `dayGates` and `entryGate` — are recorded live
- * along one broker day, each before the next event exists; afterwards `gatesAt` reads the whole day's history and
- * must name the same keys at every one of those instants. Two implementations of "which rows stood" cannot drift
- * apart without this going red. The broker is UTC+3; the day is 2026-10-14 there from 21:00Z the evening before.
+ * **`gatesAt` says, of a past instant, what the day said live at it** (STATS-1A, D-894; scope-warden's must-fix): what
+ * the real `/today` route stands for — Q1's gate, «پایان روز», the missed-setup urge — and the plan form's «تاچ اول» row
+ * (`firstTouchRow`) are recorded live along one broker day, each before the next event exists; afterwards `gatesAt`
+ * reads the whole day's history and must name the same keys at every one of those instants. Two readings of "which rows
+ * stood" cannot drift apart without this going red. (Until UX-10A the live side was the sizing panel's rows; the panel
+ * left the day status, D-1015 — the same facts, read where they are now shown.) The broker is UTC+3; the day is
+ * 2026-10-14 there from 21:00Z the evening before.
  */
 const LOGIN = 96_440
 const DAY = '2026-10-14'
-const WORDS = { q1: () => 'q1', dayEnded: 'end', missedUrge: 'urge', firstTouch: (text: string) => text }
+const WORDS = { firstTouch: (text: string) => text }
 
 let temp: TempDb
 let instant: Date
@@ -44,11 +46,16 @@ const at = (hhmmss: string): Date => new Date(`${DAY}T${hhmmss}Z`)
 
 async function panelKeys(entryType: EntryType | null): Promise<DayGateKey[]> {
   const today = (await (await routes().request(`/accounts/${accountId}/today`)).json()) as DayRulesToday
-  return [...dayGates(today, WORDS), ...entryGate(entryType, today.first_touch_warning, WORDS)].map((row) => row.key)
+  return [
+    ...(today.gate === null ? [] : ['Q1' as const]),
+    ...(today.day_end === null ? [] : ['DAY_END' as const]),
+    ...(today.missed_urge === null ? [] : ['MISSED_URGE' as const]),
+    ...(firstTouchRow(entryType, today.first_touch_warning, WORDS) === null ? [] : ['FIRST_TOUCH' as const]),
+  ]
 }
 
-describe('gatesAt against the sizing panel', () => {
-  it('names the panel’s rows at every instant of a day — before and after each mood, mark and end', async () => {
+describe('gatesAt against the day’s live rows', () => {
+  it('names the live rows at every instant of a day — before and after each mood, mark and end', async () => {
     const plan = createCard(temp.db, makeCard(accountId, { kind: 'PLAN', day: DAY }), BY_OWNER)
     const said: { at: Date; entry: EntryType | null; keys: DayGateKey[] }[] = []
     const probe = async (...times: string[]): Promise<void> => {

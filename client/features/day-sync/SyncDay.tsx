@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { Account } from '../../../shared/schemas/account.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { BelowBar, Button } from '../../design/index.ts'
+import { BelowBar, IconButton } from '../../design/index.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import { SyncPanel } from './SyncPanel.tsx'
 
@@ -25,9 +25,8 @@ export function SyncDay({ account, day, onSynced, onBound }: SyncDayProps) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="ghost" size="sm" data-day-sync onClick={() => { setOpen(true) }}>
-        {words.open}
-      </Button>
+      {/* An icon since UX-10A item 3 (D-1015), named by the words it had. */}
+      <IconButton icon="sync" label={words.open} data-day-sync onClick={() => { setOpen(true) }} />
       {open && (
         <BelowBar>
           <SyncPanel account={account} scope={{ over: 'day', day }} onSynced={onSynced} onBound={onBound} onClose={() => { setOpen(false) }} />

@@ -4,6 +4,8 @@ import type { Words } from './words.ts'
 /** Approved by the owner in `FARSI_COPY_REVIEW.md` §1 (12b-2); the tab carries the name only (R7). */
 const fa = {
   title: 'همراه',
+  /** UX-10A — §129، پیشنهادی. */
+  back: 'بازگشت',
   notFound: {
     title: 'پیدا نشد',
     body: 'این نشانی به جایی در این ژورنال نمی‌رسد.',
