@@ -177,8 +177,12 @@ test('a note opened and closed untouched sends no write, and its stored text sta
   expect((await stored(page, at)).body).toBe(body)
 })
 
-test('a save during an autosave in flight, and a retry after a screenshot that failed, are never refused as changed elsewhere', async ({ page }) => {
-  // data-integrity-reviewer's re-review, N2 then N1: each write of the editor reads what the last one left.
+/*
+ * data-integrity-reviewer's re-review, N2 then N1: each write of the editor reads what the last one left. One journey
+ * until FLAKY-3 (D-1010), split at its "and": it ran at 25 of its 30 s in a green gate, so a slow machine failed it.
+ * The second half starts from the words the first one left, so every assertion stands as it was.
+ */
+test('a save during an autosave in flight is never refused as changed elsewhere', async ({ page }) => {
   const at = await aNote(page, 'Note editor races', 'Race')
   await openEditor(page, 'Race')
   await editor(page).press('Control+End')
@@ -195,7 +199,11 @@ test('a save during an autosave in flight, and a retry after a screenshot that f
   await page.keyboard.press('Control+s')
   expect((await saved as { status: () => number }).status()).toBe(200)
   await page.unroute(`**/api/cards/${at.id}/autosave`)
+})
 
+test('a retry after a screenshot that failed is never refused as changed elsewhere', async ({ page }) => {
+  const at = await aNote(page, 'Note editor retries', 'Race one two') // what the save in flight leaves, above
+  await openEditor(page, 'Race one two')
   // A screenshot whose upload fails once: the words are saved, the save is pressed again, and it goes through.
   await page.route(`**/api/cards/${at.id}/images`, (route) => route.abort(), { times: 1 })
   await page.locator('[data-note-editor]').evaluate((box, base64) => {

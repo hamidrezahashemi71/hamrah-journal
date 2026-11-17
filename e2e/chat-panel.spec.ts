@@ -69,12 +69,19 @@ test('the button sits in the bottom-start corner beside the sidebar’s, over no
   }
 })
 
-test('press → the panel; an answer streams in; Esc closes; open or closed is remembered; a closed gate is a line, not a greyed box', async ({ page }, testInfo) => {
+/*
+ * The journey, one test until FLAKY-3 (D-1010): it ran at 18 of its 30 s in a green gate and 33 in a slow one, so it was
+ * split at its "and"s — the answer, the closing and its memory, the gate. Each part opens its own day.
+ */
+async function chatDay(page: Page, name: string, stub: Stub): Promise<void> {
   const { today } = todayAndYesterday()
-  const accountId = await accountByApi(page, `Chat journey (${testInfo.project.name})`, NO_RULES)
-  const stub: Stub = { open: true, thread: [] }
+  const accountId = await accountByApi(page, name, NO_RULES)
   await stubClaude(page, today, stub)
   await openDayOf(page, accountId, today)
+}
+
+test('press → the panel; an answer streams in', async ({ page }, testInfo) => {
+  await chatDay(page, `Chat answer (${testInfo.project.name})`, { open: true, thread: [] })
 
   await page.locator('[data-ai-launcher]').click()
   const panel = page.getByRole('dialog', { name: 'Conversation' })
@@ -87,6 +94,13 @@ test('press → the panel; an answer streams in; Esc closes; open or closed is r
   await panel.locator('[data-ai-question]').fill('بازار امروز؟')
   await panel.locator('[data-ai-question]').press('Control+Enter')
   await expect(panel.locator('[data-ai-answer="ANSWERED"]')).toContainText('بازار رنج است.')
+})
+
+test('Esc closes; open or closed is remembered', async ({ page }, testInfo) => {
+  await chatDay(page, `Chat memory (${testInfo.project.name})`, { open: true, thread: [] })
+  const panel = page.getByRole('dialog', { name: 'Conversation' })
+  await page.locator('[data-ai-launcher]').click()
+  await expect(panel).toBeVisible()
 
   // Esc closes, and asks nothing: the question box is a draft of its own.
   await page.keyboard.press('Escape')
@@ -96,17 +110,21 @@ test('press → the panel; an answer streams in; Esc closes; open or closed is r
   await page.reload()
   await expect(panel).toBeVisible()
 
-  // A position open: the gate is one calm line above the composer; the box stays his to write in, and only sending waits.
-  stub.open = false
-  await page.reload()
-  await expect(panel.locator('[data-ai-gate="POSITION"]')).toBeVisible()
-  await expect(panel.locator('[data-ai-question]')).toBeEditable()
-  await panel.locator('[data-ai-question]').fill('و حالا؟')
-  await expect(panel.locator('[data-ai-send]')).toBeDisabled()
-
   await panel.locator('[data-dialog-close]').click()
   await expect(page.locator('dialog')).toHaveCount(0)
   await page.reload()
   await expect(page.locator('[data-ai-launcher]')).toBeVisible()
   await expect(page.locator('dialog')).toHaveCount(0)
+})
+
+test('a closed gate is a line, not a greyed box', async ({ page }, testInfo) => {
+  await chatDay(page, `Chat gate (${testInfo.project.name})`, { open: false, thread: [] })
+  const panel = page.getByRole('dialog', { name: 'Conversation' })
+  await page.locator('[data-ai-launcher]').click()
+
+  // A position open: the gate is one calm line above the composer; the box stays his to write in, and only sending waits.
+  await expect(panel.locator('[data-ai-gate="POSITION"]')).toBeVisible()
+  await expect(panel.locator('[data-ai-question]')).toBeEditable()
+  await panel.locator('[data-ai-question]').fill('و حالا؟')
+  await expect(panel.locator('[data-ai-send]')).toBeDisabled()
 })

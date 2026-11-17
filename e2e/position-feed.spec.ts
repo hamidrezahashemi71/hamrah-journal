@@ -191,21 +191,38 @@ test('asks for nothing of its own: the same requests with the box as without, an
   expect(seen).toEqual([])
 })
 
-test('a stop move the guard keeps re-reads the day once — and a status that stands re-reads nothing', async ({ page }) => {
+/*
+ * The guard's 5-s read, with the day re-read only when the guard has written. One journey until FLAKY-3 (D-1010), split
+ * at its "and": it ran at 28.5 of its 30 s in a green gate. Each half opens the day itself; the move waits for the
+ * page's first read of the guard, so it is a change the page sees, as the standing status before it was.
+ */
+async function guardedDay(page: Page, name: string) {
   await page.setViewportSize(WIDE)
-  const { accountId, today, dayReads } = await feedDay(page, 'Feed refresh')
-  let guard = watching(accountId, today, null)
-  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard } }))
+  const { accountId, today, dayReads } = await feedDay(page, name)
+  const said = { guard: watching(accountId, today, null) }
+  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: said.guard } }))
+  const firstRead = page.waitForResponse((answer) => answer.url().includes('/api/live/accounts/') && answer.url().includes('/alerts'))
   await openDayOf(page, accountId, today)
+  await firstRead
   await expect(lines(page)).toHaveCount(6)
+  return { accountId, today, dayReads, said }
+}
+
+test('a status that stands re-reads nothing', async ({ page }) => {
+  const { dayReads } = await guardedDay(page, 'Feed refresh')
   await expect(feed(page).locator('[data-feed-note="guard-off"]')).toHaveCount(0)
   const before = dayReads()
 
   // Two of the 5 s reads with nothing new: the day is not asked again.
   await page.waitForTimeout(11_000)
   expect(dayReads()).toBe(before)
+})
 
-  guard = watching(accountId, today, `${today}T13:20:05+03:30`)
+test('a stop move the guard keeps re-reads the day once', async ({ page }) => {
+  const { accountId, today, dayReads, said } = await guardedDay(page, 'Feed refresh move')
+  const before = dayReads()
+
+  said.guard = watching(accountId, today, `${today}T13:20:05+03:30`)
   await expect.poll(dayReads, { timeout: 12_000 }).toBe(before + 1)
   await page.waitForTimeout(6_000)
   expect(dayReads()).toBe(before + 1)

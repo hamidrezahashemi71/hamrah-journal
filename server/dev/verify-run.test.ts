@@ -202,6 +202,25 @@ describe('each stage’s duration, kept for the next run’s "before" (D-959)', 
     expect(resumed?.stages).toContainEqual({ stage: 'e2e-s1', result: 'ok', s: 100 })
   })
 
+  /**
+   * GATE-1 (D-1011): a run he said go for is recorded as one, with what it overrode and what it could not check — and an
+   * ordinary run's line is as before. Red-proof, against this file alone: `gateRecord` returning nothing — red.
+   */
+  it('records what --owner-go overrode and what the gate could not check, and says both in the summary', async () => {
+    const history = memoryHistory()
+    const gate = { owner_go: ["it is 10:12 on the broker's clock — inside his trading hours, 09:00–15:30"], unchecked: ['positions and orders: the connector does not answer, so nothing of his is being read'] }
+    const run = harness({ history, now: clock(), gate })
+    await runVerify(run.deps)
+    expect(history.kept[0]).toMatchObject({ owner_go: gate.owner_go, unchecked: gate.unchecked })
+    expect(run.text()).toContain("verify — OVERRIDDEN by --owner-go: it is 10:12 on the broker's clock — inside his trading hours, 09:00–15:30")
+    expect(run.text()).toContain('verify — not checked: positions and orders: the connector does not answer')
+
+    const plain = memoryHistory()
+    await runVerify(harness({ history: plain, now: clock(), gate: { owner_go: [], unchecked: [] } }).deps)
+    expect(plain.kept[0]).not.toHaveProperty('owner_go')
+    expect(plain.kept[0]).not.toHaveProperty('unchecked')
+  })
+
   it('a history that cannot be kept is one line, and the verdict is the stages’', async () => {
     const broken = { lastComplete: () => null, append: () => { throw new Error('disk full') } }
     const run = harness({ history: broken, now: clock() })

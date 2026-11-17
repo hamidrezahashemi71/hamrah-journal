@@ -157,6 +157,7 @@ pnpm install
 pnpm dev          # server + client — beside hamrah-live, set HAMRAH_DATA_ROOT=<a scratch folder> first (D-976)
 pnpm verify       # the gate: typecheck + lint + test:unit + test:integration + test:e2e
 pnpm verify --resume  # the same gate, skipping stages already green for this exact tree hash
+pnpm verify --owner-go  # ONLY on his go: runs despite battery / an open position or order / 09:00–15:30 broker — recorded (D-1011)
 pnpm verify:fast  # while working: preflight + typecheck + lint + vitest related   (--e2e adds e2e)
 pnpm preflight    # just the report: what of his is running, and which ports this machine's run uses
 pnpm test:watch

@@ -45,6 +45,8 @@ export interface VerifyDeps {
   readonly history?: HistoryStore
   /** The run's clock, for `at` and the total. */
   readonly now?: () => Date
+  /** What the gate overrode on his `--owner-go`, and what it could not check (`gate-checks.ts`, D-1011) — in the record. */
+  readonly gate?: { readonly owner_go: readonly string[]; readonly unchecked: readonly string[] }
 }
 
 export interface VerifyOutcome {
@@ -85,6 +87,14 @@ async function startLine(measure: () => Promise<string>): Promise<string> {
  * The summary's `total` and `before` lines, then this run appended (D-959) — above the verdict, which stays the last lines.
  * `before` is read first, so it is never this run. A store that throws is one line, never a throw out of the gate.
  */
+/** The gate's part of the record: present only when it has something to say, so an ordinary run's line is as before. */
+function gateRecord(gate: VerifyDeps['gate']): Pick<VerifyRecord, 'owner_go' | 'unchecked'> {
+  return {
+    ...(gate === undefined || gate.owner_go.length === 0 ? {} : { owner_go: [...gate.owner_go] }),
+    ...(gate === undefined || gate.unchecked.length === 0 ? {} : { unchecked: [...gate.unchecked] }),
+  }
+}
+
 function keepHistory(history: HistoryStore, run: VerifyRecord, log: (line: string) => void): void {
   log(totalLine(run.total_s))
   try {
@@ -100,6 +110,9 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   const toRun = new Set(stagesToRun(allStages(deps.shards), deps.markers.passed(tree), deps.resume))
 
   deps.log(`verify — tree ${tree}${deps.resume ? '  (--resume: trusting the passes recorded for this tree)' : ''}`)
+  // In the summary, beside the verdict: a run he had to say go for says so, and what it could not check (D-1011).
+  for (const refusal of deps.gate?.owner_go ?? []) deps.log(`verify — OVERRIDDEN by --owner-go: ${refusal}`)
+  for (const line of deps.gate?.unchecked ?? []) deps.log(`verify — not checked: ${line}`)
 
   let ok = true
   let moved = false
@@ -174,7 +187,7 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   const ready = ok && !moved
   if (deps.history !== undefined) {
     const totalS = Math.round((now().getTime() - startedAt.getTime()) / 1000)
-    keepHistory(deps.history, { at: nowIsoWithOffset(startedAt), tree, resume: deps.resume, ready, total_s: totalS, start_time: startTime, stages }, deps.log)
+    keepHistory(deps.history, { at: nowIsoWithOffset(startedAt), tree, resume: deps.resume, ready, total_s: totalS, start_time: startTime, stages, ...gateRecord(deps.gate) }, deps.log)
   }
   deps.log('')
   deps.log(`ready to commit: ${ready ? 'yes' : 'no'}${moved ? ' — the tree changed during the run, so nothing it proved is recorded' : ''}`)

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { dayFacts } from '../server/domain/day-review/facts.ts'
 import type { CarryOver, DayReview, DayReviewAnswers, DayReviewView } from '../shared/schemas/day-review.ts'
@@ -81,14 +81,22 @@ test('a written export offers its folder, and sends the day, not a path', async 
   await expect(page.getByRole('alert')).toContainText('The folder was not opened: nothing has been exported there yet')
 })
 
-test('a review is written from a draft that survives a reload and a failed save, then shows its answers', async ({ page }) => {
-  await openADay(page, 'Review form')
+/*
+ * The review's journey, one test until FLAKY-3 (D-1010): it ran at 21 of its 30 s in a green gate and 34–38 in a slow
+ * one, so it was split at its "and"s — the draft and its reload, the failed save and the one taken, the snapshot taken
+ * again. Each part opens its own day on the same stubbed review routes.
+ */
+interface ReviewStub { view: DayReviewView; carry: CarryOver | null; saves: number }
+const CARRIED: CarryOver = { review_id: '00000000-0000-4000-8000-000000000001', day: '2026-10-11', text: 'فقط SP2L' }
+
+async function reviewDay(page: Page, name: string, stub: Pick<ReviewStub, 'carry' | 'saves'>): Promise<{ today: string; stub: ReviewStub }> {
+  await openADay(page, name)
   const { today } = todayAndYesterday()
   const accountId = accountOnPage(page)
-
-  let view: DayReviewView = { review: null, snapshot: null, snapshots_n: 0, changed_after_review: false, ended: true, previous_tomorrow: { day: '2026-10-11', text: 'فقط SP2L' }, draft: null }
-  let carry: CarryOver | null = { review_id: '00000000-0000-4000-8000-000000000001', day: '2026-10-11', text: 'فقط SP2L' }
-  let saves = 0
+  const state: ReviewStub = {
+    view: { review: null, snapshot: null, snapshots_n: 0, changed_after_review: false, ended: true, previous_tomorrow: { day: '2026-10-11', text: 'فقط SP2L' }, draft: null },
+    ...stub,
+  }
   const reviewOf = (answers: DayReviewAnswers): DayReview => ({
     id: '00000000-0000-4000-8000-000000000002', account_id: accountId, day: today, ...answers, tomorrow_seen_at: null,
     created_at: '2026-10-13T09:30:00+03:30', updated_at: '2026-10-13T09:30:00+03:30', best_from_draft: 0, mistake_from_draft: 0, tomorrow_from_draft: 0,
@@ -96,21 +104,37 @@ test('a review is written from a draft that survives a reload and a failed save,
   await page.route('**/api/day-review/**', async (route) => {
     const { pathname } = new URL(route.request().url())
     const method = route.request().method()
-    if (pathname.endsWith('/carry-over')) return route.fulfill({ json: { carry_over: carry } })
-    if (pathname.endsWith('/seen')) { carry = null; return route.fulfill({ json: { seen: true } }) }
+    if (pathname.endsWith('/carry-over')) return route.fulfill({ json: { carry_over: state.carry } })
+    if (pathname.endsWith('/seen')) { state.carry = null; return route.fulfill({ json: { seen: true } }) }
     if (pathname.endsWith('/preview')) return route.fulfill({ json: { offered: true, facts: FACTS } })
     if (pathname.endsWith('/export')) return route.fulfill({ json: { ok: true, written: [], skipped: [] } })
-    if (pathname.endsWith('/snapshots')) { view = { ...view, changed_after_review: false, snapshots_n: 2 }; return route.fulfill({ status: 201, json: view }) }
+    if (pathname.endsWith('/snapshots')) { state.view = { ...state.view, changed_after_review: false, snapshots_n: 2 }; return route.fulfill({ status: 201, json: state.view }) }
     if (method === 'POST') {
       // The first save fails, as a full disk would; the second is taken.
-      if ((saves += 1) === 1) return route.fulfill({ status: 500, json: { error: 'internal error' } })
+      if ((state.saves += 1) === 1) return route.fulfill({ status: 500, json: { error: 'internal error' } })
       const review = reviewOf(route.request().postDataJSON() as DayReviewAnswers)
-      view = { ...view, review, snapshots_n: 1, snapshot: { id: '00000000-0000-4000-8000-000000000003', review_id: review.id, taken_at: review.created_at, app_commit: null, journal_minor: 1_000_000, mt5_minor: 1_000_000, facts: FACTS } }
-      return route.fulfill({ status: 201, json: view })
+      state.view = { ...state.view, review, snapshots_n: 1, snapshot: { id: '00000000-0000-4000-8000-000000000003', review_id: review.id, taken_at: review.created_at, app_commit: null, journal_minor: 1_000_000, mt5_minor: 1_000_000, facts: FACTS } }
+      return route.fulfill({ status: 201, json: state.view })
     }
-    return route.fulfill({ json: view })
+    return route.fulfill({ json: state.view })
   })
   await page.reload()
+  return { today, stub: state }
+}
+
+/** The four answers, typed as he would — the part each test after the first starts from. */
+async function answer(page: Page): Promise<Locator> {
+  await page.locator('[data-review-offer]').click()
+  const form = page.locator('[data-review-form]')
+  await form.getByLabel('Best thing today').fill('منتظر ستاپ ماندم')
+  await form.getByLabel('Discipline, 1 to 5').selectOption('4')
+  await form.getByLabel('Biggest mistake').fill('استاپ را جابه‌جا کردم')
+  await form.getByLabel('One thing for tomorrow').fill('فقط SP2L')
+  return form
+}
+
+test('a review is written from a draft that survives a reload', async ({ page }) => {
+  const { stub } = await reviewDay(page, 'Review form', { carry: CARRIED, saves: 0 })
 
   // --- «One thing for tomorrow», from the review before: shown until he closes it, and then never again.
   const carried = page.locator('[data-carry-over]')
@@ -137,7 +161,12 @@ test('a review is written from a draft that survives a reload and a failed save,
   await page.locator('[data-review-offer]').click()
   await expect(form.getByLabel('Best thing today')).toHaveValue('منتظر ستاپ ماندم')
   await expect(form.getByLabel('Discipline, 1 to 5')).toHaveValue('4')
-  expect(saves).toBe(0)
+  expect(stub.saves).toBe(0)
+})
+
+test('a failed save keeps the text on screen, the next is taken, and the review shows its answers', async ({ page }) => {
+  const { today } = await reviewDay(page, 'Review save', { carry: null, saves: 0 })
+  const form = await answer(page)
 
   // --- 120 characters, counted as he types; one over and the save is not offered.
   await form.getByLabel('Biggest mistake').fill('x'.repeat(121))
@@ -165,9 +194,17 @@ test('a review is written from a draft that survives a reload and a failed save,
   // --- The draft went with the save: opened again after a reload, the block is the saved one.
   await page.reload()
   await expect(review.locator('[data-review-answer="best"]')).toHaveText('منتظر ستاپ ماندم')
+})
+
+test('a card edited after the review says so, and one press takes the snapshot again', async ({ page }) => {
+  const { today, stub } = await reviewDay(page, 'Review again', { carry: null, saves: 1 }) // the save is taken at once
+  const form = await answer(page)
+  await form.getByRole('button', { name: 'Save review' }).click()
+  const review = page.locator(`[data-day-review="${today}"]`)
+  await expect(review).toContainText('#review')
 
   // --- A card of the day edited afterwards: said, with one press to take the snapshot again. The old one is kept.
-  view = { ...view, changed_after_review: true }
+  stub.view = { ...stub.view, changed_after_review: true }
   await page.reload()
   await expect(review.locator('[data-review-changed]')).toContainText('Changed after review')
   await review.locator('[data-review-again]').click()

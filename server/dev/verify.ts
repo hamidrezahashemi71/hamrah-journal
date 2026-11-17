@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { classifyShard } from './e2e-classify.ts'
 import { runShard, warmViteCache } from './e2e-shards.ts'
+import { checkGate, OWNER_GO, ownerGoFrom } from './gate-checks.ts'
 import { runPreflight } from './preflight.ts'
 import { traceEvidenceAt } from './trace-evidence.ts'
 import { DEFAULT_SHARDS, testShard } from './test-ports.ts'
@@ -61,19 +62,29 @@ async function runE2eShard(shard: number, attempt: 1 | 2): Promise<ShardAttempt>
 }
 
 export function resumeFrom(argv: readonly string[]): boolean {
-  const unknown = argv.filter((argument) => argument !== '--resume')
-  if (unknown.length > 0) throw new Error(`pnpm verify takes only --resume, not ${unknown.join(' ')}`)
+  const unknown = argv.filter((argument) => argument !== '--resume' && argument !== OWNER_GO)
+  if (unknown.length > 0) throw new Error(`pnpm verify takes only --resume and ${OWNER_GO}, not ${unknown.join(' ')}`)
   return argv.includes('--resume')
 }
 
 async function main(): Promise<void> {
-  const resume = resumeFrom(process.argv.slice(2))
+  const argv = process.argv.slice(2)
+  const resume = resumeFrom(argv)
+  const { ownerGo } = ownerGoFrom(argv)
 
   const report = await runPreflight({ shards: DEFAULT_SHARDS })
   console.log('preflight —')
   for (const line of report.lines) console.log(line)
   if (!report.ok) {
     console.error('\n  preflight refused this run. Nothing of his was touched.\n')
+    process.exitCode = 1
+    return
+  }
+  // His three (GATE-1, D-1011): on battery, a position or an order open, his trading hours — unless he said go.
+  const gate = await checkGate(ownerGo)
+  for (const line of gate.lines) console.log(line)
+  if (gate.refused) {
+    console.error(`\n  preflight refused this run — the reasons above. Nothing of his was touched. On his go: pnpm verify ${OWNER_GO}\n`)
     process.exitCode = 1
     return
   }
@@ -97,6 +108,7 @@ async function main(): Promise<void> {
     },
     // Each run's stage durations, kept beside the passes — the next change's "before" (D-959). Never a gate.
     history: fileHistory(path.join(CACHE, 'history.jsonl')),
+    gate: { owner_go: gate.owner_go, unchecked: gate.unchecked },
     log: (line) => {
       console.log(line)
       summary.push(line)

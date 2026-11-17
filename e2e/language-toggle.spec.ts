@@ -29,7 +29,12 @@ test.use({
   storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...HARNESS_PINS] }] },
 })
 
-test('choosing فارسی turns the app Farsi and right-to-left, and English turns it back', async ({ page }) => {
+/*
+ * One test until FLAKY-3 (D-1010), split at its "and": its after-reload reads failed on a slow machine (a 5-s wait),
+ * though it ran at 14 of its 30 s. The second half starts where the first ends, from Farsi stored — the same seed with the
+ * other value — so each reload it asserts is still one the control caused.
+ */
+test('choosing فارسی turns the app Farsi and right-to-left', async ({ page }) => {
   await page.goto('/#/accounts')
   const html = page.locator('html')
   await expect(html).toHaveAttribute('lang', 'en')
@@ -56,13 +61,26 @@ test('choosing فارسی turns the app Farsi and right-to-left, and English tur
   await expect(page.getByText('حساب‌ها', { exact: true }).first()).toBeVisible()
   await expect(html, 'the language').toHaveAttribute('lang', 'fa')
   await expect(html, 'and the direction with it').toHaveAttribute('dir', 'rtl')
+})
 
-  await farsi.click()
-  await expect(page.getByRole('listbox').getByRole('option', { name: 'فارسی' })).toHaveAttribute('aria-selected', 'true')
-  await page.getByRole('listbox').getByRole('option', { name: 'English' }).click()
-  await expect(page.getByRole('combobox', { name: 'Language' }).locator('[data-language-code]'), 'and back').toHaveText('EN')
-  await expect(html).toHaveAttribute('lang', 'en')
-  await expect(html).toHaveAttribute('dir', 'ltr')
+test.describe('from Farsi stored', () => {
+  test.use({
+    storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] },
+  })
+
+  test('choosing English turns it back', async ({ page }) => {
+    await page.goto('/#/accounts')
+    const html = page.locator('html')
+    const farsi = page.getByRole('combobox', { name: 'زبان' })
+    await expect(farsi.locator('[data-language-code]')).toHaveText('FA')
+
+    await farsi.click()
+    await expect(page.getByRole('listbox').getByRole('option', { name: 'فارسی' })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('listbox').getByRole('option', { name: 'English' }).click()
+    await expect(page.getByRole('combobox', { name: 'Language' }).locator('[data-language-code]'), 'and back').toHaveText('EN')
+    await expect(html).toHaveAttribute('lang', 'en')
+    await expect(html).toHaveAttribute('dir', 'ltr')
+  })
 })
 
 /** `N` and `1` are the journal's own keys (UX rule 2). A key pressed into an open list belongs to the list. */

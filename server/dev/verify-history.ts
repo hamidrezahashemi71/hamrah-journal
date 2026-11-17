@@ -27,6 +27,10 @@ const VerifyRecordSchema = z.object({
   /** The summary's own start-time line, copied as printed (D-957) — or null when the integration stage did not run. */
   start_time: z.string().nullable(),
   stages: z.array(StageRecordSchema),
+  /** The gate's refusals `--owner-go` overrode (GATE-1, D-1011) — absent on a run he did not have to say go for. */
+  owner_go: z.array(z.string()).optional(),
+  /** What the gate could not check, and why — MetaTrader closed, the connector down, a closed market (his Q1). */
+  unchecked: z.array(z.string()).optional(),
 })
 
 export type StageRecord = z.infer<typeof StageRecordSchema>

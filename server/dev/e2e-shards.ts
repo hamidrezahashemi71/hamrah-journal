@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { checkGate, OWNER_GO, ownerGoFrom } from './gate-checks.ts'
 import { runPreflight } from './preflight.ts'
 import { DEFAULT_SHARDS, shardEnv, testShards, type TestShard } from './test-ports.ts'
 
@@ -131,9 +132,9 @@ export function shardCountFrom(argv: readonly string[]): number {
   return requested === undefined ? DEFAULT_SHARDS : Number(requested)
 }
 
-/** Everything that is not ours goes to Playwright — a spec path, `--grep`, `--headed`. */
+/** Everything that is not ours goes to Playwright — a spec path, `--grep`, `--headed`. `--owner-go` is ours (D-1011). */
 export function playwrightArgsFrom(argv: readonly string[]): string[] {
-  return argv.filter((argument) => !argument.startsWith('--shards='))
+  return ownerGoFrom(argv).rest.filter((argument) => !argument.startsWith('--shards='))
 }
 
 async function main(): Promise<void> {
@@ -146,6 +147,14 @@ async function main(): Promise<void> {
   for (const line of report.lines) console.log(line)
   if (!report.ok) {
     console.error('\n  preflight refused this run. Nothing of his was touched.\n')
+    process.exitCode = 1
+    return
+  }
+  // The same three as `pnpm verify` (his Q2, D-1011): four shards beside his journal wait for his go as the gate does.
+  const gate = await checkGate(ownerGoFrom(argv).ownerGo)
+  for (const line of gate.lines) console.log(line)
+  if (gate.refused) {
+    console.error(`\n  preflight refused this run — the reasons above. Nothing of his was touched. On his go: pnpm test:e2e ${OWNER_GO}\n`)
     process.exitCode = 1
     return
   }
