@@ -618,6 +618,7 @@ describe('a #plan beside the entry', () => {
     const sent = (planId: string, id: string, more: Partial<ExecutorOrder> = {}): ExecutorOrder => insertExecutorOrder(temp.db, {
       id, account_id: accountId, plan_card_id: planId, login: LOGIN, status: 'SENT', refusal: null, retcode: null, risk_minor: 1_000,
       expires_broker: '2026-10-06T11:30:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null,
+      cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null,
       last_ack_n: 0, created_at: '2026-10-06T06:30:00.000Z', updated_at: '2026-10-06T06:30:00.000Z', ...more,
     })
     const answered = (id: string, status: 'PLACED' | 'FILLED', ticket: string): void => {

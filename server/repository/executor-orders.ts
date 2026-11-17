@@ -21,7 +21,9 @@ import { visible } from './card-visibility.ts'
  */
 const COLUMN_LIST = [
   'id', 'account_id', 'plan_card_id', 'login', 'status', 'refusal', 'retcode', 'risk_minor', 'expires_broker',
-  'order_ticket', 'position_ticket', 'cancel_id', 'cancel_reason', 'cancel_refusal', 'cancel_at', 'last_ack_n', 'created_at', 'updated_at',
+  'order_ticket', 'position_ticket', 'cancel_id', 'cancel_reason', 'cancel_refusal', 'cancel_at',
+  'cancel_price', 'cancel_when', 'expiry_kind', 'ended_broker', 'ended_cause', // 0074, UX-10C
+  'last_ack_n', 'created_at', 'updated_at',
 ] as const
 const COLUMNS = COLUMN_LIST.join(', ')
 const VALUES = COLUMN_LIST.map((column) => `@${column}`).join(', ')
@@ -127,6 +129,11 @@ export function nextAckOf(order: ExecutorOrder): number {
 /**
  * **One answer, onto its row** — only when it is the next (`last_ack_n = n − 1`) and the row is still live, so a
  * duplicate, a stale read or an answer after an end writes nothing. Returns whether it was applied.
+ *
+ * **An end keeps its moment and its cause** (0074, UX-10C): the answer's `at_broker`, verbatim — the broker's wall
+ * clock, never converted here (data-integrity-reviewer, M6) — in this same UPDATE as the status it ends with, and
+ * PRICE when the EA removed it for its level. A `cause=PRICE` on an order that had no level is an EA's mistake: the
+ * order is still recorded as removed, and no cause is invented for it (the table refuses one).
  */
 export function applyAck(db: Db, id: string, n: number, ack: Ack, at: string): boolean {
   const info = db
@@ -134,11 +141,15 @@ export function applyAck(db: Db, id: string, n: number, ack: Ack, at: string): b
       `UPDATE executor_orders
           SET status = @status, refusal = @refusal, retcode = COALESCE(@retcode, retcode),
               order_ticket = COALESCE(@order_ticket, order_ticket), position_ticket = COALESCE(@position_ticket, position_ticket),
+              ended_broker = CASE WHEN @status IN (${LIVE}) THEN NULL ELSE @at_broker END,
+              ended_cause = CASE WHEN @status = 'REMOVED' AND @cause = 'PRICE' AND cancel_price IS NOT NULL THEN 'PRICE' END,
               last_ack_n = @n, updated_at = @at
         WHERE id = @id AND last_ack_n = @previous AND status IN (${LIVE})`,
     )
     .run({
       id, n, previous: n - 1, at,
+      at_broker: ack.at_broker,
+      cause: ack.cause,
       status: ack.status,
       refusal: ack.status === 'REFUSED' ? ack.reason : null,
       retcode: ack.code,

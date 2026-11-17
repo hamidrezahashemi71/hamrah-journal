@@ -38,6 +38,7 @@ import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { createExecutorPass } from './pass.ts'
 import type { ExecutorDeps } from './service.ts'
 import { createExecutorTokenStore } from './token-store.ts'
+import { NO_QUOTES, type QuoteSource } from '../terminal/quote-source.ts'
 
 /**
  * **A plan sent, answered, and taken back — the journal's side only** (EXEC-1 items 3–7). The EA is played by this
@@ -90,21 +91,25 @@ function beat(ageMs = 5_000, tradeAllowed: boolean | null = true): void {
   fs.utimesSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), at, at)
 }
 
-function deps(over: Partial<ExecutorDeps> = {}): ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof createExecutorTokenStore> } {
+type Deps = ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof createExecutorTokenStore>; quotes: QuoteSource }
+
+function deps(over: Partial<Deps> = {}): Deps {
   let serial = 0
   return {
     db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => now,
-    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 1, 2, 3, 4, 5, 6, 7]) },
+    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 1, 2, 3, 4, 5, 6, 7]) }, quotes: NO_QUOTES,
     ...over,
   }
 }
 
-const app = (over: Partial<ExecutorDeps> = {}) => new Hono().route('/api/executor', executorRoutes(deps(over)))
-const pass = (over: Partial<ExecutorDeps> = {}) => createExecutorPass({ ...deps(over), report: (cause) => reported.push(cause) })
+const app = (over: Partial<Deps> = {}) => new Hono().route('/api/executor', executorRoutes(deps(over)))
+const pass = (over: Partial<Deps> = {}) => createExecutorPass({ ...deps(over), report: (cause) => reported.push(cause) })
 const plan = (more: Partial<Card> = {}): Card => createCard(temp.db, makeCard(accountId, { ...PLAN, ...more }), BY_OWNER)
 const requests = (): string[] => fs.readdirSync(folder).filter((name) => name.startsWith('req-')).sort()
-const sendIt = (id: string, over: Partial<ExecutorDeps> = {}) => app(over).request(`/api/executor/plans/${id}/send`, { method: 'POST' })
-const blank = { position: null, type: null, price: null, sl: null, tp: null, lots: null, code: null, reason: null } as const
+/** His press; no condition of his is today's rule and no price — the body the dialog sends when he changes nothing (UX-10C). */
+const sendIt = (id: string, over: Partial<Deps> = {}, conditions: Record<string, string> = {}) =>
+  app(over).request(`/api/executor/plans/${id}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(conditions) })
+const blank = { position: null, type: null, price: null, sl: null, tp: null, lots: null, code: null, reason: null, cause: null } as const
 const answer = (order: Pick<ExecutorOrder, 'id'>, n: number, ack: Partial<Ack> & Pick<Ack, 'status'>, text?: string): void => {
   fs.writeFileSync(path.join(folder, `ack-${String(LOGIN)}-${order.id}-${String(n)}.txt`), text ?? formatAck({ ...blank, order: null, id: order.id, at_broker: '2026-10-12T12:00:05', ...ack }))
 }

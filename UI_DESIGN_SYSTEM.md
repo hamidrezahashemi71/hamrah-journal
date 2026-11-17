@@ -626,6 +626,21 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
   - a read or a timer of its own (it is the page's two reads);
   - a menu or a portal of the app's (they would open in the journal).
 
+### «شرط‌های لغو» — when a sent order is cancelled (UX-10C)
+Source: `client/features/plan-executor/CancelConditions.tsx`, `client/features/plan-executor/conditions.ts`, `client/features/plan-executor/conditionText.ts`, `client/features/plan-executor/ExecutorLine.tsx`
+- **In the send dialog**, under the numbers, behind a `--border` hairline; the heading at `--text-sm`, semibold.
+  - **The time, always**: `Field` «لغو در» with a `StepperInput` (whole minutes, steps of 5 from 5, `dir="ltr"`) — or,
+    by the `ChipGroup` beside it («دقیقه از حالا» | «ساعت بروکر»), a `TextInput` HH:MM on the broker's clock. Untouched,
+    the box shows today's rule's minutes and the server is asked nothing: «ارسال» stays one press (S1, S2).
+  - **The price, optional**: `Field` «لغو اگر Bid برسد به» with its `note` that MetaTrader must stay open; a `TextInput`
+    `dir="ltr"`. Not drawn in the simulator. A typo is its box's own `error`, never a refusal row.
+  - **The rows** are `GateLine`s (`data-send-condition`), judged on the server: the time, the price, and how the time is
+    kept (a line in words, no glyph — the broker's own, the EA's with the day's end behind it, the EA's alone, unknown).
+- **On the plan card**, under the status line while the order may be in MetaTrader: how its time is kept, one quiet
+  line; ✖ «قیمت لغو پاییده نمی‌شود …» (`role="status"`) while its level has no EA of 1.02 or later running.
+- **Don't**: a time later than today's rule; a condition edited on a live order (cancel and send again); «Bid ≥ X»
+  mirrored — it is one left-to-right run in a Farsi line.
+
 ---
 
 ## 5. Specified, not built

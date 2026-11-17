@@ -1,14 +1,15 @@
 import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { brokerNowUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
-import { expiryOf } from '../../shared/executor/day-gates.ts'
+import type { ConditionVerdict } from '../../shared/executor/cancel-conditions.ts'
 import {
-  execIdOf, formatRequest, heartbeatFileOf, lotsTextOf, priceTextOf, requestFileOf, type CancelReason, type ExecRequest,
+  execIdOf, formatRequest, lotsTextOf, priceTextOf, requestFileOf, type CancelReason, type ExecRequest, type PlaceRequest,
 } from '../../shared/executor/protocol.ts'
 import { ownOrdersOf } from '../../shared/executor/plan-orders.ts'
-import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
 import { sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
-import { plannedRrHundredths, riskPctBpOf } from '../../shared/risk.ts'
+import type { PresentQuote } from '../../shared/quote.ts'
+import type { SendConditions } from '../../shared/schemas/exec-send.ts'
+import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
@@ -25,6 +26,8 @@ import { awaitsTrigger } from '../../shared/plan-trigger.ts'
 import { getSetupInUse } from '../repository/setups.ts'
 import { dayFactsOf, freshJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
+import { conditionVerdictOf, heartbeatOf, type BadLevel } from './send-conditions.ts'
+import { previewOf, type SendPreview } from './send-preview.ts'
 import type { ExecutorTokenStore } from './token-store.ts'
 
 /**
@@ -43,24 +46,15 @@ export interface ExecutorDeps {
   readonly randomBytes: (size: number) => Uint8Array
   /** SIM only: the commission its broker charges, none (D-747); absent in his journal. */
   readonly commissionFallback?: CommissionFallback | null
+  /** Which journal this is — the simulator is never offered a price cancel (UX-10C, scope-warden). Absent: his. */
+  readonly instance?: JournalInstance
 }
 
-/** What the dialog shows above the gate rows: the numbers that will be sent, as text at the instrument's own digits. */
-export interface SendPreview {
-  readonly login: number | null
-  readonly symbol: string | null
-  readonly side: 'BUY' | 'SELL' | null
-  readonly entry: string | null
-  readonly sl: string | null
-  readonly tp: string | null
-  readonly lots: string | null
-  readonly risk_minor: number | null
-  readonly risk_pct_bp: number | null
-  readonly rr_hundredths: number | null
-  readonly expires_broker: string | null
-}
+export type { SendPreview } from './send-preview.ts'
 
-export type Refused = { readonly refused: 'not-found' } | { readonly refused: 'gates'; readonly verdict: SendVerdict } | { readonly refused: 'not-live' }
+export type Refused =
+  | { readonly refused: 'not-found' } | { readonly refused: 'not-live' } | { readonly refused: 'bad-input'; readonly detail: string }
+  | { readonly refused: 'gates'; readonly verdict: SendVerdict; readonly conditions: ConditionVerdict }
 
 interface Context {
   readonly plan: Card
@@ -78,13 +72,13 @@ function contextOf(deps: ExecutorDeps, planId: string): Context | null {
   return { plan, account, judged: freshJudged(deps, account.id, instant), instant }
 }
 
-function heartbeatOf(deps: ExecutorDeps, login: number | null, instant: Date): SendFacts['heartbeat'] {
-  if (login === null) return null
-  const name = heartbeatFileOf(login)
-  const text = deps.files.read(name)
-  const modified = deps.files.modifiedMs(name)
-  const beat = text === null ? null : parseHeartbeat(text)
-  return beat === null || modified === null ? null : { beat, age_ms: Math.max(0, instant.getTime() - modified) }
+/** His conditions, judged at the context's instant (UX-10C) — the dialog's read and his send ask the same question. */
+function conditionsOf(deps: ExecutorDeps, context: Context, input: SendConditions, bid: PresentQuote | null): ConditionVerdict | BadLevel {
+  const { plan, account, judged, instant } = context
+  return conditionVerdictOf(deps.files, {
+    plan, login: account.mt5_account_number, scale: scaleOf(deps, context), instant, instance: deps.instance ?? 'WORK',
+    brokerNowUnix: judged === null ? null : brokerNowUnix(instant, judged.facts.brokerOffsetMinutes),
+  }, input, bid)
 }
 
 function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context): SendFacts {
@@ -104,7 +98,7 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context
       awaiting_trigger: awaitsTrigger(plan), // UX-8 A2: a prep-born plan before «تریگر زد» — S1 locks the send
     },
     live,
-    heartbeat: heartbeatOf(deps, account.mt5_account_number, instant),
+    heartbeat: heartbeatOf(deps.files, account.mt5_account_number, instant),
     login: account.mt5_account_number,
     switchOn: getGuardSettings(deps.db, account.id).executor_enabled === 1,
     tokenSet: deps.token.read() !== null,
@@ -116,32 +110,17 @@ function scaleOf(deps: ExecutorDeps, { plan, account }: Context): number | undef
   return plan.symbol === null ? undefined : getInstrument(deps.db, account.id, plan.symbol)?.price_scale
 }
 
-function previewOf(deps: ExecutorDeps, context: Context, verdict: SendVerdict): SendPreview {
-  const { plan, account, judged, instant } = context
-  const scale = scaleOf(deps, context)
-  const price = (scaled: number | null): string | null => (scaled === null || scale === undefined ? null : priceTextOf(scaled, scale))
-  const expiry = judged === null ? null : expiryOf(brokerNowUnix(instant, judged.facts.brokerOffsetMinutes))
-  const sod = judged?.evaluation.figures?.balance_at_day_start_minor ?? null
-  return {
-    login: account.mt5_account_number,
-    symbol: plan.symbol,
-    side: plan.direction === null ? null : plan.direction === 'LONG' ? 'BUY' : 'SELL',
-    entry: price(plan.entry_price_scaled), sl: price(plan.stop_price_scaled), tp: price(plan.target_price_scaled),
-    lots: plan.volume_lots_hundredths === null ? null : lotsTextOf(plan.volume_lots_hundredths),
-    risk_minor: verdict.risk_minor,
-    risk_pct_bp: verdict.risk_minor === null || sod === null || sod <= 0 ? null : riskPctBpOf(verdict.risk_minor, sod),
-    rr_hundredths: plan.entry_price_scaled === null || plan.stop_price_scaled === null || plan.target_price_scaled === null
-      ? null : plannedRrHundredths(plan.entry_price_scaled, plan.stop_price_scaled, plan.target_price_scaled),
-    expires_broker: expiry === null ? null : brokerStampIso(expiry),
-  }
-}
-
-/** The dialog's read: every gate, and what would be sent. Writes nothing. */
-export function preflight(deps: ExecutorDeps, planId: string): { verdict: SendVerdict; preview: SendPreview } | null {
+/** The dialog's read: every gate and every condition, and what would be sent. Writes nothing. */
+export function preflight(
+  deps: ExecutorDeps, planId: string, input: SendConditions = {}, bid: PresentQuote | null = null,
+): { verdict: SendVerdict; conditions: ConditionVerdict; preview: SendPreview } | BadLevel | null {
   const context = contextOf(deps, planId)
   if (context === null) return null
   const verdict = sendGates(factsOf(deps, context))
-  return { verdict, preview: previewOf(deps, context, verdict) }
+  const conditions = conditionsOf(deps, context, input, bid)
+  if ('bad' in conditions) return conditions
+  const dayStart = context.judged?.evaluation.figures?.balance_at_day_start_minor ?? null
+  return { verdict, conditions, preview: previewOf(context, scaleOf(deps, context), dayStart, verdict, conditions) }
 }
 
 /** A new id, taken nowhere — not in the ledger, not as a file already in the folder (spec §3: never reused). */
@@ -160,35 +139,45 @@ function freshId(deps: ExecutorDeps, login: number): string {
  * but it keeps its plan from being sent again (UX-9, D-1013 — failing closed: the way out is a new plan, never a row
  * marked UNSENT because its file is absent). The reverse — a file the ledger never heard of — is the one silent failure
  * a send must not have. The gates' read and the insert below are one synchronous step: nothing is awaited between them.
+ *
+ * **His conditions are judged again here, and a ✖ refuses — a condition is never dropped to let it through** (UX-10C,
+ * M4): the time, and a price's EA version, mode, heartbeat and Bid age. **The row and the file come from one request
+ * object, the row first**: what the ledger says was asked is, byte for byte, what the EA reads.
  */
-export function send(deps: ExecutorDeps, planId: string): ExecutorOrder | Refused {
+export function send(deps: ExecutorDeps, planId: string, input: SendConditions = {}, bid: PresentQuote | null = null): ExecutorOrder | Refused {
   const context = contextOf(deps, planId)
   if (context === null) return { refused: 'not-found' }
   const verdict = sendGates(factsOf(deps, context))
+  const conditions = conditionsOf(deps, context, input, bid)
+  if ('bad' in conditions) return { refused: 'bad-input', detail: conditions.bad }
   const { plan, account, judged, instant } = context
   const token = deps.token.read()
   const login = account.mt5_account_number
   const scale = scaleOf(deps, context)
   const brokerNow = judged === null ? null : brokerNowUnix(instant, judged.facts.brokerOffsetMinutes)
-  const expiry = brokerNow === null ? null : expiryOf(brokerNow)
-  if (!verdict.sendable || verdict.risk_minor === null || token === null || login === null || scale === undefined || brokerNow === null || expiry === null
+  const expiry = conditions.expiry_unix
+  if (!verdict.sendable || !conditions.sendable || (input.cancel_price !== undefined && conditions.cancel === null)
+    || verdict.risk_minor === null || token === null || login === null || scale === undefined || brokerNow === null || expiry === null
     || plan.symbol === null || plan.direction === null || plan.entry_price_scaled === null || plan.stop_price_scaled === null
     || plan.target_price_scaled === null || plan.volume_lots_hundredths === null) {
-    return { refused: 'gates', verdict }
+    return { refused: 'gates', verdict, conditions }
   }
   const risk = verdict.risk_minor
   const { symbol, direction, entry_price_scaled: entry, stop_price_scaled: stop, target_price_scaled: target, volume_lots_hundredths: lots } = plan
+  const request: PlaceRequest = {
+    op: 'PLACE', id: freshId(deps, login), plan: plan.id, login, symbol, side: direction === 'LONG' ? 'BUY' : 'SELL',
+    entry: priceTextOf(entry, scale), sl: priceTextOf(stop, scale), tp: priceTextOf(target, scale), lots: lotsTextOf(lots),
+    expires_broker: brokerStampIso(expiry),
+    cancel: conditions.cancel === null ? null : { price: priceTextOf(conditions.cancel.level_scaled, scale), when: conditions.cancel.when },
+    created_broker: brokerStampIso(brokerNow), token,
+  }
   const utc = instant.toISOString()
   const order = deps.db.transaction(() => insertExecutorOrder(deps.db, {
-    id: freshId(deps, login), account_id: account.id, plan_card_id: plan.id, login, status: 'SENT', refusal: null, retcode: null, risk_minor: risk,
-    expires_broker: brokerStampIso(expiry), order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null,
-    cancel_refusal: null, cancel_at: null, last_ack_n: 0, created_at: utc, updated_at: utc,
+    id: request.id, account_id: account.id, plan_card_id: plan.id, login, status: 'SENT', refusal: null, retcode: null, risk_minor: risk,
+    expires_broker: request.expires_broker, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
+    cancel_at: null, cancel_price: request.cancel?.price ?? null, cancel_when: request.cancel?.when ?? null, expiry_kind: conditions.expiry_kind,
+    ended_broker: null, ended_cause: null, last_ack_n: 0, created_at: utc, updated_at: utc,
   }))()
-  const request: ExecRequest = {
-    op: 'PLACE', id: order.id, plan: plan.id, login, symbol, side: direction === 'LONG' ? 'BUY' : 'SELL',
-    entry: priceTextOf(entry, scale), sl: priceTextOf(stop, scale), tp: priceTextOf(target, scale), lots: lotsTextOf(lots),
-    expires_broker: brokerStampIso(expiry), created_broker: brokerStampIso(brokerNow), token,
-  }
   try {
     deps.files.writeRequest(requestFileOf(login, order.id), formatRequest(request))
   } catch (cause: unknown) {
@@ -208,9 +197,13 @@ export function send(deps: ExecutorDeps, planId: string): ExecutorOrder | Refuse
  * written while the order is still SENT could be handled before its PLACE and the order then placed after it — live
  * under a red gate, shown as removed. A SENT order is left for the tick after its PLACED answer, which cancels it then.
  */
-export function writeCancel(deps: ExecutorDeps, login: number, orders: readonly ExecutorOrder[], reason: CancelReason, target: 'one' | 'all'): string[] {
+export function writeCancel(
+  deps: ExecutorDeps, login: number, orders: readonly ExecutorOrder[], reason: CancelReason, target: 'one' | 'all', windowed: 'windowed' | 'any-age' = 'windowed',
+): string[] {
   const instant = deps.now()
-  const pending = orders.filter((order) => order.status === 'PLACED' && order.cancel_id === null && isLiveAt(order, instant.getTime()))
+  // His own cancel and a closed plan's reach an order of any age (UX-10C, M7): one whose end never came may still be in
+  // MetaTrader, and a cancel for one already gone is answered REMOVED on its own id — harmless. E-6 keeps the window.
+  const pending = orders.filter((order) => order.status === 'PLACED' && order.cancel_id === null && (windowed === 'any-age' || isLiveAt(order, instant.getTime())))
   if (pending.length === 0) return []
   const token = deps.token.read()
   if (token === null) throw new Error('[executor] no token is set: the cancel was not written')
@@ -232,6 +225,6 @@ export function writeCancel(deps: ExecutorDeps, login: number, orders: readonly 
  * yet — M2; the button appears with its PLACED answer), or a cancel was already written.
  */
 export function cancelByOwner(deps: ExecutorDeps, order: ExecutorOrder): string[] | Refused {
-  if (order.status !== 'PLACED' || order.cancel_id !== null || !isLiveAt(order, deps.now().getTime())) return { refused: 'not-live' }
-  return writeCancel(deps, order.login, [order], 'OWNER', 'one')
+  if (order.status !== 'PLACED' || order.cancel_id !== null) return { refused: 'not-live' }
+  return writeCancel(deps, order.login, [order], 'OWNER', 'one', 'any-age')
 }

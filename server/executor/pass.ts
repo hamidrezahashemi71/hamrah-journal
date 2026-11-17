@@ -22,7 +22,8 @@ import { writeCancel, type ExecutorDeps } from './service.ts'
  *    applied only onto the row whose last is `n − 1`; a missing, partial or malformed file stops the reading of that
  *    order until a later tick — an answer is never skipped, and none is applied twice. An end (FILLED, REMOVED,
  *    EXPIRED, REFUSED, WOULD_PLACE) is the last: nothing after it is read.
- * 2. **A plan closed means its order goes** (E-3): deleted, withdrawn, closed by the broker or marked missed → CANCEL.
+ * 2. **A plan closed means its order goes** (E-3): deleted, withdrawn, closed by the broker or marked missed → CANCEL —
+ *    at any age (UX-10C, M7); only E-6's removals keep `isLiveAt`'s window.
  * 3. **E-6: a red day gate removes them all** — R1's limit, R6 at its max, the mood gate, R9's room below an order's
  *    risk, his «پایان روز» → one CANCEL_ALL with that reason, once per order. **Silent** (owner, 2026-10-23): no
  *    `alert_events` row, no toast, no Telegram — the plan card says which rule removed it. A judging older than three
@@ -84,11 +85,15 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
           report(cause)
         }
       }
-      // Live inside their window, and not yet cancelled. A SENT one is skipped by `writeCancel` until its PLACED answer (M2).
-      const live = listAwaitingAnswers(deps.db).filter((order) => order.cancel_id === null && isLiveAt(order, instant.getTime()))
-      for (const order of live) {
+      // Not yet cancelled, at any age (UX-10C, M7: an order whose end never came may still be in MetaTrader). A SENT one is
+      // skipped by `writeCancel` until its PLACED answer (M2).
+      const unended = listAwaitingAnswers(deps.db).filter((order) => order.cancel_id === null)
+      // Past the window only with a token: an old row whose cancel cannot be written is not thrown again every tick
+      // (data-integrity-reviewer's minor 2) — inside it, a missing token is reported as before.
+      const tokenSet = deps.token.read() !== null
+      for (const order of unended) {
         try {
-          if (planClosed(order)) writeCancel(deps, order.login, [order], 'PLAN_CLOSED', 'one')
+          if (planClosed(order) && (tokenSet || isLiveAt(order, instant.getTime()))) writeCancel(deps, order.login, [order], 'PLAN_CLOSED', 'one', 'any-age')
         } catch (cause: unknown) {
           report(cause)
         }

@@ -68,3 +68,30 @@
 .gateRow > p {
   flex: 1 1 auto;
 }
+
+/*
+ * His cancel conditions in the send dialog (UX-10C): a quiet group under the numbers — its title the size of a row,
+ * the time box and its two chips on one line where they fit, then the price box, then the rows as the gates are.
+ */
+.conditions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--border);
+}
+
+.conditionsTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.conditionsTime {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}

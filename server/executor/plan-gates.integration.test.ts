@@ -19,6 +19,7 @@ import { makeAccount } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createExecFiles } from './exec-files.ts'
 import { createExecutorTokenStore } from './token-store.ts'
+import { NO_QUOTES } from '../terminal/quote-source.ts'
 
 /**
  * **`POST /api/executor/plan-gates` — the plan form's live rows** (PLAN-2 item 3, D-765): S1–S6 of an unsaved draft,
@@ -48,7 +49,7 @@ afterEach(() => {
 
 const app = () => new Hono().route('/api/executor', executorRoutes({
   db: temp.db, files: createExecFiles({ folder, override: true }), token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')),
-  judgedOf: () => judged, now: () => NOW, randomBytes: () => new Uint8Array(8),
+  judgedOf: () => judged, now: () => NOW, randomBytes: () => new Uint8Array(8), quotes: NO_QUOTES,
 }))
 
 const draft = (over: Partial<PlanDraft> = {}): PlanDraft => ({

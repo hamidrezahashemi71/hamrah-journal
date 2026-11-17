@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { isLive, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast } from '../../design/index.ts'
-import { cancelOrder, readPlanOrders } from './api.ts'
+import { cancelOrder, readExecutorAccount, readPlanOrders, type ExecutorAccountView } from './api.ts'
+import { kindText, priceWatchOf, watchText } from './conditionText.ts'
 import { sendLine, statusText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
@@ -20,14 +21,25 @@ const LIVE_REFRESH_MS = 5_000
  */
 export function ExecutorLine({ planId }: { planId: string }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
-  const { ordersOf, changed } = usePlanExecutor()
+  const { ordersOf, changed, accountId } = usePlanExecutor()
   const sends = ordersOf(planId)
   const fromDay = sends[0] ?? null
   const [order, setOrder] = useState<ExecutorOrder | null>(fromDay)
   const [busy, setBusy] = useState(false)
+  // The EA's heartbeat, read only while an order sent with a price is placed (UX-10C, M3); undefined until the first read.
+  const [beat, setBeat] = useState<ExecutorAccountView['heartbeat'] | undefined>(undefined)
   const say = useToast()
 
   useEffect(() => { setOrder(fromDay) }, [fromDay])
+
+  const priced = order?.status === 'PLACED' && order.cancel_price !== null
+  useEffect(() => {
+    if (!priced) return undefined
+    const read = (): void => { readExecutorAccount(accountId).then((view) => { setBeat(view.heartbeat) }, () => { setBeat(null) }) }
+    read()
+    const timer = window.setInterval(read, LIVE_REFRESH_MS)
+    return () => { window.clearInterval(timer) }
+  }, [priced, accountId])
 
   const live = order !== null && isLive(order.status)
   useEffect(() => {
@@ -57,15 +69,19 @@ export function ExecutorLine({ planId }: { planId: string }) {
   }
   // A plan sent again (UX-9 item 1, his Q3): every earlier send, newest first, under the newest's line — the ledger's rows.
   const earlier = sends.filter((one) => one.id !== order.id)
+  const watch = beat === undefined ? null : priceWatchOf(order, beat)
   return (
     <>
-      <p className={styles.line} data-executor-status={order.status} data-executor-cancel-reason={order.cancel_reason ?? undefined}>
+      <p className={styles.line} data-executor-status={order.status} data-executor-cancel-reason={order.cancel_reason ?? undefined} data-executor-ended-cause={order.ended_cause ?? undefined}>
         <span>{statusText(order, words)}</span>
         {/* Only a placed order: a SENT one may not be in MetaTrader yet, and a cancel could overtake it (M2). */}
         {order.status === 'PLACED' && order.cancel_id === null && (
           <Button variant="ghost" size="sm" disabled={busy} data-executor-cancel onClick={() => { void cancel() }}>{words.cancelOrder}</Button>
         )}
       </p>
+      {/* How its time is kept, while it may be in MetaTrader (his Q2) — and a price nobody is watching (M3). */}
+      {isLive(order.status) && <p className={styles.line} data-executor-kind={order.expiry_kind ?? 'unknown'}>{kindText(order.expiry_kind, words)}</p>}
+      {watch !== null && <p className={styles.line} role="status" data-executor-watch={watch.state}>{watchText(watch, words)}</p>}
       {earlier.length > 0 && (
         <ol className={styles.sends} data-executor-sends>
           {earlier.map((one) => <li key={one.id} data-executor-send={one.status}>{sendLine(one, words)}</li>)}

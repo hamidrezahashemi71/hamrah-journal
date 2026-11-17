@@ -74,7 +74,7 @@ function send(request: ExecRequest, ageSeconds = 0): void {
 }
 
 async function place(id: string, side: 'BUY' | 'SELL', entry: string, sl: string, tp: string, expires: number, token = TOKEN): Promise<void> {
-  send({ op: 'PLACE', id, plan: '00000000-0000-4000-8000-000000000001', login: LOGIN, symbol: 'XAUUSD', side, entry, sl, tp, lots: '0.01', expires_broker: stamp(expires), created_broker: stamp(await now()), token })
+  send({ op: 'PLACE', id, plan: '00000000-0000-4000-8000-000000000001', login: LOGIN, symbol: 'XAUUSD', side, entry, sl, tp, lots: '0.01', expires_broker: stamp(expires), cancel: null, created_broker: stamp(await now()), token })
 }
 
 async function ack(id: string, n = 1): Promise<Ack> {
@@ -119,7 +119,7 @@ describe('the EA’s double answers as the EA does', () => {
   })
 
   it('a request written more than 30 s ago — by the file’s real age — is STALE', async () => {
-    send({ op: 'PLACE', id: 'stale001', plan: '00000000-0000-4000-8000-000000000001', login: LOGIN, symbol: 'XAUUSD', side: 'BUY', entry: '4018.00', sl: '4010.00', tp: '4030.00', lots: '0.01', expires_broker: stamp(at('23:00')), created_broker: stamp(await now()), token: TOKEN }, 60)
+    send({ op: 'PLACE', id: 'stale001', plan: '00000000-0000-4000-8000-000000000001', login: LOGIN, symbol: 'XAUUSD', side: 'BUY', entry: '4018.00', sl: '4010.00', tp: '4030.00', lots: '0.01', expires_broker: stamp(at('23:00')), cancel: null, created_broker: stamp(await now()), token: TOKEN }, 60)
     expect(await ack('stale001')).toMatchObject({ status: 'REFUSED', reason: 'STALE' })
   })
 
@@ -197,7 +197,7 @@ describe('a day not traded yet, sent back (data-integrity-reviewer, SIM-2a)', ()
         await expect.poll(() => fs.existsSync(file), { timeout: 10_000 }).toBe(true)
         return parseAck(fs.readFileSync(file, 'ascii'))
       }
-      const base = { op: 'PLACE', plan: '00000000-0000-4000-8000-000000000001', login: LOGIN, symbol: 'XAUUSD', side: 'BUY', entry: '4016.00', sl: '4010.00', tp: '4030.00', lots: '0.01', created_broker: stamp(at('01:20')), token: TOKEN } as const
+      const base = { op: 'PLACE', plan: '00000000-0000-4000-8000-000000000001', login: LOGIN, symbol: 'XAUUSD', side: 'BUY', entry: '4016.00', sl: '4010.00', tp: '4030.00', lots: '0.01', cancel: null, created_broker: stamp(at('01:20')), token: TOKEN } as const
       write({ ...base, id: 'badday01', expires_broker: '2026-02-30T00:00:00' })
       expect(await answer('badday01')).toMatchObject({ status: 'REFUSED', reason: 'BAD_FILE' })
       write({ ...base, id: 'aftback1', expires_broker: stamp(at('23:00')) })

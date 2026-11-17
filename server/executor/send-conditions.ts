@@ -1,0 +1,87 @@
+import { cancelConditions, type ConditionVerdict, type PriceFacts } from '../../shared/executor/cancel-conditions.ts'
+import { expiryFileOf, parseExpiryModes, type ExpiryKind } from '../../shared/executor/expiry-report.ts'
+import { heartbeatFileOf } from '../../shared/executor/protocol.ts'
+import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
+import { HEARTBEAT_FRESH_MS, type SendFacts } from '../../shared/executor/send-gates.ts'
+import { decimalProblem, parsePriceToScaled } from '../../shared/price.ts'
+import type { PresentQuote } from '../../shared/quote.ts'
+import type { Card } from '../../shared/schemas/card.ts'
+import { timeChoiceOf, type SendConditions } from '../../shared/schemas/exec-send.ts'
+import type { JournalInstance } from '../../shared/sim/instance.ts'
+import type { ExecFiles } from './exec-files.ts'
+
+/**
+ * **His conditions at the send, read for the rules** (UX-10C, D-1016) — the EA's two files and the Bid, gathered here
+ * and judged by `shared/executor/cancel-conditions.ts`. Nothing is written: the dialog's read and his send both come
+ * through here, so a send judges exactly what the dialog showed, again, at its own instant (M4).
+ */
+
+/** The EA's heartbeat for this login and its age — what S8 and the price row both read; null with no readable file. */
+export function heartbeatOf(files: ExecFiles, login: number | null, instant: Date): SendFacts['heartbeat'] {
+  if (login === null) return null
+  const name = heartbeatFileOf(login)
+  const text = files.read(name)
+  const modified = files.modifiedMs(name)
+  const beat = text === null ? null : parseHeartbeat(text)
+  return beat === null || modified === null ? null : { beat, age_ms: Math.max(0, instant.getTime() - modified) }
+}
+
+/**
+ * **How the time is kept for this symbol, as EA 1.02 last said** (his Q2) — null when it has not said: no file (an EA
+ * before 1.02, or none running), a report older than the heartbeat's 30 s, another login's, or a symbol it did not list.
+ */
+export function expiryKindNow(files: ExecFiles, login: number | null, symbol: string | null, instant: Date): ExpiryKind | null {
+  if (login === null || symbol === null) return null
+  const name = expiryFileOf(login)
+  const text = files.read(name)
+  const modified = files.modifiedMs(name)
+  if (text === null || modified === null || instant.getTime() - modified > HEARTBEAT_FRESH_MS) return null
+  const report = parseExpiryModes(text)
+  return report === null || report.login !== login ? null : (report.modes.get(symbol) ?? null)
+}
+
+export interface ConditionContext {
+  readonly plan: Card
+  readonly login: number | null
+  /** The plan's symbol's price scale, from the account's own definition; undefined when it defines none. */
+  readonly scale: number | undefined
+  readonly instant: Date
+  readonly brokerNowUnix: number | null
+  readonly instance: JournalInstance
+}
+
+/** A level he typed that the plan's symbol cannot hold (too many decimals, too large) — the request is refused, 400. */
+export interface BadLevel {
+  readonly bad: string
+}
+
+/**
+ * **Every condition of this send, judged now.** The Bid is the route's own read of MetaTrader's quote, judged present
+ * (`judgedQuote`) — its age counted on to this instant, so a send seconds after the read judges an older Bid. A level
+ * asked of a plan with no side, entry or price definition is `unjudged`: not sendable, and S1 or S3 says why.
+ */
+export function conditionVerdictOf(files: ExecFiles, context: ConditionContext, input: SendConditions, bid: PresentQuote | null): ConditionVerdict | BadLevel {
+  const { plan, login, scale, instant } = context
+  let price: PriceFacts | 'unjudged' | null = null
+  if (input.cancel_price !== undefined) {
+    if (plan.direction === null || plan.entry_price_scaled === null || scale === undefined) price = 'unjudged'
+    else {
+      if (decimalProblem(input.cancel_price, scale) !== null) return { bad: `not a price of ${plan.symbol ?? 'this symbol'} at its digits: ${input.cancel_price}` }
+      const read = bid === null ? null : Math.floor((instant.getTime() - Date.parse(bid.read_at)) / 1000)
+      price = {
+        level_scaled: parsePriceToScaled(input.cancel_price, scale),
+        side: plan.direction === 'LONG' ? 'BUY' : 'SELL',
+        entry_scaled: plan.entry_price_scaled,
+        instance: context.instance,
+        heartbeat: heartbeatOf(files, login, instant),
+        quote: bid === null || read === null ? null : { bid_scaled: bid.bid_scaled, ask_scaled: bid.ask_scaled, age_seconds: bid.age_seconds + Math.max(0, read) },
+      }
+    }
+  }
+  return cancelConditions({
+    brokerNowUnix: context.brokerNowUnix,
+    time: timeChoiceOf(input),
+    price,
+    expiry_kind: expiryKindNow(files, login, plan.symbol, instant),
+  })
+}

@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { clockBasis } from '../../shared/clock-history.ts'
 import { quoteAnswer, type QuoteAnswer } from '../../shared/quote.ts'
+import type { Account } from '../../shared/schemas/account.ts'
 import { IdSchema, SymbolSchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
@@ -33,27 +34,35 @@ export function quoteRoutes(source: QuoteSource, db: Db, now: () => Date = () =>
     if (!symbol.success) return c.json({ error: 'a symbol the journal can hold is 3 to 12 capital letters and digits' } as const, 400)
     const account = getAccount(db, c.req.valid('query').account)
     if (account === null) return c.json({ error: 'not found' } as const, 404)
+    return c.json<QuoteAnswer>(await judgedQuote(source, db, account, symbol.data, now, c.req.raw.signal))
+  })
+}
 
-    const absent = (reason: Extract<QuoteAnswer, { state: 'absent' }>['reason']) => c.json<QuoteAnswer>({ state: 'absent', reason })
-    // Nothing is asked of the terminal for an account it could not be quoting: linked to no login, or defining no such symbol.
-    const login = account.mt5_account_number
-    if (login === null) return absent('other-account')
-    const definition = getInstrument(db, account.id, symbol.data)
-    if (definition === null) return absent('undefined-symbol')
+/**
+ * **A quote for one symbol of one account, judged** — the calculator's line above, and the send dialog's Bid for a price
+ * cancel (UX-10C, D-1016), by the one rule: the terminal on this account's login, the symbol at its own scale, and an
+ * age from the quote's own time on the measured broker clock. Written nowhere.
+ */
+export async function judgedQuote(source: QuoteSource, db: Db, account: Account, symbol: string, now: () => Date, signal?: AbortSignal): Promise<QuoteAnswer> {
+  const absent = (reason: Extract<QuoteAnswer, { state: 'absent' }>['reason']): QuoteAnswer => ({ state: 'absent', reason })
+  // Nothing is asked of the terminal for an account it could not be quoting: linked to no login, or defining no such symbol.
+  const login = account.mt5_account_number
+  if (login === null) return absent('other-account')
+  const definition = getInstrument(db, account.id, symbol)
+  if (definition === null) return absent('undefined-symbol')
 
-    const reading = await source.readQuote(symbol.data, c.req.raw.signal)
-    if (reading.state === 'absent') return absent(reading.reason)
-    if (reading.state === 'unreadable') return absent('unreadable')
+  const reading = await source.readQuote(symbol, signal)
+  if (reading.state === 'absent') return absent(reading.reason)
+  if (reading.state === 'unreadable') return absent('unreadable')
 
-    const instant = now()
-    const basis = clockBasis(listOffsetsFor(db, account.id, login), null)
-    return c.json<QuoteAnswer>(quoteAnswer({
-      quote: reading.quote,
-      accountLogin: login,
-      definitionScale: definition.price_scale,
-      brokerOffsetMinutes: basis?.storedFrom?.offset_minutes ?? null,
-      now: instant,
-      readAt: nowIsoWithOffset(instant),
-    }))
+  const instant = now()
+  const basis = clockBasis(listOffsetsFor(db, account.id, login), null)
+  return quoteAnswer({
+    quote: reading.quote,
+    accountLogin: login,
+    definitionScale: definition.price_scale,
+    brokerOffsetMinutes: basis?.storedFrom?.offset_minutes ?? null,
+    now: instant,
+    readAt: nowIsoWithOffset(instant),
   })
 }

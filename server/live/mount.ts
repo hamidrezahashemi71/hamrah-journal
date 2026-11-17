@@ -141,7 +141,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const news = createNewsPass({ db, calendar })
   const prices = createPricePass({ db, quotes })
   // The plan executor (EXEC-1): request files into MetaTrader's Common folder on his press; the guard's judgings feed its gates.
-  const executor = mountExecutor({ app, db, env, secretsRoot, commissionFree })
+  const executor = mountExecutor({ app, db, env, secretsRoot, quotes, instance, commissionFree })
   // SIG-A (D-852, D-856): M1 bars with their open and close, read by the shadow pass (off in the simulator) and the
   // condition engine (D-860, on in it), which takes the open positions from the guard's own read.
   const ohlc = createOhlcBarsSource(connectorUrl)

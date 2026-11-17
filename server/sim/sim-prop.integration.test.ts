@@ -49,7 +49,7 @@ describe('a SIM account with the firm’s limits', () => {
     const unsent = await create(288_500, 287_500, 290_500)
     for (const plan of [reached, never]) {
       await until(() => sim.get<{ verdict: { sendable: boolean } }>(`/api/executor/plans/${plan.id}/preflight`), (answer) => answer.verdict.sendable, 'sendable')
-      await sim.send('POST', `/api/executor/plans/${plan.id}/send`)
+      await sim.send('POST', `/api/executor/plans/${plan.id}/send`, {})
     }
     const statusOf = async (planId: string): Promise<string | undefined> => (await sim.get<{ status: string }[]>(`/api/executor/plans/${planId}/orders`))[0]?.status
     await until(() => statusOf(never.id), (status) => status === 'PLACED', 'B PLACED')

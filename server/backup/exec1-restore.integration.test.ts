@@ -33,7 +33,7 @@ function journal() {
   const order: ExecutorOrder = {
     id: 'k3f9x2ab', account_id: account.id, plan_card_id: plan.id, login: 96_440, status: 'FILLED', refusal: null, retcode: 10_009,
     risk_minor: 5_200, expires_broker: '2026-10-22T12:52:00', order_ticket: 'ORDER:385816903', position_ticket: 'POSITION:385816903',
-    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
+    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
   }
   insertExecutorOrder(temp.db, order)
   addPlanSweep(temp.db, { card_id: old.id, account_id: account.id, broker_day: '2026-10-22', choice: 'MISSED', actor: 'system', at: '2026-10-21T21:00:05.000Z' })
@@ -104,6 +104,32 @@ describe('0044 across a restore', () => {
     fs.writeFileSync(file, JSON.stringify(parsed))
     restore(stored.name)
     expect(listAllExecutorOrders(temp.db).find((row) => row.id === cancelled.id)).toEqual({ ...cancelled, cancel_at: null })
+  })
+
+  /**
+   * 0074 (UX-10C): his level, how the time was kept, an end's moment and its cause come back with their row; a file
+   * from before 0074, which has none of the five keys, restores each as NULL.
+   */
+  it('brings his conditions and an end’s cause back, and restores a file from before 0074 with none', () => {
+    const { order, backUp, restore } = journal()
+    const removed = {
+      ...order, id: 'p0000001', status: 'REMOVED' as const, position_ticket: null, cancel_price: '4101.20', cancel_when: 'GE' as const,
+      expiry_kind: 'SPECIFIED' as const, ended_broker: '2026-10-22T12:31:07', ended_cause: 'PRICE' as const,
+    }
+    insertExecutorOrder(temp.db, removed)
+    const stored = backUp()
+    restore(stored.name)
+    expect(listAllExecutorOrders(temp.db).find((row) => row.id === removed.id)).toEqual(removed)
+
+    const file = path.join(stored.directory, 'journal.json')
+    const fiveKeys = new Set(['cancel_price', 'cancel_when', 'expiry_kind', 'ended_broker', 'ended_cause'])
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { executor_orders: Record<string, unknown>[] }
+    parsed.executor_orders = parsed.executor_orders.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !fiveKeys.has(key))))
+    fs.writeFileSync(file, JSON.stringify(parsed))
+    restore(stored.name)
+    expect(listAllExecutorOrders(temp.db).find((row) => row.id === removed.id)).toEqual({
+      ...removed, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null,
+    })
   })
 
   it('refuses an order twice, an order of a plan of another account, a sweep twice, or a sweep of an account it does not hold', () => {

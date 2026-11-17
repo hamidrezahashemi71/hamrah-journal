@@ -16,8 +16,10 @@
 //| symbol's own digits (D-720).                                     |
 //+------------------------------------------------------------------+
 #define EXEC_DIR        "HamrahJournal\\exec\\"
-#define EXEC_VERSION    "1.01"
+#define EXEC_VERSION    "1.02"
 #define STALE_SECONDS   30
+// 1.02 (UX-10C): the most symbols expiry-<login>.txt lists, the chart's first (expiry-report.ts).
+#define EXEC_MAX_EXPIRY_SYMBOLS 64
 
 enum ExecMode
   {
@@ -60,6 +62,8 @@ struct ExecRequest
    string            tp;
    string            lots;
    string            expires_broker;
+   string            cancel_price;     // 1.02: his Bid level, or "" - with cancel_when, or neither
+   string            cancel_when;      // 1.02: GE or LE, fixed by the journal at the send
    string            created_broker;
    string            token;
    string            target;
@@ -95,6 +99,7 @@ struct ExecAck
    string            lots;
    string            code;
    string            reason;
+   string            cause;            // 1.02: PRICE on a REMOVED this EA made for his level; else ""
    string            at_broker;
   };
 
@@ -236,6 +241,28 @@ string ExecTimeText(const datetime when)
    return(StringFormat("%04d-%02d-%02dT%02d:%02d:%02d", t.year, t.mon, t.day, t.hour, t.min, t.sec));
   }
 
+// Every field of a request empty - a struct is reused by reference, and a string never set may be NULL, not "".
+void ExecRequestClear(ExecRequest &r)
+  {
+   r.op = "";
+   r.id = "";
+   r.plan = "";
+   r.login = "";
+   r.symbol = "";
+   r.side = "";
+   r.entry = "";
+   r.sl = "";
+   r.tp = "";
+   r.lots = "";
+   r.expires_broker = "";
+   r.cancel_price = "";
+   r.cancel_when = "";
+   r.created_broker = "";
+   r.token = "";
+   r.target = "";
+   r.reason = "";
+  }
+
 //+------------------------------------------------------------------+
 //| A request read back - parseRequest's rules. 1: read. 0: no end=1 |
 //| yet, so not a file at all (skipped, read again on the next pass).|
@@ -243,6 +270,7 @@ string ExecTimeText(const datetime when)
 //+------------------------------------------------------------------+
 int ExecParseRequest(const string text, ExecRequest &r)
   {
+   ExecRequestClear(r);   // 1.02: nothing of a struct read before survives into this one
    int n = StringLen(text);
    if(n < 6 || StringSubstr(text, n - 6) != "end=1\n")
       return(0);
@@ -250,7 +278,7 @@ int ExecParseRequest(const string text, ExecRequest &r)
    int count = StringSplit(StringSubstr(text, 0, n - 1), '\n', lines);
    if(count < 2 || lines[0] != "v=1" || lines[count - 1] != "end=1")
       return(-1);
-   string allowed = "op,id,plan,login,symbol,side,entry,sl,tp,lots,expires_broker,created_broker,token,target,reason";
+   string allowed = "op,id,plan,login,symbol,side,entry,sl,tp,lots,expires_broker,cancel_price,cancel_when,created_broker,token,target,reason";
    string seen = ",";
    int keys = 0;
    for(int i = 1; i < count - 1; i++)
@@ -277,6 +305,8 @@ int ExecParseRequest(const string text, ExecRequest &r)
       else if(key == "tp") r.tp = value;
       else if(key == "lots") r.lots = value;
       else if(key == "expires_broker") r.expires_broker = value;
+      else if(key == "cancel_price") r.cancel_price = value;
+      else if(key == "cancel_when") r.cancel_when = value;
       else if(key == "created_broker") r.created_broker = value;
       else if(key == "token") r.token = value;
       else if(key == "target") r.target = value;
@@ -287,9 +317,13 @@ int ExecParseRequest(const string text, ExecRequest &r)
       return(-1);
    if(r.op == "PLACE")
      {
-      if(keys != 13 || !ExecMatchUuid(r.plan) || !ExecMatchWord(r.symbol, 1, 31, "._#+-") || !ExecIsOneOf(r.side, "BUY,SELL")
+      // 13 keys, or 15 with both of the price cancel's (1.02, UX-10C); one of them alone (14) is BAD_FILE (M2).
+      bool priced = StringLen(r.cancel_price) > 0 || StringLen(r.cancel_when) > 0;
+      if(keys != (priced ? 15 : 13) || !ExecMatchUuid(r.plan) || !ExecMatchWord(r.symbol, 1, 31, "._#+-") || !ExecIsOneOf(r.side, "BUY,SELL")
          || !ExecMatchDecimal(r.entry) || !ExecMatchDecimal(r.sl) || !ExecMatchDecimal(r.tp) || !ExecMatchDecimal(r.lots)
          || !ExecMatchBrokerTime(r.expires_broker))
+         return(-1);
+      if(priced && (!ExecMatchDecimal(r.cancel_price) || !ExecIsOneOf(r.cancel_when, "GE,LE")))
          return(-1);
       return(1);
      }
@@ -307,9 +341,13 @@ string ExecFormatRequest(const ExecRequest &r)
   {
    string s = "v=1\nop=" + r.op + "\nid=" + r.id + "\n";
    if(r.op == "PLACE")
+     {
       s += "plan=" + r.plan + "\nlogin=" + r.login + "\nsymbol=" + r.symbol + "\nside=" + r.side + "\nentry=" + r.entry
-           + "\nsl=" + r.sl + "\ntp=" + r.tp + "\nlots=" + r.lots + "\nexpires_broker=" + r.expires_broker
-           + "\ncreated_broker=" + r.created_broker + "\ntoken=" + r.token + "\n";
+           + "\nsl=" + r.sl + "\ntp=" + r.tp + "\nlots=" + r.lots + "\nexpires_broker=" + r.expires_broker + "\n";
+      if(StringLen(r.cancel_price) > 0)
+         s += "cancel_price=" + r.cancel_price + "\ncancel_when=" + r.cancel_when + "\n";
+      s += "created_broker=" + r.created_broker + "\ntoken=" + r.token + "\n";
+     }
    else
      {
       if(r.op == "CANCEL")
@@ -335,6 +373,7 @@ string ExecFormatAck(const ExecAck &a)
    if(a.lots != "") s += "lots=" + a.lots + "\n";
    if(a.code != "") s += "code=" + a.code + "\n";
    if(a.reason != "") s += "reason=" + a.reason + "\n";
+   if(StringLen(a.cause) > 0) s += "cause=" + a.cause + "\n";
    return(s + "at_broker=" + a.at_broker + "\nend=1\n");
   }
 
@@ -361,6 +400,7 @@ void ExecAckStart(ExecAck &a, const string id, const string status, const dateti
    a.lots = "";
    a.code = "";
    a.reason = "";
+   a.cause = "";
    a.at_broker = ExecTimeText(now);
   }
 
@@ -461,6 +501,83 @@ double ExecOnTick(const double price, const double tick_size, const int digits)
   }
 
 //+------------------------------------------------------------------+
+//| 1.02 (UX-10C): has the Bid reached his level? GE: at or above    |
+//| it; LE: at or below. Compared as whole points at the symbol's    |
+//| digits, so no float noise decides it. A Bid of 0 or less, or a   |
+//| level of 0 or less, is never reached: a zero or failed tick      |
+//| never removes an order (data-integrity-reviewer, M1).            |
+//+------------------------------------------------------------------+
+bool ExecPriceReached(const string when, const double level, const double bid, const int digits)
+  {
+   if(bid <= 0 || level <= 0 || digits < 0 || digits > 8)
+      return(false);
+   double scale = MathPow(10, digits);
+   long b = (long)MathRound(bid * scale);
+   long x = (long)MathRound(level * scale);
+   if(when == "GE")
+      return(b >= x);
+   if(when == "LE")
+      return(b <= x);
+   return(false);
+  }
+
+//+------------------------------------------------------------------+
+//| 1.02 (UX-10C, his Q2): how a pending order of this symbol is     |
+//| cancelled at its time, read from this terminal for the account   |
+//| it is on - nothing assumed per broker. SPECIFIED: the broker     |
+//| removes it at that time. DAY: this EA at that time, the broker   |
+//| at the trading day's end. GTC: this EA alone.                    |
+//+------------------------------------------------------------------+
+string ExecExpiryKind(const string symbol)
+  {
+   long modes = SymbolInfoInteger(symbol, SYMBOL_EXPIRATION_MODE);
+   if((modes & SYMBOL_EXPIRATION_SPECIFIED) != 0)
+      return("SPECIFIED");
+   if((modes & SYMBOL_EXPIRATION_DAY) != 0)
+      return("DAY");
+   return("GTC");
+  }
+
+// The Experts tab's words for an expiry kind.
+string ExecExpiryText(const string kind)
+  {
+   if(kind == "SPECIFIED")
+      return("by the broker at the order's own time - with MetaTrader closed too (SPECIFIED)");
+   if(kind == "DAY")
+      return("by this EA at the order's time while MetaTrader is open; by the broker at the trading day's end (DAY)");
+   return("by this EA only, at the order's time - MetaTrader must stay open (GTC)");
+  }
+
+//+------------------------------------------------------------------+
+//| 1.02: expiry-<login>.txt - each symbol's kind, the chart's first,|
+//| then the Market Watch's, at most EXEC_MAX_EXPIRY_SYMBOLS. A name |
+//| out of the journal's SYMBOL alphabet is left out (it would make  |
+//| the whole file unreadable there). "" when nothing can be listed. |
+//+------------------------------------------------------------------+
+string ExecFormatExpiry(const long login, const string first, const datetime now)
+  {
+   string modes = "";
+   int listed = 0;
+   if(ExecMatchWord(first, 1, 31, "._#+-"))
+     {
+      modes = first + ":" + ExecExpiryKind(first);
+      listed = 1;
+     }
+   int total = SymbolsTotal(true);
+   for(int i = 0; i < total && listed < EXEC_MAX_EXPIRY_SYMBOLS; i++)
+     {
+      string symbol = SymbolName(i, true);
+      if(symbol == first || !ExecMatchWord(symbol, 1, 31, "._#+-"))
+         continue;
+      modes += (listed == 0 ? "" : ",") + symbol + ":" + ExecExpiryKind(symbol);
+      listed++;
+     }
+   if(listed == 0)
+      return("");
+   return(StringFormat("v=1\nlogin=%I64d\nmodes=%s\nat_broker=%s\nend=1\n", login, modes, ExecTimeText(now)));
+  }
+
+//+------------------------------------------------------------------+
 //| Everything about the order except its action - the caller sets   |
 //| that last, on its own line, just before the order is sent or     |
 //| checked (the guard's X3).                                        |
@@ -476,14 +593,19 @@ void ExecFillPending(MqlTradeRequest &request, const ExecRequest &r, const ExecC
    request.deviation = 0;
    request.magic = (ulong)cfg.magic;
    request.comment = "H#" + r.id;
-   long expiration = SymbolInfoInteger(r.symbol, SYMBOL_EXPIRATION_MODE);
-   if((expiration & SYMBOL_EXPIRATION_SPECIFIED) != 0)
+   // 1.02 (M7, his Q2): the broker's own time when the symbol allows it; else the trading day's end as the backstop;
+   // else GTC. In every case but SPECIFIED this EA removes it at expires_broker itself (Reconcile).
+   string kind = ExecExpiryKind(r.symbol);
+   if(kind == "SPECIFIED")
      {
       request.type_time = ORDER_TIME_SPECIFIED;
       request.expiration = o.expiry;
      }
    else
-      request.type_time = ORDER_TIME_GTC;   // the EA removes it itself at the expiry
+      if(kind == "DAY")
+         request.type_time = ORDER_TIME_DAY;
+      else
+         request.type_time = ORDER_TIME_GTC;
    long filling = SymbolInfoInteger(r.symbol, SYMBOL_FILLING_MODE);
    if((filling & SYMBOL_FILLING_FOK) != 0)
       request.type_filling = ORDER_FILLING_FOK;

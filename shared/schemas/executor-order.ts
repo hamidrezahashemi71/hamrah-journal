@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { CANCEL_REASONS, CANCEL_REFUSAL_CODES, REFUSAL_CODES } from '../executor/protocol.ts'
+import { EXPIRY_KINDS } from '../executor/expiry-report.ts'
+import { CANCEL_REASONS, CANCEL_REFUSAL_CODES, CANCEL_WHENS, DECIMAL, END_CAUSES, REFUSAL_CODES } from '../executor/protocol.ts'
 import { IdSchema, UtcInstantSchema } from './primitives.ts'
 
 /**
@@ -59,6 +60,15 @@ export const ExecutorOrderSchema = z
      * null so a backup from before 0073, which has no such key, restores as it was.
      */
     cancel_at: UtcInstantSchema.nullable().default(null),
+    /**
+     * His conditions and each end's cause and moment (0074, UX-10C) — every one defaulting to null, so a backup from
+     * before 0074 restores as it was. The level is text at the symbol's digits, as the request carried it.
+     */
+    cancel_price: z.string().regex(DECIMAL).regex(/[1-9]/, 'a level above zero').nullable().default(null),
+    cancel_when: z.enum(CANCEL_WHENS).nullable().default(null),
+    expiry_kind: z.enum(EXPIRY_KINDS).nullable().default(null),
+    ended_broker: BrokerWallTimeSchema.nullable().default(null),
+    ended_cause: z.enum(END_CAUSES).nullable().default(null),
     last_ack_n: z.int().nonnegative(),
     created_at: UtcInstantSchema,
     updated_at: UtcInstantSchema,
@@ -67,4 +77,9 @@ export const ExecutorOrderSchema = z
   .refine((row) => (row.cancel_id === null) === (row.cancel_reason === null), { message: 'a cancel has both its id and its reason', path: ['cancel_reason'] })
   .refine((row) => row.cancel_refusal === null || row.cancel_id !== null, { message: 'a cancel refusal needs a cancel', path: ['cancel_refusal'] })
   .refine((row) => row.cancel_at === null || row.cancel_id !== null, { message: 'a cancel’s moment needs a cancel', path: ['cancel_at'] })
+  .refine((row) => (row.cancel_price === null) === (row.cancel_when === null), { message: 'a price cancel has both its level and its side', path: ['cancel_when'] })
+  .refine((row) => row.ended_broker === null || !isLive(row.status), { message: 'an end’s moment is never on a live order', path: ['ended_broker'] })
+  .refine((row) => row.ended_cause === null || (row.status === 'REMOVED' && row.cancel_price !== null && row.ended_broker !== null), {
+    message: 'a price removal is a REMOVED order with a level and its moment', path: ['ended_cause'],
+  })
 export type ExecutorOrder = z.infer<typeof ExecutorOrderSchema>

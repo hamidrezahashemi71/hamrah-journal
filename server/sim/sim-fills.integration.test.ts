@@ -54,7 +54,7 @@ describe('a plan sent in the simulator', () => {
       (answer) => answer.verdict.sendable, 'the plan sendable',
     )
     expect(preflight.verdict.risk_minor).toBe(1_000)
-    await sim.send('POST', `/api/executor/plans/${plan.id}/send`)
+    await sim.send('POST', `/api/executor/plans/${plan.id}/send`, {})
     const ordersOf = (): Promise<{ status: string }[]> => sim.get<{ status: string }[]>(`/api/executor/plans/${plan.id}/orders`)
     await until(ordersOf, (orders) => orders[0]?.status === 'PLACED', 'the order PLACED')
 

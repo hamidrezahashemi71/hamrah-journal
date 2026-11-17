@@ -6,14 +6,19 @@ import {
   heartbeatFileOf, TOKEN,
 } from '../../shared/executor/protocol.ts'
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
+import type { PresentQuote } from '../../shared/quote.ts'
+import { SendConditionsSchema, type SendConditions } from '../../shared/schemas/exec-send.ts'
 import { PlanDraftSchema } from '../../shared/schemas/plan-draft.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
 import { cancelByOwner, preflight, send, type ExecutorDeps } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
+import type { QuoteSource } from '../terminal/quote-source.ts'
+import { judgedQuote } from './quote.ts'
 import { NO_STORE, revealRefused } from './reveal-guard.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { getCard } from '../repository/cards.ts'
 import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 
@@ -28,11 +33,28 @@ const id = zValidator('param', z.strictObject({ id: IdSchema }))
 const orderId = zValidator('param', z.strictObject({ id: z.string().regex(/^[0-9a-z]{8}$/) }))
 const TokenSchema = z.strictObject({ token: z.string().regex(TOKEN, 'expected 16 to 64 letters, digits, - or _') })
 
-export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles; readonly token: ExecutorTokenStore }) {
+/**
+ * **The Bid for a price cancel** (UX-10C, D-1016) — read only when he asked for one, through the calculator's own rule
+ * (`judgedQuote`: his login, the symbol at its scale, the quote's own age). Absent is null, and the price row says so.
+ */
+async function bidFor(deps: ExecutorDeps & { readonly quotes: QuoteSource }, planId: string, input: SendConditions, signal: AbortSignal): Promise<PresentQuote | null> {
+  if (input.cancel_price === undefined) return null
+  const plan = getCard(deps.db, planId)
+  const account = plan === null ? null : getAccount(deps.db, plan.account_id)
+  if (plan?.symbol == null || account === null) return null
+  const answer = await judgedQuote(deps.quotes, deps.db, account, plan.symbol, deps.now, signal)
+  return answer.state === 'present' ? answer : null
+}
+
+export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles; readonly token: ExecutorTokenStore; readonly quotes: QuoteSource }) {
   return new Hono()
-    .get('/plans/:id/preflight', id, (c) => {
-      const answer = preflight(deps, c.req.valid('param').id)
-      return answer === null ? c.json(notFound, 404) : c.json(answer)
+    /** The dialog's read, with his conditions as they stand (UX-10C): every gate, every condition, the numbers. Writes nothing. */
+    .get('/plans/:id/preflight', id, zValidator('query', SendConditionsSchema), async (c) => {
+      const planId = c.req.valid('param').id
+      const input = c.req.valid('query')
+      const answer = preflight(deps, planId, input, await bidFor(deps, planId, input, c.req.raw.signal))
+      if (answer === null) return c.json(notFound, 404)
+      return 'bad' in answer ? c.json({ error: answer.bad }, 400) : c.json(answer)
     })
 
     /** The plan form's live rows (PLAN-2 item 3): S1–S6 of an unsaved draft. A read with a body — it writes nothing. */
@@ -41,11 +63,14 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
       return answer === null ? c.json(notFound, 404) : c.json(answer)
     })
 
-    /** His confirmed press. Every gate judged again now; a ✖ writes nothing and answers the rows (409). */
-    .post('/plans/:id/send', id, (c) => {
-      const outcome = send(deps, c.req.valid('param').id)
-      if ('refused' in outcome) return outcome.refused === 'not-found' ? c.json(notFound, 404) : c.json(outcome, 409)
-      return c.json(outcome, 201)
+    /** His confirmed press. Every gate and condition judged again now; a ✖ writes nothing and answers the rows (409). */
+    .post('/plans/:id/send', id, zValidator('json', SendConditionsSchema), async (c) => {
+      const planId = c.req.valid('param').id
+      const input = c.req.valid('json')
+      const outcome = send(deps, planId, input, await bidFor(deps, planId, input, c.req.raw.signal))
+      if (!('refused' in outcome)) return c.json(outcome, 201)
+      if (outcome.refused === 'not-found') return c.json(notFound, 404)
+      return outcome.refused === 'bad-input' ? c.json({ error: outcome.detail }, 400) : c.json(outcome, 409)
     })
 
     .get('/plans/:id/orders', id, (c) => c.json(listOrdersOfPlan(deps.db, c.req.valid('param').id)))

@@ -1,7 +1,9 @@
 import { hc } from 'hono/client'
 
+import type { ConditionVerdict } from '../../../shared/executor/cancel-conditions.ts'
 import type { PlanGateAnswer } from '../../../shared/executor/plan-gates.ts'
 import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
+import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
 import type { Heartbeat } from '../../../shared/executor/protocol.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanDraft } from '../../../shared/schemas/plan-draft.ts'
@@ -19,7 +21,15 @@ const executor = hc<ExecutorAppType>('/api/executor')
 
 export interface Preflight {
   readonly verdict: SendVerdict
+  /** His cancel conditions, judged as they stand (UX-10C). */
+  readonly conditions: ConditionVerdict
   readonly preview: SendPreview
+}
+
+/** A ✖ at the press: the rows as they stand now, S1–S9 and his conditions (UX-10C). */
+export interface Refusal {
+  readonly verdict: SendVerdict
+  readonly conditions: ConditionVerdict
 }
 
 export interface ExecutorAccountView {
@@ -29,8 +39,9 @@ export interface ExecutorAccountView {
   readonly token: { readonly set: false } | { readonly set: true; readonly last4: string }
 }
 
-export async function readPreflight(planId: string): Promise<Preflight> {
-  return unwrap<Preflight>(await executor.plans[':id'].preflight.$get({ param: { id: planId } }))
+/** The dialog's read with his conditions as they stand (UX-10C) — resolved on the server, at this read. */
+export async function readPreflight(planId: string, conditions: SendConditions, signal?: AbortSignal): Promise<Preflight> {
+  return unwrap<Preflight>(await executor.plans[':id'].preflight.$get({ param: { id: planId }, query: conditions }, signal === undefined ? {} : { init: { signal } }))
 }
 
 /** The plan form's live rows (PLAN-2 item 3): S1–S6 of the draft as it stands. A read — nothing is saved by it. */
@@ -38,12 +49,15 @@ export async function readPlanGates(draft: PlanDraft, signal: AbortSignal): Prom
   return unwrap<PlanGateAnswer>(await executor['plan-gates'].$post({ json: draft }, { init: { signal } }))
 }
 
-/** His confirmed press. A ✖ answers 409 with the rows as they stand now — returned, not thrown, so the dialog redraws them. */
-export async function sendPlan(planId: string): Promise<{ sent: ExecutorOrder } | { refused: SendVerdict | null }> {
-  const response = await executor.plans[':id'].send.$post({ param: { id: planId } })
+/**
+ * His confirmed press, with his conditions — judged again there; a ✖ is never sent without the condition (M4). A ✖
+ * answers 409 with the rows as they stand now — returned, not thrown, so the dialog redraws them.
+ */
+export async function sendPlan(planId: string, conditions: SendConditions): Promise<{ sent: ExecutorOrder } | { refused: Refusal | null }> {
+  const response = await executor.plans[':id'].send.$post({ param: { id: planId }, json: conditions })
   if (response.status === 409) {
-    const body = (await response.json()) as { verdict?: SendVerdict }
-    return { refused: body.verdict ?? null }
+    const body = (await response.json()) as Partial<Refusal>
+    return { refused: body.verdict === undefined || body.conditions === undefined ? null : { verdict: body.verdict, conditions: body.conditions } }
   }
   announceDayChanged()
   return { sent: await unwrap<ExecutorOrder>(response) }

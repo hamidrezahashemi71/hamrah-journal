@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
@@ -14,13 +14,19 @@ import type { FieldFocus } from '../cards/kinds/types.ts'
 import { useCardWrite } from '../cards/useCardWrite.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
 import { ExecutionRulesBlock } from '../plan-build/PlanBuildParts.tsx'
+import { isSim } from '../sim/simClock.ts'
 import { GateLine } from '../sizing/GateLine.tsx'
-import { readPreflight, sendPlan, type Preflight } from './api.ts'
+import { readPreflight, sendPlan, type Preflight, type Refusal } from './api.ts'
+import { CancelConditions } from './CancelConditions.tsx'
+import { conditionsOf, draftProblems, NO_CONDITIONS, type ConditionsDraft } from './conditions.ts'
 import { fixFieldOf } from './fixField.ts'
 import { gateText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
 import styles from './PlanExecutor.module.css'
+
+/** How long after his last key the dialog reads his conditions again (UX-10C). */
+const CONDITIONS_READ_MS = 300
 
 /**
  * **«ارسال به متاتریدر»** on an open #plan (EXEC-1 item 4, spec §5) — drawn only while the account's switch is on. It
@@ -63,6 +69,11 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   const [preflight, setPreflight] = useState<Preflight | null>(null)
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // His cancel conditions (UX-10C): untouched, today's rule and no price — what the server is asked is `asked`.
+  const [draft, setDraft] = useState<ConditionsDraft>(NO_CONDITIONS)
+  const priceScale = definitionFor(supply.instruments, card.symbol)?.price_scale ?? null
+  const askable = draftProblems(draft, priceScale).length === 0
+  const asked = JSON.stringify(conditionsOf(draft))
   const say = useToast()
   const untouched = useRef(true)
   const write = useCardWrite({
@@ -76,16 +87,23 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   })
 
   useEffect(() => {
-    let live = true
-    readPreflight(card.id).then((answer) => { if (live) setPreflight(answer) }, (cause: unknown) => { if (live) setLoadError(cause instanceof Error ? cause.message : String(cause)) })
-    return () => { live = false }
-  }, [card.id, reads])
+    if (!askable) return undefined
+    // Read again as he types, a moment after the last key — each read judged on the server at its own instant.
+    const abort = new AbortController()
+    const timer = window.setTimeout(() => {
+      readPreflight(card.id, JSON.parse(asked) as SendConditions, abort.signal).then(
+        (answer) => { setLoadError(null); setPreflight(answer) },
+        (cause: unknown) => { if (!abort.signal.aborted) setLoadError(cause instanceof Error ? cause.message : String(cause)) },
+      )
+    }, reads === 0 && asked === '{}' ? 0 : CONDITIONS_READ_MS)
+    return () => { window.clearTimeout(timer); abort.abort() }
+  }, [card.id, reads, asked, askable])
 
-  const redraw = (verdict: SendVerdict | null): void => { if (verdict !== null && preflight !== null) setPreflight({ ...preflight, verdict }) }
+  const redraw = (refusal: Refusal | null): void => { if (refusal !== null && preflight !== null) setPreflight({ ...preflight, ...refusal }) }
   const send = async (): Promise<void> => {
     setBusy(true)
     try {
-      const outcome = await sendPlan(card.id)
+      const outcome = await sendPlan(card.id, conditionsOf(draft))
       if ('sent' in outcome) {
         changed()
         onClose()
@@ -107,9 +125,8 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
     [words.rows.entry, preview.entry], [words.rows.sl, preview.sl], [words.rows.tp, preview.tp], [words.rows.lots, preview.lots],
     [words.rows.risk, preview.risk_minor === null ? null : words.riskValue(money(preview.risk_minor), preview.risk_pct_bp === null ? null : formatScaled(preview.risk_pct_bp, 100))],
     [words.rows.rr, preview.rr_hundredths === null ? null : formatScaled(preview.rr_hundredths, 100)],
-    [words.rows.expires, preview.expires_broker === null ? null : words.expiresValue(preview.expires_broker.slice(11, 16))],
   ]
-  const sendable = fixing === null && preflight?.verdict.sendable === true
+  const sendable = fixing === null && askable && preflight?.verdict.sendable === true && preflight.conditions.sendable
   return (
     <Dialog
       open title={words.dialogTitle}
@@ -137,8 +154,12 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
               ))}
             </dl>
           )}
+          {/* When it is cancelled, if it has not filled (UX-10C): a time always, a Bid level where his journal offers one. */}
+          {preview !== undefined && (
+            <CancelConditions draft={draft} onChange={setDraft} verdict={preflight?.conditions ?? null} priceScale={priceScale} priceOffered={!isSim()} />
+          )}
           {/* What he wrote to do once it fills (PLAN-3, D-838) — read-only here; SIG-A evaluates it. */}
-          <ExecutionRulesBlock card={card} priceScale={definitionFor(supply.instruments, card.symbol)?.price_scale ?? null} />
+          <ExecutionRulesBlock card={card} priceScale={priceScale} />
           {preflight?.verdict.rows.map((row) => {
             const field = fixFieldOf(row)
             return (

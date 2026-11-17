@@ -5,7 +5,8 @@ EXEC-2). It does two things, and only on a request file the journal wrote after 
 on a saved `#plan`:
 
 - it places **one pending order** for that plan — a buy or sell limit or stop, with its stop, target and expiry;
-- it **removes its own pending orders** — on «لغو سفارش», on a plan closed, on a red day gate (E-6), at expiry, or on KILL.
+- it **removes its own pending orders** — on «لغو سفارش», on a plan closed, on a red day gate (E-6), at expiry, on KILL,
+  or (1.02) when the Bid reaches the level you set in the send dialog — only while nothing of the order has filled.
 
 It never sends a market order, never changes an order's prices, and never touches a position. After a fill the position
 is yours alone. `shared/executor-guard.ts` reads its source in every `pnpm verify` and fails on any name that could do
@@ -31,9 +32,25 @@ The recorder EA is separate and unchanged; keep it where it is.
    recorder keeps it off. Turn the toolbar's **Algo Trading** button on.
 5. On the **Inputs** tab, check every input against the table below. Leave **Mode = DRY_RUN**.
 6. The Experts tab prints
-   `HamrahExecutor 1.00: started in DRY_RUN. Enabled = true, Magic = 26102201, MaxLots = 0.20, … Token set = yes. Algo trading allowed for this EA = true.`
-7. Within 10 s, `heartbeat-<login>.txt` appears in `%APPDATA%\MetaQuotes\Terminal\Common\Files\HamrahJournal\exec\`.
-   Settings → «حساب» in the journal then shows the heartbeat line (mode DRY_RUN, version 1.00).
+   `HamrahExecutor 1.02: started in DRY_RUN. Enabled = true, Magic = 26102201, MaxLots = 0.20, … Token set = yes. Algo trading allowed for this EA = true.`
+   and then the chart symbol's time cancel, one of
+   `HamrahExecutor 1.02: XAUUSD time cancel - by the broker at the order's own time - with MetaTrader closed too (SPECIFIED).`
+   `HamrahExecutor 1.02: XAUUSD time cancel - by this EA at the order's time while MetaTrader is open; by the broker at the trading day's end (DAY).`
+   `HamrahExecutor 1.02: XAUUSD time cancel - by this EA only, at the order's time - MetaTrader must stay open (GTC).`
+7. Within 10 s, `heartbeat-<login>.txt` and `expiry-<login>.txt` appear in
+   `%APPDATA%\MetaQuotes\Terminal\Common\Files\HamrahJournal\exec\`. Settings → «حساب» in the journal then shows the
+   heartbeat line (mode DRY_RUN, version 1.02).
+
+### Updating to 1.02 (UX-10C) — the journal first, then this EA
+
+- **Release the journal first** (`scripts\release.ps1`), then update the EA. A journal before UX-10C beside EA 1.02 works
+  as it did with 1.01; a UX-10C journal beside 1.01 sends the time, and refuses a price (the dialog says 1.02 is needed).
+- **Never attach 1.01 over an order sent with a price.** 1.01 cannot read that order's request: it would watch neither
+  its price nor its time (only the broker's own expiry, where the symbol has one, would still remove it). The plan card
+  shows ✖ while such an order is live and the EA is older than 1.02. Cancel the order first, or let it end.
+- Update with no executor order live: copy the three files as below, compile both (0 errors, 0 warnings), remove
+  HamrahExecutor from its chart and attach it again, and check every input (`Token` = Settings → «حساب»'s, by its eye
+  or copy icon). Then run the self-test: `ExecutorSelfTest: 36 cases, 0 failed.`
 
 ## Inputs
 
@@ -55,8 +72,9 @@ The formats are the journal's `shared/executor/protocol.ts` (the contract). Ever
 | File | Who | What |
 |---|---|---|
 | `req-<login>-<id>.txt` | the journal writes | one request: `PLACE`, `CANCEL` (with `target=`) or `CANCEL_ALL` |
-| `ack-<login>-<id>-<n>.txt` | this EA writes | one answer per change: `WOULD_PLACE`, `PLACED`, `REFUSED`, `REMOVED`, `EXPIRED`, `FILLED` |
+| `ack-<login>-<id>-<n>.txt` | this EA writes | one answer per change: `WOULD_PLACE`, `PLACED`, `REFUSED`, `REMOVED` (1.02: `cause=PRICE` when it removed the order for your level), `EXPIRED`, `FILLED` |
 | `heartbeat-<login>.txt` | this EA rewrites, every 10 s | login, mode, enabled, magic, version, broker time |
+| `expiry-<login>.txt` | this EA rewrites, every 10 s (1.02) | how each symbol's time cancel is kept — the chart's symbol first, then the Market Watch's, at most 64: `SPECIFIED`, `DAY` or `GTC`. Its own file, never in the heartbeat: an older journal reads a heartbeat key it does not know as no heartbeat |
 | `executor-processed-<login>.txt` | this EA appends | every id it took — written **before** it acts, so no request is ever sent twice |
 | `KILL` | **you** create it | stops everything — see below |
 | `selftest\` | the self-test script | its fixtures and results; the EA never reads this folder |
@@ -90,8 +108,22 @@ How it works:
 - **Order type.**
   - Buy: an entry below Ask is a BUY_LIMIT; above Ask, a BUY_STOP.
   - Sell: an entry above Bid is a SELL_LIMIT; below Bid, a SELL_STOP.
-- **Expiry.** The order carries the broker's own expiry when the symbol allows one. Otherwise the EA removes it at
-  `expires_broker` and answers `EXPIRED`.
+- **Expiry — your time** (1.02 reads it from this terminal for this account; nothing is assumed per broker):
+  - the symbol allows a specified expiry → the order carries it, and **the broker** removes it at your time, with
+    MetaTrader and the journal closed (`SPECIFIED`);
+  - otherwise, the symbol allows a day order → the order is a day order (`ORDER_TIME_DAY`): **this EA** removes it at
+    your time while MetaTrader is open, and if it is closed **the broker** removes it at the trading day's end (`DAY`);
+  - otherwise → GTC, and only this EA removes it, at your time (`GTC`).
+  The Experts tab says which for every order it places, and the journal's dialog and plan card say it in one line.
+  An order whose request cannot be read on a restart is removed at its own expiry, or at once (it fails toward removal).
+- **The price cancel** (1.02, optional): `cancel_price` and `cancel_when` (GE: Bid at or above; LE: at or below), both
+  or neither — one alone is `BAD_FILE`. Checked on every tick of this chart's symbol and once a second for every order;
+  **an order of another symbol is checked once a second only, so a touch shorter than a second can be missed** — keep
+  the EA on the chart of the symbol you send most. A Bid of 0, or a failed tick, never removes anything. Prices are
+  compared as whole points at the symbol's digits. **Fill first:** an order with any part filled is never removed for
+  its price, and a removal a fill reached first is answered `FILLED`. A hit is kept and the removal tried again every
+  second until it goes; it is checked with `Enabled = false` and with KILL too, as expiry is. Answered `REMOVED`
+  `cause=PRICE`, at the order's own end time.
 - **SEND_FAILED.** The trade server refused the order. Every retcode is printed in the Experts tab. A passing failure
   (requote, price changed, timeout, connection, too many requests) is tried at most twice more. If the price has moved
   so that a retry would be another order type, it is refused instead of sent as that type.
@@ -115,7 +147,8 @@ Neither of those removes an order already placed.
 Run this with the market open (the order checks need a live price), on the demo:
 
 1. Drag **ExecutorSelfTest** (Navigator → Scripts → HamrahJournal) onto the XAUUSD chart. It places nothing.
-2. The Experts tab prints one line per case, then `ExecutorSelfTest: 23 cases, 0 failed.`
+2. The Experts tab prints one line per case, then `ExecutorSelfTest: 36 cases, 0 failed.` (1.00 and 1.01: 23 cases —
+   1.02 adds the price cancel's request and answer, and nine cases of its Bid check).
 3. Copy the folder `Common\Files\HamrahJournal\exec\selftest\` into the journal as `executor\tests\selftest-output\`.
    From then on, `pnpm verify` reads it (`shared/executor/selftest-output.integration.test.ts`). Every answer must
    parse as the journal reads answers, and every request must be accepted or refused by both sides alike.

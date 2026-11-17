@@ -5288,3 +5288,73 @@ plan form under the entry type; only its hint moved:
 - **Q1** — «کارت مادر» for the card a card is drawn under — keep, or «کارت اصلی»?
 - **Q2** — the order's names «جدیدترین بالا» / «قدیمی‌ترین بالا» — keep, or «اول جدیدترها» / «اول قدیمی‌ترها»?
 - **Q3** — `toOldest` «روز به ترتیب وقوع» — keep, or «به ترتیب زمان»?
+
+## 130. UX-10C — his cancel conditions at the send, and each end's cause and moment (UX-10C, D-1016, D-1017) — **PROPOSED with the plan (2026-11-17), for the owner's ruling**
+
+Figures, prices and times stay Latin (UX rule 5). Every time here is the broker's clock and says so («… بروکر»), as the
+order's expiry always has (§82); his plan-mode Q1: an HH:MM he types is the broker's too. «Bid» stays Latin — it is
+what MetaTrader's quote column says, and «Bid ≥ 4160.00» reads as one left-to-right run in a Farsi line. Reused
+unchanged: «برداشته شد», «منقضی شد», «پر شد», «رد شد», «لغو سفارش» (§82), «✖ کمتر از 15 دقیقه تا پایان روز معاملاتی» (§82,
+for a time asked in the day's last quarter hour), «اجراکننده» for HamrahExecutor (§82). His rulings this carries: the
+price compares **Bid**; a live order's conditions are **never changed** (cancel and send again — so no edit words);
+**a time always**; the price **needs MetaTrader open** and the dialog says so; his Q2's addition — **the dialog and
+the card say in one line how the time is kept**.
+
+### The send dialog's block (`client/features/plan-executor/locale`, `conditions.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the block's heading, under the numbers | Cancel conditions | شرط‌های لغو |
+| `timeLabel` | the time box's label | Cancel at | لغو در |
+| `modes.minutes` / `modes.until` | the two chips beside it | minutes from now · broker time | دقیقه از حالا · ساعت بروکر |
+| `modesLabel` | the chips' group name (screen readers) | How the time is given | زمان به چه شکل |
+| `stepUp` / `stepDown` | the minutes box's two step buttons (screen readers) | Five minutes more · Five minutes less | پنج دقیقه بیشتر · پنج دقیقه کمتر |
+| `minutesError` | under the minutes box, not whole digits | Whole minutes, as digits | دقیقهٔ کامل، با رقم |
+| `untilError` | under the HH:MM box, not a time | A broker time as HH:MM | ساعت بروکر به شکل HH:MM |
+| `untilPlaceholder` | inside the empty HH:MM box | HH:MM | HH:MM |
+| `priceLabel` | the price box's label — optional, not drawn in the simulator | Cancel if Bid reaches | لغو اگر Bid برسد به |
+| `priceNote` | under the price box, always | Optional. HamrahExecutor watches it — MetaTrader must stay open. | اختیاری. HamrahExecutor آن را می‌پاید — متاتریدر باید باز باشد. |
+| `priceError` | under the price box, more decimals than the symbol, or zero | A price above zero, with at most 2 decimals | قیمتی بالای صفر، با حداکثر 2 رقم اعشار |
+| `rule.GE` / `rule.LE` | the side and level, inside the rows and the card | Bid ≥ 4160.00 · Bid ≤ 4140.00 | Bid ≥ 4160.00 · Bid ≤ 4140.00 |
+
+### Its rows (`conditions.rows.*`) — judged on the server, ✖ keeps «ارسال» shut
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `timeOk` | his time, resolved | ✓ Cancelled at 12:45 broker time (45 min) unless filled first | ✓ لغو در ساعت 12:45 بروکر (45 دقیقه) — اگر زودتر پر نشود |
+| `timeBeforeNow` | an HH:MM at or before now — never moved to tomorrow | ✖ 11:30 has passed — a time is never moved to tomorrow | ✖ ساعت 11:30 گذشته — به فردا برده نمی‌شود |
+| `timeTooSoon` | under five minutes from now | ✖ At least 5 minutes from now | ✖ دست‌کم 5 دقیقه از حالا |
+| `timeAfterCap` | later than today's rule (send + 60 min, ≤ midnight − 15) | ✖ Later than today’s limit, 13:00 broker time | ✖ دیرتر از سقف امروز، ساعت 13:00 بروکر |
+| `timeNoClock` | no measured broker clock | ✖ The broker’s clock is not known | ✖ ساعت بروکر نامعلوم |
+| `priceOk` | his level, its side fixed now from the Bid | ✓ Cancelled if Bid ≥ 4160.00 unless filled first — MetaTrader must stay open | ✓ لغو اگر Bid ≥ 4160.00 — اگر زودتر پر نشود؛ متاتریدر باید باز باشد |
+| `priceEaOld` | an EA before 1.02 (the simulator's too — never worded as the simulator) | ✖ The executor 1.01 cannot watch a price — version 1.02 is needed | ✖ اجراکنندهٔ 1.01 قیمت را نمی‌پاید — نسخهٔ 1.02 لازم است |
+| `priceEaOff` | no fresh heartbeat | ✖ The executor is not running — a price cannot be watched | ✖ اجراکننده روشن نیست — قیمت پاییده نمی‌شود |
+| `priceNoBid` | no Bid, or one older than 10 s | ✖ No fresh Bid from MetaTrader — the side cannot be set | ✖ Bid تازه‌ای از متاتریدر نیست — جهت شرط معلوم نمی‌شود |
+| `priceAtBid` | the level is the Bid now | ✖ The Bid is at 4155.00 now | ✖ Bid همین حالا 4155.00 است |
+| `priceDead` | the Bid reaches it before the entry can fill | ✖ The Bid reaches 4152.00 before the entry can fill — the order would never fill | ✖ Bid پیش از پر شدن ورود به 4152.00 می‌رسد — سفارش هرگز پر نمی‌شود |
+| `priceBeyond` | it lies past the entry | ✖ 4149.00 is past the entry — the order fills first, so it never cancels | ✖ 4149.00 آن سوی ورود است — سفارش اول پر می‌شود و این شرط هرگز لغو نمی‌کند |
+
+### How the time is kept (`conditions.kind.*`) — one line, in the dialog and on a live order's card (his Q2)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `SPECIFIED` | the symbol allows the broker's own expiry — the only one that works with everything closed | Time cancel by the broker itself — with MetaTrader closed too | لغو زمانی با خود بروکر — حتی با متاتریدر بسته |
+| `DAY` | a day order: the EA at his time, the broker at the day's end | Time cancel by the executor while MetaTrader is open; closed, the broker removes it at the trading day’s end | لغو زمانی با اجراکننده وقتی متاتریدر باز است؛ اگر بسته باشد، بروکر در پایان روز معاملاتی برمی‌دارد |
+| `GTC` | neither: only the EA | Time cancel by the executor only — MetaTrader must stay open; the broker never removes it | لغو زمانی فقط با اجراکننده — متاتریدر باید باز بماند؛ بروکر برنمی‌دارد |
+| `unknown` | an EA before 1.02, not running, or a symbol it does not list | How the time is kept is not known — HamrahExecutor 1.02 says it | نوع لغو زمانی نامعلوم — اجراکنندهٔ 1.02 آن را می‌گوید |
+
+### The plan card (`card.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `priceCancel` | after a live order's status: `در انتظار پر شدن · تا 12:52 بروکر · لغو اگر Bid ≥ 4160.00` | · cancel if Bid ≥ 4160.00 | · لغو اگر Bid ≥ 4160.00 |
+| `notWatchedOld` | a live order with a level, the EA older than 1.02 | ✖ The cancel price is not being watched — executor 1.01 | ✖ قیمت لغو پاییده نمی‌شود — اجراکنندهٔ 1.01 |
+| `notWatchedOff` | a live order with a level, no EA running | ✖ The cancel price is not being watched — the executor is not running | ✖ قیمت لغو پاییده نمی‌شود — اجراکننده روشن نیست |
+| `removedPrice` | the EA removed it for his level | Removed: the Bid reached 4160.00 · 12:31 broker time | برداشته شد: Bid به 4160.00 رسید · 12:31 بروکر |
+| `endedAt` | after «منقضی شد», «پر شد», «رد شد», «برداشته شد»: the EA's moment | · 12:52 broker time | · 12:52 بروکر |
+| *(removed)* `rows.expires`, `expiresValue` | the dialog's «انقضا» number — his time is the conditions block's own row now | — | ~~انقضا · ساعت 12:52 بروکر~~ |
+
+- **Q1** — `priceDead` / `priceBeyond`: both refuse; is the difference worth two sentences, or one «✖ این سطح سمت ورود است — یا سفارش هرگز پر نمی‌شود یا شرط هرگز لغو نمی‌کند»?
+- **Q2** — «می‌پاید / پاییده نمی‌شود» for "watches / is not watched" — or «زیر نظر دارد / زیر نظر نیست»?
+- **Q3** — the kind line's subject «لغو زمانی»: keep, or «لغو در زمان» / «انقضای سفارش»?
+- **Q4** — `minutes from now` · `broker time` as chips beside the box, or «دقیقه» · «ساعت» alone (the box's label already says «لغو در»)?

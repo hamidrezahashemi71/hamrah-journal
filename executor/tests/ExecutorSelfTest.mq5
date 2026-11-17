@@ -13,12 +13,18 @@
 //| that is the trade server refusing a checked order, which no      |
 //| fixture can cause on purpose. And one WOULD_PLACE per order type.|
 //|                                                                  |
+//| 1.02 (UX-10C): a PLACE with his price cancel (15 keys) accepted, |
+//| one of its keys alone (14) and an unknown side BAD_FILE, a       |
+//| REMOVED cause=PRICE answer written as the EA writes it, and      |
+//| ExecPriceReached's own cases - expected TRUE or FALSE, id "-",   |
+//| no file. Past the ~250-line rule like the EA (D-320, D-721).     |
+//|                                                                  |
 //| The EA never reads selftest\ - it reads only exec\req-*.txt.    |
 //| Copy the selftest folder to executor\tests\selftest-output\ in   |
 //| the journal, and pnpm verify reads it (selftest-output test).    |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.00"
+#property version   "1.02"
 #property description "Runs HamrahExecutor's checks on fixture requests, in DRY_RUN. Places nothing."
 
 #include <HamrahJournal\HamrahExecutorCore.mqh>
@@ -136,6 +142,40 @@ void OnStart()
    Fresh(r, cfg, st, 23, "SELL", tick.bid - g_gap);
    Run("sell-stop", r, "", cfg, st, false, "WOULD_PLACE:SELL_STOP");
 
+   // 1.02 (UX-10C): his price cancel. The EA reads it and keeps it; the journal judged its side and its level.
+   Fresh(r, cfg, st, 24, "BUY", buy_limit);
+   r.cancel_price = Price(tick.bid + g_gap);
+   r.cancel_when = "GE";
+   Run("price-cancel", r, "", cfg, st, false, "WOULD_PLACE:BUY_LIMIT");
+   Fresh(r, cfg, st, 25, "BUY", buy_limit);
+   r.cancel_price = Price(tick.bid + g_gap);
+   r.cancel_when = "GE";
+   string half = ExecFormatRequest(r);
+   StringReplace(half, "cancel_when=GE\n", "");
+   Run("price-cancel-half", r, half, cfg, st, false, "BAD_FILE");
+   Fresh(r, cfg, st, 26, "BUY", buy_limit);
+   r.cancel_price = Price(tick.bid + g_gap);
+   r.cancel_when = "EQ";
+   Run("price-cancel-unknown-side", r, "", cfg, st, false, "BAD_FILE");
+   Fresh(r, cfg, st, 27, "BUY", buy_limit);
+   r.cancel_price = Price(tick.bid + g_gap);
+   r.cancel_when = "GE";
+   RunRemovedForPrice("removed-for-price", r);
+
+   // ExecPriceReached (M1): a zero Bid or level is never reached, each way; equality at the digits is reached.
+   double at_bid = tick.bid;
+   double one_point = MathPow(10, -g_digits);
+   Check("reached-bid-zero-ge", false, ExecPriceReached("GE", at_bid, 0, g_digits));
+   Check("reached-bid-zero-le", false, ExecPriceReached("LE", at_bid, 0, g_digits));
+   Check("reached-level-zero-le", false, ExecPriceReached("LE", 0, at_bid, g_digits));
+   Check("reached-equal-ge", true, ExecPriceReached("GE", at_bid, at_bid, g_digits));
+   Check("reached-equal-le", true, ExecPriceReached("LE", at_bid, at_bid, g_digits));
+   Check("reached-equal-float-noise", true, ExecPriceReached("GE", at_bid, at_bid - one_point / 10, g_digits));
+   Check("reached-point-below-ge", false, ExecPriceReached("GE", at_bid, at_bid - one_point, g_digits));
+   Check("reached-point-above-le", false, ExecPriceReached("LE", at_bid, at_bid + one_point, g_digits));
+   Check("reached-unknown-side", false, ExecPriceReached("EQ", at_bid, at_bid, g_digits));
+   PrintFormat("ExecutorSelfTest: %s time cancel - %s.", g_symbol, ExecExpiryText(ExecExpiryKind(g_symbol)));
+
    string text = StringFormat("#hamrah-executor-selftest v1,%I64d,%s,%s,%s\n", g_login, g_symbol, EXEC_VERSION, ExecTimeText(now));
    for(int i = 0; i < ArraySize(g_lines); i++)
       text += g_lines[i] + "\n";
@@ -170,6 +210,8 @@ void Fresh(ExecRequest &r, ExecConfig &cfg, ExecState &st, const int n, const st
    r.tp = Price(target);
    r.lots = DoubleToString(g_min_lots, g_lots_digits);
    r.expires_broker = ExecTimeText(now + 3600);
+   r.cancel_price = "";
+   r.cancel_when = "";
    r.created_broker = ExecTimeText(now);
    r.token = SELFTEST_TOKEN;
    r.target = "";
@@ -235,13 +277,53 @@ void Run(const string name, const ExecRequest &r, const string raw, const ExecCo
       if(got != "ABSENT" && !ExecWriteFile(SELFTEST_DIR, StringFormat("ack-%I64d-%s-1.txt", g_login, r.id), ExecFormatAck(a), true))
          got = StringFormat("ACK_ERROR_%d", GetLastError());
      }
+   Line(name, r.id, expected, got);
+  }
+
+void Line(const string name, const string id, const string expected, const string got)
+  {
    bool pass = got == expected;
    g_cases++;
    if(!pass)
       g_failures++;
    int n = ArraySize(g_lines);
    ArrayResize(g_lines, n + 1);
-   g_lines[n] = StringFormat("v1,%s,%s,%s,%s,%s", name, r.id, expected, got, pass ? "PASS" : "FAIL");
+   g_lines[n] = StringFormat("v1,%s,%s,%s,%s,%s", name, id, expected, got, pass ? "PASS" : "FAIL");
    PrintFormat("ExecutorSelfTest: %s - expected %s, got %s: %s", name, expected, got, pass ? "PASS" : "FAIL");
+  }
+
+// 1.02: one of the EA's pure checks, with no file - id "-", expected TRUE or FALSE.
+void Check(const string name, const bool expected, const bool got)
+  {
+   Line(name, "-", expected ? "TRUE" : "FALSE", got ? "TRUE" : "FALSE");
+  }
+
+//+------------------------------------------------------------------+
+//| 1.02: a PLACE with a price cancel, read back as the EA reads it, |
+//| and the answer the EA writes when it removed that order for its  |
+//| price - REMOVED, cause=PRICE - so the journal reads the EA's own |
+//| bytes of it. Nothing is removed: the answer is only written.     |
+//+------------------------------------------------------------------+
+void RunRemovedForPrice(const string name, const ExecRequest &r)
+  {
+   string leaf = StringFormat("req-%I64d-%s.txt", g_login, r.id);
+   string got = "";
+   string text;
+   ExecRequest back;
+   if(!ExecWriteFile(SELFTEST_DIR, leaf, ExecFormatRequest(r), true) || !ExecReadText(SELFTEST_DIR + leaf, text))
+      got = StringFormat("FILE_ERROR_%d", GetLastError());
+   else
+      if(ExecParseRequest(text, back) != 1 || back.cancel_when != r.cancel_when || back.cancel_price != r.cancel_price)
+         got = "BAD_FILE";
+      else
+        {
+         ExecAck a;
+         ExecAckStart(a, r.id, "REMOVED", TimeTradeServer());
+         a.code = IntegerToString((long)TRADE_RETCODE_DONE);
+         a.cause = "PRICE";
+         got = ExecWriteFile(SELFTEST_DIR, StringFormat("ack-%I64d-%s-1.txt", g_login, r.id), ExecFormatAck(a), true)
+               ? "REMOVED:" + a.cause : StringFormat("ACK_ERROR_%d", GetLastError());
+        }
+   Line(name, r.id, "REMOVED:PRICE", got);
   }
 //+------------------------------------------------------------------+

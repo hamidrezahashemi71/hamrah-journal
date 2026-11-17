@@ -15,7 +15,8 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
  * never his MetaTrader folder (rule 18).
  *
  * - With the account's switch OFF a plan offers no «Send to MetaTrader»; ON, it does, and the dialog lists S1–S9 with
- *   the guard's and the EA's rows ✖, «Send» disabled, and the plan still saved.
+ *   the guard's and the EA's rows ✖, «Send» disabled, and the plan still saved — and his cancel conditions (UX-10C):
+ *   the time's box and row, the price's box, how the time is kept, a price it cannot read as its box's own error.
  * - Yesterday's open plan is asked about at the day's first open: «Decide later» leaves a chip, the chip opens it again,
  *   and «Withdraw» closes the plan.
  * - Settings → «Account»: the switch, the sweep's mode, and the token — its last four only, once saved.
@@ -56,6 +57,16 @@ test('a plan offers «Send to MetaTrader» only while the switch is on, and the 
   await expect(dialog.locator('[data-executor-blocked]')).toHaveText('Nothing is sent while a row is ✖ — the plan stays saved.')
   await expect(dialog.locator('[data-executor-confirm]')).toBeDisabled()
   await expect(dialog.locator('[data-executor-preview]')).toContainText('4150.00')
+
+  // UX-10C: his cancel conditions — the time always (untouched: today's rule), a Bid level offered on his journal. With
+  // no guard reading the day the broker's clock is not known, so the time row is ✖ as well; how it is kept is not known.
+  const conditions = dialog.locator('[data-executor-conditions]')
+  await expect(conditions.locator('[data-executor-minutes]')).toBeVisible()
+  await expect(conditions.locator('[data-executor-cancel-price]')).toBeVisible()
+  await expect(conditions.locator('[data-send-condition="time"]')).toHaveText('✖ The broker’s clock is not known')
+  await expect(conditions.locator('[data-send-condition="kind"]')).toHaveText('How the time is kept is not known — HamrahExecutor 1.02 says it')
+  await conditions.locator('[data-executor-cancel-price]').fill('4160.505')
+  await expect(conditions.getByRole('alert')).toHaveText('A price above zero, with at most 2 decimals')
 
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)

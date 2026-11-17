@@ -83,7 +83,8 @@ const requestFiles = (): string[] => (fs.existsSync(execFolder) ? fs.readdirSync
 
 describe('a gated request racing the loop’s arming', () => {
   it('a plan’s send is held until the loop is armed, refused by its gates, and writes nothing', async () => {
-    const send = { method: 'POST' } as const
+    // No condition of his (UX-10C): today's rule, no price — the body the dialog sends when he changes nothing.
+    const send = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' } as const
     const raced = await race(`/api/executor/plans/${planId}/send`, send)
     expect(raced.heldBeforeCompose, 'answered before the journal existed').toBe(true)
     expect(raced.heldWhileComposed, 'answered before the shell was handed the journal').toBe(true)

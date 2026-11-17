@@ -1,6 +1,6 @@
 import {
-  ACK_STATUSES, BROKER_TIME, CANCEL_REASONS, DECIMAL, HEARTBEAT_MODES, ID, INTEGER, LOGIN, ORDER_TYPES, PROTOCOL_VERSION, REFUSAL_CODES, REQUEST_OPS,
-  SYMBOL, TICKET, TOKEN, UUID, type Ack, type AckStatus, type ExecRequest, type Heartbeat,
+  ACK_STATUSES, BROKER_TIME, CANCEL_REASONS, CANCEL_WHENS, DECIMAL, END_CAUSES, HEARTBEAT_MODES, ID, INTEGER, LOGIN, ORDER_TYPES, PROTOCOL_VERSION,
+  REFUSAL_CODES, REQUEST_OPS, SYMBOL, TICKET, TOKEN, UUID, type Ack, type AckStatus, type ExecRequest, type Heartbeat,
 } from './protocol.ts'
 
 /**
@@ -10,7 +10,7 @@ import {
  * file reads as absent, never as a status.
  */
 /** `key=value` lines into a map — null for anything that is not exactly that, ended by `end=1`, of version 1. */
-function pairsOf(text: string, allowed: ReadonlySet<string>): Map<string, string> | null {
+export function pairsOf(text: string, allowed: ReadonlySet<string>): Map<string, string> | null {
   if (!text.endsWith('\n')) return null
   const lines = text.slice(0, -1).split('\n')
   if (lines.at(-1) !== 'end=1' || lines[0] !== `v=${String(PROTOCOL_VERSION)}`) return null
@@ -26,11 +26,16 @@ function pairsOf(text: string, allowed: ReadonlySet<string>): Map<string, string
   return pairs
 }
 
-const member = <T extends string>(values: readonly T[], value: string | undefined): T | null =>
+export const member = <T extends string>(values: readonly T[], value: string | undefined): T | null =>
   value !== undefined && (values as readonly string[]).includes(value) ? (value as T) : null
-const matching = (pattern: RegExp, value: string | undefined): string | null => (value !== undefined && pattern.test(value) ? value : null)
+export const matching = (pattern: RegExp, value: string | undefined): string | null => (value !== undefined && pattern.test(value) ? value : null)
 
-const REQUEST_KEYS = new Set(['op', 'id', 'plan', 'login', 'symbol', 'side', 'entry', 'sl', 'tp', 'lots', 'expires_broker', 'created_broker', 'token', 'target', 'reason'])
+const REQUEST_KEYS = new Set([
+  'op', 'id', 'plan', 'login', 'symbol', 'side', 'entry', 'sl', 'tp', 'lots', 'expires_broker', 'cancel_price', 'cancel_when', 'created_broker', 'token',
+  'target', 'reason',
+])
+const PLACE_KEYS = ['plan', 'symbol', 'side', 'entry', 'sl', 'tp', 'lots', 'expires_broker'] as const
+const PRICE_CANCEL_KEYS = ['cancel_price', 'cancel_when'] as const
 
 /** A request file read back — what the EA's validator reads first; null is BAD_FILE. */
 export function parseRequest(text: string): ExecRequest | null {
@@ -45,14 +50,19 @@ export function parseRequest(text: string): ExecRequest | null {
   const common = { id, login: Number(login), created_broker: created, token }
   const expected = (keys: readonly string[]): boolean => pairs.size === keys.length + 5 && keys.every((key) => pairs.has(key))
   if (op === 'PLACE') {
-    if (!expected(['plan', 'symbol', 'side', 'entry', 'sl', 'tp', 'lots', 'expires_broker'])) return null
+    // 13 keys, or 15 with both of the price cancel's; one of them alone (14) is no request (UX-10C, M2).
+    const priced = PRICE_CANCEL_KEYS.some((key) => pairs.has(key))
+    if (!expected([...PLACE_KEYS, ...(priced ? PRICE_CANCEL_KEYS : [])])) return null
     const plan = matching(UUID, pairs.get('plan'))
     const symbol = matching(SYMBOL, pairs.get('symbol'))
     const side = member(['BUY', 'SELL'] as const, pairs.get('side'))
     const [entry, sl, tp, lots] = ['entry', 'sl', 'tp', 'lots'].map((key) => matching(DECIMAL, pairs.get(key)))
     const expires = matching(BROKER_TIME, pairs.get('expires_broker'))
     if (plan === null || symbol === null || side === null || entry == null || sl == null || tp == null || lots == null || expires === null) return null
-    return { op, ...common, plan, symbol, side, entry, sl, tp, lots, expires_broker: expires }
+    const price = matching(DECIMAL, pairs.get('cancel_price'))
+    const when = member(CANCEL_WHENS, pairs.get('cancel_when'))
+    if (priced && (price === null || when === null)) return null
+    return { op, ...common, plan, symbol, side, entry, sl, tp, lots, expires_broker: expires, cancel: priced && price !== null && when !== null ? { price, when } : null }
   }
   const reason = member(CANCEL_REASONS, pairs.get('reason'))
   if (reason === null) return null
@@ -63,7 +73,7 @@ export function parseRequest(text: string): ExecRequest | null {
   return expected(['reason']) ? { op, ...common, reason } : null
 }
 
-const ACK_KEYS = new Set(['id', 'status', 'order', 'position', 'type', 'price', 'sl', 'tp', 'lots', 'code', 'reason', 'at_broker'])
+const ACK_KEYS = new Set(['id', 'status', 'order', 'position', 'type', 'price', 'sl', 'tp', 'lots', 'code', 'reason', 'cause', 'at_broker'])
 
 /** What an answer of each status must carry — a FILLED with no position is not an answer, it is a partial file. */
 const REQUIRED_BY_STATUS: Readonly<Record<AckStatus, readonly string[]>> = {
@@ -103,6 +113,10 @@ export function parseAck(text: string): Ack | null {
   if ([order, position, price, sl, tp, lots, code].some((value) => value === undefined)) return null
   if ((typeText !== undefined && type === null) || (reasonText !== undefined && reason === null)) return null
   if (reason !== null && status !== 'REFUSED') return null
+  // UX-10C: `cause` only on a REMOVED, and only PRICE — anything else is no answer at all (data-integrity-reviewer).
+  const causeText = pairs.get('cause')
+  const cause = causeText === undefined ? null : member(END_CAUSES, causeText)
+  if (causeText !== undefined && (cause === null || status !== 'REMOVED')) return null
   return {
     id, status, at_broker: at,
     order: order ?? null,
@@ -110,6 +124,7 @@ export function parseAck(text: string): Ack | null {
     type, price: price ?? null, sl: sl ?? null, tp: tp ?? null, lots: lots ?? null,
     code: code == null ? null : Number(code),
     reason,
+    cause,
   }
 }
 

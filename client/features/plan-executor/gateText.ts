@@ -3,6 +3,7 @@ import type { GateReason, PlanField } from '../../../shared/executor/send-gates.
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { localDateTime } from '../../../shared/time.ts'
+import { ruleText } from './conditionText.ts'
 import type en from './locale/en.ts'
 
 /**
@@ -89,19 +90,28 @@ function refusalText(order: ExecutorOrder, words: Words): string {
   return `${said}${words.retcode(order.retcode)}`
 }
 
-/** The plan's line for its newest request: its status, and the cancel written for it when there was one. */
+/**
+ * The plan's line for its newest request: its status, and the cancel written for it when there was one. UX-10C: a
+ * live order says its price cancel («… · لغو اگر Bid ≥ X»); an end says its cause and its moment on the broker's clock,
+ * as the EA reported it — a removal for his price before any cancel, since it is what the EA did.
+ */
 export function statusText(order: ExecutorOrder, words: Words): string {
   const refused = refusalText(order, words)
+  const at = order.ended_broker === null ? '' : words.card.endedAt(brokerClock(order.ended_broker))
+  const level = order.cancel_price === null || order.cancel_when === null ? '' : words.card.priceCancel(ruleText(order.cancel_when, order.cancel_price, words))
+  if (order.status === 'REMOVED' && order.ended_cause === 'PRICE' && order.cancel_price !== null && order.ended_broker !== null) {
+    return words.card.removedPrice(order.cancel_price, brokerClock(order.ended_broker))
+  }
   const status = (() => {
     switch (order.status) {
-      case 'SENT': return words.status.SENT
+      case 'SENT': return `${words.status.SENT}${level}`
       case 'UNSENT': return words.status.UNSENT
       case 'WOULD_PLACE': return words.status.WOULD_PLACE
-      case 'PLACED': return words.status.PLACED(brokerClock(order.expires_broker))
-      case 'REFUSED': return words.status.REFUSED(refused)
-      case 'REMOVED': return words.status.REMOVED
-      case 'EXPIRED': return words.status.EXPIRED
-      case 'FILLED': return words.status.FILLED
+      case 'PLACED': return `${words.status.PLACED(brokerClock(order.expires_broker))}${level}`
+      case 'REFUSED': return `${words.status.REFUSED(refused)}${at}`
+      case 'REMOVED': return `${words.status.REMOVED}${at}`
+      case 'EXPIRED': return `${words.status.EXPIRED}${at}`
+      case 'FILLED': return `${words.status.FILLED}${at}`
     }
   })()
   if (order.cancel_reason === null) return status

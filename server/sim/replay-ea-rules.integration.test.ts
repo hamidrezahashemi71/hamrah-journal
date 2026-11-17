@@ -69,7 +69,10 @@ function portAnswers(): Record<string, string | null> {
 
 describe('ea_rules.py against the EA’s own self-test output', () => {
   const answers = portAnswers()
-  const acks = new Map(readdirSync(SELFTEST).filter((name) => name.startsWith('ack-')).map((name) => [name.split('-')[2] ?? '', name]))
+  // The 23 cases ported to the simulator's double, which stays the EA 1.01's (`ea_rules.py`'s VERSION): 1.02's price-cancel
+  // cases, from selft024 on, are not ported — the simulator is never offered a price cancel (UX-10C, scope-warden).
+  const ported = new Set(Array.from({ length: 23 }, (_unused, n) => `selft${String(n + 1).padStart(3, '0')}`))
+  const acks = new Map<string, string>(readdirSync(SELFTEST).filter((name) => name.startsWith('ack-')).map((name): [string, string] => [name.split('-')[2] ?? '', name]).filter(([id]) => ported.has(id)))
 
   it('answers all 23 requests, and only the incomplete one with nothing', () => {
     expect(Object.keys(answers)).toHaveLength(23)

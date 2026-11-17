@@ -1,0 +1,60 @@
+import { decimalProblem, decimalsFor } from '../../../shared/price.ts'
+import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
+
+/**
+ * **His cancel conditions as the send dialog holds them** (UX-10C, D-1016) — pure: what he typed, what the server is
+ * asked, and what cannot be asked yet. Nothing is resolved here: «N minutes from now» and an HH:MM are resolved on the
+ * server at the read and again at the send (data-integrity-reviewer's minor), so the dialog never sends a clock of
+ * its own.
+ *
+ * - **Untouched, the time is today's rule** — the box shows the rule's minutes, and the server is asked nothing
+ *   (S1: zero typed numbers on the main path; S2: «ارسال» stays one press).
+ * - **The price is optional** and offered only on his journal (never the simulator's — scope-warden).
+ */
+export type TimeMode = 'minutes' | 'until'
+
+export interface ConditionsDraft {
+  readonly mode: TimeMode
+  /** What he typed in the minutes box; null while untouched — today's rule. */
+  readonly minutes: string | null
+  /** What he typed as an HH:MM on the broker's clock; null while untouched. */
+  readonly until: string | null
+  /** His Bid level, as typed; '' for none. */
+  readonly price: string
+}
+
+export const NO_CONDITIONS: ConditionsDraft = { mode: 'minutes', minutes: null, until: null, price: '' }
+
+const MINUTES = /^[1-9]\d{0,3}$/
+const BROKER_CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/** What the server is asked: the time he chose (none is today's rule) and his level (none is no price cancel). */
+export function conditionsOf(draft: ConditionsDraft): SendConditions {
+  const price = draft.price.trim()
+  const minutes = draft.minutes?.trim() ?? ''
+  const until = draft.until?.trim() ?? ''
+  return {
+    ...(draft.mode === 'minutes' && minutes !== '' ? { minutes } : {}),
+    ...(draft.mode === 'until' && until !== '' ? { until } : {}),
+    ...(price !== '' ? { cancel_price: price } : {}),
+  }
+}
+
+export type DraftProblem =
+  | { readonly field: 'minutes' } | { readonly field: 'until' }
+  | { readonly field: 'price'; readonly decimals: number }
+
+/**
+ * **What cannot be asked of the server as typed** — each a box's own error, so a typo is said under its box and never
+ * read as a refusal. A price is checked at the plan symbol's own digits; a symbol with no definition cannot price one.
+ */
+export function draftProblems(draft: ConditionsDraft, priceScale: number | null): DraftProblem[] {
+  const problems: DraftProblem[] = []
+  if (draft.mode === 'minutes' && draft.minutes !== null && !MINUTES.test(draft.minutes.trim())) problems.push({ field: 'minutes' })
+  if (draft.mode === 'until' && draft.until !== null && !BROKER_CLOCK.test(draft.until.trim())) problems.push({ field: 'until' })
+  const price = draft.price.trim()
+  if (price !== '' && (priceScale === null || decimalProblem(price, priceScale) !== null || !/[1-9]/.test(price))) {
+    problems.push({ field: 'price', decimals: priceScale === null ? 0 : decimalsFor(priceScale) })
+  }
+  return problems
+}

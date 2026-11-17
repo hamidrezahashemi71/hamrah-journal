@@ -14,6 +14,9 @@ import { formatScaled } from '../price.ts'
  *     order. CANCEL_ALL names none — it removes every order of the EA's magic and its `H#` comments.
  *   - **A FILLED answer carries `position=<n>`**: a #trade card holds its `DEAL:` and `POSITION:` tickets, never the
  *     order's, so «از پلن» is matched by the position the EA saw the fill open (D-704).
+ *   - **UX-10C (EA 1.02, D-1016):** a PLACE may carry a price cancel (`cancel_price` + `cancel_when`), a REMOVED the
+ *     EA made for it says `cause=PRICE`, and the EA writes `expiry-<login>.txt`. Each is new to a reader only when the
+ *     journal asked for it — an old journal beside EA 1.02 reads every file it read before, unchanged.
  *
  * **The EA handles requests in their `created_broker` order** (data-integrity-reviewer, M2): file names are random, so a
  * directory's order says nothing. The journal also writes a cancel only for an order already answered PLACED.
@@ -51,6 +54,23 @@ export type CancelReason = (typeof CANCEL_REASONS)[number]
 export const ORDER_TYPES = ['BUY_LIMIT', 'BUY_STOP', 'SELL_LIMIT', 'SELL_STOP'] as const
 export type OrderType = (typeof ORDER_TYPES)[number]
 
+/**
+ * **A price cancel** (UX-10C, D-1016): the EA removes the pending order when the Bid reaches `price` — at or above it
+ * (GE) or at or below it (LE), the side fixed by the journal at the send. Both keys or neither: a PLACE has 13 keys or
+ * 15, and 14 is BAD_FILE on every side (data-integrity-reviewer, M2).
+ */
+export const CANCEL_WHENS = ['GE', 'LE'] as const
+export type CancelWhen = (typeof CANCEL_WHENS)[number]
+export interface PriceCancel {
+  /** At the symbol's own digits, as `entry` is. */
+  readonly price: string
+  readonly when: CancelWhen
+}
+
+/** Why the EA removed an order of its own accord (UX-10C): only its price — a time is EXPIRED, a cancel the journal's. */
+export const END_CAUSES = ['PRICE'] as const
+export type EndCause = (typeof END_CAUSES)[number]
+
 export type Side = 'BUY' | 'SELL'
 
 /** A broker wall-clock instant as the files carry it — `2026-10-22T12:52:00`, no zone. */
@@ -79,6 +99,8 @@ export interface PlaceRequest {
   readonly tp: string
   readonly lots: string
   readonly expires_broker: string
+  /** His price condition (UX-10C), or none. A live order's conditions are never changed: cancel and send again (his Q2). */
+  readonly cancel: PriceCancel | null
   readonly created_broker: string
   readonly token: string
 }
@@ -118,6 +140,8 @@ export interface Ack {
   readonly lots: string | null
   readonly code: number | null
   readonly reason: RefusalCode | null
+  /** On a REMOVED the EA made of its own accord: why (UX-10C). Never on any other status. */
+  readonly cause: EndCause | null
 }
 
 /**
@@ -142,6 +166,7 @@ export interface Heartbeat {
 export const requestFileOf = (login: number, id: string): string => `req-${String(login)}-${id}.txt`
 export const ackFileOf = (login: number, id: string, n: number): string => `ack-${String(login)}-${id}-${String(n)}.txt`
 export const heartbeatFileOf = (login: number): string => `heartbeat-${String(login)}.txt`
+// The EA's expiry report, `expiry-<login>.txt` (1.02, UX-10C), is `expiry-report.ts`'s.
 
 /** An ack file's name read back — the request it answers and its place in the sequence — or null: not an ack. */
 export function ackNameOf(name: string): { login: number; id: string; n: number } | null {
@@ -165,7 +190,8 @@ export const priceTextOf = (scaled: number, priceScale: number): string => forma
 /** Lots from hundredths — `19` is `0.19`. */
 export const lotsTextOf = (hundredths: number): string => formatScaled(hundredths, 100)
 
-function linesOf(pairs: readonly (readonly [string, string])[]): string {
+/** Any of the protocol's files from its pairs: `v=1` first, `end=1` last, each line ended by `\n`. */
+export function linesOf(pairs: readonly (readonly [string, string])[]): string {
   return `${[['v', String(PROTOCOL_VERSION)] as const, ...pairs, ['end', '1'] as const].map(([key, value]) => `${key}=${value}`).join('\n')}\n`
 }
 
@@ -174,9 +200,11 @@ export function formatRequest(request: ExecRequest): string {
   const head = [['op', request.op], ['id', request.id]] as const
   const tail = [['created_broker', request.created_broker], ['token', request.token]] as const
   switch (request.op) {
-    case 'PLACE':
+    case 'PLACE': {
+      const cancel = request.cancel === null ? [] : [['cancel_price', request.cancel.price], ['cancel_when', request.cancel.when]] as const
       return linesOf([...head, ['plan', request.plan], ['login', String(request.login)], ['symbol', request.symbol], ['side', request.side],
-        ['entry', request.entry], ['sl', request.sl], ['tp', request.tp], ['lots', request.lots], ['expires_broker', request.expires_broker], ...tail])
+        ['entry', request.entry], ['sl', request.sl], ['tp', request.tp], ['lots', request.lots], ['expires_broker', request.expires_broker], ...cancel, ...tail])
+    }
     case 'CANCEL':
       return linesOf([...head, ['target', request.target], ['login', String(request.login)], ...tail, ['reason', request.reason]])
     case 'CANCEL_ALL':
@@ -197,6 +225,7 @@ export function formatAck(ack: Ack): string {
   add('lots', ack.lots)
   add('code', ack.code)
   add('reason', ack.reason)
+  add('cause', ack.cause)
   pairs.push(['at_broker', ack.at_broker])
   return linesOf(pairs)
 }

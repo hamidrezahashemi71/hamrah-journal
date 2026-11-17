@@ -18,6 +18,8 @@
 //|   req-<login>-<id>.txt        the journal writes, this EA reads  |
 //|   ack-<login>-<id>-<n>.txt    this EA writes, one per change     |
 //|   heartbeat-<login>.txt       this EA rewrites every 10 s        |
+//|   expiry-<login>.txt          1.02: each symbol's time cancel,   |
+//|                               rewritten with the heartbeat       |
 //|   executor-processed-<login>.txt  this EA appends: every id it   |
 //|                               took, BEFORE acting on it          |
 //|   KILL                        the owner creates: remove all own  |
@@ -28,7 +30,7 @@
 //| recorder (D-320): one EA, one file the guard reads whole (D-721).|
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.01"
+#property version   "1.02"
 #property description "Places one pending order per journal request, on the owner's press, and removes its own pending orders. Never a market order, never a position."
 
 #include <HamrahJournal\HamrahExecutorCore.mqh>
@@ -54,6 +56,14 @@ string   g_processed[];
 string   g_live_id[];
 ulong    g_live_ticket[];
 datetime g_live_expiry[];
+// 1.02 (UX-10C): its symbol, his price condition (level 0 and when "" for none), a hit latched, when its removal
+// was last tried (GetTickCount64), and whether this EA removed it for the price - all beside the three above.
+string   g_live_symbol[];
+double   g_live_level[];
+string   g_live_when[];
+bool     g_live_hit[];
+ulong    g_live_tried[];
+bool     g_live_price_done[];
 // Answers not yet on disk, oldest first: kept and tried again, never dropped.
 string   g_ack_leaf[];
 string   g_ack_text[];
@@ -68,6 +78,7 @@ int OnInit()
                EXEC_VERSION, Mode == LIVE ? "LIVE" : "DRY_RUN", Enabled ? "true" : "false", Magic, MaxLots, MaxRiskPct, MaxPendings,
                Token == "" ? "no (every request is refused BAD_TOKEN)" : "yes",
                MQLInfoInteger(MQL_TRADE_ALLOWED) ? "true" : "false");
+   PrintFormat("HamrahExecutor %s: %s time cancel - %s.", EXEC_VERSION, _Symbol, ExecExpiryText(ExecExpiryKind(_Symbol)));
    FolderCreate("HamrahJournal", FILE_COMMON);
    FolderCreate("HamrahJournal\\exec", FILE_COMMON);
    EventSetTimer(1);
@@ -93,6 +104,7 @@ void OnTimer()
    if(killed)
       RemoveAllOwn("KILL");
    Reconcile();
+   CheckPrices();   // 1.02: with Enabled=false and KILL too, as expiry - removing adds no risk
    HandleRequests(killed);
    if(--g_heartbeat_in <= 0)
      {
@@ -106,6 +118,14 @@ void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest 
   {
    if(g_ready && AccountInfoInteger(ACCOUNT_LOGIN) == g_login)
       Reconcile();
+  }
+
+// 1.02: every tick of this chart's symbol checks his price conditions at once; another symbol's orders are checked
+// by the 1-s timer only, so a touch shorter than a second on another symbol can be missed (README).
+void OnTick()
+  {
+   if(g_ready && AccountInfoInteger(ACCOUNT_LOGIN) == g_login)
+      CheckPrices();
   }
 
 void ConfigNow(ExecConfig &cfg)
@@ -135,6 +155,12 @@ bool Prepare(const long login)
    ArrayResize(g_live_id, 0);
    ArrayResize(g_live_ticket, 0);
    ArrayResize(g_live_expiry, 0);
+   ArrayResize(g_live_symbol, 0);
+   ArrayResize(g_live_level, 0);
+   ArrayResize(g_live_when, 0);
+   ArrayResize(g_live_hit, 0);
+   ArrayResize(g_live_tried, 0);
+   ArrayResize(g_live_price_done, 0);
    string path = EXEC_DIR + ProcessedLeaf();
    if(FileIsExist(path, FILE_COMMON))
      {
@@ -159,9 +185,21 @@ bool Prepare(const long login)
          continue;
       string request;
       ExecRequest r;
-      if(!ExecReadText(EXEC_DIR + RequestLeaf(id), request) || ExecParseRequest(request, r) != 1)
-         continue;
-      Track(id, (ulong)StringToInteger(ValueOf(answer, "order")), ExecTimeOf(r.expires_broker));
+      ulong ticket = (ulong)StringToInteger(ValueOf(answer, "order"));
+      // A request file that is there but cannot be read this second (held by another reader) is waited for, as the
+      // processed file is: one locked pass must never end a live order (data-integrity-reviewer's minor 3).
+      bool there = FileIsExist(EXEC_DIR + RequestLeaf(id), FILE_COMMON);
+      if(there && !ExecReadText(EXEC_DIR + RequestLeaf(id), request))
+        {
+         PrintFormat("HamrahExecutor: %s cannot be read (error %d); nothing is done until it can.", RequestLeaf(id), GetLastError());
+         return(false);
+        }
+      // 1.02 (M3): an order answered PLACED is tracked even when its request is gone or is not one - its expiry then
+      // the order's own, or now: it fails toward removal, never toward an order nobody watches.
+      if(!there || ExecParseRequest(request, r) != 1)
+         TrackUnreadable(id, ticket);
+      else
+         Track(id, ticket, r);
      }
    g_ready = true;
    PrintFormat("HamrahExecutor: login %I64d - %d ids already taken, %d own orders still pending.", login, ArraySize(g_processed), ArraySize(g_live_id));
@@ -270,6 +308,11 @@ void Heartbeat(const bool killed)
    const bool trade_allowed = TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) != 0 && MQLInfoInteger(MQL_TRADE_ALLOWED) != 0;
    if(!ExecWriteFile(EXEC_DIR, StringFormat("heartbeat-%I64d.txt", g_login), ExecFormatHeartbeat(cfg, Enabled && !killed, trade_allowed, TimeTradeServer()), true))
       PrintFormat("HamrahExecutor: the heartbeat could not be written (error %d); tried again in %d s.", GetLastError(), HEARTBEAT_SECONDS);
+   // 1.02 (his Q2): how each symbol's time cancel is kept, beside the heartbeat - never in it (an older journal reads
+   // a key it does not know as no heartbeat).
+   string expiry = ExecFormatExpiry(g_login, _Symbol, TimeTradeServer());
+   if(expiry != "" && !ExecWriteFile(EXEC_DIR, StringFormat("expiry-%I64d.txt", g_login), expiry, true))
+      PrintFormat("HamrahExecutor: expiry-%I64d.txt could not be written (error %d); tried again in %d s.", g_login, GetLastError(), HEARTBEAT_SECONDS);
   }
 
 //+------------------------------------------------------------------+
@@ -296,15 +339,50 @@ int OwnPendings()
    return(count);
   }
 
-void Track(const string id, const ulong ticket, const datetime expiry)
+// 1.02 (M2): every order is tracked from its parsed request - its expiry, its symbol and his price condition with it.
+void Track(const string id, const ulong ticket, const ExecRequest &r)
+  {
+   bool priced = StringLen(r.cancel_when) > 0;
+   TrackAs(id, ticket, ExecTimeOf(r.expires_broker), r.symbol, priced ? StringToDouble(r.cancel_price) : 0.0, priced ? r.cancel_when : "");
+  }
+
+// 1.02 (M3): a PLACED order whose request cannot be read - its own expiry, or now. No price condition can be read.
+void TrackUnreadable(const string id, const ulong ticket)
+  {
+   datetime expiry = TimeTradeServer();
+   string symbol = "";
+   if(OrderSelect(ticket))
+     {
+      symbol = OrderGetString(ORDER_SYMBOL);
+      datetime own = (datetime)OrderGetInteger(ORDER_TIME_EXPIRATION);
+      if(own > 0)
+         expiry = own;
+     }
+   PrintFormat("HamrahExecutor: %s - its request cannot be read; order %I64u is removed at %s.", id, ticket, ExecTimeText(expiry));
+   TrackAs(id, ticket, expiry, symbol, 0.0, "");
+  }
+
+void TrackAs(const string id, const ulong ticket, const datetime expiry, const string symbol, const double level, const string when)
   {
    int n = ArraySize(g_live_id);
    ArrayResize(g_live_id, n + 1);
    ArrayResize(g_live_ticket, n + 1);
    ArrayResize(g_live_expiry, n + 1);
+   ArrayResize(g_live_symbol, n + 1);
+   ArrayResize(g_live_level, n + 1);
+   ArrayResize(g_live_when, n + 1);
+   ArrayResize(g_live_hit, n + 1);
+   ArrayResize(g_live_tried, n + 1);
+   ArrayResize(g_live_price_done, n + 1);
    g_live_id[n] = id;
    g_live_ticket[n] = ticket;
    g_live_expiry[n] = expiry;
+   g_live_symbol[n] = symbol;
+   g_live_level[n] = level;
+   g_live_when[n] = when;
+   g_live_hit[n] = false;
+   g_live_tried[n] = 0;
+   g_live_price_done[n] = false;
   }
 
 void Untrack(const int i)
@@ -312,6 +390,12 @@ void Untrack(const int i)
    ArrayRemove(g_live_id, i, 1);
    ArrayRemove(g_live_ticket, i, 1);
    ArrayRemove(g_live_expiry, i, 1);
+   ArrayRemove(g_live_symbol, i, 1);
+   ArrayRemove(g_live_level, i, 1);
+   ArrayRemove(g_live_when, i, 1);
+   ArrayRemove(g_live_hit, i, 1);
+   ArrayRemove(g_live_tried, i, 1);
+   ArrayRemove(g_live_price_done, i, 1);
   }
 
 int TrackedIndex(const string id)
@@ -415,7 +499,7 @@ void Reconcile()
         {
          if(OrderGetDouble(ORDER_VOLUME_CURRENT) < OrderGetDouble(ORDER_VOLUME_INITIAL) && OrderGetInteger(ORDER_POSITION_ID) > 0)
            {
-            Filled(i, ticket, OrderGetInteger(ORDER_POSITION_ID));   // part filled: FILLED at its first deal (D-718)
+            Filled(i, ticket, OrderGetInteger(ORDER_POSITION_ID), TimeTradeServer());   // part filled: FILLED at its first deal (D-718)
             continue;
            }
          if(now < g_live_expiry[i])
@@ -431,11 +515,18 @@ void Reconcile()
       if(!HistoryOrderSelect(ticket))
          continue;   // not in the history yet: the next pass looks again
       long state = HistoryOrderGetInteger(ticket, ORDER_STATE);
+      long position = HistoryOrderGetInteger(ticket, ORDER_POSITION_ID);
       if(state == ORDER_STATE_FILLED || state == ORDER_STATE_PARTIAL)
         {
-         long position = HistoryOrderGetInteger(ticket, ORDER_POSITION_ID);
          if(position > 0)
-            Filled(i, ticket, position);
+            Filled(i, ticket, position, DoneTime(ticket));
+         continue;
+        }
+      // 1.02 (M5, fill-first): a removal for his price that a fill reached first is that fill.
+      bool dealt = position > 0 || HistoryOrderGetDouble(ticket, ORDER_VOLUME_CURRENT) < HistoryOrderGetDouble(ticket, ORDER_VOLUME_INITIAL);
+      if(g_live_price_done[i] && position > 0)
+        {
+         Filled(i, ticket, position, DoneTime(ticket));
          continue;
         }
       string status = "";
@@ -446,19 +537,78 @@ void Reconcile()
             status = "REMOVED";
       if(status == "")
          continue;
+      // 1.02 (M6): the order's own end time, from its history - not the moment this pass happened to look.
+      ExecAck a;
+      ExecAckStart(a, id, status, DoneTime(ticket));
+      if(status == "REMOVED" && g_live_price_done[i] && !dealt)
+         a.cause = "PRICE";
       Untrack(i);
-      AnswerPlain(id, status, 0);
+      Answer(a);
      }
   }
 
-void Filled(const int i, const ulong ticket, const long position)
+// 1.02 (M6): when an order ended, from its history (ORDER_TIME_DONE) - now when the history gives none.
+datetime DoneTime(const ulong ticket)
+  {
+   datetime done = (datetime)HistoryOrderGetInteger(ticket, ORDER_TIME_DONE);
+   return(done > 0 ? done : TimeTradeServer());
+  }
+
+void Filled(const int i, const ulong ticket, const long position, const datetime at)
   {
    ExecAck a;
-   ExecAckStart(a, g_live_id[i], "FILLED", TimeTradeServer());
+   ExecAckStart(a, g_live_id[i], "FILLED", at);
    a.order = StringFormat("%I64u", ticket);
    a.position = StringFormat("%I64d", position);
    Untrack(i);
    Answer(a);
+  }
+
+//+------------------------------------------------------------------+
+//| 1.02 (UX-10C): his price condition. An own pending order whose   |
+//| Bid reached its level is removed - only while nothing of it has  |
+//| filled (fill-first, M5): a part-filled order keeps its rest      |
+//| until its time. Reconcile answers the removal from the order's   |
+//| history: REMOVED cause=PRICE, or FILLED when a fill came first.  |
+//| A hit is latched and its removal tried again once a second until |
+//| it goes; a restart forgets the latch, and the next tick finds    |
+//| the hit again while the Bid is still there. A zero or failed     |
+//| tick is never a hit (M1). It reads the order's own symbol's tick.|
+//+------------------------------------------------------------------+
+void CheckPrices()
+  {
+   bool removed = false;
+   for(int i = ArraySize(g_live_id) - 1; i >= 0; i--)
+     {
+      if(g_live_when[i] == "" || g_live_price_done[i] || !OrderSelect(g_live_ticket[i]))
+         continue;
+      if(OrderGetDouble(ORDER_VOLUME_CURRENT) < OrderGetDouble(ORDER_VOLUME_INITIAL))
+         continue;   // part filled: never removed for its price
+      if(!g_live_hit[i])
+        {
+         MqlTick tick;
+         if(!SymbolInfoTick(g_live_symbol[i], tick))
+            continue;
+         int digits = (int)SymbolInfoInteger(g_live_symbol[i], SYMBOL_DIGITS);
+         if(!ExecPriceReached(g_live_when[i], g_live_level[i], tick.bid, digits))
+            continue;
+         g_live_hit[i] = true;
+         PrintFormat("HamrahExecutor: %s - Bid %s reached %s %s; removing order %I64u.", g_live_id[i], DoubleToString(tick.bid, digits),
+                     g_live_when[i] == "GE" ? ">=" : "<=", DoubleToString(g_live_level[i], digits), g_live_ticket[i]);
+        }
+      else
+         if(GetTickCount64() - g_live_tried[i] < 1000)
+            continue;   // latched: tried again once a second
+      g_live_tried[i] = GetTickCount64();
+      uint code = 0;
+      if(RemoveOrder(g_live_ticket[i], code))
+        {
+         g_live_price_done[i] = true;
+         removed = true;
+        }
+     }
+   if(removed)
+      Reconcile();   // answered from the history now, or on the next pass when it is not there yet
   }
 
 //+------------------------------------------------------------------+
@@ -643,7 +793,11 @@ void SendPending(const ExecRequest &r, const ExecConfig &cfg, ExecOrder &o)
       if(sent && (code == TRADE_RETCODE_DONE || code == TRADE_RETCODE_PLACED) && result.order > 0)
         {
          o.code = code;
-         Track(r.id, result.order, o.expiry);
+         Track(r.id, result.order, r);
+         PrintFormat("HamrahExecutor: %s time cancel at %s - %s.", r.id, r.expires_broker, ExecExpiryText(ExecExpiryKind(r.symbol)));
+         if(StringLen(r.cancel_when) > 0)
+            PrintFormat("HamrahExecutor: %s price cancel - Bid %s %s, watched on every tick of this chart's symbol and once a second.", r.id,
+                        r.cancel_when == "GE" ? ">=" : "<=", r.cancel_price);
          ExecAck a;
          ExecAckStart(a, r.id, "PLACED", TimeTradeServer());
          ExecAckOrder(a, o);
@@ -726,7 +880,7 @@ void Recover(const string id, const bool killed)
       a.sl = DoubleToString(OrderGetDouble(ORDER_SL), digits);
       a.tp = DoubleToString(OrderGetDouble(ORDER_TP), digits);
       a.lots = DoubleToString(OrderGetDouble(ORDER_VOLUME_INITIAL), ExecStepDigits(SymbolInfoDouble(OrderGetString(ORDER_SYMBOL), SYMBOL_VOLUME_STEP)));
-      Track(id, ticket, ExecTimeOf(r.expires_broker));
+      Track(id, ticket, r);
       Answer(a);
       return;
      }
