@@ -155,8 +155,8 @@ describe('the trade table (B4)', () => {
     const rows = [...block('trades').matchAll(/<tr data-trade="[^"]+">([\s\S]*?)<\/tr>/g)].map((match) =>
       [...(match[1] ?? '').matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((cell) => text(cell[1] ?? '')))
     expect(rows).toEqual([
-      ['2026-10-22 10:42', 'SP2L v1.0', '+9.42 USD·+2.00R', 'Yes', '2.00'],
-      ['2026-10-20 09:00', 'Not tagged', '−4.71 USD·no R', 'Not answered', 'none'],
+      ['2026-10-22 10:42', 'XAUUSD', 'Buy', 'SP2L v1.0', '4024.58', '4020.00', '4033.74', '+9.42 USD·+2.00R', '-0.12 USD', '-0.70 USD', 'Yes', '2.00'],
+      ['2026-10-20 09:00', 'none', 'none', 'Not tagged', 'none', 'none', 'none', '−4.71 USD·no R', 'none', 'none', 'Not answered', 'none'],
     ])
     expect(text(block('trades'))).toContain('Closed trades (2)')
     const fa = text(block('trades', html(REPORT, 'fa')))

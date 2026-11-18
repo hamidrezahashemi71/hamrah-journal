@@ -84,6 +84,20 @@
   color: var(--text-secondary);
 }
 
+/* UX-10B item 7: twelve columns scroll inside their own frame, never the page; each row stays one line to scan. */
+.tradeScroll {
+  overflow-x: auto;
+  margin-block-start: var(--space-2);
+}
+
+.tradeScroll .table {
+  white-space: nowrap;
+}
+
+.dayTrades {
+  margin-block: var(--space-3);
+}
+
 .moneyR {
   display: inline-flex;
   gap: var(--space-1);

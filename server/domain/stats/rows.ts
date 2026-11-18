@@ -50,6 +50,14 @@ export interface TradeRow {
    * figure computed from `r_hundredths` can be handed it. Only `typed_later` reads it (`typed-risk-apart.test.ts`).
    */
   readonly typed_later_r_hundredths: number | null
+  // UX-10B item 7 (D-1018): what the trade table widens with — the prices as the dataset spells them, never parsed
+  readonly symbol: string | null
+  readonly direction: string | null
+  readonly entry: string | null
+  readonly stop: string | null
+  readonly target: string | null
+  readonly swap_minor: number | null
+  readonly commission_minor: number | null
 }
 
 export interface DayRow {
@@ -159,6 +167,13 @@ export function tradeRows(tables: readonly Table[]): TradeRow[] {
     setup_name: cell('setup_name'),
     setup_version: cell('setup_version'),
     typed_later_r_hundredths: hundredths(cell('r_typed')),
+    symbol: cell('symbol'),
+    direction: cell('direction'),
+    entry: cell('entry'),
+    stop: cell('stop'),
+    target: cell('target'),
+    swap_minor: money(cell('swap')),
+    commission_minor: money(cell('commission')),
   }))
 }
 

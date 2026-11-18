@@ -530,6 +530,11 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > win → loss, the win rate beside it (Q4); and a trade table — new — with «طبق پلن» and the R:R its prices planned.
 > Still out: "markets by profit" until a second instrument has trades, hover or tooltips on the charts, sorting or
 > filtering the table, and a profit or loss tint on any chart.
+> **The trade table is on the day's page too, by the owner's UX-10 brief and his rulings of 2026-11-17** (UX-10B item 7,
+> D-1018): one table on both pages, widened with the symbol, the side, the entry, stop and target, and the swap and
+> commission; on the day's page it is folded by default, read only when opened, and lists the closed trades filed under
+> that day; its money is veiled where the balance is. This narrows the line above ("anything of it on the day page") for
+> the trade table alone: expectancy and the per-play figures stay on «آمار».
 > **Plays are in, by the owner's PLAY-1 brief and his plan-mode rulings of 2026-11-13** (PLAY-1A, D-990 … D-995;
 > migration 0070), **as setups — no new entity** (his Q2): a play is a setup's **name**, stable across its versions
 > (PLAY-1, PLAY-2, a candidate such as T-3ID — rows he creates on Settings; SP2L v1.0 stays a row of its own), and a

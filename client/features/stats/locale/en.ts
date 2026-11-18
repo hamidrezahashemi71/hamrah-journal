@@ -217,7 +217,17 @@ const en = {
   trades: {
     title: 'Trades',
     summary: (n: number): string => `Closed trades (${String(n)})`,
-    columns: { day: 'Day', setup: 'Setup', net: 'Net', adherence: 'Per plan', rr: 'R:R target' },
+    // UX-10B item 7 (D-1018) — FARSI_COPY_REVIEW §131, PROPOSED: the table's new columns, and its fold on the day's page.
+    columns: {
+      day: 'Day', time: 'Time', symbol: 'Symbol', side: 'Side', setup: 'Setup', entry: 'Entry', stop: 'Stop', target: 'Target',
+      net: 'Net', swap: 'Swap', commission: 'Commission', adherence: 'Per plan', rr: 'R:R target',
+    },
+    side: { LONG: 'Buy', SHORT: 'Sell' },
+  },
+  dayTrades: {
+    summary: 'Closed trades filed on this day',
+    none: 'No closed trade is filed on this day.',
+    loadError: 'The trades could not be read.',
   },
 }
 

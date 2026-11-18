@@ -1,0 +1,59 @@
+import type { Card } from '../../../shared/schemas/card.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import { useWords } from '../../app/locale/useWords.ts'
+import { FILTER_WORDS } from '../card-filter/locale/index.ts'
+import type { useCardFilter } from '../card-filter/useCardFilter.ts'
+import { CardList } from '../cards/CardList.tsx'
+import type { CardDeletion } from '../cards/deletion/useCardDeletion.ts'
+import type { CardFolds } from '../cards/fold/useCardFolds.ts'
+import { PlanExecutorScope } from '../plan-executor/PlanExecutorContext.tsx'
+import { GoToCardScope } from '../settled-link/SettledTradeLine.tsx'
+import { useCardVariant } from '../sim/player/twin.ts'
+import { DayTagsContext } from '../tags/dayTags.ts'
+import type { DayView } from './api.ts'
+
+/**
+ * **The day's cards, inside the three scopes they read** — lifted out of `DayPanel` by UX-10B (D-1018), which had reached
+ * the ~250-line ratchet. The DOM is unchanged: the scopes draw nothing of their own.
+ */
+export function DayCards({ accountId, view, filter, folds, currency, instruments, recordable, deletion, onEdit, onRecord, onClosureChange }: {
+  accountId: string
+  view: DayView
+  filter: ReturnType<typeof useCardFilter>
+  folds: CardFolds
+  currency: string
+  instruments: readonly Instrument[]
+  recordable: ReadonlySet<string>
+  deletion: CardDeletion
+  onEdit: (card: Card) => void
+  onRecord: (source: Card) => void
+  onClosureChange: () => void
+}) {
+  const variant = useCardVariant(accountId) // the simulator's player's twin draws as the player's (SIM-4)
+  const filterWords = useWords(FILTER_WORDS)
+  return (
+    <DayTagsContext.Provider value={{ list: view.tag_list ?? [], byCard: view.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={view.executor_orders} sweeps={view.plan_sweeps} changed={onClosureChange}><GoToCardScope folds={folds} filter={filter}>
+      <CardList
+        cards={filter.day === null ? view.cards : filter.day.shown.map((one) => one.card)}
+        kept={new Set(filter.day?.shown.filter((one) => one.kept).map((one) => one.card.id))}
+        keptHint={filterWords.kept}
+        revisionCounts={view.revision_counts}
+        images={view.images}
+        balances={view.balances}
+        currency={currency}
+        instruments={instruments}
+        recordable={recordable}
+        folds={folds}
+        onEdit={onEdit}
+        onDelete={deletion.ask}
+        onRecord={onRecord}
+        closures={view.closures}
+        onClosureChange={onClosureChange}
+        planOffers={view.plan_offers} prepCards={view.prep}
+        planConditions={view.plan_conditions}
+        liveEvents={view.live_events}
+        variant={variant}
+      />
+    </GoToCardScope></PlanExecutorScope></DayTagsContext.Provider>
+  )
+}

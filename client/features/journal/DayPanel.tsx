@@ -10,10 +10,7 @@ import type { Resource } from '../../app/useResource.ts'
 import { Button } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { FilterControl } from '../card-filter/FilterControl.tsx'
-import { FILTER_WORDS } from '../card-filter/locale/index.ts'
 import { useCardFilter } from '../card-filter/useCardFilter.ts'
-import { CardList } from '../cards/CardList.tsx'
-import { DayTagsContext } from '../tags/dayTags.ts'
 import { PasteCardButton } from '../cards/copy/PasteCardButton.tsx'
 import { DeleteDayCards } from '../cards/deletion/DeleteDayCards.tsx'
 import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
@@ -24,6 +21,7 @@ import { CarryOver } from '../day-review/CarryOver.tsx'
 import { DayReview } from '../day-review/DayReview.tsx'
 import type { DayView, MonthView } from './api.ts'
 import { DayCaption } from './DayCaption.tsx'
+import { DayCards } from './DayCards.tsx'
 import { DayControls } from './DayControls.tsx'
 import { DayLimitNote } from './DayLimitNote.tsx'
 import { PlanFromCardContext } from '../live-trade/planFromCard.ts'
@@ -33,15 +31,13 @@ import { PriceAlerts, PriceAlertsReserved } from '../price-alerts/PriceAlerts.ts
 import { ChatLauncher } from '../ai-chat/ChatLauncher.tsx'
 import { DaySideColumn } from './DaySideColumn.tsx'
 import { DayTally } from './DayTally.tsx'
+import { DayTrades } from '../stats/DayTrades.tsx'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { newsLines } from '../news-day/newsDay.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
 import styles from './MonthPage.module.css'
-import { PlanExecutorScope } from '../plan-executor/PlanExecutorContext.tsx'
-import { GoToCardScope } from '../settled-link/SettledTradeLine.tsx'
 import { StalePlans } from '../plan-sweep/StalePlans.tsx'
-import { useCardVariant } from '../sim/player/twin.ts'
 import { TipsAtTop } from '../tips/TipCard.tsx'
 import { RoutineReserved, RoutineRow } from '../routine/RoutineRow.tsx'
 
@@ -144,8 +140,6 @@ export function DayPanel({
   const swipe = useDaySwipe(onStepDay)
   // The day's filter (FIELD-1D, D-598): the account's, across days — a view aid; what is not drawn is still the day's.
   const filter = useCardFilter(accountId, day, dayView.data)
-  const variant = useCardVariant(accountId) // the simulator's player's twin draws as the player's (SIM-4)
-  const filterWords = useWords(FILTER_WORDS)
 
   return (
     // A news day's one mark on the view itself: its top edge (WRAP-2 item 2b) — nothing else recoloured.
@@ -206,34 +200,14 @@ export function DayPanel({
       {day !== null && dayView.loading && <p className={styles.muted}>{common.loading}</p>}
 
       {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
-        <DayTagsContext.Provider value={{ list: dayView.data.tag_list ?? [], byCard: dayView.data.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={dayView.data.executor_orders} sweeps={dayView.data.plan_sweeps} changed={onClosureChange}><GoToCardScope folds={folds} filter={filter}>
-        <CardList
-          cards={filter.day === null ? dayView.data.cards : filter.day.shown.map((one) => one.card)}
-          kept={new Set(filter.day?.shown.filter((one) => one.kept).map((one) => one.card.id))}
-          keptHint={filterWords.kept}
-          revisionCounts={dayView.data.revision_counts}
-          images={dayView.data.images}
-          balances={dayView.data.balances}
-          currency={currency}
-          instruments={instruments}
-          recordable={recordable}
-          folds={folds}
-          onEdit={onEdit}
-          onDelete={deletion.ask}
-          onRecord={onRecord}
-          closures={dayView.data.closures}
-          onClosureChange={onClosureChange}
-          planOffers={dayView.data.plan_offers} prepCards={dayView.data.prep}
-          planConditions={dayView.data.plan_conditions}
-          liveEvents={dayView.data.live_events}
-          variant={variant}
-        />
-        </GoToCardScope></PlanExecutorScope></DayTagsContext.Provider>
+        <DayCards accountId={accountId} view={dayView.data} filter={filter} folds={folds} currency={currency} instruments={instruments} recordable={recordable} deletion={deletion} onEdit={onEdit} onRecord={onRecord} onClosureChange={onClosureChange} />
       )}
 
       {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on
           screen below, so it says it in one line rather than repeating them. */}
       {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && <p className={styles.muted}>{words.page.emptyDay}</p>}
+      {/* The day's closed trades, folded and read only when opened (UX-10B item 7): keyed by the place, so each day opens folded. */}
+      {day !== null && dayView.data !== null && <DayTrades key={`day-trades/${accountId}/${day}`} accountId={accountId} day={day} cards={dayView.data.cards} />}
       {/* The day's #review (DAY-REVIEW-1): after the cards and outside their list — it is not one of them. Asked again
           whenever a card of the day changes, which is how «تغییر بعد از مرور» appears after an edit. */}
       {day !== null && dayView.data !== null && (

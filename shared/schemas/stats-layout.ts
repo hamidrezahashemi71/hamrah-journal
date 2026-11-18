@@ -63,5 +63,16 @@ export const TradeLineSchema = z.strictObject({
   plan_adherence: z.enum(['YES', 'PARTLY', 'NO']).nullable(),
   /** |target − entry| ÷ |entry − stop| in hundredths (`plannedRrHundredths`) — a planned ratio, not a result in R. */
   rr_hundredths: z.int().nonnegative().nullable(),
+  // UX-10B item 7 (D-1018): the table on both pages. Prices are the dataset's own decimal strings, shown and never parsed.
+  symbol: z.string().nullable(),
+  direction: z.enum(['LONG', 'SHORT']).nullable(),
+  entry: z.string().nullable(),
+  stop: z.string().nullable(),
+  target: z.string().nullable(),
+  /** The trade's own and its live closes', as far as recorded (`recordedCosts`) — parts of the net; null: none recorded. */
+  swap_minor: z.int().nullable(),
+  commission_minor: z.int().nullable(),
+  /** The day its last close is filed under: its money is veiled by the later of this and `journal_day`. */
+  closed_day: LocalDaySchema.nullable(),
 })
 export type TradeLine = z.infer<typeof TradeLineSchema>

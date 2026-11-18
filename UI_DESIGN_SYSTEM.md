@@ -658,7 +658,10 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   marks shown in the row; on today's tab «آیین پیش‌بازار»'s row (§4 «Pre-market routine») and the mentor's tips of its
   moments under its controls (§4 «Tip»); side column
   beside it when it fits; panels from sticky bars via `BelowBar`; the toolbar's «پنل پلن‌ها», where the browser has
-  Document Picture-in-Picture, opens the open plans' numbers in an always-on-top window (§4, PIN-1).
+  Document Picture-in-Picture, opens the open plans' numbers in an always-on-top window (§4, PIN-1). Under the cards, on a
+  day holding a #trade, «آمار»'s one trade table over that day, in a native `<details>` closed by default and read only
+  when opened (UX-10B, D-1018): twelve columns scrolling inside their own frame, each row one line; net, swap and
+  commission «••••» on a row whose later of filing and close day is veiled, its R and prices left in view.
 - **Settings**: the category page of §4 — `#/settings/<category>`; the account editor, the simulator's settings and
   the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821).
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin

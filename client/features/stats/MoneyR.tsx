@@ -1,6 +1,7 @@
 import { STATS_MIN_N, type Amount, type MoneyR as MoneyRFigure } from '../../../shared/schemas/stats.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Money } from '../../design/index.ts'
+import { Veiled } from '../day-rules/Veiled.tsx'
 import { signedR } from '../cards/kinds/trade/outcome/excursionText.ts'
 import { STATS_WORDS } from './locale/index.ts'
 import styles from './Stats.module.css'
@@ -9,14 +10,15 @@ import styles from './Stats.module.css'
  * **The page's only way to show an R: after its money** (RESEARCH_RULES R5, the brief's amendment E; D-896). It takes
  * the pair, never a bare R, so a cell cannot show one without the other — `stats-render.test.ts` reads every `data-cell`
  * of a rendered page for it. Money leads in its profit or loss tone with its sign; R follows, plain; an R that cannot
- * be measured (no stop) says so instead of a 0.
+ * be measured (no stop) says so instead of a 0. `veiled` (UX-10B, D-1018): the money behind the balance's veil; the R stays,
+ * as on the card (D-667).
  */
-export function MoneyR({ figure, currency }: { figure: MoneyRFigure; currency: string }) {
+export function MoneyR({ figure, currency, veiled = false }: { figure: MoneyRFigure; currency: string; veiled?: boolean }) {
   const words = useWords(STATS_WORDS)
   const net = figure.net_minor
   return (
     <span className={styles.moneyR} data-money-r>
-      <Money minor={Math.abs(net)} tone={net > 0 ? 'profit' : net < 0 ? 'loss' : 'plain'} signed={net !== 0} currency={currency} />
+      <Veiled veiled={veiled}><Money minor={Math.abs(net)} tone={net > 0 ? 'profit' : net < 0 ? 'loss' : 'plain'} signed={net !== 0} currency={currency} /></Veiled>
       <span aria-hidden="true">·</span>
       <bdi className="tabular" dir="ltr">{figure.r_hundredths === null ? words.noR : signedR(figure.r_hundredths)}</bdi>
     </span>

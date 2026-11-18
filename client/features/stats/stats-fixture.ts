@@ -102,8 +102,8 @@ export const REPORT: StatsReport = StatsReportSchema.parse({
     },
   ],
   trades: [
-    { card_id: 't0001', journal_day: '2026-10-22', occurred_at: '2026-10-22T10:42:00+03:30', setup: 'SP2L v1.0', figure: pair(942, 200, 1), plan_adherence: 'YES', rr_hundredths: 200 },
-    { card_id: 't0002', journal_day: '2026-10-20', occurred_at: '2026-10-20T09:00:00+03:30', setup: null, figure: pair(-471, null, 0), plan_adherence: null, rr_hundredths: null },
+    { card_id: 't0001', journal_day: '2026-10-22', occurred_at: '2026-10-22T10:42:00+03:30', setup: 'SP2L v1.0', figure: pair(942, 200, 1), plan_adherence: 'YES', rr_hundredths: 200, symbol: 'XAUUSD', direction: 'LONG', entry: '4024.58', stop: '4020.00', target: '4033.74', swap_minor: -12, commission_minor: -70, closed_day: '2026-10-22' },
+    { card_id: 't0002', journal_day: '2026-10-20', occurred_at: '2026-10-20T09:00:00+03:30', setup: null, figure: pair(-471, null, 0), plan_adherence: null, rr_hundredths: null, symbol: null, direction: null, entry: null, stop: null, target: null, swap_minor: null, commission_minor: null, closed_day: '2026-10-20' },
   ],
 })
 

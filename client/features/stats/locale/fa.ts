@@ -207,7 +207,17 @@ const fa: Words<typeof en> = {
   trades: {
     title: 'معامله‌ها',
     summary: (n: number): string => `معامله‌های بسته (${String(n)})`,
-    columns: { day: 'روز', setup: 'ستاپ', net: 'خالص', adherence: 'طبق پلن', rr: 'R:R هدف' },
+    // UX-10B item 7 (D-1018) — §131, PROPOSED. «خرید» / «فروش», «حد ضرر» and «هدف» are the app's own words.
+    columns: {
+      day: 'روز', time: 'ساعت', symbol: 'نماد', side: 'سمت', setup: 'ستاپ', entry: 'ورود', stop: 'حد ضرر', target: 'هدف',
+      net: 'خالص', swap: 'سواپ', commission: 'کمیسیون', adherence: 'طبق پلن', rr: 'R:R هدف',
+    },
+    side: { LONG: 'خرید', SHORT: 'فروش' },
+  },
+  dayTrades: {
+    summary: 'معامله‌های بسته‌شدهٔ ثبت‌شده در این روز',
+    none: 'در این روز معاملهٔ بسته‌ای ثبت نشده است.',
+    loadError: 'معامله‌ها خوانده نشد.',
   },
 }
 

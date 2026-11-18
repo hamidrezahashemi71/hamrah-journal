@@ -5358,3 +5358,31 @@ the card say in one line how the time is kept**.
 - **Q2** — «می‌پاید / پاییده نمی‌شود» for "watches / is not watched" — or «زیر نظر دارد / زیر نظر نیست»?
 - **Q3** — the kind line's subject «لغو زمانی»: keep, or «لغو در زمان» / «انقضای سفارش»?
 - **Q4** — `minutes from now` · `broker time` as chips beside the box, or «دقیقه» · «ساعت» alone (the box's label already says «لغو در»)?
+
+## 131. UX-10B — the day's trades, and the structure re-check (UX-10B, D-1018 …) — **PROPOSED with the plan (2026-11-18), for the owner's ruling**
+
+Figures, prices and times stay Latin (UX rule 5). Reused unchanged: «معامله‌ها», «روز», «ستاپ», «خالص», «طبق پلن», «R:R هدف» (§123); «خرید» / «فروش», «حد ضرر», «هدف», «ورود» (the app's own words); «ندارد» for a figure not recorded (§123); «دوباره امتحان کنید» and «در حال بارگذاری…» (the shelf's).
+
+### The trade table's new columns (`stats/locale`, `trades.columns`, `trades.side`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `columns.time` | the first column on a day's own page, which names no date | Time | ساعت |
+| `columns.symbol` | the table, both pages | Symbol | نماد |
+| `columns.side` | the table, both pages | Side | سمت |
+| `columns.entry` | the table, both pages | Entry | ورود |
+| `columns.stop` | the table, both pages | Stop | حد ضرر |
+| `columns.target` | the table, both pages | Target | هدف |
+| `columns.swap` | the trade's own and its closes', as far as recorded | Swap | سواپ |
+| `columns.commission` | the same | Commission | کمیسیون |
+| `side.LONG` / `side.SHORT` | a row's side | Buy / Sell | خرید / فروش |
+
+### The fold on the day's page (`stats/locale`, `dayTrades`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `summary` | the fold's line, closed by default | Closed trades filed on this day | معامله‌های بسته‌شدهٔ ثبت‌شده در این روز |
+| `none` | opened, and no closed trade is filed on the day | No closed trade is filed on this day. | در این روز معاملهٔ بسته‌ای ثبت نشده است. |
+| `loadError` | the read failed, with «دوباره امتحان کنید» beside it | The trades could not be read. | معامله‌ها خوانده نشد. |
+
+- **Q1** — `summary`: «معامله‌های بسته‌شدهٔ ثبت‌شده در این روز» says exactly what it lists (a trade opened yesterday and closed today is on yesterday's page) — or the shorter «معامله‌های بستهٔ این روز»?

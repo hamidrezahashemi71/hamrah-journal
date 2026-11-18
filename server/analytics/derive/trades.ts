@@ -9,6 +9,7 @@ import type { TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import { brokerWall } from '../../../shared/trade-stamps/broker-wall.ts'
 import { tradeStamps, type TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { rBasisOf, rMissingOf } from '../../../shared/r-basis.ts'
+import { recordedCosts } from '../../../shared/trade-costs.ts'
 import { initialRiskMinor, rHundredths, tradeOutcome } from '../../../shared/trade-outcome.ts'
 import { setupName, setupParts } from '../../domain/day-export/csv.ts'
 import { STAMP_COLUMNS, stampCells } from '../../domain/day-export/stamp-text.ts'
@@ -40,6 +41,7 @@ export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<
       ...tradeCells(card, fact, stamps.get(card.id) ?? null, input), ...fillCells(card, input, account), ...planBuildCells(card, input, account),
       setup_name: blankToNull(play.name), setup_version: blankToNull(play.version),
       ...rBasisCells(card, fact, input),
+      ...costCells(card, input),
     })
   }
   return rows
@@ -82,6 +84,12 @@ function tradeCells(card: Card, fact: TradeFactV4, stamps: TradeStamps | null, i
     setup_outside: stamps === null ? null : stamps.setup_outside ? 'Y' : 'N',
     context_in_force: contextAt(input.contexts, Date.parse(card.occurred_at))?.context ?? null,
   }
+}
+
+/** **What the broker charged it** (UX-10B item 7, D-1018): the trade's own and its live closes', as far as recorded. */
+function costCells(card: Card, input: DayReviewInput): Cells {
+  const costs = recordedCosts(card, input.settling.filter((one) => one.settles_card_id === card.id))
+  return { swap: moneyCell(costs.swap_minor), commission: moneyCell(costs.commission_minor) }
 }
 
 /**
