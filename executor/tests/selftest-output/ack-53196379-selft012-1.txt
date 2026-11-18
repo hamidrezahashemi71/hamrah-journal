@@ -1,6 +1,0 @@
-v=1
-id=selft012
-status=REFUSED
-reason=TOO_CLOSE
-at_broker=2026-10-23T14:59:58
-end=1

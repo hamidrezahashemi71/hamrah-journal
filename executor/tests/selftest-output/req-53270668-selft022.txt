@@ -1,0 +1,15 @@
+v=1
+op=PLACE
+id=selft022
+plan=00000000-0000-4000-8000-000000000001
+login=53270668
+symbol=XAUUSD
+side=SELL
+entry=3770.51
+sl=3772.51
+tp=3766.51
+lots=0.01
+expires_broker=2026-11-18T11:08:42
+created_broker=2026-11-18T10:08:42
+token=selftest-token-0123456789
+end=1

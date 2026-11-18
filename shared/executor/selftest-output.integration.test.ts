@@ -19,10 +19,11 @@ import { ROOT } from '../source-files.ts'
  * **From 1.02 on (UX-10C, D-1017)** the output also holds: a PLACE with his price cancel (15 keys) accepted by both, one
  * of its keys alone and an unknown side refused by both (BAD_FILE), a `REMOVED` `cause=PRICE` answer as the EA writes it
  * (`REMOVED:PRICE`), and `ExecPriceReached`'s own cases (`TRUE` / `FALSE`, id `-`, no file). An output from an EA before
- * 1.02 — the committed one, 1.00 — has none of them, and still passes.
+ * 1.02 has none of them, and still passes. The committed output is 1.02's, whole: its 36 cases (UX-10B item 00).
  */
 const PURE = new Set(['TRUE', 'FALSE'])
 const PRICE_EA = [1, 2] as const
+const CASES_FROM_1_02 = 36
 
 const OUTPUT = join(ROOT, 'executor', 'tests', 'selftest-output')
 const RESULT = join(OUTPUT, 'selftest-result.txt')
@@ -54,8 +55,9 @@ const withFiles = (one: Case): boolean => !PURE.has(one.expected)
 
 describe.skipIf(!present)('the EA’s self-test output, as the journal reads it', () => {
   it('is whole, and every case passed on his terminal', () => {
-    const { login, cases, end } = readResult()
+    const { login, version, cases, end } = readResult()
     expect(login).toBeGreaterThan(0)
+    if (watchesPrice(version)) expect(cases).toHaveLength(CASES_FROM_1_02)
     expect(end).toBe(`#end,${String(cases.length)},0`)
     expect(cases.filter((one) => one.result !== 'PASS')).toEqual([])
   })

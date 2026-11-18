@@ -1,6 +1,0 @@
-v=1
-id=selft017
-status=REFUSED
-reason=EXPIRY_INVALID
-at_broker=2026-10-23T14:59:58
-end=1

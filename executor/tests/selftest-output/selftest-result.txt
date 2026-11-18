@@ -1,4 +1,4 @@
-#hamrah-executor-selftest v1,53196379,XAUUSD,1.00,2026-10-23T14:59:58
+#hamrah-executor-selftest v1,53270668,XAUUSD,1.02,2026-11-18T10:08:42
 v1,bad-file,selft001,BAD_FILE,BAD_FILE,PASS
 v1,incomplete,selft002,ABSENT,ABSENT,PASS
 v1,bad-token,selft003,BAD_TOKEN,BAD_TOKEN,PASS
@@ -22,4 +22,17 @@ v1,buy-limit,selft020,WOULD_PLACE:BUY_LIMIT,WOULD_PLACE:BUY_LIMIT,PASS
 v1,buy-stop,selft021,WOULD_PLACE:BUY_STOP,WOULD_PLACE:BUY_STOP,PASS
 v1,sell-limit,selft022,WOULD_PLACE:SELL_LIMIT,WOULD_PLACE:SELL_LIMIT,PASS
 v1,sell-stop,selft023,WOULD_PLACE:SELL_STOP,WOULD_PLACE:SELL_STOP,PASS
-#end,23,0
+v1,price-cancel,selft024,WOULD_PLACE:BUY_LIMIT,WOULD_PLACE:BUY_LIMIT,PASS
+v1,price-cancel-half,selft025,BAD_FILE,BAD_FILE,PASS
+v1,price-cancel-unknown-side,selft026,BAD_FILE,BAD_FILE,PASS
+v1,removed-for-price,selft027,REMOVED:PRICE,REMOVED:PRICE,PASS
+v1,reached-bid-zero-ge,-,FALSE,FALSE,PASS
+v1,reached-bid-zero-le,-,FALSE,FALSE,PASS
+v1,reached-level-zero-le,-,FALSE,FALSE,PASS
+v1,reached-equal-ge,-,TRUE,TRUE,PASS
+v1,reached-equal-le,-,TRUE,TRUE,PASS
+v1,reached-equal-float-noise,-,TRUE,TRUE,PASS
+v1,reached-point-below-ge,-,FALSE,FALSE,PASS
+v1,reached-point-above-le,-,FALSE,FALSE,PASS
+v1,reached-unknown-side,-,FALSE,FALSE,PASS
+#end,36,0

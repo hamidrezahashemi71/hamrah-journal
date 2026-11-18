@@ -1,0 +1,6 @@
+v=1
+id=selft011
+status=REFUSED
+reason=TP_WRONG_SIDE
+at_broker=2026-11-18T10:08:42
+end=1

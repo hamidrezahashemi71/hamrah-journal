@@ -1,0 +1,15 @@
+v=1
+op=PLACE
+id=selft003
+plan=00000000-0000-4000-8000-000000000001
+login=53270668
+symbol=XAUUSD
+side=BUY
+entry=3764.61
+sl=3762.61
+tp=3768.61
+lots=0.01
+expires_broker=2026-11-18T11:08:42
+created_broker=2026-11-18T10:08:42
+token=wrong-token-000000000
+end=1

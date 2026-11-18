@@ -189,6 +189,12 @@ order-placing EA is allowed on 96440 (spec E-7). Any failure comes back as a rul
 
 ## Verification log
 
+**2026-11-18 — owner, Alpari demo (MT5 login 53270668), EA 1.02.**
+
+- **Self-test:** `36 cases, 0 failed` (10:08 broker). Output committed in `executor/tests/selftest-output/`, replacing the
+  1.00 run of 2026-10-23 (still in git history); `shared/executor/selftest-output.integration.test.ts` reads all 36, and
+  `server/sim/replay-ea-rules.integration.test.ts` holds the simulator to the first 23, byte for byte.
+
 **2026-10-23 — owner, demo FeneFX Trial 96440 (MT5 login 53196379), Mode = DRY_RUN, EA on XAUUSD M1, Token set.**
 
 - **Compile:** 0 errors (the core moved to `MQL5\Include\HamrahJournal\`).
