@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { ROOT } from '../source-files.ts'
-import { proposeContext } from '../sp2l/context-proposal.ts'
+import { proposalOfBars } from '../sp2l/context-proposal.ts'
 import { moveText, ratioText } from '../sp2l/context-text.ts'
 import { readContexts } from '../sp2l/fixtures/read-fixtures.ts'
 import type { OhlcBar } from '../sp2l/bars.ts'
@@ -12,7 +12,7 @@ import type { OhlcBar } from '../sp2l/bars.ts'
 /**
  * **F2's expected figures are SIG-A's, in every `pnpm verify`** (PREP-1, spec §8 F2, D-937). No session can run MQL5
  * (D-314): the indicator's self-test (`indicator/tests/PrepSelfTest.mq5`) checks its own arithmetic against the figures
- * written into `PrepFixtures.mqh`; this checks those figures are the journal's — `proposeContext` on the very bars in the
+ * written into `PrepFixtures.mqh`; this checks those figures are the journal's — `proposalOfBars` on the very bars in the
  * file — and that they are the reference script's 13-day file's row for the day (0.77 · 11.9 · UP).
  *
  * Red-proof, against this file alone: PREP_F2_RATIO_BP edited to 7706 in the fixture — "are SIG-A's own" failed.
@@ -46,7 +46,7 @@ describe('F2 — the indicator’s fixture day', () => {
   })
 
   it('has expected figures that are SIG-A’s own on those bars', () => {
-    const proposal = proposeContext(bars())
+    const proposal = proposalOfBars(bars())
     expect(proposal.state).toBe('proposed')
     if (proposal.state !== 'proposed') return
     const label = { UP: 'TREND_UP', DOWN: 'TREND_DOWN', RANGE: 'RANGE' }[proposal.label]

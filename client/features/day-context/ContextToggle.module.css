@@ -96,6 +96,18 @@
   text-overflow: ellipsis;
 }
 
+/* UX-10B item 8: the re-check's answer — a row of its own only after his press, wrapping rather than cutting a figure. */
+.recheckRow {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
 .noteRow {
   grid-column: 1 / -1;
   display: flex;

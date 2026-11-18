@@ -33,7 +33,7 @@ export function HeaderCalls({ accountId, day, calls }: { accountId: string; day:
 
   const contextRows: ChangeRow[] = (calls.data?.rows ?? []).toReversed().map((call) => ({
     key: call.id,
-    content: <><span className="tabular">{clockOf(call.set_at)}</span> · <span>{contextWords.context[call.context]}</span>{call.note !== '' && <> · <bdi dir="auto">{call.note}</bdi></>}</>,
+    content: <><span className="tabular">{clockOf(call.set_at)}</span> · <span>{contextWords.context[call.context]}</span>{call.source === 'RECHECK' && <> · <span data-context-call-recheck>{contextWords.recheck.history}</span></>}{call.note !== '' && <> · <bdi dir="auto">{call.note}</bdi></>}</>,
   }))
   const moodRows: ChangeRow[] = (moods.data?.rows ?? []).toReversed().map((row) => ({
     key: row.id,

@@ -129,7 +129,7 @@ beforeEach(() => {
   accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN, daily_loss_max_bp: 200, risk_pct_max_bp: 100, rr_min_hundredths: ACCOUNT_RR_MIN })).id
   saveGuardSettings(temp.db, accountId, NOT_RECORDING, INSTANT)
   // CTX-1: a range day from the broker's midnight, so R25 and R26 have nothing to say and each case reads its own rules.
-  addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: '2026-10-06', context: 'RANGE', set_at: new Date((MIDNIGHT - 3 * 3_600) * 1000).toISOString(), note: '' })
+  addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: '2026-10-06', context: 'RANGE', set_at: new Date((MIDNIGHT - 3 * 3_600) * 1000).toISOString(), source: 'OWNER', note: '' })
   now = NOW
   live = { state: 'present', snapshot: LIVE }
   history = { state: 'present', snapshot: HISTORY }

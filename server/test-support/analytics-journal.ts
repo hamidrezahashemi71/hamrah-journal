@@ -54,8 +54,8 @@ export function seedAnalyticsJournal(db: Db, overrides: Partial<Account> = {}) {
   settle(bare, { profit_minor: 100 }, '15:10')
   const deletedTrade = card(makeTradeCard(account.id, { day: DAY, occurred_at: at('16:00'), deleted_at: at('16:05') }))
 
-  addDayContext(db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'UP', set_at: at('09:00'), note: '' })
-  addDayContext(db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'RANGE', set_at: at('12:00'), note: '' })
+  addDayContext(db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'UP', set_at: at('09:00'), source: 'OWNER', note: '' })
+  addDayContext(db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'RANGE', set_at: at('12:00'), source: 'OWNER', note: '' })
   addDayMood(db, { id: testId('mood'), account_id: account.id, broker_day: DAY, at: '2026-10-12T05:35:00Z', mood: 'CALM', note: null })
   addDayMood(db, { id: testId('mood'), account_id: account.id, broker_day: DAY, at: '2026-10-12T09:35:00Z', mood: 'ANGRY', note: null })
   addDayEnd(db, { id: testId('end'), account_id: account.id, broker_day: DAY, ended_at: '2026-10-12T13:00:00Z', ended_by: 'TWO_TRADES', end_note: null })

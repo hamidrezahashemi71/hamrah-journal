@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { brokerDayOfUnix, brokerDayStart } from '../broker-day.ts'
 import { m5FromM1, M1_SECONDS, type OhlcBar } from './bars.ts'
-import { contextDueAt, contextReadWindow, proposeContext } from './context-proposal.ts'
+import { contextDueAt, contextReadWindow, proposalOfBars } from './context-proposal.ts'
 import { detectSp2l } from './detect.ts'
 import { readOctoberBars } from './fixtures/read-fixtures.ts'
 
@@ -29,7 +29,7 @@ function proposalsOf(source: readonly OhlcBar[]): readonly string[] {
   const starts = [...new Set(source.map((bar) => brokerDayStart(bar.time)))]
   return starts.map((start) => {
     const { from, to } = contextReadWindow(start)
-    const proposal = proposeContext(m5FromM1(source.filter((bar) => bar.time >= from && bar.time <= to), contextDueAt(start)))
+    const proposal = proposalOfBars(m5FromM1(source.filter((bar) => bar.time >= from && bar.time <= to), contextDueAt(start)))
     return `${brokerDayOfUnix(start)} ${JSON.stringify(proposal)}`
   })
 }

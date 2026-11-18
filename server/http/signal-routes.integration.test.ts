@@ -71,7 +71,7 @@ describe('the 09:30 proposal on CTX-1\'s view, and its one-click accept', () => 
   it('accepted, is a normal call — the context in force — and the proposal stays as it was', async () => {
     const before = getContextProposal(temp.db, accountId, DAY)
     const response = await contexts().request(`/accounts/${accountId}/days/${DAY}`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ context: 'UP', note: '' }),
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ context: 'UP', note: '', source: 'PROPOSAL' }),
     })
     expect(response.status).toBe(200)
     const view = (await response.json()) as DayContextsView

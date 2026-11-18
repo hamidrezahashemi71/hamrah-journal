@@ -101,7 +101,7 @@ beforeEach(() => {
   recordOffset(temp.db, { account_id: account.id, login: LOGIN, broker_day: DAY, offset_minutes: OFFSET, measured_at: `${DAY}T07:00:00+03:30` })
   saveGuardSettings(temp.db, account.id, { ...DEFAULT_GUARD_SETTINGS, allowed_from_minute: 570, allowed_to_minute: 1_020 }, `${DAY}T07:01:00+03:30`)
   createAiKeyStore(path.join(temp.dataRoot, 'secrets')).write({ key: KEY, expires_on: '2026-11-20' })
-  addDayContext(temp.db, { id: newId(), account_id: account.id, day: DAY, context: 'UP', set_at: `${DAY}T10:00:00+03:30`, note: '' })
+  addDayContext(temp.db, { id: newId(), account_id: account.id, day: DAY, context: 'UP', set_at: `${DAY}T10:00:00+03:30`, source: 'OWNER', note: '' })
   signal = {
     id: newId(), account_id: account.id, symbol: 'XAUUSD', signal_time: brokerUnix(10, 51), broker_day: DAY, side: 'LONG', e1_scaled: 4_161_815, sl_scaled: 4_155_245,
     tp_scaled: 4_174_954, atr_scaled: 6_570, price_scale: 1000, broker_offset_minutes: OFFSET, context_in_force: 'UP', news_blocked: 0, status: 'SHADOW', detected_at: `${DAY}T12:23:05+03:30`,
@@ -116,6 +116,20 @@ beforeEach(() => {
 })
 afterEach(() => { temp.cleanup() })
 
+describe('the context a plan was saved under (UX-10B, D-1019)', () => {
+  it('is the call in force for a typed plan, and the 09:30 reference for a prep level’s, whose grade was given on it', () => {
+    const adopted = `${DAY}T10:30:00+03:30`
+    addDayContext(temp.db, { id: newId(), account_id: account.id, day: DAY, context: 'DOWN', set_at: adopted, source: 'RECHECK', measured_at: adopted, note: '' })
+    createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
+      id: newId(), day: DAY, occurred_at: `${DAY}T11:30:00+03:30`, created_at: '2026-10-28T08:00:00.000Z', symbol: 'XAUUSD', direction: 'LONG',
+      entry_price_scaled: 4_160_000, stop_price_scaled: 4_155_000, target_price_scaled: 4_175_000, grade: 'A', trigger_required: 1,
+    }), BY_OWNER)
+    const lines = qualityPack(qualityInput(temp.db, account.id, DAY, OFFSET)).text.split('\n')
+    expect(lines.find((row) => row.includes('entry 4153.000'))).toContain('context in force: down')
+    expect(lines.find((row) => row.includes('entry 4160.000'))).toContain('context in force: up')
+  })
+})
+
 describe('the pack is blind', () => {
   it('to everything after entry: a fill, a result, a rule that fired, a moved stop and a regrade leave it byte for byte the same', () => {
     const before = qualityPack(qualityInput(temp.db, account.id, DAY, OFFSET)).text
@@ -129,7 +143,7 @@ describe('the pack is blind', () => {
       bar_time: brokerUnix(12, 10), level_scaled: 4_151_000, price_scaled: 4_150_005, price_scale: 1000, broker_offset_minutes: OFFSET, broker_day: DAY, detected_at: `${DAY}T13:45:05+03:30`,
     })
     updateCard(temp.db, plan.id, { stop_price_scaled: 4_146_000, grade: 'C' }, `${DAY}T15:00:00+03:30`, BY_OWNER)
-    addDayContext(temp.db, { id: newId(), account_id: account.id, day: DAY, context: 'RANGE', set_at: `${DAY}T15:00:00+03:30`, note: '' })
+    addDayContext(temp.db, { id: newId(), account_id: account.id, day: DAY, context: 'RANGE', set_at: `${DAY}T15:00:00+03:30`, source: 'OWNER', note: '' })
 
     expect(qualityPack(qualityInput(temp.db, account.id, DAY, OFFSET)).text).toBe(before)
   })

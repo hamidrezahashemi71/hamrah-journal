@@ -1,5 +1,5 @@
 import type { TrackedField } from '../../shared/card-revisions/fields.ts'
-import { contextAt } from '../../shared/day-context/alignment.ts'
+import { contextAt, referenceCalls } from '../../shared/day-context/alignment.ts'
 import { DirectionSchema } from '../../shared/schemas/primitives.ts'
 import type { RevisionValue } from '../../shared/schemas/card-revision.ts'
 import type { Db } from '../db/connection.ts'
@@ -59,7 +59,8 @@ export function qualityInput(db: Db, accountId: string, day: string, brokerOffse
       at_1r: card.at_1r_action,
       leg2: card.leg2_condition,
       exit_by: hhmm(card.exit_by_minute),
-      context: contextAt(calls, savedMs)?.context ?? null,
+      // A prep level's plan was graded on the day's reference (UX-10B, D-1019): the pack must not contradict its grade.
+      context: contextAt(card.trigger_required === 1 ? referenceCalls(calls) : calls, savedMs)?.context ?? null,
     }]
   })
   return {

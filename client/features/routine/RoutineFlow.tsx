@@ -80,7 +80,7 @@ export function RoutineFlow({ accountId, day, currency, news, prep, cards, instr
     setSaving(true)
     try {
       if (effect.type === 'STRUCTURE') {
-        if (effect.call !== null) await setDayContext(accountId, day, { context: effect.call, note: '' })
+        if (effect.call !== null) await setDayContext(accountId, day, { context: effect.call, note: '', source: 'OWNER' })
         if (effect.confirmPrep && prepView !== null) await confirmPrep(prepView.run_id, accountId)
         update(settle(state, effect))
       } else if (effect.type === 'NO_TRADE') {

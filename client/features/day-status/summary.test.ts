@@ -10,7 +10,7 @@ const NOW = Date.parse('2026-10-29T15:48:00+03:30')
 
 const call = (context: DayContext['context'], hhmm: string): DayContext => ({
   id: `00000000-0000-4000-8000-0000000000${hhmm.replace(':', '').slice(0, 2)}`, account_id: '00000000-0000-4000-8000-000000000001',
-  day: '2026-10-29', context, set_at: `2026-10-29T${hhmm}:00+03:30`, note: '',
+  day: '2026-10-29', context, set_at: `2026-10-29T${hhmm}:00+03:30`, note: '', source: 'OWNER', measured_at: null,
 })
 
 const own = (worst_minor: number | null): LimitWorst => ({ limit: 'own-daily', limit_minor: 20_000, worst_minor, floor_minor: 0, l2_pct: 70 })

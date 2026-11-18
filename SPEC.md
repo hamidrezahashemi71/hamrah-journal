@@ -535,6 +535,12 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > commission; on the day's page it is folded by default, read only when opened, and lists the closed trades filed under
 > that day; its money is veiled where the balance is. This narrows the line above ("anything of it on the day page") for
 > the trade table alone: expectancy and the per-play figures stay on «آمار».
+> **The structure re-check is in, by the same brief and his rulings of 2026-11-17 and 2026-11-18** (UX-10B item 8, D-1019;
+> migration 0075): on his press, on the current broker day of the account the guard watches and once its 09:30 proposal
+> exists, the proposal's own reading over the last 102 closed M5 bars — a measurement, never a switch, and nothing stored.
+> «پذیرفتن» makes it his call from that moment for what comes after: later fills' R25/R26, the sizing of plans he types or
+> builds from an analysis card, the next add and the status line. The 09:30 proposal and his 09:30 call stay the day's
+> reference: the prep trend, a prep level's grade and size, the signals and «آمار»'s suggested weights never read it.
 > **Plays are in, by the owner's PLAY-1 brief and his plan-mode rulings of 2026-11-13** (PLAY-1A, D-990 … D-995;
 > migration 0070), **as setups — no new entity** (his Q2): a play is a setup's **name**, stable across its versions
 > (PLAY-1, PLAY-2, a candidate such as T-3ID — rows he creates on Settings; SP2L v1.0 stays a row of its own), and a

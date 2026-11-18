@@ -1,4 +1,4 @@
-import { alignmentOf, currentContext } from '../../../shared/day-context/alignment.ts'
+import { alignmentOf, currentContext, referenceCalls } from '../../../shared/day-context/alignment.ts'
 import { sizeWeight, type SizeWeight, type WeightSettings } from '../../../shared/day-context/weights.ts'
 import type { GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
@@ -34,6 +34,14 @@ export function weightInputsOf(accountId: string, settings: Read<WeightSettings>
     state: 'ready', settings: settings.data, calls: calls.data.rows,
     newsActive: watched?.news_active ?? null, drawdownActive: watched?.drawdown_active ?? null, newsLater,
   }
+}
+
+/**
+ * **The same inputs with the day's reference in place of the call in force** (UX-10B, D-1019): an adopted re-check left out,
+ * for what stays on the 09:30 call — a prep level's grade and size.
+ */
+export function referenceWeights(inputs: WeightInputs): WeightInputs {
+  return inputs.state === 'ready' ? { ...inputs, calls: referenceCalls(inputs.calls) } : inputs
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { DayContextValue } from '../schemas/day-context.ts'
-import { M1_SECONDS, trueRangeSum, type OhlcBar } from './bars.ts'
+import { M1_SECONDS, M5_SECONDS, settledM5FromM1, trueRangeSum, type OhlcBar } from './bars.ts'
 import { CONTEXT_RULES, floorDiv } from './params.ts'
 
 /**
@@ -44,8 +44,24 @@ export function contextDueAt(dayStart: number): number {
   return dayStart + CONTEXT_RULES.toMinute * M1_SECONDS
 }
 
-/** The proposal from the window's M5 bars — `m5FromM1` of the window's M1 bars, closed by 09:30. */
-export function proposeContext(m5: readonly OhlcBar[]): ContextProposal {
+/**
+ * **How many M5 bars the morning window holds** — [01:00, 09:30) — and so how many the re-check measures: the owner's
+ * ruling of 2026-11-17 (UX-10B, Q3), derived from the window's own bounds so the two can never drift apart.
+ */
+export const RECHECK_BARS = ((CONTEXT_RULES.toMinute - CONTEXT_RULES.fromMinute) * M1_SECONDS) / M5_SECONDS
+
+/**
+ * **The re-check: the same reading over the last 102 closed M5 bars** (UX-10B item 8, D-1019). `m1` is a window read through
+ * the minute now forming, so `settledM5FromM1` never uses the bucket that minute is in. A description of the session so
+ * far, not a forecast, and not the day's context.
+ */
+export function recheckOfM1(m1: readonly OhlcBar[]): { readonly proposal: ContextProposal; readonly lastBarTime: number | null } {
+  const bars = settledM5FromM1(m1).slice(-RECHECK_BARS)
+  return { proposal: proposalOfBars(bars), lastBarTime: bars.at(-1)?.time ?? null }
+}
+
+/** The reading of a run of M5 bars: the 09:30 window's, `m5FromM1` of its M1 bars closed by 09:30, or the re-check's. */
+export function proposalOfBars(m5: readonly OhlcBar[]): ContextProposal {
   const first = m5[0]
   const last = m5.at(-1)
   if (first === undefined || last === undefined || m5.length < CONTEXT_RULES.minBars) return { state: 'unknown', m5_bars: m5.length }

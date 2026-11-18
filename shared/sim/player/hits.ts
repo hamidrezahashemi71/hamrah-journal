@@ -1,13 +1,13 @@
 import type { ProposalLabel } from '../../schemas/signal.ts'
 import { M1_SECONDS, m5FromM1, settledOnly, type OhlcBar } from '../../sp2l/bars.ts'
-import { contextDueAt, contextReadWindow, proposeContext } from '../../sp2l/context-proposal.ts'
+import { contextDueAt, contextReadWindow, proposalOfBars } from '../../sp2l/context-proposal.ts'
 import { detectSp2l, sidesFor, type Sp2lHit } from '../../sp2l/detect.ts'
 
 /**
  * **The hits the mechanical player may take on one broker day, as known at `brokerNow`** (SIM-4; the owner's ruling R2).
  * Pure, and the same code SIG-A's shadow pass runs (`server/signals/pass.ts`) — no second detector:
  *
- * - the day's context is the 09:30 proposal (`proposeContext` of the M5 bars of [01:00, 09:30)) standing in for his own
+ * - the day's context is the 09:30 proposal (`proposalOfBars` of the M5 bars of [01:00, 09:30)) standing in for his own
  *   call, which the player has none of — through SIG-A's own `sidesFor`: UP → LONG only, DOWN → SHORT only, RANGE or
  *   UNKNOWN → both;
  * - the hits are `detectSp2l` of the day's bars from 09:00, **each bar used only once a later bar follows it**
@@ -33,7 +33,7 @@ export function dayHits(m1: readonly OhlcBar[], dayStart: number, brokerNow: num
   const { from, to } = contextReadWindow(dayStart)
   // 09:29's bar is final only once the market printed after it — before then, and on a day with no market, no context.
   const proposal = closed.some((bar) => bar.time > to)
-    ? proposeContext(m5FromM1(closed.filter((bar) => bar.time >= from && bar.time <= to), contextDueAt(dayStart)))
+    ? proposalOfBars(m5FromM1(closed.filter((bar) => bar.time >= from && bar.time <= to), contextDueAt(dayStart)))
     : null
   const label: ProposalLabel = proposal === null || proposal.state === 'unknown' ? 'UNKNOWN' : proposal.label
   const sides = sidesFor(label === 'UP' || label === 'DOWN' ? label : null)

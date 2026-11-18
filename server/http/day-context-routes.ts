@@ -2,6 +2,7 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { referenceCalls } from '../../shared/day-context/alignment.ts'
 import { bucketRows, suggestion, type ClosedTrade } from '../../shared/day-context/v2.ts'
 import { definitionFor } from '../../shared/instrument-definition.ts'
 import type { Account } from '../../shared/schemas/account.ts'
@@ -17,6 +18,7 @@ import { addDayContext, listDayContexts, listDayContextsBetween } from '../repos
 import { listInstruments } from '../repository/instruments.ts'
 import { isTrade } from '../domain/day-review/input.ts'
 import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
+import { measureRecheck, stillWatched, type RecheckDeps } from './day-context-recheck.ts'
 
 /**
  * **«ساختار روز» — the day's context, read and set** (CTX-1, D-559).
@@ -30,16 +32,23 @@ import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
  * - The instant is the server's own clock at the request, never one the browser sends.
  * - **The day's 09:30 proposal rides along** (SIG-A item 1, D-855) — a reading of the morning's bars, shown beside his
  *   call and accepted only by his press, which posts a normal call here. It is never the context in force.
+ * - **Every call says where it came from** (`source`, 0075, UX-10B, D-1019). A proposal's is refused unless it is the day's
+ *   proposal. **An adopted re-check is measured again here**: the label written is the server's own reading and the
+ *   browser sends no instant. Everything after the bars are read is one synchronous step under one clock reading — the
+ *   day judged again, the guard still on that login, the day's latest call the one seen before the read (a call he
+ *   made meanwhile wins) — and that instant is both the measured moment and the adoption's.
  */
 export const DAY_CONTEXT_PATH = '/api/day-context'
 
 const Params = z.strictObject({ id: IdSchema, day: LocalDaySchema })
 
-export function dayContextRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: () => string }) {
+export function dayContextRoutes({ db, now, newId, recheck }: { db: Db; now: () => Date; newId: () => string; recheck?: RecheckDeps }) {
   const viewOf = (account: Account, day: string, instant: Date): DayContextsView => {
     const verdict = headerCallVerdict(db, account, day, instant)
     return { day, rows: listDayContexts(db, account.id, day), refused: verdict === 'OK' ? null : verdict, proposal: getContextProposal(db, account.id, day) }
   }
+
+  const latestCallId = (accountId: string, day: string): string | null => listDayContexts(db, accountId, day).at(-1)?.id ?? null
 
   /** Every closed #trade of the account that has an R, as v2 reads it — R is the card's own (`tradeOutcome`). */
   const closedTrades = (accountId: string): ClosedTrade[] => {
@@ -58,11 +67,12 @@ export function dayContextRoutes({ db, now, newId }: { db: Db; now: () => Date; 
     /**
      * «پیشنهاد از آمار» (v2, D-563): per bucket, the weight his own closed trades suggest and the two counts that gate
      * it. Computation only — nothing is stored, nothing is applied; the Settings form offers it beside his v1 weight.
+     * An adopted re-check is left out: a reading taken mid-session is partly hindsight (UX-10B, D-1019).
      */
     .get('/accounts/:id/suggestion', zValidator('param', z.strictObject({ id: IdSchema })), (c) => {
       const account = getAccount(db, c.req.valid('param').id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
-      const rows = bucketRows(closedTrades(account.id), listDayContextsBetween(db, account.id, '0000-01-01', '9999-12-31'))
+      const rows = bucketRows(closedTrades(account.id), referenceCalls(listDayContextsBetween(db, account.id, '0000-01-01', '9999-12-31')))
       return c.json({ RANGE: suggestion(rows, 'RANGE'), AGAINST: suggestion(rows, 'AGAINST') })
     })
     /** The current day's calls, by the server's own clock — what the calculator and the sizing panel size by. */
@@ -78,15 +88,44 @@ export function dayContextRoutes({ db, now, newId }: { db: Db; now: () => Date; 
       if (account === null) return c.json({ error: 'not found' } as const, 404)
       return c.json(viewOf(account, day, now()))
     })
-    .post('/accounts/:id/days/:day', zValidator('param', Params), zValidator('json', DayContextInputSchema), (c) => {
+    /** «بررسی دوبارهٔ ساختار»: the last 102 closed M5 bars, measured now and stored nowhere (UX-10B item 8, D-1019). */
+    .get('/accounts/:id/days/:day/recheck', zValidator('param', Params), async (c) => {
       const { id, day } = c.req.valid('param')
       const account = getAccount(db, id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
+      return c.json((await measureRecheck(recheck, account, day, now)).answer)
+    })
+    .post('/accounts/:id/days/:day', zValidator('param', Params), zValidator('json', DayContextInputSchema), async (c) => {
+      const { id, day } = c.req.valid('param')
+      const account = getAccount(db, id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      const input = c.req.valid('json')
+
+      if (input.source === 'RECHECK') {
+        const seen = latestCallId(account.id, day)
+        const measured = await measureRecheck(recheck, account, day, now)
+        // Nothing is awaited from here on: one clock reading, and no other request can run between the checks and the write.
+        const instant = now()
+        const current = getAccount(db, id) // its login may have been edited, or the account deleted, during the read
+        if (current === null) return c.json({ error: 'not found' } as const, 404)
+        const verdict = headerCallVerdict(db, current, day, instant)
+        if (verdict !== 'OK') return c.json({ refused: verdict } as const, 409)
+        if (!measured.answer.ok) return c.json({ refused: 'RECHECK_UNREAD', recheck: measured.answer } as const, 409)
+        if (!stillWatched(recheck, current.id, measured.login)) return c.json({ refused: 'RECHECK_UNREAD', recheck: { ok: false, reason: 'NOT_WATCHED' } } as const, 409)
+        // A clock stepped back behind the latest call would file the adoption before it, and it would never be in force.
+        const latest = listDayContexts(db, current.id, day).at(-1)
+        if ((latest?.id ?? null) !== seen || (latest !== undefined && Date.parse(latest.set_at) > instant.getTime())) return c.json({ refused: 'CALL_CHANGED', view: viewOf(current, day, instant) } as const, 409)
+        if (measured.answer.label !== input.context) return c.json({ refused: 'RECHECK_CHANGED', recheck: measured.answer } as const, 409)
+        const at = nowIsoWithOffset(instant)
+        addDayContext(db, { id: newId(), account_id: current.id, day, context: input.context, set_at: at, note: input.note, source: 'RECHECK', measured_at: at })
+        return c.json(viewOf(current, day, instant))
+      }
+
       const instant = now()
       const verdict = headerCallVerdict(db, account, day, instant)
       if (verdict !== 'OK') return c.json({ refused: verdict } as const, 409)
-      const input = c.req.valid('json')
-      addDayContext(db, { id: newId(), account_id: account.id, day, context: input.context, set_at: nowIsoWithOffset(instant), note: input.note })
+      if (input.source === 'PROPOSAL' && getContextProposal(db, account.id, day)?.label !== input.context) return c.json({ refused: 'NOT_THE_PROPOSAL' } as const, 409)
+      addDayContext(db, { id: newId(), account_id: account.id, day, context: input.context, set_at: nowIsoWithOffset(instant), note: input.note, source: input.source })
       return c.json(viewOf(account, day, instant))
     })
 }

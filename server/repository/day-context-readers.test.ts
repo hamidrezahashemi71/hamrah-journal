@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
+
+/**
+ * **Every reader of the day's calls has decided what an adopted re-check is to it — held by the source** (UX-10B, D-1019;
+ * data-integrity-reviewer's M8). A call he adopted from a re-check is live from the press; the 09:30 reference never reads
+ * it. Which of the two a reader is, is a decision: a new reader, on the server, in `shared/` or on the screen, fails here
+ * first and must name its reason.
+ *
+ * Red-proof, against this file alone: `server/prep/read.ts` back on `listDayContexts` — red.
+ */
+const READERS: Readonly<Record<string, string>> = {
+  // The rule and the repository themselves.
+  'server/repository/day-contexts.ts': 'the one place the table is read',
+  'shared/day-context/alignment.ts': '`contextAt`, `currentContext` and `referenceCalls`: the rule itself',
+  // On the day's reference: an adopted re-check never reaches these.
+  'server/prep/read.ts': 'REFERENCE — the prep trend a level’s plan follows',
+  'server/signals/pass.ts': 'REFERENCE — the shadow signals’ kept side and context_in_force (0052)',
+  'server/signals/rows.ts': 'REFERENCE — judges each hit against the calls `pass.ts` hands it',
+  'shared/day-context/v2.ts': 'REFERENCE — `bucketRows` over the calls its route filters through `referenceCalls`',
+  // In force from the press on.
+  'server/live/tick.ts': 'IN FORCE — hands R25/R26 every call of the day',
+  'shared/live-guard/r25-r26-context.ts': 'IN FORCE — each fill by the call standing at it; an earlier fill stays judged as it was',
+  'server/ai/quality-input.ts': 'IN FORCE at a plan’s save — a prep level’s plan by `referenceCalls`, as its grade was',
+  'server/analytics/derive/trades.ts': 'IN FORCE at the fill — context_in_force and context_source_in_force',
+  'server/analytics/columns/trades.ts': 'the dictionary’s words for those two columns',
+  'client/features/day-context/ContextToggle.tsx': 'IN FORCE — the pressed choice',
+  'client/features/day-context/weightInputs.ts': 'IN FORCE — the weight of a size; `referenceWeights` for a prep level’s',
+  'client/features/calculator/ScratchCalculator.tsx': 'IN FORCE — the calculator’s weight',
+  'client/features/live-trade/NextAddBlock.tsx': 'IN FORCE — the next add’s weight',
+  'client/features/day-status/summary.ts': 'IN FORCE — the folded status line',
+  'client/features/plan-build/buildSeed.ts': 'BY KIND — through `sizingInputsOf`: a prep level’s on the reference, an analysis-built plan’s in force',
+  'client/features/plan-build/usePlanBuildForm.ts': 'BY KIND — a typed plan’s rule grade in force; `chooseGrade` through `sizingInputsOf`',
+  'client/features/routine/RoutineFlow.tsx': 'IN FORCE — the call the routine shows; a different «تأیید» is his own new call',
+  // Every call, as the record of the day.
+  'server/http/day-context-routes.ts': 'EVERY CALL — the header’s view; the suggested weights filter through `referenceCalls`',
+  'server/http/day-review-input.ts': 'EVERY CALL — the review, day.md and the export list what he called',
+  'server/backup/export.ts': 'EVERY CALL — a backup carries them whole',
+}
+
+const READS_THE_CALLS = /\b(?:list(?:All|Reference)?DayContexts(?:Between)?|contextAt|currentContext|weightFor)\s*\(/
+const READS_THE_REFERENCE = /\blistReferenceDayContexts\s*\(/
+
+describe('every reader of the day’s calls has decided', () => {
+  const files = ['server', 'shared', 'client'].flatMap((root) => sourceFilesUnder(root)).filter((file) => !file.includes('.test.') && !file.includes('test-support'))
+  const matching = (pattern: RegExp): string[] => files.filter((file) => pattern.test(readFileSync(join(ROOT, file), 'utf8'))).sort()
+
+  it('reads the calls only where a file says why', () => {
+    expect(matching(READS_THE_CALLS)).toEqual(Object.keys(READERS).sort())
+  }, 60_000)
+
+  it('reads the day’s reference from the table in the two that stay on it', () => {
+    expect(matching(READS_THE_REFERENCE)).toEqual(['server/prep/read.ts', 'server/repository/day-contexts.ts', 'server/signals/pass.ts'])
+  }, 60_000)
+})

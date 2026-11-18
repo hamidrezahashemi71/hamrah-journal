@@ -22,6 +22,27 @@ const en = {
     /** The symbol it read and the two figures, left to right in both languages: «(XAUUSD · 0.77 · 11.9 ATR)». */
     figures: (symbol: string, ratio: string, move: string): string => `(${symbol} · ${ratio} · ${move} ATR)`,
   },
+  /** «بررسی دوبارهٔ ساختار» (UX-10B item 8, D-1019) — §131, PROPOSED. «وصف جلسه تا اینجا، نه پیش‌بینی» is his. */
+  recheck: {
+    action: 'Re-check the structure',
+    measuring: 'Measuring the last 102 closed M5 bars…',
+    lead: (bars: number, through: string | null): string => (through === null ? `Re-check (${String(bars)} closed M5 bars):` : `Re-check (${String(bars)} closed M5 bars, to ${through} broker time):`),
+    caveat: 'a description of the session so far, not a forecast',
+    close: 'Close',
+    changed: 'A new bar closed and the reading moved — this is the new one.',
+    callChanged: 'The day’s structure changed in the meantime — nothing was adopted.',
+    history: 're-check',
+    reason: {
+      SIM: 'Not available in the simulator.',
+      NOT_WATCHED: 'The guard is not watching this account.',
+      NOT_TODAY: 'Only the current day can be re-checked.',
+      NO_CLOCK: 'The broker’s clock has not been measured for this account.',
+      NO_PROPOSAL: 'The 09:30 proposal is not in yet.',
+      NO_SYMBOL: 'The proposal’s symbol is not defined on this account.',
+      NO_BARS: 'MetaTrader’s bars could not be read.',
+      OLD_CONNECTOR: 'The connector is too old to serve these bars.',
+    },
+  },
   /** «پیشنهاد از آمار» beside his v1 weight (v2): it fills the box, and he saves it or not. */
   suggestion: {
     bucket: { RANGE: 'range', AGAINST: 'against' },

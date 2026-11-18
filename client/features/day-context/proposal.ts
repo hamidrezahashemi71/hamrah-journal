@@ -6,7 +6,7 @@ import type { ContextProposalRow } from '../../../shared/schemas/signal.ts'
  * **The 09:30 proposal as CTX-1's control shows it** (SIG-A item 1, D-855). Pure.
  *
  * «پیشنهاد: ترند صعودی (0.77 · 11.9 ATR)» — the label and the two figures, ratio to hundredths and move to tenths, Latin
- * digits (P1). One press accepts it: a NORMAL call, `{ context, note: '' }`, through CTX-1's own POST — his call stays
+ * digits (P1). One press accepts it: a NORMAL call, `{ context, note: '', source: 'PROPOSAL' }`, through CTX-1's own POST — his call stays
  * the only context in force, and the proposal is never one. The press is offered only while the day takes a call and
  * the call in force is not already the proposal's. «نامعلوم» proposes nothing, so it offers nothing.
  */
@@ -28,7 +28,7 @@ export function proposalShown(proposal: ContextProposalRow | null, current: DayC
   const label = proposal.label
   return {
     state: 'proposed', label, symbol: proposal.symbol, ratio: ratioText(proposal.ratio_bp), move: moveText(proposal.move_atr_hundredths),
-    accept: editable && current !== label ? { context: label, note: '' } : null,
+    accept: editable && current !== label ? { context: label, note: '', source: 'PROPOSAL' } : null,
   }
 }
 

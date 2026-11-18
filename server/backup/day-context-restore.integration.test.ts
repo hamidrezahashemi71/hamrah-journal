@@ -7,7 +7,7 @@ import { BackupSchema } from '../../shared/schemas/backup.ts'
 import type { DayContext } from '../../shared/schemas/day-context.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { addDayContext, listAllDayContexts, listDayContexts } from '../repository/day-contexts.ts'
+import { addDayContext, listAllDayContexts, listDayContexts, listReferenceDayContexts } from '../repository/day-contexts.ts'
 import { getGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
 import { createSetup, listAllSetups } from '../repository/setups.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
@@ -30,7 +30,7 @@ const DAY = '2026-10-14'
 
 function journal() {
   const account = createAccount(temp.db, makeAccount())
-  const call = (context: DayContext['context'], set_at: string, note = ''): DayContext => addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context, set_at, note })
+  const call = (context: DayContext['context'], set_at: string, note = ''): DayContext => addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context, set_at, source: 'OWNER', note })
   // Two calls of one second: the later-written is the day's context, and a restore must keep that.
   const calls = [call('DOWN', `${DAY}T08:10:00+03:30`, 'زیر سقف دیروز'), call('RANGE', `${DAY}T09:43:00+03:30`), call('UP', `${DAY}T09:43:00+03:30`)]
   saveGuardSettings(temp.db, account.id, { ...DEFAULT_GUARD_SETTINGS, ctx_against_bp: 3_000 }, INSTANT)
@@ -49,7 +49,7 @@ describe('0033 across a restore', () => {
   it('comes back exactly: a call made after the backup is gone, and the later of two same-instant calls is still the day’s', () => {
     const { account, calls, backUp, restore } = journal()
     const { name } = backUp()
-    addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'DOWN', set_at: `${DAY}T11:00:00+03:30`, note: '' })
+    addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'DOWN', set_at: `${DAY}T11:00:00+03:30`, source: 'OWNER', note: '' })
 
     restore(name)
 
@@ -83,6 +83,41 @@ describe('0033 across a restore', () => {
     expect({ ctx_with_bp, ctx_range_bp, ctx_against_bp, news_weight_bp }).toEqual({ ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 5_000, news_weight_bp: 5_000 })
     expect(listAllSetups(temp.db).find((setup) => setup.name === 'BLSH')?.rr_min_hundredths).toBeNull()
     expect(temp.db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  /** UX-10B (0075, D-1019): a re-check that lost its source in a restore would become a reference call, and move the prep trend. */
+  it('brings an adopted re-check back as a re-check, still out of the day’s reference', () => {
+    const { account, backUp, restore } = journal()
+    const adopted = addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'DOWN', set_at: `${DAY}T12:00:00+03:30`, note: '', source: 'RECHECK', measured_at: `${DAY}T11:59:30+03:30` })
+    const { name } = backUp()
+    restore(name)
+    expect(listAllDayContexts(temp.db).at(-1)).toEqual(adopted)
+    expect(listReferenceDayContexts(temp.db, account.id, DAY).map((call) => call.id)).not.toContain(adopted.id)
+  })
+
+  it('restores a backup from before 0075 with no source on any call — none is guessed', () => {
+    const { backUp, restore } = journal()
+    const stored = backUp()
+    const file = path.join(stored.directory, 'journal.json')
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown> & { day_contexts: Record<string, unknown>[] }
+    const before0075 = { ...parsed, day_contexts: parsed.day_contexts.map((call) => Object.fromEntries(Object.entries(call).filter(([key]) => key !== 'source' && key !== 'measured_at'))) }
+    expect(BackupSchema.safeParse(before0075).success).toBe(true)
+    fs.writeFileSync(file, JSON.stringify(before0075))
+    restore(stored.name)
+    expect(listAllDayContexts(temp.db).map((call) => [call.source, call.measured_at])).toEqual([[null, null], [null, null], [null, null]])
+  })
+
+  it('refuses a damaged file before a restore touches anything: a measured moment off a re-check, or after its adoption', () => {
+    journal()
+    const backup = exportJournal(temp.db, NOW)
+    const [first] = backup.day_contexts ?? []
+    if (first === undefined) throw new Error('the journal above holds three calls')
+    const withCall = (call: Record<string, unknown>) => BackupSchema.safeParse({ ...backup, day_contexts: [call] }).success
+    expect(withCall({ ...first, source: 'OWNER', measured_at: first.set_at })).toBe(false)
+    expect(withCall({ ...first, source: 'RECHECK', measured_at: null })).toBe(false)
+    expect(withCall({ ...first, source: 'RECHECK', measured_at: `${DAY}T23:59:00+03:30` })).toBe(false)
+    expect(withCall({ ...first, source: 'RECHECK', set_at: `${DAY}T08:10:00.0004+03:30`, measured_at: `${DAY}T08:10:00.0006+03:30` })).toBe(false)
+    expect(withCall({ ...first, source: 'RECHECK', measured_at: first.set_at })).toBe(true)
   })
 
   it('refuses a file with one call id twice, or a call of an account it does not hold', () => {

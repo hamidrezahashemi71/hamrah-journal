@@ -1,4 +1,4 @@
-import { DayContextSchema, type DayContext } from '../../shared/schemas/day-context.ts'
+import { DayContextSchema, type DayContext, type DayContextSource } from '../../shared/schemas/day-context.ts'
 import type { Db } from '../db/connection.ts'
 
 /**
@@ -8,10 +8,11 @@ import type { Db } from '../db/connection.ts'
  *   then the order they were written in (`rowid`, never the random id) — is the day's context, and the earlier ones
  *   are what a fill made before the change is judged against.
  * - **Ids and instants arrive as arguments** — the http edge makes them — and every row passes its schema both ways.
+ * - **Every new call names its source** (0075, UX-10B, D-1019); only a row a restore puts back may have none.
  *
  * The account's delete takes its calls by cascade, and its confirmation counts them (rule 6).
  */
-const COLUMNS = 'id, account_id, day, context, set_at, note'
+const COLUMNS = 'id, account_id, day, context, set_at, note, source, measured_at'
 const IN_ORDER = "ORDER BY unixepoch(set_at, 'subsec'), rowid"
 
 const rowOf = (row: unknown): DayContext => DayContextSchema.parse(row)
@@ -22,16 +23,36 @@ export function listDayContexts(db: Db, accountId: string, day: string): DayCont
   return rows.map(rowOf)
 }
 
+/**
+ * **One day's calls as the day's reference reads them** (UX-10B, D-1019): an adopted re-check left out. `IS NOT`, because
+ * `<>` is NULL on a call from before 0075 and would leave out every one of them. `referenceCalls` is the same rule in code.
+ */
+export function listReferenceDayContexts(db: Db, accountId: string, day: string): DayContext[] {
+  const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM day_contexts WHERE account_id = ? AND day = ? AND source IS NOT 'RECHECK' ${IN_ORDER}`).all(accountId, day)
+  return rows.map(rowOf)
+}
+
 /** The calls of every day in `[from, to]`, in the order they were made — what v2 reads trades against. */
 export function listDayContextsBetween(db: Db, accountId: string, from: string, to: string): DayContext[] {
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM day_contexts WHERE account_id = ? AND day BETWEEN ? AND ? ORDER BY day, unixepoch(set_at, 'subsec'), rowid`).all(accountId, from, to)
   return rows.map(rowOf)
 }
 
-/** A new call. Through the schema first. */
-export function addDayContext(db: Db, call: DayContext): DayContext {
+/** A call as it is first written: its source always, and a measured moment only on a re-check. */
+export type NewDayContext = Omit<DayContext, 'source' | 'measured_at'> & (
+  | { readonly source: Exclude<DayContextSource, 'RECHECK'>; readonly measured_at?: null }
+  | { readonly source: 'RECHECK'; readonly measured_at: string }
+)
+
+function insert(db: Db, row: DayContext): void {
+  db.prepare(`INSERT INTO day_contexts (${COLUMNS}) VALUES (@id, @account_id, @day, @context, @set_at, @note, @source, @measured_at)`).run(row)
+}
+
+/** A new call. Through the schema first; one with no source is refused, whatever a caller's types said. */
+export function addDayContext(db: Db, call: NewDayContext): DayContext {
   const row = DayContextSchema.parse(call)
-  db.prepare(`INSERT INTO day_contexts (${COLUMNS}) VALUES (@id, @account_id, @day, @context, @set_at, @note)`).run(row)
+  if (row.source === null) throw new Error('a new day-context call must name its source')
+  insert(db, row)
   return row
 }
 
@@ -48,7 +69,7 @@ export function listAllDayContexts(db: Db): DayContext[] {
   return rows.map(rowOf)
 }
 
-/** A row as it was, by a restore. */
+/** A row as it was, by a restore — a call from before 0075 keeps its empty source. */
 export function putBackDayContext(db: Db, call: DayContext): void {
-  addDayContext(db, call)
+  insert(db, DayContextSchema.parse(call))
 }

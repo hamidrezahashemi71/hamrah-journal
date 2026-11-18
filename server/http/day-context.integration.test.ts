@@ -41,7 +41,7 @@ const read = async (id: string, day: string): Promise<DayContextsView> => (await
 describe('setting the day\'s context', () => {
   it('takes a call for the current broker day, stamped with the server\'s instant, and reads it back', async () => {
     const id = measuredAccount()
-    const response = await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'DOWN', note: 'زیر سقف دیروز' }))
+    const response = await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'DOWN', note: 'زیر سقف دیروز', source: 'OWNER' }))
     expect(response.status).toBe(200)
     const view = (await response.json()) as DayContextsView
     expect(view.refused).toBeNull()
@@ -52,16 +52,16 @@ describe('setting the day\'s context', () => {
 
   it('keeps a change as a second call: the earlier one stands, the later is the day\'s', async () => {
     const id = measuredAccount()
-    await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'DOWN', note: '' }))
+    await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'DOWN', note: '', source: 'OWNER' }))
     instant = new Date(BROKER_LATE.getTime() + 60_000)
-    await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'RANGE', note: 'رنج شد' }))
+    await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'RANGE', note: 'رنج شد', source: 'OWNER' }))
     expect((await read(id, '2026-10-14')).rows.map((row) => row.context)).toEqual(['DOWN', 'RANGE'])
     expect(listAllDayContexts(temp.db)).toHaveLength(2)
   })
 
   it('refuses his own day while the broker is still on yesterday — the broker\'s day is the day', async () => {
     const id = measuredAccount()
-    const response = await routes().request(`/accounts/${id}/days/2026-10-15`, json({ context: 'UP', note: '' }))
+    const response = await routes().request(`/accounts/${id}/days/2026-10-15`, json({ context: 'UP', note: '', source: 'OWNER' }))
     expect(response.status).toBe(409)
     expect(await response.json()).toEqual({ refused: 'NOT_TODAY' })
     expect(listAllDayContexts(temp.db)).toEqual([])
@@ -69,14 +69,14 @@ describe('setting the day\'s context', () => {
 
   it('refuses a past day, and says so on the read', async () => {
     const id = measuredAccount()
-    expect((await routes().request(`/accounts/${id}/days/2026-10-13`, json({ context: 'UP', note: '' }))).status).toBe(409)
+    expect((await routes().request(`/accounts/${id}/days/2026-10-13`, json({ context: 'UP', note: '', source: 'OWNER' }))).status).toBe(409)
     expect(await read(id, '2026-10-13')).toEqual({ day: '2026-10-13', rows: [], refused: 'NOT_TODAY', proposal: null })
   })
 
   it('refuses a call on an account bound to MetaTrader whose clock was never measured — the guard could not read it', async () => {
     const account = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN }))
     const today = localDay(instant)
-    const response = await routes().request(`/accounts/${account.id}/days/${today}`, json({ context: 'UP', note: '' }))
+    const response = await routes().request(`/accounts/${account.id}/days/${today}`, json({ context: 'UP', note: '', source: 'OWNER' }))
     expect(response.status).toBe(409)
     expect(await response.json()).toEqual({ refused: 'NO_CLOCK' })
     expect((await read(account.id, today)).refused).toBe('NO_CLOCK')
@@ -86,16 +86,18 @@ describe('setting the day\'s context', () => {
   it('takes his own local day for an account bound to no login', async () => {
     const account = createAccount(temp.db, makeAccount({ mt5_account_number: null }))
     const today = localDay(instant)
-    expect((await routes().request(`/accounts/${account.id}/days/${today}`, json({ context: 'UP', note: '' }))).status).toBe(200)
+    expect((await routes().request(`/accounts/${account.id}/days/${today}`, json({ context: 'UP', note: '', source: 'OWNER' }))).status).toBe(200)
     expect((await read(account.id, today)).rows).toHaveLength(1)
   })
 
   it.each([
-    ['an unknown context', { context: 'SIDEWAYS', note: '' }],
-    ['a note of two lines', { context: 'UP', note: 'a\nb' }],
-    ['a note of 121 characters', { context: 'UP', note: 'x'.repeat(121) }],
-    ['a note left out', { context: 'UP' }],
-    ['a stamp of his own', { context: 'UP', note: '', set_at: '2026-10-14T08:00:00+03:30' }],
+    ['an unknown context', { context: 'SIDEWAYS', note: '', source: 'OWNER' }],
+    ['a note of two lines', { context: 'UP', note: 'a\nb', source: 'OWNER' }],
+    ['a note of 121 characters', { context: 'UP', note: 'x'.repeat(121), source: 'OWNER' }],
+    ['a note left out', { context: 'UP', source: 'OWNER' }],
+    ['no source', { context: 'UP', note: '' }],
+    ['an unknown source', { context: 'UP', note: '', source: 'GUESS' }],
+    ['a stamp of his own', { context: 'UP', note: '', source: 'OWNER', set_at: '2026-10-14T08:00:00+03:30' }],
   ])('refuses %s and writes nothing', async (_label, body) => {
     const id = measuredAccount()
     expect((await routes().request(`/accounts/${id}/days/2026-10-14`, json(body))).status).toBe(400)
@@ -104,7 +106,7 @@ describe('setting the day\'s context', () => {
 
   it('reads today as the broker’s day, never his own, and takes a call for it', async () => {
     const id = measuredAccount()
-    await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'UP', note: '' }))
+    await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'UP', note: '', source: 'OWNER' }))
     const today = (await (await routes().request(`/accounts/${id}/today`)).json()) as DayContextsView
     expect(today).toMatchObject({ day: '2026-10-14', refused: null })
     expect(today.rows.map((row) => row.context)).toEqual(['UP'])
@@ -112,7 +114,7 @@ describe('setting the day\'s context', () => {
 
   it('answers 404 for an account that does not exist', async () => {
     expect((await routes().request(`/accounts/${testId('acc')}/days/2026-10-14`)).status).toBe(404)
-    expect((await routes().request(`/accounts/${testId('acc')}/days/2026-10-14`, json({ context: 'UP', note: '' }))).status).toBe(404)
+    expect((await routes().request(`/accounts/${testId('acc')}/days/2026-10-14`, json({ context: 'UP', note: '', source: 'OWNER' }))).status).toBe(404)
   })
 })
 
@@ -131,7 +133,7 @@ describe('the v2 suggestion', () => {
     }
     closed('08:00:00') // before any call: in no bucket
     instant = new Date('2026-10-14T05:00:00Z') // 08:30 in Tehran, 08:00 at the broker
-    await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'UP', note: '' }))
+    await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'UP', note: '', source: 'OWNER' }))
     closed('09:00:00')
     closed('09:10:00')
     createCard(temp.db, makeTradeCard(id, { day: '2026-10-14', occurred_at: '2026-10-14T09:20:00+03:30' }), { by: 'owner' }) // still open: no R

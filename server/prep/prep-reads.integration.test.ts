@@ -100,7 +100,7 @@ describe('«ساخت #plan» on a prep level', () => {
   })
 
   it('follows his call over the indicator: an UP call makes every level a long on PLAY-1', async () => {
-    addDayContext(temp.db, { id: newId(), account_id: accountId, day: DAY, context: 'UP', set_at: INSTANT, note: '' })
+    addDayContext(temp.db, { id: newId(), account_id: accountId, day: DAY, context: 'UP', set_at: INSTANT, source: 'OWNER', note: '' })
     expect(await buildOf(2)).toMatchObject({ ok: true, facts: { direction: 'LONG', entry: { source: 'OR_HIGH' }, after_trigger: { play: 'PLAY_1' } } })
   })
 

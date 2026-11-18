@@ -5,11 +5,12 @@ import type { Resource } from '../../app/useResource.ts'
 import { currentContext } from '../../../shared/day-context/alignment.ts'
 import { CONTEXT_NOTE_MAX, type DayContext, type DayContextInput, type DayContextsView, type DayContextValue } from '../../../shared/schemas/day-context.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, useToast } from '../../design/index.ts'
-import { setDayContext } from './api.ts'
+import { Button, IconButton, useToast } from '../../design/index.ts'
+import { adoptRecheck, readRecheck, setDayContext } from './api.ts'
 import { DAY_CONTEXT_WORDS } from './locale/index.ts'
 import { proposalShown } from './proposal.ts'
 import { ProposalLine } from './ProposalLine.tsx'
+import { RecheckRow, type RecheckState } from './RecheckRow.tsx'
 import { useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './ContextToggle.module.css'
 
@@ -28,6 +29,9 @@ const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
  *   takes a second line, while he types it (owner, 2026-10-15). A failed save is a toast (D-818), the reason kept typed.
  * - **SIG-A's 09:30 proposal** is the row's last cell (D-855): «پیشنهاد: ترند صعودی (0.77 · 11.9 ATR)» and «پذیرفتن»,
  *   which makes the same call a press of «صعودی» and «ثبت» would, with no reason — his, and the only one in force.
+ * - **«بررسی دوبارهٔ ساختار»** (UX-10B item 8, D-1019): one quiet press beside the proposal, on the day that takes a call.
+ *   It measures the last 102 closed M5 bars and says so on a row of its own; no timer, no read until he asks. A measurement,
+ *   never a switch — only his «پذیرفتن» makes a call, and the 09:30 proposal stays on the line as the day's reference.
  */
 export function ContextToggle({ accountId, day, calls }: { accountId: string; day: string; calls: Resource<DayContextsView | null> }) {
   const words = useWords(DAY_CONTEXT_WORDS)
@@ -35,6 +39,7 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
   const [choosing, setChoosing] = useState<DayContextValue | null>(null)
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
+  const [recheck, setRecheck] = useState<RecheckState>({ phase: 'idle' })
   const say = useToast()
 
   const rows: readonly DayContext[] = calls.data?.rows ?? []
@@ -44,7 +49,33 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
   const proposal = proposalShown(calls.data?.proposal ?? null, current?.context ?? null, editable)
 
   async function save(context: DayContextValue): Promise<void> {
-    await submit({ context, note: note.trim() })
+    await submit({ context, note: note.trim(), source: 'OWNER' })
+  }
+
+  async function measure(): Promise<void> {
+    setRecheck({ phase: 'measuring' })
+    try {
+      setRecheck({ phase: 'shown', answer: await readRecheck(accountId, day), changed: false })
+    } catch {
+      setRecheck({ phase: 'shown', answer: { ok: false, reason: 'NO_BARS' }, changed: false })
+    }
+  }
+
+  async function adopt(context: DayContextValue): Promise<void> {
+    setSaving(true)
+    try {
+      const outcome = await adoptRecheck(accountId, day, context)
+      if (outcome.state === 'adopted') setRecheck({ phase: 'idle' })
+      else if (outcome.state === 'changed') setRecheck({ phase: 'shown', answer: outcome.answer, changed: true })
+      else if (outcome.state === 'unread') setRecheck({ phase: 'shown', answer: outcome.answer, changed: false })
+      else {
+        setRecheck({ phase: 'idle' })
+        say({ key: 'day-context', tone: 'error', text: outcome.state === 'call-changed' ? words.recheck.callChanged : words.saveError })
+      }
+    } catch {
+      say({ key: 'day-context', tone: 'error', text: words.saveError })
+    }
+    setSaving(false)
   }
 
   async function submit(input: DayContextInput): Promise<void> {
@@ -85,7 +116,10 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
         {calls.data?.refused === 'NOT_TODAY' && rows.length === 0 && <span>{words.pastDay}</span>}
         {calls.data?.refused === 'NO_CLOCK' && !noInstrument && <span data-context-no-clock>{words.noClock}</span>}
       </StatusLine>
-      <ProposalLine shown={proposal} disabled={saving} onAccept={(input) => { void submit(input) }} />
+      <ProposalLine shown={proposal} disabled={saving} onAccept={(input) => { void submit(input) }}>
+        {editable && <IconButton icon="sync" size="mark" label={words.recheck.action} disabled={saving || recheck.phase === 'measuring'} onClick={() => { void measure() }} data-context-recheck-press />}
+      </ProposalLine>
+      <RecheckRow state={recheck} current={current?.context ?? null} editable={editable} saving={saving} onAccept={(context) => { void adopt(context) }} onClose={() => { setRecheck({ phase: 'idle' }) }} />
       {choosing !== null && (
         <span className={styles.noteRow}>
           <input

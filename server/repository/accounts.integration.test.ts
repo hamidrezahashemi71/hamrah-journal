@@ -344,7 +344,7 @@ describe('countAccountChildren', () => {
     const [mine, theirs] = [makeAccount(), makeAccount()]
     createAccount(temp.db, mine)
     createAccount(temp.db, theirs)
-    const call = (accountId: string, context: 'UP' | 'RANGE', day = '2026-10-14') => addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day, context, set_at: INSTANT, note: '' })
+    const call = (accountId: string, context: 'UP' | 'RANGE', day = '2026-10-14') => addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day, context, set_at: INSTANT, source: 'OWNER', note: '' })
     call(mine.id, 'UP')
     call(mine.id, 'RANGE')
     call(mine.id, 'UP', '2026-10-15')

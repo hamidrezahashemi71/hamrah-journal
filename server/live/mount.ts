@@ -168,7 +168,8 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))
   // The day's context the sizing reads (CTX-1): mounted whether the loop runs or not — the calculator sizes by it too.
-  app.route(DAY_CONTEXT_PATH, dayContextRoutes({ db, now: () => new Date(), newId }))
+  // «بررسی دوبارهٔ ساختار» (UX-10B) reads the watched account's bars: the login MetaTrader is on, never another broker's.
+  app.route(DAY_CONTEXT_PATH, dayContextRoutes({ db, now: () => new Date(), newId, recheck: { db, bars: ohlc, sim: instance === 'SIM', watched: () => (on ? watchedOf(guard.status()) : null) } }))
   // «حال و هوا» (FIELD-1F): beside the context, by its rule for "today" — a journal read and write only.
   app.route(DAY_MOOD_PATH, dayMoodRoutes({ db, now: () => new Date(), newId }))
   app.route(ROUTINE_PATH, routineRoutes({ db, now: () => new Date(), newId })) // «آیین پیش‌بازار» (SMB7-C): the mood's day rule

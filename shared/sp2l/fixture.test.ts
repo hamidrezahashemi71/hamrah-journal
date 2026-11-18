@@ -4,7 +4,7 @@ import { brokerStampIso } from '../broker-clock.ts'
 import { brokerDayOfUnix, brokerDayStart } from '../broker-day.ts'
 import { parseDecimalToScaled } from '../price.ts'
 import { m5FromM1, M1_SECONDS } from './bars.ts'
-import { contextDueAt, contextReadWindow, proposeContext } from './context-proposal.ts'
+import { contextDueAt, contextReadWindow, proposalOfBars } from './context-proposal.ts'
 import { detectSp2l, type Sp2lHit } from './detect.ts'
 import { FILES, microOf, MICRO, PRICE_SCALE, readContexts, readOctoberBars, readReferenceHits, readTrades, sha256Of, type ReferenceHit } from './fixtures/read-fixtures.ts'
 
@@ -71,7 +71,7 @@ describe('the October file — the fixture is the law (SIG-A, D-854)', () => {
     const proposals = days.map((day) => {
       const start = brokerDayStart(bars.find((bar) => brokerDayOfUnix(bar.time) === day)?.time ?? 0)
       const { from, to } = contextReadWindow(start)
-      return { day, proposal: proposeContext(m5FromM1(bars.filter((bar) => bar.time >= from && bar.time <= to), contextDueAt(start))) }
+      return { day, proposal: proposalOfBars(m5FromM1(bars.filter((bar) => bar.time >= from && bar.time <= to), contextDueAt(start))) }
     })
     const reference = readContexts()
     expect(reference).toHaveLength(13)

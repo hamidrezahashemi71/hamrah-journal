@@ -148,7 +148,7 @@ test('idea to send: a scenario on a saved #analysis is a whole plan, ready to se
   const bar = page.locator('[data-sim-bar]')
   await bar.locator('[data-sim-op="next_day"]').click()
   await expect(bar.locator(`[data-sim-day="${SIM_NEXT_DAY}"]`)).toBeVisible()
-  expect((await page.request.post(api(`/api/day-context/accounts/${accountId}/days/${SIM_NEXT_DAY}`), { data: { context: 'RANGE', note: '' } })).ok()).toBe(true)
+  expect((await page.request.post(api(`/api/day-context/accounts/${accountId}/days/${SIM_NEXT_DAY}`), { data: { context: 'RANGE', note: '', source: 'OWNER' } })).ok()).toBe(true)
 
   // The idea: an #analysis, and Claude's answer it was saved from — one scenario, on yesterday's high.
   const scenario = { symbol: 'XAUUSD', direction: 'SHORT', entry: '2902.50', stop: '2905.00', target: '2895.00', trigger: 'کندل نزولی M5', invalidation: 'بسته‌شدن بالای سقف' }

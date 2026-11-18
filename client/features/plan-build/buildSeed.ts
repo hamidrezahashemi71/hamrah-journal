@@ -15,7 +15,7 @@ import type { SetupFamily } from '../../../shared/schemas/plan-sources.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { playSetupOf } from '../../../shared/setups/day-play.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
-import { weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
+import { referenceWeights, weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
 import { sizingAnswer } from '../sizing/sizingAnswer.ts'
 
 /**
@@ -41,6 +41,14 @@ export interface BuildInputs {
 const K_BY_FAMILY = { SP2L: 'stop_atr_sp2l_hundredths', BLSH: 'stop_atr_blsh_hundredths', TREND: 'stop_atr_trend_hundredths' } as const satisfies Record<SetupFamily, keyof GuardSettings>
 
 export const kFor = (family: SetupFamily, settings: GuardSettings): number => settings[K_BY_FAMILY[family]]
+
+/**
+ * **What a plan is graded and sized from** (UX-10B, D-1019; his plan-mode rulings of 2026-11-18): a prep level's plan stays on
+ * the day's reference — an adopted re-check left out of its grade, its weight and every fallback to the rule's grade; any
+ * other plan, one built from an analysis card included, follows the call in force.
+ */
+export const sizingInputsOf = (inputs: BuildInputs, prepLevel: boolean): BuildInputs =>
+  prepLevel ? { ...inputs, weights: referenceWeights(inputs.weights) } : inputs
 
 /** The panel's lots for this position at this grade — null while the guard does not watch the account, or it sizes nothing. */
 export function panelLots(inputs: BuildInputs, plan: {
@@ -78,7 +86,8 @@ export function withPrepPlay(seed: CardSeed, facts: PlanBuildFacts, setups: read
   return setup === null ? seed : { ...seed, setup_id: setup.id }
 }
 
-export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT', inputs: BuildInputs, body: string): Built {
+export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT', given: BuildInputs, body: string): Built {
+  const inputs = sizingInputsOf(given, facts.after_trigger !== null)
   const calls = inputs.weights.state === 'ready' ? inputs.weights.calls : []
   const alignment = alignmentOf(direction, currentContext(calls)?.context ?? null)
   const news = inputs.weights.state === 'ready' ? newsNear(facts.symbol, inputs.weights.newsActive).state : 'unknown'

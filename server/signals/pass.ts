@@ -4,7 +4,7 @@ import { isMarketClosedDay } from '../../shared/market-closed.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { SignalSchema, type SignalReading } from '../../shared/schemas/signal.ts'
 import { m5FromM1, M1_SECONDS, settledOnly } from '../../shared/sp2l/bars.ts'
-import { contextDueAt, contextReadWindow, proposeContext } from '../../shared/sp2l/context-proposal.ts'
+import { contextDueAt, contextReadWindow, proposalOfBars } from '../../shared/sp2l/context-proposal.ts'
 import { detectSp2l } from '../../shared/sp2l/detect.ts'
 import { DETECT_FROM_MINUTE, DETECT_TO_MINUTE } from '../../shared/sp2l/detect-window.ts'
 import { SP2L_RULES } from '../../shared/sp2l/params.ts'
@@ -15,7 +15,7 @@ import type { CalendarSource } from '../live/calendar-source.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { addContextProposal, getContextProposal } from '../repository/context-proposals.ts'
-import { listDayContexts } from '../repository/day-contexts.ts'
+import { listReferenceDayContexts } from '../repository/day-contexts.ts'
 import { noteDetectorMinute, noteRead } from '../repository/day-watch.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { addSignal } from '../repository/signals.ts'
@@ -124,7 +124,7 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
     if (!answer.ok) return
     // 09:29's bar is final only once the market has printed after it — and a day with no market says nothing.
     if (!answer.bars.some((bar) => bar.time > to)) return
-    const proposal = proposeContext(m5FromM1(answer.bars.filter((bar) => bar.time <= to), contextDueAt(look.dayStart)))
+    const proposal = proposalOfBars(m5FromM1(answer.bars.filter((bar) => bar.time <= to), contextDueAt(look.dayStart)))
     if (proposal.state === 'unknown' && look.brokerNow < look.dayStart + SP2L_RULES.windowFromMinute * M1_SECONDS) return
     const figures = proposal.state === 'unknown'
       ? { label: 'UNKNOWN' as const, ratio_bp: null, move_atr_hundredths: null }
@@ -141,7 +141,7 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
     if (look.marketDay && answer.bars.length > 0) noteWatch('detector', look, () => { noteDetectorMinute(deps.db, { account_id: look.accountId, time: minuteOf(look.brokerNow) }) })
     const rows = signalRows(detectSp2l(settledOnly(answer.bars), look.brokerNow), {
       accountId: look.accountId, symbol: look.symbol, priceScale: look.priceScale, offsetMinutes: look.offset,
-      calls: listDayContexts(deps.db, look.accountId, brokerDayOfUnix(look.dayStart)), calendar: deps.calendar.of(look.login), detectedAt: look.at, newId: deps.newId,
+      calls: listReferenceDayContexts(deps.db, look.accountId, brokerDayOfUnix(look.dayStart)), calendar: deps.calendar.of(look.login), detectedAt: look.at, newId: deps.newId,
     })
     let added = false
     deps.db.transaction(() => {

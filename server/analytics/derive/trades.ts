@@ -83,6 +83,7 @@ function tradeCells(card: Card, fact: TradeFactV4, stamps: TradeStamps | null, i
     alive_tomorrow: stamps?.alive_tomorrow ?? null,
     setup_outside: stamps === null ? null : stamps.setup_outside ? 'Y' : 'N',
     context_in_force: contextAt(input.contexts, Date.parse(card.occurred_at))?.context ?? null,
+    context_source_in_force: contextAt(input.contexts, Date.parse(card.occurred_at))?.source ?? null,
   }
 }
 

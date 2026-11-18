@@ -52,7 +52,7 @@ export interface DayReviewInput {
   readonly lock: ProfitLockDay | null
   readonly settings: Pick<GuardSettings, 'allowed_from_minute' | 'allowed_to_minute'>
   /** The day's context calls, in the order he made them (CTX-1, `day_contexts`). */
-  readonly contexts: readonly Pick<DayContext, 'context' | 'set_at' | 'note'>[]
+  readonly contexts: readonly (Pick<DayContext, 'context' | 'set_at' | 'note'> & { readonly source?: DayContext['source'] })[]
   /** The day's moods, in the order he set them (FIELD-1F, `day_moods`). */
   readonly moods: readonly Pick<DayMood, 'mood' | 'at' | 'note'>[]
   /** The day's news, as the recorder's calendar reads it now (WRAP-2). */

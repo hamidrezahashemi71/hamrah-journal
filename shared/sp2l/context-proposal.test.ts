@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { m5FromM1, type OhlcBar } from './bars.ts'
-import { contextDueAt, contextReadWindow, proposeContext } from './context-proposal.ts'
+import { contextDueAt, contextReadWindow, proposalOfBars } from './context-proposal.ts'
 
 /**
  * **The 09:30 proposal at its edges** (SIG-A item 1, D-855) — the October file never sits on a threshold, so these do:
@@ -42,32 +42,32 @@ function exactlyThreeAtr(wick: number): OhlcBar[] {
 
 describe('the labels at their thresholds', () => {
   it('reads a steady climb as UP, with its figures', () => {
-    expect(proposeContext(climb())).toEqual({ state: 'proposed', label: 'UP', ratio_bp: 10_000, move_atr_hundredths: 6000, m5_bars: 60 })
+    expect(proposalOfBars(climb())).toEqual({ state: 'proposed', label: 'UP', ratio_bp: 10_000, move_atr_hundredths: 6000, m5_bars: 60 })
   })
 
   it('is UP at exactly ratio 0.6 and RANGE one tick wider', () => {
-    expect(proposeContext(withSpike(climb(), BASE + 10_000))).toMatchObject({ label: 'UP', ratio_bp: 6000 })
-    expect(proposeContext(withSpike(climb(), BASE + 10_001))).toMatchObject({ label: 'RANGE', ratio_bp: 5999 })
+    expect(proposalOfBars(withSpike(climb(), BASE + 10_000))).toMatchObject({ label: 'UP', ratio_bp: 6000 })
+    expect(proposalOfBars(withSpike(climb(), BASE + 10_001))).toMatchObject({ label: 'RANGE', ratio_bp: 5999 })
   })
 
   it('is DOWN at exactly −0.6 and RANGE one tick wider', () => {
-    expect(proposeContext(mirrored(withSpike(climb(), BASE + 10_000)))).toMatchObject({ label: 'DOWN', ratio_bp: -6000 })
-    expect(proposeContext(mirrored(withSpike(climb(), BASE + 10_001)))).toMatchObject({ label: 'RANGE', ratio_bp: -5999 })
+    expect(proposalOfBars(mirrored(withSpike(climb(), BASE + 10_000)))).toMatchObject({ label: 'DOWN', ratio_bp: -6000 })
+    expect(proposalOfBars(mirrored(withSpike(climb(), BASE + 10_001)))).toMatchObject({ label: 'RANGE', ratio_bp: -5999 })
   })
 
   it('is a trend at exactly 3 ATR and RANGE at 2.8, whatever the ratio', () => {
-    expect(proposeContext(exactlyThreeAtr(11))).toMatchObject({ label: 'UP', move_atr_hundredths: 300 })
-    expect(proposeContext(exactlyThreeAtr(12))).toMatchObject({ label: 'RANGE', move_atr_hundredths: 280 })
+    expect(proposalOfBars(exactlyThreeAtr(11))).toMatchObject({ label: 'UP', move_atr_hundredths: 300 })
+    expect(proposalOfBars(exactlyThreeAtr(12))).toMatchObject({ label: 'RANGE', move_atr_hundredths: 280 })
   })
 
   it('keeps the stored ratio on the label\'s side of 0.6: 0.59994 is stored 5999, never rounded up to 6000', () => {
     // move 60 000 over a range of 100 001: 5999.94 ten-thousandths, RANGE.
-    expect(proposeContext(withSpike(climb(60, 1000), BASE + 100_001))).toMatchObject({ label: 'RANGE', ratio_bp: 5999 })
+    expect(proposalOfBars(withSpike(climb(60, 1000), BASE + 100_001))).toMatchObject({ label: 'RANGE', ratio_bp: 5999 })
   })
 
   it('is RANGE with a ratio of 0 when the window never moved (the script: `if h > l else 0`)', () => {
     const flat = climb().map((bar) => ({ ...bar, open: BASE, high: BASE, low: BASE, close: BASE }))
-    expect(proposeContext(flat)).toEqual({ state: 'proposed', label: 'RANGE', ratio_bp: 0, move_atr_hundredths: 0, m5_bars: 60 })
+    expect(proposalOfBars(flat)).toEqual({ state: 'proposed', label: 'RANGE', ratio_bp: 0, move_atr_hundredths: 0, m5_bars: 60 })
   })
 })
 
@@ -80,15 +80,15 @@ describe('R3 — the same day at any price level gives the same proposal', () =>
     ['ten times', (price: number) => 10 * price],
     ['1000.000 higher', (price: number) => price + 1_000_000],
   ])('%s', (_, f) => {
-    for (const day of days) expect(proposeContext(mapPrices(day, f))).toEqual(proposeContext(day))
+    for (const day of days) expect(proposalOfBars(mapPrices(day, f))).toEqual(proposalOfBars(day))
   })
 })
 
 describe('missing bars → no label, never a guess', () => {
   it('says unknown with 59 M5 bars and proposes with 60', () => {
-    expect(proposeContext(climb(59))).toEqual({ state: 'unknown', m5_bars: 59 })
-    expect(proposeContext(climb(60))).toMatchObject({ state: 'proposed' })
-    expect(proposeContext([])).toEqual({ state: 'unknown', m5_bars: 0 })
+    expect(proposalOfBars(climb(59))).toEqual({ state: 'unknown', m5_bars: 59 })
+    expect(proposalOfBars(climb(60))).toMatchObject({ state: 'proposed' })
+    expect(proposalOfBars([])).toEqual({ state: 'unknown', m5_bars: 0 })
   })
 })
 

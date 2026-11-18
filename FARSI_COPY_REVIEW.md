@@ -5385,4 +5385,29 @@ Figures, prices and times stay Latin (UX rule 5). Reused unchanged: «معامل
 | `none` | opened, and no closed trade is filed on the day | No closed trade is filed on this day. | در این روز معاملهٔ بسته‌ای ثبت نشده است. |
 | `loadError` | the read failed, with «دوباره امتحان کنید» beside it | The trades could not be read. | معامله‌ها خوانده نشد. |
 
+### «بررسی دوبارهٔ ساختار» (`day-context/locale`, `recheck`)
+
+«بررسی دوبارهٔ ساختار» and «وصف جلسه تا اینجا، نه پیش‌بینی» are his (the brief). Reused unchanged: «پذیرفتن», «ترند صعودی», «ترند نزولی», «رنج» and «نامعلوم (کمتر از 60 میلهٔ M5)» (§102); «کندل‌های متاتریدر خوانده نشد.» (§105).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `action` | the icon beside the 09:30 proposal: its name and tooltip | Re-check the structure | بررسی دوبارهٔ ساختار |
+| `measuring` | while the bars are read | Measuring the last 102 closed M5 bars… | در حال سنجش 102 میلهٔ بستهٔ آخر M5… |
+| `lead` | before the reading: `102` the bars measured, `14:00` the last one's close | Re-check (102 closed M5 bars, to 14:00 broker time): | بررسی دوباره (102 میلهٔ بستهٔ M5، تا 14:00 بروکر): |
+| `caveat` | after the reading, always | a description of the session so far, not a forecast | وصف جلسه تا اینجا، نه پیش‌بینی |
+| `close` | closes the row | Close | بستن |
+| `changed` | his «پذیرفتن» found a newer reading: nothing was written | A new bar closed and the reading moved — this is the new one. | میلهٔ تازه‌ای بسته شد و نتیجه عوض شد — این نتیجهٔ تازه است. |
+| `callChanged` | a toast: he made another call while the bars were read | The day's structure changed in the meantime — nothing was adopted. | ساختار روز در این فاصله عوض شد — چیزی پذیرفته نشد. |
+| `history` | «تاریخچهٔ ساختار», beside a call he adopted from a re-check | re-check | بررسی دوباره |
+| `reason.SIM` | no reading: the simulator | Not available in the simulator. | در شبیه‌ساز در دسترس نیست. |
+| `reason.NOT_WATCHED` | the guard is on no account, or another | The guard is not watching this account. | نگهبان این حساب را نمی‌پاید. |
+| `reason.NOT_TODAY` | not the current broker day | Only the current day can be re-checked. | فقط روز جاری را می‌توان دوباره بررسی کرد. |
+| `reason.NO_CLOCK` | the broker's clock not measured | The broker's clock has not been measured for this account. | ساعت بروکر برای این حساب هنوز سنجیده نشده است. |
+| `reason.NO_PROPOSAL` | no 09:30 proposal on the day yet | The 09:30 proposal is not in yet. | پیشنهاد 09:30 هنوز ثبت نشده است. |
+| `reason.NO_SYMBOL` | the proposal's symbol has no definition here | The proposal's symbol is not defined on this account. | نماد پیشنهاد روی این حساب تعریف نشده است. |
+| `reason.NO_BARS` | MetaTrader closed, or the read failed | MetaTrader's bars could not be read. | کندل‌های متاتریدر خوانده نشد. |
+| `reason.OLD_CONNECTOR` | a connector before `ohlc=1` | The connector is too old to serve these bars. | نسخهٔ کانکتور برای خواندن این کندل‌ها قدیمی است. |
+
 - **Q1** — `summary`: «معامله‌های بسته‌شدهٔ ثبت‌شده در این روز» says exactly what it lists (a trade opened yesterday and closed today is on yesterday's page) — or the shorter «معامله‌های بستهٔ این روز»?
+- **Q2** — «میله» (as §102 says for M5) in `lead` and `measuring`, while `reason.NO_BARS` keeps §105's «کندل»: one word for both, and which?
+- **Q3** — `history`: «بررسی دوباره» beside the call, or «از بررسی دوباره»?

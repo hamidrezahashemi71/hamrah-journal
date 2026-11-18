@@ -2,7 +2,7 @@ import { brokerDayOfUnix, brokerDayStart, DAY_SECONDS } from '../broker-day.ts'
 import type { InstrumentSpec } from '../risk.ts'
 import type { Direction } from '../schemas/primitives.ts'
 import { m5FromM1, M1_SECONDS, type OhlcBar } from '../sp2l/bars.ts'
-import { contextDueAt, contextReadWindow, proposeContext } from '../sp2l/context-proposal.ts'
+import { contextDueAt, contextReadWindow, proposalOfBars } from '../sp2l/context-proposal.ts'
 import { detectSp2l } from '../sp2l/detect.ts'
 import { floorDiv } from '../sp2l/params.ts'
 import { BP, exact, SIGNAL1_PYRAMID, type Signal1Pyramid } from './params.ts'
@@ -12,7 +12,7 @@ import { spreadWithoutBars, walkHit, type HitWalk, type LegExit, type Spread } f
 /**
  * **The declared candidate over a run of broker days — `pyramid_run.py`'s account loop** (SIG-C item 1, D-886). Pure.
  *
- * - **The day's direction** is the 09:30 proposal of its own bars (`proposeContext`, SIG-A's — the October file's 13
+ * - **The day's direction** is the 09:30 proposal of its own bars (`proposalOfBars`, SIG-A's — the October file's 13
  *   labels): UP trades LONG, DOWN trades SHORT; RANGE or unknown is a day the reference skips (`TR`).
  * - **The hits** are `detectSp2l` over all the bars at once — by row across days, the script's `iloc` — kept on their
  *   day's side.
@@ -85,7 +85,7 @@ export function dayDirections(bars: readonly OhlcBar[]): ReadonlyMap<string, Dir
     while (end < bars.length && (bars[end] as OhlcBar).time < dayStart + DAY_SECONDS) end += 1
     const { from, to } = contextReadWindow(dayStart)
     const window = bars.slice(start, end).filter((bar) => bar.time >= from && bar.time <= to)
-    const proposal = proposeContext(m5FromM1(window, contextDueAt(dayStart)))
+    const proposal = proposalOfBars(m5FromM1(window, contextDueAt(dayStart)))
     const label = proposal.state === 'proposed' ? proposal.label : null
     directions.set(brokerDayOfUnix(dayStart), label === 'UP' ? 'LONG' : label === 'DOWN' ? 'SHORT' : null)
     start = end

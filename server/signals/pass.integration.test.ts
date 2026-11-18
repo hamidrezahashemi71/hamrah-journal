@@ -95,7 +95,7 @@ async function runTheSession(pass: ReturnType<typeof passOf>, from = at(10, 30),
 
 const stored = () => listSignalsOfDay(temp.db, accountId, DAY)
 const asReference = () => stored().map((signal) => `${brokerStampIso(signal.signal_time).replace('T', ' ')} ${signal.side}`)
-const call = (context: 'UP' | 'DOWN' | 'RANGE', brokerUnix: number) => addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context, set_at: instantAt(brokerUnix), note: '' })
+const call = (context: 'UP' | 'DOWN' | 'RANGE', brokerUnix: number) => addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context, set_at: instantAt(brokerUnix), source: 'OWNER', note: '' })
 
 describe('the 09:30 proposal', () => {
   it('proposes 10-09 as UP from 09:30 broker, with his figures (0.77 · 11.9), and nothing a second before', async () => {
@@ -182,6 +182,15 @@ describe('the detector, minute by minute through 10-09', () => {
     await runTheSession(passOf(connector().source))
     const longs = referenceOfTheDay.filter((hit) => hit.side === 'LONG')
     expect(longs.length).toBeGreaterThan(0)
+    expect(asReference()).toEqual(longs.map((hit) => `${hit.signal_t} ${hit.side}`))
+    expect(stored().every((signal) => signal.context_in_force === 'UP')).toBe(true)
+  })
+
+  it('moves no signal for a re-check he adopted: the kept side and context_in_force stay on his call (UX-10B, D-1019)', async () => {
+    call('UP', at(9, 40))
+    addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context: 'DOWN', set_at: instantAt(at(11, 0)), source: 'RECHECK', measured_at: instantAt(at(11, 0)), note: '' })
+    await runTheSession(passOf(connector().source))
+    const longs = referenceOfTheDay.filter((hit) => hit.side === 'LONG')
     expect(asReference()).toEqual(longs.map((hit) => `${hit.signal_t} ${hit.side}`))
     expect(stored().every((signal) => signal.context_in_force === 'UP')).toBe(true)
   })

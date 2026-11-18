@@ -22,7 +22,21 @@ export const ContextNoteSchema = z
   .refine((text) => Array.from(text).length <= CONTEXT_NOTE_MAX, `expected at most ${String(CONTEXT_NOTE_MAX)} characters`)
   .refine((text) => text === text.trim() && !/[\0\n\r]/.test(text), 'expected one line with no space at either end')
 
-/** One call, as the table holds it. */
+/**
+ * `day_context_source_is_known` (0075, UX-10B, D-1019): where a call came from — OWNER his press of a choice or the
+ * routine's «تأیید», PROPOSAL his «پذیرفتن» of the 09:30 proposal, RECHECK his «پذیرفتن» of a re-check.
+ */
+export const DayContextSourceSchema = z.enum(['OWNER', 'PROPOSAL', 'RECHECK'])
+export type DayContextSource = z.infer<typeof DayContextSourceSchema>
+
+/** Finer than a millisecond: `Date.parse` truncates it and the table's `unixepoch(…, 'subsec')` rounds it, so the two could disagree. */
+const FINER_THAN_A_MILLISECOND = /\.\d{4,}/
+
+/**
+ * One call, as the table holds it. `source` is null only on a call made before 0075, and `measured_at` is the moment an
+ * adopted re-check measured: `day_context_measured_only_on_a_recheck` and `day_context_measured_before_set`, judged here
+ * too so a damaged backup is refused before a restore touches anything (D-087).
+ */
 export const DayContextSchema = z.strictObject({
   id: IdSchema,
   account_id: IdSchema,
@@ -30,12 +44,54 @@ export const DayContextSchema = z.strictObject({
   context: DayContextValueSchema,
   set_at: IsoInstantSchema,
   note: ContextNoteSchema,
+  source: DayContextSourceSchema.nullable().default(null),
+  measured_at: IsoInstantSchema.nullable().default(null),
+}).superRefine((call, ctx) => {
+  if ((call.source === 'RECHECK') !== (call.measured_at !== null)) {
+    ctx.addIssue({ code: 'custom', path: ['measured_at'], message: 'a measured moment stands on a re-check, and on every re-check' })
+  }
+  if (call.measured_at !== null && Date.parse(call.measured_at) > Date.parse(call.set_at)) {
+    ctx.addIssue({ code: 'custom', path: ['measured_at'], message: 'a re-check is measured at or before its adoption' })
+  }
+  if (call.measured_at !== null && (FINER_THAN_A_MILLISECOND.test(call.measured_at) || FINER_THAN_A_MILLISECOND.test(call.set_at))) {
+    ctx.addIssue({ code: 'custom', path: ['measured_at'], message: 'a re-check and its adoption are kept to the millisecond' })
+  }
 })
 export type DayContext = z.infer<typeof DayContextSchema>
 
-/** What the header sends: the call and his reason. The day is the route's, the instant the server's. */
-export const DayContextInputSchema = z.strictObject({ context: DayContextValueSchema, note: ContextNoteSchema })
+/**
+ * What the header sends: the call, his reason, and where it came from. The day is the route's and the instant the
+ * server's — an adopted re-check's measured moment included: the browser never sends one.
+ */
+export const DayContextInputSchema = z.strictObject({ context: DayContextValueSchema, note: ContextNoteSchema, source: DayContextSourceSchema })
 export type DayContextInput = z.infer<typeof DayContextInputSchema>
+
+/**
+ * **Why a re-check gave no reading** (UX-10B item 8, D-1019): the simulator; the guard not watching this account; not the
+ * current broker day; the broker's clock not measured; no 09:30 proposal yet; its symbol not defined on the account; the
+ * bars not read; a connector too old to serve them.
+ */
+export const RecheckRefusalSchema = z.enum(['SIM', 'NOT_WATCHED', 'NOT_TODAY', 'NO_CLOCK', 'NO_PROPOSAL', 'NO_SYMBOL', 'NO_BARS', 'OLD_CONNECTOR'])
+export type RecheckRefusal = z.infer<typeof RecheckRefusalSchema>
+
+/**
+ * **What a re-check measured** — stored nowhere. `label` null is «نامعلوم»: fewer than 60 closed M5 bars. `through` is the
+ * last bar's closing time on the broker's clock, HH:MM.
+ */
+export const RecheckAnswerSchema = z.discriminatedUnion('ok', [
+  z.strictObject({
+    ok: z.literal(true),
+    symbol: z.string().min(1),
+    label: DayContextValueSchema.nullable(),
+    ratio_bp: z.int().nullable(),
+    move_atr_hundredths: z.int().nullable(),
+    m5_bars: z.int().nonnegative(),
+    through: z.string().regex(/^\d{2}:\d{2}$/).nullable(),
+    measured_at: IsoInstantSchema,
+  }),
+  z.strictObject({ ok: z.literal(false), reason: RecheckRefusalSchema }),
+])
+export type RecheckAnswer = z.infer<typeof RecheckAnswerSchema>
 
 /** A day's calls as the header reads them: every row in the order made, and whether he may make another today. */
 export const DayContextsViewSchema = z.strictObject({

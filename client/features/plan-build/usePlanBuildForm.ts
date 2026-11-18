@@ -22,7 +22,7 @@ import type { PositionForm } from '../cards/risk/PositionForm.tsx'
 import { useWeightInputs } from '../day-context/useWeightInputs.ts'
 import { readGuardSettings } from '../live-guard/api.ts'
 import { readBuildInputs } from './api.ts'
-import { panelLots } from './buildSeed.ts'
+import { panelLots, sizingInputsOf } from './buildSeed.ts'
 import { PLAN_BUILD_WORDS } from './locale/index.ts'
 import { prepLinkRefused } from './prepLink.ts'
 
@@ -102,7 +102,7 @@ export function usePlanBuildForm({ card, seed, position, accountId, instruments 
     const derivedLots = sources?.lots_hundredths ?? null
     if (built === null || sources === null || card !== undefined || derivedLots === null || draft.volumeLotsHundredths !== derivedLots || symbol === null || direction === null) return
     void readBuildInputs(accountId).then((inputs) => {
-      const lots = panelLots({ ...inputs, instruments }, { symbol, direction, entryScaled: draft.entryScaled, stopScaled: draft.stopScaled, targetScaled: draft.targetScaled, grade: next })
+      const lots = panelLots(sizingInputsOf({ ...inputs, instruments }, seed?.trigger_required === 1), { symbol, direction, entryScaled: draft.entryScaled, stopScaled: draft.stopScaled, targetScaled: draft.targetScaled, grade: next })
       if (lots === null) return
       setSources({ ...sources, lots_hundredths: lots })
       position.setText('volume', formatScaled(lots, 100))

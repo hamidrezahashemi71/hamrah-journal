@@ -59,7 +59,7 @@ for (const width of [390, 1280]) {
       const plain = await accountByApi(page, `Rows plain ${String(width)}`, NO_RULES)
       const called = await accountByApi(page, `Rows called ${String(width)}`, NO_RULES)
       for (const [context, note] of [['DOWN', ''], ['RANGE', ''], ['UP', LONG_REASON]] as const) {
-        const response = await page.request.post(`/api/day-context/accounts/${called}/days/${today}`, { data: { context, note } })
+        const response = await page.request.post(`/api/day-context/accounts/${called}/days/${today}`, { data: { context, note, source: 'OWNER' } })
         expect(response.ok(), `the call was set: ${await response.text()}`).toBe(true)
       }
       // And four moods (FIELD-1F), the last with a long note: neither the chip nor the history line may move a row.

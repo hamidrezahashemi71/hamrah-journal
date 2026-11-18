@@ -1,4 +1,4 @@
-import type { DayContextValue } from '../schemas/day-context.ts'
+import type { DayContextSource, DayContextValue } from '../schemas/day-context.ts'
 
 /**
  * **How a position stands to the day's context** (CTX-1, D-559). Pure.
@@ -41,6 +41,15 @@ export function contextAt<C extends ContextCall>(calls: readonly C[], atMs: numb
     }
   }
   return found
+}
+
+/**
+ * **The calls the day's reference reads** (UX-10B, D-1019): every call but an adopted re-check. The 09:30 proposal and his
+ * own calls stay the reference for the prep trend, a prep level's grade and size, the signals and the suggested weights,
+ * whatever he adopts later. A call from before 0075 has no source and is one of them.
+ */
+export function referenceCalls<C extends { readonly source?: DayContextSource | null }>(calls: readonly C[]): C[] {
+  return calls.filter((call) => call.source !== 'RECHECK')
 }
 
 /** The day's context as it stands now — its latest call. */
