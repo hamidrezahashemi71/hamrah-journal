@@ -1,6 +1,7 @@
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listBalanceAffectingCards } from '../repository/cards.ts'
+import { listDayMoodsOf } from '../repository/day-moods.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listUrgeMarks } from '../repository/plan-missed.ts'
 import type { AccountReads } from './derive/account.ts'
@@ -14,5 +15,6 @@ export function readAccountReads(db: Db, accountId: string): AccountReads {
     balanceCards: listBalanceAffectingCards(db, accountId),
     urgeMarks: listUrgeMarks(db, accountId),
     settings: getGuardSettings(db, accountId),
+    moods: listDayMoodsOf(db, accountId),
   }
 }

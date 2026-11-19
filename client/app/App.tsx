@@ -15,6 +15,7 @@ import { SettingsCategories } from '../features/settings/SettingsCategories.tsx'
 import { StatsPage } from '../features/stats/StatsPage.tsx'
 import { CompletionPage } from '../features/completion/CompletionPage.tsx'
 import { LessonFormHost } from '../features/lessons/LessonFormHost.tsx'
+import { AfterResultHost } from '../features/after-result/AfterResultHost.tsx'
 import { TipsProvider } from '../features/tips/TipsProvider.tsx'
 import { LessonsPage } from '../features/lessons/LessonsPage.tsx'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
@@ -143,6 +144,8 @@ function Journal() {
       <TipsProvider accountId={rulesAccount}>
       {/* The one lesson form — the library's, a card's «تبدیل به درس» and a review answer's (MENTOR-1A, D-918). */}
       <LessonFormHost>
+      {/* The questions after a result (HOUG-1, D-1024): today's pending, asked by itself over nothing else, on every page. */}
+      <AfterResultHost accountId={rulesAccount}>
       <div className={styles.shell}>
       <Sidebar
         route={route}
@@ -194,6 +197,7 @@ function Journal() {
         <MoodGateBanner accountId={rulesAccount} />
       </div>
       </div>
+      </AfterResultHost>
       </LessonFormHost>
       </TipsProvider>
       </DayRulesProvider>

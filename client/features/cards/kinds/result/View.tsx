@@ -5,6 +5,8 @@ import { ExitLine } from '../../broker-facts/ExitFacts.tsx'
 import { ExitWhyLine } from '../../../exit-why/ExitWhy.tsx'
 import { useClosedPart } from '../../broker-facts/exitFacts.ts'
 import { MoodAfterResult } from '../../../day-mood/MoodAfterResult.tsx'
+import { AfterResultLine } from '../../../after-result/AfterResultLine.tsx'
+import { useAfterResult } from '../../../after-result/facts.ts'
 import { useBalanceVeil } from '../../../day-rules/dayRules.ts'
 import { Veiled } from '../../../day-rules/Veiled.tsx'
 import { clockTime } from '../../time.ts'
@@ -34,6 +36,8 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
   const veiled = useBalanceVeil(card.account_id).veiled(card.day)
   // The part of the trade this result closed — null when it closed the whole, or the volume is not known.
   const closedPartOf = useClosedPart(card.id)
+  // The close that ended its position, and his answers at it (HOUG-1) — the last part of a split close included.
+  const afterResult = useAfterResult(card.id)
 
   return (
     <>
@@ -70,10 +74,12 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       )}
     </CardShell>
     {/*
-      «حالت الان؟» (GREEN-2 item 2b): under the card, outside its fold — a day opens folded, and the question is asked
-      at the close — and only under a close of the whole position: a part closed leaves it open.
+      Under the card, outside its fold — a day opens folded, and the question is asked at the close. The close that ended
+      a position MetaTrader held: his answers after it, the dialog's three (HOUG-1, D-1024). Any other close of the whole
+      — one he typed, settling nothing — keeps «حالت الان؟» (GREEN-2 item 2b); a part closed leaves the position open.
     */}
-    {closedPartOf === null && <MoodAfterResult accountId={card.account_id} day={card.day} closedAt={card.occurred_at} />}
+    {afterResult !== null ? <AfterResultLine fact={afterResult} />
+      : closedPartOf === null && <MoodAfterResult accountId={card.account_id} day={card.day} closedAt={card.occurred_at} />}
     {/* The mentor's tip of this close's moment — the day's first or second loss, or a planned win (MENTOR-1B). */}
     <TipSlot slot="RESULT_MOOD" variant="compact" cardId={card.id} />
     </>

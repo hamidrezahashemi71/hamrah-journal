@@ -68,6 +68,7 @@ describe('migrations', () => {
       'day_watch', // 0064
       'deleted_card_tickets', // 0022
       'edge_health', // 0056
+      'entry_triggers', // 0076
       'executor_orders', // 0044
       'instrument_confirmation_history', // 0015
       'instruments',

@@ -30,6 +30,12 @@ export function listDayMoodsIn(db: Db, accountId: string, days: readonly string[
   return rows.map(rowOf)
 }
 
+/** Every mood of one account, in the order set — the export's «حالت الان؟» after a close filed on any day (HOUG-1). */
+export function listDayMoodsOf(db: Db, accountId: string): DayMood[] {
+  const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM day_moods WHERE account_id = ? ${IN_ORDER}`).all(accountId)
+  return rows.map(rowOf)
+}
+
 /** A new mood. Through the schema first. */
 export function addDayMood(db: Db, mood: DayMood): DayMood {
   const row = DayMoodSchema.parse(mood)

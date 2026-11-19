@@ -8,7 +8,7 @@ import { getAccount } from '../repository/accounts.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listLegsOfPositions } from '../repository/pyramid-facts.ts'
 import { listAllSetups } from '../repository/setups.ts'
-import { listCardsInDays, listTicketedCards } from '../repository/card-batch.ts'
+import { listCardsInDays, listCardsOfPositions, listTicketedCards } from '../repository/card-batch.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { listDayMoodsIn } from '../repository/day-moods.ts'
 import { listExecutorPositions } from '../repository/executor-orders.ts'
@@ -37,7 +37,7 @@ export function readStampInput(db: Db, accountId: string, day: string): StampInp
   // read per such day, never per card; without them it would read «trade 1» whatever came before (`data-integrity-reviewer`).
   const around = named(firstLegs.map((card) => card.day)).flatMap((leg1Day) => listCardsInDays(db, accountId, shift(leg1Day, -1), shift(leg1Day, 1)))
   const window = byId([...tab, ...around, ...firstLegs])
-  const trades = window.filter(isTrade)
+  const trades = withAllLegs(db, accountId, window.filter(isTrade))
 
   const settlingOfTrades = listSettlingCards(db, accountId, trades.map((card) => card.id))
   const settling = byId([...window.filter((card) => card.settles_card_id !== null), ...settlingOfTrades])
@@ -59,11 +59,21 @@ export function readStampInput(db: Db, accountId: string, day: string): StampInp
   }
 }
 
+/**
+ * **The trades with every other leg of their positions, wherever each is filed** (HOUG-1, data-integrity-reviewer's M1):
+ * a pyramid held across days is judged whole — whether it is closed, and at which close — never on the legs the window
+ * happened to hold. One query (`listCardsOfPositions`), by the positions' keys: a later leg's `pyramid_id`, leg 1's ticket.
+ */
+export function withAllLegs(db: Db, accountId: string, trades: readonly Card[]): Card[] {
+  const keys = named(trades.flatMap((card) => [card.pyramid_id, card.mt5_ticket]))
+  return byId([...trades, ...listCardsOfPositions(db, accountId, keys).filter(isTrade)])
+}
+
 /** The stamps of the given trades — the day's own — keyed by card id; a day with no trade reads nothing. */
-export function stampsOfDay(db: Db, accountId: string, dayCards: readonly Card[]): Record<string, TradeStamps> {
+export function stampsOfDay(db: Db, accountId: string, dayCards: readonly Card[], given?: StampInput): Record<string, TradeStamps> {
   const trades = dayCards.filter(isTrade)
   const [first] = trades
   if (first === undefined) return {}
-  const all = tradeStamps(readStampInput(db, accountId, first.day))
+  const all = tradeStamps(given ?? readStampInput(db, accountId, first.day))
   return Object.fromEntries(trades.flatMap((card) => { const stamps = all.get(card.id); return stamps === undefined ? [] : [[card.id, stamps]] }))
 }

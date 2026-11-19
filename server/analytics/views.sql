@@ -64,12 +64,15 @@ SELECT
   x.catalyst                                              AS context_catalyst,
   x.strength                                              AS context_strength,
   -- GREEN-4 (D-983): how its opening order was placed, MetaTrader's word — after the context answers (C6).
-  c.order_type                                            AS order_type
+  c.order_type                                            AS order_type,
+  -- HOUG-1 (D-1024): what brought him in, answered once after the close (0076), on the position's first leg — NULL: not asked or not answered.
+  et.entry_trigger                                        AS entry_trigger
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
 LEFT JOIN cards p ON p.id = c.from_plan_card_id AND p.deleted_at IS NULL
 LEFT JOIN trade_context_answers x ON x.card_id = c.id
+LEFT JOIN entry_triggers et ON et.card_id = c.id
 WHERE c.kind IN ({{TRADE_KINDS}}) AND c.deleted_at IS NULL;
 
 DROP VIEW IF EXISTS temp.v_plans_enriched;

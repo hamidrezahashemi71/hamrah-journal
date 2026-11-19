@@ -27,7 +27,9 @@ import { contextAnswersOfCards } from '../repository/trade-context.ts'
 import { prepCardsOf } from '../prep/attachment.ts'
 import { liveEventsOf } from './live-events.ts'
 import { suspectsOfDay } from './mistake-suspects-input.ts'
-import { stampsOfDay } from './trade-stamps-input.ts'
+import { readStampInput, stampsOfDay } from './trade-stamps-input.ts'
+import { afterResultsOfDay } from './after-result-read.ts'
+import { isTrade } from '../domain/day-review/input.ts'
 
 /**
  * **What rides along with a day's cards** — one query each for the whole day, never one per card (an N+1 that grows
@@ -65,6 +67,8 @@ import { stampsOfDay } from './trade-stamps-input.ts'
  *   one quiet line; a trade with none was never asked, and the card offers the questions only while it is open.
  * - `prep`: under each card «پرپ خودکار 09:30» a run made, SIG-A's row and the cross-check, the four levels with the
  *   side each plan would take, his «تأیید پرپ» and the day fact (PREP-1, D-940) — derived here, stored only as the run.
+ * - `after_result`: each closing result of the day and his three answers at it — the mood after it, «طبق پلن؟», what
+ *   brought him in (HOUG-1, D-1024) — the line under the result; read from the same window as the stamps, once.
  *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
@@ -89,7 +93,11 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
   const level_moves = movesByPosition(listLevelMoves(db, accountId, positions))
 
   const tags = listTagIdsByCards(db, ids)
-  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves, tags, tag_list: listTags(db, accountId), revision_counts: countRevisionsByCards(db, ids), trade_stamps: stampsOfDay(db, accountId, dayCards),
+  // The trades' window, read once for the stamps and the questions after a result (GREEN-1, HOUG-1).
+  const [first] = dayCards
+  const window = first !== undefined && dayCards.some((card) => isTrade(card) || card.settles_card_id !== null) ? readStampInput(db, accountId, first.day) : null
+  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves, tags, tag_list: listTags(db, accountId), revision_counts: countRevisionsByCards(db, ids), trade_stamps: window === null ? {} : stampsOfDay(db, accountId, dayCards, window),
+    after_result: first === undefined || window === null ? [] : afterResultsOfDay(db, accountId, first.day, window),
     // PLAN-SWEEP: the sweep rows that closed the day's plans — the card's «خودکار … — تنظیمات» line reads its actor.
     plan_sweeps: listClosingSweepsOfCards(db, ids),
     // EXEC-1: each plan's requests to the executor, newest first — the card's status line and its «لغو سفارش».

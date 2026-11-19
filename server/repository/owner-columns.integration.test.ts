@@ -150,6 +150,18 @@ describe('the setup a plan link carries', () => {
   }, 60_000)
 
   /**
+   * **«طبق پلن؟» has one writer outside his form** (HOUG-1, D-1024): the dialog after a result, into the blank only — no
+   * fill names it. Red-proof, against this file alone: a second `SET plan_adherence` in another repository file.
+   */
+  it('has one writer of «طبق پلن؟» outside his form: the answer after a result', () => {
+    expect(BLANK_FILL_COLUMNS as readonly string[]).not.toContain('plan_adherence')
+    const writers = sourceFilesUnder('server')
+      .filter((path) => !path.endsWith('.test.ts') && !path.startsWith('server/test-support/'))
+      .filter((path) => /UPDATE\s+cards\b[^`'"]*\bSET\b[^`'"]*\bplan_adherence\s*=/.test(readFileSync(join(ROOT, path), 'utf8')))
+    expect(writers).toEqual(['server/repository/card-adherence.ts'])
+  }, 60_000)
+
+  /**
    * **A risk typed afterwards is his press alone** (PLAYS-1C, 0071, D-1002): no fill names it, and one file of the server
    * writes it — the press and its undo. Red-proof, against this file alone: a second `SET risk_typed_minor` in another
    * repository file.

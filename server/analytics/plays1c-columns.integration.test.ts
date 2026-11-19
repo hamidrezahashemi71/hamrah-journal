@@ -82,7 +82,7 @@ describe('the export’s PLAYS-1C columns', () => {
     expect(of(unseen)).toEqual(['', '', '', '', 'STOP_LATER_UNSEEN', ''])
     expect(of(noVolume)).toEqual(['', '', '', '', 'RISK_UNKNOWN', ''])
     expect(of(open)).toEqual(['', '', '', '', 'NO_STOP', ''])
-    expect(Object.keys(rows[0] ?? {}).slice(-9)).toEqual(['setup_name', 'setup_version', 'risk_typed', 'r_basis', 'r_missing', 'r_typed', 'swap', 'commission', 'context_source_in_force'])
+    expect(Object.keys(rows[0] ?? {}).slice(-11)).toEqual(['setup_name', 'setup_version', 'risk_typed', 'r_basis', 'r_missing', 'r_typed', 'swap', 'commission', 'context_source_in_force', 'entry_trigger', 'mood_after'])
   })
 
   it('keeps a stop the sync records after he typed a risk as the trade’s R — the typed one stays beside it, apart', () => {

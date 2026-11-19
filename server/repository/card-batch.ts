@@ -117,3 +117,17 @@ export function listCardsInDays(db: Db, accountId: string, fromDay: string, toDa
     .all(accountId, fromDay, toDay)
   return rows.map((row) => cardOfRow(row))
 }
+
+/**
+ * **Every live card of the account that belongs to these positions** (HOUG-1, data-integrity-reviewer's M1) — a later leg
+ * names its position by `pyramid_id`, its leg 1 by its own `mt5_ticket`, so one query brings every leg of a pyramid
+ * whatever day each is filed on: a position is judged whole, never on the legs a window happened to hold. Names no kind.
+ */
+export function listCardsOfPositions(db: Db, accountId: string, keys: readonly string[]): Card[] {
+  if (keys.length === 0) return []
+  const marks = keys.map(() => '?').join(', ')
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND (pyramid_id IN (${marks}) OR mt5_ticket IN (${marks})) AND ${visible('live')}`)
+    .all(accountId, ...keys, ...keys)
+  return rows.map((row) => cardOfRow(row))
+}

@@ -163,6 +163,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_lesson_impressions_1: 'lesson_impressions.id — the impression loop, one id once',
   // 0060 (SMB7-B). In `journal.json`, pre-flighted by `contextAnswerIssues` (backup-smb7b.ts).
   sqlite_autoindex_trade_context_answers_1: 'trade_context_answers.card_id — one set of answers per trade, the answers loop',
+  // 0076 (HOUG-1). In `journal.json`, pre-flighted by `entryTriggerIssues` (backup-houg1.ts).
+  sqlite_autoindex_entry_triggers_1: 'entry_triggers.card_id — one answer per position, the trigger loop',
   // 0061 (PREP-1). Both tables are in `journal.json`, pre-flighted by `prep1Issues` (backup-prep1.ts).
   sqlite_autoindex_prep_runs_1: 'prep_runs.id — the prep loop, one id once',
   sqlite_autoindex_prep_runs_2: 'one prep per (account, broker day, symbol) — the prep loop',

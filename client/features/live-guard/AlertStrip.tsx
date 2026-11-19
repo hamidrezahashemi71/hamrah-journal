@@ -10,6 +10,7 @@ import { clockTime } from '../cards/time.ts'
 import { useBalanceVeil, useDayRules } from '../day-rules/dayRules.ts'
 import { DayEndButton } from '../day-end/DayEndButton.tsx'
 import { UntaggedToday } from '../plays/UntaggedToday.tsx'
+import { UnansweredResults } from '../after-result/AfterResultLine.tsx'
 import { SURVIVE_WORDS } from '../survive/locale/index.ts'
 import { surviveNotices } from '../survive/surviveText.ts'
 import { AlertList } from './AlertList.tsx'
@@ -105,7 +106,7 @@ export function AlertStrip({ accountId, day, today, currency }: {
         trades={now === null ? null : tradesLine(now, accountId, words)}
         phone={now === null ? null : phoneLine(now, accountId, words)}
         lookouts={now === null ? [] : lookoutLines(now, accountId, words)}
-        dayEnd={live && rules !== null && rules.day !== null && <DayEndButton accountId={accountId} ended={rules.day_end} />} untagged={live && rules !== null && rules.day_end !== null && <UntaggedToday accountId={accountId} />}
+        dayEnd={live && rules !== null && rules.day !== null && <DayEndButton accountId={accountId} ended={rules.day_end} />} untagged={live && rules !== null && rules.day_end !== null && <><UntaggedToday accountId={accountId} /><UnansweredResults /></>}
       />
       <AlertList alerts={data?.alerts ?? []} known={data !== null} live={live} keyOf={(alert) => ({
         // The same thing said again: the rule, its level, and the words on screen. One that did not reach his phone stands alone.

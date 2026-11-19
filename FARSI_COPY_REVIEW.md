@@ -5429,3 +5429,53 @@ the approved legend word, and its items are the three names. Reused unchanged: �
 | *(removed)* `preferences.toDark` | the two-way button's name while light | — | ~~تغییر به ظاهر تیره~~ |
 
 - **Q1** — the English for «طلوع»: "Sunrise" (the word's own sense, stored as `sunrise`), or "Dawn"? **Ruled 2026-11-19: "Sunrise" is right for «طلوع».**
+
+## 133. HOUG-1 — the questions after a result (HOUG-1 items 1 + 6, D-1024, D-1025) — **PROPOSED with the plan (2026-11-19), for the owner's ruling**
+
+«طبق پلن؟» and «چه چیزی مرا وارد کرد؟» are his (the brief); the six answers are the brief's list in his Farsi. Reused
+unchanged: «حالت الان؟» and the eight moods' names (§73, §79); «خرید» / «فروش» (the app's own words); «پایان روز» (§81).
+Times and counts stay Latin (UX rule 5).
+
+### The dialog (`after-result/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the dialog's title, before `HH:MM · side · symbol` | After the result | پس از نتیجه |
+| `progress` | above each question | Result 1 of 2 · Question 1 of 3 | نتیجهٔ 1 از 2 · سؤال 1 از 3 |
+| `questions.adherence` | the second question | As planned? | طبق پلن؟ |
+| `questions.trigger` | the third, where asked | What brought me in? | چه چیزی مرا وارد کرد؟ |
+| `adherence.YES` / `PARTLY` / `NO` | its three answers (as the trade form's) | Yes / Partly / No | بله / تا حدی / نه |
+| `trigger.BOREDOM` | answer 1 | Boredom | کسالت |
+| `trigger.RECOVER_LOSS` | answer 2 | Recovering a loss | جبران ضرر |
+| `trigger.MISSED_MOVE` | answer 3 | A move I missed | حرکتی که از دست رفت |
+| `trigger.FEAR_GIVING_BACK` | answer 4 | Fear of giving back profit | ترس از پس دادن سود |
+| `trigger.LONG_WAIT` | answer 5 | A long wait | انتظار طولانی |
+| `trigger.CLEAR_SETUP` | answer 6 | A clear setup | ستاپ واضح |
+| `keys` | under the answers | 1–6 answer · Esc close | 1–6 پاسخ · Esc بستن |
+| `saveError` | a toast when a press is not saved | Not saved — try again. | ذخیره نشد — دوباره بزنید. |
+
+### The warning, in the same dialog (`after-result/locale`, `warning`, `short`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `warning.title` | before the list | Left unanswered: | بی‌پاسخ می‌ماند: |
+| `short.mood` / `adherence` / `trigger` | the list (and nowhere else) | mood / as planned / what brought me in | حالت الان / طبق پلن / چه چیزی مرا وارد کرد |
+| `warning.more` | while later results also ask | and 1 more result | و 1 نتیجهٔ دیگر |
+| `warning.later` | under it | They are asked again once you end the day. | پس از «پایان روز» دوباره پرسیده می‌شود. |
+| `warning.keepAnswering` | the primary button | Keep answering | ادامهٔ پاسخ |
+| `warning.close` | the focused button (Enter) | Close without answering | بستن بدون پاسخ |
+
+### Under a closing result, and under «روز تمام شد» (`after-result/locale`, `line`, `strip`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `line.mood` | the line under a closing result | Mood: | حالت: |
+| `line.adherence` | the same | As planned: | طبق پلن: |
+| `line.trigger` | the same, where asked | Entry: | ورود: |
+| `line.answer` / `strip.answer` | the press that opens the dialog | Answer | پاسخ دادن |
+| `strip.count` | the strip row once the day is ended | Answers left: 2 results | پاسخ‌های مانده: 2 نتیجه |
+
+- **Q1** — `trigger.MISSED_MOVE`: «حرکتی که از دست رفت» (the brief's "a missed move") — or the shorter «حرکت از دست‌رفته»?
+- **Q2** — `line.trigger`: «ورود:» before what brought him in reads short on the card's line — or «دلیل ورود:»?
+- **Q3** — `warning.later`: «پس از «پایان روز» دوباره پرسیده می‌شود.» — the strip row asks again only once the day is
+  ended, so «پس از» rather than «در».

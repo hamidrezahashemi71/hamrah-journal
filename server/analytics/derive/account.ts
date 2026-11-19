@@ -1,4 +1,5 @@
 import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
+import type { MoodRow } from '../../../shared/trade-stamps/broker-wall.ts'
 import { balanceAtDayEnd, dayLoss, type DayLossInput } from '../../domain/balance.ts'
 import { countCell, moneyCell, type Cells } from './cells.ts'
 
@@ -13,6 +14,8 @@ export interface AccountReads {
   readonly balanceCards: readonly DayLossInput[]
   readonly urgeMarks: readonly string[]
   readonly settings: GuardSettings
+  /** Every mood of the account (HOUG-1): a close is answered by a mood on its own tab, which may be any day. */
+  readonly moods: readonly MoodRow[]
 }
 
 /**

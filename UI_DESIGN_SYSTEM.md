@@ -557,6 +557,24 @@ Source: `client/features/trade-context/ContextAsk.tsx`, `client/features/trade-c
 - Don't: a dialog, or anything that opens by itself; colour of its own; a tip's look (it is his record, asked once);
   the questions on a #plan or a #live.
 
+### After a result — the questions at the close (HOUG-1)
+Source: `client/features/after-result/AfterResultHost.tsx`, `client/features/after-result/AfterResultDialog.tsx`, `client/features/after-result/QuestionViews.tsx`, `client/features/after-result/AfterResultLine.tsx`, `client/features/after-result/flow.ts`
+- **The one dialog that opens by itself** (D-1024, the owner's rulings; §9 S5): when a position MetaTrader held closes
+  whole on his WORK account (`shared/after-result/closing.ts`) — never over another dialog (it waits), never in the
+  simulator. A `Dialog` `standard`; the title one line, «پس از نتیجه · HH:MM · side · symbol», no money.
+- **One question per screen** (P4), the SMB7-B slide's anatomy without its frame: «نتیجهٔ 1 از 2 · سؤال 1 از 3» in
+  `--text-secondary` at `--text-xs`, tabular; the question at `--text-lg`; the answers as bordered buttons
+  (`--border-control`) — key, words and, for a mood, its icon (law 1); the keys line. «حالت الان؟» (8), «طبق پلن؟» (3),
+  «چه چیزی مرا وارد کرد؟» (6) — only what is missing, the trigger only where asked. A press writes at once; a failure is
+  an error toast and the screen stays.
+- **Esc and × turn it to the warning**, inside the same dialog: «بی‌پاسخ می‌ماند:» and the questions named, «و N نتیجهٔ
+  دیگر», when they come back; «ادامهٔ پاسخ» the primary, «بستن بدون پاسخ» focused so Enter closes; no × on the warning
+  (the discard prompt's rule), Esc back to the questions.
+- **Under a closing result**, outside its fold: one quiet line at `--text-xs` in `--text-secondary` — «حالت: … · طبق پلن:
+  … · ورود: …», «—» for what is unanswered — and a ghost `sm` «پاسخ دادن» while today asks it. **Under «روز تمام شد»**: a
+  strip row «پاسخ‌های مانده: N نتیجه» with a secondary `sm` «پاسخ دادن».
+- Don't: a dialog over a dialog; a close with no warning; colour or motion of its own; money; asking a part close.
+
 ### Pre-market routine (SMB7-C)
 Source: `client/features/routine/RoutineRow.tsx`, `client/features/routine/RoutineFlow.tsx`, `client/features/routine/RoutineSteps.tsx`, `client/features/routine/flow.ts`, `client/features/routine/IdentityHeader.tsx`
 - **Where**: today's tab only, among the day's top rows (after «یک کار برای فردا», before the tips) — never on another
@@ -807,7 +825,9 @@ the symbol's tick. Don't: a focusable thing between two prices. Held: the full k
 `day-changed.test.ts`, `no-inline-results.test.ts`.
 
 **S5 · No modal in the trading moment.** A condition or price alert is a calm strip line (+ an optional sound), never
-over the chart or a card. Don't: a dialog that opens by itself. Held: the strip's specs.
+over the chart or a card. Don't: a dialog that opens by itself. Held: the strip's specs. **One exception, the owner's ruling** (HOUG-1, D-1024): the
+questions after a closing result open by themselves — WORK only, never over another dialog, and left in two keys through
+their warning (§4 «After a result»).
 
 **S6 · Speed is measured.** Analysis→plan and plan→send are facts the journal records for STATS-1. Don't: a speed
 claimed and not stored.

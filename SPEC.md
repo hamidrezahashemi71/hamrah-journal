@@ -572,6 +572,12 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > card (his Q4). Still out: a plays table or any play column on a card, a play on the day page beyond that list, money on a
 > hypothetical figure, and a checkbox or bulk button on that screen (his brief: one press per row).
 >
+> **The questions after a result are in** (HOUG-1, the owner's rulings of 2026-11-19; D-1024, D-1025; migration 0076): when
+> a position MetaTrader held closes, a dialog asks «حالت الان؟», «طبق پلن؟» and, on an entry that looks unplanned, «چه
+> چیزی مرا وارد کرد؟» — opening by itself, the one exception to UI_DESIGN_SYSTEM S5, never over another dialog, closed
+> unanswered only through a warning that names what is left, which comes back under «روز تمام شد». It records; it blocks
+> nothing, and nothing is ever held behind it but by two keys.
+>
 > **The day told in order: #live and one card drawn under another are in, by the owner's LIVE-1 decision and its
 > AMENDMENT A (2026-11-02 14:27–14:42) and his rulings recorded with them** (D-910 … D-912; migration 0057, handed over).
 > A **#live** card — the seventh kind — is filed when he edits an OPEN #trade by hand (a comment, a field, a screenshot):

@@ -1,0 +1,100 @@
+import { useEffect, useState, type KeyboardEvent } from 'react'
+
+import type { AfterResultFact, AfterResultQuestion } from '../../../shared/schemas/after-result.ts'
+import { MoodSchema } from '../../../shared/schemas/day-mood.ts'
+import { EntryTriggerSchema } from '../../../shared/schemas/entry-trigger.ts'
+import { PlanAdherenceSchema } from '../../../shared/schemas/trade-review.ts'
+import { useWords } from '../../app/locale/useWords.ts'
+import { Button, Dialog, useToast } from '../../design/index.ts'
+import { clockTime } from '../cards/time.ts'
+import { setDayMood } from '../day-mood/api.ts'
+import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
+import { answerAdherence, recordEntryTrigger } from './api.ts'
+import { choiceOfKey, screenOf, unansweredOf, withArrivals, type Screen, type Written } from './flow.ts'
+import { AFTER_RESULT_WORDS } from './locale/index.ts'
+import { choicesOf, QuestionScreen, WarningScreen } from './QuestionViews.tsx'
+
+/**
+ * **The dialog after a result** (HOUG-1 items 1 + 6 as amended; the owner's Q1 and Q2 of 2026-11-19, D-1024) — a standard
+ * `Dialog`, one question per screen. Each press writes at once, where the answer is kept — the mood a `day_moods` row
+ * (`from: 'result'`), «طبق پلن؟» into the trade's blank, the trigger once — and the next screen follows once it is
+ * answered; a write that fails is an error toast, and the screen stays (UX rule 4). Results that arrive while it is open
+ * join the end (newest last).
+ *
+ * **Esc and × turn it to the warning**, inside the same dialog (P4: never a modal over it): what closing leaves
+ * unanswered, named; «بستن بدون پاسخ» holds the focus, so Enter closes — a send or a cancel is two keys away (his Q1).
+ * Its close sets aside every result it held, for the day: they come back under «پایان روز». On the warning, Esc returns
+ * to the questions, and no × is drawn (a × beside «بستن» would read as "yes, close" — the discard prompt's rule, D-574).
+ */
+export function AfterResultDialog({ accountId, queue, written, onWritten, onFinished, onSetAside }: {
+  accountId: string; queue: readonly AfterResultFact[]; written: Written; onWritten: (resultId: string, question: AfterResultQuestion) => void
+  onFinished: () => void; onSetAside: (resultIds: readonly string[]) => void
+}) {
+  const words = useWords(AFTER_RESULT_WORDS)
+  const moodWords = useWords(DAY_MOOD_WORDS)
+  const say = useToast()
+  const [seen, setSeen] = useState<readonly AfterResultFact[]>(queue)
+  const [warning, setWarning] = useState(false)
+  const [saving, setSaving] = useState(false)
+  // A result that arrived while open joins the end — state adjusted while rendering, React's own pattern for it.
+  const arrivals = withArrivals(seen, queue)
+  if (arrivals.length !== seen.length) setSeen(arrivals)
+  const screen = screenOf(seen, queue, written)
+  const finished = screen === null
+  useEffect(() => { if (finished) onFinished() }, [finished, onFinished])
+  if (screen === null) return null
+
+  const answer = async (value: string): Promise<void> => {
+    if (saving) return
+    setSaving(true)
+    try {
+      await writeAnswer(accountId, screen, value)
+      onWritten(screen.fact.result_card_id, screen.question)
+    } catch {
+      say({ key: 'after-result', tone: 'error', text: words.saveError })
+    } finally {
+      setSaving(false)
+    }
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>): void => {
+    if (warning) return
+    const choices = choicesOf(screen.question, words, moodWords)
+    const index = choiceOfKey({ key: event.key, code: event.code }, choices.length)
+    const choice = index === null ? undefined : choices[index]
+    if (choice === undefined) return
+    event.preventDefault()
+    void answer(choice.value)
+  }
+  const closeUnanswered = (): void => {
+    onSetAside(seen.map((fact) => fact.result_card_id))
+    onFinished()
+  }
+  const { fact } = screen
+  const side = fact.direction === null ? '' : ` · ${words.side[fact.direction]}`
+  const label = `${words.title} · ${clockTime(fact.closed_at)}${side} · ${fact.symbol ?? ''}`
+  return (
+    <Dialog
+      open label={label} size="standard" onKeyDown={onKeyDown} closeButton={warning ? 'none' : 'shown'}
+      title={<>{words.title} · <bdi dir="ltr" className="tabular">{clockTime(fact.closed_at)}</bdi>{side} · <bdi dir="ltr">{fact.symbol ?? ''}</bdi></>}
+      onClose={() => { setWarning((now) => !now) }}
+      footer={warning ? (
+        <>
+          <Button variant="primary" onClick={() => { setWarning(false) }} data-after-result-keep>{words.warning.keepAnswering}</Button>
+          <Button variant="secondary" autoFocus onClick={closeUnanswered} data-after-result-close>{words.warning.close}</Button>
+        </>
+      ) : undefined}
+    >
+      {warning
+        ? <WarningScreen words={words} unanswered={unansweredOf(seen, queue, written)} />
+        : <QuestionScreen words={words} moodWords={moodWords} screen={screen} saving={saving} onAnswer={(value) => { void answer(value) }} />}
+    </Dialog>
+  )
+}
+
+/** One answer, written where it is kept. The value is one of the screen's own choices, parsed so its type is the column's. */
+async function writeAnswer(accountId: string, screen: Screen, value: string): Promise<void> {
+  const { fact, question } = screen
+  if (question === 'mood') await setDayMood(accountId, fact.day, { mood: MoodSchema.parse(value), note: '', from: 'result' })
+  else if (question === 'adherence') await answerAdherence(fact.trade_card_id, PlanAdherenceSchema.parse(value))
+  else await recordEntryTrigger(fact.trade_card_id, EntryTriggerSchema.parse(value))
+}

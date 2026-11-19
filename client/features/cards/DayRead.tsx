@@ -25,6 +25,8 @@ import { answersByCard, ContextAnswersContext } from '../trade-context/answers.t
 import { PlanClosuresContext } from '../plan-closure/closures.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { TradeContextRow } from '../../../shared/schemas/trade-context.ts'
+import type { AfterResultFact } from '../../../shared/schemas/after-result.ts'
+import { AfterResultsContext, afterResultsByCard } from '../after-result/facts.ts'
 
 const NO_CARDS: readonly Card[] = []
 const NO_PROPOSALS: readonly PlanProposal[] = []
@@ -50,7 +52,7 @@ export function DayRead({ day, planLinks, scenarios, children }: {
     readonly exit_slippage?: ExitSlippages; readonly closed_parts?: ClosedParts; readonly level_moves?: LevelMovesByPosition
     readonly trade_stamps?: TradeStampsByCard; readonly breakouts?: readonly BreakoutSnapshot[]
     readonly reconciliations?: readonly SignalReconciliation[]; readonly mistake_suspects?: readonly MistakeSuspect[]
-    readonly context_answers?: readonly TradeContextRow[]; readonly closures?: readonly PlanClosure[]
+    readonly context_answers?: readonly TradeContextRow[]; readonly closures?: readonly PlanClosure[]; readonly after_result?: readonly AfterResultFact[]
   } | null | undefined
   planLinks: { readonly proposals: readonly PlanProposal[] | null; readonly openPlans: readonly Card[] | null; readonly onLinked: () => void }
   /** `members` is null until they are read; `suggested` is the plan a new one made from the calculator is offered. */
@@ -59,6 +61,7 @@ export function DayRead({ day, planLinks, scenarios, children }: {
 }) {
   const breakouts = useMemo(() => byCard(day?.breakouts), [day?.breakouts])
   const contextAnswers = useMemo(() => answersByCard(day?.context_answers), [day?.context_answers])
+  const afterResults = useMemo(() => afterResultsByCard(day?.after_result), [day?.after_result])
   const reconciliations = useMemo(() => byTrade(day?.reconciliations), [day?.reconciliations])
   const [holds, setHolds] = useState<TagHolds>(NO_HOLDS) // a card a one-press tag is being written to (SMB7-A, m3)
   return (
@@ -84,7 +87,10 @@ export function DayRead({ day, planLinks, scenarios, children }: {
                       {/* And each trade taken from a shadow signal, its backtest beside it (SIG-C), for the #trade's line. */}
                       <ReconciliationsContext value={reconciliations}>
                         {/* And each trade's five context answers, written once after it opened (SMB7-B), for its line. */}
-                        <ContextAnswersContext value={contextAnswers}><PlanClosuresContext value={day?.closures ?? NO_CLOSURES}>{children}</PlanClosuresContext></ContextAnswersContext>
+                        <ContextAnswersContext value={contextAnswers}><PlanClosuresContext value={day?.closures ?? NO_CLOSURES}>
+                          {/* And each closing result's answers after it (HOUG-1), for the line under the result. */}
+                          <AfterResultsContext value={afterResults}>{children}</AfterResultsContext>
+                        </PlanClosuresContext></ContextAnswersContext>
                       </ReconciliationsContext>
                     </BreakoutsContext>
                   </TradeStampsContext>

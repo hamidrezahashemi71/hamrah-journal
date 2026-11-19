@@ -1,3 +1,4 @@
+import { closingResults, moodAfter } from '../../../shared/after-result/closing.ts'
 import { contextAt } from '../../../shared/day-context/alignment.ts'
 import { gatesAt } from '../../../shared/day-mood/gates-at.ts'
 import { rHundredthsOf, tradeExcursion } from '../../../shared/excursion.ts'
@@ -7,7 +8,7 @@ import { riskForVolumeMinor, type InstrumentSpec } from '../../../shared/risk.ts
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import { brokerWall } from '../../../shared/trade-stamps/broker-wall.ts'
-import { tradeStamps, type TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
+import { tradeStamps, type StampInput, type TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { rBasisOf, rMissingOf } from '../../../shared/r-basis.ts'
 import { recordedCosts } from '../../../shared/trade-costs.ts'
 import { initialRiskMinor, rHundredths, tradeOutcome } from '../../../shared/trade-outcome.ts'
@@ -31,6 +32,7 @@ const HUNDREDTHS = 100
  */
 export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<string, Cells> {
   const stamps = tradeStamps(input.stamps)
+  const closedBy = closingCardOf(input.stamps)
   const rows = new Map<string, Cells>()
   for (const fact of tradeFacts(input).rows) {
     const card = input.cards.find((one) => one.id === fact.card_id)
@@ -42,10 +44,26 @@ export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<
       setup_name: blankToNull(play.name), setup_version: blankToNull(play.version),
       ...rBasisCells(card, fact, input),
       ...costCells(card, input),
+      // HOUG-1 (D-1024): «حالت الان؟» at its position's closing result — on the first leg, beside `entry_trigger`.
+      mood_after: moodAfterOf(closedBy.get(card.id), account),
     })
   }
   return rows
 }
+
+/** Each position's closing result, by its first leg's id (`closingResults`, from the stamps' own window — the closes of any day). */
+function closingCardOf(window: StampInput): ReadonlyMap<string, StampInput['settling'][number]> {
+  const found = new Map<string, StampInput['settling'][number]>()
+  for (const [resultId, legId] of closingResults(window.trades, window.settling)) {
+    const result = window.settling.find((card) => card.id === resultId)
+    if (result !== undefined) found.set(legId, result)
+  }
+  return found
+}
+
+/** The first mood on the closing result's tab at or after it (`moodAfter`) — the mood read from the whole account's rows. */
+const moodAfterOf = (result: StampInput['settling'][number] | undefined, account: AccountReads): string | null =>
+  result === undefined ? null : (moodAfter(account.moods, result)?.mood ?? null)
 
 /**
  * **What each R stands on, why a trade has none, and a risk typed afterwards** (PLAYS-1C, D-1001, D-1003). `r` is the

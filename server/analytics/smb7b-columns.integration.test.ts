@@ -57,6 +57,6 @@ describe('the export’s SMB7-B columns', () => {
     expect(of(skipped.id)).toEqual(['SKIPPED', 'SKIPPED', 'SKIPPED', 'SKIPPED', 'SKIPPED'])
     expect(of(never.id)).toEqual(['', '', '', '', ''])
     // GREEN-4's `order_type` follows them, then PLAY-1A's play, PLAYS-1C's R basis, then UX-10B's costs — as every column added since does (C6, D-983, D-991, D-1003, D-1018).
-    expect(Object.keys(rows[0] ?? {}).slice(-16)).toEqual(['panel_lots', ...CONTEXT, 'order_type', 'setup_name', 'setup_version', 'risk_typed', 'r_basis', 'r_missing', 'r_typed', 'swap', 'commission', 'context_source_in_force'])
+    expect(Object.keys(rows[0] ?? {}).slice(-18)).toEqual(['panel_lots', ...CONTEXT, 'order_type', 'setup_name', 'setup_version', 'risk_typed', 'r_basis', 'r_missing', 'r_typed', 'swap', 'commission', 'context_source_in_force', 'entry_trigger', 'mood_after'])
   })
 })

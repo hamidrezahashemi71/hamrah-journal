@@ -1,0 +1,116 @@
+/*
+ * The questions after a result (HOUG-1, D-1024) — the SMB7-B slide's anatomy inside a standard dialog: the counters in
+ * the secondary ink, the question at the large size, the answers with their keys, the one he pressed by `aria-pressed`
+ * and the fill — never colour alone (law 1). No colour of its own and no motion of its own (law 8): tokens only, so all
+ * three themes wear it. The line under a closing result and the strip row are as quiet as the stamp line.
+ */
+.screen {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.progress {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.question {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--text-primary);
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.answer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.answer:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.answer:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.key {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.keys {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.warning {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.warningTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+}
+
+.unanswered {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  color: var(--text-primary);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* Under a closing result, outside its fold: one quiet line — what he answered, a dash for what he did not. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The strip row under the ended day's line (PLAY-1A's untagged row's look). */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

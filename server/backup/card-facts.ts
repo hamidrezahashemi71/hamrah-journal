@@ -5,6 +5,7 @@ import { listAllBreakoutSnapshots } from '../repository/breakout-snapshots.ts'
 import { listAllDayRoutines, putBackDayRoutine } from '../repository/day-routines.ts'
 import { listAllPrepLevels, listAllPrepRuns, putBackPrepLevel, putBackPrepRun } from '../repository/prep.ts'
 import { listAllContextAnswers, putBackContextAnswers } from '../repository/trade-context.ts'
+import { listAllEntryTriggers, putBackEntryTrigger } from '../repository/entry-triggers.ts'
 import { putBackBreakouts } from './restore-breakouts.ts'
 
 /**
@@ -19,10 +20,12 @@ import { putBackBreakouts } from './restore-breakouts.ts'
  *
  * **And the day's routine rows** (0062, SMB7-C): after the cards, since a row may name its No-Trade note. His «تأیید پرپ»
  * lives there since 0062; a pre-0062 file's run still saying it is refused by the pre-flight, never put back half.
+ *
+ * **And what brought him in** (0076, HOUG-1, D-1024): one row per position's first leg, written once — 0060's way.
  */
-export function cardFactsOf(db: Db): Pick<Backup, 'breakout_snapshots' | 'trade_context_answers' | 'prep_runs' | 'prep_levels' | 'day_routines'> {
+export function cardFactsOf(db: Db): Pick<Backup, 'breakout_snapshots' | 'trade_context_answers' | 'entry_triggers' | 'prep_runs' | 'prep_levels' | 'day_routines'> {
   return {
-    breakout_snapshots: listAllBreakoutSnapshots(db), trade_context_answers: listAllContextAnswers(db), prep_runs: listAllPrepRuns(db), prep_levels: listAllPrepLevels(db),
+    breakout_snapshots: listAllBreakoutSnapshots(db), trade_context_answers: listAllContextAnswers(db), entry_triggers: listAllEntryTriggers(db), prep_runs: listAllPrepRuns(db), prep_levels: listAllPrepLevels(db),
     day_routines: listAllDayRoutines(db),
   }
 }
@@ -31,6 +34,7 @@ export function cardFactsOf(db: Db): Pick<Backup, 'breakout_snapshots' | 'trade_
 export function putBackCardFacts(db: Db, journal: Backup): void {
   putBackBreakouts(db, journal)
   for (const row of journal.trade_context_answers ?? []) putBackContextAnswers(db, row)
+  for (const row of journal.entry_triggers ?? []) putBackEntryTrigger(db, row)
   for (const run of journal.prep_runs ?? []) putBackPrepRun(db, runOfBackup(run))
   for (const level of journal.prep_levels ?? []) putBackPrepLevel(db, level)
   for (const row of journal.day_routines ?? []) putBackDayRoutine(db, row)

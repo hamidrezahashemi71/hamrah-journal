@@ -56,6 +56,8 @@ type StampCard = Pick<
   | 'id' | 'kind' | 'account_id' | 'occurred_at' | 'mt5_broker_time' | 'mt5_ticket' | 'from_plan_card_id' | 'pyramid_id' | 'leg_index'
   | 'settles_card_id' | 'profit_minor' | 'loss_minor' | 'commission_minor' | 'swap_minor' | 'amount_minor' | 'entry_price_scaled'
   | 'stop_price_scaled' | 'volume_lots_hundredths' | 'day' | 'mt5_position_ticket' | 'setup_id'
+  // HOUG-1 (D-1024): what the questions after a result read beside the stamps, from the same window — never a second read.
+  | 'closed_volume_lots_hundredths' | 'symbol' | 'direction' | 'plan_adherence'
 >
 
 /** The account's setup list (null is off) and every setup's name by id — what `setup_outside` reads. */
