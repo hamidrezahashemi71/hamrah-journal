@@ -44,7 +44,6 @@ const en = {
     mood: 'Mood:',
     adherence: 'As planned:',
     trigger: 'Entry:',
-    none: '—',
     answer: 'Answer',
   },
   /** The strip row under the ended day's line: what was left after the dialog closed. */

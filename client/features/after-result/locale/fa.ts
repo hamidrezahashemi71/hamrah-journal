@@ -37,7 +37,6 @@ const words: Words<typeof en> = {
     mood: 'حالت:',
     adherence: 'طبق پلن:',
     trigger: 'ورود:',
-    none: '—',
     answer: 'پاسخ دادن',
   },
   strip: {

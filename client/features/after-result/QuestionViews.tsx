@@ -17,6 +17,9 @@ import styles from './AfterResult.module.css'
  * render exactly what he sees. Every answer is its key, its words and (a mood) its icon: never a glyph alone (law 1).
  */
 export type AfterWords = Words<typeof en>
+
+/** What stands for an answer not given — a mark, not a word, the same in both languages. */
+const UNANSWERED = '—'
 export type MoodWords = Words<typeof moodEn>
 
 interface Choice {
@@ -79,14 +82,14 @@ export function AnswersLine({ words, moodWords, fact, onAnswer }: { words: After
   return (
     <div className={styles.line} data-after-result-line={fact.result_card_id} data-own-click>
       <span className={styles.part} data-after-result-answer="mood">
-        {words.line.mood} {fact.mood === null ? words.line.none : <><MoodIcon mood={fact.mood} /> {moodWords.names[fact.mood]}</>}
+        {words.line.mood} {fact.mood === null ? UNANSWERED : <><MoodIcon mood={fact.mood} /> {moodWords.names[fact.mood]}</>}
       </span>
       <span className={styles.part} data-after-result-answer="adherence">
-        {words.line.adherence} {fact.adherence === null ? words.line.none : words.adherence[fact.adherence]}
+        {words.line.adherence} {fact.adherence === null ? UNANSWERED : words.adherence[fact.adherence]}
       </span>
       {fact.trigger_asked && (
         <span className={styles.part} data-after-result-answer="trigger">
-          {words.line.trigger} {fact.trigger === null ? words.line.none : words.trigger[fact.trigger]}
+          {words.line.trigger} {fact.trigger === null ? UNANSWERED : words.trigger[fact.trigger]}
         </span>
       )}
       {onAnswer !== undefined && <Button variant="ghost" size="sm" onClick={onAnswer} data-after-result-open>{words.line.answer}</Button>}
