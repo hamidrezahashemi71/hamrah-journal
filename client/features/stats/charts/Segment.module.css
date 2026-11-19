@@ -1,6 +1,7 @@
 /* The outcome split's segmented bar (STATS-1C B3, D-987). Under `charts/` (LTR in both languages). Colours are the
-   `--chart-*` tokens only, alternated by position so every neighbour differs in lightness; a count on a block is in the
-   page's ground colour (15.2:1 / 6.85:1 dark, 15.4:1 / 5.34:1 light, measured). Never profit or loss. */
+   bar's own pair, `--chart-block-a` / `-b` (THEME-1, D-1022: the curve's two lines in dark and light; white and the
+   curve's green in «طلوع»), alternated by position so every neighbour differs in lightness; a count on a block is in the
+   page's ground colour. `tokens.test.ts` holds both in every theme. Never profit or loss. */
 .figure {
   margin: 0;
   display: grid;
@@ -34,11 +35,11 @@
 }
 
 .light {
-  background: var(--chart-balance);
+  background: var(--chart-block-a);
 }
 
 .mid {
-  background: var(--chart-equity);
+  background: var(--chart-block-b);
 }
 
 .legend {

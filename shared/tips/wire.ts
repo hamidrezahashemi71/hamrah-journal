@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { LessonSlotSchema, TipReasonSchema } from '../lessons/triggers.ts'
 import { LESSON_RESPONSES, LessonPolaritySchema, LessonSourceKindSchema } from '../schemas/lesson.ts'
 import { IdSchema, IsoInstantSchema, LocalDaySchema } from '../schemas/primitives.ts'
+import { THEMES } from '../theme.ts'
 
 /**
  * **What the tips' routes answer** (MENTOR-1B, `server/http/tip-routes.ts`) — one shown tip as the page draws it: the
@@ -40,10 +41,10 @@ export const TipAnswerInputSchema = z.strictObject({ response: TipResponseSchema
 
 /**
  * The page's presence, carried by its GET of the day as two hints: whether a dialog is open (an order being entered)
- * and the theme the window should wear — the server's memory, never the journal.
+ * and the theme the window should wear (any of `shared/theme.ts`'s, D-1021) — the server's memory, never the journal.
  */
-export const TipPresenceSchema = z.strictObject({ busy: z.boolean(), theme: z.enum(['dark', 'light']) })
-export const TipPresenceQuerySchema = z.strictObject({ busy: z.enum(['0', '1']).optional(), theme: z.enum(['dark', 'light']).optional() })
+export const TipPresenceSchema = z.strictObject({ busy: z.boolean(), theme: z.enum(THEMES) })
+export const TipPresenceQuerySchema = z.strictObject({ busy: z.enum(['0', '1']).optional(), theme: z.enum(THEMES).optional() })
 
 /** «درس‌ها»'s counts (R3): this week's showings, and each lesson's own — descriptive only, no rate (SPEC §2). */
 export const TipCountsSchema = z.strictObject({

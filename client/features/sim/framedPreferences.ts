@@ -1,5 +1,5 @@
 import { writeLanguage, type Language, type WritableStorage } from '../../app/language.ts'
-import { writeTheme, type Theme } from '../../app/theme.ts'
+import { themeOf, writeTheme } from '../../app/theme.ts'
 
 /**
  * **His language and theme, carried into the framed simulator** (SIM-3, D-750). The simulator's page is another origin
@@ -8,12 +8,11 @@ import { writeTheme, type Theme } from '../../app/theme.ts'
  * simulator's page, and anything else on the address is ignored.
  */
 const LANGUAGES: readonly Language[] = ['fa', 'en']
-const THEMES: readonly Theme[] = ['dark', 'light']
 
 export function carryFramedPreferences(search: string, storage: () => WritableStorage): void {
   const asked = new URLSearchParams(search)
   const language = LANGUAGES.find((one) => one === asked.get('lang'))
-  const theme = THEMES.find((one) => one === asked.get('theme'))
+  const theme = themeOf(asked.get('theme'))
   if (language !== undefined) writeLanguage(storage, language)
-  if (theme !== undefined) writeTheme(storage, theme)
+  if (theme !== null) writeTheme(storage, theme)
 }

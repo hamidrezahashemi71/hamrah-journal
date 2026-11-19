@@ -5411,3 +5411,21 @@ Figures, prices and times stay Latin (UX rule 5). Reused unchanged: «معامل
 - **Q1** — `summary`: «معامله‌های بسته‌شدهٔ ثبت‌شده در این روز» says exactly what it lists (a trade opened yesterday and closed today is on yesterday's page) — or the shorter «معامله‌های بستهٔ این روز»?
 - **Q2** — «میله» (as §102 says for M5) in `lead` and `measuring`, while `reason.NO_BARS` keeps §105's «کندل»: one word for both, and which?
 - **Q3** — `history`: «بررسی دوباره» beside the call, or «از بررسی دوباره»?
+
+## 132. THEME-1 — a third theme, «طلوع» (THEME-1, D-1021 … D-1023) — **APPROVED by the owner, 2026-11-19** («طلوع» his own word; Q1 ruled)
+
+The theme's name is his: «طلوع» (his message of 2026-11-19, replacing his first answer «نیمه‌شب»). The toolbar's
+two-way button becomes a menu of three (his ruling), so its two "switch to" sentences go; the menu's button is named by
+the approved legend word, and its items are the three names. Reused unchanged: «ظاهر» / Theme, «تیره» / Dark,
+«روشن» / Light (§13).
+
+### The theme's name (`design/locale`, `preferences`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `preferences.sunrise` | Settings › «ژورنال» › «ظاهر»'s third radio; the toolbar menu's third item | Sunrise | طلوع |
+| `preferences.theme` | **also** the toolbar menu's button: its name and tooltip (it was the Settings legend only) | Theme | ظاهر |
+| *(removed)* `preferences.toLight` | the two-way button's name while dark — the menu replaces it | — | ~~تغییر به ظاهر روشن~~ |
+| *(removed)* `preferences.toDark` | the two-way button's name while light | — | ~~تغییر به ظاهر تیره~~ |
+
+- **Q1** — the English for «طلوع»: "Sunrise" (the word's own sense, stored as `sunrise`), or "Dawn"? **Ruled 2026-11-19: "Sunrise" is right for «طلوع».**

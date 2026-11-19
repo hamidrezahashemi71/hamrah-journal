@@ -1,8 +1,8 @@
 /*
  * A draft notice sits above the fields it is about, and says something rather than warning.
  *
- * Neutral ink, not the loss colour: nothing has gone wrong — work was recovered. The one line that
- * is genuinely a loss (the screenshots that could not come back) carries the loss colour on its
+ * Neutral ink, not what says no: nothing has gone wrong — work was recovered. The one line that
+ * is genuinely a loss (the screenshots that could not come back) carries `--danger` on its
  * own, so the eye lands on the part that needs an action.
  */
 .notice {
@@ -24,7 +24,7 @@
 
 .lost {
   margin: 0;
-  color: var(--loss);
+  color: var(--danger);
   font-size: var(--text-sm);
 }
 

@@ -13,17 +13,28 @@
  * rule, and a `:root` nested inside an at-rule (the reduced-motion query) is not a palette at all.
  */
 
+import type { Theme } from '../../shared/theme.ts'
+
+export interface ThemeBlock {
+  /** The block's own declarations — what it says over `:root`. */
+  readonly declared: ReadonlyMap<string, string>
+  readonly body: string
+}
+
 export interface TokenSheet {
   /** The bare `:root` — the dark palette, and every token that is not a colour. */
   readonly root: ReadonlyMap<string, string>
-  /** `:root[data-theme="light"]`'s own declarations — empty when there is no such block. */
-  readonly light: ReadonlyMap<string, string>
   readonly rootBody: string
-  /** `null` when the sheet has no light block, which is a finding rather than an empty palette. */
-  readonly lightBody: string | null
+  /**
+   * Every `:root[data-theme='name']` block, by its name — light and «طلوع» today (THEME-1, D-1021). Read by the
+   * attribute's value rather than from a list, so a block the app cannot choose is a finding (`theme.test.ts` holds
+   * these names and `shared/theme.ts`'s list equal) rather than a palette no test reads.
+   */
+  readonly themes: ReadonlyMap<string, ThemeBlock>
 }
 
-export type ThemeName = 'dark' | 'light'
+/** A theme the guards judge: dark, which is `:root`, or the name of a block — `shared/theme.ts`'s list. */
+export type ThemeName = Theme
 
 /**
  * **Where the two CSS lints step aside** (DS-1, D-817) — `palette-use.test.ts` (raw colour) and
@@ -35,7 +46,7 @@ export const CSS_LINT_ALLOWLIST: readonly RegExp[] = [/(?:^|\/)charts\//, /^clie
 
 export const isLintAllowlisted = (path: string): boolean => CSS_LINT_ALLOWLIST.some((pattern) => pattern.test(path))
 
-const LIGHT_SELECTOR = /^:root\[data-theme=(["'])light\1\]$/
+const THEME_SELECTOR = /^:root\[data-theme=(["'])([\w-]+)\1\]$/
 const HEX = /^#[0-9a-f]{6}$/i
 
 /** Comments out, each replaced by spaces so nothing after it moves. */
@@ -83,23 +94,30 @@ function customProperties(body: string): Map<string, string> {
 export function readTokenSheet(css: string): TokenSheet {
   const blocks = topLevelBlocks(css)
   const rootBody = blocks.filter((block) => block.selector === ':root').map((block) => block.body).join('\n')
-  const lightBlocks = blocks.filter((block) => LIGHT_SELECTOR.test(block.selector))
-  const lightBody = lightBlocks.length === 0 ? null : lightBlocks.map((block) => block.body).join('\n')
-  return {
-    root: customProperties(rootBody),
-    light: customProperties(lightBody ?? ''),
-    rootBody,
-    lightBody,
+  const bodies = new Map<string, string[]>()
+  for (const block of blocks) {
+    const name = THEME_SELECTOR.exec(block.selector)?.[2]
+    if (name !== undefined) bodies.set(name, [...(bodies.get(name) ?? []), block.body])
   }
+  const themes = new Map([...bodies].map(([name, parts]) => {
+    const body = parts.join('\n')
+    return [name, { declared: customProperties(body), body }] as const
+  }))
+  return { root: customProperties(rootBody), rootBody, themes }
+}
+
+/** A theme's own block, or an empty one; the guard that needs it to exist asks `sheet.themes` itself (parity). */
+export function themeBlock(sheet: TokenSheet, theme: string): ThemeBlock {
+  return sheet.themes.get(theme) ?? { declared: new Map(), body: '' }
 }
 
 /**
- * The declarations in force under a theme. Light is the root overlaid by the light block — which is how
- * the cascade applies it, and why a token the light block forgets is *inherited from dark* rather than
- * missing. That inheritance is exactly what the parity test exists to refuse.
+ * The declarations in force under a theme. Every theme but dark is the root overlaid by its own block — which is how
+ * the cascade applies it, and why a token a block forgets is *inherited from dark* rather than missing. That
+ * inheritance is exactly what the parity test exists to refuse.
  */
 export function paletteOf(sheet: TokenSheet, theme: ThemeName): ReadonlyMap<string, string> {
-  return theme === 'dark' ? sheet.root : new Map([...sheet.root, ...sheet.light])
+  return theme === 'dark' ? sheet.root : new Map([...sheet.root, ...themeBlock(sheet, theme).declared])
 }
 
 /** A token followed through `var()` to a `#rrggbb` colour, or `null`. */
@@ -115,21 +133,20 @@ export function resolveColour(palette: ReadonlyMap<string, string>, name: string
 }
 
 /**
- * **The raw ramp**: every token declared as a literal colour in either palette, except the card-kind
+ * **The raw ramp**: every token declared as a literal colour in any palette, except the card-kind
  * accents, which the registry names and components are meant to use (ARCHITECTURE.md §3). Derived
- * rather than listed, so a light ramp added under a new name is guarded the day it lands.
+ * rather than listed, so a theme's ramp added under a new name is guarded the day it lands.
  */
 export function rawPaletteNames(sheet: TokenSheet, accents: readonly string[]): Set<string> {
   const accentSet = new Set(accents)
-  return new Set(
-    [...sheet.root, ...sheet.light].filter(([name, value]) => HEX.test(value) && !accentSet.has(name)).map(([name]) => name),
-  )
+  const declared = [...sheet.root, ...[...sheet.themes.values()].flatMap((block) => [...block.declared])]
+  return new Set(declared.filter(([name, value]) => HEX.test(value) && !accentSet.has(name)).map(([name]) => name))
 }
 
 /**
  * **The tokens a theme must say for itself**: each root token that points straight at the raw ramp, and
  * each kind accent. An alias of another semantic token (`--today-mark: var(--text-faint)`) follows that
- * token into light on its own, so demanding it again would only invite the two to drift.
+ * token into every theme on its own, so demanding it again would only invite the two to drift.
  */
 export function themedTokenNames(sheet: TokenSheet, accents: readonly string[]): string[] {
   const raw = rawPaletteNames(sheet, accents)

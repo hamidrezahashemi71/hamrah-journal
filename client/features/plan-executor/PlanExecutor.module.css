@@ -54,7 +54,7 @@
 .error {
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);
-  color: var(--loss);
+  color: var(--danger);
 }
 
 /* A send dialog's gate row and its «اصلاح» (PLAN-2 item 2): the press beside the row it fixes, never under it. */

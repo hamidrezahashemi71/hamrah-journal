@@ -64,10 +64,11 @@
   min-inline-size: 0;
 }
 
-/* The #trade history's tones, exactly (D-571, D-621): away from the entry the muted red, a lock the green, the rest ink. */
+/* The #trade history's tones, exactly (D-571, D-621): away from the entry what says no (`--danger`, D-1022), a lock the
+   profit colour, the rest ink. */
 .line[data-feed-tone='widened'] .icon,
 .line[data-feed-tone='widened'] .tag {
-  color: var(--loss);
+  color: var(--danger);
 }
 
 .line[data-feed-tone='locked'] .icon,

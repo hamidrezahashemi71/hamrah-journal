@@ -1,18 +1,16 @@
 import { chooseLanguage, LANGUAGES } from '../../../app/chooseLanguage.ts'
 import { LANGUAGE_NAMES } from '../../../app/language.ts'
 import { useLanguage, useWords } from '../../../app/locale/useWords.ts'
-import type { Theme } from '../../../app/theme.ts'
+import { THEMES } from '../../../app/theme.ts'
 import { useTheme } from '../../../app/useTheme.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import styles from '../Settings.module.css'
-
-const THEMES: readonly Theme[] = ['dark', 'light']
 
 /**
  * **Settings → «ژورنال» → the theme and the language** (UX-6B, owner's ruling 2026-10-29, D-821): the same two
  * preferences the toolbar offers on every screen (D-187), here too so a search finds them — one store each, so the two
  * places never disagree. They act as pressed, outside the category's «ذخیره»: a theme you must save before you can
- * see it is worse, and a language reloads the page.
+ * see it is worse, and a language reloads the page. One radio per theme of `shared/theme.ts`'s list (THEME-1, D-1021).
  */
 export function ThemeBlock() {
   const words = useWords(COMMON_WORDS).preferences

@@ -4,10 +4,12 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
+import { THEMES as THEMES_LIST } from '../../shared/theme.ts'
 import { contrastRatio, paletteOf, readTokenSheet, resolveColour, type ThemeName } from './token-sheet.ts'
 
 /**
- * **Every ink on every ground, both themes, at WCAG AA's 4.5:1** (DS-1 item 3, D-817) — computed from `tokens.css`,
+ * **Every ink on every ground, every theme, at WCAG AA's 4.5:1** (DS-1 item 3, D-817; «طلوع» since THEME-1, D-1021) —
+ * computed from `tokens.css`,
  * the matrix `tokens.test.ts` samples. Two lists, the pairs generated from them, never written by hand.
  *
  * - **INK**: every token text is drawn in. `--text-disabled` is not one — WCAG exempts an inactive control, and looking
@@ -30,6 +32,7 @@ const INK = [
   '--text-faint',
   '--profit',
   '--loss',
+  '--danger', // THEME-1: what says no — the loss colour in dark and light, the chart's red in «طلوع» (D-1022)
   '--compliance-within',
   '--news',
   '--mood-heated',
@@ -49,7 +52,7 @@ const HOVER_AT_3: Readonly<Record<string, number>> = {
   'dark --text-faint --bg-raised-hover': 3.71,
 }
 
-const THEMES: readonly ThemeName[] = ['dark', 'light']
+const THEMES: readonly ThemeName[] = THEMES_LIST
 
 const pairs = THEMES.flatMap((theme) => {
   const palette = paletteOf(sheet, theme)

@@ -109,14 +109,14 @@
 }
 
 /*
- * Why there is no size: a refusal is an answer, not a failure. `--loss` matches how every other
+ * Why there is no size: a refusal is an answer, not a failure. `--danger` matches how every other
  * field-level refusal in the app is painted (`Field.module.css`), and the sentence carries the
  * meaning on its own — the colour is not doing the work.
  */
 .refusal {
   margin: 0;
   font-size: var(--text-xs);
-  color: var(--loss);
+  color: var(--danger);
 }
 
 /*

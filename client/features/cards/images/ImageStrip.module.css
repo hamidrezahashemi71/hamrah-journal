@@ -93,7 +93,7 @@
 }
 
 .remove:hover {
-  color: var(--loss);
+  color: var(--danger);
 }
 
 /* While a paste is being decoded and thumbnailed. Same box, so nothing shifts when it resolves. */

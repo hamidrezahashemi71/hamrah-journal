@@ -62,8 +62,8 @@
 
 .piece[data-state='failed'],
 .all[data-state='failed'] {
-  color: var(--loss);
-  border-color: var(--loss);
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 .prefix {
@@ -71,5 +71,5 @@
 }
 
 .failed {
-  color: var(--loss);
+  color: var(--danger);
 }

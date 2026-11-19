@@ -6,7 +6,8 @@ patterns the features share. Where the code and the August v0 (`docs/specs/UI_DE
 disagree, **the code is the fact**, and the disagreement is a row in §8 for the owner — never resolved in passing.
 
 Enforced, not only written: `client/design/palette-use.test.ts` (no colour outside `tokens.css`),
-`logical-properties.test.ts` (no physical left/right), `contrast.test.ts` and `tokens.test.ts` (contrast, both themes),
+`logical-properties.test.ts` (no physical left/right), `contrast.test.ts` and `tokens.test.ts` (contrast, every theme),
+`money-colour.test.ts` (a money colour only where money is meant, THEME-1),
 `design-system-doc.test.ts` (§3 is exactly the shelf; §4 sources exist; nothing in §5 is built).
 **Changing a rule here is an edit to this file in the same diff as the code** — the doc test makes the shelf half of
 that mechanical.
@@ -32,18 +33,24 @@ The laws, each binding — and §9's «Speed and precision» (S1–S6, P1–P6),
 4. **4-px grid.** Space comes from the `--space-*` scale (§2.3); the 2-px ones get `--space-hairline` (§8 Q6–Q7, DS-2).
 5. **Logical CSS properties only.** `inline-start/end`, `block-start/end`; direction is set once on `<html dir>`.
    Mirroring exceptions: charts, numeric inputs and prices, hashtags, code/hashes, clock times.
-6. **WCAG 2.1 AA on both themes**: text ≥ 4.5:1, a non-text boundary or indicator ≥ 3:1, measured from `tokens.css` in
+6. **WCAG 2.1 AA on every theme**: text ≥ 4.5:1, a non-text boundary or indicator ≥ 3:1, measured from `tokens.css` in
    CI — never eyeballed. Full keyboard operation with the one focus ring (`--focus-ring`, 2 px, never removed).
 7. **Semantic tokens only in components.** The raw palette lives one layer down; a component never names it.
-8. **Profit and loss are the only saturated colours.** Every other tone (a rule kept, news, a heated mood, practice) is
-   held by `tokens.test.ts` to at most half of `--profit`'s saturation.
+8. **Profit and loss are the only saturated colours** — dark's and light's character. Every other tone (a rule kept,
+   news, a heated mood, practice) is held by `tokens.test.ts` to at most half of `--profit`'s saturation, in every theme.
+   **A theme of its own chooses its colours, the meaning colours included** (THEME-1, the owner's ruling of 2026-11-19,
+   D-1021): «طلوع»'s loss is his chart's gold and what says no its stop red. **Two limits hold in every theme, and no
+   theme may break them**: law 6 (AA on every surface) and law 1 (a loss keeps its sign and its words).
 
 ---
 
 ## 2. Tokens (single source: `client/design/tokens.css`)
 
-Two layers: raw palette → semantic names. Dark is `:root`; light is `:root[data-theme='light']`, written by `main.tsx`
-before first render (stored choice, else `prefers-color-scheme`). With no script the app is dark.
+Two layers: raw palette → semantic names. Three themes, one list (`shared/theme.ts`): dark is `:root`; light is
+`:root[data-theme='light']`; «طلوع» (Sunrise, THEME-1) is `:root[data-theme='sunrise']` — his MetaTrader chart's colours.
+`main.tsx` writes `<html data-theme>` before first render: the stored choice, else `prefers-color-scheme`, which can ask
+only for dark or light — «طلوع» is his choice or nothing. With no script the app is dark. `theme.test.ts` holds the list
+and the blocks equal; every token a theme must say is said by its own block (`tokens.test.ts`'s parity).
 
 ### 2.1 Semantic colour
 
@@ -62,15 +69,18 @@ before first render (stored choice, else `prefers-color-scheme`). With no script
 | `--text-secondary` | secondary text | `#a59b91` | `#6f6656` | 88 sheets |
 | `--text-faint` | recessive but readable text | `#968c7c` | `#716759` | 18 sheets |
 | `--text-disabled` | an inactive control only (WCAG-exempt) | `#6e665b` | `#938a7b` | 7 sheets |
-| `--profit` / `--loss` | money up / down — with a sign, always | `#5fbfa0` / `#da886c` | `#1e765b` / `#b6421f` | Money, results |
+| `--profit` / `--loss` | money up / down — with a sign, always; only in the money sheets (`money-colour.test.ts`) | `#5fbfa0` / `#da886c` | `#1e765b` / `#b6421f` | Money, day tabs, month header, the context chips |
+| `--danger` | what says no: an error, a refusal, a ✖ row, the danger button, a failed piece, the mood gate, a widened stop (THEME-1, D-1022) | = `--loss` | = `--loss` | 44 sheets |
+| `--link` | a text link — declared only by a theme that colours its links («طلوع»); elsewhere each link keeps its own tone (`var(--link, …)`) | — | — | 4 links |
 | `--compliance-within` | a rule kept (D-222) | `#96ab87` | `#516a3e` | stamps, verdicts |
 | `--news` | a news day (WRAP-2) | `#b3a68e` | `#69563a` | day edge, «خبر» badge |
 | `--mood-steady` / `-heated` / `-low` | mood tones (FIELD-1F) | olive / `#b4978e` / secondary | olive / `#82584a` / secondary | MoodControl |
-| `--caution` | a ⚠ gate row (GREEN-3) — never the loss red | `#b4978e` | `#82584a` | `GateLine` (plan form, send dialog) |
+| `--caution` | a ⚠ gate row (GREEN-3) — never the loss colour, never `--danger` (`tokens.test.ts`) | `#b4978e` | `#82584a` | `GateLine` (plan form, send dialog) |
 | `--practice` | the simulator, and only it (SIM-3, D-758) | `#b692b0` | `#7a4a70` | TransportBar, SimShell, DayPicker |
 | `--chart-balance` / `-equity` / `-peak` | the equity chart's three lines (STATS-1A, D-900) — solid, dashed, dotted | = `--text-primary` / `-secondary` / `-faint` | follow | `stats/charts/` |
-| `--chart-limit` | the chart's R31 (long dash) and R30 (one level per day) lines — never the loss red | = `--caution` | follow | `stats/charts/` |
+| `--chart-limit` | the chart's R31 (long dash) and R30 (one level per day) lines — never a money colour | = `--caution` | follow | `stats/charts/` |
 | `--chart-grid` | the chart's hairlines | = `--border` | follow | `stats/charts/` |
+| `--chart-block-a` / `-b` | the outcome bar's two alternating blocks — apart by lightness, never by hue alone (D-1022) | = `--chart-balance` / `--chart-equity` | follow | `Segment.module.css` |
 | `--kind-analysis…live` | card-kind hashtags (registry-named) | 7 low-chroma hues (`#live`'s the yellow-green gap, LIVE-1) | deepened | CardShell `--kind-accent` |
 | `--tag-*` (8) | his tag chips' border and dot, never text (3:1) | palette hues | deepened | Tags |
 | `--star` | ★ on a starred card | `#c8a45c` | `#7a5a1e` | card marks |
@@ -84,9 +94,26 @@ before first render (stored choice, else `prefers-color-scheme`). With no script
 | `--backdrop` | dimming behind a modal / narrow sidebar | `rgb(10 9 7 / 70%)` | `--paper-900` at 32% (D-826) | Dialog, Sidebar |
 | `--bg-media`, `--scrollbar-thumb`, `--scrollbar-track` | aliases | rail / border-strong / surface | follow | images, `html` |
 
-**Raw palette** (never in a component): ink ramp `--ink-50…900`; paper ramp `--paper-50…900` (light only); the money
-pair `--jade`/`--clay` (+ `-deep` for paper); quiet tones `--olive`, `--amber`, `--rust`, `--orchid` (+ `-deep`);
-`--gold`. A new tone takes the one hue gap left, ≤ half jade's saturation, and a `tokens.test.ts` row.
+**Raw palette** (never in a component): ink ramp `--ink-50…900`; paper ramp `--paper-50…900` (light only); navy ramp
+`--navy-50…900` and his chart's colours `--mt-teal`, `--mt-gold`, `--mt-red`, `--mt-blue` (+ `-hover`), `--mt-green`
+(«طلوع» only); the money pair `--jade`/`--clay` (+ `-deep` for paper); quiet tones `--olive`, `--amber`, `--rust`,
+`--orchid` (+ `-deep`); `--gold`. A new tone takes the one hue gap left, ≤ half jade's saturation, and a `tokens.test.ts`
+row.
+
+**«طلوع»** (`:root[data-theme='sunrise']`, THEME-1, D-1021). Its ground is his chart's navy (`6,6,30`); his rulings in
+planning place the chart's other colours. Measured on its six grounds, the weakest ink is the red at 4.63:1.
+
+| Token | «طلوع» | From his chart |
+|---|---|---|
+| `--bg-page` · `-rail` · `-surface` · `-raised` = `-hover` · `-raised-hover` | `#06061e` · `#09092a` · `#0d0d33` · `#15153f` · `#1c1c45` | background `6,6,30`, lifted in its own hue |
+| `--border` · `-strong` · `-control` · `-control-hover` | `#25254f` · `#3a3a6a` · `#6a6e9c` · `#acaec2` | navy steps — his black grid is invisible on navy |
+| `--text-primary` · `-secondary` · `-faint` · `-disabled` | `#ffffff` · `#acaec2` · `#9496ad` · `#5d618a` | foreground white |
+| `--profit` / `--loss` | `#26a69a` / `#ffd700` | rising teal / falling Gold |
+| `--danger` | `#ef5350` | the ask line and stop levels |
+| `--accent-fill` (+ `-hover` `#b9cdf5`) · `--focus-ring` · `--link` · `--star` | `#9cbaf0` | the last-price line |
+| `--chart-balance` · `--chart-block-a` / `-b` | `#56ba84` · `#ffffff` / `#56ba84` | the line chart |
+| `--caution`, the quiet tones, the kinds, the tags, `--mark-fill` | dark's own values | — |
+| `--backdrop` | `rgb(2 2 12 / 70%)` | — |
 
 ### 2.2 Type
 
@@ -186,7 +213,7 @@ Source: `client/design/Toast.tsx` · Exports: `ToastProvider`, `useToast`
 - **Stack**: newest nearest the corner; at most three, the oldest out first — the oldest that is not an error, so a
   failure is never pushed out unread; the same `key` within its life is one toast, refreshed.
 - **Anatomy**: glyph + words (✓ / ✖ / •), at most one action. Ground `--bg-raised`, edge `--border-strong`, text
-  `--text-primary`; an error's glyph `--loss`. Radius `--radius`, padding `--space-2 --space-3`, `--text-sm`.
+  `--text-primary`; an error's glyph `--danger`. Radius `--radius`, padding `--space-2 --space-3`, `--text-sm`.
 - **A11y**: `role="status"` for success and info, `role="alert"` for errors; never takes the focus.
 - **Motion**: appears with a fade and a small rise over `--motion`; leaves at once. Under `prefers-reduced-motion` it
   appears without moving.
@@ -553,7 +580,7 @@ Source: `client/features/routine/RoutineRow.tsx`, `client/features/routine/Routi
 Source: `client/features/plays/PlayChips.tsx`, `client/features/plays/UntaggedToday.tsx`, `client/features/plays/choices.ts`
 - **The chips**: a `ChipGroup` — one chip per setup version he still trades (`PLAY-1 v1`, his spelling, Latin), the
   version the card names even if retired, and «بدون پلی» last; named «پلی». Variant `field` draws the label above, as
-  `EntryTypeChips`; `bare` none, where its row says what it is. A refusal is a line under it in `--loss` at `--text-xs`,
+  `EntryTypeChips`; `bare` none, where its row says what it is. A refusal is a line under it in `--danger` at `--text-xs`,
   `role="alert"`, in words (law 1).
 - **On the `#plan` form** (D-992): the one field that blocks that form's save — none pressed, the save and Ctrl+Enter say
   «یک پلی انتخاب کنید — یا «بدون پلی»». A prep-born plan opens with the day's play pressed; every other plan with none.
@@ -602,7 +629,7 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
   - Leaving the day view closes the window (his Q2).
 - **The window** is the browser's own always-on-top one, asked at 320 × 420 every time; the browser keeps where he left
   it. It is the journal's look: its stylesheets and `<html>`'s theme, direction and language are copied at open, so it
-  uses tokens only and both themes.
+  uses tokens only and every theme.
 - **The panel** is laid out for about 320 px:
   - The heading at `--text-base`, medium: «پلن‌های باز · account».
   - Then one dense block per open plan behind a `--border` hairline (UX rule 9):
@@ -613,7 +640,7 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
     `--text-sm`, `.tabular`, Latin, exactly what a press copies (P1). An empty one is «—» on no ground and is not a
     button.
 - **A press** turns the caption to «کپی شد» for 1.5 s, in place, so nothing moves. A refused copy turns it to «کپی نشد»
-  in `--loss` for 5 s, with the number selected and the approved sentence in a `role="alert"` line. That is the
+  in `--danger` for 5 s, with the number selected and the approved sentence in a `role="alert"` line. That is the
   panel's own channel: the toast host is the journal, hidden behind MetaTrader (D-1006).
 - **The lines, each said in words**:
   - no open plan → «پلن بازی نیست.»;
@@ -665,7 +692,10 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   proposal, on a day that takes a call, «بررسی دوبارهٔ ساختار» as the `sync` icon at the ★'s own size; its answer is a row of
   its own only after the press, so the header keeps its height until he asks (UX-10B, D-1019).
 - **Settings**: the category page of §4 — `#/settings/<category>`; the account editor, the simulator's settings and
-  the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821).
+  the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821): **the theme is a
+  menu of the three** since THEME-1 (his ruling, D-1023) — the ghost icon button drawing the theme in force (moon, sun,
+  two candles), named «ظاهر», opening a Radix menu of «تیره» «روشن» «طلوع» with the one in force ticked; one press opens,
+  one picks. «ژورنال»'s radios are the same three.
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin
   digits, axes labelled with units (`R`, `%`, `USD`), **n on every cell or tile**, below the minimum n a muted «نمونه کم»
   with no value — **except an expectancy** (STATS-1C, the owner's A1 and Q2, D-986): never a bare mean, it stays with its
@@ -688,7 +718,9 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   **A part-to-whole is one segmented bar, never a pie** (B3, his Q3): blocks in a fixed order as wide as their share,
   2-px gaps, a count on a block wide enough, and a legend in words with each n and share. The quiet tones sit at one
   lightness (a categorical check fails them, worst neighbours ΔE 4.1), so the blocks **alternate `--chart-balance` and
-  `--chart-equity` by position** (every neighbour ΔE ≥ 23, both themes) with the count in `--bg-page` (≥ 5.3:1).
+  `--chart-equity` by position** (every neighbour ΔE ≥ 23 in dark and light) with the count in `--bg-page` (≥ 5.3:1) — since
+  THEME-1 through the bar's own pair `--chart-block-a` / `-b`, so a theme whose curve takes a hue («طلوع»'s green) still
+  sets two lightnesses side by side; `tokens.test.ts` holds ≥ 1.5:1 between them and 4.5:1 for the count, every theme.
   **A use of a cap is a meter** (B1): the track `--chart-grid`, its end the limits' rust `--chart-limit`, the fill
   `--chart-equity`, LTR, `aria-hidden` — its words carry the figure. The page's order is one list
   (`stats/sections.ts`): STATS-1C's KPI row first (his B1, «a top KPI row», D-987), «اجرای پلن» (Toma A), the outcome
@@ -717,16 +749,18 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 
 ## 7. Accessibility bar and the visual matrix
 
-- Contrast: `contrast.test.ts` — every ink × every ground (6 grounds), both themes, ≥ 4.5:1 except one pair held at 3:1 by the owner's ruling (dark faint on `--bg-raised-hover`, §8 Q10–Q11);
+- Contrast: `contrast.test.ts` — every ink × every ground (6 grounds), every theme, ≥ 4.5:1 except one pair held at 3:1 by the owner's ruling (dark faint on `--bg-raised-hover`, §8 Q10–Q11);
   `tokens.test.ts` — controls' edges, tags, star, focus ring, today mark at 3:1; quiet tones' saturation.
 - Keyboard: every control reachable; one focus ring; Esc closes modals and tooltips; the shortcuts of CLAUDE.md UX rule 2.
 - Every icon-only control has an accessible name and a tooltip (`IconButton`, `InfoHint`, `SideBox`).
 - `prefers-reduced-motion` zeroes `--motion*`; the skeleton holds still.
-- **The matrix** {fa-RTL, en-LTR} × {dark, light} is the target. Today Playwright runs every spec twice — `e2e`
+- **The matrix** {fa-RTL, en-LTR} × {dark, light, «طلوع»} is the target. Today Playwright runs every spec twice — `e2e`
   (English, LTR) and `e2e-rtl` (English text in an RTL document, D-153, checked by `rtl.setup.ts`) — with the theme
   pinned dark; `theme.spec.ts` emulates light where light is its subject, and `language-toggle`/`bidi` cover Farsi
   text. Geometry specs (`card-actions-geometry`, `card-header-chip`, `day-header-rows`, `ux6a`, …) hold layout in both
-  directions. There is **no screenshot suite and no greyscale pass** — §8 Q12.
+  directions; a theme changes no geometry, so they do not loop over «طلوع» — `theme.spec.ts` chooses it from the menu and
+  checks it is painted its own ground. There is **no screenshot suite in the gate and no greyscale pass** — §8 Q12; OPT-0's
+  visual baseline (outside the gate) takes «طلوع»'s four routes at 1280 in both languages.
 
 ---
 

@@ -1,5 +1,6 @@
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import { themeOf } from '../../../shared/theme.ts'
 import type { ShownTip, TipPresence, TipResponse, TipsToday } from '../../../shared/tips/wire.ts'
 import { DAY_CHANGED } from '../../app/dayChanged.ts'
 import { isDialogOpen } from '../../app/dialogOpen.ts'
@@ -36,7 +37,8 @@ const BUSY_RENEW_MS = 20_000
 /** Whether any dialog of the app is open — a native `<dialog>` is how every one of them is drawn (DS §3 Dialog). */
 const presenceNow = (): TipPresence => ({
   busy: isDialogOpen(document),
-  theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+  // The page's theme as the window should wear it — any of the list (D-1021); an unwritten attribute is dark's `:root`.
+  theme: themeOf(document.documentElement.dataset.theme) ?? 'dark',
 })
 
 export function TipsProvider({ accountId, children }: { accountId: string | null; children: ReactNode }) {

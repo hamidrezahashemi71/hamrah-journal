@@ -24,9 +24,10 @@
   color: var(--text-secondary);
 }
 
+/* A text link: the theme's link colour where it declares one («طلوع»), else this link's own tone (D-1022). */
 .action {
   justify-self: start;
-  color: var(--text-primary);
+  color: var(--link, var(--text-primary));
   text-decoration: underline;
 }
 
@@ -38,7 +39,7 @@
 }
 
 .error {
-  color: var(--loss);
+  color: var(--danger);
 }
 
 /* TERM-1 item 4: the one line every no-instrument symptom became, with its one button. */

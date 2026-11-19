@@ -46,10 +46,11 @@ describe('what the window is handed', () => {
     expect(textDirection('— 42 —')).toBe('')
   })
 
-  it('wears the app’s own tokens in both themes — the values UI_DESIGN_SYSTEM §2.1 tables', () => {
+  it('wears the app’s own tokens in every theme — the values UI_DESIGN_SYSTEM §2.1 tables', () => {
     const sheet = readTokenSheet() ?? ''
     expect(tipPalette(sheet, 'dark')).toEqual({ ground: '#2a2620', edge: '#554e44', ink: '#ede7dd', quiet: '#a59b91', hover: '#3a342c' })
     expect(tipPalette(sheet, 'light')).toEqual({ ground: '#ffffff', edge: '#b9b2a0', ink: '#241f19', quiet: '#6f6656', hover: '#efece5' })
+    expect(tipPalette(sheet, 'sunrise')).toEqual({ ground: '#15153f', edge: '#3a3a6a', ink: '#ffffff', quiet: '#acaec2', hover: '#1c1c45' })
   })
 
   it('answers null — no window — when a token does not resolve to a plain colour', () => {

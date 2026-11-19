@@ -3,7 +3,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--loss);
+  color: var(--danger);
   font-weight: var(--weight-medium);
 }
 

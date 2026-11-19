@@ -3,9 +3,10 @@
  * the same way, because the spec asks for exactly that and because a second preference invented a second
  * shape would be two things to remember instead of one.
  *
- * **Three states, not two.** Stored `light`, stored `dark`, or nothing stored — and nothing stored means
- * *follow the operating system*, which is the default the spec names. `null` is therefore a real value here
- * in the same way `null` is a real Direction (D-125): it is "he has not said", not "dark".
+ * **One more state than there are themes.** A stored theme (`shared/theme.ts`'s list — dark, light, «طلوع»), or
+ * nothing stored — and nothing stored means *follow the operating system*, which is the default the spec names. `null`
+ * is therefore a real value here in the same way `null` is a real Direction (D-125): it is "he has not said", not
+ * "dark". The system can only ask for dark or light; «طلوع» comes only by his choice (THEME-1, D-1021).
  *
  * **Where it lives: `localStorage`**, beside the language, for D-145's reasons — a UI preference is not
  * journal data: no row, no migration, nothing in a backup. Clearing site data loses it and the app follows
@@ -19,20 +20,20 @@
  * own. Nothing else can disagree with it, so there is nothing a reload would protect.
  */
 
+import { themeOf, type Theme } from '../../shared/theme.ts'
 import type { ReadableStorage, WritableStorage } from './language.ts'
 
-export type Theme = 'dark' | 'light'
+export { THEMES, themeOf, type Theme } from '../../shared/theme.ts'
 
 export const THEME_STORAGE_KEY = 'hamrah.theme'
 
 /** With nothing stored and nothing to ask, the app is dark — he works beside dark charts (UX rule 7). */
 export const DEFAULT_THEME: Theme = 'dark'
 
-/** The stored theme, or `null` for "follow the system". A value that is neither is treated as absent. */
+/** The stored theme, or `null` for "follow the system". A value that names no theme is treated as absent. */
 export function readTheme(storage: () => ReadableStorage): Theme | null {
   try {
-    const stored = storage().getItem(THEME_STORAGE_KEY)
-    return stored === 'dark' || stored === 'light' ? stored : null
+    return themeOf(storage().getItem(THEME_STORAGE_KEY))
   } catch {
     return null
   }
@@ -68,7 +69,7 @@ export function prefersLight(): boolean {
 }
 
 /**
- * **The one writer of `<html data-theme>`**, used by `main.tsx` before the first render and by the toggle
+ * **The one writer of `<html data-theme>`**, used by `main.tsx` before the first render and by the theme menu
  * afterwards. One writer because two would be D-145's defect in a second costume: the attribute is the only
  * thing the palette answers to, so whatever sets it decides the theme, and a second setter is a second
  * source of truth for one value.

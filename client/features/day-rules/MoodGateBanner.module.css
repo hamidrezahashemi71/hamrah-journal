@@ -1,7 +1,7 @@
 /*
- * Q1's banner (GREEN-2): the one place outside a figure where the loss colour fills a surface — the day is over, and
- * it has to be seen from across the room. The fill is the loss colour mixed into the page, so the text keeps its own
- * contrast in both themes; the rule above it is the colour at full strength.
+ * Q1's banner (GREEN-2): the one place outside a figure where what says no (`--danger`, D-1022 — the loss colour in
+ * dark and light) fills a surface — the day is over, and it has to be seen from across the room. The fill is that colour
+ * mixed into the page, so the text keeps its own contrast in every theme; the rule above it is the colour at full strength.
  *
  * **Last in the column, stuck to the window's foot** (D-665): it is drawn on every view and seen on every scroll, yet it
  * takes no room above anything — the header, the calendar and the cards keep their heights whatever the day holds
@@ -12,8 +12,8 @@
   inset-block-end: 0;
   z-index: 3;
   padding: var(--space-2) var(--space-4);
-  background: color-mix(in srgb, var(--loss) 22%, var(--bg-page));
-  border-block-start: 2px solid var(--loss);
+  background: color-mix(in srgb, var(--danger) 22%, var(--bg-page));
+  border-block-start: 2px solid var(--danger);
   color: var(--text-primary);
   font-size: var(--text-sm);
   font-weight: 600;

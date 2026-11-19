@@ -53,8 +53,8 @@
   color: var(--text-primary);
 }
 
-/* A failure borrows the loss colour, as the danger button does: something he is counting on did not happen. */
+/* A failure wears `--danger`, as the danger button does: something he is counting on did not happen. */
 .copy[data-state='failed'] {
-  color: var(--loss);
-  border-color: var(--loss);
+  color: var(--danger);
+  border-color: var(--danger);
 }

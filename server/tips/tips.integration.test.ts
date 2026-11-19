@@ -127,6 +127,10 @@ describe('the page’s read — a GET that writes nothing (live-trade.spec, term
     await read('?busy=0&theme=light')
     expect(memory.busyUntilMs()).toBe(NOW.getTime() + 60_000)
     expect((await send('GET', `/accounts/${accountId}/today?busy=2`)).status).toBe(400)
+    // «طلوع» (THEME-1, D-1021): a theme of the list is carried, not refused — the window wears it.
+    await read('?busy=0&theme=sunrise')
+    expect(memory.theme()).toBe('sunrise')
+    expect((await send('GET', `/accounts/${accountId}/today?theme=sepia`)).status).toBe(400)
   })
 })
 

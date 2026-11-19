@@ -23,13 +23,15 @@ const en = {
    */
   preferences: {
     language: 'Language',
-    /** UX-6B: the pair's labels in Settings → «ژورنال» (D-821) — «ظاهر», «روشن», «تیره» are his approved words (§13). */
+    /**
+     * UX-6B: the pair's labels in Settings → «ژورنال» (D-821) — «ظاهر», «روشن», «تیره» are his approved words (§13). Since
+     * THEME-1 (D-1023) `theme` also names the toolbar's menu, and the three names are its items.
+     */
     theme: 'Theme',
     light: 'Light',
     dark: 'Dark',
-    /** The theme button's name and tooltip: what a press does (UX-3, D-441) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
-    toLight: 'Switch to light theme',
-    toDark: 'Switch to dark theme',
+    /** THEME-1: «طلوع» is his word, and "Sunrise" his ruling for the English (2026-11-19) — `FARSI_COPY_REVIEW.md` §132. */
+    sunrise: 'Sunrise',
     /** WRAP-1 item 5 — `FARSI_COPY_REVIEW.md` §61; the Farsi is his own word. */
     reload: 'Reload',
   },

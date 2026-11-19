@@ -45,5 +45,5 @@
 
 .damaged {
   grid-column: 2 / -1;
-  color: var(--loss);
+  color: var(--danger);
 }

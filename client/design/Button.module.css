@@ -76,15 +76,15 @@
   color: var(--text-primary);
 }
 
-/* Destructive actions borrow the loss colour: in this app that hue already means "this took
-   something away from you", so it carries the warning without introducing a fifth accent. */
+/* Destructive actions wear what says no (`--danger`, D-1022): the loss colour in dark and light, where that hue
+   already means "this took something away from you"; the chart's red in «طلوع», whose loss is gold. */
 .danger {
   background: transparent;
-  color: var(--loss);
+  color: var(--danger);
   border-color: var(--border);
 }
 
 .danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--loss) 14%, transparent);
-  border-color: var(--loss);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border-color: var(--danger);
 }

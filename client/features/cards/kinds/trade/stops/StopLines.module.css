@@ -26,7 +26,8 @@
   font-style: italic;
 }
 
-/* The stop and target history (STOP-HIST-1): one row, its steps inline; a widening in the muted red of a loss. */
+/* The stop and target history (STOP-HIST-1): one row, its steps inline; a widening in what says no (`--danger`: the
+   muted red of dark and light, the chart's stop red in «طلوع», D-1022). */
 .steps {
   display: inline-flex;
   flex-wrap: wrap;
@@ -45,7 +46,7 @@
 }
 
 .widened {
-  color: var(--loss);
+  color: var(--danger);
 }
 
 /* A stop past the entry — profit locked in, so the profit's green (FIELD-1G, D-621). «کمتر شد» keeps the label's ink. */

@@ -3,13 +3,13 @@
  * `SizingPanel.module.css` (`.gate` is `.shut` now); `.pass` is the send dialog's ✓ — a rule kept, so compliance's own tone, never money's (D-222).
  */
 
-/* ✖: shut, in the loss colour — a warning above the answer, never in place of it. */
+/* ✖: shut, in what says no (`--danger`, D-1022) — a warning above the answer, never in place of it. */
 .shut {
   margin: 0 0 var(--space-1);
   padding-inline-start: var(--space-2);
-  border-inline-start: 3px solid var(--loss);
+  border-inline-start: 3px solid var(--danger);
   font-weight: 600;
-  color: var(--loss);
+  color: var(--danger);
 }
 
 /* ⚠: a caution, not a stop — the caution ink, the same rule and weight as a ✖ row beside it. */

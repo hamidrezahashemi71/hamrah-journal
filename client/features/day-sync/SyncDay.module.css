@@ -46,7 +46,7 @@
 .error {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--loss);
+  color: var(--danger);
 }
 
 .rows {
@@ -125,7 +125,7 @@
 .refusal {
   padding-block: var(--space-1);
   font-size: var(--text-sm);
-  color: var(--loss);
+  color: var(--danger);
 }
 
 .actions {

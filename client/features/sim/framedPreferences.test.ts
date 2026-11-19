@@ -18,6 +18,12 @@ describe('carryFramedPreferences', () => {
     expect(items.get(THEME_STORAGE_KEY)).toBe('light')
   })
 
+  it('carries «طلوع» as well — every theme of the list, not only the two the system knows (D-1021)', () => {
+    const { items, storage } = memory()
+    carryFramedPreferences('?theme=sunrise', storage)
+    expect(items.get(THEME_STORAGE_KEY)).toBe('sunrise')
+  })
+
   it('ignores a value that is not one of them, and an address that names neither', () => {
     const { items, storage } = memory()
     carryFramedPreferences('?lang=de&theme=neon&other=1', storage)

@@ -1,8 +1,12 @@
+import type { Theme } from '../../shared/theme.ts'
+
 /**
  * **The tip window's colours, read from the app's own token sheet** (MENTOR-1B, the owner's ruling R1: "the app's
  * colours") — `client/design/tokens.css` stays the one place a colour is written (`palette-use.test.ts`); the window is
- * handed the resolved values of five semantic tokens for the theme the page last reported. Pure: the sheet's text in,
- * five hex colours out, or null when one does not resolve to a plain hex (the window is then not shown, and said).
+ * handed the resolved values of five semantic tokens for the theme the page last reported — any of `shared/theme.ts`'s:
+ * dark is `:root`, every other its own `:root[data-theme='…']` block over it, as the cascade lays them (D-1021). Pure: the
+ * sheet's text in, five hex colours out, or null when one does not resolve to a plain hex (the window is then not shown,
+ * and said).
  */
 export interface TipPalette {
   /** `--bg-raised`: a raised box's ground, as the toast's. */
@@ -31,11 +35,11 @@ function declarations(sheet: string, selector: string): Map<string, string> {
   return found
 }
 
-export function tipPalette(sheet: string, theme: 'dark' | 'light'): TipPalette | null {
+export function tipPalette(sheet: string, theme: Theme): TipPalette | null {
   const dark = declarations(sheet, ':root')
-  const light = theme === 'light' ? declarations(sheet, ":root[data-theme='light']") : new Map<string, string>()
+  const own = theme === 'dark' ? new Map<string, string>() : declarations(sheet, `:root[data-theme='${theme}']`)
   const resolve = (name: string, depth: number): string | null => {
-    const value = light.get(name) ?? dark.get(name)
+    const value = own.get(name) ?? dark.get(name)
     if (value === undefined || depth > 8) return null
     if (/^#[0-9a-f]{6}$/iu.test(value)) return value
     const alias = /^var\((--[\w-]+)\)$/u.exec(value)

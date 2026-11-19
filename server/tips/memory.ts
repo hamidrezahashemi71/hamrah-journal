@@ -1,3 +1,4 @@
+import type { Theme } from '../../shared/theme.ts'
 import { busyUntilAfter } from '../domain/tips/hold.ts'
 
 /**
@@ -20,9 +21,9 @@ export interface TipMemory {
   markAsked(accountId: string, day: string, codes: readonly string[]): void
   dropped(accountId: string, day: string): ReadonlySet<string>
   drop(accountId: string, day: string, codes: readonly string[]): void
-  report(presence: { readonly busy: boolean; readonly theme: 'dark' | 'light' }, nowMs: number): void
+  report(presence: { readonly busy: boolean; readonly theme: Theme }, nowMs: number): void
   busyUntilMs(): number | null
-  theme(): 'dark' | 'light'
+  theme(): Theme
   /** Notes the open-position count the guard read; answers when it last changed. */
   positions(accountId: string, count: number | null, nowMs: number): number | null
 }
@@ -34,7 +35,7 @@ export function createTipMemory(): TipMemory {
   const counts = new Map<string, { readonly count: number; readonly changedAtMs: number | null }>()
   let busy = false
   let busyUntil: number | null = null
-  let theme: 'dark' | 'light' = 'dark'
+  let theme: Theme = 'dark'
   const key = (accountId: string, day: string): string => `${accountId}|${day}`
   return {
     look(accountId, day, atMs) {

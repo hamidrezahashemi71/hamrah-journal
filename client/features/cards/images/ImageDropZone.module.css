@@ -56,12 +56,12 @@
 /*
  * A refusal — what was pasted, dropped or picked was not an image.
  *
- * Clay, the loss colour, because this is the one place in the image box where something did not
+ * What says no (`--danger`, D-1022), because this is the one place in the image box where something did not
  * happen. It is a sentence rather than an icon: the hint above says what to do, and this has to
  * say why that did not work, in the same voice.
  */
 .notice {
   margin: 0;
-  color: var(--loss);
+  color: var(--danger);
   font-size: var(--text-sm);
 }

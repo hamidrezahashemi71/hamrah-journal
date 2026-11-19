@@ -2,7 +2,7 @@ import { COMMON_WORDS } from '../design/locale/index.ts'
 import { ModeSwitch } from '../features/sim-switch/ModeSwitch.tsx'
 import { LanguageToggle } from './LanguageToggle.tsx'
 import { ReloadButton } from './ReloadButton.tsx'
-import { ThemeToggle } from './ThemeToggle.tsx'
+import { ThemeMenu } from './ThemeMenu.tsx'
 import { useWords } from './locale/useWords.ts'
 import styles from './Preferences.module.css'
 
@@ -18,8 +18,8 @@ import styles from './Preferences.module.css'
  * *every* toolbar rather than only the journal's for a plain reason: with no accounts yet the app lands on
  * the accounts screen, and a first-run journal must not be a journal whose language cannot be changed.
  *
- * Compact by design, and more so since UX-3 (D-441): one icon button and one small select, no labelled rows. The
- * column is 600px and the toolbar lives inside it.
+ * Compact by design, and more so since UX-3 (D-441): one icon button and one small select, no labelled rows — the icon
+ * button opens the three themes since THEME-1 (D-1023). The column is 600px and the toolbar lives inside it.
  */
 export function Preferences() {
   const words = useWords(COMMON_WORDS).preferences
@@ -30,7 +30,7 @@ export function Preferences() {
       <ModeSwitch />
       {/* WRAP-1 item 5: «بارگذاری دوباره», in the same row as the pair. */}
       <ReloadButton label={words.reload} />
-      <ThemeToggle switchTo={{ dark: words.toDark, light: words.toLight }} />
+      <ThemeMenu label={words.theme} names={{ dark: words.dark, light: words.light, sunrise: words.sunrise }} />
       <LanguageToggle label={words.language} />
     </span>
   )

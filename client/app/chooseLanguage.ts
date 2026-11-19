@@ -22,7 +22,7 @@ export function holdLanguage(next: LanguageHold): () => void {
  * **A language chosen** — from the toolbar's select or Settings → «ژورنال» (UX-6B, D-821): one function, so the two
  * never differ. Parsed, not trusted: only a language on offer, other than the one in force, is a choice. Telegram's
  * «زبان فعلی اپ» follows the switch (WRAP-2): told first, then the reload — whatever its answer. A language reloads
- * the page; the theme does not (`ThemeToggle` says why). While a hold stands, nothing is written until it says so.
+ * the page; the theme does not (`ThemeMenu` says why). While a hold stands, nothing is written until it says so.
  */
 export function chooseLanguage(current: Language, value: string): void {
   const language = LANGUAGES.find((offered) => offered === value)

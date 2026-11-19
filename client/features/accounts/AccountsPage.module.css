@@ -18,7 +18,7 @@
 
 .error {
   margin: 0;
-  color: var(--loss);
+  color: var(--danger);
 }
 
 .empty {

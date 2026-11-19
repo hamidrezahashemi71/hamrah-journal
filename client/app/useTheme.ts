@@ -26,7 +26,7 @@ export function useTheme(): readonly [Theme, (theme: Theme) => void] {
   const current = useSyncExternalStore(subscribe, snapshot)
   useEffect(() => { applyTheme(current) }, [current])
   const choose = useCallback((theme: Theme) => {
-    // A refused write changes nothing on screen (`ThemeToggle`'s rule): a light page that is dark again on the next
+    // A refused write changes nothing on screen (`ThemeMenu`'s rule): a light page that is dark again on the next
     // load, with no way to tell why, is worse than a press that did nothing.
     if (writeTheme(() => window.localStorage, theme)) window.dispatchEvent(new Event(CHANGED))
   }, [])

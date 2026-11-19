@@ -4,15 +4,15 @@
   color: var(--text-secondary);
 }
 
-/* The breach: the simulation rule's banner, in the loss colour the error lines use — said, never blocking. */
+/* The breach: the simulation rule's banner, in `--danger`, which the error lines use — said, never blocking. */
 .banner {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--loss);
+  border: 1px solid var(--danger);
   border-radius: var(--radius);
-  color: var(--loss);
+  color: var(--danger);
   font-size: var(--text-sm);
 }
 

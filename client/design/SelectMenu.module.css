@@ -43,7 +43,7 @@
 }
 
 .invalid {
-  border-color: var(--loss);
+  border-color: var(--danger);
 }
 
 /* The arrow is a hint, not a control: it never competes with the value beside it. */

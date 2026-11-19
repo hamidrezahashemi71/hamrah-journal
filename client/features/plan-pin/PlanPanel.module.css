@@ -119,18 +119,18 @@ button.figure:hover {
   color: var(--text-primary);
 }
 
-/* Something he is counting on did not happen: the loss colour, as a refused copy everywhere else (D-207). */
+/* Something he is counting on did not happen: `--danger`, as a refused copy everywhere else (D-207, D-1022). */
 .figure[data-state='failed'] {
-  border-color: var(--loss);
+  border-color: var(--danger);
 }
 
 .figure[data-state='failed'] .caption {
-  color: var(--loss);
+  color: var(--danger);
 }
 
 .failed {
   margin: 0;
-  color: var(--loss);
+  color: var(--danger);
   font-size: var(--text-xs);
 }
 

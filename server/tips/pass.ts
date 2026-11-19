@@ -1,5 +1,6 @@
 import { ROTATION } from '../../shared/lessons/triggers.ts'
 import { TIP_ANSWER_WORDS } from '../../shared/tips/words.ts'
+import type { Theme } from '../../shared/theme.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import { rotationHeld } from '../domain/tips/hold.ts'
 import { rotationDueAtMs } from '../domain/tips/rotation.ts'
@@ -26,7 +27,7 @@ export interface TipPassDeps extends TipDeps {
   readonly window: TipWindow
   readonly language: () => 'fa' | 'en'
   /** The window's colours for the theme the page last reported; null when the token sheet cannot give them. */
-  readonly palette: (theme: 'dark' | 'light') => TipPalette | null
+  readonly palette: (theme: Theme) => TipPalette | null
   readonly afterWrite: () => void
   readonly report?: (message: string) => void
 }

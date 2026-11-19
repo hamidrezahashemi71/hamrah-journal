@@ -37,7 +37,7 @@
 }
 
 .error .glyph {
-  color: var(--loss);
+  color: var(--danger);
 }
 
 .text {

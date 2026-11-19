@@ -86,6 +86,12 @@
   color: var(--text-faint);
 }
 
+/* A source that is a web address is a text link: the theme's link colour where it declares one («طلوع»), else the
+   source's own faint tone (D-1022). A source that is not an address stays faint text. */
+a.ref {
+  color: var(--link, var(--text-faint));
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -124,7 +130,7 @@
 
 /* Over 280: the day review's counter, as there (its words say how many over — never the colour alone). */
 .over {
-  color: var(--loss);
+  color: var(--danger);
 }
 
 .ticks {

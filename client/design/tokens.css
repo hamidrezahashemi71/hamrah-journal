@@ -159,6 +159,11 @@
 
   --profit: var(--jade);
   --loss: var(--clay);
+  /* **What says no** (THEME-1, D-1022): an error, a refusal, a ✖ gate row, the danger button, a failed piece, the mood
+     gate, a stop moved away from the entry. It shared the loss colour until a theme gave the loss a colour of its own
+     («طلوع»'s gold), and an error drawn in that gold would read as money. Dark and light keep it the loss colour,
+     through this alias, so neither moved a pixel. A money colour is kept where money is meant (`money-colour.test.ts`). */
+  --danger: var(--loss);
 
   /* **A rule kept is not money** (D-031, extended in 14f as D-222). Compliance is process; profit is outcome, and
      a well-sized plan that lost must not wear the colour of a trade that won. So it has its own quiet tone, held
@@ -193,6 +198,11 @@
   --chart-peak: var(--text-faint);
   --chart-limit: var(--caution);
   --chart-grid: var(--border);
+  /* The outcome split's two alternating blocks (STATS-1C B3, THEME-1 D-1022): the curve's two lines in dark and light. A
+     theme whose curve line takes a hue says its own pair, so the neighbours still differ in lightness and never by hue
+     alone (law 1) — `tokens.test.ts` holds both, and the count in the page's ground on each, in every theme. */
+  --chart-block-a: var(--chart-balance);
+  --chart-block-b: var(--chart-equity);
   /* His tags' eight chip colours (FIELD-1D, D-596): a chip's border and dot, never its text — the palette's own hues and
      the kind accents, so a tag never brings a new colour to the page. Held to 3:1 on every ground by `tokens.test.ts`. */
   --tag-jade: var(--jade);
@@ -460,6 +470,126 @@
   --kind-live: #5e5d1e;
 
   color-scheme: light;
+}
+
+/*
+ * ── «طلوع» — his MetaTrader chart's colours (THEME-1, owner 2026-11-19; D-1021) ─────────────────────────────────────
+ *
+ * A third theme beside dark and light, neither replaced. Its meaning colours are its own, as on his chart: a profit
+ * is the rising candle's teal and a loss the falling candle's gold. What no theme may break holds here as in the other
+ * two (UI_DESIGN_SYSTEM §1): every ink at 4.5:1 on every ground (`contrast.test.ts`), and a loss keeps its sign and its
+ * words, which the components carry whatever the colour (law 1).
+ *
+ * Chosen only by his hand: the system can ask for dark or light, never for this. One block keyed on the attribute,
+ * as light is. The ground is his chart's own navy; every step above it is the same hue, lifted. His rulings in planning
+ * place the chart's other colours: the ask line's red is what says no, the last-price line's pale blue is the accent
+ * (the primary button, the focus ring, a link, the star), and the line chart's green draws the equity curve. The
+ * caution stays the quiet rose of dark, never gold and never red. His chart's black grid is not taken: on navy a
+ * black hairline is invisible, so the hairlines are navy steps.
+ *
+ * Every themed token is said here (the parity test), and the measured figures are in D-1021.
+ */
+
+:root[data-theme='sunrise'] {
+  /* ── Raw navy. Higher number, darker step, as the ink ramp. 900 is his chart's background, 6 6 30. ────────────── */
+
+  --navy-900: #06061e;
+  --navy-850: #09092a;
+  --navy-800: #0d0d33;
+  --navy-700: #15153f;
+  --navy-650: #1c1c45;
+  --navy-600: #25254f;
+  --navy-500: #3a3a6a;
+  /* The quietest navy that clears 3:1 against the raised ground an input is painted on (3.57). */
+  --navy-450: #6a6e9c;
+  --navy-400: #5d618a;
+  /* Faint and secondary are near-neutral greys with a cast of the navy: a stronger cast would out-saturate the quiet
+     tones that must stay above them (law 8's check), and grey reads as text where a tint reads as a meaning. */
+  --navy-350: #9496ad;
+  --navy-300: #acaec2;
+  --navy-50: #ffffff;
+
+  /* His chart's colours, exactly: rising 38 166 154, falling Gold, ask and stop 239 83 80, last price 156 186 240, the
+     line chart 86 186 132. The pale blue's hover step is the same hue, lighter. */
+  --mt-teal: #26a69a;
+  --mt-gold: #ffd700;
+  --mt-red: #ef5350;
+  --mt-blue: #9cbaf0;
+  --mt-blue-hover: #b9cdf5;
+  --mt-green: #56ba84;
+
+  /* ── Semantic ───────────────────────────────────────────────────────────────────────── */
+
+  --bg-page: var(--navy-900);
+  --bg-rail: var(--navy-850);
+  --bg-surface: var(--navy-800);
+  --bg-raised: var(--navy-700);
+  --bg-hover: var(--navy-700);
+  --bg-raised-hover: var(--navy-650);
+
+  --border: var(--navy-600);
+  --border-strong: var(--navy-500);
+  --border-control: var(--navy-450);
+  --border-control-hover: var(--navy-300);
+
+  --text-primary: var(--navy-50);
+  --text-secondary: var(--navy-300);
+  --text-disabled: var(--navy-400);
+  --text-faint: var(--navy-350);
+
+  /* The meaning colours of this theme: the candle's teal up, its gold down, and the red of a stop for what says no. The
+     red is his exact value; it reads 4.63 on the raised hover ground, the weakest pair of the matrix. */
+  --profit: var(--mt-teal);
+  --loss: var(--mt-gold);
+  --danger: var(--mt-red);
+
+  /* The quiet tones are dark's own: each clears 5.6 on every navy ground and stays under half the teal's saturation. */
+  --compliance-within: var(--olive);
+  --news: var(--amber);
+  --text-mark-amber: var(--amber);
+  --text-mark-olive: var(--olive);
+  --text-mark-rust: var(--rust);
+  --mood-heated: var(--rust);
+  --practice: var(--orchid);
+  --tag-jade: var(--jade);
+  --tag-clay: var(--clay);
+  --tag-olive: var(--olive);
+  --tag-gold: var(--gold);
+  --tag-blue: #8aa6c8;
+  --tag-teal: #7db3b5;
+  --tag-violet: #b49ac7;
+  --tag-slate: #a5a9b3;
+
+  /* The last-price line's pale blue is the accent: the star is not gold here, because gold is a loss in this theme. */
+  --star: var(--mt-blue);
+  --focus-ring: var(--mt-blue);
+  --accent-fill: var(--mt-blue);
+  --accent-fill-hover: var(--mt-blue-hover);
+  /* A text link (D-1022): declared only by a theme that colours its links; the others keep each link's own tone. */
+  --link: var(--mt-blue);
+
+  /* The equity curve takes his line chart's green — never a profit or loss colour, so the curve still looks the same on
+     a red day and a green one. The outcome bar's pair is then white and green: two lightnesses, not two hues alone. */
+  --chart-balance: var(--mt-green);
+  --chart-block-a: var(--text-primary);
+  --chart-block-b: var(--mt-green);
+
+  /* The brand's gold is the logo's, in every theme. */
+  --mark-fill: var(--gold);
+
+  /* A modal's dim: the navy's own black, at dark's strength. */
+  --backdrop: rgb(2 2 12 / 70%);
+
+  /* The card kinds keep dark's hues: each clears 6 on every navy ground, inside one band, so none shouts or recedes. */
+  --kind-analysis: #8aa6c8;
+  --kind-plan: #7db3b5;
+  --kind-trade: #c7a56b;
+  --kind-result: #b49ac7;
+  --kind-note: #93ae97;
+  --kind-balance: #a5a9b3;
+  --kind-live: #a9ad6e;
+
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {

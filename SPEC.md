@@ -42,6 +42,9 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > reading a fence that is no longer true. Built on 13b as one more block in `tokens.css`, held to the same
 > contrast assertions as the dark palette, plus a toolbar toggle — see D-183.
 >
+> **A third theme, «طلوع», is in** (THEME-1, the owner's rulings of 2026-11-19; D-1021): his MetaTrader chart's colours,
+> one more block in `tokens.css` under the same contrast assertions, chosen from the toolbar's theme menu. Tokens only.
+>
 > **A live risk guard is in, by the owner's rulings of 2026-10-08** (`HAMRAH_LIVE_ASSISTANT_SPEC.md` §1.4 and §1.5,
 > recorded as D-386): the journal may read MetaTrader on a timer **for the live features only**, and store the
 > alerts it measures. It warns and never acts — "it never places, modifies or cancels an order" below is unchanged,
