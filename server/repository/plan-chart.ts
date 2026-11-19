@@ -14,6 +14,10 @@ import { LINK_SOURCE_KIND_IDS } from './open-plans.ts'
  *
  * The mark is only a wish: whether a marked plan is drawn is derived on every tick of the loop (open = `listOpenPlans`,
  * `server/plan-lines/pass.ts`), so a withdrawn or filled plan keeps its mark and draws nothing.
+ *
+ * **Two hands write it** (UX-11 item 2, D-1031): his press, and the executor's pass as the plan's order moves — placed,
+ * on; expired, cancelled or removed by its price with no other order of the plan live, off (`followChart`). The same
+ * statement either way: no revision, no edit.
  */
 export function setShowOnChart(db: Db, cardId: string, on: boolean): Card | null {
   refuseOwnerOnTwinCard(db, cardId, 'owner') // his mark never lands on a mechanical card (SIM-4)

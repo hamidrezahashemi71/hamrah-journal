@@ -9,7 +9,8 @@ import { headerCallDay } from '../http/account-broker-day.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { getCard } from '../repository/cards.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
-import { applyAck, listAwaitingAnswers, markCancelRefused } from '../repository/executor-orders.ts'
+import { applyAck, listAwaitingAnswers, listOrdersOfPlan, markCancelRefused } from '../repository/executor-orders.ts'
+import { setShowOnChart } from '../repository/plan-chart.ts'
 import { getClosure } from '../repository/plan-closures.ts'
 import { writeCancel, type ExecutorDeps } from './service.ts'
 
@@ -21,7 +22,8 @@ import { writeCancel, type ExecutorDeps } from './service.ts'
  * 1. **The EA's answers, in order.** For each live order, `ack-<login>-<id>-<n>.txt` from `n = last + 1` up: each is
  *    applied only onto the row whose last is `n − 1`; a missing, partial or malformed file stops the reading of that
  *    order until a later tick — an answer is never skipped, and none is applied twice. An end (FILLED, REMOVED,
- *    EXPIRED, REFUSED, WOULD_PLACE) is the last: nothing after it is read.
+ *    EXPIRED, REFUSED, WOULD_PLACE) is the last: nothing after it is read. Its plan's chart mark follows a placement
+ *    and an unfilled end (`followChart`, UX-11 item 2).
  * 2. **A plan closed means its order goes** (E-3): deleted, withdrawn, closed by the broker or marked missed → CANCEL —
  *    at any age (UX-10C, M7); only E-6's removals keep `isLiveAt`'s window.
  * 3. **E-6: a red day gate removes them all** — R1's limit, R6 at its max, the mood gate, R9's room below an order's
@@ -44,7 +46,27 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
       const text = deps.files.read(ackFileOf(order.login, order.id, n))
       const ack = text === null ? null : parseAck(text)
       if (ack?.id !== order.id || !applyAck(deps.db, order.id, n, ack, at)) return
+      followChart(order, ack.status)
       if (!isLive(ack.status)) return // an end is the last answer: nothing after FILLED, REMOVED, EXPIRED or REFUSED
+    }
+  }
+
+  /**
+   * **The chart follows the order** (UX-11 item 2, reading (B) as he ruled it; D-1031): placed, its plan's «نمایش روی
+   * چارت» is switched on — a live order shows; expired, cancelled or removed by its price, switched off — unless another
+   * order of the plan is live. A refusal, a DRY_RUN answer or a fill changes nothing (a filled plan is no longer open and
+   * draws nothing). Through the mark's one writer, as his press — no revision; the plans file follows on its tick. A
+   * write the writer refuses is reported and the answer stands.
+   */
+  function followChart(order: ExecutorOrder, status: ExecutorOrder['status']): void {
+    if (order.plan_card_id === null || (status !== 'PLACED' && status !== 'REMOVED' && status !== 'EXPIRED')) return
+    const planId = order.plan_card_id
+    const anotherLive = listOrdersOfPlan(deps.db, planId).some((one) => one.id !== order.id && isLive(one.status))
+    if (status !== 'PLACED' && anotherLive) return
+    try {
+      setShowOnChart(deps.db, planId, status === 'PLACED')
+    } catch (cause: unknown) {
+      report(cause)
     }
   }
 
