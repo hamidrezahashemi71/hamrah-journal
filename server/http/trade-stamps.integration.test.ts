@@ -88,7 +88,7 @@ describe('the day read’s trade stamps', () => {
     })
     leg(account.id, 385_816_903, 'at_risk')
     leg(other.id, 385_816_999, 'yes')
-    savePropRules(temp.db, account.id, { ...DEFAULT_PROP_RULES, allowed_setups: ['SP2L'] }, instantOf('2026-10-20T09:00:00'))
+    savePropRules(temp.db, account.id, { ...DEFAULT_PROP_RULES, allowed_setups: ['BRK'] }, instantOf('2026-10-20T09:00:00'))
     const trade = (broker: string, over: Partial<Card>): Card =>
       createCard(temp.db, makeTradeCard(account.id, { day: DAY, mt5_broker_time: broker, occurred_at: instantOf(broker), ...over }), BY_OWNER)
     const seen = trade('2026-10-20T15:00:00', { mt5_position_ticket: 'POSITION:385816903', setup_id: 'SP2L@1.0' })
@@ -96,8 +96,9 @@ describe('the day read’s trade stamps', () => {
 
     const stamps = dayAttachments(temp.db, account.id, listCardsByDay(temp.db, account.id, DAY)).trade_stamps
 
-    expect(stamps[seen.id]).toMatchObject({ alive_tomorrow: 'at_risk', setup_outside: false })
-    expect(stamps[elsewhere.id]).toMatchObject({ alive_tomorrow: null, setup_outside: true })
+    expect(stamps[seen.id]).toMatchObject({ alive_tomorrow: 'at_risk', setup_outside: true })
+    // «Main» (NONE) is never outside — the built-in play, his main path (HOUG-1, D-1026).
+    expect(stamps[elsewhere.id]).toMatchObject({ alive_tomorrow: null, setup_outside: false })
   })
 
   it('reads nothing for a day with no trade', () => {

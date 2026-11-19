@@ -108,11 +108,11 @@ describe('the plan form’s rows', () => {
   it('says when the draft’s setup is off the account’s list — by name, every version — and changes no row', async () => {
     const outside = async (setup_id: string | null) => ((await (await ask(draft({ setup_id }))).json()) as { setup_outside: boolean; rows: GateRow[] })
     expect((await outside('NONE')).setup_outside).toBe(false) // no list: nothing is outside
-    savePropRules(temp.db, accountId, { ...DEFAULT_PROP_RULES, allowed_setups: ['SP2L'] }, '2026-10-12T09:00:00+03:30')
-    expect((await outside('SP2L@1.0')).setup_outside).toBe(false)
+    savePropRules(temp.db, accountId, { ...DEFAULT_PROP_RULES, allowed_setups: ['BRK'] }, '2026-10-12T09:00:00+03:30')
+    expect((await outside('NONE')).setup_outside).toBe(false) // «Main», the built-in play — never outside (HOUG-1, D-1026)
     expect((await outside(null)).setup_outside).toBe(false) // not tagged yet
-    const none = await outside('NONE')
-    expect(none.setup_outside).toBe(true)
-    expect(none.rows).toEqual((await outside('SP2L@1.0')).rows)
+    const off = await outside('SP2L@1.0')
+    expect(off.setup_outside).toBe(true)
+    expect(off.rows).toEqual((await outside('NONE')).rows)
   })
 })

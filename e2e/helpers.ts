@@ -258,9 +258,10 @@ export async function saveSettings(page: Page, category: SettingsCategory): Prom
 
 /**
  * **A #plan saves only with a play pressed** (PLAY-1A; the owner's ruling Q4, D-992): a spec that is not about plays
- * presses «بدون پلی» — a decision, as he would make it — before it saves a plan through the form. Only while the plan
- * form is open with no play pressed: a play already pressed (a prep plan's, his own, a saved card's) is never cleared,
- * and a form of another kind has no such group, so the helper does nothing there.
+ * presses «Main» — a decision, as he would make it — before it saves a plan through the form. Only while the plan form
+ * is open with no play pressed: since HOUG-1 (D-1026) a new plan opens on «Main», so this does nothing on one — it
+ * presses only on an old blank plan opened to edit. A play already pressed is never cleared, and a form of another kind
+ * has no such group, so the helper does nothing there.
  */
 export async function pressAPlayIfAsked(page: Page): Promise<void> {
   const group = page.getByRole('dialog').locator('[data-chips="plan-play"]')

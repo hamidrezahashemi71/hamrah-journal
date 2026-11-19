@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { MISTAKE_IDS } from '../mistakes/index.ts'
 import { IdSchema, LocalDaySchema, MinorAmountSchema } from './primitives.ts'
 import { BreakoutsSchema, CaptureSchema, ProcessSchema, SkillsSchema, SpeedSchema, VersusSchema } from './stats-blocks.ts'
-import { ExpectancySchema, HypoPlayRowSchema, PlayRowSchema, RollingSchema, WinLossSchema } from './stats-expectancy.ts'
+import { ExpectancySchema, HypoPlayRowSchema, MainTagRowSchema, PlayRowSchema, RollingSchema, WinLossSchema } from './stats-expectancy.ts'
 import { CapUseSchema, DailyPointSchema, OutcomesSchema, TradeLineSchema, WinRateSchema } from './stats-layout.ts'
 import { AmountSchema, CountSchema, MoneyRSchema } from './stats-figures.ts'
 
@@ -127,6 +127,8 @@ export const StatsReportSchema = z.strictObject({
    * included: Σ n = closed_n. Ordered by net, the most first.
    */
   plays: z.array(PlayRowSchema),
+  /** «Main» by his own tags (HOUG-1, D-1027) — the figure; the page draws it once item 3's block is built (queued). */
+  main_tags: z.array(MainTagRowSchema),
   // STATS-1C group B (D-987): the page's layout — `stats-layout.ts`.
   win_rate: WinRateSchema,
   caps: z.strictObject({ daily: CapUseSchema, total: CapUseSchema }),

@@ -27,8 +27,9 @@ const member = (card: Card, state: ScenarioMember['state'] = 'open'): ScenarioMe
 })
 
 describe('openingExtras', () => {
-  it('opens a new plan blank — and with the suggested alternative when it is made from the calculator', () => {
-    expect(openingExtras(undefined, undefined, [], null)).toEqual({ setup: '', label: '', alternativeTo: '', analysis: '', entryType: '' })
+  it('opens a new plan on «Main» (HOUG-1 item 8, his ruling; D-1026) — and with the suggested alternative when it is made from the calculator', () => {
+    expect(openingExtras(undefined, undefined, [], null)).toEqual({ setup: 'NONE', label: '', alternativeTo: '', analysis: '', entryType: '' })
+    expect(openingExtras(undefined, { symbol: 'XAUUSD' }, [], null).setup).toBe('NONE') // a seed naming no play: «Main» (D2)
     expect(openingExtras(undefined, { symbol: 'XAUUSD' }, [], 'the-plan-before').alternativeTo).toBe('the-plan-before')
   })
 
@@ -122,13 +123,14 @@ describe('choiceName and alternativeChoices', () => {
   })
 })
 
-/** PLAY-1A (his Q4, D-992): the one field that blocks the plan form's save — a play, or «بدون پلی», never blank. */
+/** PLAY-1A (his Q4, D-992): the one field that blocks the plan form's save — a play, or «Main», never blank. */
 describe('playMissing', () => {
-  const blank = openingExtras(undefined, undefined, [], null)
+  // A new plan opens on «Main» (D-1026): blank is a chip he cleared, or an old plan saved with none.
+  const blank = { ...openingExtras(undefined, undefined, [], null), setup: '' }
   it('refuses a plan with no play pressed', () => {
     expect(playMissing(blank)).toBe(true)
   })
-  it('takes a play, and «بدون پلی» — a decision, not a blank', () => {
+  it('takes a play, and «Main» — a decision, not a blank', () => {
     expect(playMissing({ ...blank, setup: 'SP2L@1.0' })).toBe(false)
     expect(playMissing({ ...blank, setup: 'NONE' })).toBe(false)
   })

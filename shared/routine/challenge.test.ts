@@ -7,14 +7,15 @@ const onList = (day: string): ChallengeTrade => ({ journal_day: day, setup: 'SP2
 /**
  * **Ten days of the challenge** (SMB7-C, the brief's fixture): switched on Monday 2026-11-02, read on Wednesday 11-11.
  * A zero-trade day he finished the routine on (11-04) is kept; a zero-trade day without it (11-05) and the weekend are
- * neither; a `setup_outside` day (11-03), an untagged day (11-06) and a «بدون ستاپ» day (11-10) are broken.
+ * neither; a `setup_outside` day (11-03), an untagged day (11-06) and a «Main» day (11-10) are broken — «Main» is never
+ * outside the list (HOUG-1, D-1026), so 11-10 is broken by the challenge's own rule: a day on it is no book play (D3).
  */
 const TEN_DAYS: readonly ChallengeTrade[] = [
   onList('2026-11-02'), onList('2026-11-02'),
   { journal_day: '2026-11-03', setup: 'BLSH 1.0', setup_outside: true },
   { journal_day: '2026-11-06', setup: null, setup_outside: false },
   onList('2026-11-09'),
-  onList('2026-11-10'), { journal_day: '2026-11-10', setup: 'none', setup_outside: true },
+  onList('2026-11-10'), { journal_day: '2026-11-10', setup: 'Main', setup_outside: false },
   onList('2026-11-11'),
   // Outside the window: the day before it began, and after today.
   { journal_day: '2026-11-01', setup: null, setup_outside: false },

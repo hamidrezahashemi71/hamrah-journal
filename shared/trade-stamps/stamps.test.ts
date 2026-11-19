@@ -239,7 +239,8 @@ describe('«فردا» as the guard froze it, and the setup lock', () => {
     const none = trade('x', '2026-10-27T12:00:00', { setup_id: 'NONE' })
     const untagged = trade('u', '2026-10-27T13:00:00', { setup_id: null })
     const read = tradeStamps(input({ trades: [leg1, leg2, newer, none, untagged], setupLock: lock }))
-    expect(['l1', 'l2', 'n', 'x', 'u'].map((id) => read.get(id)?.setup_outside)).toEqual([true, true, false, true, false])
+    // «Main» (NONE) is never outside — the built-in play, his main path (HOUG-1, D-1026).
+    expect(['l1', 'l2', 'n', 'x', 'u'].map((id) => read.get(id)?.setup_outside)).toEqual([true, true, false, false, false])
     expect(tradeStamps(input({ trades: [leg1] })).get('l1')?.setup_outside).toBe(false)
   })
 })

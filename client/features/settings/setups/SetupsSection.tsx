@@ -1,11 +1,10 @@
 import { useState } from 'react'
 
-import type { SetupInUse } from '../../../../shared/schemas/setup.ts'
+import { MAIN_PLAY_NAME, type SetupInUse } from '../../../../shared/schemas/setup.ts'
 import { setupTitle } from '../../../../shared/setups/index.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { Button, Dialog, IconButton, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
-import { REVIEW_WORDS } from '../../cards/kinds/trade/review/locale/index.ts'
 import { retireSetup } from '../api.ts'
 import { useSettingsLists } from '../lists.ts'
 import { SETTINGS_WORDS } from '../locale/index.ts'
@@ -27,7 +26,6 @@ import styles from '../Settings.module.css'
  */
 export function SetupsSection() {
   const words = useWords(SETTINGS_WORDS)
-  const none = useWords(REVIEW_WORDS).setup.none
   const { setups, reload } = useSettingsLists()
   // A setup's id, or 'new' for the form of a new one; ids are UUIDs, so the two never meet.
   const [editing, setEditing] = useState<string | null>(null)
@@ -50,7 +48,7 @@ export function SetupsSection() {
           return (
             <li key={setup.id} className={`${styles.row} ${setup.retired_at === null ? '' : styles.quiet}`} data-setup={setup.id} data-setup-state={setup.retired_at === null ? 'active' : 'retired'}>
               <div className={styles.what}>
-                <span className={styles.name}>{title === null ? none : <bdi>{title}</bdi>}</span>
+                <span className={styles.name}>{title === null ? MAIN_PLAY_NAME : <bdi>{title}</bdi>}</span>
                 {title === null && <span className={styles.meta}>{words.setups.builtIn}</span>}
                 {setup.retired_at !== null && <span className={styles.meta}>{words.setups.retired}</span>}
                 {title !== null && <span className={styles.meta}>{setup.checklist.length === 0 ? words.setups.noItems : words.setups.items(String(setup.checklist.length))}</span>}

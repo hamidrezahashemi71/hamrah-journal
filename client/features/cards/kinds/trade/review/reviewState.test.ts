@@ -94,11 +94,11 @@ describe('the names of his setups, and the mistakes’ words', () => {
     expect(Object.keys(words.mistake).sort()).toEqual(MISTAKES.map((mistake) => mistake.id).sort())
   })
 
-  it('names a setup by its own Latin name in both languages, and "no setup" in each language’s words', () => {
+  it('names a setup by its own Latin name in both languages, and the built-in «Main» in both (HOUG-1, D-1026)', () => {
     expect(setupName('SP2L@1.0', wordsFor(REVIEW_WORDS, 'fa'), SETUPS)).toBe('SP2L v1.0')
     expect(setupName('SP2L@1.0', wordsFor(REVIEW_WORDS, 'en'), SETUPS)).toBe('SP2L v1.0')
-    expect(setupName('NONE', wordsFor(REVIEW_WORDS, 'en'), SETUPS)).toBe('No setup (discretionary)')
-    expect(setupName('NONE', wordsFor(REVIEW_WORDS, 'fa'), SETUPS)).toBe('بدون ستاپ (به تشخیص خودم)')
+    expect(setupName('NONE', wordsFor(REVIEW_WORDS, 'en'), SETUPS)).toBe('Main')
+    expect(setupName('NONE', wordsFor(REVIEW_WORDS, 'fa'), SETUPS)).toBe('Main')
   })
 
   it('reads SP2L v1.0’s eight items exactly as the Farsi interface always showed them — in both languages now', () => {
@@ -113,7 +113,7 @@ describe('the names of his setups, and the mistakes’ words', () => {
     const words = wordsFor(REVIEW_WORDS, 'en')
     expect(setupName(mine.id, words, [...SETUPS, mine])).toBe('BLSH v2')
     expect(setupName(mine.id, words, SETUPS)).toBe(mine.id)
-    expect(setupName('NONE', words, [])).toBe('No setup (discretionary)')
+    expect(setupName('NONE', words, [])).toBe('Main')
     // An item is its own setup's: SP2L's item 1 and BLSH's item 1 are two lines.
     expect(itemLabel(mine.id, '1', [...SETUPS, mine])).toBe('خرید در کف')
     expect(itemLabel(mine.id, '2', [...SETUPS, mine])).toBe('2')

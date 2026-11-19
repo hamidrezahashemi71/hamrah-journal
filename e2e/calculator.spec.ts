@@ -385,7 +385,7 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   await expect(buy.locator('[data-scenario-siblings]')).toHaveText('Either/or with: Sell high')
   await expect(sell.locator('[data-scenario-siblings]')).toHaveText('Either/or with: Buy pullback')
   await expect(buy.locator('[data-plan-setup]')).toHaveText('Setup SP2L v1.0')
-  await expect(sell.locator('[data-plan-setup]')).toHaveText('Setup No setup (discretionary)')
+  await expect(sell.locator('[data-plan-setup]')).toHaveText('Setup Main')
   // Neither was taken, so neither says the other was.
   await expect(page.locator('[data-scenario-not-taken]')).toHaveCount(0)
 
@@ -399,7 +399,7 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   }[]
   expect(plans.map((plan) => [plan.scenario_label, plan.direction, plan.entry_price_scaled, plan.stop_price_scaled, plan.target_price_scaled, plan.setup_id, plan.mt5_ticket])).toEqual([
     ['Buy pullback', 'LONG', 439_412, 438_912, 440_412, 'SP2L@1.0', null],
-    ['Sell high', 'SHORT', 441_000, 441_600, 439_800, 'NONE', null], // «بدون پلی», pressed (PLAY-1A, D-992)
+    ['Sell high', 'SHORT', 441_000, 441_600, 439_800, 'NONE', null], // «Main», as a new plan opens (HOUG-1, D-1026)
   ])
   expect(plans[0]?.volume_lots_hundredths).toBe(Math.round(Number(lots) * 100))
   expect(plans[0]?.scenario_group_id).not.toBeNull()

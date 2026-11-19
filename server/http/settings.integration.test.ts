@@ -5,6 +5,7 @@ import type { Card } from '../../shared/schemas/card.ts'
 import type { Setup, SetupInput, SetupInUse } from '../../shared/schemas/setup.ts'
 import { AI_SOURCES_BEFORE_0029, SETUPS_BEFORE_0029 } from '../../shared/settings-before-0029.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
+import { putBackSetup } from '../repository/setups.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
 
@@ -98,10 +99,25 @@ describe('the setups he keeps', () => {
     ['a line too long', { checklist: [{ wording: 'x'.repeat(121) }] }],
     ['a line of two lines', { checklist: [{ wording: 'a\nb' }] }],
     ['an id it may not choose', { id: 'mine' }],
-    ['the name "none", whatever its capitals — the spelling of «بدون ستاپ» (PLAY-1A, data-integrity-reviewer m2)', { name: 'None' }],
+    ['the name "none", whatever its capitals — the export’s spelling of the built-in until HOUG-1 (PLAY-1A, data-integrity-reviewer m2)', { name: 'None' }],
+    ['the name "Main", whatever its capitals — the built-in play (HOUG-1, D-1026)', { name: 'MAIN' }],
   ])('refuse %s before anything is written', async (_label, change) => {
     expect((await app.request('/api/setups', json('POST', { ...BLSH, ...change }))).status).toBe(400)
     expect(await setups()).toHaveLength(2)
+  })
+})
+
+/**
+ * **A setup he named "Main" before HOUG-1** (D-1026; data-integrity-reviewer's M1): a new one is refused the name (the table
+ * above), but one the journal already holds keeps saving — in place and as a new version. Red-proof, against this file
+ * alone: the refusal left in the shared input schema (the legacy row could no longer be saved).
+ */
+describe('a setup already named "Main"', () => {
+  it('saves in place and as a new version — and a new version under the name it already holds is taken', async () => {
+    const legacy = putBackSetup(temp.db, { id: '0f1c2f4e-6b7a-4d3e-8a91-00000000ma1n', name: 'Main', version: '1', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist: [], retired_at: null, created_at: AT, updated_at: AT })
+    expect(await (await app.request(`/api/setups/${legacy.id}`, json('PUT', asInput(legacy, { description: 'his own, from before' })))).json()).toMatchObject({ saved: 'in-place' })
+    expect((await app.request(`/api/setups/${legacy.id}`, json('PUT', asInput(legacy, { version: '2', description: 'his own, from before' })))).status).toBe(200)
+    expect((await app.request('/api/setups', json('POST', { ...BLSH, name: 'main' }))).status).toBe(201) // the name is his already
   })
 })
 

@@ -62,10 +62,10 @@ describe('what a row of the panel shows', () => {
     expect(row?.figures.map((figure) => figure.value)).toEqual(['1.50', '3358.42', '3352.10', '3371.30'])
   })
 
-  it('keeps three plans in the page’s order — a five-decimal pair at its scale, «بدون پلی», and the prep plan approximate', () => {
+  it('keeps three plans in the page’s order — a five-decimal pair at its scale, «Main», and the prep plan approximate', () => {
     const rows = panelRowsOf([GOLD_PLAN, PAIR_PLAN, PREP_PLAN], INSTRUMENTS, SETUPS, TODAY)
     expect(rows.map((row) => row.id)).toEqual([GOLD_PLAN.id, PAIR_PLAN.id, PREP_PLAN.id])
-    expect(rows[1]).toMatchObject({ name: 'Fade A · EURUSD · 10:42', play: 'none', side: 'SHORT' })
+    expect(rows[1]).toMatchObject({ name: 'Fade A · EURUSD · 10:42', play: { title: 'Main' }, side: 'SHORT' })
     expect(rows[1]?.figures.map((figure) => figure.value)).toEqual(['0.04', '1.16752', '1.17000', '1.16500'])
     expect(rows[2]).toMatchObject({ approximate: true, figures: [] })
   })

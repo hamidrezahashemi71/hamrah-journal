@@ -15,6 +15,16 @@ import { IsoInstantSchema, RrMinHundredthsSchema } from './primitives.ts'
 /** "No setup (discretionary)": a decision he made, as against a card he has not tagged yet, which holds null. Built in. */
 export const NO_SETUP_ID = 'NONE'
 
+/**
+ * **«Main» — the built-in play's name** (HOUG-1 item 8, the owner's ruling of 2026-11-19, D-1026): the route he walks by
+ * trial and error, measured as a play of its own — never read as "no setup". A constant, never stored: the row stays
+ * nameless (0029's `only_no_setup_is_unnamed`), so `setups` is not rebuilt. Latin in both languages, as every play's name.
+ */
+export const MAIN_PLAY_NAME = 'Main'
+
+/** Whether a name is «Main» whatever its capitals — the name a new setup may not take (HOUG-1, D-1026). */
+export const isMainName = (name: string): boolean => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) === 'main'
+
 /** `setup_row_id_is_an_id`: the registry's two (`SP2L@1.0`, `NONE`) and the app's own UUIDs — never renamed or reused. */
 export const SetupIdSchema = z.string().refine((id) => Array.from(id).length >= 1 && Array.from(id).length <= 40, 'expected 1 to 40 characters')
 
@@ -116,9 +126,9 @@ export type Setup = z.infer<typeof SetupSchema>
  */
 export const SetupInputSchema = z.strictObject({
   /**
-   * Not `none`, whatever its capitals (PLAY-1A, data-integrity-reviewer m2): the export spells his «بدون ستاپ» `none`, so a
-   * setup of that name would merge with it in every per-play row. Refused on input only — a row of it put back by a
-   * restore is read as it is.
+   * Not `none`, whatever its capitals (PLAY-1A, data-integrity-reviewer m2): the export's spelling of the built-in until
+   * HOUG-1. Refused on input only — a row of it put back by a restore is read as it is. A NEW setup named `Main` is
+   * refused where it is written (`server/repository/setups.ts`, HOUG-1): one he named so before keeps saving.
    */
   name: SetupNameSchema.refine((name) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) !== 'none', '"none" is the spelling of "no setup"'),
   version: SetupVersionSchema,

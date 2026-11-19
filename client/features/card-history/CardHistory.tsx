@@ -6,7 +6,7 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { CardRevision, RevisionImage } from '../../../shared/schemas/card-revision.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
-import { setupTitle } from '../../../shared/setups/index.ts'
+import { playTitle } from '../../../shared/setups/index.ts'
 import { useLanguage, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { useSettingsLists } from '../settings/lists.ts'
@@ -52,7 +52,7 @@ function HistoryList({ card, count, images, instruments }: CardHistoryProps) {
 
   const context: ValueContext = {
     priceScale: definitionFor(instruments, card.symbol)?.price_scale ?? null,
-    setupName: (id) => { const setup = setups.find((one) => one.id === id); return setup === undefined ? null : setupTitle(setup) },
+    setupName: (id) => { const setup = setups.find((one) => one.id === id); return setup === undefined ? null : playTitle(setup) },
     language,
   }
   const edits = revisions.data.filter((revision) => revision.seq > 0)

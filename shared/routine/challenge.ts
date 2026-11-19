@@ -1,4 +1,5 @@
 import { brokerDayOfUnix, brokerMidnight, DAY_SECONDS } from '../broker-day.ts'
+import { MAIN_PLAY_NAME } from '../schemas/setup.ts'
 
 /**
  * **The 30-day one-setup challenge, counted** (SMB7-C, the owner's SMB7 item 8b and his plan-mode ruling R2, 2026-11-10)
@@ -10,7 +11,8 @@ import { brokerDayOfUnix, brokerMidnight, DAY_SECONDS } from '../broker-day.ts'
  *   ADHERENT   at least one trade, and every one has a setup and is on the account's list (`setup_outside = false`,
  *              SURVIVE-1's TradeStamps fact as the analytics read it) — or no trade at all **and** the routine finished
  *              (S7: a day he prepared and kept out is the challenge kept)
- *   BROKEN     any trade with no setup, «بدون ستاپ», or a setup off the list
+ *   BROKEN     any trade with no setup, «Main» (the built-in play — a day on it is no book play; HOUG-1 kept the
+ *              rule, the owner's to change), or a setup off the list
  *   EMPTY      no trade and no finished routine — a weekend, a day away: neither kept nor broken
  *
  * The list is the account's setup lock (SURVIVE-1 §3). With it off there is nothing to be on: `NO_LIST`, nothing
@@ -24,7 +26,7 @@ export type ChallengeDayState = 'ADHERENT' | 'BROKEN' | 'EMPTY'
 /** A trade as the stats readers give it (`server/domain/stats/rows.ts`'s `TradeRow`). */
 export interface ChallengeTrade {
   readonly journal_day: string
-  /** The setup's name and version; null untagged; `none` his «بدون ستاپ». */
+  /** The setup's name and version; null untagged; `Main` the built-in play (HOUG-1). */
   readonly setup: string | null
   readonly setup_outside: boolean | null
 }
@@ -65,7 +67,8 @@ export interface ChallengeInput {
 
 const shift = (day: string, by: number): string => brokerDayOfUnix(brokerMidnight(day) + by * DAY_SECONDS)
 
-const isNamed = (setup: string | null): boolean => setup !== null && setup !== 'none'
+/** A setup of his book — not never tagged, not the built-in «Main» (the dataset's `setup`, which spells it `Main`). */
+const isNamed = (setup: string | null): boolean => setup !== null && setup !== MAIN_PLAY_NAME
 
 export function challengeDayState(trades: readonly ChallengeTrade[], routineDone: boolean): ChallengeDayState {
   if (trades.length === 0) return routineDone ? 'ADHERENT' : 'EMPTY'

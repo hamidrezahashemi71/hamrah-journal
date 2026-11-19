@@ -30,12 +30,12 @@ describe('rolling expectancy', () => {
 describe('per play', () => {
   const blsh = (version: string) => ({ setup: `BLSH v${version}`, setup_name: 'BLSH', setup_version: version })
 
-  it('has a row for every play by NAME, «بدون ستاپ» and the never-tagged — their n adding up to the closed trades (PLAY-1A, D-991)', () => {
+  it('has a row for every play by NAME, «Main» and the never-tagged — their n adding up to the closed trades (PLAY-1A, D-991)', () => {
     const trades = [
       trade(D1, '09:00', { net: '9.42', r: '2.00', ...blsh('1.0') }),
       trade(D1, '09:30', { net: '-4.71', r: '-1.00', ...blsh('1.0') }),
       trade(D1, '09:45', { net: '2.35', r: '0.50', ...blsh('1.1') }),
-      trade(D1, '10:00', { net: '4.71', r: '1.00', setup: 'none', setup_name: 'none' }),
+      trade(D1, '10:00', { net: '4.71', r: '1.00', setup: 'Main', setup_name: 'Main' }),
       trade(D2, '09:00', { net: '-4.71' }),
       trade(D2, '09:30', { net: '2.35', r: '0.50' }),
       trade(D2, '10:00', { state: 'open', closed_at: null, closed_day: null, setup: 'SP2L v1.1', setup_name: 'SP2L', setup_version: '1.1' }),
@@ -44,19 +44,19 @@ describe('per play', () => {
     // By net, the most first; the never-tagged last. BLSH's two versions are ONE play: 9.42 − 4.71 + 2.35 = +7.06.
     expect(report.plays.map((row) => [row.play, row.n, row.wins_n, row.win_bp, row.total.net_minor])).toEqual([
       ['BLSH', 3, 2, 6_667, 706],
-      ['none', 1, 1, 10_000, 471],
+      ['Main', 1, 1, 10_000, 471],
       [null, 2, 1, 5_000, -236],
     ])
     expect(report.plays.reduce((total, row) => total + row.n, 0)).toBe(report.closed_n)
     expect(report.plays.at(-1)?.expectancy).toMatchObject({ n: 2, net_minor: -118, r_hundredths: 50, r_n: 1, r_unknown_n: 1 })
   })
 
-  it('draws a named play’s versions under it, adding up to it — and none under «بدون ستاپ» or the never-tagged', () => {
+  it('draws a named play’s versions under it, adding up to it — and none under «Main» or the never-tagged', () => {
     const trades = [
       trade(D1, '09:00', { net: '9.42', r: '2.00', ...blsh('1.0') }),
       trade(D1, '09:30', { net: '-4.71', r: '-1.00', ...blsh('1.0') }),
       trade(D1, '09:45', { net: '2.35', r: '0.50', ...blsh('1.1') }),
-      trade(D1, '10:00', { net: '4.71', r: '1.00', setup: 'none', setup_name: 'none' }),
+      trade(D1, '10:00', { net: '4.71', r: '1.00', setup: 'Main', setup_name: 'Main' }),
       trade(D2, '09:00', { net: '-4.71' }),
     ]
     const [play, none, never] = statsOf(tables({ days: [day(D1), day(D2)], trades }), scope).plays

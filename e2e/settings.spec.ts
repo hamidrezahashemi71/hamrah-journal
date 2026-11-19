@@ -49,7 +49,7 @@ test('a setup is defined, used on a trade, changed into a new version without to
   await expect(page.locator('[data-settings-pane="journal"]')).toBeVisible()
   await expect(setupRow(page, 'SP2L v1.0')).toContainText('8 checklist items')
   await expect(setupRow(page, 'SP2L v1.0')).toContainText('own exit plan')
-  const builtIn = setupRow(page, 'No setup (discretionary)')
+  const builtIn = setupRow(page, 'Main')
   await expect(builtIn).toContainText('built in')
   await expect(builtIn.getByRole('button')).toHaveCount(0)
 

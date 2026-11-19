@@ -2,7 +2,7 @@ import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
-import { NO_SETUP_ID, type Setup } from '../../../shared/schemas/setup.ts'
+import { MAIN_PLAY_NAME, NO_SETUP_ID, type Setup } from '../../../shared/schemas/setup.ts'
 import { getSetup, setupTitle } from '../../../shared/setups/index.ts'
 import { choiceName } from '../cards/kinds/plan/planExtras.ts'
 import { clipboardValueOf, COPY_FIELDS, type CopyField } from '../cards/risk/clipboardValue.ts'
@@ -27,7 +27,7 @@ export interface PanelFigure {
 }
 
 /** A play as he named it (`PLAY-1 v1`), «بدون پلی», or nothing chosen. */
-export type PanelPlay = { readonly title: string } | 'none' | null
+export type PanelPlay = { readonly title: string } | null
 
 export interface PanelRow {
   readonly id: string
@@ -63,7 +63,7 @@ export function panelRowsOf(plans: readonly Card[], instruments: readonly Instru
 /** A setup the list does not hold reads as its id, never as nothing — `setupName`'s rule. */
 function playOf(id: string | null, setups: readonly Setup[]): PanelPlay {
   if (id === null) return null
-  if (id === NO_SETUP_ID) return 'none'
+  if (id === NO_SETUP_ID) return { title: MAIN_PLAY_NAME } // the built-in play (HOUG-1, D-1026)
   const setup = getSetup(setups, id)
   return { title: (setup === null ? null : setupTitle(setup)) ?? id }
 }

@@ -5479,3 +5479,17 @@ Times and counts stay Latin (UX rule 5).
 - **Q2** — `line.trigger`: «ورود:» before what brought him in reads short on the card's line — or «دلیل ورود:»?
 - **Q3** — `warning.later`: «پس از «پایان روز» دوباره پرسیده می‌شود.» — the strip row asks again only once the day is
   ended, so «پس از» rather than «در».
+
+## 134. HOUG-1 — «Main», the built-in play (HOUG-1 item 8, D-1026, D-1027) — **PROPOSED with the plan (2026-11-19), for the owner's ruling**
+
+«Main» is his word (the brief), Latin in both languages as every play's name is (§124: `PLAY-1 v1`, his spelling). It
+replaces two strings that named the built-in no-setup choice; the words that mean "not chosen" are unchanged and keep
+their meaning alone: «انتخاب نشده» (§48), «معامله‌های امروز بدون پلی: N» and «بدون پلی: N مانده» (§124, §125).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| *(removed)* `review.setup.none` | the trade form's select, the card's setup line, Settings' built-in row, «آمار»'s per-play row | ~~No setup (discretionary)~~ → **Main** | ~~بدون ستاپ (به تشخیص خودم)~~ → **Main** |
+| *(removed)* `plays.none` | the last chip of «پلی», the pin panel's play | ~~No play~~ → **Main** | ~~بدون پلی~~ → **Main** |
+| `plays.required` | under the chips when he cleared them and saves | Choose a play — or “Main”. | یک پلی انتخاب کنید — یا «Main». |
+
+- **Q1** — «Main» in Latin in the Farsi interface too (as `PLAY-1 v1` is), or a Farsi name beside it?

@@ -87,9 +87,14 @@ describe('dollars lead, R follows — no R figure without its money beside it (R
   })
 
   it('holds for a report with every figure present, and the walk itself fails on an R alone', () => {
-    const trades = Array.from({ length: 6 }, (_, index) => trade(D1, `09:0${String(index)}`, { net: index % 2 === 0 ? '3.00' : '-2.00', r: index % 2 === 0 ? '0.30' : '-0.20', setup: 'SP2L@1.0', mae_money: '-1.00' }))
+    // The even ones «Main» with a tag of his, so `main_tags` is walked too (HOUG-1, D-1027).
+    const trades = Array.from({ length: 6 }, (_, index) => trade(D1, `09:0${String(index)}`, {
+      net: index % 2 === 0 ? '3.00' : '-2.00', r: index % 2 === 0 ? '0.30' : '-0.20', setup: 'SP2L@1.0', mae_money: '-1.00',
+      ...(index % 2 === 0 ? { setup_name: 'Main', tags: 'رسیدن با کندل قوی' } : {}),
+    }))
     const report = statsOf(tables({ days: [day(D1, { net: '3.00', r_sum: '0.30', r_n: '6', r30_limit_bp: '500', r31_limit_bp: '1200' })], trades }), scope)
     expect(report.equity.max_drawdown).not.toBeNull()
+    expect(report.main_tags).not.toEqual([])
     expect(StatsReportSchema.parse(report)).toEqual(report)
     expect(rKeysWithoutMoney(report)).toEqual([])
     expect(rKeysWithoutMoney({ cell: { r_hundredths: 30, r_n: 1 } })).toEqual(['$.cell.r_hundredths'])

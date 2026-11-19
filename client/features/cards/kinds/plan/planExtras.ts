@@ -1,7 +1,7 @@
 import type { Card } from '../../../../../shared/schemas/card.ts'
 import type { ScenarioMember } from '../../../../../shared/schemas/scenario.ts'
 import { EntryTypeSchema } from '../../../../../shared/schemas/entry-type.ts'
-import { SetupIdSchema } from '../../../../../shared/schemas/setup.ts'
+import { NO_SETUP_ID, SetupIdSchema } from '../../../../../shared/schemas/setup.ts'
 import { alternativeShown } from '../../../../../shared/scenarios/standing.ts'
 import { clockTime } from '../../time.ts'
 import { shortDayLabel } from '../../../journal/month.ts'
@@ -39,7 +39,9 @@ export function openingExtras(
 ): PlanExtras {
   const opening = card ?? seed
   return {
-    setup: opening?.setup_id ?? '',
+    // A new plan opens on «Main» unless its seed names a play (HOUG-1 item 8, his ruling of 2026-11-19; D-1026, reversing
+    // D-992's "no chip pressed for him"); a card opens on its own — blank stays blank, and asks.
+    setup: card !== undefined ? (card.setup_id ?? '') : (seed?.setup_id ?? NO_SETUP_ID),
     label: opening?.scenario_label ?? '',
     alternativeTo: card === undefined ? (suggested ?? '') : alternativeShown(members, card.id),
     analysis: opening?.analysis_card_id ?? '',

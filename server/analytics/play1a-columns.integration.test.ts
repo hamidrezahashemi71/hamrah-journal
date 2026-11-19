@@ -15,7 +15,7 @@ import { exportAnalytics } from './export.ts'
 
 /**
  * **PLAY-1A's columns, in the export** (D-991, D-994) — every cell by hand. A play is a setup's name: `PLAY-1` in two
- * versions, his «بدون ستاپ» (`none`, no version), and a card naming none (both empty). A missed plan's hypothetical R by
+ * versions, the built-in «Main» (`Main`, no version — HOUG-1, D-1026), and a card naming none (both empty). A missed plan's hypothetical R by
  * its own prices — `POSITION` risks 4.71 to make 9.42, so TARGET is +2.00 and STOP −1.00; NEITHER and AMBIGUOUS empty,
  * never 0. Red-proof, against this file alone: `hypo_r` written for a NEITHER as 0.
  */
@@ -49,7 +49,7 @@ const PLAY = ['setup', 'setup_name', 'setup_version']
 const owner = { by: 'owner' } as const
 
 describe('the export’s PLAY-1A columns', () => {
-  it('spells a trade’s play as its setup’s name, the version apart — «بدون ستاپ» `none`, a card naming none empty', () => {
+  it('spells a trade’s play as its setup’s name, the version apart — the built-in `Main`, a card naming none empty', () => {
     const account = createAccount(temp.db, makeAccount({ name: 'Play 1A' }))
     const v1 = createSetup(temp.db, 'p1v1', { name: 'PLAY-1', version: '1', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: 'TREND', checklist: [] }, AT)
     const v2 = createSetup(temp.db, 'p1v2', { name: 'PLAY-1', version: '2', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: 'TREND', checklist: [] }, AT)
@@ -62,7 +62,7 @@ describe('the export’s PLAY-1A columns', () => {
     const rows = rowsOf(account.id, 'v_trades_enriched')
     expect(pick(rows, one.id, PLAY)).toEqual({ setup: 'PLAY-1 v1', setup_name: 'PLAY-1', setup_version: '1' })
     expect(pick(rows, two.id, PLAY)).toEqual({ setup: 'PLAY-1 v2', setup_name: 'PLAY-1', setup_version: '2' })
-    expect(pick(rows, none.id, PLAY)).toEqual({ setup: 'none', setup_name: 'none', setup_version: '' })
+    expect(pick(rows, none.id, PLAY)).toEqual({ setup: 'Main', setup_name: 'Main', setup_version: '' })
     expect(pick(rows, blank.id, PLAY)).toEqual({ setup: '', setup_name: '', setup_version: '' })
   })
 

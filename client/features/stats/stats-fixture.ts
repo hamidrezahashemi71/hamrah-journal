@@ -73,9 +73,11 @@ export const REPORT: StatsReport = StatsReportSchema.parse({
         { version: '1.1', n: 2, wins_n: 1, win_bp: 5000, expectancy: expectancy(2, 100, 2, 25, -50, 100), total: pair(200, 50, 2) },
       ],
     },
-    { play: 'none', n: 1, wins_n: 0, win_bp: 0, expectancy: expectancy(1, -147, 1, -50, null, null), total: pair(-147, -50, 1), versions: [] },
+    { play: 'Main', n: 1, wins_n: 0, win_bp: 0, expectancy: expectancy(1, -147, 1, -50, null, null), total: pair(-147, -50, 1), versions: [] },
     { play: null, n: 4, wins_n: 2, win_bp: 5000, expectancy: expectancy(4, -46, 3, -7, -40, 30), total: pair(-185, -20, 3), versions: [] },
   ],
+  // HOUG-1 (D-1027): «Main» by his own tags — on the wire, drawn once item 3's block is built (queued).
+  main_tags: [{ tag: 'خارج از سیگنال', n: 1, wins_n: 0, win_bp: 0, expectancy: expectancy(1, -147, 1, -50, null, null), total: pair(-147, -50, 1) }],
   // STATS-1C group B (D-987)
   win_rate: { n: 12, wins_n: 6, bp: 5000 },
   caps: {

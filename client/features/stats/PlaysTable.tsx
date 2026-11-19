@@ -11,12 +11,12 @@ import { MoneyR } from './MoneyR.tsx'
 import styles from './Stats.module.css'
 
 /**
- * **A setup's name as «آمار» says it** (STATS-1C): the dataset's spelling, his «بدون ستاپ» for `none` and «انتخاب نشده»
- * for never tagged — the review form's own words (§48), so a play reads the same on the card and here.
+ * **A setup's name as «آمار» says it** (STATS-1C): the dataset's spelling — `Main` the built-in play's own (HOUG-1,
+ * D-1026) — and «انتخاب نشده» for never tagged, the review form's own word (§48), as the card says it.
  */
 export function usePlayName(): (value: string | null) => string {
   const setup = useWords(REVIEW_WORDS).setup
-  return (value) => (value === null ? setup.blank : value === 'none' ? setup.none : value)
+  return (value) => (value === null ? setup.blank : value)
 }
 
 /** A version as a setup's title spells it — `v1.0`, Latin, the same in both languages (`setupTitle`). */

@@ -1,6 +1,6 @@
 import { dayContextHolder } from '../../shared/setups/day-play.ts'
 import { isSetupInUse, planSetupEdit, withItemIds, type SetupEdit } from '../../shared/setups/edit.ts'
-import { SetupSchema, type ChecklistItem, type Setup, type SetupInput, type SetupInUse } from '../../shared/schemas/setup.ts'
+import { isMainName, SetupSchema, type ChecklistItem, type Setup, type SetupInput, type SetupInUse } from '../../shared/schemas/setup.ts'
 import type { Db } from '../db/connection.ts'
 import { WriteRefused } from './refusals.ts'
 
@@ -78,6 +78,16 @@ function assertNameFree(db: Db, input: Pick<SetupInput, 'name' | 'version'>, exc
 }
 
 /**
+ * **«Main» is the built-in play's name** (HOUG-1, D-1026; data-integrity-reviewer's M1): a NEW setup may not take it,
+ * whatever its capitals — it would read as the built-in on every screen. A setup he named so before HOUG-1 keeps the name,
+ * its edits and its new versions: refused only while no setup of that name exists. A restore is not judged here.
+ */
+function assertNotTheBuiltIn(db: Db, name: string): void {
+  if (!isMainName(name)) return
+  if (db.prepare('SELECT 1 FROM setups WHERE name = ? COLLATE NOCASE').get(name) === undefined) throw new SetupRefused('"Main" is the built-in play: choose another name')
+}
+
+/**
  * **One play per day mark** (PLAY-1A, D-991): a version he still trades, of another name, already marked for that day,
  * is refused in words — the prep pre-fill would otherwise be a guess between two plays. `dayContextHolder` decides, the
  * same function the Settings form asks before he saves. A restore puts back what the backup held and is not judged here.
@@ -102,6 +112,7 @@ function lineageItemIds(db: Db, name: string): string[] {
 export function createSetup(db: Db, id: string, input: SetupInput, at: string, own: readonly string[] = []): Setup {
   return db.transaction((): Setup => {
     assertNameFree(db, input, null)
+    assertNotTheBuiltIn(db, input.name)
     assertContextFree(db, input, null)
     const checklist = withItemIds(input.checklist, lineageItemIds(db, input.name), own)
     return putBackSetup(db, { id, ...input, checklist, retired_at: null, created_at: at, updated_at: at })
@@ -124,6 +135,7 @@ export function saveSetup(db: Db, id: string, input: SetupInput, newId: () => st
   return db.transaction((): SetupSaved | null => {
     const current = getSetupInUse(db, id)
     if (current === null || current.name === null) return null // "no setup" is built in: there is nothing of it to edit
+    assertNotTheBuiltIn(db, input.name)
     const edit = planSetupEdit(current, isSetupInUse(current), input)
     if (edit.how === 'refused') return { edit }
     if (edit.how === 'unchanged') return { edit, setup: current }

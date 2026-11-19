@@ -576,7 +576,10 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > a position MetaTrader held closes, a dialog asks «حالت الان؟», «طبق پلن؟» and, on an entry that looks unplanned, «چه
 > چیزی مرا وارد کرد؟» — opening by itself, the one exception to UI_DESIGN_SYSTEM S5, never over another dialog, closed
 > unanswered only through a warning that names what is left, which comes back under «روز تمام شد». It records; it blocks
-> nothing, and nothing is ever held behind it but by two keys.
+> nothing, and nothing is ever held behind it but by two keys. **The built-in no-setup choice is «Main», a play of its
+> own** (HOUG-1 item 8; D-1026, D-1027): named so on every screen and in the exports (`Main` where they spelled `none`),
+> never outside an account's setup list, and a new `#plan` opens with it pressed — narrowing PLAY-1A's "never blank"
+> above to a chip he clears. «آمار»'s report breaks it down by his own tags; the page's table is queued.
 >
 > **The day told in order: #live and one card drawn under another are in, by the owner's LIVE-1 decision and its
 > AMENDMENT A (2026-11-02 14:27–14:42) and his rulings recorded with them** (D-910 … D-912; migration 0057, handed over).

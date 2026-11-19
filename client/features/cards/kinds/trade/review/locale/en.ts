@@ -13,7 +13,6 @@ const words = {
   setup: {
     label: 'Setup',
     blank: 'Not tagged',
-    none: 'No setup (discretionary)',
     inherited: 'from leg 1',
   },
   checklist: { title: 'Entry checklist' },

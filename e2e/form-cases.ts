@@ -22,8 +22,6 @@ export interface FormCase {
 
 /** Every kind's time box is typed as bare digits, so `normaliseTimeInput` is in the loop too. */
 export const TIME: Step = { label: 'Time', fill: '1430' }
-/** PLAY-1A (D-992): a #plan saves only with a play pressed — «بدون پلی», his decision, in every case not about plays. */
-export const NO_PLAY: Step = { label: 'Play', select: 'NONE' }
 
 /**
  * One entry per case, **at least one per kind** — asserted against `CARD_KIND_IDS`, so a sixth kind
@@ -91,7 +89,6 @@ export const CASES: readonly FormCase[] = [
       { label: 'Notes', fill: 'منتظر لندن' },
       { label: 'Direction', select: 'SHORT' },
       { label: 'Risk %', fill: '2.00' },
-      NO_PLAY,
       TIME,
     ],
   },
@@ -105,7 +102,7 @@ export const CASES: readonly FormCase[] = [
      */
     kind: 'PLAN',
     name: 'words only, Symbol never touched',
-    steps: [{ label: 'Notes', fill: 'منتظر لندن، هنوز معامله‌ای نیست' }, NO_PLAY, TIME],
+    steps: [{ label: 'Notes', fill: 'منتظر لندن، هنوز معامله‌ای نیست' }, TIME],
   },
   {
     /**
@@ -118,7 +115,7 @@ export const CASES: readonly FormCase[] = [
      */
     kind: 'PLAN',
     name: 'an entry only, Symbol picked',
-    steps: [{ label: 'Notes', fill: 'Sell zone' }, { label: 'Symbol', select: 'XAUUSD' }, { label: 'Entry', fill: '4394.12' }, NO_PLAY, TIME],
+    steps: [{ label: 'Notes', fill: 'Sell zone' }, { label: 'Symbol', select: 'XAUUSD' }, { label: 'Entry', fill: '4394.12' }, TIME],
   },
   {
     /**
@@ -129,7 +126,7 @@ export const CASES: readonly FormCase[] = [
     kind: 'PLAN',
     name: 'a stop the lot step does not divide, risk never touched',
     // Gold picked by hand: with two instruments the journal no longer picks one (D-273, D-305).
-    steps: [{ label: 'Notes', fill: 'Buy the dip' }, PICK_GOLD, { label: 'Entry', fill: '4394.12' }, { label: 'Stop', fill: '4381.12' }, NO_PLAY, TIME],
+    steps: [{ label: 'Notes', fill: 'Buy the dip' }, PICK_GOLD, { label: 'Entry', fill: '4394.12' }, { label: 'Stop', fill: '4381.12' }, TIME],
   },
   {
     /**
@@ -144,7 +141,6 @@ export const CASES: readonly FormCase[] = [
       { label: 'Entry', fill: '4394.12' },
       { label: 'Stop', fill: '4381.12' },
       { label: 'Risk amount', fill: '150.37' },
-      NO_PLAY,
       TIME,
     ],
   },

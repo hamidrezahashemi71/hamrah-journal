@@ -7,11 +7,12 @@ import { NO_SETUP_ID } from '../schemas/setup.ts'
  *
  *   list off (null)           → never outside
  *   card not tagged yet       → not outside: there is nothing to judge until he tags it
- *   «بدون ستاپ» (NONE)        → outside a list: trading without a setup is the switch the list is there to show
+ *   «Main» (NONE)             → never outside: the built-in play, his main path — "never 'outside the plan'" (HOUG-1
+ *                               item 8, the owner's ruling of 2026-11-19, D-1026); the list names his book's plays
  *   a named setup             → outside when its name is not on the list
  */
 export function setupOutside(allowed: readonly string[] | null, setup: { readonly id: string; readonly name: string | null } | null): boolean {
   if (allowed === null || setup === null) return false
-  if (setup.id === NO_SETUP_ID || setup.name === null) return true
+  if (setup.id === NO_SETUP_ID || setup.name === null) return false
   return !allowed.includes(setup.name)
 }

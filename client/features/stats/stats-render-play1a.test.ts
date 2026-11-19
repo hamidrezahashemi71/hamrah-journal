@@ -9,10 +9,10 @@ import { block, html, REPORT, rWithoutMoney, text } from './stats-fixture.ts'
 const cells = (row: string): string[] => [...row.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((cell) => text(cell[1] ?? ''))
 
 describe('by play — the name, its versions under it', () => {
-  it('draws each version on the row under its name, after it, and none under «بدون ستاپ» or the never-tagged', () => {
+  it('draws each version on the row under its name, after it, and none under «Main» or the never-tagged', () => {
     const plays = block('plays')
     const order = [...plays.matchAll(/<tr[^>]*data-play(?:-version)?="([^"]*)"/g)].map((match) => match[0].includes('data-play-version') ? `v${match[1] ?? ''}` : match[1])
-    expect(order).toEqual(['SP2L', 'v1.0', 'v1.1', 'none', ''])
+    expect(order).toEqual(['SP2L', 'v1.0', 'v1.1', 'Main', ''])
     const v10 = plays.match(/<tr[^>]*data-play-version="1.0"[^>]*>([\s\S]*?)<\/tr>/)?.[1] ?? ''
     expect(cells(v10).slice(0, 3)).toEqual(['v1.0', '5', '60.00%'])
     expect(plays).toMatch(/<tr class="[^"]*version[^"]*" data-play-version="1.1"/)

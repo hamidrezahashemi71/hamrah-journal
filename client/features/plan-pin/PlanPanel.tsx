@@ -7,7 +7,6 @@ import { COMMON_WORDS } from '../../design/locale/index.ts'
 import type { CopyField } from '../cards/risk/clipboardValue.ts'
 import type riskEn from '../cards/risk/locale/en.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
-import { PLAY_WORDS } from '../plays/locale/index.ts'
 import { NoInstrumentLine } from '../terminal/checklist/NoInstrument.tsx'
 import { PIN_WORDS } from './locale/index.ts'
 import type { PanelFigure, PanelPlay, PanelRead, PanelRow } from './rows.ts'
@@ -96,12 +95,11 @@ function Row({ row, pressed, onCopy }: { readonly row: PanelRow; readonly presse
 }
 
 function PlayPart({ play }: { readonly play: PanelPlay }) {
-  const plays = useWords(PLAY_WORDS)
   if (play === null) return null
   return (
     <>
       {' '}<span aria-hidden="true">·</span>{' '}
-      <bdi dir="auto" data-pin-play>{play === 'none' ? plays.none : play.title}</bdi>
+      <bdi dir="auto" data-pin-play>{play.title}</bdi>
     </>
   )
 }

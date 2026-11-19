@@ -14,6 +14,7 @@ import { statsOf } from '../domain/stats/report.ts'
 import type { FolderPicker } from '../export/pick-folder.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCard, listBalanceAffectingCards } from '../repository/cards.ts'
+import { createTag, setCardTags } from '../repository/tags.ts'
 import { makeAccount, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { D1, D2, D3, seedStatsJournal, tablesFromExport } from '../test-support/stats-journal.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -114,6 +115,29 @@ describe('GET /accounts/:id — the report', () => {
       const { folder } = exportAnalytics({ db: reader, exportRoot: mkdir(), accountId, from: null, to: null, today: D3, tempName: 'every-figure' })
       const fromFiles = statsOf(tablesFromExport(folder), { account: { account_id: accountId, mode: 'WORK', currency: 'USD' }, from: D1, to: D3 })
       expect(await report()).toEqual(fromFiles)
+    } finally {
+      reader.close()
+    }
+  })
+
+  /**
+   * **His tags through the CSV, to «Main»'s rows** (HOUG-1 item 8, D-1027): two tags on one trade — one holding a comma —
+   * written one per line in a quoted cell, read back exactly. Red-proof, against this file alone: the tags joined by «، »
+   * in `views.sql` (the comma's tag came back split).
+   */
+  it('carries his tags through the CSV — one per line, a comma inside one — to «Main» by tag', async () => {
+    const plain = createTag(temp.db, accountId, crypto.randomUUID(), { name: 'خارج از سیگنال', colour: 'gold', emoji: null }, '2026-10-01T00:00:00Z')
+    const comma = createTag(temp.db, accountId, crypto.randomUUID(), { name: 'لیمیت، M1, کانال', colour: 'teal', emoji: null }, '2026-10-01T00:00:00Z')
+    const main = createCard(temp.db, makeTradeCard(accountId, { day: D2, occurred_at: `${D2}T11:00:00+03:30`, volume_lots_hundredths: 1, setup_id: 'NONE' }), { by: 'owner' })
+    createCard(temp.db, makeResultCard(accountId, { day: D2, occurred_at: `${D2}T11:05:00+03:30`, settles_card_id: main.id, profit_minor: 471 }), { by: 'owner' })
+    expect(setCardTags(temp.db, main.id, [plain.id, comma.id], '2026-10-21T08:00:00Z')).not.toBeNull()
+    const reader = openDb(temp.dbFile, { readonly: true })
+    try {
+      const { folder } = exportAnalytics({ db: reader, exportRoot: mkdir(), accountId, from: null, to: null, today: D3, tempName: 'main-tags' })
+      const fromFiles = statsOf(tablesFromExport(folder), { account: { account_id: accountId, mode: 'WORK', currency: 'USD' }, from: D1, to: D3 })
+      const page = await report()
+      expect(page.main_tags.map((row) => [row.tag, row.n])).toEqual([['خارج از سیگنال', 1], ['لیمیت، M1, کانال', 1]])
+      expect(fromFiles.main_tags).toEqual(page.main_tags)
     } finally {
       reader.close()
     }

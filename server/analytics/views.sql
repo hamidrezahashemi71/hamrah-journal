@@ -66,7 +66,9 @@ SELECT
   -- GREEN-4 (D-983): how its opening order was placed, MetaTrader's word — after the context answers (C6).
   c.order_type                                            AS order_type,
   -- HOUG-1 (D-1024): what brought him in, answered once after the close (0076), on the position's first leg — NULL: not asked or not answered.
-  et.entry_trigger                                        AS entry_trigger
+  et.entry_trigger                                        AS entry_trigger,
+  -- HOUG-1 item 8 (D-1027): his own tags on the card, one per line in his order — a tag's name holds no line break (0036).
+  (SELECT group_concat(g.name, char(10) ORDER BY g.sort_order, g.id) FROM card_tags ct JOIN tags g ON g.id = ct.tag_id WHERE ct.card_id = c.id) AS tags
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol

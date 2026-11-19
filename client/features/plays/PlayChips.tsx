@@ -22,7 +22,7 @@ export function PlayChips({ name, value, onChange, error, variant = 'field' }: {
 }) {
   const words = useWords(PLAY_WORDS)
   const { setups } = useSettingsLists()
-  const chips = playChoices(setups, value === '' ? null : value).map((choice) => ({ value: choice.value, label: choice.title ?? words.none }))
+  const chips = playChoices(setups, value === '' ? null : value).map((choice) => ({ value: choice.value, label: choice.title }))
   return (
     <div className={styles.row} data-play-field={name}>
       {variant === 'field' && <span className={styles.label}>{words.label}</span>}

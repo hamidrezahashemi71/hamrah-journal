@@ -14,7 +14,6 @@ const words: Words<typeof en> = {
   setup: {
     label: 'ستاپ',
     blank: 'انتخاب نشده',
-    none: 'بدون ستاپ (به تشخیص خودم)',
     inherited: 'از پلهٔ 1',
   },
   checklist: { title: 'چک‌لیست ورود' },

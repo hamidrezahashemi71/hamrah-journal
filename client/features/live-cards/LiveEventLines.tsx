@@ -4,7 +4,7 @@ import { definitionFor } from '../../../shared/instrument-definition.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
-import { setupTitle } from '../../../shared/setups/index.ts'
+import { playTitle } from '../../../shared/setups/index.ts'
 import { useLanguage, useWords } from '../../app/locale/useWords.ts'
 import { InfoHint } from '../../design/index.ts'
 import { changeLine, type ValueContext } from '../card-history/lines.ts'
@@ -32,7 +32,7 @@ export function LiveEventLines({ card, event, instruments, media = 'thumbnails' 
   const { setups } = useSettingsLists()
   const context: ValueContext = {
     priceScale: definitionFor(instruments, event.trade?.symbol ?? null)?.price_scale ?? null,
-    setupName: (id) => { const setup = setups.find((one) => one.id === id); return setup === undefined ? null : setupTitle(setup) },
+    setupName: (id) => { const setup = setups.find((one) => one.id === id); return setup === undefined ? null : playTitle(setup) },
     language,
   }
   const tradeKind = getCardKind(card.kind).liveOf ?? card.kind // the fields are its trade's

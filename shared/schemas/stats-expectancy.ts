@@ -74,6 +74,14 @@ export const PlayRowSchema = z.strictObject({ play: z.string().nullable(), ...Pl
 export type PlayRow = z.infer<typeof PlayRowSchema>
 
 /**
+ * **«Main» by his own tags** (HOUG-1 item 8, his ruling of 2026-11-19, D-1027): of the closed trades of the built-in play,
+ * one row per tag he put on them (null: none) — a path that holds every idea is judged by its findings, the tags being
+ * how a finding becomes a setup. The rows overlap: a trade with two tags is in both.
+ */
+export const MainTagRowSchema = z.strictObject({ tag: z.string().nullable(), ...PlayFigures })
+export type MainTagRow = z.infer<typeof MainTagRowSchema>
+
+/**
  * **A play's MISSED plans — hypothetical, never a trade's figure** (PLAY-1A 1.4, D-994). Of the missed plans of the range
  * that name the play: n, each GREEN-3 verdict counted (unread = no verdict yet), the win rate target ÷ (target + stop)
  * (null with neither), and the mean of `v_plans_enriched.hypo_r` over the `r_n` that have one — TARGET's planned R:R,

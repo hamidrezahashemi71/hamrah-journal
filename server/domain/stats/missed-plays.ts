@@ -10,7 +10,7 @@ import type { PlanRow } from './rows.ts'
  * "a MISSED plan carries its play too. Candidates are measured this way … n, win rate, expectancy in R. Real and
  * hypothetical figures are never summed."
  *
- * Of the range's plans he marked «از دست رفت», by `setup_name` (`none` his «بدون ستاپ», null never tagged), the versions
+ * Of the range's plans he marked «از دست رفت», by `setup_name` (`Main` the built-in play, null never tagged), the versions
  * under each named play: n; GREEN-3's verdicts counted, `unread` while none is in; the win rate target ÷ (target + stop),
  * null with neither; and the mean of `hypo_r` (TARGET the plan's own R:R, STOP −1, the rest unknown — never 0) over the
  * `r_n` that have one, ÷ r_n half away from zero, with the 95 % interval of an expectancy — `meanInterval` unchanged, over
@@ -21,7 +21,7 @@ const VERDICT = { TARGET: 'target_n', STOP: 'stop_n', NEITHER: 'neither_n', AMBI
 
 export function missedPlaysOf(plans: readonly PlanRow[]): HypoPlayRow[] {
   const missed = plans.filter((plan) => plan.missed_at !== null)
-  const rows = [...groupBy(missed, (plan) => playKey(plan.setup_name))].flatMap(([, ofPlay]) => {
+  const rows = [...groupBy(missed, (plan) => playKey(plan.setup_name, plan.setup_version))].flatMap(([, ofPlay]) => {
     const play = ofPlay[0]?.setup_name ?? null
     const figures = hypoOf(ofPlay)
     if (figures === null) return []

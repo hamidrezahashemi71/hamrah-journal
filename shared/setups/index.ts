@@ -1,4 +1,4 @@
-import { NO_SETUP_ID, type Setup } from '../schemas/setup.ts'
+import { MAIN_PLAY_NAME, NO_SETUP_ID, type Setup } from '../schemas/setup.ts'
 
 /**
  * **What a setup means to the rest of the app** — pure reads over the list he keeps on the Settings page (migration
@@ -9,7 +9,7 @@ import { NO_SETUP_ID, type Setup } from '../schemas/setup.ts'
  * `SP2L v1.1`'s. **An id is never reused or renamed once written**: the statistics group by it (D-450's rule, kept —
  * and held by the table since 0029). A setup he stops trading is retired, never removed, so its cards still read.
  */
-export { NO_SETUP_ID }
+export { MAIN_PLAY_NAME, NO_SETUP_ID }
 
 export function getSetup(setups: readonly Setup[], id: string | null): Setup | null {
   return setups.find((setup) => setup.id === id) ?? null
@@ -28,6 +28,11 @@ export function hasOwnExitPlan(setups: readonly Setup[], id: string | null): boo
 /** `SP2L v1.0` — the name as he writes it, Latin or not, the same in both languages. Null for "no setup". */
 export function setupTitle(setup: Pick<Setup, 'name' | 'version'>): string | null {
   return setup.name === null || setup.version === null ? null : `${setup.name} v${setup.version}`
+}
+
+/** **A play as he reads it anywhere** — its title, or «Main» for the built-in (HOUG-1, D-1026). */
+export function playTitle(setup: Pick<Setup, 'name' | 'version'>): string {
+  return setupTitle(setup) ?? MAIN_PLAY_NAME
 }
 
 /**

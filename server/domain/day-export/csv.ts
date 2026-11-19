@@ -4,7 +4,7 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { AnalysisSource, TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import type { JournalInstance } from '../../../shared/sim/instance.ts'
-import { getSetup, NO_SETUP_ID, setupTitle } from '../../../shared/setups/index.ts'
+import { getSetup, MAIN_PLAY_NAME, NO_SETUP_ID, setupTitle } from '../../../shared/setups/index.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import type { EntryType } from '../../../shared/schemas/entry-type.ts'
 import { closeCells } from './close-text.ts'
@@ -79,22 +79,22 @@ function rowOf({ fact, card, priceScale, closedAt, tags, revisions, stamps, entr
 
 const yesNo = (value: boolean): string => (value ? 'Y' : 'N')
 
-/** `SP2L v1.0`; `none` for his decision "no setup"; empty when the trade names none at all. */
+/** `SP2L v1.0`; `Main` for the built-in play (HOUG-1, D-1026); empty when the trade names none at all. */
 export function setupName(setups: readonly Setup[], id: string | null): string {
   if (id === null) return ''
-  if (id === NO_SETUP_ID) return 'none'
+  if (id === NO_SETUP_ID) return MAIN_PLAY_NAME
   const setup = getSetup(setups, id)
   return (setup === null ? null : setupTitle(setup)) ?? id
 }
 
 /**
  * **A setup's name and version, apart** (PLAY-1A, D-991): a play is a setup's NAME, stable across its versions, so the
- * statistics group by `name` and show the versions under it. `none` / empty for his «بدون ستاپ»; both empty when the
- * card names none; an id the list no longer holds is its own name, as `setupName` spells it.
+ * statistics group by `name` and show the versions under it. `Main` / empty for the built-in play (HOUG-1); both empty
+ * when the card names none; an id the list no longer holds is its own name, as `setupName` spells it.
  */
 export function setupParts(setups: readonly Setup[], id: string | null): { readonly name: string; readonly version: string } {
   if (id === null) return { name: '', version: '' }
-  if (id === NO_SETUP_ID) return { name: 'none', version: '' }
+  if (id === NO_SETUP_ID) return { name: MAIN_PLAY_NAME, version: '' }
   const setup = getSetup(setups, id)
   return setup === null || setup.name === null || setup.version === null ? { name: id, version: '' } : { name: setup.name, version: setup.version }
 }

@@ -597,16 +597,17 @@ Source: `client/features/routine/RoutineRow.tsx`, `client/features/routine/Routi
 ### A play, one press (PLAY-1A)
 Source: `client/features/plays/PlayChips.tsx`, `client/features/plays/UntaggedToday.tsx`, `client/features/plays/choices.ts`
 - **The chips**: a `ChipGroup` — one chip per setup version he still trades (`PLAY-1 v1`, his spelling, Latin), the
-  version the card names even if retired, and «بدون پلی» last; named «پلی». Variant `field` draws the label above, as
+  version the card names even if retired, and «Main» — the built-in play (HOUG-1, D-1026) — last; named «پلی». Variant `field` draws the label above, as
   `EntryTypeChips`; `bare` none, where its row says what it is. A refusal is a line under it in `--danger` at `--text-xs`,
   `role="alert"`, in words (law 1).
-- **On the `#plan` form** (D-992): the one field that blocks that form's save — none pressed, the save and Ctrl+Enter say
-  «یک پلی انتخاب کنید — یا «بدون پلی»». A prep-born plan opens with the day's play pressed; every other plan with none.
+- **On the `#plan` form** (D-992, D-1026): the one field that blocks that form's save — none pressed, the save and
+  Ctrl+Enter say «یک پلی انتخاب کنید — یا «Main»». A prep-born plan opens with the day's play pressed; every other new
+  plan with «Main»; only a chip he cleared, or an old blank plan, meets the refusal.
 - **Under «روز تمام شد»** (D-993): once he ends the day, a strip row of its own under the sizing row — one line saying how
   many, then a row per trade: time · side · symbol in `--text-secondary`, `--text-xs`, and the `bare` chips. One press
   writes it, «پلی ثبت شد» as a toast, and the row leaves; a failure is a toast and the row stays.
-- Don't: a select (two presses where one does); a chip pressed for him on a plan not born of the prep; the list
-  in-session or in the «پایان روز» dialog (P4); a colour of its own — it is a reminder, never an alarm.
+- Don't: a select (two presses where one does); «بدون پلی» for the built-in (it names only "not chosen" since HOUG-1); the
+  list in-session or in the «پایان روز» dialog (P4); a colour of its own — it is a reminder, never an alarm.
 
 ### «تکمیل داده‌ها» — every card with no play, one press each (PLAYS-1B)
 Source: `client/features/completion/CompletionPage.tsx`, `client/features/completion/PlayRows.tsx`, `client/features/completion/CompleteLink.tsx`, `client/features/completion/NoRRows.tsx`, `client/features/completion/TypedRiskBox.tsx`

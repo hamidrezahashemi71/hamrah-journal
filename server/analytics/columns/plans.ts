@@ -14,7 +14,7 @@ export const PLAN_COLUMNS: readonly ColumnDoc[] = [
   priceColumn('target', 'target_price_scaled'),
   { name: 'lots', unit: UNIT.lots, source: 'cards.volume_lots_hundredths ÷ 100', origin: 'frozen', nullMeans: 'not set' },
   { name: 'risk_at_entry', unit: UNIT.money, source: 'initialRiskMinor (shared/trade-outcome.ts): the money between the plan\'s entry and stop, at its volume', origin: 'derived', nullMeans: 'no stop, no volume, or no definition of the symbol — never 0', rule: 'R5' },
-  { name: 'setup', unit: 'setup name and version; none = his "no setup"', source: 'cards.setup_id, named by setupName', origin: 'derived', nullMeans: 'no setup named' },
+  { name: 'setup', unit: 'setup name and version; Main = the built-in play, his main path (never "no setup")', source: 'cards.setup_id, named by setupName', origin: 'derived', nullMeans: 'no setup named' },
   { name: 'entry_type', unit: 'SP2L_E1 … OTHER (GREEN-3)', source: 'cards.entry_type', origin: 'frozen', nullMeans: 'not said' },
   { name: 'plan_source', unit: 'PENDING_ORDER or OPEN_POSITION', source: 'cards.plan_source', origin: 'frozen', nullMeans: 'written by hand, from no order' },
   { name: 'state', unit: 'filled, closed, not_taken, open or missed', source: 'planFacts (server/domain/day-review/plans.ts) — the state the card shows: a trade recorded from it, a closure, a filled either/or alternative, his «از دست رفت»', origin: 'derived', nullMeans: 'never empty' },
@@ -41,7 +41,7 @@ export const PLAN_COLUMNS: readonly ColumnDoc[] = [
   { name: 'target_rule', unit: 'AUTO_1R', source: 'cards.target_rule — the target was the plan form\'s 1R price, 2·entry − stop, and nothing he typed (0068, the owner\'s ruling of 2026-11-10)', origin: 'frozen', nullMeans: 'a target he typed or a derivation gave, or none' },
   { name: 'triggered_at', unit: UNIT.utc, source: 'cards.triggered_at — his «تریگر زد» on a plan made from a prep level, before which it could not be sent (0068)', origin: 'frozen', nullMeans: 'not a prep plan, or its trigger never pressed' },
   // PLAY-1A (D-991, D-994) — after `triggered_at`, as every new column is (C6).
-  { name: 'setup_name', unit: 'the setup\'s name — the play; none = his "no setup"', source: 'cards.setup_id, its setup\'s name alone (setupParts)', origin: 'derived', nullMeans: 'no setup named' },
-  { name: 'setup_version', unit: UNIT.text, source: 'the same setup\'s version label', origin: 'derived', nullMeans: 'no setup named, or his "no setup"' },
+  { name: 'setup_name', unit: 'the setup\'s name — the play; Main = the built-in play, his main path (never "no setup")', source: 'cards.setup_id, its setup\'s name alone (setupParts)', origin: 'derived', nullMeans: 'no setup named' },
+  { name: 'setup_version', unit: UNIT.text, source: 'the same setup\'s version label', origin: 'derived', nullMeans: 'no setup named, or «Main» (the built-in has no version)' },
   { name: 'hypo_r', unit: UNIT.r, source: 'hypoRHundredths (shared/hypo-r.ts): the missed plan\'s HYPOTHETICAL R by its own prices — TARGET + |target − entry| ÷ |entry − stop|, STOP −1; never a trade\'s R and never money', origin: 'derived', nullMeans: 'not missed, no verdict, NEITHER (never filled, or filled and neither level by the day\'s end — the bars cannot tell) or AMBIGUOUS — never 0' },
 ]

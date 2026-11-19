@@ -51,7 +51,7 @@ test('a trade is tagged in its form, its folded row says setup · plan · mistak
   await expect(box(page, 'Did I follow my plan?')).toHaveValue('')
   await expect(dialog(page).locator('[data-review="checklist"]')).toHaveCount(0)
 
-  await box(page, 'Setup').selectOption({ label: 'No setup (discretionary)' })
+  await box(page, 'Setup').selectOption({ label: 'Main' })
   await expect(dialog(page).locator('[data-review="checklist"]')).toHaveCount(0)
   await box(page, 'Setup').selectOption({ label: 'SP2L v1.0' })
   await expect(dialog(page).locator('[data-review-item]')).toHaveCount(8)

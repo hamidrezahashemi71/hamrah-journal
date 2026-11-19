@@ -112,13 +112,12 @@ test('a replayed day: the page lands on it, cards file under it, the clock plays
  * **Idea to «ارسال», with no figure typed** (PLAN-3 item 4; S1, S2, P2). A saved #analysis whose answer holds one
  * scenario — a sell at yesterday's high, 2902.50 — becomes a whole plan in one press: the entry on the level, the stop
  * one ATR (1.40, the fixture's every M5 range) past it, the next level down as the target, the panel's lots at the
- * rule's grade, each with its source beside it. Its play is one press — a plan not made from a prep level opens with
- * none, and the form saves only with one pressed (PLAY-1A, the owner's ruling Q4, D-992: S2's added press, by his
- * decision); Ctrl+Enter saves it; one press on its card opens the send dialog with «ارسال» enabled. The presses are
- * counted, and the count is a constant: raising it is red. Nothing is sent, and the plan is put away after, so the next
+ * rule's grade, each with its source beside it. Its play opens on «Main» (HOUG-1 item 8, the owner's ruling of
+ * 2026-11-19, D-1026 — reversing D-992's added press), so Ctrl+Enter saves it; one press on its card opens the send
+ * dialog with «ارسال» enabled. The presses are counted, and the count is a constant: raising it is red. Nothing is sent, and the plan is put away after, so the next
  * test plays this day as it found it.
  */
-const IDEA_TO_SEND_PRESSES = 4
+const IDEA_TO_SEND_PRESSES = 3
 
 /** What «ذخیره به‌عنوان #analysis» leaves behind, written into the SIM journal's own file: an answer pointing at its card. */
 function seedAnswer(journalRoot: string, accountId: string, day: string, cardId: string, body: string): void {
@@ -187,8 +186,8 @@ test('idea to send: a scenario on a saved #analysis is a whole plan, ready to se
   await expect(dialogs.locator('[data-exec-rules]')).toContainText('Invalidation: an M5 close above 2902.50')
   await expect(dialogs.locator('[data-source="MANUAL"]')).toHaveCount(0)
 
-  // --- 2: his play, one press (PLAY-1A, D-992) — «بدون پلی» here, a decision; then Ctrl+Enter saves it.
-  await press(dialogs.locator('[data-chips="plan-play"] [data-chip="NONE"]'))
+  // --- 2: his play opened on «Main» (HOUG-1, D-1026) — a press would clear it; Ctrl+Enter saves it.
+  await expect(dialogs.locator('[data-chips="plan-play"]')).toHaveAttribute('data-value', 'NONE')
   await press('Control+Enter')
   await expect(dialogs).toHaveCount(0)
   const day = (await (await page.request.get(api(`/api/accounts/${accountId}/days/${SIM_NEXT_DAY}`))).json()) as { cards: Card[] }
@@ -270,8 +269,8 @@ test('idea to send from a hand-written #analysis: «افزودن سناریو»,
   await expect(box('Entry')).toHaveValue('2902.50')
   await expect(dialogs.locator('[data-price-note="entry"] [data-source="LEVEL"]')).toHaveText('from Yesterday’s high')
   await expect(dialogs.locator('[data-plan-grade="B"] [data-source="RULE"]')).toHaveText('rule: range')
-  // --- 2: his play, one press (PLAY-1A, D-992) — «بدون پلی» here, a decision; then Ctrl+Enter saves it.
-  await press(dialogs.locator('[data-chips="plan-play"] [data-chip="NONE"]'))
+  // --- 2: his play opened on «Main» (HOUG-1, D-1026) — a press would clear it; Ctrl+Enter saves it.
+  await expect(dialogs.locator('[data-chips="plan-play"]')).toHaveAttribute('data-value', 'NONE')
   await press('Control+Enter')
   await expect(dialogs).toHaveCount(0)
   const day = (await (await page.request.get(api(`/api/accounts/${accountId}/days/${SIM_NEXT_DAY}`))).json()) as { cards: Card[] }

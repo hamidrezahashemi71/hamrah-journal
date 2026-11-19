@@ -42,16 +42,17 @@ describe('the expectancy, never a bare mean (A1, A2)', () => {
 })
 
 describe('by play (A4)', () => {
-  it('has a row per play by name, his «بدون ستاپ» and the never-tagged in the review form’s own words (PLAY-1A, D-991)', () => {
+  it('has a row per play by name, «Main» (HOUG-1, D-1026) and the never-tagged in the review form’s own words (PLAY-1A, D-991)', () => {
     const rows = [...html().matchAll(/<tr[^>]*data-play="([^"]*)"[^>]*>([\s\S]*?)<\/tr>/g)].map((match) =>
       [...(match[2] ?? '').matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((cell) => text(cell[1] ?? '')))
     expect(rows[0]).toEqual(['SP2L', '7', '57.14%', '+2.14 USD·+0.43R95% interval −0.10R to +0.96Rn 7 · with an R 7small sample', '+15.00 USD·+3.00R'])
-    expect(rows[1]?.slice(0, 3)).toEqual(['No setup (discretionary)', '1', '0.00%'])
+    expect(rows[1]?.slice(0, 3)).toEqual(['Main', '1', '0.00%'])
     // PLAYS-1B (D-996): the never-tagged row — and no other, rows 0 and 1 above are whole — links to «تکمیل داده‌ها».
     expect(rows[2]?.slice(0, 3)).toEqual(['Not taggedComplete the data', '4', '50.00%'])
     expect(rows[2]?.[3]).toContain('R unknown: 1')
     const fa = text(block('plays', html(REPORT, 'fa')))
-    expect(fa).toContain('بدون ستاپ (به تشخیص خودم)')
+    expect(fa).toContain('Main')
+    expect(fa).not.toContain('بدون ستاپ')
     expect(fa).toContain('انتخاب نشده')
   })
 })
