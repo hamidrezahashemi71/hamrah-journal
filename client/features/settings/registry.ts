@@ -98,8 +98,8 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
   },
   'exec-rules': {
     category: 'account', save: 'category',
-    settings: prefixed('guard', ['executor_enabled', 'stale_plans']),
-    labels: from(PLAN_EXECUTOR_WORDS, ({ settings: w }) => [w.title, w.switch, w.sweep]),
+    settings: prefixed('guard', ['executor_enabled', 'plan_lapse_minutes']),
+    labels: from(PLAN_EXECUTOR_WORDS, ({ settings: w }) => [w.title, w.switch, w.lapse]),
   },
   telegram: {
     category: 'connections', save: 'secret',

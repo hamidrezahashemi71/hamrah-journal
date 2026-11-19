@@ -61,7 +61,7 @@ beforeEach(() => {
   now = NOW
   accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN, rr_min_hundredths: null })).id
   recordOffset(temp.db, { account_id: accountId, login: LOGIN, broker_day: '2026-10-11', offset_minutes: 180, measured_at: '2026-10-11T12:00:00+03:30' })
-  saveExecRules(temp.db, accountId, { executor_enabled: 1, stale_plans: 'ASK' }, INSTANT)
+  saveExecRules(temp.db, accountId, { executor_enabled: 1, plan_lapse_minutes: 60 }, INSTANT)
   createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')).write(TOKEN)
   const guard = facts()
   judged = { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })], atMs: now.getTime() }

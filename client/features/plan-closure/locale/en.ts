@@ -16,7 +16,12 @@ const words = {
   expire: 'Expired',
   withdrawn: (time: string): ReactNode => sentence('Withdrawn at ', ltr(time), '.'),
   expired: (time: string): ReactNode => sentence('Expired at ', ltr(time), '.'),
-  lapsed: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), '.'),
+  /** A plan that closed by itself, and why (UX-11 item 14(v), §135): never sent, never placed, or its order ended. */
+  lapsed: {
+    unsent: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), ' — never sent.'),
+    unplaced: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), ' — no order was placed.'),
+    ended: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), ' — its order ended and it was not sent again.'),
+  },
   reopen: 'Reopen',
   /** The inactive plan's chip (UX-8 A6, §121; §135) — the words its lines use. */
   state: { MISSED: 'Missed', WITHDRAWN: 'Set aside', EXPIRED: 'Expired', LAPSED: 'Closed' },

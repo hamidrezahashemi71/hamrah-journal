@@ -70,7 +70,7 @@ beforeEach(() => {
   reported = []
   accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN, rr_min_hundredths: null })).id
   recordOffset(temp.db, { account_id: accountId, login: LOGIN, broker_day: '2026-10-11', offset_minutes: 180, measured_at: '2026-10-11T12:00:00+03:30' })
-  saveExecRules(temp.db, accountId, { executor_enabled: 1, stale_plans: 'ASK' }, INSTANT)
+  saveExecRules(temp.db, accountId, { executor_enabled: 1, plan_lapse_minutes: 60 }, INSTANT)
   createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')).write(TOKEN)
   judged = judgedOf(facts())
   beat()
@@ -141,7 +141,7 @@ describe('the send', () => {
   })
 
   it('a ✖ writes no file and no row — and the plan is still saved', async () => {
-    saveExecRules(temp.db, accountId, { executor_enabled: 0, stale_plans: 'ASK' }, INSTANT)
+    saveExecRules(temp.db, accountId, { executor_enabled: 0, plan_lapse_minutes: 60 }, INSTANT)
     const response = await sendIt(plan().id)
     expect(response.status).toBe(409)
     expect(((await response.json()) as { verdict: { rows: { gate: string; pass: boolean }[] } }).verdict.rows.find((row) => row.gate === 'S9')?.pass).toBe(false)

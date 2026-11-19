@@ -155,7 +155,7 @@ describe('the guard’s thresholds', () => {
     const whole = {
       ...mine, max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null, ...DEFAULT_PROP_RULES,
       first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: DEFAULT_GUARD_SETTINGS.missed_urge_minutes,
-      ...EXEC_DEFAULTS, // 0044: the executor's switch and the sweep's mode, not the editor's either
+      ...EXEC_DEFAULTS, // 0044, 0077: the executor's switch and the lapse minutes, not the editor's either
       ...AI_DEFAULTS, // 0048: «گفت‌وگو»'s three, nor these
       ...PLAN_BUILD_DEFAULTS, // 0051: «قواعد پلن»'s four, nor these
       ...IDENTITY_DEFAULTS, // 0062: «هویت و چالش»'s two, nor these
@@ -164,7 +164,8 @@ describe('the guard’s thresholds', () => {
     expect(saved.status).toBe(200)
     expect(await saved.json()).toEqual(whole)
     expect(await (await app.request(`/api/live/accounts/${account.id}/guard-settings`)).json()).toEqual(whole)
-    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...whole, updated_at: '2026-10-12T12:30:00+03:30' }])
+    // The backup's row also carries the retired `stale_plans` (D-1030), at the table's DEFAULT.
+    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...whole, stale_plans: 'ASK', updated_at: '2026-10-12T12:30:00+03:30' }])
   })
 
   it.each([

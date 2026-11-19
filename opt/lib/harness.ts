@@ -121,6 +121,9 @@ export function optServerEnv(run: OptRun, inherited: NodeJS.ProcessEnv): Record<
     HAMRAH_PREP_FOLDER: folders.prep,
     HAMRAH_SIM_ROOT: folders.sim,
     HAMRAH_SIM_CLIENT: 'none',
+    // Plans close by themselves (UX-11 item 14, D-1030) — never in the fixture: its plans were written hours before its
+    // frozen instant, and the pictures and goldens are of them open.
+    HAMRAH_PLAN_LAPSE: 'off',
   })
   if ((run.guard ?? 'off') === 'off') env.HAMRAH_LIVE_GUARD = 'off'
   if (run.frozenAt !== undefined) {

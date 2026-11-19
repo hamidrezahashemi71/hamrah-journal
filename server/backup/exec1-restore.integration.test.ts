@@ -9,7 +9,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard } from '../repository/cards.ts'
 import { insertExecutorOrder, listAllExecutorOrders } from '../repository/executor-orders.ts'
-import { addPlanSweep, listAllPlanSweeps } from '../repository/plan-sweeps.ts'
+import { listAllPlanSweeps, putBackPlanSweep } from '../repository/plan-sweeps.ts'
 import { makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { exportJournal, takeBackup } from './export.ts'
@@ -36,7 +36,7 @@ function journal() {
     cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
   }
   insertExecutorOrder(temp.db, order)
-  addPlanSweep(temp.db, { card_id: old.id, account_id: account.id, broker_day: '2026-10-22', choice: 'MISSED', actor: 'system', at: '2026-10-21T21:00:05.000Z' })
+  putBackPlanSweep(temp.db, { card_id: old.id, account_id: account.id, broker_day: '2026-10-22', choice: 'MISSED', actor: 'system', at: '2026-10-21T21:00:05.000Z' })
   const backUp = () => takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
   const restore = (name: string) => restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name)
   return { account, plan, old, order, backUp, restore }
@@ -48,7 +48,7 @@ describe('0044 across a restore', () => {
     const sweeps = listAllPlanSweeps(temp.db)
     const { name } = backUp()
     insertExecutorOrder(temp.db, { ...order, id: 'z0000001', status: 'SENT', position_ticket: null, order_ticket: null, last_ack_n: 0 })
-    addPlanSweep(temp.db, { card_id: plan.id, account_id: account.id, broker_day: '2026-10-23', choice: 'KEPT', actor: 'owner', at: '2026-10-23T05:00:00.000Z' })
+    putBackPlanSweep(temp.db, { card_id: plan.id, account_id: account.id, broker_day: '2026-10-23', choice: 'KEPT', actor: 'owner', at: '2026-10-23T05:00:00.000Z' })
 
     restore(name)
 

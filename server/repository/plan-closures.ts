@@ -78,9 +78,10 @@ export function withdrawPlan(db: Db, cardId: string, ids: { id: string; at: stri
  * **A closure without evidence** — «کنار گذاشتم» (WITHDRAWN), «منقضی شد» (EXPIRED, his press or the journal's) or a plan
  * that closed by itself (LAPSED, the lapse pass's) — judged by one rule (`withdrawalRefusal`, UX-11A1, D-1029): a live
  * plan holding no ticket, not closed, with no trade recorded from it. One transaction with its revision line, whose
- * `written` says whose it was.
+ * `written` says whose it was. `closedAt` is the moment it closed when that is not the moment it is written — the
+ * lapse rule's (D-1030): a journal that was off writes it later, at `at`; its revision line is `at`'s.
  */
-export function closeOwn(db: Db, cardId: string, source: OwnClosureSource, ids: { id: string; at: string }, written: WrittenBy): PlanClosure {
+export function closeOwn(db: Db, cardId: string, source: OwnClosureSource, ids: { id: string; at: string; closedAt?: string }, written: WrittenBy): PlanClosure {
   const card = getCard(db, cardId)
   if (card === null) throw new ClosureRefused(`the plan ${cardId} is not in the journal`)
   const recorded = db
@@ -90,7 +91,7 @@ export function closeOwn(db: Db, cardId: string, source: OwnClosureSource, ids: 
   if (refusal !== null) throw new ClosureRefused(refusal)
   const row: PlanClosure = {
     id: ids.id, card_id: cardId, source, order_ticket: null, order_state: null, broker_time: null,
-    closed_at: ids.at, created_at: ids.at,
+    closed_at: ids.closedAt ?? ids.at, created_at: ids.at,
   }
   return db.transaction(() => closed(db, insert(db, row), written))()
 }

@@ -1,20 +1,10 @@
 /**
- * Yesterday's open plans (PLAN-SWEEP) — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23); its Q2 («نگه دار») is open. The dialog the day's first open shows, its
- * header chip, and the line a plan the AUTO mode decided carries.
+ * The line a plan the morning sweep decided carries (PLAN-SWEEP; `FARSI_COPY_REVIEW.md` §82). The sweep and its dialog
+ * retired with UX-11 item 14 (D-1030) — the lapse rule closes plans now — and the setting the line pointed at with them,
+ * so it no longer names Settings (§135). Its rows stay: they are what happened.
  */
 const words = {
-  title: 'Yesterday’s open plans',
-  intro: 'A plan belongs to its day. Decide each one before today starts — none of them can be sent to MetaTrader today.',
-  chip: (n: number) => `${String(n)} of yesterday’s plans`,
-  choices: { WITHDRAWN: 'Withdraw', MISSED: 'Missed', KEPT: 'Keep open (today only — not sendable)' },
-  choiceLabel: 'What became of it',
-  save: 'Save',
-  later: 'Decide later',
-  side: { LONG: 'Buy', SHORT: 'Sell' },
-  levels: (entry: string, stop: string, target: string) => `entry ${entry} · stop ${stop} · target ${target}`,
-  unknown: '—',
-  day: (day: string) => `from ${day}`,
-  auto: { WITHDRAWN: 'Withdrawn automatically — Settings', MISSED: 'Marked missed automatically — Settings' },
+  auto: { WITHDRAWN: 'Withdrawn automatically', MISSED: 'Marked missed automatically' },
 }
 
 export default words

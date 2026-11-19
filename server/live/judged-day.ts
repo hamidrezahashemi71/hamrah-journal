@@ -13,5 +13,10 @@ export interface JudgedDay {
   readonly evaluation: Evaluation
   /** Every deal of the read, oldest first — the commissions a plan's exit cost is reserved from (`send-gates.ts`). */
   readonly deals: readonly Deal[]
+  /**
+   * Whether `deals` is a read at all (UX-11 item 14, data-integrity-reviewer's M1): a read that failed hands on an empty
+   * list, which must never be taken for "no deal names this order". Absent is not known.
+   */
+  readonly dealsRead?: boolean
   readonly atMs: number
 }

@@ -26,7 +26,12 @@ const words: Words<typeof en> = {
   expire: 'منقضی شد',
   withdrawn: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' کنار گذاشته شد.'),
   expired: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' منقضی شد.'),
-  lapsed: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد.'),
+  /** A plan that closed by itself, and why (UX-11 item 14(v), §135): never sent, never placed, or its order ended. */
+  lapsed: {
+    unsent: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد — فرستاده نشد.'),
+    unplaced: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد — سفارشی گذاشته نشد.'),
+    ended: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد — سفارشش تمام شد و دوباره فرستاده نشد.'),
+  },
   reopen: 'باز کردن دوباره',
   /** The inactive plan's chip (UX-8 A6, §121; §135) — the words its lines use. */
   state: { MISSED: 'از دست رفت', WITHDRAWN: 'کنار گذاشته شد', EXPIRED: 'منقضی شد', LAPSED: 'بسته شد' },

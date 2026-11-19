@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 
 import type { Hono } from 'hono'
 
+import type { Dealt } from '../../shared/plan-lapse.ts'
 import type { Db } from '../db/connection.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
@@ -19,6 +20,12 @@ import { createExecutorTokenStore } from './token-store.ts'
 export interface ExecutorWiring {
   readonly pass: ExecutorPass
   readonly onJudged: (judged: JudgedDay) => void
+  /**
+   * The `ORDER:<n>` of every deal the account's latest judging holds — what S7 reads as "filled, whatever its row says"
+   * (D-1013, M-B) — and when it was read, lent to the lapse rule (D-1030). **Null when not known**: no judging yet (the
+   * first tick after a start), or one whose deals read failed — never an empty set standing for "none" (reviewer's M1).
+   */
+  readonly dealtOf: (accountId: string) => Dealt | null
 }
 
 export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, commissionFree = false }: {
@@ -39,5 +46,13 @@ export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, com
     instance,
   }
   app.route(EXECUTOR_PATH, executorRoutes(deps))
-  return { pass: createExecutorPass(deps), onJudged: (day) => judged.set(day.accountId, day) }
+  return {
+    pass: createExecutorPass(deps),
+    onJudged: (day) => judged.set(day.accountId, day),
+    dealtOf: (accountId) => {
+      const day = judged.get(accountId)
+      if (day?.dealsRead !== true) return null
+      return { tickets: new Set(day.deals.map((deal) => `ORDER:${String(deal.order)}`)), atMs: day.atMs }
+    },
+  }
 }

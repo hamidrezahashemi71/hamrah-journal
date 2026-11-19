@@ -24,7 +24,7 @@ export interface SimInstance {
   readonly root: string
   readonly exportRoot: string
   get<T>(route: string): Promise<T>
-  send<T>(method: 'POST' | 'PUT', route: string, body?: unknown): Promise<T>
+  send<T>(method: 'POST' | 'PUT' | 'DELETE', route: string, body?: unknown): Promise<T>
   stop(): Promise<void>
 }
 
@@ -43,7 +43,8 @@ const exited = (child: ChildProcess): Promise<void> => new Promise((resolve) => 
 async function json<T>(response: Response): Promise<T> {
   const text = await response.text()
   if (!response.ok) throw new Error(`${String(response.status)} ${text}`)
-  return JSON.parse(text) as T
+  // A 204 — a reopen (UX-11 item 14's simulator case) — has no body to read.
+  return (text === '' ? undefined : JSON.parse(text)) as T
 }
 
 export async function startSimInstance(rows: readonly BarRow[], day: string, offsetMinutes: number): Promise<SimInstance> {
@@ -95,7 +96,7 @@ export async function startSimInstance(rows: readonly BarRow[], day: string, off
     root,
     exportRoot: path.join(journalRoot, 'exports'),
     get: async <T>(route: string): Promise<T> => json<T>(await fetch(`${api}${route}`)),
-    send: async <T>(method: 'POST' | 'PUT', route: string, body?: unknown): Promise<T> => json<T>(await fetch(`${api}${route}`, {
+    send: async <T>(method: 'POST' | 'PUT' | 'DELETE', route: string, body?: unknown): Promise<T> => json<T>(await fetch(`${api}${route}`, {
       method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? null : JSON.stringify(body),
     })),
     stop,
@@ -117,6 +118,6 @@ export async function readyAccount(sim: SimInstance): Promise<string> {
   const accountId = account?.id ?? ''
   await sim.send('POST', '/api/terminal/definitions/XAUUSD')
   // «اجرای پلن از ژورنال» on — his switch in Settings → «حساب», off by default here as in his journal (E-7).
-  await sim.send('PUT', `/api/live/accounts/${accountId}/exec-rules`, { executor_enabled: 1, stale_plans: 'AUTO_MISSED' })
+  await sim.send('PUT', `/api/live/accounts/${accountId}/exec-rules`, { executor_enabled: 1, plan_lapse_minutes: 60 })
   return accountId
 }

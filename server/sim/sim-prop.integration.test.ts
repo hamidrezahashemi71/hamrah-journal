@@ -13,9 +13,10 @@ import { readyAccount, startSimInstance, until, type SimInstance } from '../test
  *
  * - **R30** — a SIM account may carry the firm's limits: a daily drawdown of 0.10 % of the day's start balance
  *   ($10.00) is breached by A's floating loss, read from the replay's equity — the guard's code unchanged.
- * - **«روز بعد»** — B's order runs out at its expiry, an hour after its send, as on his terminal: EXPIRED. A plan
- *   with an order keeps its ticket for the sync and is never swept (D-708), so he marks B «از دست رفت» himself;
- *   C, never sent, is swept MISSED by the rollover (`stale_plans: AUTO_MISSED`). The journal's code is his journal's.
+ * - **«روز بعد»** — B's order runs out at its expiry, an hour after its send, as on his terminal: EXPIRED. At the day's
+ *   turn each plan closes by itself, no plan outliving its day (UX-11 item 14, D-1030 — the rule that replaced the
+ *   morning sweep): B «منقضی شد» (its order expired), C, never sent, «بسته شد». He reopens B and marks it «از دست رفت»
+ *   himself. The journal's code is his journal's.
  */
 const DAY = '2025-03-12'
 const NEXT = '2025-03-13'
@@ -70,15 +71,21 @@ describe('a SIM account with the firm’s limits', () => {
     expect(alerts.map((alert) => alert.rule)).toContain('R30')
     await sim.send('POST', '/api/sim/clock', { op: 'pause' })
 
-    // The next day: B's order expired on the way; C, never sent, is swept MISSED; B is marked missed by his press.
+    // The next day: B's order expired on the way, and C was never sent — each closes by itself at its day's end; he
+    // reopens B and marks it missed by his press.
     await sim.send('POST', '/api/sim/clock', { op: 'next_day' })
     await until(() => statusOf(never.id), (status) => status === 'EXPIRED', 'B’s order EXPIRED')
-    const missedAt = async (planId: string): Promise<string | null | undefined> =>
-      (await sim.get<{ cards: { id: string; missed_at: string | null }[] }>(`/api/accounts/${accountId}/days/${DAY}`)).cards.find((card) => card.id === planId)?.missed_at
-    expect(await until(() => missedAt(unsent.id), (at) => at != null, 'C swept MISSED')).not.toBeNull()
+    const day = (): Promise<{ cards: { id: string; missed_at: string | null }[]; closures: { card_id: string; source: string }[] }> =>
+      sim.get(`/api/accounts/${accountId}/days/${DAY}`)
+    const closureOf = async (planId: string): Promise<string | undefined> => (await day()).closures.find((closure) => closure.card_id === planId)?.source
+    const missedAt = async (planId: string): Promise<string | null | undefined> => (await day()).cards.find((card) => card.id === planId)?.missed_at
+    expect(await until(() => closureOf(unsent.id), (source) => source !== undefined, 'C closed by itself')).toBe('LAPSED')
+    expect(await until(() => closureOf(never.id), (source) => source !== undefined, 'B closed by itself')).toBe('EXPIRED')
     expect(await missedAt(never.id)).toBeNull()
+    await sim.send('DELETE', `/api/cards/${never.id}/withdrawal`)
     await sim.send('POST', `/api/cards/${never.id}/missed`)
     expect(await missedAt(never.id)).not.toBeNull()
+    expect(await closureOf(never.id)).toBeUndefined()
 
     // Yesterday's export, re-read today: its fills' slippage is not this run's to say, so the cell is empty (D-749).
     const exported = await sim.send<{ written: string[] }>('POST', `/api/day-review/accounts/${accountId}/export`, { from: DAY, to: DAY })

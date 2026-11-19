@@ -76,7 +76,8 @@ describe('0044 on a journal that already exists', () => {
     journal.prepare('INSERT INTO account_guard_settings (account_id, updated_at) VALUES (?, ?)').run(saved.id, INSTANT)
     apply()
     const row = journal.prepare(`SELECT ${SETTINGS_ADDED.join(', ')} FROM account_guard_settings WHERE account_id = ?`).get(saved.id)
-    expect(row).toEqual(Object.fromEntries(SETTINGS_ADDED.map((key) => [key, DEFAULT_GUARD_SETTINGS[key]])))
+    // `stale_plans` retired with the sweep (UX-11 item 14, D-1030): no reader's default any more — the table's ASK alone.
+    expect(row).toEqual({ executor_enabled: DEFAULT_GUARD_SETTINGS.executor_enabled, stale_plans: 'ASK' })
     expect(DEFAULT_GUARD_SETTINGS.executor_enabled).toBe(0)
   })
 })

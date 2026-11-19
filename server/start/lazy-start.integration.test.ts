@@ -120,6 +120,7 @@ describe('his journal, started with nothing asking', { timeout: SPAWNED_SERVER_T
   it('the prep watcher is on it', () => { armedWithin(['prep']) })
   it('SIG-A’s detector clock — the shadow pass and the condition engine — is on it', () => { armedWithin(['signals', 'conditions']) })
   it('WATCH-1’s day_watch writer — the shadow pass — is on it', () => { armedWithin(['signals']) })
+  it('the lapse rule — plans closing by themselves, in the morning sweep’s place (UX-11 item 14) — is on it', () => { armedWithin(['plan-lapse']) })
 
   it('listens before it loads, and is handed over only once its loop is armed', () => {
     const { listening, armed, ready } = started.trace

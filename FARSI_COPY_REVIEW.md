@@ -5514,7 +5514,9 @@ shape of «ساعت 12:58 کنار گذاشته شد.» (§34) beside which it s
 | key | where | English | Farsi |
 |---|---|---|---|
 | `expired` | the line under an expired plan, with «باز کردن دوباره» | Expired at 12:58. | ساعت 12:58 منقضی شد. |
-| `lapsed` | the line under a plan that closed by itself (its cause beside it — item 14's rows below) | Closed by itself at 13:30. | ساعت 13:30 خودش بسته شد. |
+| `lapsed.unsent` | the line under a plan that closed by itself, never sent (item 14(b)(v), his words) | Closed by itself at 13:30 — never sent. | ساعت 13:30 خودش بسته شد — فرستاده نشد. |
+| `lapsed.unplaced` | … sent, and refused every time — no order was ever placed | Closed by itself at 13:30 — no order was placed. | ساعت 13:30 خودش بسته شد — سفارشی گذاشته نشد. |
+| `lapsed.ended` | … its order cancelled or removed by its price, not sent again within 15 minutes (item 14(a)) | Closed by itself at 13:30 — its order ended and it was not sent again. | ساعت 13:30 خودش بسته شد — سفارشش تمام شد و دوباره فرستاده نشد. |
 | `state.EXPIRED` / `state.LAPSED` | the inactive plan's chip (UX-8 A6), and the history line's value | Expired · Closed | منقضی شد · بسته شد |
 | `completion.state.EXPIRED` / `.LAPSED` | «تکمیل داده‌ها»'s row — a plan's, beside a trade's own «بسته شد» | Expired · Closed by itself | منقضی شد · خودش بسته شد |
 
@@ -5522,3 +5524,16 @@ shape of «ساعت 12:58 کنار گذاشته شد.» (§34) beside which it s
 - **Q2** — the chip «بسته شد» for a plan that closed by itself, and «خودش بسته شد» where a trade's «بسته شد» stands beside
   it (the line and «تکمیل داده‌ها») — or «خودش بسته شد» everywhere?
 - **Q3** — the ▾'s name «بستن به شکل دیگر», or «گزینه‌های دیگر»?
+
+### Item 14 — Settings → «حساب» → «اجرای پلن», and the retired sweep's line (`plan-executor/locale`, `plan-sweep/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `settings.lapse` | the field's label, in place of «پلن‌های باز دیروز» and its three choices | Close an unsent plan by itself (minutes) | بستن خودکار پلن فرستاده‌نشده (دقیقه) |
+| `settings.lapseNote` | under the box, always | After it was written, last edited or triggered. A prep plan waits to the trading day’s end; a plan with «Out by», to that minute; a plan whose order ended, 15 minutes. | پس از نوشتن، آخرین ویرایش یا تریگر. پلن پرپ تا پایان روز معاملاتی؛ پلنی با «خروج تا» در همان ساعت؛ پلنی که سفارشش تمام شد، 15 دقیقه بعد. |
+| `settings.lapseError` | under the box, not 15…720 whole minutes | A whole number from 15 to 720 | عددی صحیح از 15 تا 720 |
+| `auto.WITHDRAWN` / `auto.MISSED` | the line on a plan the retired morning sweep decided (§82) — «— تنظیمات» dropped, the setting it named is gone | Withdrawn automatically · Marked missed automatically | خودکار کنار گذاشته شد · خودکار از دست رفته ثبت شد |
+| *(removed)* the sweep dialog's words (§82) | the day's first open asking about yesterday's plans — retired with the sweep (D-1030) | ~~Yesterday’s open plans …~~ | ~~پلن‌های باز دیروز …~~ |
+
+- **Q4** — «سفارشی گذاشته نشد» for a plan sent and refused every time, or say it as «فرستاده شد و رد شد»?
+- **Q5** — the field's label: «بستن خودکار پلن فرستاده‌نشده (دقیقه)», or «پلن فرستاده‌نشده پس از … دقیقه بسته شود»?

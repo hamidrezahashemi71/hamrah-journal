@@ -102,7 +102,8 @@ describe('account_guard_settings', () => {
     expect(saveGuardSettings(temp.db, account.id, mine, INSTANT)).toEqual(mine)
     const off = { ...mine, no_stop_seconds: null, max_trades_per_day: null, allowed_from_minute: null, allowed_to_minute: null }
     expect(saveGuardSettings(temp.db, account.id, off, INSTANT)).toEqual(off)
-    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...off, updated_at: INSTANT }])
+    // The backup's row also carries the retired `stale_plans` (D-1030), at the table's DEFAULT.
+    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...off, stale_plans: 'ASK', updated_at: INSTANT }])
   })
 
   it.each([

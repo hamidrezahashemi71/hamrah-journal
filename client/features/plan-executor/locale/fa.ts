@@ -169,8 +169,10 @@ const fa: Words<typeof en> = {
     intro: 'یک #plan ذخیره‌شده با فشار شما به‌صورت یک سفارش معلق به متاتریدر فرستاده می‌شود. ژورنال فقط فایل درخواست می‌نویسد؛ HamrahExecutor در متاتریدر آن را می‌گذارد — اول آزمایشی (DRY_RUN).',
     switch: 'اجرای پلن از ژورنال',
     switchHint: 'پیش‌فرض خاموش. فقط وقتی روشن کنید که پراپ تأیید کرده EA سفارش‌گذار مجاز است.',
-    sweep: 'پلن‌های باز دیروز',
-    sweepOptions: { ASK: 'بپرس', AUTO_WITHDRAW: 'خودکار کنار بگذار', AUTO_MISSED: 'خودکار از دست رفته' },
+    // UX-11 item 14 (§135 PROPOSED): the lapse rule's minutes, in place of the morning sweep's «پلن‌های باز دیروز».
+    lapse: 'بستن خودکار پلن فرستاده‌نشده (دقیقه)',
+    lapseNote: 'پس از نوشتن، آخرین ویرایش یا تریگر. پلن پرپ تا پایان روز معاملاتی؛ پلنی با «خروج تا» در همان ساعت؛ پلنی که سفارشش تمام شد، 15 دقیقه بعد.',
+    lapseError: 'عددی صحیح از 15 تا 720',
     heartbeat: (mode: string, on: boolean, version: string, seconds: number) => `اجراکننده: ${mode} · ${on ? 'روشن' : 'خاموش'} · نسخه ${version} · ${String(seconds)} ثانیه پیش`,
     heartbeatNone: 'اجراکننده در متاتریدر روشن نیست',
     token: 'توکن مشترک با اجراکننده',

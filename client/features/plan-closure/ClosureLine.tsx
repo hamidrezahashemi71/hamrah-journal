@@ -1,10 +1,12 @@
 import { useState } from 'react'
 
+import { lapseCauseOf } from '../../../shared/plan-lapse.ts'
 import { ticketNumber } from '../../../shared/schemas/primitives.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast } from '../../design/index.ts'
 import { clockTime, clockTimeSeconds } from '../cards/time.ts'
+import { usePlanExecutor } from '../plan-executor/PlanExecutorContext.tsx'
 import { reopenPlan } from './api.ts'
 import { PLAN_CLOSURE_WORDS } from './locale/index.ts'
 import styles from './PlanClosure.module.css'
@@ -19,6 +21,7 @@ export function ClosureLine({ closure, onChanged }: { closure: PlanClosure; onCh
   const words = useWords(PLAN_CLOSURE_WORDS)
   const [busy, setBusy] = useState(false)
   const say = useToast()
+  const orders = usePlanExecutor().ordersOf(closure.card_id)
 
   if (closure.source === 'BROKER') {
     return (
@@ -40,7 +43,9 @@ export function ClosureLine({ closure, onChanged }: { closure: PlanClosure; onCh
     }
   }
   const time = clockTime(closure.closed_at)
-  const said = { WITHDRAWN: words.withdrawn, EXPIRED: words.expired, LAPSED: words.lapsed }[closure.source](time)
+  // A plan that closed by itself says why, from its own orders (UX-11 item 14(v)) — never stored, the ledger is the record.
+  const said = closure.source === 'LAPSED' ? words.lapsed[lapseCauseOf(orders)](time)
+    : { WITHDRAWN: words.withdrawn, EXPIRED: words.expired }[closure.source](time)
   return (
     <p className={styles.line} data-plan-closure={closure.source}>
       <span>{said}</span>

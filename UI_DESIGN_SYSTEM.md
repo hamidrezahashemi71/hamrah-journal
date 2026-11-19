@@ -520,7 +520,9 @@ Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan
 - Every press is undone from the line it leaves («باز کردن دوباره», or «برگرداندن» for «از دست رفت»), so none asks a
   confirmation (rule 6); a refusal is the server's sentence in a toast (D-818). A plan holding a MetaTrader ticket keeps
   «از دست رفت» alone — the broker's own state closes it.
-- The line: «ساعت 12:58 منقضی شد.» / «ساعت 13:30 خودش بسته شد.», `--text-xs`, `--text-secondary`, as «کنار گذاشته شد»'s.
+- The line: «ساعت 12:58 منقضی شد.» / «ساعت 13:30 خودش بسته شد — فرستاده نشد.» (or «— سفارشی گذاشته نشد.», «— سفارشش تمام
+  شد و دوباره فرستاده نشد.», read from the plan's own orders — the lapse rule, D-1030), `--text-xs`, `--text-secondary`, as
+  «کنار گذاشته شد»'s.
 - Don't: a confirm; a fourth way in the menu; the control on a folded card's summary (it is in the body, as «ارسال» is).
 
 ### A #result's trade, and the pair under the pointer (UX-8 B4)

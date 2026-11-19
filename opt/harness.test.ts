@@ -92,6 +92,7 @@ describe('optServerEnv', () => {
       HAMRAH_SIM_CLIENT: 'none',
       HAMRAH_CONNECTOR_URL: DEAD_CONNECTOR_URL,
       HAMRAH_LIVE_GUARD: 'off',
+      HAMRAH_PLAN_LAPSE: 'off', // UX-11 item 14 (D-1030): the fixture's plans stay open
       PORT: '47123',
       PATH: 'C:\\bin',
     })
@@ -110,6 +111,7 @@ describe('optServerEnv', () => {
     const env = optServerEnv({ root: RUN, port: 47_123, guard: 'on' }, inherited)
     expect(env.HAMRAH_LIVE_GUARD).toBeUndefined()
     expect(env.HAMRAH_CONNECTOR_URL).toBe(DEAD_CONNECTOR_URL)
+    expect(env.HAMRAH_PLAN_LAPSE).toBe('off') // with the guard on too: the fixture's plans were written hours before its instant
   })
 
   it('refuses his port and his journal before anything could be spawned', () => {

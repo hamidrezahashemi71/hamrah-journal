@@ -35,7 +35,7 @@ beforeEach(() => {
   temp = makeTempDb()
   execFolder = path.join(temp.dataRoot, 'exec')
   accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN, rr_min_hundredths: null })).id
-  saveExecRules(temp.db, accountId, { executor_enabled: 1, stale_plans: 'ASK' }, INSTANT)
+  saveExecRules(temp.db, accountId, { executor_enabled: 1, plan_lapse_minutes: 60 }, INSTANT)
   createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')).write(TOKEN)
   planId = createCard(temp.db, makeCard(accountId, {
     kind: 'PLAN', timeframe: 'M5', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000, stop_price_scaled: 414_000,

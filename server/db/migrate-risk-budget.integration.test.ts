@@ -119,7 +119,8 @@ describe('the budget’s four columns', () => {
     expect(saveGuardSettings(temp.db, account.id, mine, INSTANT)).toEqual(mine)
     const off = { ...mine, budget_bp: null, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: null }
     expect(saveGuardSettings(temp.db, account.id, off, INSTANT)).toEqual(off)
-    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...off, updated_at: INSTANT }])
+    // The backup's row also carries the retired `stale_plans` (D-1030), at its default.
+    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...off, stale_plans: 'ASK', updated_at: INSTANT }])
   })
 
   it('takes midnight as the end of the broker’s day: minute 0 is a time, not "off"', () => {
@@ -185,7 +186,7 @@ describe('the budget’s four columns', () => {
       strategy_max_dd_r_hundredths: null, survival_safety_hundredths: 150, prop_chance_again: 0, allowed_setups: null,
       end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
       first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: 60,
-      executor_enabled: 0, stale_plans: 'ASK',
+      executor_enabled: 0, plan_lapse_minutes: 60, stale_plans: 'ASK', // 0077: the lapse minutes, and the retired column a backup carries
       ai_model: 'claude-sonnet-5-5', ai_daily_budget_tokens: 50_000, ai_time_gates: 1,
       stop_atr_sp2l_hundredths: 100, stop_atr_blsh_hundredths: 100, stop_atr_trend_hundredths: 100, entry_far_atr_hundredths: 50,
       identity_text: null, setup_challenge_from: null })

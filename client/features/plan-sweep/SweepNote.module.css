@@ -1,0 +1,9 @@
+/*
+ * The line a plan the morning sweep decided carries (PLAN-SWEEP item 2) — quiet, under its closure's own line. Its dialog
+ * and that sheet retired with the sweep (UX-11 item 14, D-1030).
+ */
+.note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

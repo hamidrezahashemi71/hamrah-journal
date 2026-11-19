@@ -2,10 +2,12 @@ import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext, wordsFor } from '../../app/locale/useWords.ts'
 import { MISSED_PLAN_WORDS } from '../missed-plan/locale/index.ts'
+import { PlanExecutorContext } from '../plan-executor/PlanExecutorContext.tsx'
 import { ClosureControl } from './ClosureControl.tsx'
 import { ClosureLine } from './ClosureLine.tsx'
 import { PLAN_CLOSURE_WORDS } from './locale/index.ts'
@@ -51,10 +53,18 @@ describe('the line a closure without evidence leaves', () => {
     const line = (source: 'WITHDRAWN' | 'EXPIRED' | 'LAPSED'): string => html(createElement(ClosureLine, { closure: own(source), onChanged: () => undefined }))
     expect(line('WITHDRAWN')).toContain('کنار گذاشته شد')
     expect(line('EXPIRED')).toContain('منقضی شد')
-    expect(line('LAPSED')).toContain('خودش بسته شد')
+    expect(line('LAPSED')).toContain('خودش بسته شد — فرستاده نشد.')
     for (const source of ['WITHDRAWN', 'EXPIRED', 'LAPSED'] as const) {
       expect(line(source)).toContain(`data-plan-closure="${source}"`)
       expect(line(source)).toMatch(new RegExp(`<button[^>]*data-plan-reopen="true"[^>]*>${words('fa').reopen}</button>`))
     }
+  })
+
+  // UX-11 item 14(v): why it closed by itself, read from its own orders on the day's payload — never stored.
+  it('a plan that closed by itself after its order ended says so', () => {
+    const ordersOf = (): readonly ExecutorOrder[] => [{ status: 'EXPIRED' } as ExecutorOrder]
+    const view = { accountId: 'a', enabled: true, currency: 'USD', ordersOf, sweepOf: () => null, changed: () => undefined }
+    const markup = html(createElement(PlanExecutorContext, { value: view }, createElement(ClosureLine, { closure: own('LAPSED'), onChanged: () => undefined })))
+    expect(markup).toContain('خودش بسته شد — سفارشش تمام شد و دوباره فرستاده نشد.')
   })
 })

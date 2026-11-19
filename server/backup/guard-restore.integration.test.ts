@@ -50,8 +50,8 @@ const MINE = {
   end_moods: ['GREEDY' as const], balance_intraday: 0 as const,
   // GREEN-3 (0043): his own FIRST_TOUCH words and a shorter urge window — neither the default.
   first_touch_warning: 'تاچ اول — زیر 0.5R', missed_urge_minutes: 30,
-  // EXEC-1 (0044): the executor's switch on and the sweep automatic — neither the default.
-  executor_enabled: 1 as const, stale_plans: 'AUTO_MISSED' as const,
+  // EXEC-1 (0044), UX-11 item 14 (0077): the executor's switch on and the lapse minutes at 90 — neither the default.
+  executor_enabled: 1 as const, plan_lapse_minutes: 90,
   // AI-1A (0048): another model, a smaller budget and the gates off — none of them the default.
   ai_model: 'claude-opus-5-5', ai_daily_budget_tokens: 20_000, ai_time_gates: 0 as const,
   // PLAN-3 (0051): every stop buffer and K away from its default.
@@ -91,7 +91,8 @@ describe('the live guard across a restore', () => {
   it('is carried by a backup: the saved thresholds and every alert with its figures', () => {
     const { account, alerts } = journal()
     const backup = exportJournal(temp.db, NOW)
-    expect(backup.account_guard_settings).toEqual([{ account_id: account.id, ...MINE, updated_at: AT }])
+    // `stale_plans`, retired (D-1030), rides in the row at the table's DEFAULT — no form writes it any more.
+    expect(backup.account_guard_settings).toEqual([{ account_id: account.id, ...MINE, stale_plans: 'ASK', updated_at: AT }])
     expect(backup.alert_events).toEqual(alerts)
     expect(backup.alert_pushes).toEqual([PUSH])
   })
@@ -170,6 +171,39 @@ describe('the live guard across a restore', () => {
     restore(stored.name)
 
     expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, ...PLAN_BUILD_DEFAULTS })
+  })
+
+  // UX-11 item 14 (0077, D-1030; data-integrity-reviewer's note 2 on 0077): a backup from before it — or from between
+  // 0077 and the lapse rule — has no `plan_lapse_minutes`, and restores with the migration's 60.
+  it('restores a settings row from before 0077 with the lapse minutes the migration gives, 60', () => {
+    const { account, restore } = journal()
+    const stored = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+    const file = path.join(stored.directory, 'journal.json')
+    const backup = JSON.parse(fs.readFileSync(file, 'utf8')) as { account_guard_settings: Record<string, unknown>[] }
+    const rows = backup.account_guard_settings.map(({ plan_lapse_minutes, ...row }) => {
+      expect(plan_lapse_minutes).toBe(90)
+      return row
+    })
+    fs.writeFileSync(file, JSON.stringify({ ...backup, account_guard_settings: rows }))
+
+    restore(stored.name)
+
+    expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, plan_lapse_minutes: 60 })
+  })
+
+  // `stale_plans`, retired (D-1030): nothing reads it, but what the table held comes back as the backup held it.
+  // Red-proof, this file alone: `RETIRED_COLUMNS` left out of the backup's row (`STORED`) — red.
+  it('carries the retired `stale_plans` through a backup and back, as it was', () => {
+    const { account, backUp, restore } = journal()
+    const stale = (): unknown => temp.db.prepare('SELECT stale_plans FROM account_guard_settings WHERE account_id = ?').pluck().get(account.id)
+    temp.db.prepare("UPDATE account_guard_settings SET stale_plans = 'AUTO_MISSED' WHERE account_id = ?").run(account.id)
+    const name = backUp()
+    temp.db.prepare("UPDATE account_guard_settings SET stale_plans = 'ASK' WHERE account_id = ?").run(account.id)
+
+    restore(name)
+
+    expect(stale()).toBe('AUTO_MISSED')
+    expect(getGuardSettings(temp.db, account.id)).toEqual(MINE)
   })
 
   it('restores a settings row from before 0062 with no identity and the challenge off, as the migration would have left it', () => {

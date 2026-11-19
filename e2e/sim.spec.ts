@@ -141,7 +141,7 @@ test('idea to send: a scenario on a saved #analysis is a whole plan, ready to se
 
   // --- What he has set up before the moment (not the journey): the executor's switch, his 1 % rule, the next day (the
   // first test's mood ended this one, R29), and a range day — so the rule grades the plan B.
-  expect((await page.request.put(api(`/api/live/accounts/${accountId}/exec-rules`), { data: { executor_enabled: 1, stale_plans: 'ASK' } })).ok()).toBe(true)
+  expect((await page.request.put(api(`/api/live/accounts/${accountId}/exec-rules`), { data: { executor_enabled: 1, plan_lapse_minutes: 60 } })).ok()).toBe(true)
   expect((await page.request.patch(api(`/api/accounts/${accountId}`), { data: { risk_pct_max_bp: 100 } })).ok()).toBe(true)
   await page.goto(`${sim.web}/`)
   const bar = page.locator('[data-sim-bar]')
@@ -293,7 +293,7 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
   const accounts = (await (await page.request.get(api('/api/accounts'))).json()) as { id: string }[]
   const accountId = accounts[0]?.id ?? ''
   // «اجرای پلن از ژورنال» on, as he turns it on in Settings → «Account».
-  expect((await page.request.put(api(`/api/live/accounts/${accountId}/exec-rules`), { data: { executor_enabled: 1, stale_plans: 'ASK' } })).ok()).toBe(true)
+  expect((await page.request.put(api(`/api/live/accounts/${accountId}/exec-rules`), { data: { executor_enabled: 1, plan_lapse_minutes: 60 } })).ok()).toBe(true)
   // The next day: the first test's mood ended the played day (R29), and S6 rightly refuses a send on it. The journey
   // test before this one has already moved the clock there.
   await page.goto(`${sim.web}/`)

@@ -38,7 +38,7 @@ import { mountTips } from '../tips/mount.ts'
 import { TIP_WINDOW_OFF, type TipWindow } from '../tips/window.ts'
 import { createReminderPass } from '../reminders/pass.ts'
 import { mountExecutor } from '../executor/mount.ts'
-import { createSweepPass } from '../plan-sweep/pass.ts'
+import { createLapsePass, planLapseEnabled } from '../plan-lapse/pass.ts'
 import { CHECKLIST_PATH, checklistRoutes } from '../http/terminal-checklist.ts'
 import { createInstrumentAuto, type InstrumentAuto } from '../terminal/instrument-auto.ts'
 import { SIGNALS_PATH, signalRoutes } from '../http/signal-routes.ts'
@@ -110,7 +110,8 @@ export interface LoopPass {
  * Answers what it armed — the loop's passes by name and whether the guard runs (`LoopArmed`, VERIFY-3b).
  *
  * **One loop, its passes, then the guard** (FIELD-1C, D-588; EXEC-1, D-709): the same tick first rings the #note
- * reminders that are due, decides yesterday's open plans for an account set to AUTO (PLAN-SWEEP), and reads the plan
+ * reminders that are due, closes the open plans whose moment has come (UX-11 item 14, D-1030 — in the morning sweep's
+ * place; off under `HAMRAH_PLAN_LAPSE=off`), and reads the plan
  * executor's answers and writes its cancels (EXEC-1) — each whether or not a guard runs — then, when it is on, the
  * guard, whose judgings feed the executor's gates. Still one timer (`loop.ts`), still no tick over another; a pass that
  * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files.
@@ -187,13 +188,13 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const evening = createEveningPass(ai)
   // «یادآور» on a #note (FIELD-1C): rung by the same loop, sent through the same Telegram store and request.
   const reminders = createReminderPass({ db, store, send, appLanguage, origin, now: () => new Date() })
-  // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
-  const sweep = createSweepPass({ db, newId })
+  // Open plans close by themselves (UX-11 item 14, D-1030) — the rule that replaced the morning sweep; off in test runs.
+  const lapse = planLapseEnabled(env) ? createLapsePass({ db, newId, dealtOf: executor.dealtOf }) : null
   // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run. Named, so a
   // start can say which jobs its loop armed (VERIFY-3b, D-958) — the tick itself is as it was.
   const watched = (): Watched | null => watchedOf(guardStatus())
   const passes: readonly (readonly [string, () => void])[] = [
-    ['reminders', () => reminders.tick(new Date())], ['plan-sweep', () => sweep.tick(new Date())], ['executor', () => executor.pass.tick()],
+    ['reminders', () => reminders.tick(new Date())], ...(lapse === null ? [] : [['plan-lapse', () => lapse.tick(new Date())] as const]), ['executor', () => executor.pass.tick()],
     ['ai-morning', () => { morning.tick(new Date()) }], ['ai-evening', () => { evening.tick(new Date()) }],
     ['signals', () => { signals.tick(new Date(), watched()) }], ['conditions', () => { conditions.tick(new Date(), watched()) }],
     ['breakouts', () => { breakouts.tick(new Date(), watched()) }], ['outcomes', () => { outcomes.tick(new Date(), watched()) }],

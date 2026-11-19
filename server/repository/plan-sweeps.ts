@@ -4,8 +4,8 @@ import { visible } from './card-visibility.ts'
 
 /**
  * **All SQL for `plan_sweeps`** (migration 0044, PLAN-SWEEP) — what the day's first open decided about a plan left
- * open from an earlier broker day. A record of the decision, written in the same transaction as the withdrawal or the
- * mark it accompanies (`plan-sweep-apply.ts`); this file never withdraws or marks anything itself.
+ * open from an earlier broker day. The sweep retired with UX-11 item 14 (D-1030): nothing writes a decision any more
+ * but a restore putting one back; what it wrote is read as it was.
  *
  * **A row is read only while its decision is still in force** (data-integrity-reviewer, M7): he can take a withdrawal
  * back («باز کردن دوباره») or a mark («برگرداندن»), and the row stays as the record it is — but the card's «خودکار …»
@@ -27,25 +27,6 @@ export const SWEEP_IN_FORCE = `(
 )`
 
 const rowOf = (row: unknown): PlanSweep => PlanSweepSchema.parse(row)
-
-/**
- * One decision per plan and day: a second on the same day — he reopened it and the sweep decided again — replaces the
- * first, so a reopened plan is never stuck on the key (M7). A restore inserts each row once (`putBackPlanSweep`).
- */
-export function addPlanSweep(db: Db, sweep: PlanSweep): PlanSweep {
-  const row = PlanSweepSchema.parse(sweep)
-  db.prepare(
-    `INSERT INTO plan_sweeps (${COLUMNS}) VALUES (@card_id, @account_id, @broker_day, @choice, @actor, @at)
-     ON CONFLICT (card_id, broker_day) DO UPDATE SET choice = excluded.choice, actor = excluded.actor, at = excluded.at`,
-  ).run(row)
-  return row
-}
-
-/** The plans he kept open today — not listed again until a later day. */
-export function keptToday(db: Db, accountId: string, day: string): Set<string> {
-  const rows = db.prepare(`SELECT card_id FROM plan_sweeps WHERE account_id = ? AND broker_day = ? AND choice = 'KEPT'`).all(accountId, day) as { card_id: string }[]
-  return new Set(rows.map((row) => row.card_id))
-}
 
 /** The sweep rows still in force for any of these plans — the day's cards' «خودکار …» lines and the review's counts. */
 export function listClosingSweepsOfCards(db: Db, cardIds: readonly string[]): PlanSweep[] {

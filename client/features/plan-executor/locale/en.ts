@@ -166,8 +166,10 @@ const words = {
     intro: 'A saved #plan can be sent to MetaTrader as one pending order, on your press. The journal only writes a request file; HamrahExecutor in MetaTrader places it — DRY_RUN first.',
     switch: 'Plan execution from the journal',
     switchHint: 'Off by default. Turn it on only once the firm confirms an order-placing EA is allowed.',
-    sweep: 'Yesterday’s open plans',
-    sweepOptions: { ASK: 'Ask me', AUTO_WITHDRAW: 'Withdraw them automatically', AUTO_MISSED: 'Mark them missed automatically' },
+    // UX-11 item 14 (§135 PROPOSED): the lapse rule's minutes, in place of the morning sweep's «Yesterday’s open plans».
+    lapse: 'Close an unsent plan by itself (minutes)',
+    lapseNote: 'After it was written, last edited or triggered. A prep plan waits to the trading day’s end; a plan with «Out by», to that minute; a plan whose order ended, 15 minutes.',
+    lapseError: 'A whole number from 15 to 720',
     heartbeat: (mode: string, on: boolean, version: string, seconds: number) => `Executor: ${mode} · ${on ? 'on' : 'off'} · version ${version} · ${String(seconds)} s ago`,
     heartbeatNone: 'The executor is not running in MetaTrader',
     token: 'Token shared with the executor',

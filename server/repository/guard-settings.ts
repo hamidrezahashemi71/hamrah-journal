@@ -47,8 +47,13 @@ const PROP_RULE_COLUMNS = [
   'prop_phase', 'prop_target_bp', 'prop_min_trading_days',
   'strategy_max_dd_r_hundredths', 'survival_safety_hundredths', 'prop_chance_again', 'allowed_setups',
 ] as const
-/** 0044 (EXEC-1, PLAN-SWEEP): the executor's switch and what the day's first open does with yesterday's plans. */
-const EXEC_RULE_COLUMNS = ['executor_enabled', 'stale_plans'] as const
+/** 0044 (EXEC-1) and 0077 (UX-11 item 14): the executor's switch, and the minutes a plan never sent stays open. */
+const EXEC_RULE_COLUMNS = ['executor_enabled', 'plan_lapse_minutes'] as const
+/**
+ * **Columns no rule reads any more** — `stale_plans` (0044), whose rule became the lapse rule (D-1030). Still in the
+ * table: a backup carries it and a restore puts it back, and nothing else names it — not the settings a reader gets.
+ */
+const RETIRED_COLUMNS = ['stale_plans'] as const
 /** 0048 (AI-1A): «گفت‌وگو»'s model, daily budget and time gates. */
 const AI_RULE_COLUMNS = ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates'] as const
 /** 0051 (PLAN-3): the stop's ATR buffer by setup type, and K of «ورود دور از سطح پلن». */
@@ -57,7 +62,9 @@ const PLAN_BUILD_RULE_COLUMNS = ['stop_atr_sp2l_hundredths', 'stop_atr_blsh_hund
 const IDENTITY_COLUMNS = ['identity_text', 'setup_challenge_from'] as const
 const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS, ...AI_RULE_COLUMNS, ...PLAN_BUILD_RULE_COLUMNS, ...IDENTITY_COLUMNS]
 const SETTINGS = ALL_COLUMNS.join(', ')
-const COLUMNS = `account_id, ${SETTINGS}, updated_at`
+/** A backup's row: every setting, and the retired columns beside them. */
+const STORED = [...ALL_COLUMNS, ...RETIRED_COLUMNS]
+const COLUMNS = `account_id, ${STORED.join(', ')}, updated_at`
 
 /** The columns held as JSON text in the table and as arrays above it. */
 const JSON_COLUMNS = ['end_moods', 'allowed_setups'] as const
@@ -87,9 +94,11 @@ export function getGuardSettings(db: Db, accountId: string): GuardSettings {
  */
 function upsert(db: Db, accountId: string, columns: readonly string[], values: Record<string, unknown>, updatedAt: string): void {
   const defaults = toTable({ account_id: accountId, ...DEFAULT_GUARD_SETTINGS, updated_at: updatedAt })
+  // A retired column is named only by a restore, which hands it; a form's first save leaves it to the table's DEFAULT.
+  const inserted = [...ALL_COLUMNS, ...RETIRED_COLUMNS.filter((column) => columns.includes(column))]
   db.prepare(
-    `INSERT INTO account_guard_settings (${COLUMNS})
-     VALUES (@account_id, ${ALL_COLUMNS.map((column) => `@${column}`).join(', ')}, @updated_at)
+    `INSERT INTO account_guard_settings (account_id, ${inserted.join(', ')}, updated_at)
+     VALUES (@account_id, ${inserted.map((column) => `@${column}`).join(', ')}, @updated_at)
      ON CONFLICT (account_id) DO UPDATE SET
        ${columns.map((column) => `${column} = excluded.${column}`).join(', ')},
        updated_at = excluded.updated_at`,
@@ -114,7 +123,7 @@ export function savePropRules(db: Db, accountId: string, rules: PropRules, updat
   return getGuardSettings(db, accountId)
 }
 
-/** The «اجرا» form's save — the executor's switch and the sweep's mode, and only them (0044). */
+/** The «اجرا» form's save — the executor's switch and the minutes a plan never sent stays open, and only them (0044, 0077). */
 export function saveExecRules(db: Db, accountId: string, rules: ExecRules, updatedAt: string): GuardSettings {
   upsert(db, accountId, EXEC_RULE_COLUMNS, ExecRulesSchema.parse(rules), updatedAt)
   return getGuardSettings(db, accountId)
@@ -140,7 +149,8 @@ export function saveIdentity(db: Db, accountId: string, identity: IdentitySettin
 
 /** All three at once — every setting of the account. For the tests and the fixtures that set a whole account up. */
 export function saveGuardSettings(db: Db, accountId: string, settings: GuardSettings, updatedAt: string): GuardSettings {
-  putBackGuardSettings(db, { account_id: accountId, ...GuardSettingsSchema.parse(settings), updated_at: updatedAt })
+  // Every setting, named — a retired column is a restore's alone, and stays as the table holds it.
+  upsert(db, accountId, ALL_COLUMNS, GuardSettingsSchema.parse(settings), updatedAt)
   return getGuardSettings(db, accountId)
 }
 
@@ -153,5 +163,5 @@ export function listAllGuardSettings(db: Db): GuardSettingsRow[] {
 /** A row as it was, by a restore. One row per account: a second write replaces the first. */
 export function putBackGuardSettings(db: Db, row: GuardSettingsRow): void {
   const { account_id, updated_at, ...settings } = GuardSettingsRowSchema.parse(row)
-  upsert(db, account_id, ALL_COLUMNS, settings, updated_at)
+  upsert(db, account_id, STORED, settings, updated_at)
 }

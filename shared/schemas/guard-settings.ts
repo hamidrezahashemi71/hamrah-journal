@@ -4,7 +4,7 @@ import { MoodSchema, MOODS, type Mood } from './day-mood.ts'
 import { NOT_ONE_LINE } from './one-line.ts'
 import { IdSchema, IsoInstantSchema } from './primitives.ts'
 import { AI_DEFAULTS, aiRuleFields, aiRuleRowFields } from './ai-settings.ts'
-import { EXEC_DEFAULTS, execRuleFields, execRuleRowFields } from './exec-settings.ts'
+import { EXEC_DEFAULTS, execRuleFields, execRuleRowFields, retiredExecRowFields } from './exec-settings.ts'
 import { IDENTITY_DEFAULTS, identityFields, identityRowFields } from './identity-settings.ts'
 import { PLAN_BUILD_DEFAULTS, planBuildRuleFields, planBuildRuleRowFields } from './plan-build-settings.ts'
 import { PROP_BOUNDS, PROP_DEFAULTS, propRuleFields, propRuleRowFields } from './prop-rules.ts'
@@ -192,6 +192,7 @@ export const GuardSettingsRowSchema = z
     news_weight_bp: fields.news_weight_bp.default(WEIGHT_DEFAULTS.news_weight_bp),
     ...propRuleRowFields,
     ...execRuleRowFields,
+    ...retiredExecRowFields,
     ...aiRuleRowFields,
     ...planBuildRuleRowFields,
     ...identityRowFields,

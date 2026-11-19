@@ -219,7 +219,7 @@ export function createGuard(deps: GuardDeps): Guard {
       }
     })()
     handOn({ watched: { account, login }, fired: stored, now })
-    deps.onJudged?.({ accountId: account.id, facts, evaluation, deals: read?.deals ?? [], atMs: now.getTime() })
+    deps.onJudged?.({ accountId: account.id, facts, evaluation, deals: read?.deals ?? [], dealsRead: read !== null, atMs: now.getTime() })
 
     const locked = [...fired, ...evaluation.alerts].some((alert) => alert.rule === 'R13')
     status = {

@@ -3,35 +3,32 @@ import { expect, test, type Page } from '@playwright/test'
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
-import { SWEEP_ASK_PIN_KEY } from '../client/features/plan-sweep/sweepPin.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
 import { openSettings, saveSettings, toastOf, unfoldAll } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
- * **EXEC-1 and PLAN-SWEEP on screen** (D-695…). The rules are the shared code's and the server's, held by their tests
- * (S1–S9, the protocol, the ledger, the sweep); this spec holds the screen. This run has no guard and no EA, so every
+ * **EXEC-1 on screen** (D-695…). The rules are the shared code's and the server's, held by their tests (S1–S9, the
+ * protocol, the ledger, the lapse rule); this spec holds the screen. This run has no guard and no EA, so every
  * send is refused — exactly what the screen must then say. Its request folder is the shard's own (`HAMRAH_EXEC_FOLDER`),
  * never his MetaTrader folder (rule 18).
  *
  * - With the account's switch OFF a plan offers no «Send to MetaTrader»; ON, it does, and the dialog lists S1–S9 with
  *   the guard's and the EA's rows ✖, «Send» disabled, and the plan still saved — and his cancel conditions (UX-10C):
  *   the time's box and row, the price's box, how the time is kept, a price it cannot read as its box's own error.
- * - Yesterday's open plan is asked about at the day's first open: «Decide later» leaves a chip, the chip opens it again,
- *   and «Withdraw» closes the plan.
- * - Settings → «Account»: the switch, the sweep's mode, and the token — its last four only, once saved.
+ * - Settings → «Account»: the switch, the minutes a plan never sent stays open (UX-11 item 14, which retired the morning
+ *   sweep and its dialog, D-1030), and the token — its last four only, once saved.
  *
- * Red-proofs, each against this file alone: the button drawn with the switch off; «Send» enabled over a ✖; the sweep
- * dialog listing today's plan.
+ * Red-proofs, each against this file alone: the button drawn with the switch off; «Send» enabled over a ✖.
  */
-// English, with the harness's pins but PLAN-SWEEP's: the sweep's dialog opening by itself is this spec's subject.
-test.use({ storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...HARNESS_PINS.filter((pin) => pin.name !== SWEEP_ASK_PIN_KEY)] }] } })
+// English, with the harness's pins.
+test.use({ storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...HARNESS_PINS] }] } })
 
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 const PLAN = { kind: 'PLAN', timeframe: 'M5', body: 'buy the pullback', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5 } as const
 
 async function switchOn(page: Page, accountId: string): Promise<void> {
-  const response = await page.request.put(`/api/live/accounts/${accountId}/exec-rules`, { data: { executor_enabled: 1, stale_plans: 'ASK' } })
+  const response = await page.request.put(`/api/live/accounts/${accountId}/exec-rules`, { data: { executor_enabled: 1, plan_lapse_minutes: 60 } })
   expect(response.status()).toBe(200)
 }
 
@@ -73,44 +70,21 @@ test('a plan offers «Send to MetaTrader» only while the switch is on, and the 
   await expect(card.locator('[data-executor-status]')).toHaveCount(0)
 })
 
-test('yesterday’s open plan is asked about at the day’s first open; «Decide later» leaves a chip; «Withdraw» closes it', async ({ page }, testInfo) => {
-  const { today, yesterday } = todayAndYesterday()
-  const accountId = await accountByApi(page, `Sweep (${testInfo.project.name})`, NO_RULES)
-  const old = await postCard(page, { account_id: accountId, day: yesterday, occurred_at: `${yesterday}T10:28:00+03:30`, ...PLAN })
-  await postCard(page, { account_id: accountId, day: today, occurred_at: `${today}T09:00:00+03:30`, ...PLAN })
-  await openDayOf(page, accountId, today)
-
-  const dialog = page.getByRole('dialog')
-  await expect(dialog.locator('[data-stale-plan]')).toHaveCount(1)
-  await expect(dialog.locator(`[data-stale-plan="${old.id}"]`)).toContainText('entry 4150.00 · stop 4140.00 · target 4170.00')
-  await expect(dialog.locator('[data-stale-save]')).toBeDisabled()
-
-  await dialog.locator('[data-stale-later]').click()
-  await expect(dialog).toHaveCount(0)
-  await expect(page.locator('[data-stale-plans-chip]')).toHaveText('1 of yesterday’s plans')
-
-  await page.locator('[data-stale-plans-chip]').click()
-  await dialog.locator(`[data-chips="stale-${old.id}"] [data-chip="WITHDRAWN"]`).click()
-  await dialog.locator('[data-stale-save]').click()
-  await expect(dialog).toHaveCount(0)
-  await expect(page.locator('[data-stale-plans-chip]')).toHaveCount(0)
-
-  await openDayOf(page, accountId, yesterday)
-  await unfoldAll(page)
-  await expect(page.locator(`[data-card-id="${old.id}"] [data-plan-closure="WITHDRAWN"]`).first()).toBeVisible()
-})
-
-test('Settings → «Account» saves the switch and the sweep’s mode; «Connections» shows the token masked, its eye and its copy', async ({ page, context }, testInfo) => {
+test('Settings → «Account» saves the switch and the lapse minutes; «Connections» shows the token masked, its eye and its copy', async ({ page, context }, testInfo) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const accountId = await accountByApi(page, `Exec settings (${testInfo.project.name})`, NO_RULES)
-  // UX-6B (D-820): the switch and the sweep are the account's rules, in «حساب», saved by its one «ذخیره».
+  // UX-6B (D-820): the switch and the lapse minutes (UX-11 item 14) are the account's rules, in «حساب», saved by its one «ذخیره».
   await openSettings(page, 'account', accountId)
   const rules = page.locator('[data-exec-rules]')
   await rules.locator('[data-exec-rule="executor_enabled"]').check()
-  await rules.locator('[data-exec-rule="stale_plans"]').selectOption('AUTO_WITHDRAW')
+  const minutes = rules.locator('[data-exec-rule="plan_lapse_minutes"]')
+  await expect(minutes).toHaveValue('60')
+  await minutes.fill('10')
+  await expect(rules.getByRole('alert')).toHaveText('A whole number from 15 to 720')
+  await minutes.fill('90')
   await saveSettings(page, 'account')
   const saved = await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json() as Record<string, unknown>
-  expect(saved).toMatchObject({ executor_enabled: 1, stale_plans: 'AUTO_WITHDRAW' })
+  expect(saved).toMatchObject({ executor_enabled: 1, plan_lapse_minutes: 90 })
 
   // The EA's heartbeat and the token are a connection, in «اتصال‌ها», with the token's own show-once save.
   await openSettings(page, 'connections', accountId)

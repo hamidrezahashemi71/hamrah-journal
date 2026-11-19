@@ -215,6 +215,12 @@ export default defineConfig({
       /** **No live guard in a test run** (5L-A, D-386): the one timer in the server never starts here. */
       HAMRAH_LIVE_GUARD: 'off',
       /**
+       * **No plan closes by itself in a test run** (UX-11 item 14, D-1030): the loop's passes run with the guard off, and
+       * a spec's back-dated plan would close within five seconds. The rule is `plan-lapse.test.ts`'s and its pass's;
+       * `server/plan-lapse/lapse-off.test.ts` holds this line.
+       */
+      HAMRAH_PLAN_LAPSE: 'off',
+      /**
        * **The plan executor's folder is this shard's own** (EXEC-1, D-707; rule 18). Without it a send in a spec would
        * write a request file into his real `%APPDATA%\MetaQuotes\…\Common\Files\HamrahJournal\exec\`, where his EA reads.
        * Under the shard's journal, so the reset empties it. `server/executor/exec-folder.test.ts` holds this line.
