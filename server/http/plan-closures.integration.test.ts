@@ -9,7 +9,8 @@ import { createAccount } from '../repository/accounts.ts'
 import { createCard, listCardsByDay } from '../repository/cards.ts'
 import { deleteCard, restoreCard } from '../repository/deleted-cards.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
-import { getClosure, listAllClosures } from '../repository/plan-closures.ts'
+import { listRevisions } from '../repository/card-revisions.ts'
+import { closeOwn, getClosure, listAllClosures } from '../repository/plan-closures.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
@@ -76,10 +77,11 @@ async function journal() {
     })
   const withdraw = (id: string) => app.request(`/api/cards/${id}/withdrawal`, { method: 'POST' })
   const reopen = (id: string) => app.request(`/api/cards/${id}/withdrawal`, { method: 'DELETE' })
+  const expire = (id: string) => app.request(`/api/cards/${id}/expiry`, { method: 'POST' })
   const open = () => listOpenPlans(temp.db, account.id).map((card) => card.id)
   const dayClosures = async () =>
     ((await (await app.request(`/api/accounts/${account.id}/days/${DAY}`)).json()) as { closures: PlanClosure[] }).closures
-  return { account, plan, preview, apply, withdraw, reopen, open, dayClosures }
+  return { account, plan, preview, apply, withdraw, reopen, expire, open, dayClosures }
 }
 
 const ticketedPlan = { mt5_ticket: BUY_STOP, plan_source: 'PENDING_ORDER' } as const
@@ -179,5 +181,53 @@ describe('"I withdrew this plan"', () => {
     restoreCard(temp.db, typed.id)
     expect(getClosure(temp.db, typed.id)?.source).toBe('WITHDRAWN')
     expect(open()).toEqual([])
+  })
+})
+
+/**
+ * **«منقضی شد», by his press** (UX-11A1 items 1 + 8, D-1029): its own closure, judged where a withdrawal is, a line of
+ * the plan's history, and undone by «باز کردن دوباره» — as is a plan that closed by itself. Red-proof, this file alone:
+ * `reopenPlan`'s DELETE left at WITHDRAWN only — "Reopen puts it back" red.
+ */
+describe('«منقضی شد»', () => {
+  // Oldest first: `listRevisions` answers newest first.
+  const closureLines = (cardId: string) => listRevisions(temp.db, cardId).toReversed()
+    .flatMap((revision) => revision.changes.filter((change) => change.field === 'plan_closure').map((change) => [revision.actor, change.from, change.to]))
+
+  it('closes a plan he typed as EXPIRED — his history line says so — and "Reopen" puts it back', async () => {
+    const { plan, reopen, expire, open, dayClosures } = await journal()
+    const typed = plan()
+    expect((await expire(typed.id)).status).toBe(201)
+    expect(open()).toEqual([])
+    expect(await dayClosures()).toMatchObject([{ card_id: typed.id, source: 'EXPIRED', closed_at: AT, order_ticket: null, order_state: null, broker_time: null }])
+
+    expect((await reopen(typed.id)).status).toBe(204)
+    expect(open()).toEqual([typed.id])
+    expect(closureLines(typed.id)).toEqual([['owner', null, 'EXPIRED'], ['owner', 'EXPIRED', null]])
+  })
+
+  it('is refused where a withdrawal is: a plan holding an order, one already closed, one a trade is recorded from', async () => {
+    const { account, plan, withdraw, expire } = await journal()
+    const ticketed = plan(ticketedPlan)
+    expect(await (await expire(ticketed.id)).json()).toEqual({
+      error: `this plan holds ${BUY_STOP} — MetaTrader's own order state closes it, through the sync`,
+    })
+    const withdrawn = plan()
+    await withdraw(withdrawn.id)
+    expect(await (await expire(withdrawn.id)).json()).toEqual({ error: 'this plan is already closed' })
+    expect(getClosure(temp.db, withdrawn.id)?.source).toBe('WITHDRAWN')
+    const recorded = plan()
+    createCard(temp.db, makeTradeCard(account.id, { day: DAY, from_plan_card_id: recorded.id }), { by: 'owner' })
+    expect(await (await expire(recorded.id)).json()).toEqual({ error: 'a trade is already recorded from this plan' })
+  })
+
+  it('a plan that closed by itself is his to reopen too', async () => {
+    const { plan, reopen, open } = await journal()
+    const typed = plan()
+    closeOwn(temp.db, typed.id, 'LAPSED', { id: '00000000-0000-4000-8000-0000000000aa', at: AT }, { by: 'system' })
+    expect(open()).toEqual([])
+    expect((await reopen(typed.id)).status).toBe(204)
+    expect(open()).toEqual([typed.id])
+    expect(closureLines(typed.id)).toEqual([['system', null, 'LAPSED'], ['owner', 'LAPSED', null]])
   })
 })

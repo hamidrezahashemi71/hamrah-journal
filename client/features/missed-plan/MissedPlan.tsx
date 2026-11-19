@@ -9,7 +9,7 @@ import styles from '../plan-closure/PlanClosure.module.css'
 import { markMissed, readVerdict, unmarkMissed } from './api.ts'
 import { MISSED_PLAN_WORDS } from './locale/index.ts'
 
-/** A press that writes, says its refusal in a toast (D-818), and re-reads the day — the shape `WithdrawButton` has. */
+/** A press that writes, says its refusal in a toast (D-818), and re-reads the day — the shape `ClosureControl`'s presses have. */
 function usePress(cardId: string, onChanged: () => void) {
   const [busy, setBusy] = useState(false)
   const say = useToast()
@@ -28,19 +28,24 @@ function usePress(cardId: string, onChanged: () => void) {
 }
 
 /**
- * **«از دست رفت»** (GREEN-3 B, D-685) — on an open plan, beside «ثبت معامله» and «کنار گذاشتم»: a setup he saw and did
- * not take. One click, no confirmation: it is undone from the plan's own line. Right after it, the verdict is asked of
- * MetaTrader's bars; a reading that cannot be made yet is asked again when the plan is next shown.
+ * **«از دست رفت»'s write** — the mark, then the verdict asked of MetaTrader's bars. The verdict is a reading, not part of
+ * the mark: one that fails leaves the plan missed and unread, asked again when the plan is next shown. One function for
+ * the closure control's menu item (UX-11A1 item 8: only its place moved) and the button below.
+ */
+export async function markMissedAndRead(cardId: string): Promise<void> {
+  await markMissed(cardId)
+  await readVerdict(cardId).catch(() => null)
+}
+
+/**
+ * **«از دست رفت»** (GREEN-3 B, D-685) — a setup he saw and did not take. One click, no confirmation: it is undone from
+ * the plan's own line. Since UX-11A1 it is an item of the closure control's ▾ (`ClosureControl`); this button stands
+ * alone only on a plan holding a MetaTrader ticket, which the broker's own state closes and so offers no «کنار گذاشتم».
  */
 export function MissedButton({ cardId, onChanged }: { cardId: string; onChanged: () => void }) {
   const words = useWords(MISSED_PLAN_WORDS)
   const { busy, press } = usePress(cardId, onChanged)
-  const mark = async (): Promise<void> => {
-    await markMissed(cardId)
-    // The verdict is a reading, not part of the mark: one that fails leaves the plan missed and unread.
-    await readVerdict(cardId).catch(() => null)
-  }
-  return <Button size="sm" variant="ghost" disabled={busy} data-missed-mark onClick={() => { void press(mark) }}>{words.mark}</Button>
+  return <Button size="sm" variant="ghost" disabled={busy} data-missed-mark onClick={() => { void press(() => markMissedAndRead(cardId)) }}>{words.mark}</Button>
 }
 
 /**

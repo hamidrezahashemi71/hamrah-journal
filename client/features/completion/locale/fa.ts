@@ -19,6 +19,9 @@ const fa = {
     NOT_FILLED: 'پر نشد',
     WITHDRAWN: 'کنار گذاشته شد',
     MISSED: 'از دست رفت',
+    // UX-11A1 (0077), §135 PROPOSED — a plan's «بسته شد» said whole, beside a trade's own «بسته شد».
+    EXPIRED: 'منقضی شد',
+    LAPSED: 'خودش بسته شد',
   },
   kept: 'این کارت پلی دارد — همان ماند',
   loadError: (why: string): string => `کارت‌ها خوانده نشد: ${why}`,

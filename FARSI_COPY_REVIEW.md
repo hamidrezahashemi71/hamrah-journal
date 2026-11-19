@@ -5493,3 +5493,32 @@ their meaning alone: «انتخاب نشده» (§48), «معامله‌های �
 | `plays.required` | under the chips when he cleared them and saves | Choose a play — or “Main”. | یک پلی انتخاب کنید — یا «Main». |
 
 - **Q1** — «Main» in Latin in the Farsi interface too (as `PLAY-1 v1` is), or a Farsi name beside it?
+
+## 135. UX-11A1 — how a plan ends: one control, «منقضی شد», and a plan that closes by itself (UX-11A1 items 1 + 8, 14; D-1028 …) — **PROPOSED with the plan (2026-11-19), for the owner's ruling**
+
+Times stay Latin (UX rule 5) and are his clock, as every closure line's. Reused unchanged: «از دست رفت» (§81, GREEN-3),
+«کنار گذاشته شد» (§34), «باز کردن دوباره» (§34), «برگرداندن» (§81). His own words from the brief: «کنار گذاشتم» (item 8, the
+control's default press), «منقضی شد» (item 1), «بسته شد — فرستاده نشد» (item 14(b)(v), his ruling). The line keeps the
+shape of «ساعت 12:58 کنار گذاشته شد.» (§34) beside which it sits, so the three read alike.
+
+### The control (`plan-closure/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `withdraw` | the control's one press, in the plan's body (was «این پلن را کنار گذاشتم», §34) | Set aside | کنار گذاشتم |
+| `more` | the ▾ beside it — its name and tooltip | Close another way | بستن به شکل دیگر |
+| `expire` | the first item of its menu (the second is «از دست رفت», unchanged) | Expired | منقضی شد |
+
+### The line and the chip (`plan-closure/locale`, `card-revisions/labels.ts`, `completion/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `expired` | the line under an expired plan, with «باز کردن دوباره» | Expired at 12:58. | ساعت 12:58 منقضی شد. |
+| `lapsed` | the line under a plan that closed by itself (its cause beside it — item 14's rows below) | Closed by itself at 13:30. | ساعت 13:30 خودش بسته شد. |
+| `state.EXPIRED` / `state.LAPSED` | the inactive plan's chip (UX-8 A6), and the history line's value | Expired · Closed | منقضی شد · بسته شد |
+| `completion.state.EXPIRED` / `.LAPSED` | «تکمیل داده‌ها»'s row — a plan's, beside a trade's own «بسته شد» | Expired · Closed by itself | منقضی شد · خودش بسته شد |
+
+- **Q1** — the press «کنار گذاشتم» alone (his word in item 8), or keep «این پلن را کنار گذاشتم»?
+- **Q2** — the chip «بسته شد» for a plan that closed by itself, and «خودش بسته شد» where a trade's «بسته شد» stands beside
+  it (the line and «تکمیل داده‌ها») — or «خودش بسته شد» everywhere?
+- **Q3** — the ▾'s name «بستن به شکل دیگر», or «گزینه‌های دیگر»?

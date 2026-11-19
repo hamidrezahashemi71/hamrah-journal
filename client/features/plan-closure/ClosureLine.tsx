@@ -10,10 +10,10 @@ import { PLAN_CLOSURE_WORDS } from './locale/index.ts'
 import styles from './PlanClosure.module.css'
 
 /**
- * **How a plan closed, on the plan itself** (day 23B-5, spec §6, D-359). Withdrawn by him: when, and "Reopen" — his
- * undo, since a withdrawal is reversible and so asks no confirmation. Closed by MetaTrader: the order, its state and the
- * broker's stamp of its end — evidence, with nothing to undo. A failed reopen keeps the line and says why in a toast
- * (D-818).
+ * **How a plan closed, on the plan itself** (day 23B-5, spec §6, D-359). Withdrawn by him, expired, or closed by itself
+ * (UX-11A1, D-1029): when, and "Reopen" — his undo, since none of the three carries evidence and so asks no
+ * confirmation. Closed by MetaTrader: the order, its state and the broker's stamp of its end — evidence, with nothing to
+ * undo. A failed reopen keeps the line and says why in a toast (D-818).
  */
 export function ClosureLine({ closure, onChanged }: { closure: PlanClosure; onChanged: () => void }) {
   const words = useWords(PLAN_CLOSURE_WORDS)
@@ -39,10 +39,12 @@ export function ClosureLine({ closure, onChanged }: { closure: PlanClosure; onCh
       setBusy(false)
     }
   }
+  const time = clockTime(closure.closed_at)
+  const said = { WITHDRAWN: words.withdrawn, EXPIRED: words.expired, LAPSED: words.lapsed }[closure.source](time)
   return (
-    <p className={styles.line} data-plan-closure="WITHDRAWN">
-      <span>{words.withdrawn(clockTime(closure.closed_at))}</span>
-      <Button variant="ghost" size="sm" disabled={busy} onClick={() => { void reopen() }}>{words.reopen}</Button>
+    <p className={styles.line} data-plan-closure={closure.source}>
+      <span>{said}</span>
+      <Button variant="ghost" size="sm" disabled={busy} data-plan-reopen onClick={() => { void reopen() }}>{words.reopen}</Button>
     </p>
   )
 }

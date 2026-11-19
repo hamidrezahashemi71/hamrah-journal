@@ -15,13 +15,21 @@ const CAUSE: Record<ClosedOrderState, (ticket: ReactNode) => ReactNode> = {
   REJECTED: (ticket) => sentence('با رد شدن سفارش معلق ', ticket, ' بسته شد'),
 }
 
-/** §34, APPROVED 2026-10-09 (withdraw = «کنار گذاشتم», not «لغو کردم», which is MetaTrader's cancel). */
+/**
+ * §34, APPROVED 2026-10-09 (withdraw = «کنار گذاشتم», not «لغو کردم», which is MetaTrader's cancel). Since UX-11A1 (§135,
+ * PROPOSED) the press is his own word for it, «کنار گذاشتم» — one control with «منقضی شد» and «از دست رفت» (items 1 + 8).
+ */
 const words: Words<typeof en> = {
-  withdraw: 'این پلن را کنار گذاشتم',
+  withdraw: 'کنار گذاشتم',
+  /** The control's ▾ — its name and tooltip (§135). */
+  more: 'بستن به شکل دیگر',
+  expire: 'منقضی شد',
   withdrawn: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' کنار گذاشته شد.'),
+  expired: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' منقضی شد.'),
+  lapsed: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد.'),
   reopen: 'باز کردن دوباره',
-  /** The inactive plan's chip (UX-8 A6, §121) — the words its two lines already use. */
-  state: { MISSED: 'از دست رفت', WITHDRAWN: 'کنار گذاشته شد' },
+  /** The inactive plan's chip (UX-8 A6, §121; §135) — the words its lines use. */
+  state: { MISSED: 'از دست رفت', WITHDRAWN: 'کنار گذاشته شد', EXPIRED: 'منقضی شد', LAPSED: 'بسته شد' },
   byBroker: (ticket: string, state: ClosedOrderState, brokerTime: string): ReactNode =>
     sentence(CAUSE[state](ltr(ticket)), ' (ساعت بروکر ', ltr(brokerTime), ').'),
 }

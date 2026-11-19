@@ -1,6 +1,6 @@
 import { isClosable } from '../../shared/card-kinds/link.ts'
 import { reopenRefusal, withdrawalRefusal } from '../../shared/plan-closure.ts'
-import { PlanClosureSchema, type BrokerClosure, type PlanClosure } from '../../shared/schemas/plan-closure.ts'
+import { OWN_CLOSURE_SOURCES, PlanClosureSchema, type BrokerClosure, type OwnClosureSource, type PlanClosure } from '../../shared/schemas/plan-closure.ts'
 import type { Db } from '../db/connection.ts'
 import { PLAN_CLOSURE_FIELD } from '../../shared/card-revisions/fields.ts'
 import { appendRevision, type WrittenBy } from './card-revisions.ts'
@@ -8,8 +8,9 @@ import { visible } from './card-visibility.ts'
 import { getCard, WriteRefused } from './cards.ts'
 
 /**
- * All SQL for `plan_closures` (migration 0015; written from day 23B-5, D-359) — a plan closed by the broker's order
- * state or withdrawn by him, each with its evidence. A plan is open while no closure holds it (`listOpenPlans`).
+ * All SQL for `plan_closures` (migration 0015; written from day 23B-5, D-359; widened by 0077) — a plan closed by the
+ * broker's order state, withdrawn by him, expired, or closed by itself, each as its evidence allows. A plan is open while
+ * no closure holds it (`listOpenPlans`).
  *
  * What a CHECK cannot say — the card is a plan (it cannot read another table), it is live, it holds the order the
  * broker closed — is refused here, by name, as `createCard` refuses a link. Every insert is plain: the UNIQUE on
@@ -70,6 +71,16 @@ export function insertBrokerClosure(db: Db, closure: Omit<BrokerClosure, 'source
 
 /** "I withdrew this plan" (spec §6): only on a live plan holding no ticket, not closed, with no trade recorded from it. */
 export function withdrawPlan(db: Db, cardId: string, ids: { id: string; at: string }, written: WrittenBy): PlanClosure {
+  return closeOwn(db, cardId, 'WITHDRAWN', ids, written)
+}
+
+/**
+ * **A closure without evidence** — «کنار گذاشتم» (WITHDRAWN), «منقضی شد» (EXPIRED, his press or the journal's) or a plan
+ * that closed by itself (LAPSED, the lapse pass's) — judged by one rule (`withdrawalRefusal`, UX-11A1, D-1029): a live
+ * plan holding no ticket, not closed, with no trade recorded from it. One transaction with its revision line, whose
+ * `written` says whose it was.
+ */
+export function closeOwn(db: Db, cardId: string, source: OwnClosureSource, ids: { id: string; at: string }, written: WrittenBy): PlanClosure {
   const card = getCard(db, cardId)
   if (card === null) throw new ClosureRefused(`the plan ${cardId} is not in the journal`)
   const recorded = db
@@ -78,19 +89,22 @@ export function withdrawPlan(db: Db, cardId: string, ids: { id: string; at: stri
   const refusal = withdrawalRefusal({ ...card, closed: getClosure(db, cardId) !== null, recorded })
   if (refusal !== null) throw new ClosureRefused(refusal)
   const row: PlanClosure = {
-    id: ids.id, card_id: cardId, source: 'WITHDRAWN', order_ticket: null, order_state: null, broker_time: null,
+    id: ids.id, card_id: cardId, source, order_ticket: null, order_state: null, broker_time: null,
     closed_at: ids.at, created_at: ids.at,
   }
   return db.transaction(() => closed(db, insert(db, row), written))()
 }
 
-/** "Reopen": undoes his own withdrawal, never a broker closure (`reopenRefusal`). */
+const OWN_SOURCES = OWN_CLOSURE_SOURCES.map((source) => `'${source}'`).join(', ')
+
+/** "Reopen": undoes a closure without evidence — his, an expiry, or the journal's — never a broker closure (`reopenRefusal`). */
 export function reopenPlan(db: Db, cardId: string, written: WrittenBy, at: string): void {
-  const refusal = reopenRefusal(getClosure(db, cardId))
-  if (refusal !== null) throw new ClosureRefused(refusal)
+  const closure = getClosure(db, cardId)
+  const refusal = reopenRefusal(closure)
+  if (refusal !== null || closure === null) throw new ClosureRefused(refusal ?? 'this plan is not closed')
   db.transaction(() => {
-    db.prepare("DELETE FROM plan_closures WHERE card_id = ? AND source = 'WITHDRAWN'").run(cardId)
-    appendRevision(db, { cardId, written, at, changes: [{ field: PLAN_CLOSURE_FIELD, from: 'WITHDRAWN', to: null }] })
+    db.prepare(`DELETE FROM plan_closures WHERE card_id = ? AND source IN (${OWN_SOURCES})`).run(cardId)
+    appendRevision(db, { cardId, written, at, changes: [{ field: PLAN_CLOSURE_FIELD, from: closure.source, to: null }] })
   })()
 }
 

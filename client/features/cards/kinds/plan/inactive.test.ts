@@ -20,6 +20,13 @@ describe('which plans are inactive', () => {
     expect(planInactivityOf({ id: ID, missed_at: null }, [{ card_id: ID, source: 'BROKER' }])).toBeNull()
     expect(planInactivityOf({ id: ID, missed_at: null }, [{ card_id: 'another', source: 'WITHDRAWN' }])).toBeNull()
   })
+
+  // UX-11A1 (D-1029). Red-proof, this file alone: `isOwn` answering only WITHDRAWN — red.
+  it('one whose time ran out, and one that closed by itself — each by its own name, for its own chip', () => {
+    expect(planInactivityOf({ id: ID, missed_at: null }, [{ card_id: ID, source: 'EXPIRED' }])).toBe('EXPIRED')
+    expect(planInactivityOf({ id: ID, missed_at: null }, [{ card_id: ID, source: 'LAPSED' }])).toBe('LAPSED')
+    expect(planInactivityOf({ id: ID, missed_at: null }, [{ card_id: 'another', source: 'EXPIRED' }])).toBeNull()
+  })
 })
 
 describe('the shell’s two tones', () => {

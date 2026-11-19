@@ -17,7 +17,7 @@ import { listTicketedCards } from '../repository/card-batch.ts'
 import { linkTradeToPlan } from '../repository/card-link.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
-import { reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
+import { closeOwn, reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
 import { setShowOnChart } from '../repository/plan-chart.ts'
 import { markMissed, unmarkMissed } from '../repository/plan-missed.ts'
 import { markTriggered, unmarkTriggered } from '../repository/plan-trigger.ts'
@@ -77,7 +77,19 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
       return c.json(closure, 201)
     })
 
-    /** "Reopen": his withdrawal undone. A broker closure is evidence and is refused. */
+    /**
+     * «منقضی شد» (UX-11A1 items 1 + 8, D-1029): its time ran out, by his word — refused on exactly the plans a withdrawal
+     * is. Reversible ("Reopen"), so no confirmation (rule 6).
+     */
+    .post('/cards/:id/expiry', (c) => {
+      const closure = closeOwn(db, c.req.param('id'), 'EXPIRED', { id: newId(), at: nowIsoWithOffset(now()) }, BY_OWNER)
+      return c.json(closure, 201)
+    })
+
+    /**
+     * "Reopen": a closure without evidence undone — his withdrawal, an expiry, or a plan that closed by itself (UX-11A1).
+     * A broker closure is evidence and is refused. The path keeps its first name: the client and the frozen list read it.
+     */
     .delete('/cards/:id/withdrawal', (c) => {
       reopenPlan(db, c.req.param('id'), BY_OWNER, nowIsoWithOffset(now()))
       return c.body(null, 204)

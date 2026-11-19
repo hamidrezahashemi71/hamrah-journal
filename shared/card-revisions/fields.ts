@@ -52,7 +52,8 @@ export type TrackedField = (typeof TRACKED_FIELDS)[number]
 /**
  * **A plan's closure is a line of its history, though it is not a column** (owner's answer to Q3): the broker ending
  * the order (`sync`), and his «پس گرفتن» and its reopening (`owner`). Its values are `plan_closures.source` — `BROKER`,
- * `WITHDRAWN` — and null for an open plan.
+ * `WITHDRAWN`, and since 0077 `EXPIRED` (his press or the journal's) and `LAPSED` (the journal's, `system`) — `MISSED`
+ * (GREEN-3), and null for an open plan.
  */
 export const PLAN_CLOSURE_FIELD = 'plan_closure'
 

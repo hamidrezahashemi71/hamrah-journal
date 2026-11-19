@@ -12,8 +12,8 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
  * **GREEN-3 on screen** (D-682…D-688). The rules are the server's and the shared code's, held by their tests (the
  * verdict, the urge window, R17, the facts); this spec holds the screen:
  *
- * - «Missed» on an open plan marks it — the plan says so, with no verdict while there are no bars (this run has no
- *   connector), and stops offering «Missed»; «Undo» puts it back.
+ * - «Missed» on an open plan — under its closure control's ▾ since UX-11A1 — marks it: the plan says so, with no verdict
+ *   while there are no bars (this run has no connector), and stops offering the control; «Undo» puts it back.
  * - «End the day» in the guard strip asks why, ends the day and says how; «Undo» takes the end back. «first touch» in
  *   a plan's form shows his FIRST_TOUCH warning — the sizing panel that showed it left the day status (UX-10A item 4,
  *   D-1015; his ruling: the warning moved to where an entry type is picked).
@@ -52,13 +52,15 @@ test('«Missed» marks an open plan, says no verdict without bars, and «Undo» 
   const card = page.locator(`[data-card-id="${plan.id}"]`)
   await expect(card.locator('[data-entry-type="FIRST_TOUCH"]')).toHaveText('Entry type: First touch')
 
-  await card.locator('[data-missed-mark]').click()
+  // «Missed» is an item of the plan's closure control since UX-11A1 item 8 (D-1029): only its place moved.
+  await card.locator('[data-plan-closure-more]').click()
+  await page.locator('[data-plan-closure-menu] [data-missed-mark]').click()
   await expect(card.locator('[data-plan-missed="UNREAD"]').first()).toContainText('Not read yet')
-  await expect(card.locator('[data-missed-mark]')).toHaveCount(0)
+  await expect(card.locator('[data-plan-closure-control]')).toHaveCount(0)
 
   await card.locator('[data-missed-undo]').first().click()
   await expect(card.locator('[data-plan-missed]')).toHaveCount(0)
-  await expect(card.locator('[data-missed-mark]')).toBeVisible()
+  await expect(card.locator('[data-plan-closure-more]')).toBeVisible()
 })
 
 test('«End the day» ends it and says how, and «Undo» takes it back', async ({ page }, testInfo) => {

@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { DAY_CHANGED } from '../client/app/dayChanged.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
-import { openADay, pressCardAction } from './helpers.ts'
+import { openADay, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -95,8 +95,9 @@ test('the panel lists the open plans, copies one number exactly, follows the pag
   expect(await panel.evaluate(() => document.documentElement.scrollWidth), 'no sideways scroll at 320 px').toBeLessThanOrEqual(320)
   expect(await panel.evaluate(() => [...document.querySelectorAll('[data-pin-value]')].filter((value) => value.scrollWidth > value.clientWidth).length), 'every number whole').toBe(0)
 
-  // A plan withdrawn from the page leaves the panel within the page's own refresh.
-  await pressCardAction(page, page.locator(`[data-card-id="${second.id}"]`), 'I withdrew this plan')
+  // A plan set aside from the page leaves the panel within the page's own refresh — «Set aside» is in its body (UX-11A1).
+  await unfoldAll(page)
+  await page.locator(`[data-card-id="${second.id}"] [data-plan-withdraw]`).click()
   await expect(rowsOf(panel)).toHaveCount(2)
   await expect(rowOf(second.id)).toHaveCount(0)
 

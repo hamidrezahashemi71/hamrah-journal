@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
-import { dialogClosed, discardPrompt, openADay, pressCardAction, unfoldAll } from './helpers.ts'
+import { dialogClosed, discardPrompt, openADay, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, openPlansOf, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -78,7 +78,7 @@ test('two alternatives count once at the larger, and in full once one of them is
   await unfoldAll(page)
 
   // --- He withdraws it: it is closed, the reminder has nothing left to remind him of, and nothing is at risk in plans.
-  await pressCardAction(page, sweep, 'I withdrew this plan')
+  await sweep.locator('[data-plan-withdraw]').click() // in the plan's body since UX-11A1 (D-1029); the cards are unfolded above
   await expect(sweep.locator('[data-plan-closure="WITHDRAWN"]')).toBeVisible()
   await expect(sweep.locator('[data-scenario-not-taken]')).toHaveCount(0)
   expect(await openPlansOf(page, accountId)).toHaveLength(0)

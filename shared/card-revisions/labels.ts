@@ -135,6 +135,9 @@ export const VALUE_LABELS: Readonly<Record<string, Readonly<Record<string, Label
     WITHDRAWN: { fa: 'کنار گذاشته شد', en: 'Withdrawn' },
     BROKER: { fa: 'در متاتریدر بسته شد', en: 'Closed by MetaTrader' },
     MISSED: { fa: 'از دست رفت', en: 'Missed' }, // GREEN-3 (0043), PROPOSED
+    // UX-11A1 (0077), FARSI_COPY_REVIEW §135 PROPOSED — the chip's own words.
+    EXPIRED: { fa: 'منقضی شد', en: 'Expired' },
+    LAPSED: { fa: 'بسته شد', en: 'Closed' },
   },
 }
 

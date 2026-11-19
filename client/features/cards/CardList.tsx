@@ -14,8 +14,9 @@ import { AttachMenuSection } from '../attach/AttachControls.tsx'
 import { CardHistory } from '../card-history/CardHistory.tsx'
 import { DraftMark, LiveEventLines } from '../live-cards/LiveEventLines.tsx'
 import { shortDayLabel } from '../journal/month.ts'
+import { ClosureControl } from '../plan-closure/ClosureControl.tsx'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
-import { MissedButton, MissedLine } from '../missed-plan/MissedPlan.tsx'
+import { MissedLine } from '../missed-plan/MissedPlan.tsx'
 import { ExecutorLine } from '../plan-executor/ExecutorLine.tsx'
 import { usePlanExecutor } from '../plan-executor/PlanExecutorContext.tsx'
 import { TriggerOrSend } from '../plan-trigger/TriggerOrSend.tsx'
@@ -186,9 +187,9 @@ function Rows(props: CardListProps) {
                 // Built here, placed by the kind — the same threading as `actions` (D-040).
                 media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
                 closure={closure}
-                // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
+                // How he ends an open plan — «کنار گذاشتم», and under its ▾ «منقضی شد» and «از دست رفت» (UX-11A1 items 1 + 8) — in its body.
                 // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — or «تریگر زد» before it on a prep-born plan (UX-8 A2).
-                offer={!mechanical && recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><TriggerOrSend plan={card} /></> : undefined}
+                offer={!mechanical && recordsAs !== null ? <><ClosureControl card={card} onChanged={onClosureChange} /><TriggerOrSend plan={card} /></> : undefined}
                 draw={mechanical ? undefined : prep !== undefined ? <PrepPanel cardId={card.id} accountId={card.account_id} view={prep} instruments={instruments} onPlan={onPlan} /> : cardOfferButtons(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
                 // A #live's event, and «پیش‌نویس» until he touches a card the journal made (LIVE-1, P5) — data decides.
                 event={event === undefined ? undefined : <LiveEventLines card={card} event={event} instruments={instruments} />}

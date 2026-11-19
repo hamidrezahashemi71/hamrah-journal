@@ -1,5 +1,5 @@
 {
-  "captured": "from a running node server/main.ts at HEAD 7241c89, before VERIFY-3b (D-958): every registered route in registration order, METHOD path; since, by hand: PLAN-LINES-1 (D-961) PUT /api/cards/:id/show-on-chart, twice as every validated route (its validator, its handler); NOTE-1A (D-966) PUT /api/cards/:id/autosave, twice; UX-8 (D-978) POST and DELETE /api/cards/:id/trigger, once each (no validator); PLAY-1A (D-993) GET /api/plays/accounts/:id/untagged-today twice and POST /api/plays/accounts/:id/tag three times (its param and json validators, its handler); PLAYS-1B (D-996) GET /api/stats/accounts/:id/completion three times (its param and query validators, its handler); PLAYS-1C (D-1002) POST /api/completion/accounts/:id/typed-risk three times (its param and json validators, its handler) and DELETE /api/completion/accounts/:id/typed-risk/:cardId twice (its param validator, its handler); HOUG-1 (D-1024) GET /api/after-result/accounts/:id/pending twice (its param validator, its handler), POST /api/cards/:id/adherence and POST /api/cards/:id/entry-trigger three times each (their param and json validators, their handler)",
+  "captured": "from a running node server/main.ts at HEAD 7241c89, before VERIFY-3b (D-958): every registered route in registration order, METHOD path; since, by hand: PLAN-LINES-1 (D-961) PUT /api/cards/:id/show-on-chart, twice as every validated route (its validator, its handler); NOTE-1A (D-966) PUT /api/cards/:id/autosave, twice; UX-8 (D-978) POST and DELETE /api/cards/:id/trigger, once each (no validator); PLAY-1A (D-993) GET /api/plays/accounts/:id/untagged-today twice and POST /api/plays/accounts/:id/tag three times (its param and json validators, its handler); PLAYS-1B (D-996) GET /api/stats/accounts/:id/completion three times (its param and query validators, its handler); PLAYS-1C (D-1002) POST /api/completion/accounts/:id/typed-risk three times (its param and json validators, its handler) and DELETE /api/completion/accounts/:id/typed-risk/:cardId twice (its param validator, its handler); HOUG-1 (D-1024) GET /api/after-result/accounts/:id/pending twice (its param validator, its handler), POST /api/cards/:id/adherence and POST /api/cards/:id/entry-trigger three times each (their param and json validators, their handler); UX-11A1 (D-1029) POST /api/cards/:id/expiry once (no validator)",
   "work": [
     "ALL /*",
     "GET /api/health",
@@ -41,6 +41,7 @@
     "POST /api/cards/:id/plan-link",
     "POST /api/cards/:id/plan-link",
     "POST /api/cards/:id/withdrawal",
+    "POST /api/cards/:id/expiry",
     "DELETE /api/cards/:id/withdrawal",
     "POST /api/cards/:id/missed",
     "DELETE /api/cards/:id/missed",
@@ -385,6 +386,7 @@
     "POST /api/cards/:id/plan-link",
     "POST /api/cards/:id/plan-link",
     "POST /api/cards/:id/withdrawal",
+    "POST /api/cards/:id/expiry",
     "DELETE /api/cards/:id/withdrawal",
     "POST /api/cards/:id/missed",
     "DELETE /api/cards/:id/missed",

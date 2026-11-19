@@ -9,7 +9,8 @@ import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-
  * content: right after the hashtag on a note, at the far edge on a result, and wherever an amount left them — so the
  * place to press moved from card to card. Now each card's Delete, and Edit beside it, keeps the same distance from the
  * card's inline-end edge and from its top: across kinds, with or without a rail, with an extra action (an open plan's
- * "I withdrew this plan"), folded and open, in both themes. Both projects run this, so both directions.
+ * "Record the trade" — "Set aside" left the header for the plan's body with UX-11A1, D-1029), folded and open, in both
+ * themes. Both projects run this, so both directions.
  */
 
 interface Corner {
@@ -57,7 +58,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.reload()
     await expect(page.locator('article')).toHaveCount(5)
     // The plan carries it — on the header when it fits, in «…» when not (WRAP-3-LIVE item 3, D-762); either way, one.
-    await expect(page.locator('[data-action-item]').filter({ hasText: 'I withdrew this plan' })).toHaveCount(1)
+    await expect(page.locator('[data-action-item]').filter({ hasText: 'Record the trade' })).toHaveCount(1)
 
     expectOneCorner(await cornersOf(page, '[data-card-delete]'), 'Delete, folded')
     expectOneCorner(await cornersOf(page, '[data-card-edit]'), 'Edit, folded')

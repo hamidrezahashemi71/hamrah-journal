@@ -69,7 +69,7 @@ for (const theme of ['dark', 'light'] as const) {
     const { today } = todayAndYesterday()
     await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: 'A note whose words run on well past the width of the column, '.repeat(3) })
     await postCard(page, { account_id: accountId, kind: 'ANALYSIS', day: today, body: 'An analysis', timeframe: 'H4' })
-    /** An open plan with no order: «Record the trade» and «I withdrew this plan», the live day's two long actions. */
+    /** An open plan with no order: «Record the trade», the live day's long action («Set aside» is in its body since UX-11A1). */
     const plan = (await postCard(page, goldPlan(accountId, today, 439_000, 10))) as { id: string; occurred_at: string }
     const trade = (await postCard(page, { ...goldPlan(accountId, today, 439_000, 1), kind: 'TRADE' }))
     await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 12_345_678, loss_minor: 0, body: 'Paid' })

@@ -2,6 +2,16 @@
  * A plan's closure (day 23B-5): one quiet line under its position, in secondary ink — a closed plan is information, not
  * an alarm. A refusal is a toast (D-818).
  */
+/*
+ * One control, two parts (UX-11A1, D-1029): the press and its ▾ sit a hairline apart, so they read as one thing beside
+ * «ارسال» — the 2-px step the system keeps for parts that belong together (§2.3).
+ */
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-hairline);
+}
+
 .line {
   display: flex;
   flex-wrap: wrap;

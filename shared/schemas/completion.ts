@@ -13,9 +13,10 @@ import { DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema } from './p
 /**
  * **What became of the row's card**, in the words its own card or the day's review says it: a trade still `OPEN` or
  * `CLOSED` (its net beside it); a plan `OPEN`, `FILLED` (a trade recorded from it), `NOT_TAKEN` (its other alternative
- * was), `NOT_FILLED` (closed by the broker), `WITHDRAWN` (he set it aside, or the morning sweep did) or `MISSED`.
+ * was), `NOT_FILLED` (closed by the broker), `WITHDRAWN` (he set it aside, or the morning sweep did), `MISSED`, and
+ * since 0077 (UX-11A1) `EXPIRED` (its time ran out) and `LAPSED` (it closed by itself).
  */
-export const COMPLETION_STATES = ['OPEN', 'CLOSED', 'FILLED', 'NOT_TAKEN', 'NOT_FILLED', 'WITHDRAWN', 'MISSED'] as const
+export const COMPLETION_STATES = ['OPEN', 'CLOSED', 'FILLED', 'NOT_TAKEN', 'NOT_FILLED', 'WITHDRAWN', 'MISSED', 'EXPIRED', 'LAPSED'] as const
 export const CompletionStateSchema = z.enum(COMPLETION_STATES)
 export type CompletionState = z.infer<typeof CompletionStateSchema>
 

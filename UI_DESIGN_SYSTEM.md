@@ -503,12 +503,25 @@ Source: `client/features/plan-trigger/TriggerOrSend.tsx`, `client/features/plan-
 
 ### Inactive plan (UX-8 A6)
 Source: `client/features/cards/kinds/plan/inactive.ts`, `client/features/cards/kinds/plan/View.tsx`
-- A plan he marked «از دست رفت» or set aside («کنار گذاشتم», his or the morning sweep's) is drawn with `CardShell`'s
+- A plan he marked «از دست رفت» or set aside («کنار گذاشتم», his or the morning sweep's) — and since UX-11A1 (D-1029)
+  one whose time ran out («منقضی شد») or that closed by itself («بسته شد») — is drawn with `CardShell`'s
   `tone="inactive"` and a chip in the header's meta — a hairline in `--border-strong`, `--text-secondary` at `--text-xs`,
-  `--radius-sm` — saying «از دست رفت» or «کنار گذاشته شد» (law 1: the words, not the ink, say it). Its line under the body
-  stays as it was, with its undo.
+  `--radius-sm` — saying «از دست رفت», «کنار گذاشته شد», «منقضی شد» or «بسته شد» (law 1: the words, not the ink, say it).
+  Its line under the body stays as it was, with its undo.
 - Filled, broker-closed and open plans keep their look.
 - Don't: opacity; a fill; the loss red; muting a plan the broker closed.
+
+### «پایان پلن» — how he ends an open plan, one control (UX-11A1 items 1 + 8)
+Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan-closure/ClosureLine.tsx`
+- In the plan's body, in the offer row where «از دست رفت» stood (D-1029): a ghost `sm` «کنار گذاشتم» — one press, as the
+  header button it replaces — and, a `--space-hairline` from it, a ghost `sm` ▾ named «بستن به شکل دیگر» (its tooltip the
+  same words) opening the card «…»'s list (`HeaderMenu.module.css`, as the theme menu reuses it): «منقضی شد» · «از دست
+  رفت». Not in the header: the «…» overflow presses a hidden button and cannot open a menu.
+- Every press is undone from the line it leaves («باز کردن دوباره», or «برگرداندن» for «از دست رفت»), so none asks a
+  confirmation (rule 6); a refusal is the server's sentence in a toast (D-818). A plan holding a MetaTrader ticket keeps
+  «از دست رفت» alone — the broker's own state closes it.
+- The line: «ساعت 12:58 منقضی شد.» / «ساعت 13:30 خودش بسته شد.», `--text-xs`, `--text-secondary`, as «کنار گذاشته شد»'s.
+- Don't: a confirm; a fourth way in the menu; the control on a folded card's summary (it is in the body, as «ارسال» is).
 
 ### A #result's trade, and the pair under the pointer (UX-8 B4)
 Source: `client/features/settled-link/SettledTradeLine.tsx`, `client/features/settled-link/pairs.ts`

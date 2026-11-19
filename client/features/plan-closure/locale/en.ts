@@ -10,11 +10,16 @@ const ENDED: Record<ClosedOrderState, string> = { CANCELED: 'cancelled', EXPIRED
  * **APPROVED 2026-10-09**. `byBroker` takes the raw state, so each language says *why* in its own grammar (UX-1).
  */
 const words = {
-  withdraw: 'I withdrew this plan',
+  /** UX-11A1 (§135 PROPOSED): one control — this press by default, «Expired» and «Missed» under its ▾ (items 1 + 8). */
+  withdraw: 'Set aside',
+  more: 'Close another way',
+  expire: 'Expired',
   withdrawn: (time: string): ReactNode => sentence('Withdrawn at ', ltr(time), '.'),
+  expired: (time: string): ReactNode => sentence('Expired at ', ltr(time), '.'),
+  lapsed: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), '.'),
   reopen: 'Reopen',
-  /** The inactive plan's chip (UX-8 A6, §121) — the words its two lines already use. */
-  state: { MISSED: 'Missed', WITHDRAWN: 'Set aside' },
+  /** The inactive plan's chip (UX-8 A6, §121; §135) — the words its lines use. */
+  state: { MISSED: 'Missed', WITHDRAWN: 'Set aside', EXPIRED: 'Expired', LAPSED: 'Closed' },
   byBroker: (ticket: string, state: ClosedOrderState, brokerTime: string): ReactNode =>
     sentence('Closed by MetaTrader: order ', ltr(ticket), ` ${ENDED[state]} at broker `, ltr(brokerTime), '.'),
 }

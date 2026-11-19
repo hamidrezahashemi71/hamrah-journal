@@ -17,6 +17,9 @@ const en = {
     NOT_FILLED: 'Not filled',
     WITHDRAWN: 'Set aside',
     MISSED: 'Missed',
+    // UX-11A1 (0077), §135 PROPOSED — a plan's «بسته شد» said whole, beside a trade's own «Closed».
+    EXPIRED: 'Expired',
+    LAPSED: 'Closed by itself',
   } satisfies Record<CompletionState, string>,
   /** The press answered that the card already holds a play — nothing was written over it. */
   kept: 'This card already has a play — left as it was',

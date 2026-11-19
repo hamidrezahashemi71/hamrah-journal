@@ -5,7 +5,6 @@ import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { DetachButton } from '../attach/AttachControls.tsx'
-import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
 import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
 import { PriceAlertButton } from '../price-alerts/PriceAlertButton.tsx'
 import { ReminderButton } from '../reminders/ReminderButton.tsx'
@@ -35,8 +34,7 @@ export function RowActions({ card, recordsAs, instruments, onRecord, onEdit, onD
       onEdit={onEdit}
       onDelete={onDelete}
     >
-      {/* An open plan holding no order may be withdrawn; one holding an order is closed by MetaTrader (D-359). */}
-      {recordsAs !== null && card.mt5_ticket === null && <WithdrawButton cardId={card.id} onChanged={onClosureChange} />}
+      {/* «کنار گذاشتم» left the header for the plan's body (UX-11A1, D-1029): one control with «منقضی شد» and «از دست رفت». */}
       {/* A recorded trade one open plan of his fits: one click names it (5L-B-fix) — the actions stay on a folded card. */}
       <LinkPlanButton card={card} />
       {/* Words and screenshots can go into another day or account whole; the registry says which kinds (UX-4). */}

@@ -45,11 +45,16 @@ function known(states: Readonly<Record<string, CompletionState>>, state: string)
 
 const tradeState = (cell: Cell): CompletionState => known(TRADE_STATES, required(cell('state'), 'state'))
 
-/** A plan's closure is its closer's: his «کنار گذاشتم» or the sweep's withdrawal, else the broker's (canceled, expired, rejected). */
+/**
+ * A plan's closure is its closer's: his «کنار گذاشتم» or the sweep's withdrawal, «منقضی شد», a plan that closed by itself
+ * (0077, UX-11A1), else the broker's (canceled, expired, rejected). A source the view names and this does not is refused.
+ */
+const CLOSURE_STATES: Readonly<Record<string, CompletionState>> = { WITHDRAWN: 'WITHDRAWN', EXPIRED: 'EXPIRED', LAPSED: 'LAPSED', BROKER: 'NOT_FILLED' }
+
 function planState(cell: Cell): CompletionState {
   const state = required(cell('state'), 'state')
   if (state !== 'closed') return known(PLAN_STATES, state)
-  return cell('closure_source') === 'WITHDRAWN' ? 'WITHDRAWN' : 'NOT_FILLED'
+  return known(CLOSURE_STATES, required(cell('closure_source'), 'closure_source'))
 }
 
 export function completionRowsOf(tables: readonly Table[], listed: readonly Listed[], texts: ReadonlyMap<string, string>): CompletionRow[] {

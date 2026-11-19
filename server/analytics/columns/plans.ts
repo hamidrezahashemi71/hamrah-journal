@@ -20,7 +20,7 @@ export const PLAN_COLUMNS: readonly ColumnDoc[] = [
   { name: 'state', unit: 'filled, closed, not_taken, open or missed', source: 'planFacts (server/domain/day-review/plans.ts) — the state the card shows: a trade recorded from it, a closure, a filled either/or alternative, his «از دست رفت»', origin: 'derived', nullMeans: 'never empty' },
   { name: 'outcome', unit: 'open, not_read, target, stop, other or mixed', source: 'planOutcome: how its trade\'s closes ended, by MetaTrader\'s reasons', origin: 'derived', nullMeans: 'the plan did not fill' },
   { name: 'trades_n', unit: UNIT.count, source: 'live #trade cards recorded from it (cards.from_plan_card_id)', origin: 'frozen', nullMeans: 'never empty; 0 is untaken' },
-  { name: 'closure_source', unit: 'BROKER or WITHDRAWN', source: 'plan_closures.source', origin: 'frozen', nullMeans: 'not closed' },
+  { name: 'closure_source', unit: 'BROKER, WITHDRAWN, EXPIRED (its time ran out — his press or the journal\'s) or LAPSED (it closed by itself; 0077)', source: 'plan_closures.source', origin: 'frozen', nullMeans: 'not closed' },
   { name: 'closure_order_state', unit: 'CANCELED, EXPIRED or REJECTED', source: 'plan_closures.order_state — what the broker did to its order', origin: 'frozen', nullMeans: 'not closed by the broker, or not said' },
   { name: 'closed_at', unit: UNIT.instant, source: 'plan_closures.closed_at', origin: 'frozen', nullMeans: 'not closed' },
   { name: 'sweep_choice', unit: 'WITHDRAWN, MISSED or KEPT', source: 'plan_sweeps.choice of its latest sweep (the plan sweep: the next morning\'s decision of a plan left open)', origin: 'frozen', nullMeans: 'never swept' },

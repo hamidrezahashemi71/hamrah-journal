@@ -42,7 +42,7 @@ test('a plan offers «Send to MetaTrader» only while the switch is on, and the 
   await openDayOf(page, accountId, today)
   await unfoldAll(page)
   const card = page.locator(`[data-card-id="${plan.id}"]`)
-  await expect(card.locator('[data-missed-mark]')).toBeVisible()
+  await expect(card.locator('[data-plan-closure-control]')).toBeVisible() // the offer row is drawn — its send is not
   await expect(card.locator('[data-executor-send]')).toHaveCount(0)
 
   await switchOn(page, accountId)

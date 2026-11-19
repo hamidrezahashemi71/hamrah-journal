@@ -20,6 +20,9 @@ export interface WithdrawalFacts {
  * **"I withdrew this plan" is for a plan that never became an order** (spec §6). A plan holding a broker ticket is closed
  * by the broker's own order state — by the sync, with evidence — never by a press that would say less than MetaTrader
  * knows. A plan already closed, or one a trade is recorded from, is not open: there is nothing to withdraw.
+ *
+ * **The same judgement for every closure without evidence** (UX-11A1, D-1029): «منقضی شد» by his press and the journal's
+ * own close (item 14) are refused on exactly the plans «کنار گذاشتم» is.
  */
 export function withdrawalRefusal(facts: WithdrawalFacts): string | null {
   if (!isClosable(facts.kind)) return 'only a plan can be withdrawn'
@@ -31,8 +34,9 @@ export function withdrawalRefusal(facts: WithdrawalFacts): string | null {
 }
 
 /**
- * **Only his own withdrawal can be undone** — "Reopen". A broker closure is evidence: the order did end, and a press
- * cannot make it not have (the same reason `value_source` refuses to forget a fill, D-272).
+ * **Only a closure without evidence can be undone** — "Reopen": his withdrawal, an expiry, a plan that closed by itself
+ * (UX-11A1). A broker closure is evidence: the order did end, and a press cannot make it not have (the same reason
+ * `value_source` refuses to forget a fill, D-272).
  */
 export function reopenRefusal(closure: PlanClosure | null): string | null {
   if (closure === null) return 'this plan is not closed'
