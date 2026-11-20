@@ -5777,7 +5777,7 @@ its line (§135 — a plan never sent now also closes so at its own «ساعت �
 
 - **Q6** — *his answer (2026-11-20): «از پلن», as written.* (asked: «از پلن», or «از لغو ساختاری پلن» / «از ساعت انقضای پلن» named per box?)
 
-## 139. UX-11B2 — a new plan on the chart by default (UX-11 item 28, D-1051) — **PROPOSED**, for his ruling
+## 139. UX-11B2 — a new plan on the chart by default (UX-11 item 28, D-1051) — **APPROVED by the owner, 2026-11-20** (Q1 the card icon's words; Q2 as written)
 
 His words for the switch, from the item: «پلن تازه روی چارت نشان داده شود». The chart icon's own words are unchanged
 («نمایش روی چارت», §118, §129). English is the source (O4).
@@ -5786,14 +5786,14 @@ His words for the switch, from the item: «پلن تازه روی چارت نش�
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `settings.title` | the block's heading | Plans on the chart | پلن روی چارت |
+| `settings.title` | the block's heading — the card icon's own words (Q1) | Show on the chart | نمایش روی چارت |
 | `settings.switch` | the switch, his words | Show a new plan on the chart | پلن تازه روی چارت نشان داده شود |
 | `settings.switchHint` | its (i) | Acts once, when a plan is first saved — whoever made it. A plan you turned off stays off; the chart icon on a card still turns one plan on or off. | یک بار عمل می‌کند، هنگام نخستین ذخیرهٔ پلن — هر که آن را ساخته باشد. پلنی که خاموشش کرده‌اید خاموش می‌ماند؛ نماد چارت روی کارت هنوز هر پلن را جدا روشن یا خاموش می‌کند. |
 | `settings.machine` | under it, the tips' sentence (§112) | This is this computer's setting — not in a backup. | این تنظیم همین رایانه است — در پشتیبان نیست. |
 | `settings.loadError` | the block could not read it | The chart setting was not read. | تنظیم چارت خوانده نشد. |
 | `settings.saveError` | the category's «ذخیره» failed on it | The chart setting was not saved | تنظیم چارت ذخیره نشد |
 
-- **Q1** — the heading: «پلن روی چارت», or «نمایش روی چارت» (the card icon's own words)?
+- **Q1** — *his answer (2026-11-20): «نمایش روی چارت», the card icon's own words; English "Show on the chart".* (asked: the heading «پلن روی چارت», or «نمایش روی چارت» (the card icon's own words)?)
 
 ### «سیگنال‌های امروز (سایه)» — a #plan from a signal (UX-11 item 29, D-1052; `client/features/signals/locale`, `plan.*`)
 
@@ -5806,4 +5806,4 @@ His words for the switch, from the item: «پلن تازه روی چارت نش�
 | `plan.from(time, broker, structure)` | the plan's text, one line | From the shadow signal of 12:01 (signal bar 11:31 broker time) — structure: range | از سیگنال سایهٔ 12:01 (کندل سیگنال 11:31 ساعت بروکر) — ساختار: رنج |
 | `plan.structure.UP` · `DOWN` · `RANGE` · `NONE` | its structure — the day's call in the words of «ساختار روز» (`day-context` locale); none set | up · down · range · not set | صعودی · نزولی · رنج · تعیین نشده |
 
-- **Q2** — the plan's line: «از سیگنال سایهٔ …», or «سیگنال سایهٔ …» alone?
+- **Q2** — *his answer (2026-11-20): «از سیگنال سایهٔ …», as written.* (asked: the plan's line «از سیگنال سایهٔ …», or «سیگنال سایهٔ …» alone?)

@@ -10,7 +10,7 @@ import { readPlanChartSettings, savePlanChartSettings } from './api.ts'
 import { PLAN_CHART_WORDS } from './locale/index.ts'
 
 /**
- * **Settings → «ژورنال» → «پلن روی چارت»** (UX-11 item 28, D-1051): one switch, «پلن تازه روی چارت نشان داده شود», on as
+ * **Settings → «ژورنال» → «نمایش روی چارت»** (UX-11 item 28, D-1051; the heading §139 Q1): one switch, «پلن تازه روی چارت نشان داده شود», on as
  * shipped, through the category's one «ذخیره» (D-819). It acts at a plan's first save only — every maker alike (his
  * ruling 15:28) — and is this machine's file (`plan-chart.json`), in no backup, as the block says.
  */

@@ -14,7 +14,7 @@ const words: Words<typeof en> = {
   newsUnknown: 'خبر نامعلوم',
   levels: (e1: string, sl: string, tp: string): string => `E1 ${e1} · SL ${sl} · TP ${tp}`,
   brokerTime: (time: string): string => `کندل سیگنال ${time} ساعت بروکر`,
-  // §139 (UX-11 item 29), PROPOSED.
+  // §139 (UX-11 item 29), APPROVED 2026-11-20 (Q2: «از سیگنال سایهٔ …», as written).
   plan: {
     make: 'ساخت پلن',
     made: 'پلن ساخته شد',
