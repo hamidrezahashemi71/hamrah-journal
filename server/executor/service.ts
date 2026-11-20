@@ -1,5 +1,5 @@
 import { brokerStampIso } from '../../shared/broker-clock.ts'
-import { brokerNowUnix } from '../../shared/broker-day.ts'
+import { brokerNowUnix, utcOfBrokerUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import type { ConditionVerdict } from '../../shared/executor/cancel-conditions.ts'
 import {
@@ -154,10 +154,11 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions =
   const token = deps.token.read()
   const login = account.mt5_account_number
   const scale = scaleOf(deps, context)
-  const brokerNow = judged === null ? null : brokerNowUnix(instant, judged.facts.brokerOffsetMinutes)
+  const offset = judged?.facts.brokerOffsetMinutes ?? null
+  const brokerNow = offset === null ? null : brokerNowUnix(instant, offset)
   const expiry = conditions.expiry_unix
   if (!verdict.sendable || !conditions.sendable || (input.cancel_price !== undefined && conditions.cancel === null)
-    || verdict.risk_minor === null || token === null || login === null || scale === undefined || brokerNow === null || expiry === null
+    || verdict.risk_minor === null || token === null || login === null || scale === undefined || offset === null || brokerNow === null || expiry === null
     || plan.symbol === null || plan.direction === null || plan.entry_price_scaled === null || plan.stop_price_scaled === null
     || plan.target_price_scaled === null || plan.volume_lots_hundredths === null) {
     return { refused: 'gates', verdict, conditions }
@@ -176,7 +177,8 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions =
     id: request.id, account_id: account.id, plan_card_id: plan.id, login, status: 'SENT', refusal: null, retcode: null, risk_minor: risk,
     expires_broker: request.expires_broker, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
     cancel_at: null, cancel_price: request.cancel?.price ?? null, cancel_when: request.cancel?.when ?? null, expiry_kind: conditions.expiry_kind,
-    ended_broker: null, ended_cause: null, last_ack_n: 0, created_at: utc, updated_at: utc,
+    // Its own end, from the same instant as `expires_broker` and the offset the send was judged with (0078, D-1033).
+    ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: null, last_ack_n: 0, created_at: utc, updated_at: utc,
   }))()
   try {
     deps.files.writeRequest(requestFileOf(login, order.id), formatRequest(request))

@@ -205,11 +205,13 @@ describe('the instruments table', () => {
     try {
       const accountId = createAccount(real.db, makeAccount()).id
       expect(real.db.prepare('SELECT COUNT(*) AS n FROM instruments WHERE account_id = ?').get(accountId)).toEqual({ n: 0 })
-      // A real journal's six triggers are 0059's append-only guard on the lesson log (D-916), 0060's freeze of a trade's
+      // A real journal's eight triggers are 0059's append-only guard on the lesson log (D-916), 0060's freeze of a trade's
       // five answers (D-935), 0067's written-once card ref (D-975), 0068's written-once trigger lock (D-978), 0071's
-      // final typed risk (D-1002) and 0076's freeze of what brought him in (D-1024) — none defines an instrument.
+      // final typed risk (D-1002), 0076's freeze of what brought him in (D-1024) and 0078's two holding an order's
+      // replacement to its own plan (D-1033) — none defines an instrument.
       expect(real.db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name").all()).toEqual([
-        { name: 'card_ref_is_written_once' }, { name: 'entry_triggers_are_frozen' }, { name: 'lesson_impression_is_append_only' }, { name: 'risk_typed_is_final' },
+        { name: 'card_ref_is_written_once' }, { name: 'entry_triggers_are_frozen' }, { name: 'executor_replaces_same_plan_on_insert' },
+        { name: 'executor_replaces_same_plan_on_update' }, { name: 'lesson_impression_is_append_only' }, { name: 'risk_typed_is_final' },
         { name: 'trade_context_answers_are_frozen' }, { name: 'trigger_required_is_written_once' },
       ])
     } finally {

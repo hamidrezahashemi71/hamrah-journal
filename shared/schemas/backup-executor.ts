@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
+import { isClosable } from '../card-kinds/link.ts'
+import type { CardKindId } from '../card-kinds/types.ts'
 import { ExecutorOrderSchema, type ExecutorOrder } from './executor-order.ts'
+import { PlanHandHoldSchema, type PlanHandHold } from './plan-hand-hold.ts'
 import { PlanSweepSchema, type PlanSweep } from './plan-sweep.ts'
 
 interface Issue {
@@ -13,39 +16,91 @@ interface Issue {
  * `BackupShapeSchema`. Optional, as every list since 0018: a file from before 0044 holds neither, and the journal is
  * replaced as it was (D-541's ruling). Both cascade with their cards' account. The executor's token is not here, nor
  * anywhere in the journal: it lives in `data/secrets/` alone (C2).
+ *
+ * **And the plans he placed by hand, held open** (0078, UX-11A2, D-1037): optional likewise — a file from before 0078
+ * holds none, and its plans restore unheld.
  */
 export const EXECUTOR_BACKUP_SHAPE = {
   executor_orders: z.array(ExecutorOrderSchema).optional(),
   plan_sweeps: z.array(PlanSweepSchema).optional(),
+  plan_hand_holds: z.array(PlanHandHoldSchema).optional(),
+}
+
+interface HeldCard {
+  readonly account_id: string
+  readonly kind: CardKindId
+}
+
+interface Held {
+  readonly executor_orders?: readonly ExecutorOrder[] | undefined
+  readonly plan_sweeps?: readonly PlanSweep[] | undefined
+  readonly plan_hand_holds?: readonly PlanHandHold[] | undefined
 }
 
 /**
  * Judged before a restore touches anything: an id once (the primary key), a sweep once per plan and day (its key),
- * and each row of an account the file holds and of a card of that same account.
+ * and each row of an account the file holds and of a card of that same account. **An order that replaced another**
+ * (0078, item 11) names one the file holds, of its own account and plan (`executor_replaces_same_plan`); no order is
+ * replaced twice (`uq_executor_orders_replaces`) and no chain of them turns back on itself — judged against the whole
+ * file, never its order: the restore puts the pairs back once every row is in (data-integrity-reviewer's M1).
+ * **A hand hold** is one per plan, of a plan of its account (0078).
  */
-export function executorIssues(
-  backup: { readonly executor_orders?: readonly ExecutorOrder[] | undefined; readonly plan_sweeps?: readonly PlanSweep[] | undefined },
-  accountIds: ReadonlySet<string>,
-  cardAccounts: ReadonlyMap<string, string>,
-): Issue[] {
+export function executorIssues(backup: Held, accountIds: ReadonlySet<string>, cards: ReadonlyMap<string, HeldCard>): Issue[] {
   const issues: Issue[] = []
-  const ids = new Set<string>()
-  ;(backup.executor_orders ?? []).forEach((order, index) => {
+  const orders = backup.executor_orders ?? []
+  const ids = new Map<string, ExecutorOrder>()
+  orders.forEach((order, index) => {
     if (ids.has(order.id)) issues.push({ path: ['executor_orders', index, 'id'], message: `executor_orders contains ${order.id} twice — this backup is damaged` })
-    ids.add(order.id)
+    ids.set(order.id, order)
     if (!accountIds.has(order.account_id)) issues.push({ path: ['executor_orders', index, 'account_id'], message: `the order ${order.id} belongs to account ${order.account_id}, which is not in this backup` })
-    if (order.plan_card_id !== null && cardAccounts.get(order.plan_card_id) !== order.account_id) {
+    if (order.plan_card_id !== null && cards.get(order.plan_card_id)?.account_id !== order.account_id) {
       issues.push({ path: ['executor_orders', index, 'plan_card_id'], message: `the order ${order.id} names plan ${order.plan_card_id}, which is not a card of its account in this backup` })
     }
   })
+  issues.push(...replacementIssues(orders, ids))
   const decided = new Set<string>()
   ;(backup.plan_sweeps ?? []).forEach((sweep, index) => {
     const key = `${sweep.card_id} ${sweep.broker_day}`
     if (decided.has(key)) issues.push({ path: ['plan_sweeps', index, 'broker_day'], message: `the plan ${sweep.card_id} is decided twice on ${sweep.broker_day} — this backup is damaged` })
     decided.add(key)
     if (!accountIds.has(sweep.account_id)) issues.push({ path: ['plan_sweeps', index, 'account_id'], message: `a sweep of ${sweep.broker_day} belongs to account ${sweep.account_id}, which is not in this backup` })
-    if (cardAccounts.get(sweep.card_id) !== sweep.account_id) {
+    if (cards.get(sweep.card_id)?.account_id !== sweep.account_id) {
       issues.push({ path: ['plan_sweeps', index, 'card_id'], message: `a sweep of ${sweep.broker_day} names plan ${sweep.card_id}, which is not a card of its account in this backup` })
+    }
+  })
+  const held = new Set<string>()
+  ;(backup.plan_hand_holds ?? []).forEach((hold, index) => {
+    if (held.has(hold.card_id)) issues.push({ path: ['plan_hand_holds', index, 'card_id'], message: `the plan ${hold.card_id} is held by hand twice — this backup is damaged` })
+    held.add(hold.card_id)
+    const card = cards.get(hold.card_id)
+    if (card?.account_id !== hold.account_id || !isClosable(card.kind)) {
+      issues.push({ path: ['plan_hand_holds', index, 'card_id'], message: `a hand hold names ${hold.card_id}, which is not a plan of its account in this backup` })
+    }
+  })
+  return issues
+}
+
+/** Each pair (0078): the order replaced is in the file, of the same account and plan, replaced once, and no chain loops. */
+function replacementIssues(orders: readonly ExecutorOrder[], ids: ReadonlyMap<string, ExecutorOrder>): Issue[] {
+  const issues: Issue[] = []
+  const replaced = new Set<string>()
+  orders.forEach((order, index) => {
+    if (order.replaces === null) return
+    const path = ['executor_orders', index, 'replaces']
+    const target = ids.get(order.replaces)
+    if (target?.account_id !== order.account_id || target.plan_card_id !== order.plan_card_id) {
+      issues.push({ path, message: `the order ${order.id} replaces ${order.replaces}, which is not an order of its own plan in this backup` })
+    }
+    if (replaced.has(order.replaces)) issues.push({ path, message: `the order ${order.replaces} is replaced twice — this backup is damaged` })
+    replaced.add(order.replaces)
+    // Back along the chain: one that comes round to this order again is a loop no send could have made.
+    const seen = new Set([order.id])
+    for (let at = ids.get(order.replaces); at !== undefined; at = at.replaces === null ? undefined : ids.get(at.replaces)) {
+      if (seen.has(at.id)) {
+        issues.push({ path, message: `the order ${order.id} replaces an order that, in turn, replaces it — this backup is damaged` })
+        break
+      }
+      seen.add(at.id)
     }
   })
   return issues

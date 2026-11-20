@@ -23,6 +23,7 @@ const COLUMN_LIST = [
   'id', 'account_id', 'plan_card_id', 'login', 'status', 'refusal', 'retcode', 'risk_minor', 'expires_broker',
   'order_ticket', 'position_ticket', 'cancel_id', 'cancel_reason', 'cancel_refusal', 'cancel_at',
   'cancel_price', 'cancel_when', 'expiry_kind', 'ended_broker', 'ended_cause', // 0074, UX-10C
+  'expires_at', 'replaces', // 0078, UX-11A2
   'last_ack_n', 'created_at', 'updated_at',
 ] as const
 const COLUMNS = COLUMN_LIST.join(', ')
@@ -218,7 +219,17 @@ export function listAllExecutorOrders(db: Db): ExecutorOrder[] {
   return rows.map(rowOf)
 }
 
-/** A row as it was, by a restore. */
+/**
+ * A row as it was, by a restore — first without the order it replaced (0078): the file's order is no promise that the
+ * order replaced comes first (a clock stepped back between two sends), so every row goes in, then each pair
+ * (`putBackReplaced`), inside the restore's one transaction (data-integrity-reviewer's M1).
+ */
 export function putBackExecutorOrder(db: Db, order: ExecutorOrder): void {
-  insertExecutorOrder(db, order)
+  insertExecutorOrder(db, { ...order, replaces: null })
+}
+
+/** The order a row replaced, put back once every row of the file is in — the table's trigger judges the pair then. */
+export function putBackReplaced(db: Db, order: Pick<ExecutorOrder, 'id' | 'replaces'>): void {
+  if (order.replaces === null) return
+  db.prepare('UPDATE executor_orders SET replaces = ? WHERE id = ?').run(order.replaces, order.id)
 }

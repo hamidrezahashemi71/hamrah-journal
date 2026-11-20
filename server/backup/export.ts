@@ -28,8 +28,7 @@ import { listAllReminders } from '../repository/reminders.ts'
 import { listAllTelegramPrefs } from '../repository/telegram-prefs.ts'
 import { listAllTelegramMutes, listAllTelegramSkips } from '../repository/telegram-skips.ts'
 import { listAllRevisions } from '../repository/card-revisions.ts'
-import { listAllExecutorOrders } from '../repository/executor-orders.ts'
-import { listAllPlanSweeps } from '../repository/plan-sweeps.ts'
+import { executorRowsOf } from './restore-executor.ts'
 import { listSessionNotes } from '../repository/session-notes.ts'
 import { listAllWaitTasks } from '../repository/wait-tasks.ts'
 import { listAllLessons } from '../repository/lessons.ts'
@@ -118,7 +117,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     ai_quality_labels: listAllQualityLabels(db), ...cardFactsOf(db), // 0053; each card's breakout snapshot (0054), five context answers (0060), the 09:30 prep (0061)
     sim_players: listAllSimPlayers(db), mechanical_plays: listAllMechanicalPlays(db), // 0055 — the simulator's mechanical player
     ...sigcRowsOf(db), // 0056 — SIG-C's runs and reconciliations; 0063 — SIG-C-SHADOW's outcomes; 0064 — WATCH-1's days
-    executor_orders: listAllExecutorOrders(db), plan_sweeps: listAllPlanSweeps(db), // 0044
+    ...executorRowsOf(db), // 0044 — the executor's ledger and the sweeps; 0078 — the plans he holds by hand
     lessons: listAllLessons(db), lesson_impressions: listAllImpressions(db), // 0059 — MENTOR-1A's library and its log
   })
 }

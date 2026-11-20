@@ -34,3 +34,8 @@ export function brokerDayStart(brokerTimeUnix: number): number {
 export function brokerNowUnix(now: Date, brokerOffsetMinutes: number): number {
   return Math.floor(now.getTime() / 1000) + brokerOffsetMinutes * 60
 }
+
+/** `brokerNowUnix`'s inverse: a broker time, read with that offset, as the UTC instant it is (`…Z`). */
+export function utcOfBrokerUnix(brokerTimeUnix: number, brokerOffsetMinutes: number): string {
+  return new Date((brokerTimeUnix - brokerOffsetMinutes * 60) * 1000).toISOString()
+}

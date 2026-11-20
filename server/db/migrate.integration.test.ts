@@ -78,6 +78,7 @@ describe('migrations', () => {
       'news_ignores', // 0032
       'plan_closures', // 0015
       'plan_condition_events', // 0053
+      'plan_hand_holds', // 0078
       'plan_sweeps', // 0044
       'position_level_moves', // 0034
       'prep_levels', // 0061
@@ -170,6 +171,7 @@ describe('migrations', () => {
       'idx_signals_day', // 0052
       'idx_wait_tasks_order', // 0047
       'uq_card_revisions_card_seq', // 0037
+      'uq_executor_orders_replaces', // 0078
       'uq_level_move', // 0034
       'uq_reminder_open_per_card', // 0035
       'uq_reminder_open_per_wait_task', // 0047

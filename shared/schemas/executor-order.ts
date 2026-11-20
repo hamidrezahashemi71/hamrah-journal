@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { brokerUnixOfStamp } from '../broker-clock.ts'
 import { EXPIRY_KINDS } from '../executor/expiry-report.ts'
 import { CANCEL_REASONS, CANCEL_REFUSAL_CODES, CANCEL_WHENS, DECIMAL, END_CAUSES, REFUSAL_CODES } from '../executor/protocol.ts'
 import { IdSchema, UtcInstantSchema } from './primitives.ts'
@@ -35,6 +36,18 @@ export const LIVE_FOR_MS = 65 * 60_000
 export const isLiveAt = (order: Pick<ExecutorOrder, 'status' | 'created_at'>, nowMs: number): boolean =>
   isLive(order.status) && Date.parse(order.created_at) + LIVE_FOR_MS > nowMs
 
+/**
+ * `executor_expires_at_within_a_day` and `executor_expires_at_is_its_broker_time` (0078): an order's end is after its
+ * writing and within a day of it, and is its `expires_broker` less a whole-minute offset within ±14 hours — whole
+ * seconds, as the table's `unixepoch` reads them.
+ */
+function expiresAtFits(expiresAt: string, createdAt: string, expiresBroker: string): boolean {
+  const end = Date.parse(expiresAt)
+  const written = Date.parse(createdAt)
+  const offset = brokerUnixOfStamp(expiresBroker) - Math.floor(end / 1000)
+  return end > written && end <= written + 86_400_000 && Math.abs(offset) <= 14 * 3600 && offset % 60 === 0
+}
+
 const ExecIdSchema = z.string().regex(/^[0-9a-z]{8}$/, 'expected eight base-36 characters')
 const BrokerWallTimeSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, 'expected the broker wall clock, YYYY-MM-DDTHH:MM:SS')
 
@@ -69,6 +82,14 @@ export const ExecutorOrderSchema = z
     expiry_kind: z.enum(EXPIRY_KINDS).nullable().default(null),
     ended_broker: BrokerWallTimeSchema.nullable().default(null),
     ended_cause: z.enum(END_CAUSES).nullable().default(null),
+    /**
+     * The order's own end in UTC (0078, UX-11A2 item 6) — `expires_broker` less the offset its send was judged with,
+     * written with the row. Null on an order written before 0078, whose end was at most 60 minutes after its send;
+     * defaults to null so a backup from before 0078 restores as it was.
+     */
+    expires_at: UtcInstantSchema.nullable().default(null),
+    /** The order this one put a change of his conditions in place of (0078, item 11) — another of the same plan. */
+    replaces: ExecIdSchema.nullable().default(null),
     last_ack_n: z.int().nonnegative(),
     created_at: UtcInstantSchema,
     updated_at: UtcInstantSchema,
@@ -81,5 +102,10 @@ export const ExecutorOrderSchema = z
   .refine((row) => row.ended_broker === null || !isLive(row.status), { message: 'an end’s moment is never on a live order', path: ['ended_broker'] })
   .refine((row) => row.ended_cause === null || (row.status === 'REMOVED' && row.cancel_price !== null && row.ended_broker !== null), {
     message: 'a price removal is a REMOVED order with a level and its moment', path: ['ended_cause'],
+  })
+  .refine((row) => row.replaces !== row.id, { message: 'an order never replaces itself', path: ['replaces'] })
+  // `executor_expires_at_within_a_day`, `executor_expires_at_is_its_broker_time` (0078, data-integrity-reviewer's m1).
+  .refine((row) => row.expires_at === null || expiresAtFits(row.expires_at, row.created_at, row.expires_broker), {
+    message: 'an order’s end is after its writing, within a day, and its broker time less a whole-minute offset', path: ['expires_at'],
   })
 export type ExecutorOrder = z.infer<typeof ExecutorOrderSchema>

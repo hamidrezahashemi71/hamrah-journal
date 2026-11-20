@@ -138,6 +138,8 @@ describe('the send', () => {
       created_broker: '2026-10-12T12:00:00', expires_broker: '2026-10-12T13:00:00', token: TOKEN,
     })
     expect(listAllExecutorOrders(temp.db)).toEqual([expect.objectContaining({ id: order.id, status: 'SENT', risk_minor: 5_200, expires_broker: '2026-10-12T13:00:00' })])
+    // Its own end (0078, data-integrity-reviewer's M3): 13:00 on the broker's clock at UTC+3 — the instant, never null.
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ expires_at: '2026-10-12T10:00:00.000Z', replaces: null })
   })
 
   it('a ✖ writes no file and no row — and the plan is still saved', async () => {

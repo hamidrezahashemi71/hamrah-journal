@@ -217,7 +217,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of [...contextAnswerIssues(backup, new Map(backup.cards.map((card) => [card.id, card]))), ...entryTriggerIssues(backup, new Map(backup.cards.map((card) => [card.id, card])))]) ctx.addIssue({ code: 'custom', ...issue }) // 0060, 0076
   const cardAccounts = new Map(backup.cards.map((card) => [card.id, card.account_id]))
   for (const issue of [...prep1Issues(backup, accountIds, cardAccounts), ...smb7cIssues(backup, accountIds, cardAccounts)]) ctx.addIssue({ code: 'custom', ...issue }) // 0061, 0062
-  for (const issue of executorIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0044
+  for (const issue of executorIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card])))) ctx.addIssue({ code: 'custom', ...issue }) // 0044, 0078
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)
 
