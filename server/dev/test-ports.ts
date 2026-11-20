@@ -118,6 +118,21 @@ export function simWindowPorts(shard: TestShard): { journal: number; web: number
   }
 }
 
+/**
+ * **A shard's raw-core journal, for `e2e/raw-core.spec.ts`** (MOD-0, D-1056): a WORK journal with every module off and
+ * no pack, and the Vite in front of it — bases of their own, none of his, `pnpm sim`'s, any shard's or either SIM spec's.
+ * Its journal sits inside the shard's own root, so the reset that empties the shard empties it.
+ */
+export const RAW_CORE_E2E_BASES = { api: 8860, web: 5210 } as const
+
+export function rawCorePorts(shard: TestShard): { api: number; web: number; dataRoot: string } {
+  return {
+    api: RAW_CORE_E2E_BASES.api + shard.index - 1,
+    web: RAW_CORE_E2E_BASES.web + shard.index - 1,
+    dataRoot: path.join(shard.dataRoot, 'raw-core'),
+  }
+}
+
 export function testShards(total: number = DEFAULT_SHARDS): TestShard[] {
   return Array.from({ length: total }, (_unused, offset) => testShard(offset + 1, total))
 }

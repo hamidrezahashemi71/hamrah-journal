@@ -148,8 +148,9 @@ export default defineConfig({
     },
     {
       name: 'e2e-rtl',
-      // sim.spec.ts and sim-one-window.spec.ts start one simulator per shard, so they run once, in the default project (SIM-1, SIM-3c).
-      testIgnore: [/\.setup\.ts$/, /[\\/]direction\.spec\.ts$/, /[\\/]sim\.spec\.ts$/, /[\\/]sim-one-window\.spec\.ts$/],
+      // sim.spec.ts and sim-one-window.spec.ts start one simulator per shard, so they run once, in the default project (SIM-1, SIM-3c);
+      // raw-core.spec.ts its one raw journal (MOD-0, D-1056).
+      testIgnore: [/\.setup\.ts$/, /[\\/]direction\.spec\.ts$/, /[\\/]sim\.spec\.ts$/, /[\\/]sim-one-window\.spec\.ts$/, /[\\/]raw-core\.spec\.ts$/],
       dependencies: ['precondition-rtl'],
       use: { storageState: RTL_ENGLISH },
     },

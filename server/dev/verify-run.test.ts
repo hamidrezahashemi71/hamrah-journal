@@ -11,7 +11,7 @@ import { runVerify, runWithNetworkRetry, type ShardAttempt, type VerifyDeps } fr
  */
 const TREE_A = 'a'.repeat(40)
 const TREE_B = 'b'.repeat(40)
-const ALL: Stage[] = ['typecheck', 'lint', 'unit', 'integration', 'e2e-s1', 'e2e-s2', 'e2e-s3', 'e2e-s4']
+const ALL: Stage[] = ['typecheck', 'lint', 'imports', 'unit', 'integration', 'e2e-s1', 'e2e-s2', 'e2e-s3', 'e2e-s4']
 
 /** Keeps every tree's passes, unlike the file store, so only the hash can be what tells them apart. */
 function memoryMarkers(initial: Record<string, readonly Stage[]> = {}): MarkerStore {
@@ -78,7 +78,7 @@ describe('pnpm verify', () => {
   it('runs every stage and records each pass against the tree', async () => {
     const run = harness()
     const outcome = await runVerify(run.deps)
-    expect(run.ran).toEqual(['typecheck', 'lint', 'unit', 'integration', 'e2e-s1#1', 'e2e-s2#1', 'e2e-s3#1', 'e2e-s4#1'])
+    expect(run.ran).toEqual(['typecheck', 'lint', 'imports', 'unit', 'integration', 'e2e-s1#1', 'e2e-s2#1', 'e2e-s3#1', 'e2e-s4#1'])
     expect(outcome).toEqual({ ready: true, tree: TREE_A, flaky: [] })
     expect(run.deps.markers.passed(TREE_A)).toEqual(new Set(ALL))
   })
@@ -101,7 +101,7 @@ describe('pnpm verify', () => {
   it('any change to the tree invalidates every pass: --resume on a new hash runs everything', async () => {
     const run = harness({ resume: true, treeHash: () => TREE_B, markers: memoryMarkers({ [TREE_A]: ALL }) })
     const outcome = await runVerify(run.deps)
-    expect(run.ran).toHaveLength(8)
+    expect(run.ran).toHaveLength(9)
     expect(outcome.tree).toBe(TREE_B)
   })
 
@@ -133,7 +133,7 @@ describe('pnpm verify', () => {
   it('prints the idle start time once, just before the integration stage — never a gate (D-957)', async () => {
     const run = harness({ measureStart: () => { run.ran.push('start-time'); return Promise.resolve('  start time   1700 ms') } })
     const outcome = await runVerify(run.deps)
-    expect(run.ran.slice(0, 5)).toEqual(['typecheck', 'lint', 'unit', 'start-time', 'integration'])
+    expect(run.ran.slice(0, 6)).toEqual(['typecheck', 'lint', 'imports', 'unit', 'start-time', 'integration'])
     expect(run.text()).toContain('  start time   1700 ms')
     expect(outcome.ready).toBe(true)
   })
@@ -183,8 +183,9 @@ describe('each stage’s duration, kept for the next run’s "before" (D-959)', 
     expect(history.kept).toEqual([{
       at: nowIsoWithOffset(new Date('2026-11-11T17:30:00Z')), tree: TREE_A, resume: false, ready: true, total_s: 1530, start_time: '  start time   453 ms',
       stages: [
-        { stage: 'typecheck', result: 'ok', s: 9 }, { stage: 'lint', result: 'ok', s: 4 }, { stage: 'unit', result: 'ok', s: 4 }, { stage: 'integration', result: 'ok', s: 11 },
-        ...ALL.slice(4).map((stage) => ({ stage, result: 'ok', s: 100 })),
+        { stage: 'typecheck', result: 'ok', s: 9 }, { stage: 'lint', result: 'ok', s: 4 }, { stage: 'imports', result: 'ok', s: 7 }, { stage: 'unit', result: 'ok', s: 4 },
+        { stage: 'integration', result: 'ok', s: 11 },
+        ...ALL.slice(5).map((stage) => ({ stage, result: 'ok', s: 100 })),
       ],
     }])
     expect(run.text()).toMatch(/ {2}total +1530s[^\n]*\n {2}before +none recorded[^\n]*\n\nready to commit: yes\ntree: /)

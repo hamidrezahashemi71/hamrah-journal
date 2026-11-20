@@ -12,7 +12,8 @@ import { DEFAULT_SHARDS } from './test-ports.ts'
  * `permanent-delete.test.ts`). The file lives under `node_modules/.cache`, which git ignores (so a pass never
  * moves the hash it is keyed by) and Playwright does not empty (as it does `test-results/` on every run).
  */
-export const CHAIN = ['typecheck', 'lint', 'unit', 'integration'] as const
+/** `imports` is MOD-0's import ratchet (D-1054): whole-tree and seconds long, so it runs before the unit tests. */
+export const CHAIN = ['typecheck', 'lint', 'imports', 'unit', 'integration'] as const
 export type Stage = (typeof CHAIN)[number] | `e2e-s${number}`
 
 /** Each e2e shard is its own stage, so a resume re-runs only the shard that was red. */

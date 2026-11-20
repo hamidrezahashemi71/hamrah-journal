@@ -1,0 +1,317 @@
+{
+  "recorded": "MOD-0 (D-1055), 2026-11-21, on bed0a0fe: every C14 literal in core code, by (file, literal). Classified in docs/history/MOD-0_BASELINE.md.",
+  "rows": [
+    {
+      "file": "client/features/day-context/RecheckRow.tsx",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "client/features/day-context/locale/en.ts",
+      "literal": "09:30",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "client/features/day-context/locale/fa.ts",
+      "literal": "09:30",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "client/features/day-context/proposal.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "client/features/local-clock/localClock.ts",
+      "literal": "tehran",
+      "count": 3,
+      "class": "style"
+    },
+    {
+      "file": "client/features/local-clock/locale/en.ts",
+      "literal": "tehran",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/local-clock/locale/fa.ts",
+      "literal": "tehran",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/buildSeed.ts",
+      "literal": "sp2l",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/buildSeed.ts",
+      "literal": "blsh",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/locale/en.ts",
+      "literal": "sp2l",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/locale/en.ts",
+      "literal": "09:30",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/locale/en.ts",
+      "literal": "blsh",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/locale/fa.ts",
+      "literal": "sp2l",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/locale/fa.ts",
+      "literal": "09:30",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/locale/fa.ts",
+      "literal": "blsh",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/settings/PlanBuildRulesBlock.tsx",
+      "literal": "sp2l",
+      "count": 10,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/settings/PlanBuildRulesBlock.tsx",
+      "literal": "blsh",
+      "count": 10,
+      "class": "style"
+    },
+    {
+      "file": "client/features/plan-build/usePlanBuildForm.ts",
+      "literal": "sp2l",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/settings/registry.ts",
+      "literal": "sp2l",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/settings/registry.ts",
+      "literal": "blsh",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "client/features/stats/stats-fixture.ts",
+      "literal": "sp2l",
+      "count": 3,
+      "class": "legitimate"
+    },
+    {
+      "file": "client/features/stats/stats-fixture.ts",
+      "literal": "09:30",
+      "count": 1,
+      "class": "legitimate"
+    },
+    {
+      "file": "client/features/stats/stats-fixture.ts",
+      "literal": "xauusd",
+      "count": 1,
+      "class": "legitimate"
+    },
+    {
+      "file": "server/analytics/columns/breakouts.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "server/analytics/columns/plans.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "server/analytics/columns/trades.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "server/analytics/columns/trades.ts",
+      "literal": "09:30",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "server/domain/day-export/watch-text.ts",
+      "literal": "09:30",
+      "count": 3,
+      "class": "style"
+    },
+    {
+      "file": "server/http/day-context-recheck.ts",
+      "literal": "sp2l",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "server/plan-conditions/pass.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "server/repository/guard-settings.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "server/repository/guard-settings.ts",
+      "literal": "blsh",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "server/repository/plan-trigger.ts",
+      "literal": "09:30",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "shared/card-revisions/labels.ts",
+      "literal": "sp2l",
+      "count": 6,
+      "class": "style"
+    },
+    {
+      "file": "shared/definitions-before-0027.ts",
+      "literal": "xauusd",
+      "count": 1,
+      "class": "legitimate"
+    },
+    {
+      "file": "shared/live-guard/test-facts.ts",
+      "literal": "xauusd",
+      "count": 3,
+      "class": "legitimate"
+    },
+    {
+      "file": "shared/mistakes/suspects/early-exit.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "shared/plan-build/derive.ts",
+      "literal": "sp2l",
+      "count": 3,
+      "class": "style"
+    },
+    {
+      "file": "shared/plan-build/derive.ts",
+      "literal": "blsh",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "shared/plan-build/rules.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "shared/plan-build/rules.ts",
+      "literal": "blsh",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "shared/plan-conditions/evaluate.ts",
+      "literal": "sp2l",
+      "count": 4,
+      "class": "style"
+    },
+    {
+      "file": "shared/schemas/entry-type.ts",
+      "literal": "sp2l",
+      "count": 2,
+      "class": "style"
+    },
+    {
+      "file": "shared/schemas/plan-build-settings.ts",
+      "literal": "sp2l",
+      "count": 5,
+      "class": "style"
+    },
+    {
+      "file": "shared/schemas/plan-build-settings.ts",
+      "literal": "blsh",
+      "count": 5,
+      "class": "style"
+    },
+    {
+      "file": "shared/schemas/plan-sources.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "shared/schemas/plan-sources.ts",
+      "literal": "blsh",
+      "count": 1,
+      "class": "style"
+    },
+    {
+      "file": "shared/schemas/primitives.ts",
+      "literal": "xauusd",
+      "count": 1,
+      "class": "legitimate"
+    },
+    {
+      "file": "shared/settings-before-0029.ts",
+      "literal": "sp2l",
+      "count": 6,
+      "class": "legitimate"
+    },
+    {
+      "file": "shared/settings-before-0029.ts",
+      "literal": "09:30",
+      "count": 1,
+      "class": "legitimate"
+    },
+    {
+      "file": "shared/setups/edit.ts",
+      "literal": "sp2l",
+      "count": 2,
+      "class": "legitimate"
+    },
+    {
+      "file": "shared/watch/view.ts",
+      "literal": "sp2l",
+      "count": 1,
+      "class": "style"
+    }
+  ]
+}

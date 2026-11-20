@@ -7,6 +7,7 @@ import {
   CONNECTOR_PORT,
   DEFAULT_SHARDS,
   JOURNAL_SERVER_PORT,
+  rawCorePorts,
   RELEASE_TEST_PORTS,
   shardEnv,
   simShardPorts,
@@ -130,6 +131,31 @@ describe('the one-window spec’s simulator, on every shard (SIM-3c)', () => {
       expect(sim.root.startsWith(`${shard.dataRoot}${path.sep}`)).toBe(false)
       expect(sim.root.startsWith(`${DEFAULT_DATA_ROOT}${path.sep}`)).toBe(false)
     }
+  })
+})
+
+describe('the raw-core spec’s journal, on every shard (MOD-0, D-1056)', () => {
+  const raws = EVERY_SHARD.map((shard) => ({ shard, raw: rawCorePorts(shard) }))
+  const taken = new Set([
+    JOURNAL_SERVER_PORT, CONNECTOR_PORT, SIM_JOURNAL_PORT, SIM_REPLAY_PORT, ...Object.values(RELEASE_TEST_PORTS),
+    ...EVERY_SHARD.flatMap((shard) => {
+      const sim = simShardPorts(shard)
+      const window = simWindowPorts(shard)
+      return [shard.api, shard.web, sim.api, sim.web, sim.replay, window.journal, window.web, window.replay]
+    }),
+  ])
+
+  it('never takes his journal’s, his connector’s, pnpm sim’s, any shard’s, either SIM spec’s or the release test’s port', () => {
+    for (const { raw } of raws) for (const port of [raw.api, raw.web]) expect(taken.has(port), String(port)).toBe(false)
+  })
+
+  it('keeps its two ranges apart, and each shard’s its own', () => {
+    const ports = testShards(MAX_SHARDS).flatMap((shard) => { const raw = rawCorePorts(shard); return [raw.api, raw.web] })
+    expect(new Set(ports).size).toBe(ports.length)
+  })
+
+  it('puts its journal inside the shard’s own, so the reset that empties the shard empties it', () => {
+    for (const { shard, raw } of raws) expect(raw.dataRoot.startsWith(`${shard.dataRoot}${path.sep}`)).toBe(true)
   })
 })
 

@@ -19,7 +19,8 @@ import { runVerify, type ChainRun, type ShardAttempt } from './verify-run.ts'
  * **`pnpm verify` — the commit gate (CLAUDE.md rule 13), resumable** (VERIFY-RETRY, D-691, D-692).
  *
  * The same stages as the `&&` chain it replaces — typecheck, lint, unit, integration, then every e2e shard —
- * in the same order, each stopping the run on red as `&&` did. Two things are new:
+ * in the same order, each stopping the run on red as `&&` did; since MOD-0 the import ratchet (`imports`, D-1054)
+ * runs between lint and unit. Two things are new:
  *
  *   - every green stage writes a pass against the working copy's tree hash, and **`pnpm verify --resume`**
  *     runs only the stages with no pass for the tree as it is now. Change any file and nothing is trusted.
@@ -30,7 +31,7 @@ import { runVerify, type ChainRun, type ShardAttempt } from './verify-run.ts'
  */
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const CACHE = path.join(REPO_ROOT, 'node_modules', '.cache', 'hamrah-verify')
-const SCRIPTS = { typecheck: 'typecheck', lint: 'lint', unit: 'test:unit', integration: 'test:integration' } as const
+const SCRIPTS = { typecheck: 'typecheck', lint: 'lint', imports: 'imports', unit: 'test:unit', integration: 'test:integration' } as const
 
 /** `pnpm <script>`, as the chain ran it. A literal from `SCRIPTS`, so the shell sees nothing variable. */
 function runChain(stage: keyof typeof SCRIPTS): Promise<ChainRun> {
