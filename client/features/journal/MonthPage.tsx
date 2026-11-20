@@ -9,6 +9,7 @@ import { parseRoute } from '../../app/routes.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { ScratchCalculator, useCalculatorOpen } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
+import { LapseHold } from '../plan-lapse/useLapseHold.ts'
 import { CardFormSupplyContext, type CardFormSupply } from '../cards/CardFormSupply.ts'
 import { DayRead } from '../cards/DayRead.tsx'
 import { CardDeletionLayer } from '../cards/deletion/CardDeletionLayer.tsx'
@@ -201,6 +202,8 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         />
       </DayTabs>
 
+      {/* An open plan in its edit form is never closed under him (UX-11 item 14 (iv), D-1037) — the open plans are data, no kind named. */}
+      {composing?.mode === 'edit' && recordable.has(composing.card.id) && <LapseHold cardId={composing.card.id} />}
       {composing !== null && (
         <CardFormDialog
           target={composing}

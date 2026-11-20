@@ -14,6 +14,7 @@ import type { FieldFocus } from '../cards/kinds/types.ts'
 import { useCardWrite } from '../cards/useCardWrite.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
 import { ExecutionRulesBlock } from '../plan-build/PlanBuildParts.tsx'
+import { useLapseHold } from '../plan-lapse/useLapseHold.ts'
 import { isSim } from '../sim/simClock.ts'
 import { GateLine } from '../sizing/GateLine.tsx'
 import { readPreflight, sendPlan, type Preflight, type Refusal } from './api.ts'
@@ -81,6 +82,8 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   const asked = JSON.stringify(conditionsOf(draft))
   const say = useToast()
   const untouched = useRef(true)
+  // While this dialog is open the plan is never closed under him (UX-11 item 14 (iv), D-1037).
+  useLapseHold(plan.id)
   const write = useCardWrite({
     accountId: supply.accountId, card, kindId: card.kind, source: undefined, onCancel: () => { setFixing(null) },
     onSaved: (_id, saved) => {

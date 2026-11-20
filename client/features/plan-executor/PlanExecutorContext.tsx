@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
+import type { PlanHandHold } from '../../../shared/schemas/plan-hand-hold.ts'
 import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
 import { readExecutorAccount } from './api.ts'
 
@@ -16,10 +17,12 @@ export interface PlanExecutorView {
   readonly currency: string
   readonly ordersOf: (planId: string) => readonly ExecutorOrder[]
   readonly sweepOf: (cardId: string) => PlanSweep | null
+  /** His «دستی گذاشتم» on a plan (UX-11A2, 0078) — held or released; null when he never held it. */
+  readonly handHoldOf: (cardId: string) => PlanHandHold | null
   readonly changed: () => void
 }
 
-const NONE: PlanExecutorView = { accountId: '', enabled: false, currency: '', ordersOf: () => [], sweepOf: () => null, changed: () => undefined }
+const NONE: PlanExecutorView = { accountId: '', enabled: false, currency: '', ordersOf: () => [], sweepOf: () => null, handHoldOf: () => null, changed: () => undefined }
 
 export const PlanExecutorContext = createContext<PlanExecutorView>(NONE)
 
@@ -32,12 +35,13 @@ interface ScopeProps {
   readonly currency: string
   readonly orders: readonly ExecutorOrder[] | undefined
   readonly sweeps: readonly PlanSweep[] | undefined
+  readonly holds?: readonly PlanHandHold[] | undefined
   readonly changed: () => void
   readonly children: ReactNode
 }
 
 /** The day's scope: the switch read once per account; a read that fails leaves the button off — never on by a guess. */
-export function PlanExecutorScope({ accountId, currency, orders, sweeps, changed, children }: ScopeProps) {
+export function PlanExecutorScope({ accountId, currency, orders, sweeps, holds, changed, children }: ScopeProps) {
   const [enabled, setEnabled] = useState(false)
   useEffect(() => {
     const abort = new AbortController()
@@ -49,6 +53,7 @@ export function PlanExecutorScope({ accountId, currency, orders, sweeps, changed
     accountId, enabled, currency, changed,
     ordersOf: (planId) => (orders ?? []).filter((order) => order.plan_card_id === planId),
     sweepOf: (cardId) => (sweeps ?? []).find((sweep) => sweep.card_id === cardId) ?? null,
+    handHoldOf: (cardId) => (holds ?? []).find((hold) => hold.card_id === cardId) ?? null,
   }
   return <PlanExecutorContext.Provider value={value}>{children}</PlanExecutorContext.Provider>
 }

@@ -8,7 +8,10 @@ import { ENDED_GRACE_MS, exitByInstant, lapseCauseOf, lapseOf, TRIGGER_DAY_MARGI
  * the "never with an order in MetaTrader" guard first. Red-proofs, each against this file alone: the `ownOrdersOf`
  * guard taken out — "never while an order may be in MetaTrader" red; `existed` read as any order — "a refusal is no
  * order" red; the exit-by's "after it was written" taken out — "an exit-by before" red; `bound` returning its argument —
- * "no plan outlives its day" red; the reopen's clock taken out — both reopen cases red.
+ * "no plan outlives its day" red; the reopen's clock taken out — both reopen cases red. The holds (UX-11A2, D-1037): the
+ * edit hold taken out — "never under him" red; the hand hold's day bound taken out — "to its day's end" red; the release
+ * not counted as his last act — "released just now" red; the hold free to move a close earlier — "reopened after its day"
+ * red (data-integrity-reviewer's M1); the release not flooring an exit-by — "past its «خروج تا»" red (m3).
  */
 const WRITTEN = '2026-11-19T08:00:00.000Z' // 11:30 in Tehran
 const at = (iso: string): number => Date.parse(iso)
@@ -16,7 +19,7 @@ const min = (n: number): number => n * 60_000
 const DAY_END = at('2026-11-19T22:00:00.000Z') // broker midnight at UTC+2
 
 const PLAN: LapsePlan = { created_at: WRITTEN, updated_at: WRITTEN, triggered_at: null, trigger_required: null }
-const FACTS: LapseFacts = { lapseMinutes: 60, exitByMs: null, dayEndMs: DAY_END, reopenedMs: null }
+const FACTS: LapseFacts = { lapseMinutes: 60, exitByMs: null, dayEndMs: DAY_END, reopenedMs: null, held: null, releasedMs: null, holdEndMs: DAY_END }
 /** A read of the day's deals naming none of these orders, made after every answer below. */
 const NONE: Dealt = { tickets: new Set(), atMs: at('2026-11-20T00:00:00.000Z') }
 
@@ -136,6 +139,53 @@ describe('what is not known waits, and what he did last counts', () => {
     expect(lapseOf(backFiled, [], NONE, FACTS)).toEqual({ at: at('2026-11-20T08:00:00.000Z'), source: 'LAPSED', rule: 'day-end' })
     // A prep plan filed so too — its trigger's day long over.
     expect(lapseOf({ ...backFiled, trigger_required: 1 }, [], NONE, FACTS)).toEqual({ at: at('2026-11-20T08:00:00.000Z'), source: 'LAPSED', rule: 'trigger-day' })
+  })
+})
+
+describe('the two holds (UX-11A2, item 14 (iv) and the reviewer’s M4; D-1037)', () => {
+  const long = at('2026-11-19T20:00:00.000Z') // past every rule's moment below but the day's end
+
+  it('a plan he has in front of him — editing it, or its send dialog open — is never closed under him', () => {
+    expect(lapseOf(PLAN, [], NONE, { ...FACTS, held: 'edit' })).toBeNull()
+    expect(lapseOf(PLAN, [order('EXPIRED', '2026-11-19T09:24:00.000Z')], NONE, { ...FACTS, held: 'edit' })).toBeNull()
+    expect(lapseOf(PLAN, [], NONE, { ...FACTS, held: 'edit', dayEndMs: at(WRITTEN) })).toBeNull() // not even at its day's end
+  })
+
+  it('held by hand: open to its day’s end and never past it, then «بسته شد»', () => {
+    expect(lapseOf(PLAN, [], NONE, { ...FACTS, held: 'hand' })).toEqual({ at: DAY_END, source: 'LAPSED', rule: 'held-by-hand' })
+    expect(lapseOf({ ...PLAN, trigger_required: 1 }, [], NONE, { ...FACTS, held: 'hand' })?.at).toBe(DAY_END)
+    expect(lapseOf(PLAN, [], NONE, { ...FACTS, held: 'hand', exitByMs: at('2026-11-19T10:00:00.000Z') })?.at).toBe(DAY_END)
+    expect(lapseOf(PLAN, [order('EXPIRED', '2026-11-19T09:24:00.000Z')], NONE, { ...FACTS, held: 'hand' })).toEqual({ at: DAY_END, source: 'LAPSED', rule: 'held-by-hand' })
+    // The broker's clock unknown: his local day's end bounds it — a hold never outlives its day (the reviewer's m1).
+    const localEnd = at('2026-11-19T20:30:00.000Z')
+    expect(lapseOf(PLAN, [], NONE, { ...FACTS, held: 'hand', dayEndMs: null, holdEndMs: localEnd })).toEqual({ at: localEnd, source: 'LAPSED', rule: 'held-by-hand' })
+  })
+
+  it('held by hand, an order of its own still comes first: live, or ended with no deals read since', () => {
+    expect(lapseOf(PLAN, [order('PLACED', '2026-11-19T08:20:00.000Z')], NONE, { ...FACTS, held: 'hand' })).toBeNull()
+    expect(lapseOf(PLAN, [order('REMOVED', '2026-11-19T09:24:00.000Z')], { tickets: new Set(), atMs: at('2026-11-19T09:00:00.000Z') }, { ...FACTS, held: 'hand' })).toBeNull()
+  })
+
+  it('held by hand and reopened after its day: the reopen’s clock — never the past day’s end (the reviewer’s M1)', () => {
+    const reopened = at('2026-11-20T06:00:00.000Z')
+    expect(lapseOf(PLAN, [], NONE, { ...FACTS, held: 'hand', reopenedMs: reopened })).toEqual({ at: reopened + min(60), source: 'LAPSED', rule: 'reopened' })
+  })
+
+  it('released past its «خروج تا»: closed at the release, never backdated to the exit-by (the reviewer’s m3)', () => {
+    const released = at('2026-11-19T15:00:00.000Z')
+    expect(lapseOf(PLAN, [], NONE, { ...FACTS, exitByMs: at('2026-11-19T10:00:00.000Z'), releasedMs: released })).toEqual({ at: released, source: 'LAPSED', rule: 'exit-by' })
+  })
+
+  it('released just now: the minutes run again from the release — and an ended order’s grace too', () => {
+    const released = at('2026-11-19T15:10:00.000Z')
+    expect(lapseOf(PLAN, [], NONE, { ...FACTS, releasedMs: released })).toEqual({ at: released + min(60), source: 'LAPSED', rule: 'written' })
+    expect(lapseOf(PLAN, [order('EXPIRED', '2026-11-19T09:24:00.000Z')], NONE, { ...FACTS, releasedMs: released })?.at).toBe(released + ENDED_GRACE_MS)
+  })
+
+  it('released long ago: the rule as it was — his later acts count, and the day still binds', () => {
+    const edited = { ...PLAN, updated_at: '2026-11-19T12:00:00.000Z' }
+    expect(lapseOf(edited, [], NONE, { ...FACTS, releasedMs: at('2026-11-19T09:00:00.000Z') })?.at).toBe(at('2026-11-19T12:00:00.000Z') + min(60))
+    expect(lapseOf(PLAN, [], NONE, { ...FACTS, releasedMs: long, lapseMinutes: 720 })).toEqual({ at: DAY_END, source: 'LAPSED', rule: 'day-end' })
   })
 })
 

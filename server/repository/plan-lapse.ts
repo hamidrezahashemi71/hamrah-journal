@@ -1,31 +1,35 @@
 import { PLAN_CLOSURE_FIELD } from '../../shared/card-revisions/fields.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import type { PlanHandHold } from '../../shared/schemas/plan-hand-hold.ts'
 import { OWN_CLOSURE_SOURCES } from '../../shared/schemas/plan-closure.ts'
 import { isNotTaken } from '../../shared/scenarios/standing.ts'
 import type { Db } from '../db/connection.ts'
 import { listRevisions } from './card-revisions.ts'
 import { listOrdersOfPlan } from './executor-orders.ts'
 import { listOpenPlans } from './open-plans.ts'
+import { handHoldsOf } from './plan-hand-holds.ts'
 import { listScenarioMembers } from './scenario-groups.ts'
 
 /**
  * **The open plans the lapse rule judges** (UX-11 item 14, D-1030) — each with every order it ever had and its last
  * «باز کردن دوباره». Open is `listOpenPlans`' (no trade recorded, no closure, not missed, with a position) — the sweep's
  * own source; a plan holding a MetaTrader ticket is the broker's to close (D-359) and a decided either/or alternative is
- * not open (D-705), so neither is offered.
+ * not open (D-705), so neither is offered. **And its hand hold** (0078, UX-11A2): held, or released at a moment that is one
+ * more of his last acts (D-1037); null when he never held it.
  */
 export interface LapseCandidate {
   readonly plan: Card
   readonly orders: readonly ExecutorOrder[]
   readonly reopenedMs: number | null
+  readonly hand: PlanHandHold | null
 }
 
 export function listLapseCandidates(db: Db, accountId: string): LapseCandidate[] {
   const members = listScenarioMembers(db, accountId)
-  return listOpenPlans(db, accountId)
-    .filter((plan) => plan.mt5_ticket === null && !isNotTaken(members, plan.id))
-    .map((plan) => ({ plan, orders: listOrdersOfPlan(db, plan.id), reopenedMs: lastReopenOf(db, plan.id) }))
+  const plans = listOpenPlans(db, accountId).filter((plan) => plan.mt5_ticket === null && !isNotTaken(members, plan.id))
+  const holds = handHoldsOf(db, plans.map((plan) => plan.id))
+  return plans.map((plan) => ({ plan, orders: listOrdersOfPlan(db, plan.id), reopenedMs: lastReopenOf(db, plan.id), hand: holds.get(plan.id) ?? null }))
 }
 
 /** What his own undo lifts: a closure without evidence, and «از دست رفت» (its «برگرداندن», reviewer's M2). */

@@ -32,7 +32,7 @@ export function DayCards({ accountId, view, filter, folds, currency, instruments
   const variant = useCardVariant(accountId) // the simulator's player's twin draws as the player's (SIM-4)
   const filterWords = useWords(FILTER_WORDS)
   return (
-    <DayTagsContext.Provider value={{ list: view.tag_list ?? [], byCard: view.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={view.executor_orders} sweeps={view.plan_sweeps} changed={onClosureChange}><GoToCardScope folds={folds} filter={filter}>
+    <DayTagsContext.Provider value={{ list: view.tag_list ?? [], byCard: view.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={view.executor_orders} sweeps={view.plan_sweeps} holds={view.hand_holds} changed={onClosureChange}><GoToCardScope folds={folds} filter={filter}>
       <CardList
         cards={filter.day === null ? view.cards : filter.day.shown.map((one) => one.card)}
         kept={new Set(filter.day?.shown.filter((one) => one.kept).map((one) => one.card.id))}

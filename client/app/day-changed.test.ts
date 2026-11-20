@@ -38,6 +38,7 @@ const QUIET: Readonly<Record<string, string | undefined>> = {
   'client/features/note-editor/api.ts#autosaveNote': 'the #note editor’s autosave, every half a minute behind the open editor (NOTE-1A); its seal — a patch on Ctrl+S or close — announces, and the day re-reads then',
   'client/features/tips/api.ts#saveTipSettings':'tips.json beside the journal, a preference of this machine; nothing the day view reads',
   'client/features/sim/simClock.ts#tradeSim': 'the replay opens a position; the guard records it and its poll announces (`guardChangeOf`)',
+  'client/features/plan-lapse/api.ts#pingLapseHold': 'his screen telling the server a plan is in front of him, every 20 s (UX-11A2, D-1037) — kept in memory, nothing the day view reads',
 }
 
 function writersOf(path: string): { name: string; announces: boolean }[] {

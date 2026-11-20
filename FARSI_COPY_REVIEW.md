@@ -5588,3 +5588,16 @@ his own clock and say nothing. Release names stay as the calendar writes them (L
 
 - **Q4** — «لغو و ارسال دوباره» for the press, or «تغییر شرط‌ها» (the result rather than the act)?
 - **Q5** — «بی‌سفارش می‌ماند», or «سفارش زنده‌ای نخواهد داشت»?
+
+### The holds on a plan's closing by itself (`plan-lapse/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `hold` | the press in the plan's body, after the closure control (his word) | Placed by hand | دستی گذاشتم |
+| `holdName` | its name and tooltip | I placed this plan in MetaTrader by hand — keep it open | این پلن را دستی در متاتریدر گذاشتم — باز بماند |
+| `held` | held: one quiet line, his clock | Placed in MetaTrader by hand · 10:42 — kept open to the trading day’s end | دستی در متاتریدر گذاشته شد · 10:42 — تا پایان روز معاملاتی باز می‌ماند |
+| `release` / `releaseName` | the press after the line, and its name | Release · Let it close by itself again | برداشتن · دوباره خودش بسته شود |
+
+The editing hold has no words: it is the plan's edit form or send dialog being open, nothing he presses.
+
+- **Q6** — «دستی گذاشتم» on the press (his word), or «دستی در متاتریدر گذاشتم»?

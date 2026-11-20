@@ -1,6 +1,7 @@
 import { DAY_SECONDS, brokerMidnight } from '../../shared/broker-day.ts'
 import { offsetFor } from '../../shared/clock-history.ts'
-import { exitByInstant, lapseOf, type Dealt } from '../../shared/plan-lapse.ts'
+import { exitByInstant, lapseOf, type Dealt, type LapseFacts } from '../../shared/plan-lapse.ts'
+import type { PlanHandHold } from '../../shared/schemas/plan-hand-hold.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
@@ -33,6 +34,8 @@ export interface LapseDeps {
   readonly newId: () => string
   /** The day's deals by the guard's last read of the account, and when — what S7 reads (D-1013, M-B); null not known. */
   readonly dealtOf: (accountId: string) => Dealt | null
+  /** A plan he has in front of him — editing it, or its send dialog open (UX-11A2, `holds.ts`); none held when absent. */
+  readonly editHeld?: (cardId: string) => boolean
   readonly report?: (cause: unknown) => void
 }
 
@@ -47,16 +50,25 @@ export const planLapseEnabled = (env: NodeJS.ProcessEnv): boolean => env.HAMRAH_
  */
 export function dayEndMs(db: Db, account: Account, day: string): number | null {
   const login = account.mt5_account_number
-  if (login === null) {
-    const [year = 0, month = 0, date = 0] = day.split('-').map(Number)
-    return new Date(year, month - 1, date + 1).getTime()
-  }
+  if (login === null) return localDayEndMs(day)
   const [first, ...rest] = listOffsetsFor(db, account.id, login)
   if (first === undefined) return null
   // The offset in force at the day's end — the next midnight's: on a day the clock changed, the later one (reviewer).
   const end = brokerMidnight(day) + DAY_SECONDS
   const { offset_minutes: offset } = offsetFor(end, [first, ...rest])
   return (end - offset * 60) * 1000
+}
+
+/** The two holds as the rule reads them (D-1037): his screen first, then his hand; a released hold its release's moment. */
+function holdsOf(editing: boolean, hand: PlanHandHold | null): Pick<LapseFacts, 'held' | 'releasedMs'> {
+  const releasedMs = hand?.released_at == null ? null : Date.parse(hand.released_at)
+  return { held: editing ? 'edit' : hand !== null && hand.released_at === null ? 'hand' : null, releasedMs }
+}
+
+/** His local midnight after a journal day — a plan's day's end where no broker clock speaks for it. */
+function localDayEndMs(day: string): number {
+  const [year = 0, month = 0, date = 0] = day.split('-').map(Number)
+  return new Date(year, month - 1, date + 1).getTime()
 }
 
 export function createLapsePass(deps: LapseDeps): LapsePass {
@@ -71,8 +83,13 @@ export function createLapsePass(deps: LapseDeps): LapsePass {
         if (account.archived_at !== null) continue
         const lapseMinutes = getGuardSettings(db, account.id).plan_lapse_minutes
         const dealt = deps.dealtOf(account.id)
-        for (const { plan, orders, reopenedMs } of listLapseCandidates(db, account.id)) {
-          const facts = { lapseMinutes, exitByMs: exitByInstant(plan.created_at, plan.exit_by_minute), dayEndMs: dayEndMs(db, account, plan.day), reopenedMs }
+        for (const { plan, orders, reopenedMs, hand } of listLapseCandidates(db, account.id)) {
+          const dayEnd = dayEndMs(db, account, plan.day)
+          const facts: LapseFacts = {
+            lapseMinutes, exitByMs: exitByInstant(plan.created_at, plan.exit_by_minute), dayEndMs: dayEnd, reopenedMs,
+            // A hand hold's end: its broker day's, else his local midnight after its day (reviewer's m1).
+            holdEndMs: dayEnd ?? localDayEndMs(plan.day), ...holdsOf(deps.editHeld?.(plan.id) === true, hand),
+          }
           const lapse = lapseOf(plan, orders, dealt, facts)
           if (lapse === null || lapse.at > now.getTime()) continue
           try {

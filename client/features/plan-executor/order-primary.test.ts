@@ -20,7 +20,7 @@ const PLAN = { id: '11111111-1111-4111-8111-000000000001', trigger_required: nul
 const RECORD = createElement('button', { 'data-record': '' }, 'Record the trade')
 const order = (status: ExecutorStatus, cancelId: string | null = null) => ({ id: 'k3f9x2ab', plan_card_id: PLAN.id, status, cancel_id: cancelId }) as unknown as ExecutorOrder
 const view = (enabled: boolean, orders: readonly ExecutorOrder[] = []): PlanExecutorView => ({
-  accountId: 'a', enabled, currency: 'USD', ordersOf: () => orders, sweepOf: () => null, changed: () => undefined,
+  accountId: 'a', enabled, currency: 'USD', ordersOf: () => orders, sweepOf: () => null, handHoldOf: () => null, changed: () => undefined,
 })
 const html = (element: ReactElement, executor: PlanExecutorView, language: Language = 'fa'): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(PlanExecutorContext.Provider, { value: executor }, element)))

@@ -12,6 +12,7 @@ import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
+import type { PlanHandHold } from '../../../shared/schemas/plan-hand-hold.ts'
 import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
 import type { Challenge } from '../../../shared/prop-challenge/challenge.ts'
 import type { BreakoutSnapshot } from '../../../shared/schemas/breakout.ts'
@@ -107,6 +108,8 @@ export interface DayView {
   plan_sweeps?: PlanSweep[]
   /** Each plan's requests to the executor, newest first (EXEC-1) — the status line; absent from an older server. */
   executor_orders?: ExecutorOrder[]
+  /** The plans he placed by hand, held open or released (UX-11A2, 0078) — «دستی گذاشتم»'s line; absent from an older server. */
+  hand_holds?: PlanHandHold[]
   /** The day's plans' rules that fired, whatever day each fired on (SIG-A engine, D-860); absent from an older server. */
   plan_conditions?: PlanConditionEvent[]
   /** Each #plan's and #trade's breakout snapshot (BRK-1, D-873); absent from an older server. */

@@ -517,7 +517,7 @@ Source: `client/features/cards/kinds/plan/inactive.ts`, `client/features/cards/k
 - Don't: opacity; a fill; the loss red; muting a plan the broker closed.
 
 ### «پایان پلن» — how he ends an open plan, one control (UX-11A1 items 1 + 8)
-Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan-closure/ClosureLine.tsx`
+Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan-closure/ClosureLine.tsx`, `client/features/plan-lapse/HandHold.tsx`
 - In the plan's body, in the offer row where «از دست رفت» stood (D-1029): a ghost `sm` «کنار گذاشتم» — one press, as the
   header button it replaces — and, a `--space-hairline` from it, a ghost `sm` ▾ named «بستن به شکل دیگر» (its tooltip the
   same words) opening the card «…»'s list (`HeaderMenu.module.css`, as the theme menu reuses it): «منقضی شد» · «از دست
@@ -530,6 +530,10 @@ Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan
   «کنار گذاشته شد»'s.
 - Beside it, while the account's switch is on, the manual «ثبت معامله» as a ghost `sm` — the lesser place the send had, since
   the send is the card's primary now (UX-11A2 item 7, D-1035; §4 «سفارش پلن»).
+- **«دستی گذاشتم»** (UX-11A2, D-1037), after the control: a ghost `sm` press, named «این پلن را دستی در متاتریدر گذاشتم — باز
+  بماند», that holds a plan he placed by hand open to its trading day's end; held, one line at `--text-xs` in
+  `--text-secondary` — «دستی در متاتریدر گذاشته شد · 10:42 — تا پایان روز معاملاتی باز می‌ماند» — and a ghost «برداشتن». Not
+  on a plan holding its MetaTrader ticket. Neither press asks (each undoes the other).
 - Don't: a confirm; a fourth way in the menu; the control on a folded card's summary (it is in the body).
 
 ### «سفارش پلن» — an open plan's one primary, and its order's line (UX-11A2 items 7 and 11)

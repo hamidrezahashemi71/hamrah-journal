@@ -1,0 +1,12 @@
+/*
+ * A plan held because he placed it by hand (UX-11A2, D-1037): its line as quiet as the closure line beside it —
+ * `--text-xs` in `--text-secondary`, its «برداشتن» a ghost press after it.
+ */
+.held {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

@@ -38,7 +38,7 @@ import { mountTips } from '../tips/mount.ts'
 import { TIP_WINDOW_OFF, type TipWindow } from '../tips/window.ts'
 import { createReminderPass } from '../reminders/pass.ts'
 import { mountExecutor } from '../executor/mount.ts'
-import { createLapsePass, planLapseEnabled } from '../plan-lapse/pass.ts'
+import { mountPlanLapse } from '../plan-lapse/mount.ts'
 import { CHECKLIST_PATH, checklistRoutes } from '../http/terminal-checklist.ts'
 import { createInstrumentAuto, type InstrumentAuto } from '../terminal/instrument-auto.ts'
 import { SIGNALS_PATH, signalRoutes } from '../http/signal-routes.ts'
@@ -189,7 +189,8 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // «یادآور» on a #note (FIELD-1C): rung by the same loop, sent through the same Telegram store and request.
   const reminders = createReminderPass({ db, store, send, appLanguage, origin, now: () => new Date() })
   // Open plans close by themselves (UX-11 item 14, D-1030) — the rule that replaced the morning sweep; off in test runs.
-  const lapse = planLapseEnabled(env) ? createLapsePass({ db, newId, dealtOf: executor.dealtOf }) : null
+  // Its holds' routes in every run: a plan in front of him, a plan he placed by hand (UX-11A2, D-1037).
+  const lapse = mountPlanLapse({ app, db, env, newId, dealtOf: executor.dealtOf })
   // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run. Named, so a
   // start can say which jobs its loop armed (VERIFY-3b, D-958) — the tick itself is as it was.
   const watched = (): Watched | null => watchedOf(guardStatus())

@@ -20,6 +20,7 @@ import { listSettledCards, listSettlingCards } from '../repository/settling-card
 import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 import { listClosingSweepsOfCards } from '../repository/plan-sweeps.ts'
 import { listOrdersOfPlans } from '../repository/executor-orders.ts'
+import { handHoldsOf } from '../repository/plan-hand-holds.ts'
 import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.ts'
 import { breakoutsOfCards } from '../repository/breakout-snapshots.ts'
 import { reconciliationsOfTrades } from '../repository/signal-reconciliations.ts'
@@ -102,6 +103,7 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     plan_sweeps: listClosingSweepsOfCards(db, ids),
     // EXEC-1: each plan's requests to the executor, newest first — the card's status line and its «لغو سفارش».
     executor_orders: listOrdersOfPlans(db, ids),
+    hand_holds: [...handHoldsOf(db, ids).values()], // UX-11A2 (0078): the plans he placed by hand — «دستی گذاشتم»’s line
     plan_conditions: listPlanConditionsOfPlans(db, ids),
     live_events: liveEventsOf(db, accountId, dayCards), // LIVE-1: each #live's event — what his save changed and pasted
     // BRK-1: each card's breakout snapshot, and the analysis link the journal made — one calm line each (D-873).
