@@ -5537,3 +5537,22 @@ shape of «ساعت 12:58 کنار گذاشته شد.» (§34) beside which it s
 
 - **Q4** — «سفارشی گذاشته نشد» for a plan sent and refused every time, or say it as «فرستاده شد و رد شد»?
 - **Q5** — the field's label: «بستن خودکار پلن فرستاده‌نشده (دقیقه)», or «پلن فرستاده‌نشده پس از … دقیقه بسته شود»?
+
+## 136. UX-11A2 — his cancel time to the day's end, one order button, a live order's conditions changed, a plan held by hand (UX-11A2, D-1033 …) — **PROPOSED with the plan (2026-11-19), for the owner's ruling**
+
+Times stay Latin (UX rule 5): an order's times are the broker's and say so («… بروکر», as §130's); his allowed hours are
+his own clock and say nothing. Release names stay as the calendar writes them (Latin). Reused unchanged: «لغو سفارش»
+(§82), «ارسال به متاتریدر» (§82, now the button's name and tooltip), «شرط‌های لغو» and its rows (§130).
+
+### Item 6 — the time is his up to the trading day's end (`plan-executor/locale`, `conditions.rows`, `conditions.warn`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `rows.timeAfterDay` | his time past the broker day's end − 15 — replaces `timeAfterCap` | ✖ Later than the trading day’s end, 23:45 broker time | ✖ دیرتر از پایان روز معاملاتی، ساعت 23:45 بروکر |
+| *(removed)* `rows.timeAfterCap` | the 60-minute ceiling (§130) — gone by his ruling | ~~✖ Later than today’s limit, 13:00 broker time~~ | ~~✖ دیرتر از سقف امروز، ساعت 13:00 بروکر~~ |
+| `warn.news` | ⚠ under the rows: the order's life crosses a high-impact news window — never a refusal | ⚠ Still waiting through a high-impact news window: 15:15–15:45 broker time (Nonfarm Payrolls) | ⚠ تا آن زمان از پنجرهٔ خبر پراهمیت می‌گذرد: 15:15–15:45 بروکر (Nonfarm Payrolls) |
+| `warn.newsWindow` | one window inside that line; two are joined by « · » | 15:15–15:45 broker time (Nonfarm Payrolls) | 15:15–15:45 بروکر (Nonfarm Payrolls) |
+| `warn.hours` | ⚠ under the rows: the order is still waiting after his allowed hours (R7) end — his clock | ⚠ Still waiting after your allowed hours end, at 17:00 | ⚠ پس از پایان ساعت‌های مجاز شما، 17:00، هم منتظر می‌ماند |
+
+- **Q1** — «پایان روز معاملاتی» for the broker day's end − 15 (the words §82 uses for it), or «پایان روز بروکر»?
+- **Q2** — «از پنجرهٔ خبر پراهمیت می‌گذرد», or «با خبر پراهمیت هم‌زمان می‌شود»?

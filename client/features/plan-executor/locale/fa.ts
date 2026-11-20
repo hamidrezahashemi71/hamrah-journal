@@ -132,7 +132,8 @@ const fa: Words<typeof en> = {
       timeOk: (time: string, minutes: number) => `✓ لغو در ساعت ${time} بروکر (${String(minutes)} دقیقه) — اگر زودتر پر نشود`,
       timeBeforeNow: (clock: string) => `✖ ساعت ${clock} گذشته — به فردا برده نمی‌شود`,
       timeTooSoon: (minutes: number) => `✖ دست‌کم ${String(minutes)} دقیقه از حالا`,
-      timeAfterCap: (time: string) => `✖ دیرتر از سقف امروز، ساعت ${time} بروکر`,
+      // §136 (UX-11A2 item 6, D-1034): his time up to the trading day's end — the 60-minute ceiling is gone.
+      timeAfterDay: (time: string) => `✖ دیرتر از پایان روز معاملاتی، ساعت ${time} بروکر`,
       timeNoClock: '✖ ساعت بروکر نامعلوم',
       priceOk: (rule: string) => `✓ لغو اگر ${rule} — اگر زودتر پر نشود؛ متاتریدر باید باز باشد`,
       priceEaOld: (version: string | null) => `✖ اجراکننده${version === null ? '' : `ٔ ${version}`} قیمت را نمی‌پاید — نسخهٔ 1.02 لازم است`,
@@ -141,6 +142,12 @@ const fa: Words<typeof en> = {
       priceAtBid: (price: string) => `✖ Bid همین حالا ${price} است`,
       priceDead: (price: string) => `✖ Bid پیش از پر شدن ورود به ${price} می‌رسد — سفارش هرگز پر نمی‌شود`,
       priceBeyond: (price: string) => `✖ ${price} آن سوی ورود است — سفارش اول پر می‌شود و این شرط هرگز لغو نمی‌کند`,
+    },
+    /** §136 (UX-11A2 item 6, D-1034): what the order's life runs into — said, never a refusal. */
+    warn: {
+      news: (windows: string) => `⚠ تا آن زمان از پنجرهٔ خبر پراهمیت می‌گذرد: ${windows}`,
+      newsWindow: (from: string, to: string, names: string) => `${from}–${to} بروکر (${names})`,
+      hours: (time: string) => `⚠ پس از پایان ساعت‌های مجاز شما، ${time}، هم منتظر می‌ماند`,
     },
     kind: {
       SPECIFIED: 'لغو زمانی با خود بروکر — حتی با متاتریدر بسته',

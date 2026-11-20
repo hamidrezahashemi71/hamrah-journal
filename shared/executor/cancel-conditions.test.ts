@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest'
 import {
   cancelConditions, cancelTimeOf, MIN_CANCEL_SECONDS, priceConditionOf, watchesPrice, type CancelTimeChoice, type PriceFacts,
 } from './cancel-conditions.ts'
+import type { LifeFacts } from './life-warnings.ts'
 import type { Heartbeat } from './protocol.ts'
 
 /**
- * **His conditions at the send** (UX-10C, D-1016): a time always — capped at today's rule, never wrapped to tomorrow —
- * and a Bid level, judged against the Bid now and the side the order fills from. Gold at scale 100 throughout.
+ * **His conditions at the send** (UX-10C, D-1016): a time always — today's rule by default, his up to the broker day's
+ * end since UX-11A2 item 6 (D-1034), never wrapped to tomorrow — and a Bid level, judged against the Bid now and the side
+ * the order fills from. Gold at scale 100 throughout. Red-proofed (item 6) by putting the 60-minute cap back.
  */
 const at = (clock: string): number => Date.UTC(2026, 10, 17, ...(clock.split(':').map(Number) as [number, number, number])) / 1000
 const NOW = at('12:00:30')
@@ -20,29 +22,37 @@ const facts = (over: Partial<PriceFacts>): PriceFacts => ({
   heartbeat: { beat: beat('1.02'), age_ms: 2_000 }, quote: { bid_scaled: BID, ask_scaled: ASK, age_seconds: 1 }, ...over,
 })
 
-describe('the time — always present, never later than today’s rule', () => {
+const NO_LIFE: LifeFacts = { news: null, hours: null }
+
+describe('the time — always present, the rule by default, his up to the broker day’s end', () => {
   it('is today’s rule by default: the send + 60 minutes', () => {
     expect(time({ by: 'rule' })).toEqual({ row: { condition: 'time', pass: true, reason: { key: 'time-ok', expires_broker_unix: NOW + 3600, minutes: 60 } }, expiry_unix: NOW + 3600 })
   })
 
-  it('takes minutes from now, up to the rule and no further', () => {
+  it('takes minutes from now — past the 60 the rule gives, up to the day’s end and no further (item 6)', () => {
     expect(time({ by: 'minutes', minutes: 30 }).expiry_unix).toBe(NOW + 1800)
     expect(time({ by: 'minutes', minutes: 60 }).expiry_unix).toBe(NOW + 3600)
-    expect(time({ by: 'minutes', minutes: 61 }).row.reason).toEqual({ key: 'time-after-cap', cap_broker_unix: NOW + 3600 })
+    expect(time({ by: 'minutes', minutes: 61 }).row.reason).toEqual({ key: 'time-ok', expires_broker_unix: NOW + 61 * 60, minutes: 61 })
+    expect(time({ by: 'minutes', minutes: 600 }).expiry_unix).toBe(NOW + 600 * 60)
+    // 12:00:30 + 704 min = 23:44:30, inside; 705 = 23:45:30, past the day's end − 15.
+    expect(time({ by: 'minutes', minutes: 704 }).row.pass).toBe(true)
+    expect(time({ by: 'minutes', minutes: 705 }).row.reason).toEqual({ key: 'time-after-day', day_end_broker_unix: at('23:45:00') })
   })
 
   it('takes an HH:MM on the broker’s clock — refused at or before now, never moved to tomorrow', () => {
     expect(time({ by: 'until', clock: '12:45' }).row.reason).toEqual({ key: 'time-ok', expires_broker_unix: at('12:45:00'), minutes: 44 })
     expect(time({ by: 'until', clock: '11:30' }).row.reason).toEqual({ key: 'time-before-now', clock: '11:30' })
     expect(time({ by: 'until', clock: '12:00' }, at('12:00:00')).row.reason).toEqual({ key: 'time-before-now', clock: '12:00' })
-    expect(time({ by: 'until', clock: '13:05' }).row.reason).toEqual({ key: 'time-after-cap', cap_broker_unix: NOW + 3600 })
+    expect(time({ by: 'until', clock: '13:05' }).row.reason).toEqual({ key: 'time-ok', expires_broker_unix: at('13:05:00'), minutes: 64 })
+    expect(time({ by: 'until', clock: '23:45' }).row.pass).toBe(true)
+    expect(time({ by: 'until', clock: '23:46' }).row.reason).toEqual({ key: 'time-after-day', day_end_broker_unix: at('23:45:00') })
   })
 
   it(`is refused under ${String(MIN_CANCEL_SECONDS / 60)} minutes from now, however it is given`, () => {
     expect(time({ by: 'minutes', minutes: 4 }).row.reason).toEqual({ key: 'time-too-soon', min_minutes: 5 })
     expect(time({ by: 'until', clock: '12:05' }).row.reason).toEqual({ key: 'time-too-soon', min_minutes: 5 })
     expect(time({ by: 'minutes', minutes: 5 }).row.pass).toBe(true)
-    // Near the cap the rule itself is shorter: 4 minutes before it, nothing can be sent.
+    // Near the day's end the rule itself is shorter: 4 minutes before it, nothing can be sent.
     expect(time({ by: 'rule' }, at('23:41:00')).row.reason).toEqual({ key: 'time-too-soon', min_minutes: 5 })
     expect(time({ by: 'rule' }, at('23:10:00')).row.reason).toEqual({ key: 'time-ok', expires_broker_unix: at('23:45:00'), minutes: 35 })
   })
@@ -107,24 +117,34 @@ describe('the Bid level — its side fixed at the send, refused when the order�
 
 describe('the verdict of one send', () => {
   it('a time, a price and how the time is kept — sendable only when every row passes', () => {
-    const verdict = cancelConditions({ brokerNowUnix: NOW, time: { by: 'rule' }, price: facts({}), expiry_kind: 'SPECIFIED' })
+    const verdict = cancelConditions({ brokerNowUnix: NOW, time: { by: 'rule' }, price: facts({}), expiry_kind: 'SPECIFIED', life: NO_LIFE })
     expect(verdict.rows.map((row) => [row.condition, row.pass])).toEqual([['time', true], ['price', true], ['kind', true]])
     expect(verdict).toMatchObject({ sendable: true, expiry_unix: NOW + 3600, cancel: { level_scaled: 411_000, when: 'GE' }, expiry_kind: 'SPECIFIED' })
-    expect(cancelConditions({ brokerNowUnix: NOW, time: { by: 'minutes', minutes: 2 }, price: null, expiry_kind: null }).sendable).toBe(false)
-    expect(cancelConditions({ brokerNowUnix: NOW, time: { by: 'rule' }, price: facts({ level_scaled: BID }), expiry_kind: null })).toMatchObject({ sendable: false, cancel: null })
+    expect(cancelConditions({ brokerNowUnix: NOW, time: { by: 'minutes', minutes: 2 }, price: null, expiry_kind: null, life: NO_LIFE }).sendable).toBe(false)
+    expect(cancelConditions({ brokerNowUnix: NOW, time: { by: 'rule' }, price: facts({ level_scaled: BID }), expiry_kind: null, life: NO_LIFE })).toMatchObject({ sendable: false, cancel: null })
   })
 
   it('says how the time is kept in each of its four ways, never as a ✖', () => {
     for (const expiry of ['SPECIFIED', 'DAY', 'GTC', null] as const) {
-      const verdict = cancelConditions({ brokerNowUnix: NOW, time: { by: 'rule' }, price: null, expiry_kind: expiry })
+      const verdict = cancelConditions({ brokerNowUnix: NOW, time: { by: 'rule' }, price: null, expiry_kind: expiry, life: NO_LIFE })
       expect(verdict.rows.at(-1)).toEqual({ condition: 'kind', pass: true, reason: { key: 'kind', kind: expiry } })
       expect(verdict.sendable).toBe(true)
     }
   })
 
   it('a price asked of a plan with no side or entry is not sendable, and has no row of its own (S1 says why)', () => {
-    const verdict = cancelConditions({ brokerNowUnix: NOW, time: { by: 'rule' }, price: 'unjudged', expiry_kind: null })
+    const verdict = cancelConditions({ brokerNowUnix: NOW, time: { by: 'rule' }, price: 'unjudged', expiry_kind: null, life: NO_LIFE })
     expect(verdict).toMatchObject({ sendable: false, cancel: null })
     expect(verdict.rows.map((row) => row.condition)).toEqual(['time', 'kind'])
+  })
+
+  it('what the life runs into is a warning beside the rows — never a row, never unsendable (item 6)', () => {
+    const news = { news: [{ from_broker_unix: at('13:15:00'), to_broker_unix: at('13:45:00'), names: ['Nonfarm Payrolls'] }], hours: null }
+    const crossing = cancelConditions({ brokerNowUnix: NOW, time: { by: 'minutes', minutes: 90 }, price: null, expiry_kind: 'SPECIFIED', life: news })
+    expect(crossing).toMatchObject({ sendable: true, warnings: [{ key: 'life-news', windows: news.news }] })
+    expect(crossing.rows.map((row) => row.condition)).toEqual(['time', 'kind'])
+    // Ending before the window opens: nothing to say. A refused time says nothing either — its ✖ is the row.
+    expect(cancelConditions({ brokerNowUnix: NOW, time: { by: 'minutes', minutes: 60 }, price: null, expiry_kind: null, life: news }).warnings).toEqual([])
+    expect(cancelConditions({ brokerNowUnix: NOW, time: { by: 'minutes', minutes: 705 }, price: null, expiry_kind: null, life: news }).warnings).toEqual([])
   })
 })

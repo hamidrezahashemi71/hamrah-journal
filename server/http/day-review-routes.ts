@@ -31,7 +31,7 @@ import type { CalendarSource } from '../live/calendar-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { exportDays } from './day-export.ts'
 import { readDayReviewInput } from './day-review-input.ts'
-import { newsDayOf } from './news-day-routes.ts'
+import { newsDayOf } from '../live/news-day.ts'
 import { readBalances } from './reconciliation.ts'
 
 export interface DayReviewDeps {

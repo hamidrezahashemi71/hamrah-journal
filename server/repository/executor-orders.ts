@@ -1,6 +1,6 @@
 import type { Ack, CancelReason, CancelRefusalCode } from '../../shared/executor/protocol.ts'
 import { CANCEL_REFUSAL_CODES } from '../../shared/executor/protocol.ts'
-import { ExecutorOrderSchema, LIVE_FOR_MS, LIVE_STATUSES, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { END_GRACE_MS, ExecutorOrderSchema, LIVE_FOR_MS, LIVE_STATUSES, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMNS as CARD_COLUMNS } from './card-columns.ts'
@@ -29,8 +29,11 @@ const COLUMN_LIST = [
 const COLUMNS = COLUMN_LIST.join(', ')
 const VALUES = COLUMN_LIST.map((column) => `@${column}`).join(', ')
 const LIVE = LIVE_STATUSES.map((status) => `'${status}'`).join(', ')
-/** Live, and inside the window an order can be live at all (`isLiveAt`): bound `@now`, a UTC instant. */
-const LIVE_NOW = `status IN (${LIVE}) AND unixepoch(created_at, 'subsec') > unixepoch(@now, 'subsec') - ${String(LIVE_FOR_MS / 1000)}`
+/**
+ * Live, and inside the window an order can be live at all (`isLiveAt`): its own end and five minutes, or — written
+ * before 0078 — 65 minutes from its writing (UX-11A2 item 6). Bound `@now`, a UTC instant.
+ */
+const LIVE_NOW = `status IN (${LIVE}) AND COALESCE(unixepoch(expires_at, 'subsec') + ${String(END_GRACE_MS / 1000)}, unixepoch(created_at, 'subsec') + ${String(LIVE_FOR_MS / 1000)}) > unixepoch(@now, 'subsec')`
 
 const rowOf = (row: unknown): ExecutorOrder => ExecutorOrderSchema.parse(row)
 

@@ -128,7 +128,8 @@ const words = {
       timeOk: (time: string, minutes: number) => `✓ Cancelled at ${time} broker time (${String(minutes)} min) unless filled first`,
       timeBeforeNow: (clock: string) => `✖ ${clock} has passed — a time is never moved to tomorrow`,
       timeTooSoon: (minutes: number) => `✖ At least ${String(minutes)} minutes from now`,
-      timeAfterCap: (time: string) => `✖ Later than today’s limit, ${time} broker time`,
+      // §136 (UX-11A2 item 6, D-1034): his time up to the trading day's end — the 60-minute ceiling is gone.
+      timeAfterDay: (time: string) => `✖ Later than the trading day’s end, ${time} broker time`,
       timeNoClock: '✖ The broker’s clock is not known',
       priceOk: (rule: string) => `✓ Cancelled if ${rule} unless filled first — MetaTrader must stay open`,
       priceEaOld: (version: string | null) => `✖ The executor${version === null ? '' : ` ${version}`} cannot watch a price — version 1.02 is needed`,
@@ -137,6 +138,12 @@ const words = {
       priceAtBid: (price: string) => `✖ The Bid is at ${price} now`,
       priceDead: (price: string) => `✖ The Bid reaches ${price} before the entry can fill — the order would never fill`,
       priceBeyond: (price: string) => `✖ ${price} is past the entry — the order fills first, so it never cancels`,
+    },
+    /** §136 (UX-11A2 item 6, D-1034): what the order's life runs into — said, never a refusal. */
+    warn: {
+      news: (windows: string) => `⚠ Still waiting through a high-impact news window: ${windows}`,
+      newsWindow: (from: string, to: string, names: string) => `${from}–${to} broker time (${names})`,
+      hours: (time: string) => `⚠ Still waiting after your allowed hours end, at ${time}`,
     },
     kind: {
       SPECIFIED: 'Time cancel by the broker itself — with MetaTrader closed too',

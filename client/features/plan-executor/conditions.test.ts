@@ -7,7 +7,7 @@ import { formatScaled } from '../../../shared/price.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import { CancelConditions } from './CancelConditions.tsx'
-import { conditionText, kindText, priceWatchOf, watchText } from './conditionText.ts'
+import { conditionText, kindText, priceWatchOf, warningText, watchText } from './conditionText.ts'
 import { conditionsOf, draftProblems, NO_CONDITIONS } from './conditions.ts'
 import { statusText } from './gateText.ts'
 import en from './locale/en.ts'
@@ -52,7 +52,16 @@ describe('the rows, in words', () => {
     expect(conditionText({ key: 'time-ok', expires_broker_unix: NOON + 45 * 60, minutes: 45 }, fa, gold)).toBe('✓ لغو در ساعت 12:45 بروکر (45 دقیقه) — اگر زودتر پر نشود')
     expect(conditionText({ key: 'time-before-now', clock: '11:30' }, fa, gold)).toBe('✖ ساعت 11:30 گذشته — به فردا برده نمی‌شود')
     expect(conditionText({ key: 'time-too-soon', min_minutes: 5 }, en, gold)).toBe('✖ At least 5 minutes from now')
-    expect(conditionText({ key: 'time-after-cap', cap_broker_unix: NOON + 3600 }, fa, gold)).toBe('✖ دیرتر از سقف امروز، ساعت 13:00 بروکر')
+    expect(conditionText({ key: 'time-after-day', day_end_broker_unix: NOON + 705 * 60 }, fa, gold)).toBe('✖ دیرتر از پایان روز معاملاتی، ساعت 23:45 بروکر')
+  })
+
+  it('what the life runs into — a ⚠ line each, the windows on the broker’s clock, his hours on his own (UX-11A2 item 6)', () => {
+    const nfp = { from_broker_unix: NOON + 195 * 60, to_broker_unix: NOON + 225 * 60, names: ['Nonfarm Payrolls'] }
+    const cpi = { from_broker_unix: NOON + 315 * 60, to_broker_unix: NOON + 345 * 60, names: ['CPI m/m', 'Core CPI m/m'] }
+    expect(warningText({ key: 'life-news', windows: [nfp] }, fa)).toBe('⚠ تا آن زمان از پنجرهٔ خبر پراهمیت می‌گذرد: 15:15–15:45 بروکر (Nonfarm Payrolls)')
+    expect(warningText({ key: 'life-news', windows: [nfp, cpi] }, en)).toBe('⚠ Still waiting through a high-impact news window: 15:15–15:45 broker time (Nonfarm Payrolls) · 17:15–17:45 broker time (CPI m/m, Core CPI m/m)')
+    expect(warningText({ key: 'life-hours', to_minute: 17 * 60 }, fa)).toBe('⚠ پس از پایان ساعت‌های مجاز شما، 17:00، هم منتظر می‌ماند')
+    expect(warningText({ key: 'life-hours', to_minute: 2 * 60 + 5 }, en)).toBe('⚠ Still waiting after your allowed hours end, at 02:05')
   })
 
   it('the price — its side as the EA compares it, and why it is refused', () => {
@@ -107,10 +116,10 @@ describe('the block in the dialog', () => {
       { condition: 'time', pass: true, reason: { key: 'time-ok', expires_broker_unix: NOON + 3600, minutes: 60 } },
       { condition: 'kind', pass: true, reason: { key: 'kind', kind: 'SPECIFIED' } },
     ],
-    sendable: true, expiry_unix: NOON + 3600, cancel: null, expiry_kind: 'SPECIFIED',
+    sendable: true, expiry_unix: NOON + 3600, cancel: null, expiry_kind: 'SPECIFIED', warnings: [],
   }
-  const block = (priceOffered: boolean): string =>
-    renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(CancelConditions, { draft: NO_CONDITIONS, onChange: () => undefined, verdict, priceScale: 100, priceOffered })))
+  const block = (priceOffered: boolean, judged: ConditionVerdict = verdict): string =>
+    renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(CancelConditions, { draft: NO_CONDITIONS, onChange: () => undefined, verdict: judged, priceScale: 100, priceOffered })))
 
   it('untouched, the minutes box shows today’s rule, its rows below it', () => {
     const markup = block(true)
@@ -123,5 +132,13 @@ describe('the block in the dialog', () => {
   it('the price box is drawn where it is offered, and nowhere else (the simulator)', () => {
     expect(block(true)).toContain('data-executor-cancel-price')
     expect(block(false)).not.toContain('data-executor-cancel-price')
+  })
+
+  it('a warning is a ⚠ line under the rows — none while there is nothing to say (UX-11A2 item 6)', () => {
+    expect(block(true)).not.toContain('data-send-warning')
+    const markup = block(true, { ...verdict, warnings: [{ key: 'life-hours', to_minute: 17 * 60 }] })
+    expect(markup).toContain('data-send-warning="life-hours"')
+    expect(markup).toContain('⚠ Still waiting after your allowed hours end, at 17:00')
+    expect(markup.indexOf('data-send-condition="kind"')).toBeLessThan(markup.indexOf('data-send-warning'))
   })
 })

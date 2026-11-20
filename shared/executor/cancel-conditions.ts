@@ -1,8 +1,9 @@
 import { brokerDayStart } from '../broker-day.ts'
 import { QUOTE_MAX_AGE_SECONDS } from '../quote.ts'
 import type { JournalInstance } from '../sim/instance.ts'
-import { expiryOf } from './day-gates.ts'
+import { dayEndOf, expiryOf } from './day-gates.ts'
 import type { ExpiryKind } from './expiry-report.ts'
+import { lifeWarnings, type LifeFacts, type LifeWarning } from './life-warnings.ts'
 import type { CancelWhen, Heartbeat } from './protocol.ts'
 import { HEARTBEAT_FRESH_MS } from './send-gates.ts'
 
@@ -10,9 +11,11 @@ import { HEARTBEAT_FRESH_MS } from './send-gates.ts'
  * **When his pending order is cancelled — the conditions he sets at the send** (UX-10C, D-1016; his rulings of
  * 2026-11-17). Pure: the server reads the facts and the clock, this judges them, the client words the rows.
  *
- * - **A time, always** — today's rule by default (`expiryOf`: the send + 60 min, capped at the broker's midnight − 15)
- *   and **never later than it** (scope-warden's cut: a later time changes what counts as a live order). Minutes from
- *   now, or an HH:MM on the broker's clock (his Q1). An HH:MM at or before now is refused, **never moved to tomorrow**;
+ * - **A time, always** — today's rule by default (`expiryOf`: the send + 60 min) and **his up to the broker day's end**
+ *   (`dayEndOf`, midnight − 15: an order never runs into the next day). The 60-minute ceiling is gone (UX-11A2 item 6,
+ *   his ruling of 2026-11-19 12:33, D-1034 — superseding D-1016's "never later"); each order carries its own end
+ *   (`expires_at`, 0078), so a live order is still told by its own time. Minutes from now, or an HH:MM on the broker's
+ *   clock (his Q1). An HH:MM at or before now is refused, **never moved to tomorrow**;
  *   under `MIN_CANCEL_SECONDS` is refused (the request may wait 30 s for the EA — data-integrity-reviewer's minor).
  * - **A Bid level, optionally**, watched by the EA (1.02) — it compares the Bid, as the chart draws (his Q1 of UX-10).
  *   The side it waits on is **fixed here, at the send**, from the Bid now: above it, GE; below, LE. A level the order's
@@ -21,6 +24,8 @@ import { HEARTBEAT_FRESH_MS } from './send-gates.ts'
  *   (scope-warden). The EA must be 1.02 or later and running, and the Bid fresh — a ✖, never a condition dropped (M4).
  * - **How the time is kept** — the EA's report for the symbol (his Q2): the broker's own (SPECIFIED), the EA's with the
  *   day's end as the backstop (DAY), the EA's alone (GTC), or not known. Said, never a ✖.
+ * - **What the life runs into** — a news window, past his allowed hours (`lifeWarnings`): ⚠ rows beside the verdict,
+ *   never in it — `sendable` does not read them.
  */
 export const MIN_CANCEL_SECONDS = 5 * 60
 /** The first EA that watches a price (UX-10C) — compared as two integers, never as text (M3). */
@@ -35,7 +40,7 @@ export type ConditionReason =
   | { readonly key: 'time-ok'; readonly expires_broker_unix: number; readonly minutes: number }
   | { readonly key: 'time-before-now'; readonly clock: string }
   | { readonly key: 'time-too-soon'; readonly min_minutes: number }
-  | { readonly key: 'time-after-cap'; readonly cap_broker_unix: number }
+  | { readonly key: 'time-after-day'; readonly day_end_broker_unix: number }
   | { readonly key: 'time-near-rollover' } | { readonly key: 'time-no-clock' }
   | { readonly key: 'price-ok'; readonly when: CancelWhen; readonly level_scaled: number }
   | { readonly key: 'price-ea-old'; readonly version: string | null }
@@ -68,6 +73,8 @@ export interface ConditionFacts {
   /** None asked; asked and judged; or asked of a plan with no side or entry — not sendable, its row S1's (M4: never dropped). */
   readonly price: PriceFacts | 'unjudged' | null
   readonly expiry_kind: ExpiryKind | null
+  /** What the order's life may run into (item 6): the day's news windows of its symbol, his allowed hours. */
+  readonly life: LifeFacts
 }
 
 export interface ConditionVerdict {
@@ -76,17 +83,20 @@ export interface ConditionVerdict {
   readonly expiry_unix: number | null
   readonly cancel: { readonly level_scaled: number; readonly when: CancelWhen } | null
   readonly expiry_kind: ExpiryKind | null
+  /** ⚠ rows for the time he chose — never a refusal, so never read by `sendable` (item 6). Empty while the time is refused. */
+  readonly warnings: readonly LifeWarning[]
 }
 
 const timeRow = (pass: boolean, reason: ConditionReason): ConditionRow => ({ condition: 'time', pass, reason })
 const priceRow = (pass: boolean, reason: ConditionReason): ConditionRow => ({ condition: 'price', pass, reason })
 
-/** The time he chose, on the broker's clock, judged against now and today's rule. */
+/** The time he chose, on the broker's clock, judged against now and the broker day's end. */
 export function cancelTimeOf(brokerNowUnix: number | null, choice: CancelTimeChoice): { row: ConditionRow; expiry_unix: number | null } {
   if (brokerNowUnix === null) return { row: timeRow(false, { key: 'time-no-clock' }), expiry_unix: null }
-  const cap = expiryOf(brokerNowUnix)
-  if (cap === null) return { row: timeRow(false, { key: 'time-near-rollover' }), expiry_unix: null }
-  let expiry = cap
+  const end = dayEndOf(brokerNowUnix)
+  const rule = expiryOf(brokerNowUnix)
+  if (end === null || rule === null) return { row: timeRow(false, { key: 'time-near-rollover' }), expiry_unix: null }
+  let expiry = rule
   if (choice.by === 'minutes') expiry = brokerNowUnix + choice.minutes * 60
   if (choice.by === 'until') {
     const [hours = 0, minutes = 0] = choice.clock.split(':').map(Number)
@@ -94,7 +104,7 @@ export function cancelTimeOf(brokerNowUnix: number | null, choice: CancelTimeCho
     if (expiry <= brokerNowUnix) return { row: timeRow(false, { key: 'time-before-now', clock: choice.clock }), expiry_unix: null }
   }
   if (expiry - brokerNowUnix < MIN_CANCEL_SECONDS) return { row: timeRow(false, { key: 'time-too-soon', min_minutes: MIN_CANCEL_SECONDS / 60 }), expiry_unix: null }
-  if (expiry > cap) return { row: timeRow(false, { key: 'time-after-cap', cap_broker_unix: cap }), expiry_unix: null }
+  if (expiry > end) return { row: timeRow(false, { key: 'time-after-day', day_end_broker_unix: end }), expiry_unix: null }
   return { row: timeRow(true, { key: 'time-ok', expires_broker_unix: expiry, minutes: Math.floor((expiry - brokerNowUnix) / 60) }), expiry_unix: expiry }
 }
 
@@ -140,5 +150,6 @@ export function cancelConditions(facts: ConditionFacts): ConditionVerdict {
     expiry_unix: time.expiry_unix,
     cancel: price?.cancel ?? null,
     expiry_kind: facts.expiry_kind,
+    warnings: facts.brokerNowUnix === null || time.expiry_unix === null ? [] : lifeWarnings(facts.brokerNowUnix, time.expiry_unix, facts.life),
   }
 }

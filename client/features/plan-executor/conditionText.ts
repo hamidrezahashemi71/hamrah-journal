@@ -1,6 +1,7 @@
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { watchesPrice, type ConditionReason } from '../../../shared/executor/cancel-conditions.ts'
 import type { ExpiryKind } from '../../../shared/executor/expiry-report.ts'
+import type { LifeWarning } from '../../../shared/executor/life-warnings.ts'
 import type { CancelWhen, Heartbeat } from '../../../shared/executor/protocol.ts'
 import { HEARTBEAT_FRESH_MS } from '../../../shared/executor/send-gates.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
@@ -27,7 +28,7 @@ export function conditionText(reason: ConditionReason, words: Words, price: (sca
     case 'time-ok': return rows.timeOk(brokerClockOfUnix(reason.expires_broker_unix), reason.minutes)
     case 'time-before-now': return rows.timeBeforeNow(reason.clock)
     case 'time-too-soon': return rows.timeTooSoon(reason.min_minutes)
-    case 'time-after-cap': return rows.timeAfterCap(brokerClockOfUnix(reason.cap_broker_unix))
+    case 'time-after-day': return rows.timeAfterDay(brokerClockOfUnix(reason.day_end_broker_unix))
     case 'time-near-rollover': return words.gates.nearRollover
     case 'time-no-clock': return rows.timeNoClock
     case 'price-ok': return rows.priceOk(ruleText(reason.when, price(reason.level_scaled), words))
@@ -39,6 +40,16 @@ export function conditionText(reason: ConditionReason, words: Words, price: (sca
     case 'price-beyond': return rows.priceBeyond(price(reason.level_scaled))
     case 'kind': return kindText(reason.kind, words)
   }
+}
+
+/** «HH:MM» of a minute of his day — R7's allowed hours are his clock, never the broker's. */
+const localClockOfMinute = (minute: number): string => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
+
+/** What the order's life runs into (UX-11A2 item 6): a ⚠ line each, never a refusal. */
+export function warningText(warning: LifeWarning, words: Words): string {
+  const said = words.conditions.warn
+  if (warning.key === 'life-hours') return said.hours(localClockOfMinute(warning.to_minute))
+  return said.news(warning.windows.map((window) => said.newsWindow(brokerClockOfUnix(window.from_broker_unix), brokerClockOfUnix(window.to_broker_unix), window.names.join(', '))).join(' · '))
 }
 
 /**

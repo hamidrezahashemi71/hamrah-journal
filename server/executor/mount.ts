@@ -7,6 +7,7 @@ import type { Db } from '../db/connection.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
 import { EXECUTOR_PATH, executorRoutes } from '../http/executor-routes.ts'
+import type { CalendarSource } from '../live/calendar-source.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
 import { createExecFiles, execFolder } from './exec-files.ts'
 import { createExecutorPass, type ExecutorPass } from './pass.ts'
@@ -28,8 +29,8 @@ export interface ExecutorWiring {
   readonly dealtOf: (accountId: string) => Dealt | null
 }
 
-export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, commissionFree = false }: {
-  app: Hono; db: Db; env: NodeJS.ProcessEnv; secretsRoot: string; quotes: QuoteSource; instance: JournalInstance; commissionFree?: boolean | undefined
+export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, calendar, commissionFree = false }: {
+  app: Hono; db: Db; env: NodeJS.ProcessEnv; secretsRoot: string; quotes: QuoteSource; instance: JournalInstance; calendar: CalendarSource; commissionFree?: boolean | undefined
 }): ExecutorWiring {
   const judged = new Map<string, JudgedDay>()
   const deps = {
@@ -44,6 +45,8 @@ export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, com
     // A price cancel's Bid (UX-10C) — the calculator's source; the simulator is never offered one (scope-warden).
     quotes,
     instance,
+    // The news windows an order's life may cross, said in the send dialog (UX-11A2 item 6) — the guard's own calendar.
+    calendar,
   }
   app.route(EXECUTOR_PATH, executorRoutes(deps))
   return {

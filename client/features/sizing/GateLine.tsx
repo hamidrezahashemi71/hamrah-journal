@@ -14,7 +14,7 @@ export type GateMark = 'shut' | 'warn' | 'pass'
 
 interface GateLineProps {
   readonly mark: GateMark
-  readonly gate: { readonly attribute: 'data-sizing-gate' | 'data-send-gate' | 'data-send-condition' | 'data-plan-gate' | 'data-check-row'; readonly value: string }
+  readonly gate: { readonly attribute: 'data-sizing-gate' | 'data-send-gate' | 'data-send-condition' | 'data-send-warning' | 'data-plan-gate' | 'data-check-row'; readonly value: string }
   readonly children: ReactNode
 }
 

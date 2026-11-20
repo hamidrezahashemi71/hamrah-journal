@@ -26,15 +26,21 @@ export const LIVE_STATUSES: readonly ExecutorStatus[] = ['SENT', 'PLACED']
 export const isLive = (status: ExecutorStatus): boolean => LIVE_STATUSES.includes(status)
 
 /**
- * **How long an order can be live at all**: its expiry is at most 60 minutes after the send (`expiryOf`), and the EA
- * removes it then (ORDER_TIME_SPECIFIED, or its own removal). Five minutes' grace past that. An order still SENT or
- * PLACED after it is one whose end the EA never reported (the EA off): it no longer adds to E-6's R9 sum and no longer
- * holds an account's delete (data-integrity-reviewer's minor note) — but it still keeps its plan, and an either/or
- * sibling, from being sent again: age is not an end (UX-9, D-1013; `ownOrdersOf`).
+ * **How long an order can be live at all — its own end** (UX-11A2 item 6, D-1034): the time he gave it at the send, up to
+ * the broker day's end (`expires_at`, 0078), when the broker or the EA removes it (ORDER_TIME_SPECIFIED, or the EA's own
+ * removal). Five minutes' grace past that, for its answer. An order written before 0078 has no `expires_at`: its end was
+ * at most 60 minutes after the send (`expiryOf`, then a cap), so it keeps the window it always had, 65 minutes from
+ * `created_at`. An order still SENT or PLACED past its window is one whose end the EA never reported (the EA off): it no
+ * longer adds to E-6's R9 sum, is no longer removed by E-6, and no longer holds an account's delete or a restore
+ * (data-integrity-reviewer's minor note) — but it still keeps its plan, and an either/or sibling, from being sent again:
+ * age is not an end (UX-9, D-1013; `ownOrdersOf`). The SQL twin is `LIVE_NOW` (`executor-orders.ts`).
  */
+export const END_GRACE_MS = 5 * 60_000
 export const LIVE_FOR_MS = 65 * 60_000
-export const isLiveAt = (order: Pick<ExecutorOrder, 'status' | 'created_at'>, nowMs: number): boolean =>
-  isLive(order.status) && Date.parse(order.created_at) + LIVE_FOR_MS > nowMs
+export const liveUntilMs = (order: Pick<ExecutorOrder, 'created_at' | 'expires_at'>): number =>
+  order.expires_at === null ? Date.parse(order.created_at) + LIVE_FOR_MS : Date.parse(order.expires_at) + END_GRACE_MS
+export const isLiveAt = (order: Pick<ExecutorOrder, 'status' | 'created_at' | 'expires_at'>, nowMs: number): boolean =>
+  isLive(order.status) && liveUntilMs(order) > nowMs
 
 /**
  * `executor_expires_at_within_a_day` and `executor_expires_at_is_its_broker_time` (0078): an order's end is after its

@@ -467,6 +467,24 @@ describe('data-integrity-reviewer’s cases (D-713)', () => {
     expect(getExecutorOrder(temp.db, order.id)?.status).toBe('SENT')
   })
 
+  it('an order he gave three hours is live for three — by its own end, never the 65 minutes (UX-11A2 item 6)', async () => {
+    const response = await sendIt(plan().id, {}, { minutes: '180' })
+    expect(response.status).toBe(201)
+    const order = (await response.json()) as ExecutorOrder
+    expect(order).toMatchObject({ expires_broker: '2026-10-12T15:00:00', expires_at: '2026-10-12T12:00:00.000Z' })
+    answer(order, 1, { status: 'PLACED', order: '385816903', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05' })
+    pass().tick()
+    // Two hours on: still live — it holds the account's delete, and a red gate removes it (E-6, R9's sum).
+    now = new Date(NOW.getTime() + 120 * 60_000)
+    expect(countLiveOrders(temp.db, accountId, now.toISOString())).toBe(1)
+    judged = judgedOf(facts({ moods: [{ mood: 'GREEDY', at: '2026-10-12T08:00:00.000Z' }] }), now.getTime())
+    pass().tick()
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_reason).toBe('GATE_R29')
+    // Past its own end and the five minutes for its answer, an unanswered one holds nothing.
+    expect(countLiveOrders(temp.db, accountId, new Date(NOW.getTime() + 184 * 60_000).toISOString())).toBe(1)
+    expect(countLiveOrders(temp.db, accountId, new Date(NOW.getTime() + 186 * 60_000).toISOString())).toBe(0)
+  })
+
   it('M6 — a plan destroyed for good keeps its order’s row, naming no plan, and the position «از پلن» reads by', async () => {
     const order = await placed()
     answer(order, 2, { status: 'FILLED', order: '385816903', position: '385816903' })

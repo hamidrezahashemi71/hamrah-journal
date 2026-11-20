@@ -4,7 +4,7 @@ import { formatScaled } from '../../../shared/price.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { ChipGroup, Field, StepperInput, TextInput } from '../../design/index.ts'
 import { GateLine } from '../sizing/GateLine.tsx'
-import { conditionText } from './conditionText.ts'
+import { conditionText, warningText } from './conditionText.ts'
 import { draftProblems, type ConditionsDraft, type TimeMode } from './conditions.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import styles from './PlanExecutor.module.css'
@@ -85,6 +85,12 @@ export function CancelConditions({ draft, onChange, verdict, priceScale, priceOf
       {verdict?.rows.map((row) => (
         <GateLine key={row.condition} mark={row.pass ? 'pass' : 'shut'} gate={{ attribute: 'data-send-condition', value: row.condition }}>
           {conditionText(row.reason, words, price)}
+        </GateLine>
+      ))}
+      {/* What the life runs into (UX-11A2 item 6): ⚠, never ✖ — «ارسال» stays open. */}
+      {verdict?.warnings.map((warning) => (
+        <GateLine key={warning.key} mark="warn" gate={{ attribute: 'data-send-warning', value: warning.key }}>
+          {warningText(warning, words)}
         </GateLine>
       ))}
     </section>

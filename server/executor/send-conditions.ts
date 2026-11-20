@@ -1,13 +1,22 @@
+import { brokerDayOfUnix } from '../../shared/broker-day.ts'
 import { cancelConditions, type ConditionVerdict, type PriceFacts } from '../../shared/executor/cancel-conditions.ts'
 import { expiryFileOf, parseExpiryModes, type ExpiryKind } from '../../shared/executor/expiry-report.ts'
 import { heartbeatFileOf } from '../../shared/executor/protocol.ts'
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
+import type { LifeFacts } from '../../shared/executor/life-warnings.ts'
 import { HEARTBEAT_FRESH_MS, type SendFacts } from '../../shared/executor/send-gates.ts'
+import { currenciesOf } from '../../shared/news/calendar.ts'
+import { newsWindowsOf } from '../../shared/prep/news-windows.ts'
 import { decimalProblem, parsePriceToScaled } from '../../shared/price.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
+import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { timeChoiceOf, type SendConditions } from '../../shared/schemas/exec-send.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
+import type { Db } from '../db/connection.ts'
+import type { CalendarSource } from '../live/calendar-source.ts'
+import type { JudgedDay } from '../live/judged-day.ts'
+import { newsDayOf } from '../live/news-day.ts'
 import type { ExecFiles } from './exec-files.ts'
 
 /**
@@ -48,6 +57,8 @@ export interface ConditionContext {
   readonly instant: Date
   readonly brokerNowUnix: number | null
   readonly instance: JournalInstance
+  /** What the order's life may run into — the ⚠ rows' facts (UX-11A2 item 6, `lifeFactsOf`). */
+  readonly life: LifeFacts
 }
 
 /** A level he typed that the plan's symbol cannot hold (too many decimals, too large) — the request is refused, 400. */
@@ -83,5 +94,24 @@ export function conditionVerdictOf(files: ExecFiles, context: ConditionContext, 
     time: timeChoiceOf(input),
     price,
     expiry_kind: expiryKindNow(files, login, plan.symbol, instant),
+    life: context.life,
   })
+}
+
+/**
+ * **What an order sent now could run into** (UX-11A2 item 6, D-1034): the high-impact news windows of today's broker day
+ * on the plan's symbol's currencies — the 09:30 prep's own windows (`newsWindowsOf`), the releases he set aside left out —
+ * and his allowed hours (R7), from the guard's latest judging. No calendar wired, no clock, or no judging: none of either,
+ * and no row says so (scope-warden's cut). The order cannot outlive today's broker day, so today's windows are all of them.
+ */
+export function lifeFactsOf(db: Db, calendar: CalendarSource | undefined, account: Account, plan: Card, judged: JudgedDay | null, brokerNowUnix: number | null): LifeFacts {
+  if (judged === null || brokerNowUnix === null) return { news: null, hours: null }
+  const currencies = new Set(plan.symbol === null ? [] : currenciesOf(plan.symbol))
+  const day = newsDayOf(db, calendar, account, brokerDayOfUnix(brokerNowUnix))
+  const own = day.state === 'known' ? { ...day, events: day.events.filter((event) => currencies.has(event.currency)) } : day
+  const { allowed_from_minute: from, allowed_to_minute: to } = judged.facts.settings
+  return {
+    news: newsWindowsOf(own),
+    hours: from === null || to === null ? null : { from_minute: from, to_minute: to, brokerOffsetMinutes: judged.facts.brokerOffsetMinutes, localOffsetMinutes: judged.facts.localOffsetMinutes },
+  }
 }

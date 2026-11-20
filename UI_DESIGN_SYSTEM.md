@@ -697,10 +697,14 @@ Source: `client/features/plan-executor/CancelConditions.tsx`, `client/features/p
     `dir="ltr"`. Not drawn in the simulator. A typo is its box's own `error`, never a refusal row.
   - **The rows** are `GateLine`s (`data-send-condition`), judged on the server: the time, the price, and how the time is
     kept (a line in words, no glyph — the broker's own, the EA's with the day's end behind it, the EA's alone, unknown).
+  - **The time is his up to the broker day's end − 15** (UX-11A2 item 6, D-1034): 60 minutes is the default, never a cap;
+    past the day's end is the time row's ✖. Under the rows, **a ⚠ `GateLine` (`mark="warn"`, `data-send-warning`) for
+    what the order's life runs into** — a high-impact news window (its times on the broker's clock, its releases named)
+    or past his allowed hours (his clock). A warning, never a refusal: «ارسال» stays open; no calendar, no line.
 - **On the plan card**, under the status line while the order may be in MetaTrader: how its time is kept, one quiet
   line; ✖ «قیمت لغو پاییده نمی‌شود …» (`role="status"`) while its level has no EA of 1.02 or later running.
-- **Don't**: a time later than today's rule; a condition edited on a live order (cancel and send again); «Bid ≥ X»
-  mirrored — it is one left-to-right run in a Farsi line.
+- **Don't**: a time past the broker day's end; a ⚠ that refuses; a condition edited on a live order (cancel and send
+  again); «Bid ≥ X» mirrored — it is one left-to-right run in a Farsi line.
 
 ---
 

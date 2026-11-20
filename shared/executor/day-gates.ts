@@ -80,13 +80,24 @@ export const ROLLOVER_MARGIN_SECONDS = 15 * 60
 export const DEFAULT_EXPIRY_SECONDS = 60 * 60
 
 /**
- * **An order's expiry, on the broker's clock**: 60 minutes after the send, capped at the broker's midnight − 15 minutes.
- * Null when the cap has already passed — nothing may be sent in the day's last quarter hour (S6).
+ * **The latest an order may live, on the broker's clock**: the broker's midnight − 15 minutes, of the day it is sent on
+ * (spec §5) — an order never runs into the next broker day. Null once it has passed: nothing may be sent in the day's
+ * last quarter hour (S6). Since UX-11A2 item 6 (his ruling of 2026-11-19 12:33, D-1034) this is the only ceiling on his
+ * cancel time; the 60 minutes are the default, never a cap.
+ */
+export function dayEndOf(brokerNowUnix: number): number | null {
+  const end = brokerDayStart(brokerNowUnix) + DAY_SECONDS - ROLLOVER_MARGIN_SECONDS
+  return brokerNowUnix >= end ? null : end
+}
+
+/**
+ * **An order's expiry by default, on the broker's clock**: 60 minutes after the send, no later than the day's end
+ * (`dayEndOf`). Null when the day's end has already passed. What the send dialog shows untouched — his own time may be
+ * anything up to the day's end (item 6).
  */
 export function expiryOf(brokerNowUnix: number): number | null {
-  const cap = brokerDayStart(brokerNowUnix) + DAY_SECONDS - ROLLOVER_MARGIN_SECONDS
-  if (brokerNowUnix >= cap) return null
-  return Math.min(brokerNowUnix + DEFAULT_EXPIRY_SECONDS, cap)
+  const end = dayEndOf(brokerNowUnix)
+  return end === null ? null : Math.min(brokerNowUnix + DEFAULT_EXPIRY_SECONDS, end)
 }
 
 /**

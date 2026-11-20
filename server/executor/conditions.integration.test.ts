@@ -131,10 +131,18 @@ describe('the time — always present', () => {
     expect([clock.expires_broker, requestOf(clock).expires_broker]).toEqual(['2026-10-12T12:45:00', '2026-10-12T12:45:00'])
   })
 
-  it('refused — no row, no file — before now, under five minutes, or past today’s rule; never moved to tomorrow', async () => {
+  it('refused — no row, no file — before now, under five minutes, or past the trading day’s end; never moved to tomorrow', async () => {
     expect(await refused(await send({ until: '11:30' }))).toEqual(['time-before-now'])
     expect(await refused(await send({ minutes: '4' }))).toEqual(['time-too-soon'])
-    expect(await refused(await send({ minutes: '61' }))).toEqual(['time-after-cap'])
+    expect(await refused(await send({ until: '23:46' }))).toEqual(['time-after-day'])
+    expect(await refused(await send({ minutes: '706' }))).toEqual(['time-after-day'])
+  })
+
+  it('past the 60 minutes the rule gives, up to the day’s end: his time, written with the order’s own end (UX-11A2 item 6)', async () => {
+    const late = (await (await send({ until: '23:45' })).json()) as ExecutorOrder
+    expect([late.expires_broker, requestOf(late).expires_broker, late.expires_at]).toEqual(['2026-10-12T23:45:00', '2026-10-12T23:45:00', '2026-10-12T20:45:00.000Z'])
+    const long = (await (await send({ minutes: '61' })).json()) as ExecutorOrder
+    expect(long.expires_broker).toBe('2026-10-12T13:01:00')
   })
 
   it('an ill-formed choice is a 400, not a guess', async () => {

@@ -14,6 +14,7 @@ import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
+import type { CalendarSource } from '../live/calendar-source.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
@@ -26,7 +27,7 @@ import { awaitsTrigger } from '../../shared/plan-trigger.ts'
 import { getSetupInUse } from '../repository/setups.ts'
 import { dayFactsOf, freshJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
-import { conditionVerdictOf, heartbeatOf, type BadLevel } from './send-conditions.ts'
+import { conditionVerdictOf, heartbeatOf, lifeFactsOf, type BadLevel } from './send-conditions.ts'
 import { previewOf, type SendPreview } from './send-preview.ts'
 import type { ExecutorTokenStore } from './token-store.ts'
 
@@ -48,6 +49,8 @@ export interface ExecutorDeps {
   readonly commissionFallback?: CommissionFallback | null
   /** Which journal this is — the simulator is never offered a price cancel (UX-10C, scope-warden). Absent: his. */
   readonly instance?: JournalInstance
+  /** The recorder's calendar — the news windows an order's life may cross (UX-11A2 item 6). Absent: none said. */
+  readonly calendar?: CalendarSource
 }
 
 export type { SendPreview } from './send-preview.ts'
@@ -75,9 +78,10 @@ function contextOf(deps: ExecutorDeps, planId: string): Context | null {
 /** His conditions, judged at the context's instant (UX-10C) — the dialog's read and his send ask the same question. */
 function conditionsOf(deps: ExecutorDeps, context: Context, input: SendConditions, bid: PresentQuote | null): ConditionVerdict | BadLevel {
   const { plan, account, judged, instant } = context
+  const brokerNow = judged === null ? null : brokerNowUnix(instant, judged.facts.brokerOffsetMinutes)
   return conditionVerdictOf(deps.files, {
     plan, login: account.mt5_account_number, scale: scaleOf(deps, context), instant, instance: deps.instance ?? 'WORK',
-    brokerNowUnix: judged === null ? null : brokerNowUnix(instant, judged.facts.brokerOffsetMinutes),
+    brokerNowUnix: brokerNow, life: lifeFactsOf(deps.db, deps.calendar, account, plan, judged, brokerNow),
   }, input, bid)
 }
 
