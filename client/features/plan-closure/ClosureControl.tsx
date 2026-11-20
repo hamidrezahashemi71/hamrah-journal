@@ -55,7 +55,10 @@ export function ClosureControl({ card, onChanged }: { card: Pick<Card, 'id' | 'm
           </Menu.Trigger>
         </Tooltip>
         <Menu.Portal>
-          <Menu.Content className={menu.content} align="start" sideOffset={4} collisionPadding={8} data-plan-closure-menu>
+          {/* React bubbles a portal's clicks up the component tree: `data-own-click` keeps a press here from also reading the
+              card it sits in (`cardClick.ts`) — as the card «…»'s own menu has it. Without it «منقضی شد» and «از دست رفت»
+              opened the read screen over the plan (the gate of 2026-11-20, green3 and withdraw-plan). */}
+          <Menu.Content className={menu.content} align="start" sideOffset={4} collisionPadding={8} data-plan-closure-menu data-own-click>
             <Menu.Item className={menu.item} data-plan-expire onSelect={() => { void press(() => expirePlan(card.id)) }}>{words.expire}</Menu.Item>
             <Menu.Item className={menu.item} data-missed-mark onSelect={() => { void press(() => markMissedAndRead(card.id)) }}>{missed.mark}</Menu.Item>
           </Menu.Content>
