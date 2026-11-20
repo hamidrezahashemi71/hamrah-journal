@@ -84,7 +84,10 @@ for (const theme of ['dark', 'light'] as const) {
     await unfoldAll(page)
     await expectChipsClear(page, 'open')
 
-    // What did not fit is offered in «…», and pressing it there is pressing the action itself.
+    // What did not fit is offered in «…», and pressing it there is pressing the action itself. Since UX-11A1 moved «Set
+    // aside» into the plan's body, the plan's header holds all of its actions at 640 px; at the phone's width (390 px, a
+    // window OPT-0 draws) its «Record the trade» and its icons are more than the header's room, so one is left over.
+    await page.setViewportSize({ width: 390, height: 900 })
     const planCard = page.locator('article').filter({ has: page.locator('[data-card-chip]', { hasText: '#plan' }) })
     await planCard.locator('[data-card-chip]').hover()
     await planCard.locator('[data-card-menu]').click()
