@@ -156,13 +156,16 @@ every export of the shelf is here, and nothing here is missing from the shelf.
 ### Button
 Source: `client/design/Button.tsx` · Exports: `Button`
 - Anatomy: one `<button type="button">`, label as children. Variants `primary | secondary | ghost | danger`, sizes
-  `sm | md` (rule 12 — never booleans). Primary = `--accent-fill` (bone on ink, ink on paper).
+  `sm | md` (rule 12 — never booleans). Primary = `--accent-fill` (bone on ink, ink on paper). An optional `icon` draws one
+  of the shelf's glyphs (`Glyph.tsx`, `aria-hidden`) before the words, which still name it — the rocket beside «متاتریدر»
+  (UX-11A2 item 7, D-1035).
 - States: hover (each variant its own step), `:disabled`, `:active` press (1 px, global), focus ring.
 - Keyboard: native. RTL: nothing to mirror. Do: one primary per dialog. Don't: colour a button to mean profit/loss.
 
 ### IconButton
 Source: `client/design/IconButton.tsx` · Exports: `IconButton`
-- Anatomy: a `Button` (`ghost`, or `danger` by `tone`) size `sm`, a 14-px drawn glyph (`edit` pencil, `delete` trash;
+- Anatomy: a `Button` (`ghost`, or `danger` by `tone`) size `sm`, a 14-px drawn glyph (`client/design/Glyph.tsx`, shared with
+  `Button`'s `icon` since UX-11A2; `edit` pencil, `delete` trash;
   `show` / `hide` eye and `copy` for a secret, D-846; `detach`, a broken link, to take a card out from under another,
   LIVE-1; `like` / `dislike`, one thumb turned over, his two answers to a tip, MENTOR-1B), inside a `Tooltip`. `label` is required: it is the `aria-label`
   and the tooltip text (D-813).
@@ -493,11 +496,13 @@ Source: `client/features/plan-build/PlanBuildParts.tsx`, `client/features/plan-b
 - Don't: a source only in a tooltip; a label on an empty box; a plan figure with neither a source nor «دستی».
 
 ### «تریگر زد» — a prep plan's send waits for its trigger (UX-8 A2)
-Source: `client/features/plan-trigger/TriggerOrSend.tsx`, `client/features/plan-trigger/trigger.ts`
+Source: `client/features/plan-trigger/TriggerPress.tsx`, `client/features/plan-trigger/trigger.ts`
 - On an open plan made from a prep level and not yet stamped, a secondary `sm` «تریگر زد» stands where «ارسال» would —
   the same slot, so nothing moves (D-978). One press stamps the minute; «ارسال» then takes the slot with «تریگر: 10:42»
   beside it in `--text-secondary`, `--text-xs`, tabular. For fifteen seconds the deletion strip's look (`UndoDeleteStrip`'s
   sheet, P5) says «تریگر 10:42 ثبت شد · N ثانیه» with «برگرداندن» as its primary and × to close.
+- **Where the slot is** (UX-11A2 item 7, D-1035): the card's one primary while the account's switch is on (§4 «سفارش
+  پلن»), the body's offer row while it is off; the stamp's line is the body's either way, and the strip outlives the press.
 - The lock is the server's (S1 `awaiting-trigger`): the missing button is a courtesy, never the gate.
 - Don't: a confirm on the press (it is undoable — rule 6); «ارسال» drawn before the stamp; a timer that pauses.
 
@@ -523,7 +528,21 @@ Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan
 - The line: «ساعت 12:58 منقضی شد.» / «ساعت 13:30 خودش بسته شد — فرستاده نشد.» (or «— سفارشی گذاشته نشد.», «— سفارشش تمام
   شد و دوباره فرستاده نشد.», read from the plan's own orders — the lapse rule, D-1030), `--text-xs`, `--text-secondary`, as
   «کنار گذاشته شد»'s.
-- Don't: a confirm; a fourth way in the menu; the control on a folded card's summary (it is in the body, as «ارسال» is).
+- Beside it, while the account's switch is on, the manual «ثبت معامله» as a ghost `sm` — the lesser place the send had, since
+  the send is the card's primary now (UX-11A2 item 7, D-1035; §4 «سفارش پلن»).
+- Don't: a confirm; a fourth way in the menu; the control on a folded card's summary (it is in the body).
+
+### «سفارش پلن» — an open plan's one primary, and its order's line (UX-11A2 items 7 and 11)
+Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-executor/primaryFace.ts`, `client/features/plan-executor/ExecutorLine.tsx`
+- **One button with two faces, never both** (his ruling of 2026-11-19 13:01, D-1035), in the card's header where «ثبت
+  معامله» stood (`CardActions`' primary, priority 0): «متاتریدر» with the rocket — named and tipped «ارسال به متاتریدر» — while
+  the plan has no live order; «لغو سفارش» while it has one, one press. A secondary `sm` either way.
+- **Its states** (`primaryFaceOf`): the switch off — «ثبت معامله» stays the primary (his answer); a prep-born plan before
+  its stamp — «تریگر زد»; an order written and not yet answered — «لغو سفارش» shut (a cancel could overtake its PLACE); a
+  cancel written and not yet answered — «در حال لغو» shut; an ended order — «متاتریدر» again; a filled one — nothing.
+- **The status line under the body** keeps the order's time and conditions and no button of its own; each change of its
+  status re-reads the day, so the face follows.
+- Don't: both faces at once; a confirm on «لغو سفارش» (it removes an unfilled order — E-3); the send beside a live order.
 
 ### A #result's trade, and the pair under the pointer (UX-8 B4)
 Source: `client/features/settled-link/SettledTradeLine.tsx`, `client/features/settled-link/pairs.ts`

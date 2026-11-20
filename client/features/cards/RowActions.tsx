@@ -5,6 +5,7 @@ import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { DetachButton } from '../attach/AttachControls.tsx'
+import { OrderPrimary } from '../plan-executor/OrderPrimary.tsx'
 import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
 import { PriceAlertButton } from '../price-alerts/PriceAlertButton.tsx'
 import { ReminderButton } from '../reminders/ReminderButton.tsx'
@@ -29,8 +30,9 @@ export function RowActions({ card, recordsAs, instruments, onRecord, onEdit, onD
 }) {
   return (
     <CardActions
-      // «ثبت معامله» stays on the header whenever anything fits; the rest may go to «…» (D-762).
-      {...(recordsAs !== null ? { primary: <RecordButton kind={recordsAs.id} onRecord={onRecord} /> } : {})}
+      // The open plan's one primary stays on the header whenever anything fits; the rest may go to «…» (D-762): «متاتریدر» or
+      // «لغو سفارش» while the account's switch is on, «ثبت معامله» while it is off (UX-11 item 7, D-1035).
+      {...(recordsAs !== null ? { primary: <OrderPrimary plan={card} record={<RecordButton kind={recordsAs.id} onRecord={onRecord} place="primary" />} /> } : {})}
       onEdit={onEdit}
       onDelete={onDelete}
     >

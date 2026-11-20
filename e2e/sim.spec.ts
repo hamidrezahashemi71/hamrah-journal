@@ -339,6 +339,10 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
   expect(await revisions()).toBe(before + 1)
   await page.getByRole('dialog').locator('[data-executor-confirm]').click()
   await expect(page.locator('[data-executor-status="PLACED"]')).toBeVisible({ timeout: 30_000 })
+  // UX-11 item 7 (D-1035): the plan's one primary is «لغو سفارش» now — the send is never offered beside a live order.
+  const sent = page.locator(`[data-card-id="${planId}"]`)
+  await expect(sent.locator('[data-executor-cancel-state="ready"]')).toBeVisible({ timeout: 30_000 })
+  await expect(sent.locator('button[data-executor-send]')).toHaveCount(0)
 
   await bar.locator('[data-chip="30"]').click()
   await bar.locator('[data-sim-op="play"]').click()

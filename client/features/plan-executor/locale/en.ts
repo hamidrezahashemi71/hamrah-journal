@@ -5,6 +5,9 @@
  */
 const words = {
   send: 'Send to MetaTrader',
+  // §136 (UX-11A2 item 7, D-1035): the plan's one primary — its face beside the rocket; `send` stays its name and tooltip.
+  sendFace: 'MetaTrader',
+  cancelling: 'Cancelling',
   dialogTitle: 'Send a pending order to MetaTrader',
   confirm: 'Send',
   cancel: 'Cancel',

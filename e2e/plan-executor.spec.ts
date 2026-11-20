@@ -41,10 +41,17 @@ test('a plan offers «Send to MetaTrader» only while the switch is on, and the 
   const card = page.locator(`[data-card-id="${plan.id}"]`)
   await expect(card.locator('[data-plan-closure-control]')).toBeVisible() // the offer row is drawn — its send is not
   await expect(card.locator('[data-executor-send]')).toHaveCount(0)
+  // UX-11 item 7 (D-1035): with nothing to send, «Record the trade» stays the card's primary (his plan-mode answer).
+  await expect(card.locator('[data-record-place="primary"]')).toHaveCount(1)
+  await expect(card.locator('[data-plan-offer] [data-record-place]')).toHaveCount(0)
 
   await switchOn(page, accountId)
   await openDayOf(page, accountId, today)
   await unfoldAll(page)
+  // The send is the primary now — «MetaTrader» beside a rocket, named in full — and the manual record the body's lesser place.
+  await expect(card.getByRole('button', { name: 'Send to MetaTrader' })).toHaveText('MetaTrader')
+  await expect(card.locator('[data-plan-offer] [data-record-place="offer"]')).toHaveCount(1)
+  await expect(card.locator('[data-record-place="primary"]')).toHaveCount(0)
   await card.locator('[data-executor-send]').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('[data-send-gate]')).toHaveCount(9)

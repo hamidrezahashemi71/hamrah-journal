@@ -1,12 +1,16 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 
 import styles from './Button.module.css'
+import { Glyph, type IconName } from './Glyph.tsx'
 
 /**
  * Explicit variants, not boolean-prop soup (CLAUDE.md rule 12).
  *
  * `<Button variant="danger" size="sm">` cannot contradict itself; `primary + danger + small`
  * as three booleans can, and every place that consumes them then has to decide which wins.
+ *
+ * `icon` draws one of the shelf's glyphs before the words (UX-11A2 item 7, D-1035: the rocket beside «متاتریدر») — the
+ * words still name the button; the glyph is `aria-hidden`.
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md'
@@ -14,6 +18,7 @@ export type ButtonSize = 'sm' | 'md'
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
   variant?: ButtonVariant
   size?: ButtonSize
+  icon?: IconName
   /** A plain prop in React 19 (`react19-no-forwardref`), spread onto the element with the rest. */
   ref?: Ref<HTMLButtonElement>
   children: ReactNode
@@ -23,9 +28,14 @@ export function Button({
   variant = 'secondary',
   size = 'md',
   type = 'button',
+  icon,
+  children,
   ...props
 }: ButtonProps) {
   return (
-    <button {...props} type={type} className={`${styles.button} ${styles[variant]} ${styles[size]}`} />
+    <button {...props} type={type} className={`${styles.button} ${styles[variant]} ${styles[size]}`}>
+      {icon !== undefined && <Glyph icon={icon} />}
+      {children}
+    </button>
   )
 }

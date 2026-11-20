@@ -18,8 +18,8 @@ import { ClosureControl } from '../plan-closure/ClosureControl.tsx'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
 import { MissedLine } from '../missed-plan/MissedPlan.tsx'
 import { ExecutorLine } from '../plan-executor/ExecutorLine.tsx'
+import { OrderOffer } from '../plan-executor/OrderPrimary.tsx'
 import { usePlanExecutor } from '../plan-executor/PlanExecutorContext.tsx'
-import { TriggerOrSend } from '../plan-trigger/TriggerOrSend.tsx'
 import { useDateVeil } from '../sim/dateVeil.ts'
 import { SweepNote } from '../plan-sweep/SweepNote.tsx'
 import { usePlanFromCard } from '../live-trade/planFromCard.ts'
@@ -37,6 +37,7 @@ import { CardImages } from './images/CardImages.tsx'
 import { useCardOrder } from './order/useCardOrder.ts'
 import type { CardFolds } from './fold/useCardFolds.ts'
 import { getCardKindUi } from './kinds/index.ts'
+import { RecordButton } from './RecordButton.tsx'
 import { RowActions } from './RowActions.tsx'
 import { ConditionLines } from '../plan-conditions/ConditionLines.tsx'
 import { CARDS_WORDS } from './locale/index.ts'
@@ -188,8 +189,9 @@ function Rows(props: CardListProps) {
                 media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
                 closure={closure}
                 // How he ends an open plan — «کنار گذاشتم», and under its ▾ «منقضی شد» and «از دست رفت» (UX-11A1 items 1 + 8) — in its body.
-                // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — or «تریگر زد» before it on a prep-born plan (UX-8 A2).
-                offer={!mechanical && recordsAs !== null ? <><ClosureControl card={card} onChanged={onClosureChange} /><TriggerOrSend plan={card} /></> : undefined}
+                // And beside it, while the account's switch is on, the manual «ثبت معامله» — the send is the header's primary — and the
+                // trigger's stamp (UX-11 item 7, D-1035); with it off, «تریگر زد» or its stamp, as before (UX-8 A2).
+                offer={!mechanical && recordsAs !== null ? <><ClosureControl card={card} onChanged={onClosureChange} /><OrderOffer plan={card} record={<RecordButton kind={recordsAs.id} onRecord={() => { onRecord(card) }} place="offer" />} /></> : undefined}
                 draw={mechanical ? undefined : prep !== undefined ? <PrepPanel cardId={card.id} accountId={card.account_id} view={prep} instruments={instruments} onPlan={onPlan} /> : cardOfferButtons(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
                 // A #live's event, and «پیش‌نویس» until he touches a card the journal made (LIVE-1, P5) — data decides.
                 event={event === undefined ? undefined : <LiveEventLines card={card} event={event} instruments={instruments} />}

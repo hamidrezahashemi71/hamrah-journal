@@ -5556,3 +5556,13 @@ his own clock and say nothing. Release names stay as the calendar writes them (L
 
 - **Q1** — «پایان روز معاملاتی» for the broker day's end − 15 (the words §82 uses for it), or «پایان روز بروکر»?
 - **Q2** — «از پنجرهٔ خبر پراهمیت می‌گذرد», or «با خبر پراهمیت هم‌زمان می‌شود»?
+
+### Item 7 — the plan's one primary (`plan-executor/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `sendFace` | the primary's face beside the rocket, while the plan has no live order (his word) — `send` stays its name and tooltip | MetaTrader | متاتریدر |
+| `cancelling` | the primary's face, shut, while a cancel is written and not yet answered | Cancelling | در حال لغو |
+| `cancelOrder` *(reused, §82)* | the primary's other face, while the order is live — no longer a second button beside the status line | Cancel order | لغو سفارش |
+
+- **Q3** — «در حال لغو» for the shut face while MetaTrader has not answered the cancel, or «لغو فرستاده شد»?

@@ -7,7 +7,7 @@ import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Dialog, useToast } from '../../design/index.ts'
+import { Button, Dialog, Tooltip, useToast } from '../../design/index.ts'
 import { CardFormBody } from '../cards/CardFormBody.tsx'
 import { useCardFormSupply } from '../cards/CardFormSupply.ts'
 import type { FieldFocus } from '../cards/kinds/types.ts'
@@ -31,6 +31,9 @@ const CONDITIONS_READ_MS = 300
 /**
  * **«ارسال به متاتریدر»** on an open #plan (EXEC-1 item 4, spec §5) — drawn only while the account's switch is on. It
  * opens the confirm dialog; nothing is sent from the card itself. Nothing is ever sent automatically (E-1).
+ *
+ * **The face of the plan's one primary** (UX-11 item 7, his ruling; UX-11A2, D-1035): «متاتریدر» with a rocket, its name
+ * and tooltip the whole «ارسال به متاتریدر» — `OrderPrimary` draws it while the plan has no live order.
  */
 export function SendButton({ plan }: { plan: Card }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
@@ -39,7 +42,9 @@ export function SendButton({ plan }: { plan: Card }) {
   if (!enabled) return null
   return (
     <>
-      <Button size="sm" variant="ghost" data-executor-send onClick={() => { setOpen(true) }}>{words.send}</Button>
+      <Tooltip text={words.send}>
+        <Button size="sm" variant="secondary" icon="rocket" aria-label={words.send} data-executor-send onClick={() => { setOpen(true) }}>{words.sendFace}</Button>
+      </Tooltip>
       {/* Out of the card's line: the dialog holds a form now (PLAN-2), and a form is no child of a paragraph. */}
       {open && createPortal(<SendDialog plan={plan} onClose={() => { setOpen(false) }} />, document.body)}
     </>

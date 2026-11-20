@@ -14,13 +14,19 @@ import { CARDS_WORDS } from './locale/index.ts'
  *
  * `secondary` rather than the row's `ghost`: on an open plan this is the next thing that happens, and
  * it should read as an action rather than as housekeeping beside Edit and Delete.
+ *
+ * **Its place is explicit** (rule 12; UX-11 item 7, D-1035): `primary`, the card's primary in its header — where it
+ * stays while the account's switch is off — or `offer`, a ghost in the plan's body beside the closure control, the
+ * lesser place the send had, once the send takes the primary (recording is automatic by default).
  */
-export function RecordButton({ kind, onRecord }: { kind: CardKindId; onRecord: () => void }) {
+export type RecordPlace = 'primary' | 'offer'
+
+export function RecordButton({ kind, onRecord, place }: { kind: CardKindId; onRecord: () => void; place: RecordPlace }) {
   const label = useWords(getCardKindUi(kind).words).label
   const words = useWords(CARDS_WORDS).kinds
 
   return (
-    <Button size="sm" variant="secondary" onClick={onRecord}>
+    <Button size="sm" variant={place === 'primary' ? 'secondary' : 'ghost'} data-record-place={place} onClick={onRecord}>
       {words.record(label)}
     </Button>
   )
