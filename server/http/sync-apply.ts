@@ -50,11 +50,12 @@ export function applySync(
   fresh: { readonly proposal: DaySyncProposal | null; readonly fingerprint: string | null },
   choices: Choices,
   now: Date,
+  newPlanOnChart: boolean,
 ): ApplyOutcome {
   const plan = planSync(fresh, choices, readSyncJournal(db, account, fresh.proposal), now, () => crypto.randomUUID())
   if (!plan.ok) return { status: plan.status, error: plan.error }
   try {
-    return { status: 201, written: applyDaySyncWrites(db, plan.writes, plan.at) }
+    return { status: 201, written: applyDaySyncWrites(db, plan.writes, plan.at, newPlanOnChart) }
   } catch (error) {
     if (error instanceof WriteRefused) return { status: 409, error: error.message }
     throw error

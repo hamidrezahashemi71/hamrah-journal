@@ -62,8 +62,9 @@ describe('«نمایش روی چارت»', () => {
     expect((await mark((await card(id, 'NOTE')).id, true)).status).toBe(404)
     const plan = await card(id, 'PLAN', { direction: 'LONG' })
     await app.request(`/api/cards/${plan.id}`, { method: 'DELETE' })
-    expect((await mark(plan.id, true)).status).toBe(404)
-    expect(row(plan.id)).toMatchObject({ show_on_chart: 0 })
+    // The press that would flip what the row holds (it is born on since item 28 — D-1051), refused: the row as it was.
+    expect((await mark(plan.id, plan.show_on_chart === 0)).status).toBe(404)
+    expect(row(plan.id)).toMatchObject({ show_on_chart: plan.show_on_chart })
     expect((await mark('00000000-0000-4000-8000-999999999999', true)).status).toBe(404)
   })
 

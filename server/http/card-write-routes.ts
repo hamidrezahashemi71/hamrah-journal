@@ -16,8 +16,10 @@ import { autosaveText, sameText } from '../repository/card-autosave.ts'
 import { createCardWithBreakout } from '../repository/card-breakout.ts'
 import { inheritPlanGrade } from '../repository/card-link.ts'
 import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
+import { markNewPlanOnChart } from '../repository/plan-chart.ts'
 import { applyCardReminder } from '../repository/reminders.ts'
 import { assertTriggerRequiredAllowed } from '../repository/plan-trigger.ts'
+import type { NewPlanOnChart } from '../plan-chart/settings-store.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
 import { fileLiveMoment } from './live-moment.ts'
 import { setRevisionHeader } from './revision-header.ts'
@@ -70,7 +72,7 @@ export function createCardNow(db: Db, input: Omit<z.infer<typeof CreateCardInput
   }, BY_OWNER)
 }
 
-export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: () => string }) {
+export function cardWriteRoutes({ db, now, newId, newPlanOnChart }: { db: Db; now: () => Date; newId: () => string; newPlanOnChart: NewPlanOnChart }) {
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
@@ -81,7 +83,9 @@ export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; n
       if (reminder !== undefined && !offersReminder(input.kind)) return c.json({ error: 'this kind has no reminder' } as const, 400)
 
       const card = db.transaction(() => {
-        const created = createCardNow(db, input, stamp(), now, newId)
+        const made = createCardNow(db, input, stamp(), now, newId)
+        // A plan's first save, on the chart while the journal's switch is on (UX-11 item 28, D-1051) — every maker alike.
+        const created = newPlanOnChart() ? markNewPlanOnChart(db, made) : made
         applyCardReminder(db, created, reminder, now(), newId)
         // «ثبت معامله» from a graded plan: the trade takes the plan's grade into its revision 0 (PLAN-3, D-837).
         if (created.from_plan_card_id === null) return created

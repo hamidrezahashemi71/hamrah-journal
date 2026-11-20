@@ -17,6 +17,7 @@ import { createTerminalSource } from '../terminal/connector.ts'
 import { createLiveSource } from '../terminal/live-source.ts'
 import { createQuoteSource } from '../terminal/quote-source.ts'
 import { createStopFileSource } from '../terminal/stop-files.ts'
+import { createPlanChartStore } from '../plan-chart/settings-store.ts'
 
 /**
  * **The journal itself — every route, pass and reader — composed in one call** (VERIFY-3b, D-958). Moved whole out of
@@ -70,7 +71,9 @@ export async function composeJournal(deps: JournalDeps): Promise<ArmedJournal> {
   // The first successful write of each day backs the journal up (D-212). No timer: nothing runs until something is written.
   const dailyBackup = createDailyBackup({ db, backupsRoot, mediaRoot, now: () => new Date() })
   // `identity` read once by `main.ts`, so `/api/health` describes what THIS process loaded rather than the tree today (D-308).
-  const app = createApp({ db, mediaRoot, dataRoot, backupsRoot, dailyBackup, identity, instance })
+  // «پلن تازه روی چارت نشان داده شود» (UX-11 item 28, D-1051): one store, read by both paths that create a plan.
+  const planChart = createPlanChartStore(dataRoot)
+  const app = createApp({ db, mediaRoot, dataRoot, backupsRoot, dailyBackup, identity, instance, planChart })
 
   /**
    * **The MetaTrader connector — optional, always** (day 16, D-241). Nothing here contacts it: the source is only read when
@@ -83,7 +86,7 @@ export async function composeJournal(deps: JournalDeps): Promise<ArmedJournal> {
   const bars = createBarsSource(connectorUrl)
   // The last Bid and Ask of a symbol, for the calculator's line (PLAN-1): asked for only while that dialog is open. And one
   // open position, for a #trade card's live lines (FIELD-1B): asked for only while he has pressed «قیمت لحظه‌ای» on it.
-  const instruments = mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(connectorUrl), createLiveSource(connectorUrl))
+  const instruments = mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(connectorUrl), createLiveSource(connectorUrl), () => planChart.read().new_plan_on_chart)
   // The simulator — in SIM its practice account, clock and page (D-741, D-735); in WORK its supervisor (SIM-3, D-750) — each imported only there.
   const sim = await mountInstanceSide(app, instance, { connectorUrl, clientRoot, db, terminal, secretsRoot, dataRoot, env, instruments })
 

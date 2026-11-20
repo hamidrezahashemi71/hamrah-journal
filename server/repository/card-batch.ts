@@ -5,6 +5,7 @@ import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMNS } from './card-columns.ts'
 import { fillBlanks, inheritPlanGrade, inheritPlanSetup, type BlankFill } from './card-link.ts'
 import { fillStops, type StopFill } from './card-stops.ts'
+import { markNewPlanOnChart } from './plan-chart.ts'
 import { latestRevisionId, type WrittenBy } from './card-revisions.ts'
 import { createCardWithBreakout } from './card-breakout.ts'
 import { getCard } from './cards.ts'
@@ -43,10 +44,14 @@ export type SyncWrite =
  * **Every write here is the sync's in the history** (FIELD-1E, D-602) — both callers are a sync, his confirmed preview
  * and the automatic recording; a card it creates is revision 0 by `sync`, a fill or a closure a revision by `sync`.
  */
-export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updatedAt: string): Card[] {
+export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updatedAt: string, newPlanOnChart = false): Card[] {
   const write = db.transaction((all: readonly SyncWrite[]) =>
     all.flatMap((one): Card[] => {
-      if ('create' in one) return [createdWithItsPlanSetup(db, one.create)]
+      if ('create' in one) {
+        const created = createdWithItsPlanSetup(db, one.create)
+        // A plan the sync writes is a plan like any other (UX-11 item 28, D-1051): on the chart while his switch is on.
+        return [newPlanOnChart ? markNewPlanOnChart(db, created) : created]
+      }
       if ('fill' in one) return [fillBlanks(db, one.fill, updatedAt, BY_SYNC)]
       if ('stops' in one) return [fillStops(db, one.stops, updatedAt, BY_SYNC)]
       insertBrokerClosure(db, { ...one.close, created_at: updatedAt }, BY_SYNC)

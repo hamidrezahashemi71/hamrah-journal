@@ -19,6 +19,7 @@ import { SIM_SWITCH_WORDS } from '../sim-switch/locale/index.ts'
 import { SURVIVE_WORDS } from '../survive/locale/index.ts'
 import { TAG_WORDS } from '../tags/locale/index.ts'
 import { TIPS_WORDS } from '../tips/locale/index.ts'
+import { PLAN_CHART_WORDS } from '../plan-chart/index.ts'
 import type { CategoryId } from './categories.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
 import { TELEGRAM_WORDS } from './telegram/locale/index.ts'
@@ -41,7 +42,7 @@ export const BLOCK_IDS = [
   'telegram', 'ai-key', 'executor-token',
   'ai-rules',
   'telegram-rules', 'condition-sound',
-  'setups', 'ai-sources', 'tags', 'session-notes', 'live-quote', 'note-autosave', 'local-clock', 'tips', 'theme', 'language',
+  'setups', 'ai-sources', 'tags', 'session-notes', 'live-quote', 'note-autosave', 'local-clock', 'tips', 'plan-chart', 'theme', 'language',
   'backups',
   'sim-settings', 'sim-packs',
 ] as const
@@ -152,6 +153,11 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
   tips: {
     category: 'journal', save: 'category', settings: prefixed('tips', ['max_per_day', 'repeat_gap_days', 'window_seconds', 'desktop']),
     labels: from(TIPS_WORDS, ({ settings: w }) => [w.title, w.maxPerDay, w.repeatGap, w.windowSeconds, w.desktop]),
+  },
+  // UX-11 item 28 (D-1051): a new plan on the chart from its first save — this machine's `plan-chart.json`, through «ذخیره».
+  'plan-chart': {
+    category: 'journal', save: 'category', settings: prefixed('plan-chart', ['new_plan_on_chart']),
+    labels: from(PLAN_CHART_WORDS, ({ settings: w }) => [w.title, w.switch]),
   },
   theme: { category: 'journal', save: 'instant', settings: ['browser.theme'], labels: from(COMMON_WORDS, (w) => [w.preferences.theme]) },
   language: { category: 'journal', save: 'instant', settings: ['browser.language'], labels: from(COMMON_WORDS, (w) => [w.preferences.language]) },

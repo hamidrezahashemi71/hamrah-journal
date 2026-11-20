@@ -135,6 +135,8 @@ export function autoRecord({ db, account, snapshot, brokerDay, recorder, now, ne
   const plan = planSync({ proposal, fingerprint }, choices, readSyncJournal(db, account, proposal), now, newId)
   // Its own proposal and its own tickets: a refusal here is a defect in this file, and is reported as one.
   if (!plan.ok) throw new Error(`automatic recording was refused its own plan: ${plan.error}`)
+  // The default's `false` (item 28, D-1051) is not a choice: this writes the deals' kinds only (`kinds` above), none of
+  // which takes a chart mark — a pending order's plan is written by the day sync he confirms, which asks his switch.
   return { written: applyDaySyncWrites(db, plan.writes, plan.at), unrecorded }
 }
 

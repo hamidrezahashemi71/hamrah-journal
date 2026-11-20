@@ -36,6 +36,7 @@ const QUIET: Readonly<Record<string, string | undefined>> = {
   'client/features/tips/api.ts#lookTips': 'sent only when a tip is due, and answers the tip it shows; announcing would make the day read again (MENTOR-1B)',
   'client/features/tips/api.ts#reviewLook': 'the review’s look, the same: it answers the tip it shows',
   'client/features/note-editor/api.ts#autosaveNote': 'the #note editor’s autosave, every half a minute behind the open editor (NOTE-1A); its seal — a patch on Ctrl+S or close — announces, and the day re-reads then',
+  'client/features/plan-chart/api.ts#savePlanChartSettings': 'plan-chart.json beside the journal, a preference of this machine read at a plan’s first save; nothing the day view reads (D-1051)',
   'client/features/tips/api.ts#saveTipSettings':'tips.json beside the journal, a preference of this machine; nothing the day view reads',
   'client/features/sim/simClock.ts#tradeSim': 'the replay opens a position; the guard records it and its poll announces (`guardChangeOf`)',
   'client/features/plan-lapse/api.ts#pingLapseHold': 'his screen telling the server a plan is in front of him, every 20 s (UX-11A2, D-1037) — kept in memory, nothing the day view reads',

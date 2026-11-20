@@ -179,7 +179,8 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   opening from it), `sync` (two turning arrows), `newestFirst` / `oldestFirst` (the widest line where the newest card is) —
   each named by the words its text button had, so a screen reader and a spec find it as before. `back`, an arrow to the
   start edge, at the head of every bar but the journal's (item 5); `chart`, a price line over its axes, «نمایش روی چارت»
-  beside an open plan's ★ (item 9, `aria-pressed`).
+  beside an open plan's ★ (item 9, `aria-pressed`) — on from a plan's first save while Settings → «ژورنال»'s «پلن تازه روی
+  چارت نشان داده شود» is on (UX-11 item 28, D-1051).
 - `size`: `action` (the default, a `Button` `sm`) or `mark` — the ★'s own 1.25rem box, no padding, for a toggle beside
   it on a card's header, so that header is no taller than any other (UX rule 9); on is a fill behind the glyph as well
   as the ink. Its styles are `IconButton.module.css`.

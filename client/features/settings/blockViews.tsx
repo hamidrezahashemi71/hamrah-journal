@@ -28,6 +28,7 @@ import { SetupsSection } from './setups/SetupsSection.tsx'
 import { TelegramSection } from './telegram/TelegramSection.tsx'
 import { TelegramRulesSection } from './telegram-rules/TelegramRulesSection.tsx'
 import { TipSettingsBlock } from '../tips/TipSettingsBlock.tsx'
+import { NewPlanChartBlock } from '../plan-chart/index.ts'
 import { IdentityBlock } from '../routine/settings/IdentityBlock.tsx'
 
 /**
@@ -56,6 +57,7 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   'note-autosave': { View: NoteAutosaveSection, perAccount: false },
   'local-clock': { View: LocalClockSection, perAccount: false },
   tips: { View: TipSettingsBlock, perAccount: false },
+  'plan-chart': { View: NewPlanChartBlock, perAccount: false },
   theme: { View: ThemeBlock, perAccount: false },
   language: { View: LanguageBlock, perAccount: false },
   backups: { View: BackupsBlock, perAccount: false },

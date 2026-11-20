@@ -5776,3 +5776,21 @@ its line (§135 — a plan never sent now also closes so at its own «ساعت �
 | `conditions.fromPlan` | under a box the plan filled, while it holds the plan's value (P2) — and before the price box's own note | From the plan | از پلن |
 
 - **Q6** — *his answer (2026-11-20): «از پلن», as written.* (asked: «از پلن», or «از لغو ساختاری پلن» / «از ساعت انقضای پلن» named per box?)
+
+## 139. UX-11B2 — a new plan on the chart by default (UX-11 item 28, D-1051) — **PROPOSED**, for his ruling
+
+His words for the switch, from the item: «پلن تازه روی چارت نشان داده شود». The chart icon's own words are unchanged
+(«نمایش روی چارت», §118, §129). English is the source (O4).
+
+### Settings → «ژورنال» (`client/features/plan-chart/locale`, `settings.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `settings.title` | the block's heading | Plans on the chart | پلن روی چارت |
+| `settings.switch` | the switch, his words | Show a new plan on the chart | پلن تازه روی چارت نشان داده شود |
+| `settings.switchHint` | its (i) | Acts once, when a plan is first saved — whoever made it. A plan you turned off stays off; the chart icon on a card still turns one plan on or off. | یک بار عمل می‌کند، هنگام نخستین ذخیرهٔ پلن — هر که آن را ساخته باشد. پلنی که خاموشش کرده‌اید خاموش می‌ماند؛ نماد چارت روی کارت هنوز هر پلن را جدا روشن یا خاموش می‌کند. |
+| `settings.machine` | under it, the tips' sentence (§112) | This is this computer's setting — not in a backup. | این تنظیم همین رایانه است — در پشتیبان نیست. |
+| `settings.loadError` | the block could not read it | The chart setting was not read. | تنظیم چارت خوانده نشد. |
+| `settings.saveError` | the category's «ذخیره» failed on it | The chart setting was not saved | تنظیم چارت ذخیره نشد |
+
+- **Q1** — the heading: «پلن روی چارت», or «نمایش روی چارت» (the card icon's own words)?

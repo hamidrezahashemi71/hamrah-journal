@@ -22,6 +22,7 @@ import { fillClosedVolumesOf } from './closed-volume-pass.ts'
 import { fillOrderTypesOf } from './order-type-pass.ts'
 import { fillClosedExcursions } from './excursion-pass.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
+import { SHIPPED_NEW_PLAN_ON_CHART, type NewPlanOnChart } from '../plan-chart/settings-store.ts'
 
 /**
  * **The read and the proposal for one account**, or null for an account that does not exist — what the preview shows,
@@ -72,7 +73,7 @@ export async function readMissing(
  * Same rules as the day sync, because it is the same apply (`sync-apply.ts`): a preview, a fingerprint, one
  * transaction, tickets only from the client; an unmeasured clock or another login refuses it whole.
  */
-export function missingSyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), bars: BarsSource = NO_BARS) {
+export function missingSyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), bars: BarsSource = NO_BARS, newPlanOnChart: NewPlanOnChart = SHIPPED_NEW_PLAN_ON_CHART) {
   const answer = (accountId: string, signal: AbortSignal) => readMissing(source, db, accountId, now(), signal)
 
   return new Hono()
@@ -88,7 +89,7 @@ export function missingSyncRoutes(source: TerminalSource, db: Db, now: () => Dat
       const body = c.req.valid('json')
       const found = await answer(body.account, c.req.raw.signal)
       if (found === null) return c.json({ error: 'not found' } as const, 404)
-      const outcome = applySync(db, found.account, found.answer, body, now())
+      const outcome = applySync(db, found.account, found.answer, body, now(), newPlanOnChart())
       if (outcome.status === 201) {
         // The positions whose closes this confirm wrote take how far they went — the day sync's pass, after the write (D-477).
         if (found.reading.state === 'present') {

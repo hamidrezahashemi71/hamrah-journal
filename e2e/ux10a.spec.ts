@@ -36,7 +36,7 @@ test('«Back» heads every bar but the journal’s: one step back after a move i
   await expect(back(page)).toHaveCount(0)
 })
 
-test('«Show on chart» sits beside an open plan’s ★ — one press turns it on, and the «…» holds it no longer', async ({ page }) => {
+test('«Show on chart» sits beside an open plan’s ★ — on from its first save (item 28), one press turns it off, and the «…» holds it no longer', async ({ page }) => {
   await openADay(page, 'Chart icon')
   const accountId = accountOnPage(page)
   const { today } = todayAndYesterday()
@@ -46,8 +46,9 @@ test('«Show on chart» sits beside an open plan’s ★ — one press turns it 
 
   const row = page.locator(`li[data-card-id="${plan.id}"]`)
   const icon = row.locator('[data-chart-lines]')
-  await expect(icon).toHaveAttribute('data-chart-lines', 'off')
-  await expect(icon).toHaveAttribute('aria-pressed', 'false')
+  // A new plan is on the chart from its first save (UX-11 item 28, D-1051 — the journal's switch, on as shipped).
+  await expect(icon).toHaveAttribute('data-chart-lines', 'on')
+  await expect(icon).toHaveAttribute('aria-pressed', 'true')
   await expect(icon).toHaveAccessibleName('Show on chart')
   await expect(page.locator(`li[data-card-id="${note.id}"] [data-chart-lines]`), 'a #note has nothing to draw').toHaveCount(0)
 
@@ -65,9 +66,9 @@ test('«Show on chart» sits beside an open plan’s ★ — one press turns it 
   expect(Math.abs((await chipDrop(plan.id)) - (await chipDrop(note.id))), 'the plan’s chip sits where the note’s does').toBeLessThanOrEqual(1)
 
   await icon.click()
-  await expect(icon).toHaveAttribute('aria-pressed', 'true')
+  await expect(icon).toHaveAttribute('aria-pressed', 'false')
   await page.reload()
-  await expect(icon, 'the server holds it').toHaveAttribute('data-chart-lines', 'on')
+  await expect(icon, 'the server holds it').toHaveAttribute('data-chart-lines', 'off')
 
   await row.locator('[data-card-chip]').hover()
   await row.locator('[data-card-menu]').click()

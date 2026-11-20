@@ -26,6 +26,7 @@ import { fillOrderTypesOf } from './order-type-pass.ts'
 import { fillClosedExcursions } from './excursion-pass.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
+import { SHIPPED_NEW_PLAN_ON_CHART, type NewPlanOnChart } from '../plan-chart/settings-store.ts'
 import { dealWindowFor, historyWindowFor, readsTheOpening } from './deal-windows.ts'
 
 /**
@@ -68,7 +69,7 @@ const ApplySchema = z.strictObject({ day: LocalDaySchema, account: IdSchema, ...
 /** What the passes after a read work from: the login and the deals of this same reading. */
 type Read = { readonly login: number; readonly deals: readonly Deal[] }
 
-export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS, auto: InstrumentAuto = createInstrumentAuto({ db, terminal: source })) {
+export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS, auto: InstrumentAuto = createInstrumentAuto({ db, terminal: source }), newPlanOnChart: NewPlanOnChart = SHIPPED_NEW_PLAN_ON_CHART) {
   /** `read` is what the excursion pass works from after a confirm: the login and the deals of this same reading. */
   async function answer(day: string, accountId: string, signal: AbortSignal): Promise<{ readonly account: Account; readonly answer: DaySyncAnswer; readonly read: Read | null } | null> {
     const account = getAccount(db, accountId)
@@ -145,7 +146,7 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       const body = c.req.valid('json')
       const fresh = await answer(body.day, body.account, c.req.raw.signal)
       if (fresh === null) return c.json({ error: 'not found' } as const, 404)
-      const outcome = applySync(db, fresh.account, fresh.answer, body, now())
+      const outcome = applySync(db, fresh.account, fresh.answer, body, now(), newPlanOnChart())
       if (outcome.status === 201) {
         // After the sync's own transaction, and never able to fail it: a position closed in this window takes how far
         // it went (EXIT-PRICE part 2, D-477). Awaited, so the day he then reads already shows it.

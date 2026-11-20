@@ -9,7 +9,6 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { accountBoundTo } from '../repository/accounts.ts'
 import * as instruments from '../repository/instruments.ts'
-import type { Confirmation } from '../repository/instruments.ts'
 import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import { NO_QUOTES, type QuoteSource } from '../terminal/quote-source.ts'
 import { quoteRoutes } from './quote.ts'
@@ -23,6 +22,7 @@ import { DEFINITIONS_PATH, definitionRoutes } from './instrument-define.ts'
 import { MISSED_VERDICT_PATH, missedVerdictRoutes } from './missed-verdict.ts'
 import { MISSING_SYNC_PATH, missingSyncRoutes } from './missing-sync.ts'
 import { RECONCILIATION_PATH, reconciliationRoutes } from './reconciliation.ts'
+import { SHIPPED_NEW_PLAN_ON_CHART, type NewPlanOnChart } from '../plan-chart/settings-store.ts'
 
 /**
  * **Everything the journal reads from MetaTrader** (day 16, day 19).
@@ -97,7 +97,7 @@ async function compare(source: TerminalSource, db: Db, instrument: Instrument, s
  * to name the execution that already vouches for the figures, in his own language. It is the same rule as
  * every other refusal here — say which two things disagree, and what he can do about it.
  */
-function answer(c: Context, confirmation: Confirmation) {
+function answer(c: Context, confirmation: instruments.Confirmation) {
   if (confirmation.ok) return c.json(confirmation.instrument)
   if (confirmation.reason === 'unknown-instrument') return c.json({ error: 'not found' } as const, 404)
 
@@ -108,14 +108,14 @@ function answer(c: Context, confirmation: Confirmation) {
 }
 
 /** `now` is injected for the same reason `createApp` injects it: a test pins the instant it writes. */
-export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS, quotes: QuoteSource = NO_QUOTES, live: LiveSource = NO_LIVE, auto: InstrumentAuto = createInstrumentAuto({ db, terminal: source })) {
+export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS, quotes: QuoteSource = NO_QUOTES, live: LiveSource = NO_LIVE, auto: InstrumentAuto = createInstrumentAuto({ db, terminal: source }), newPlanOnChart: NewPlanOnChart = SHIPPED_NEW_PLAN_ON_CHART) {
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
     /** The day sync's preview and apply (23A-2) — its own file, on this sub-app for D-241's reason above. */
-    .route(DAY_SYNC_PATH, daySyncRoutes(source, db, now, stops, bars, auto))
+    .route(DAY_SYNC_PATH, daySyncRoutes(source, db, now, stops, bars, auto, newPlanOnChart))
     /** "Sync what's missing" (23B-2): the same apply over every day since the account opened. */
-    .route(MISSING_SYNC_PATH, missingSyncRoutes(source, db, now, bars))
+    .route(MISSING_SYNC_PATH, missingSyncRoutes(source, db, now, bars, newPlanOnChart))
     /** The reconciliation badge (23B-2): the journal's balance against MetaTrader's, and why they differ. */
     .route(RECONCILIATION_PATH, reconciliationRoutes(source, db, now))
 
@@ -241,9 +241,9 @@ async function terminalAccount(source: TerminalSource, db: Db, signal?: AbortSig
 export const TERMINAL_PATH = '/api/terminal'
 
 /** How the start mounts it (`start/journal.ts`); the integration test mounts it the same way. Answers the one pass the guard shares (D-831). */
-export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date, stops?: StopFileSource, bars?: BarsSource, quotes?: QuoteSource, live?: LiveSource): InstrumentAuto {
+export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date, stops?: StopFileSource, bars?: BarsSource, quotes?: QuoteSource, live?: LiveSource, newPlanOnChart?: NewPlanOnChart): InstrumentAuto {
   const auto = createInstrumentAuto({ db, terminal: source }) // TERM-1: day sync, the checklist and the tick share one memo
-  app.route(TERMINAL_PATH, terminalRoutes(source, db, now, stops, bars, quotes, live, auto))
+  app.route(TERMINAL_PATH, terminalRoutes(source, db, now, stops, bars, quotes, live, auto, newPlanOnChart))
   return auto
 }
 

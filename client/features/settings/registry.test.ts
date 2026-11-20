@@ -7,6 +7,7 @@ import { TelegramPrefsInputSchema } from '../../../shared/schemas/telegram-prefs
 import { TelegramSettingsInputSchema } from '../../../shared/schemas/telegram-settings.ts'
 import { SimSettingsSchema } from '../../../shared/sim/engine.ts'
 import { TipSettingsSchema } from '../../../shared/schemas/tip-settings.ts'
+import { PlanChartSettingsSchema } from '../../../shared/schemas/plan-chart-settings.ts'
 import { CATEGORY_IDS } from './categories.ts'
 import { BLOCK_IDS, BLOCKS, blocksOf } from './registry.ts'
 
@@ -32,6 +33,7 @@ const EXISTING = [
   ...keysOf('ai-key', AiKeyInputSchema.shape),
   ...keysOf('sim', SimSettingsSchema.shape),
   ...keysOf('tips', TipSettingsSchema.shape),
+  ...keysOf('plan-chart', PlanChartSettingsSchema.shape),
   ...WITHOUT_A_SCHEMA,
 ]
 
