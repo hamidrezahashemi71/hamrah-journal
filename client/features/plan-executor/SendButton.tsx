@@ -19,7 +19,7 @@ import { isSim } from '../sim/simClock.ts'
 import { GateLine } from '../sizing/GateLine.tsx'
 import { readPreflight, sendPlan, type Preflight, type Refusal } from './api.ts'
 import { CancelConditions } from './CancelConditions.tsx'
-import { conditionsOf, draftProblems, NO_CONDITIONS, type ConditionsDraft } from './conditions.ts'
+import { conditionsOf, draftOfPlan, draftProblems, type ConditionsDraft } from './conditions.ts'
 import { fixFieldOf } from './fixField.ts'
 import { gateText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
@@ -75,9 +75,11 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   const [preflight, setPreflight] = useState<Preflight | null>(null)
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  // His cancel conditions (UX-10C): untouched, today's rule and no price — what the server is asked is `asked`.
-  const [draft, setDraft] = useState<ConditionsDraft>(NO_CONDITIONS)
+  // His cancel conditions (UX-10C): the plan's own «ساعت انقضا» and structural cancel (PLAN-CANCEL-1A), else today's rule
+  // and no price — what the server is asked is `asked`; what he changes here never rewrites the plan.
   const priceScale = definitionFor(supply.instruments, card.symbol)?.price_scale ?? null
+  const [planned] = useState<ConditionsDraft>(() => draftOfPlan(plan, priceScale, !isSim()))
+  const [draft, setDraft] = useState<ConditionsDraft>(planned)
   const askable = draftProblems(draft, priceScale).length === 0
   const asked = JSON.stringify(conditionsOf(draft))
   const say = useToast()
@@ -103,7 +105,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
         (answer) => { setLoadError(null); setPreflight(answer) },
         (cause: unknown) => { if (!abort.signal.aborted) setLoadError(cause instanceof Error ? cause.message : String(cause)) },
       )
-    }, reads === 0 && asked === '{}' ? 0 : CONDITIONS_READ_MS)
+    }, reads === 0 && asked === JSON.stringify(conditionsOf(planned)) ? 0 : CONDITIONS_READ_MS)
     return () => { window.clearTimeout(timer); abort.abort() }
   }, [card.id, reads, asked, askable])
 
@@ -164,7 +166,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
           )}
           {/* When it is cancelled, if it has not filled (UX-10C): a time always, a Bid level where his journal offers one. */}
           {preview !== undefined && (
-            <CancelConditions draft={draft} onChange={setDraft} verdict={preflight?.conditions ?? null} priceScale={priceScale} priceOffered={!isSim()} />
+            <CancelConditions draft={draft} onChange={setDraft} verdict={preflight?.conditions ?? null} priceScale={priceScale} priceOffered={!isSim()} planned={planned} />
           )}
           {/* What he wrote to do once it fills (PLAN-3, D-838) — read-only here; SIG-A evaluates it. */}
           <ExecutionRulesBlock card={card} priceScale={priceScale} />

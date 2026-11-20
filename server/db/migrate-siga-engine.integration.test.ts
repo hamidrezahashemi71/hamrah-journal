@@ -151,6 +151,7 @@ describe('plan_condition_events — every rule held by the table, and refused by
   })
 
   it('holds one row per plan and condition — and the repository says the second was not new', () => {
+    migrateDeliberately(journal) // the repository names today's columns (0079's `cancel_when`): the journal brought to the latest
     expect(addPlanConditionEvent(journal, PlanConditionEventSchema.parse(eventRow()))).toBe(true)
     expect(addPlanConditionEvent(journal, PlanConditionEventSchema.parse(eventRow({ id: testId('again'), fired_time: FIRED + 300, bar_time: FIRED, broker_day: '2026-10-06' })))).toBe(false)
     expect(() => { insert('plan_condition_events', eventRow({ id: testId('raw') })) }).toThrow(/UNIQUE constraint failed/)

@@ -95,7 +95,8 @@ export function PlanBuildFields({ built, direction, entryScaled, stopScaled, ent
   return (
     <>
       <GradeField grade={built.grade} source={built.labels?.grade ?? null} proposal={built.sources?.proposal ?? null} onChange={(grade) => { built.chooseGrade(grade) }} />
-      {rules !== null && <ExecutionRulesBlock card={{ ...rules, direction, entry_price_scaled: entryScaled, stop_price_scaled: stopScaled }} priceScale={priceScale} />}
+      {/* The invalidation is the «لغو ساختاری» box's to show and edit on the form (PLAN-CANCEL-1A): said once, there. */}
+      {rules !== null && <ExecutionRulesBlock card={{ ...rules, invalidation_kind: null, invalidation_level_scaled: null, direction, entry_price_scaled: entryScaled, stop_price_scaled: stopScaled }} priceScale={priceScale} />}
     </>
   )
 }

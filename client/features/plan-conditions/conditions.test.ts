@@ -25,7 +25,7 @@ const hisClock = localDateTime('2026-10-06T09:15:00.000Z').slice(11, 16)
 const INVALIDATED: PlanConditionEvent = {
   id: 'e0c1d2a3-0000-4000-8000-000000000001', account_id: '2f1a8e0e-a0d6-4ac3-b644-9d4e072fb803', card_id: 'p1a2b3c4-0000-4000-8000-000000000001',
   symbol: 'XAUUSD', side: 'LONG', condition: 'INVALIDATION', invalidation_kind: 'M5_CLOSE_BEYOND', fired_time: FIRED, bar_time: FIRED - 300,
-  level_scaled: 4_151_000, price_scaled: 4_150_005, price_scale: 1000, broker_offset_minutes: 180, broker_day: '2026-10-06', detected_at: '2026-10-06T12:45:05+03:30',
+  level_scaled: 4_151_000, price_scaled: 4_150_005, price_scale: 1000, broker_offset_minutes: 180, broker_day: '2026-10-06', detected_at: '2026-10-06T12:45:05+03:30', cancel_when: null,
 }
 const event = (over: Partial<PlanConditionEvent>): PlanConditionEvent => ({ ...INVALIDATED, ...over })
 

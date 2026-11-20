@@ -19,6 +19,8 @@ const en = {
     SHORT: (time: string): string => `Leg 2 condition: a fresh M5 sell signal · ${time}`,
   },
   exit: (time: string): string => `Exit time reached: ${time}`,
+  /** PLAN-CANCEL-1A (D-1044), §138 PROPOSED: its structural cancel touched — the level it was judged against. */
+  structural: (level: string, time: string): string => `Structural cancel: ${level} touched · ${time}`,
   /** Settings → «هشدارها»: this browser's, off by default. */
   sound: {
     title: 'Plan condition sound',

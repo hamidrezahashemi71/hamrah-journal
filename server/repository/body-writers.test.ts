@@ -5,7 +5,7 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 import { BLANK_FILL_COLUMNS } from '../../shared/day-sync/proposal.ts'
-import { PLAN_BUILD_COLUMNS } from '../../shared/schemas/plan-rules.ts'
+import { PLAN_WRITE_ONCE_COLUMNS } from '../../shared/schemas/plan-rules.ts'
 import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
 import { STOP_FILL_COLUMNS } from './card-stops.ts'
 
@@ -30,7 +30,7 @@ const WRITERS: Readonly<Record<string, string>> = {
 
 /** `file#variable` → the constant list the variable's columns come from. */
 const DYNAMIC: Readonly<Record<string, readonly string[]>> = {
-  'server/repository/card-build.ts#PLAN_BUILD_COLUMNS': PLAN_BUILD_COLUMNS,
+  'server/repository/card-build.ts#PLAN_WRITE_ONCE_COLUMNS': PLAN_WRITE_ONCE_COLUMNS,
   'server/repository/card-link.ts#column': BLANK_FILL_COLUMNS,
   'server/repository/card-stops.ts#column': STOP_FILL_COLUMNS,
 }

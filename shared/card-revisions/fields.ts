@@ -13,9 +13,11 @@ import type { Card } from '../schemas/card.ts'
  * - `balance_at_plan_minor`: the balance frozen when the plan was written, never edited;
  * - `scenario_group_id`: the either/or pairing, set by its own press (owner's ruling, write-path table);
  * - `missed_at`, `hypo_outcome`, `hypo_at`: «از دست رفت» is its own press, and the verdict a reading of bars (0043).
- * - `plan_sources` and the five rule columns: what «ساخت #plan» derived, written once with the plan and never edited
+ * - `plan_sources` and the four rule columns still written once: what «ساخت #plan» derived, with the plan, never edited
  *   (0051) — the row holds them, and a backup; a figure he types afterwards is its own column's line, and the side or
- *   symbol change that clears them (`card-build.ts`) is the line that says so.
+ *   symbol change that clears them (`card-build.ts`) is the line that says so. **The invalidation is watched since
+ *   PLAN-CANCEL-1A** (0079, D-1043): his to edit in the form's «لغو ساختاری» box, as the structural cancel, its reason
+ *   and «ساعت انقضا» beside it — and the engine reads a level's moment from its line (`plan-levels.ts`).
  * - `live_revision_id`: which of its trade's revisions a #live was born from — bookkeeping, written once (0057);
  * - `attached_to_card_id`: the card this one is drawn under — his drag, its own route, as ★ (0057, AMENDMENT A).
  * - `body_marks`: his size, colour and bold on the text — presentation, its own route, as ★ (0058, READ-1).
@@ -30,7 +32,7 @@ import type { Card } from '../schemas/card.ts'
 export const UNTRACKED_FIELDS = [
   'id', 'ref', 'account_id', 'kind', 'created_at', 'updated_at', 'sort_index', 'deleted_at', 'starred', 'show_on_chart', 'balance_at_plan_minor',
   'scenario_group_id', 'missed_at', 'hypo_outcome', 'hypo_at',
-  'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
+  'plan_sources', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
   'live_revision_id', 'attached_to_card_id', 'body_marks', 'body_blocks', 'trigger_required', 'triggered_at', 'target_rule',
   'risk_typed_at',
 ] as const satisfies readonly (keyof Card)[]
@@ -45,6 +47,7 @@ export const TRACKED_FIELDS = [
   'copied_from_account', 'copied_from_day', 'mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled',
   'excursion_timeframe', 'closed_volume_lots_hundredths', 'scenario_label', 'analysis_card_id',
   'entry_type', 'exit_why', 'grade', 'analysis_symbol', 'live_of_card_id', 'order_type', 'risk_typed_minor',
+  'invalidation_kind', 'invalidation_level_scaled', 'structural_cancel_price_scaled', 'structural_cancel_reason', 'plan_expiry_broker_minute', // 0079
 ] as const satisfies readonly (keyof Card)[]
 
 export type TrackedField = (typeof TRACKED_FIELDS)[number]

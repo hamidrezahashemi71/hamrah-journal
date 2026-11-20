@@ -5698,3 +5698,81 @@ Newest first, whatever the day's order. Was «10:00 #note — first 40 character
 | `option(time, kind, ref)` | each older card it may go under, in the card's «…» | 11:55 · Plan · P-NKA0D | 11:55 · پلن · P-NKA0D — the time and the reference Latin, isolated; a card with no reference reads «11:55 · پلن» |
 
 No question: the row's shape is his answer.
+
+## 138. PLAN-CANCEL-1A — «لغو ساختاری» on a plan: the box, the card's line, the send dialog's prefill, the plan that closes by itself (D-1043 … D-1046) — **PROPOSED** (Q1–Q6)
+
+His own words where he wrote them in #P-M0ESF and his rulings: «لغو ساختاری (اختیاری)», «لمس 3560.00», «چرا», «ساعت انقضا»,
+«ابطال بعد از پر شدن». The invalidation's two kinds keep §100's words («بسته‌شدن M5», «معامله»). Figures and times stay
+Latin (UX rule 5); a broker time says «بروکر». Reused unchanged: «تغییر شرط‌های لغو» (§136, item 11's press), «منقضی شد» and
+its line (§135 — a plan never sent now also closes so at its own «ساعت انقضا»), «باز کردن دوباره» (§34).
+
+### The plan form's box (`client/features/plan-cancel/locale`, `box.*`, `summary.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `box.title` | the closed box's title, his words | Structural cancel (optional) | لغو ساختاری (اختیاری) |
+| `box.level` | the level's box | Cancel on a touch of | لغو با لمس |
+| `box.why` | one line under it, his word | Why | چرا |
+| `box.expiry` | the plan's own expiry, his word | Expiry time | ساعت انقضا |
+| `box.expiryHint` | its (i) | Broker time, HH:MM. «MetaTrader» opens with it; a plan not sent closes as «Expired» at it. | ساعت بروکر، HH:MM. «متاتریدر» با همین ساعت باز می‌شود؛ پلنی که فرستاده نشود در این ساعت منقضی می‌شود. |
+| `box.expiryPlaceholder` | inside the empty box | HH:MM | HH:MM |
+| `box.invalidation` | the third part's heading, his words (13:57) | Invalidation after the fill | ابطال بعد از پر شدن |
+| `box.kindLabel` | its chips' name | Invalidation kind | نوع ابطال |
+| `box.kinds.M5_CLOSE_BEYOND` | a chip (§100's word) | M5 close | بسته‌شدن M5 |
+| `box.kinds.TRADES_BEYOND` | a chip (§100's word) | Trades | معامله |
+| `box.invalidationLevel` | its level's box | Invalidation level | سطح ابطال |
+| `box.fromStructure` | under the level: the figure «ساخت #plan» derived (P2) | From the structure | از ساختار |
+| `box.manual` | under the level: one he typed (P2, the word PLAN-3 uses) | By hand | دستی |
+| `summary.level(level)` | the closed box's line, his words | touch 3560.00 | لمس 3560.00 |
+| `summary.expiry(time)` | … joined by « · » | until 13:00 | تا 13:00 |
+| `summary.invalidation[kind][side]` | … in «قواعد اجرا»'s words (§100) | invalidation: M5 close above 3591.50 | ابطال: بسته‌شدن M5 بالای 3591.50 |
+
+- **Q1** — «لغو با لمس» for the level's box, or «سطح لغو ساختاری» (the box's title already says «لغو ساختاری»)?
+- **Q2** — «از ساختار» under a level «ساخت #plan» derived, or the stop's own wording of its source?
+
+### What refuses the save, under its box (`refuse.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `refuse.equalsEntry` | the level is the entry | The structural cancel is the entry itself — put it above or below the entry. | سطح لغو ساختاری همان قیمت ورود است — آن را بالا یا پایین ورود بگذارید. |
+| `refuse.needsEntry` | a level with no entry | A structural cancel is read against the entry — write the entry first. | لغو ساختاری با قیمت ورود سنجیده می‌شود — اول قیمت ورود را بنویسید. |
+| `refuse.reasonAlone` | «چرا» with no level | A reason needs its level — write the level, or clear the reason. | «چرا» بدون سطح ذخیره نمی‌شود — سطح را بنویسید یا «چرا» را پاک کنید. |
+| `refuse.reasonLong` | over 200 characters | At most 200 characters. | حداکثر 200 نویسه. |
+| `refuse.passed(bid)` | his ruling: the price has already passed it (a Bid read in the last 10 s) | The price has already passed this level (Bid 3559.00). | قیمت از این سطح گذشته است (Bid 3559.00). |
+| `refuse.expiry` | «ساعت انقضا» not HH:MM | A time as HH:MM, broker time. | ساعتی به شکل HH:MM، ساعت بروکر. |
+| `refuse.invKind` | a level with no kind | Choose its kind. | نوعش را انتخاب کنید. |
+| `refuse.invSide.LONG` | an invalidation above a buy's entry | For a buy, the invalidation is at or below the entry. | برای خرید، ابطال در قیمت ورود یا زیر آن است. |
+| `refuse.invSide.SHORT` | … below a sell's entry | For a sell, the invalidation is at or above the entry. | برای فروش، ابطال در قیمت ورود یا بالای آن است. |
+
+- **Q3** — «قیمت از این سطح گذشته است» or «قیمت همین حالا از این سطح رد شده است»?
+
+### The card (`card.*`; `plan-closure/locale`; `plan-conditions/locale`; `completion/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `card.line(level)` | one quiet line among the figures | Structural cancel: touch 3560.00 | لغو ساختاری: لمس 3560.00 |
+| `card.until(time)` | … with «ساعت انقضا» | until 13:00 broker time | تا 13:00 بروکر |
+| `card.expiryOnly(time)` | a plan with the time alone | Expiry time: 13:00 broker time | ساعت انقضا: 13:00 بروکر |
+| `card.spent` | an open plan whose cancel was touched once (reopened, or the level edited after) | touched once — no longer watched | یک بار لمس شده — دیگر زیر نظر نیست |
+| `card.mismatch(parts)` | his item 5: a live order lacking a value edited on the plan after the send, beside «تغییر شرط‌های لغو» | The live order does not carry this: touch 3550.00 · until 14:00 | سفارش زنده این شرط پلن را ندارد: لمس 3550.00 · تا 14:00 |
+| `plan-conditions structural(level, time)` | the touch, on the card and the strip (§103's shape) | Structural cancel: 3560.00 touched · 10:42 | لغو ساختاری رخ داد: لمس 3560.00 · 10:42 |
+| `plan-closure structural(time)` | the closure line | Closed at 10:42 by its structural cancel. | ساعت 10:42 با لغو ساختاری بسته شد. |
+| `plan-closure state.STRUCTURAL` | the inactive plan's chip (§121) | Structural cancel | لغو ساختاری |
+| `completion state.STRUCTURAL` | «تکمیل داده‌ها»'s state | Voided by its structural cancel | با لغو ساختاری بسته شد |
+| history `structural_cancel_price_scaled` | «تاریخچهٔ ویرایش»'s field (the card's word) | Structural cancel | لغو ساختاری |
+| history `structural_cancel_reason` | … | Why it cancels | چرای لغو ساختاری |
+| history `plan_expiry_broker_minute` | … (the box's word) | Expiry time | ساعت انقضا |
+| history `invalidation_kind` / its values | … (the box's words) | Invalidation after the fill — M5 close / Trades | ابطال بعد از پر شدن — بسته‌شدن M5 / معامله |
+| history `invalidation_level_scaled` | … | Invalidation level | سطح ابطال |
+| history closure `STRUCTURAL` | «وضعیت پلن» | Structural cancel | لغو ساختاری |
+
+- **Q4** — the touch's line «لغو ساختاری رخ داد: لمس 3560.00 · 10:42» (§103's «ابطال رخ داد: …»), or «لغو ساختاری لمس شد: 3560.00 · 10:42»?
+- **Q5** — «یک بار لمس شده — دیگر زیر نظر نیست» for a cancel spent after a reopen, or «لمس شده بود؛ دوباره زیر نظر گرفته نمی‌شود»?
+
+### The send dialog (`plan-executor/locale`, `conditions.fromPlan`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `conditions.fromPlan` | under a box the plan filled, while it holds the plan's value (P2) — and before the price box's own note | From the plan | از پلن |
+
+- **Q6** — «از پلن», or «از لغو ساختاری پلن» / «از ساعت انقضای پلن» named per box?

@@ -41,6 +41,7 @@ import { getCardKindUi, kindChipOf } from './kinds/index.ts'
 import { RecordButton } from './RecordButton.tsx'
 import { RowActions } from './RowActions.tsx'
 import { ConditionLines } from '../plan-conditions/ConditionLines.tsx'
+import { CancelNotes } from '../plan-cancel/CancelLine.tsx'
 import { CARDS_WORDS } from './locale/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
 import styles from './CardList.module.css'
@@ -163,7 +164,7 @@ function Rows(props: CardListProps) {
           // And what its rules met in the market (SIG-A engine), under the rest — a record, never an action.
           const fired = (planConditions ?? []).filter((event) => event.card_id === card.id)
           const more = planExecutor.ordersOf(card.id).length > 0 || planExecutor.sweepOf(card.id) !== null || fired.length > 0
-          const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine plan={card} /><ConditionLines events={fired} /></>
+          const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine plan={card} /><CancelNotes plan={card} fired={fired} open={ending === null} /><ConditionLines events={fired} /></>
           const [edits, prep] = [revisionCounts?.[card.id] ?? 0, prepCards?.[card.id]]
           const event = liveEvents?.[card.id]
 

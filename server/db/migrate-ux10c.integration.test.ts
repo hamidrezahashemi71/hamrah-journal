@@ -5,8 +5,8 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
 import { makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { insertCardBefore0079 } from '../test-support/cards-before-0079.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -46,7 +46,7 @@ beforeEach(() => {
   expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE)
   defineForEveryNewAccount(journal)
   const accountId = createAccount(journal, makeAccount({ name: 'FeneFx-Alpari-Demo', mt5_account_number: 53_196_379 })).id
-  const planId = createCard(journal, makeCard(accountId, { kind: 'PLAN', body: 'Buy the PDL retest.' }), { by: 'owner' }).id
+  const planId = insertCardBefore0079(journal, makeCard(accountId, { kind: 'PLAN', body: 'Buy the PDL retest.' })).id
   // A ledger as 0073 holds it: one row in each state an order can be in.
   insert('placed01', accountId, planId, 'PLACED', '356967001')
   insert('sent0001', accountId, planId, 'SENT')

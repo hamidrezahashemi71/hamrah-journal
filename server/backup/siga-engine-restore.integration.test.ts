@@ -48,9 +48,9 @@ function journal() {
   const fired = minute(12, 15)
   const events: PlanConditionEvent[] = [
     { id: testId('event'), account_id: account.id, card_id: plan.id, symbol: 'XAUUSD', side: 'LONG', condition: 'INVALIDATION', invalidation_kind: 'M5_CLOSE_BEYOND', fired_time: fired,
-      bar_time: fired - 300, level_scaled: 4_151_000, price_scaled: 4_150_005, price_scale: 1000, broker_offset_minutes: 120, broker_day: DAY, detected_at: '2026-10-31T13:45:05+03:30' },
+      bar_time: fired - 300, level_scaled: 4_151_000, price_scaled: 4_150_005, price_scale: 1000, broker_offset_minutes: 120, broker_day: DAY, detected_at: '2026-10-31T13:45:05+03:30', cancel_when: null },
     { id: testId('event'), account_id: account.id, card_id: plan.id, symbol: 'XAUUSD', side: 'LONG', condition: 'EXIT_BY_TIME', invalidation_kind: null, fired_time: minute(18, 0),
-      bar_time: null, level_scaled: null, price_scaled: null, price_scale: 1000, broker_offset_minutes: 120, broker_day: DAY, detected_at: '2026-10-31T19:30:05+03:30' },
+      bar_time: null, level_scaled: null, price_scaled: null, price_scale: 1000, broker_offset_minutes: 120, broker_day: DAY, detected_at: '2026-10-31T19:30:05+03:30', cancel_when: null },
   ]
   for (const event of events) expect(addPlanConditionEvent(temp.db, event)).toBe(true)
   const labels: AiQualityLabel[] = [

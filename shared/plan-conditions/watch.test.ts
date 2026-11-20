@@ -25,7 +25,7 @@ const plan = (more: Partial<Card> = {}): Card => makeCardOfKind(ACCOUNT, CARD_KI
 describe('planToWatch', () => {
   it('reads every rule, on the broker\'s clock: written 11:46, out by his 19:30 = the broker\'s 19:00, 1R = 2 × entry − stop', () => {
     expect(planToWatch(plan(), BROKER, TEHRAN)).toEqual({
-      side: 'LONG', invalidation: { rule: 'M5_CLOSE_BEYOND', levelScaled: 4_151_000 }, oneRScaled: 4_158_000, leg2: true, exitAt: at(19, 0), writtenAt: at(11, 46),
+      side: 'LONG', invalidation: { rule: 'M5_CLOSE_BEYOND', levelScaled: 4_151_000, since: at(11, 46) }, structural: null, oneRScaled: 4_158_000, leg2: true, exitAt: at(19, 0), writtenAt: at(11, 46),
     })
   })
 

@@ -4,6 +4,7 @@ import { definitionFor } from '../shared/instrument-definition.ts'
 import { parseMoneyToMinor } from '../shared/money.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import { breakEvenBp } from '../shared/break-even.ts'
+import { brokerMinuteOf } from '../shared/plan-cancel.ts'
 import { plannedRrHundredths, riskBudgetMinor, riskForVolumeMinor, riskPctBpOf } from '../shared/risk.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
@@ -211,6 +212,16 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     asIs('Entry type', 'entry_type'),
     /** Its grade (PLAN-3, 0051): three chips, the rule's until he picks — the pressed chip's value is the column's. */
     asIs('Plan grade', 'grade'),
+    /**
+     * **«لغو ساختاری (اختیاری)» (PLAN-CANCEL-1A, 0079)** — the box closed or open, its boxes are the columns: the level, «چرا»
+     * as typed (one line, trimmed by the form), «ساعت انقضا» as HH:MM on the broker's clock, and the plan's invalidation —
+     * its kind's chips and its level (0051's columns, his to edit since 0079).
+     */
+    price('Cancel on a touch of', 'structural_cancel_price_scaled'),
+    { key: 'Why', columns: ['structural_cancel_reason'], screen: (text) => (blank(text) ? null : text.trim()), row: ({ row }) => column(row, 'structural_cancel_reason') },
+    { key: 'Expiry time', columns: ['plan_expiry_broker_minute'], screen: (text) => (blank(text) ? null : brokerMinuteOf(text)), row: ({ row }) => row.plan_expiry_broker_minute },
+    asIs('Invalidation kind', 'invalidation_kind'),
+    price('Invalidation level', 'invalidation_level_scaled'),
   ],
   TRADE: [
     ...POSITION,
@@ -355,8 +366,6 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
     hypo_at: 'the bar that decided it — never a field (D-684)',
     // PLAN-3 (0051): what «ساخت #plan» derived — written once with the plan, said read-only in «قواعد اجرا», never a field.
     plan_sources: 'what «ساخت #plan» derived, figure by figure — written once with the plan, never a field (D-838)',
-    invalidation_kind: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',
-    invalidation_level_scaled: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',
     at_1r_action: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',
     leg2_condition: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',
     exit_by_minute: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',

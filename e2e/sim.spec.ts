@@ -184,7 +184,10 @@ test('idea to send: a scenario on a saved #analysis is a whole plan, ready to se
   await expect(dialogs.locator('[data-price-note="target"] [data-source="TARGET"]')).toHaveText('next level: Yesterday’s low')
   await expect(dialogs.locator('[data-source="PANEL"]')).toHaveText('panel')
   await expect(dialogs.locator('[data-plan-grade="B"] [data-source="RULE"]')).toHaveText('rule: range')
-  await expect(dialogs.locator('[data-exec-rules]')).toContainText('Invalidation: an M5 close above 2902.50')
+  // PLAN-CANCEL-1A (D-1043): the invalidation is the «لغو ساختاری» box's — its closed line, its level the structure's.
+  await expect(dialogs.locator('[data-plan-cancel-holds]')).toContainText('invalidation: M5 close above 2902.50')
+  await expect(dialogs.locator('[data-plan-cancel-source]')).toHaveText('From the structure')
+  await expect(dialogs.locator('[data-exec-rules]')).not.toContainText('Invalidation')
   await expect(dialogs.locator('[data-source="MANUAL"]')).toHaveCount(0)
 
   // --- 2: his play opened on «Main» (HOUG-1, D-1026) — a press would clear it; Ctrl+Enter saves it.

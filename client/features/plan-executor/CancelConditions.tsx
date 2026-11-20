@@ -23,12 +23,14 @@ interface CancelConditionsProps {
   /** The plan symbol's price scale; null when the account defines no such symbol. */
   readonly priceScale: number | null
   readonly priceOffered: boolean
+  /** What the plan filled the boxes with (PLAN-CANCEL-1A): a box still holding it says «از پلن» (P2). */
+  readonly planned?: ConditionsDraft
 }
 
 /** The minutes box steps by five, from five: the shortest time the server takes (`MIN_CANCEL_SECONDS`). */
 const MINUTE_STEP = { scale: 1, step: 5, min: 5, max: null } as const
 
-export function CancelConditions({ draft, onChange, verdict, priceScale, priceOffered }: CancelConditionsProps) {
+export function CancelConditions({ draft, onChange, verdict, priceScale, priceOffered, planned }: CancelConditionsProps) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const said = words.conditions
   const problems = draftProblems(draft, priceScale)
@@ -40,6 +42,9 @@ export function CancelConditions({ draft, onChange, verdict, priceScale, priceOf
   const ruleClock = resolved?.key === 'time-ok' ? brokerStampIso(resolved.expires_broker_unix).slice(11, 16) : ''
   const price = (scaled: number): string => (priceScale === null ? String(scaled) : formatScaled(scaled, priceScale))
   const modes = [{ value: 'minutes', label: said.modes.minutes }, { value: 'until', label: said.modes.until }] as const
+  // P2: a figure the plan filled says so while it is the plan's.
+  const untilFromPlan = planned?.until != null && draft.mode === 'until' && draft.until === planned.until ? { note: said.fromPlan } : {}
+  const priceFromPlan = planned !== undefined && planned.price !== '' && draft.price === planned.price
 
   return (
     <section className={styles.conditions} data-executor-conditions aria-label={said.title}>
@@ -58,7 +63,7 @@ export function CancelConditions({ draft, onChange, verdict, priceScale, priceOf
             )}
           </Field>
         ) : (
-          <Field label={said.timeLabel} {...(problem('until') === undefined ? {} : { error: said.untilError })}>
+          <Field label={said.timeLabel} {...untilFromPlan} {...(problem('until') === undefined ? {} : { error: said.untilError })}>
             {({ id, describedBy, invalid }) => (
               <TextInput
                 id={id} aria-describedby={describedBy} aria-invalid={invalid} dir="ltr" inputMode="numeric" placeholder={said.untilPlaceholder} data-executor-until
@@ -73,7 +78,7 @@ export function CancelConditions({ draft, onChange, verdict, priceScale, priceOf
         />
       </div>
       {priceOffered && (
-        <Field label={said.priceLabel} note={said.priceNote} {...(priceProblem?.field === 'price' ? { error: said.priceError(priceProblem.decimals) } : {})}>
+        <Field label={said.priceLabel} note={priceFromPlan ? `${said.fromPlan} · ${said.priceNote}` : said.priceNote} {...(priceProblem?.field === 'price' ? { error: said.priceError(priceProblem.decimals) } : {})}>
           {({ id, describedBy, invalid }) => (
             <TextInput
               id={id} aria-describedby={describedBy} aria-invalid={invalid} dir="ltr" inputMode="decimal" data-executor-cancel-price

@@ -12,6 +12,7 @@ import { EXIT_FACT_PAYLOAD } from './exit-facts.ts'
 import { ExitWhySchema } from './exit-why.ts'
 import { MISSED_PAYLOAD } from './missed-facts.ts'
 import { GRADE_PAYLOAD, PLAN_BUILD_PAYLOAD } from './plan-rules.ts'
+import { PLAN_CANCEL_PAYLOAD } from './plan-cancel.ts'
 import { PLAN_MARKS_PAYLOAD } from './plan-marks.ts'
 import { TYPED_RISK_PAYLOAD } from './typed-risk.ts'
 import {
@@ -201,6 +202,7 @@ export const CardRowSchema = z.strictObject({
   ref: CardRefSchema.nullable().default(null),
   ...PLAN_MARKS_PAYLOAD, // UX-8 (0068, D-978): a #plan's «تریگر زد» and its automatic 1R target (`plan-marks.ts`)
   ...TYPED_RISK_PAYLOAD, // PLAYS-1C (0071, D-1002): a closed #trade's risk typed afterwards, and its moment (`typed-risk.ts`)
+  ...PLAN_CANCEL_PAYLOAD, // PLAN-CANCEL-1A (0079, D-1043): a #plan's structural cancel, its reason, its own expiry (`plan-cancel.ts`)
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),

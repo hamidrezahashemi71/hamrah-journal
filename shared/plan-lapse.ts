@@ -21,6 +21,16 @@ import type { ExecutorOrder } from './schemas/executor-order.ts'
  * waiting for «تریگر زد» at its broker day's end − 15 (no close while the broker's clock is unknown); else (ii) the
  * account's minutes (`plan_lapse_minutes`, 60) after it was written, last edited or triggered.
  *
+ * **Two causes of its own come first in (b)** (PLAN-CANCEL-1A, his rulings and answers of 2026-11-20, D-1045):
+ * - **STRUCTURAL «لغو ساختاری»** at the minute its structural cancel was touched — the engine's STRUCTURAL_CANCEL of the
+ *   level it holds now (`liveTouchMs`, data-integrity-reviewer's M2) — unless he reopened it after that touch («باز کردن
+ *   دوباره» says "keep it": the cancel is spent, D-860's "kept once"), or (b) had closed it earlier (a journal catching up
+ *   closes by whichever came first). A plan whose order ended stays (a)'s (scope-warden: "a plan never sent"); a hand hold
+ *   still holds it to its day's end, and a release after the touch closes it at the release, never backdated.
+ * - **EXPIRED «منقضی شد»** at its own «ساعت انقضا» (`ownExpiryMs`, the broker's clock), when that comes after the moment
+ *   he set it — the plan's own time replaces (i)–(iii) for it; a time already past when he wrote it is no rule of it;
+ *   with no broker clock, nothing earlier than its day's end. After a reopen, the reopen's clock, as for «خروج تا».
+ *
  * **No plan outlives its day** — the sweep's own rule (PLAN-SWEEP: a plan is day-scoped), kept as the outer bound:
  * whatever the rule, it closes at its day's end. **A reopen restarts it** («باز کردن دوباره» after a close): reopen +
  * the grace for (a), reopen + the account's minutes for (b), and the day's end no longer binds it — he reopened it
@@ -40,8 +50,8 @@ export const ENDED_GRACE_MS = 15 * 60_000
 /** A prep-born plan waiting for its trigger is closed this long before its broker day's end — a send's own cap (S6). */
 export const TRIGGER_DAY_MARGIN_MS = 15 * 60_000
 
-export type LapseSource = 'EXPIRED' | 'LAPSED'
-export type LapseRule = 'ended' | 'exit-by' | 'trigger-day' | 'written' | 'day-end' | 'reopened' | 'held-by-hand'
+export type LapseSource = 'EXPIRED' | 'LAPSED' | 'STRUCTURAL'
+export type LapseRule = 'ended' | 'exit-by' | 'trigger-day' | 'written' | 'day-end' | 'reopened' | 'held-by-hand' | 'structural' | 'own-expiry'
 
 export interface Lapse {
   /** The instant it closes, epoch ms — the pass closes it once now has reached it. */
@@ -63,6 +73,19 @@ export interface LapseFacts {
   readonly lapseMinutes: number
   /** Its «خروج تا» on his clock, on the day it was written (`exitByInstant`), epoch ms; null when it has none. */
   readonly exitByMs: number | null
+  /**
+   * Its «ساعت انقضا»: the instant it falls — the broker's clock, on the broker day it was written (`ownExpiryMs`) — and
+   * when he last set it (its history's line, never backdated past it — reviewer's minor 7); `'no-clock'` while the
+   * broker's clock is unknown (then nothing earlier than its day's end closes it — the general minutes would close it
+   * before the time he wrote); null when it has none.
+   */
+  readonly ownExpiry: { readonly atMs: number; readonly setMs: number } | 'no-clock' | null
+  /**
+   * When its structural cancel was touched — the STRUCTURAL_CANCEL the engine kept, **only if it is the touch of the level
+   * the plan holds now**, on the side it is read on now, after that level was set (`liveTouchMs`, reviewer's M2): a touch
+   * of a level he has since replaced is history and closes nothing. Epoch ms; null: none.
+   */
+  readonly structuralMs: number | null
   /** The end of its day — its broker day by the measured clock, his local day with no login — epoch ms; null unknown. */
   readonly dayEndMs: number | null
   /** Its last «باز کردن دوباره», epoch ms; null when never reopened. */
@@ -122,10 +145,27 @@ function ruleOf(plan: LapsePlan, orders: readonly Judged[], dealt: Dealt | null,
     return bound({ at: last + ENDED_GRACE_MS, source, rule: facts.reopenedMs !== null && facts.reopenedMs >= last ? 'reopened' : 'ended' })
   }
 
-  const span = facts.lapseMinutes * 60_000
   // What he did last: wrote it, edited it, pressed «تریگر زد», or sent it and was refused (reviewer's M3).
   const touched = Math.max(ms(plan.created_at), ms(plan.updated_at), plan.triggered_at === null ? -Infinity : ms(plan.triggered_at), lastOrder, facts.releasedMs ?? -Infinity)
+  const rest = neverPlaced(plan, facts, touched, released, bound)
+  // Its structural cancel touched, and not reopened since: void, at the touch's minute (PLAN-CANCEL-1A) — unless (b) had
+  // already closed it earlier: a journal catching up after a while off closes it by whichever came first (reviewer's 6).
+  if (facts.structuralMs === null || facts.structuralMs <= (facts.reopenedMs ?? -Infinity)) return rest
+  const structural = bound({ at: Math.max(facts.structuralMs, released), source: 'STRUCTURAL', rule: 'structural' })
+  return rest !== null && rest.at < structural.at ? rest : structural
+}
+
+/** (b) itself — the reopen's clock, its own «ساعت انقضا», «خروج تا», the trigger's day, the minutes. */
+function neverPlaced(plan: LapsePlan, facts: LapseFacts, touched: number, released: number, bound: (lapse: Lapse) => Lapse): Lapse | null {
+  const span = facts.lapseMinutes * 60_000
   if (facts.reopenedMs !== null) return { at: Math.max(facts.reopenedMs, touched) + span, source: 'LAPSED', rule: 'reopened' }
+  // Its own «ساعت انقضا»: the plan's time replaces the general rule for it (his answer of 2026-11-20) — never closed
+  // before he set it; with no broker clock, nothing earlier than its day's end.
+  const own = facts.ownExpiry
+  if (own === 'no-clock') return facts.dayEndMs === null ? null : { at: Math.max(facts.dayEndMs, ms(plan.created_at), released), source: 'LAPSED', rule: 'day-end' }
+  // Only a time after the moment he set it is its rule (the reviewer's minor 2): a time already past when written, on a
+  // create or an edit alike, is no rule of it — the general one is, and the send dialog says the time is past.
+  if (own !== null && own.atMs > own.setMs) return bound({ at: Math.max(own.atMs, released), source: 'EXPIRED', rule: 'own-expiry' })
   if (facts.exitByMs !== null && facts.exitByMs > ms(plan.created_at)) return bound({ at: Math.max(facts.exitByMs, released), source: 'LAPSED', rule: 'exit-by' })
   if (awaitsTrigger(plan)) {
     // Never before it was written: a prep plan filed on an earlier day's tab closes at once, at its writing (reviewer).

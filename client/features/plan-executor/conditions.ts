@@ -1,4 +1,6 @@
-import { decimalProblem, decimalsFor } from '../../../shared/price.ts'
+import { brokerClockOf } from '../../../shared/plan-cancel.ts'
+import { decimalProblem, decimalsFor, formatScaled } from '../../../shared/price.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
 import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
 
 /**
@@ -31,6 +33,19 @@ export const NO_CONDITIONS: ConditionsDraft = { mode: 'minutes', minutes: null, 
  */
 export const draftOfOrder = (order: { readonly expires_broker: string; readonly cancel_price: string | null }): ConditionsDraft =>
   ({ mode: 'until', minutes: null, until: order.expires_broker.slice(11, 16), price: order.cancel_price ?? '' })
+
+/**
+ * **The plan's own conditions, as the send dialog opens on them** (PLAN-CANCEL-1A, his ruling of 13:43): «ساعت انقضا» as the
+ * HH:MM on the broker's clock, its structural cancel as the Bid level — where his journal offers a price (never the
+ * simulator's). Empty, today's defaults: the send + 60 min, no price. He may change or clear either; what the dialog sends
+ * is what the order carries, and the plan's own fields are never rewritten by it.
+ */
+export function draftOfPlan(plan: Pick<Card, 'structural_cancel_price_scaled' | 'plan_expiry_broker_minute'>, priceScale: number | null, priceOffered: boolean): ConditionsDraft {
+  const level = plan.structural_cancel_price_scaled
+  const price = !priceOffered || level === null || priceScale === null ? '' : formatScaled(level, priceScale)
+  const minute = plan.plan_expiry_broker_minute
+  return minute === null ? { ...NO_CONDITIONS, price } : { mode: 'until', minutes: null, until: brokerClockOf(minute), price }
+}
 
 const MINUTES = /^[1-9]\d{0,3}$/
 const BROKER_CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/

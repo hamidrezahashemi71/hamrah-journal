@@ -581,6 +581,20 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > never outside an account's setup list, and a new `#plan` opens with it pressed — narrowing PLAY-1A's "never blank"
 > above to a chip he clears. «آمار»'s report breaks it down by his own tags; the page's table is queued.
 >
+> **A plan's structural cancel is in** (PLAN-CANCEL-1A, the owner's brief of 2026-11-20 and his rulings of 13:43 and 13:57;
+> D-1043 … D-1047; migration 0079): **before a plan fills, a touch of its structural level makes it void** — the level's
+> side read against the entry: below the entry, the Bid at or below it; above, at or above. The plan form holds it in one
+> closed, optional box with «چرا», the plan's own «ساعت انقضا» on the broker's clock, and «ابطال بعد از پر شدن» — the
+> plan's one invalidation, now his to edit. **«متاتریدر» opens with the matching fields filled from the plan** — the price
+> condition from the level, the cancel time from «ساعت انقضا»; he may change or clear either there, **what the dialog sends
+> is what the order carries, and the plan's own fields are never rewritten by it**; empty, today's defaults. A plan time
+> already past, or past the trading day's end, is said in the dialog and never sent as another time. A live order is
+> never touched by an edit of these fields: the card says the order does not carry them and offers the one press that
+> cancels and sends again (D-388 stands). **A plan never placed closes by itself** — «لغو ساختاری» at the touch, kept as a
+> plan condition event, and «منقضی شد» at its own «ساعت انقضا» — by the lapse rule's machinery and holds; no Telegram, no
+> order, no toast. After a fill the line stays as what the plan said, and nothing reads it. Still out: the chart lines
+> and the follow of a voided plan (PLAN-CANCEL-1B, queued); a closed-bar or a second structural level.
+>
 > **The day told in order: #live and one card drawn under another are in, by the owner's LIVE-1 decision and its
 > AMENDMENT A (2026-11-02 14:27–14:42) and his rulings recorded with them** (D-910 … D-912; migration 0057, handed over).
 > A **#live** card — the seventh kind — is filed when he edits an OPEN #trade by hand (a comment, a field, a screenshot):

@@ -32,6 +32,7 @@ import { PlanRiskNote, PlanRrNote } from './PlanRuleNotes.tsx'
 import { PlanBuildFields, priceNotesOf, SourceLabel, useNamer } from '../../../plan-build/PlanBuildParts.tsx'
 import { usePlanBuildForm } from '../../../plan-build/usePlanBuildForm.ts'
 import { useOneRTarget } from '../../../plan-build/useOneRTarget.tsx'
+import { CancelBox, useCancelBox } from '../../../plan-cancel/index.ts'
 
 /**
  * The commitment: what he intends to do, written before he does it.
@@ -93,6 +94,7 @@ export function PlanForm({
   const built = usePlanBuildForm({ card, seed, position, accountId, instruments })
   const oneR = useOneRTarget(position, card) // UX-8 A3: the target follows 1R until he types his own (D-978)
   const [builtBaseline] = useState(built.draftValues)
+  const box = useCancelBox({ card, scale: position.instrument?.price_scale ?? null, accountId, symbol: position.symbol, rules: built.rulesFor(extraColumns(extras).entry_type) }) // «لغو ساختاری» (PLAN-CANCEL-1A)
   const namer = useNamer()
   const gates = usePlanGates(planDraftOf({
     accountId, cardId: card?.id, day, symbol: position.symbol, direction: position.direction, draft: position.draft,
@@ -114,18 +116,17 @@ export function PlanForm({
     const blank = 'risk_pct_bp' in blankRiskError(position) ? { risk_pct_bp: words.fields.blankRisk } : {}
     // PLAY-1A (his Q4, D-992): a play, or «بدون پلی», is pressed before a plan is saved — never blank.
     const noPlay = playMissing(extras) ? { setup_id: playWords.required } : {}
-    const unreadable = { ...positionErrors(position, words.refuse), ...blank, ...noPlay, ...built.linkErrors(extraColumns(extras).analysis_card_id) }
+    const unreadable = { ...positionErrors(position, words.refuse), ...blank, ...noPlay, ...built.linkErrors(extraColumns(extras).analysis_card_id), ...box.errors(position.draft.entryScaled, position.direction) }
     if (Object.keys(unreadable).length > 0) {
       setErrors(unreadable)
       return null
     }
 
-    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type), target_rule: oneR.rule }
+    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type), ...box.columns(), target_rule: oneR.rule }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
   }
-
   return (
     <CardFormFrame
       card={card}
@@ -146,20 +147,20 @@ export function PlanForm({
       })}
       onCancel={onCancel}
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras), ...built.draftValues, ...oneR.draftValues }}
+      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras), ...built.draftValues, ...oneR.draftValues, ...box.draftValues }}
       baselineValues={{
         body: card?.body ?? seed?.body ?? '',
         timeframe: openingTimeframe ?? '',
         ...position.baselineValues,
         ...extrasDraft(openingOfExtras),
-        ...builtBaseline, ...oneR.baselineValues,
+        ...builtBaseline, ...oneR.baselineValues, ...box.baselineValues,
       }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
         position.restoreFromDraft(values)
         setExtras(extrasFromDraft(values))
-        built.restore(values); oneR.restore(values)
+        built.restore(values); oneR.restore(values); box.restore(values)
       }}
     >
       {/* "Notes" rather than `BodyField`'s default "Entry" — this form has a price field by that
@@ -238,6 +239,7 @@ export function PlanForm({
           <PlanGateRows answer={gates} currency={currency} entryFar={built.entryFar} />
         </RiskGroup>
       )}
+      <CancelBox box={box} errors={errors} direction={position.direction} />
       <PlanExtrasFields cardId={card?.id} day={day} definition={definition} extras={extras} errors={errors} onChange={setExtras} />
       <PlanBuildFields built={built} direction={position.direction} entryScaled={position.draft.entryScaled} stopScaled={position.draft.stopScaled} entryType={extraColumns(extras).entry_type} priceScale={position.instrument?.price_scale ?? null} />
       {/* Today's loss so far, before the next trade is planned (D-205) — on a new plan only, and only for today. */}

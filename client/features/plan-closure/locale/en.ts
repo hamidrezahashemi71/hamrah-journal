@@ -16,6 +16,8 @@ const words = {
   expire: 'Expired',
   withdrawn: (time: string): ReactNode => sentence('Withdrawn at ', ltr(time), '.'),
   expired: (time: string): ReactNode => sentence('Expired at ', ltr(time), '.'),
+  /** PLAN-CANCEL-1A (D-1045), §138 PROPOSED: a plan never placed, closed by itself on its structural cancel's touch. */
+  structural: (time: string): ReactNode => sentence('Closed at ', ltr(time), ' by its structural cancel.'),
   /** A plan that closed by itself, and why (UX-11 item 14(v), §135): never sent, never placed, or its order ended. */
   lapsed: {
     unsent: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), ' — never sent.'),
@@ -24,7 +26,7 @@ const words = {
   },
   reopen: 'Reopen',
   /** The inactive plan's chip (UX-8 A6, §121; §135) — the words its lines use. */
-  state: { MISSED: 'Missed', WITHDRAWN: 'Set aside', EXPIRED: 'Expired', LAPSED: 'Closed' },
+  state: { MISSED: 'Missed', WITHDRAWN: 'Set aside', EXPIRED: 'Expired', LAPSED: 'Closed', STRUCTURAL: 'Structural cancel' },
   byBroker: (ticket: string, state: ClosedOrderState, brokerTime: string): ReactNode =>
     sentence('Closed by MetaTrader: order ', ltr(ticket), ` ${ENDED[state]} at broker `, ltr(brokerTime), '.'),
 }

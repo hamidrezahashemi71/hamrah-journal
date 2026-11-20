@@ -19,7 +19,7 @@ const min = (n: number): number => n * 60_000
 const DAY_END = at('2026-11-19T22:00:00.000Z') // broker midnight at UTC+2
 
 const PLAN: LapsePlan = { created_at: WRITTEN, updated_at: WRITTEN, triggered_at: null, trigger_required: null }
-const FACTS: LapseFacts = { lapseMinutes: 60, exitByMs: null, dayEndMs: DAY_END, reopenedMs: null, held: null, releasedMs: null, holdEndMs: DAY_END }
+const FACTS: LapseFacts = { lapseMinutes: 60, exitByMs: null, ownExpiry: null, structuralMs: null, dayEndMs: DAY_END, reopenedMs: null, held: null, releasedMs: null, holdEndMs: DAY_END }
 /** A read of the day's deals naming none of these orders, made after every answer below. */
 const NONE: Dealt = { tickets: new Set(), atMs: at('2026-11-20T00:00:00.000Z') }
 

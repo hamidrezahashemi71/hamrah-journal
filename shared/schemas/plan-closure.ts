@@ -16,15 +16,17 @@ import { BrokerTimeSchema, IdSchema, IsoInstantSchema, TicketSchema } from './pr
  *   order ended by its time and was not sent again. No broker evidence.
  * - `LAPSED` «بسته شد» (0077, UX-11 item 14): the plan closed by itself — never sent and past its moment, or its order
  *   cancelled or removed by its price and not sent again. No broker evidence.
+ * - `STRUCTURAL` «لغو ساختاری» (0079, PLAN-CANCEL-1A): a plan never placed closed by itself on its structural cancel's
+ *   touch (the lapse rule, D-1045). No broker evidence.
  *
- * The three without evidence are his to undo («باز کردن دوباره», `reopenRefusal`); the broker's is not.
+ * The four without evidence are his to undo («باز کردن دوباره», `reopenRefusal`); the broker's is not.
  */
 export const ClosedOrderStateSchema = z.enum(['CANCELED', 'EXPIRED', 'REJECTED'])
 
 const OrderTicketSchema = TicketSchema.refine((ticket) => ticket.startsWith('ORDER:'), 'a closure names an ORDER: ticket')
 
 /** The closures that carry no broker evidence — the ones he may undo. */
-export const OWN_CLOSURE_SOURCES = ['WITHDRAWN', 'EXPIRED', 'LAPSED'] as const
+export const OWN_CLOSURE_SOURCES = ['WITHDRAWN', 'EXPIRED', 'LAPSED', 'STRUCTURAL'] as const
 export type OwnClosureSource = (typeof OWN_CLOSURE_SOURCES)[number]
 
 const ownClosure = <S extends OwnClosureSource>(source: S) => z.strictObject({
@@ -52,6 +54,7 @@ export const PlanClosureSchema = z.discriminatedUnion('source', [
   ownClosure('WITHDRAWN'),
   ownClosure('EXPIRED'),
   ownClosure('LAPSED'),
+  ownClosure('STRUCTURAL'),
 ])
 
 export type ClosedOrderState = z.infer<typeof ClosedOrderStateSchema>

@@ -34,12 +34,12 @@ interface DayPlan {
 
 // The same three plans as the oracle's `PLANS`, prices at the file's scale of 1000.
 const PLANS: Readonly<Record<string, DayPlan>> = {
-  P1: { plan: { side: 'LONG', invalidation: { rule: 'M5_CLOSE_BEYOND', levelScaled: 4_151_000 }, oneRScaled: null, leg2: false, exitAt: null, writtenAt: at(11, 46) }, openedAt: null },
+  P1: { plan: { side: 'LONG', invalidation: { rule: 'M5_CLOSE_BEYOND', levelScaled: 4_151_000, since: at(11, 46) }, structural: null, oneRScaled: null, leg2: false, exitAt: null, writtenAt: at(11, 46) }, openedAt: null },
   P2: {
-    plan: { side: 'LONG', invalidation: { rule: 'M5_CLOSE_BEYOND', levelScaled: 4_145_000 }, oneRScaled: 4_158_000, leg2: true, exitAt: at(19, 0), writtenAt: at(11, 50) },
+    plan: { side: 'LONG', invalidation: { rule: 'M5_CLOSE_BEYOND', levelScaled: 4_145_000, since: at(11, 50) }, structural: null, oneRScaled: 4_158_000, leg2: true, exitAt: at(19, 0), writtenAt: at(11, 50) },
     openedAt: at(12, 2, 30),
   },
-  P3: { plan: { side: 'SHORT', invalidation: { rule: 'TRADES_BEYOND', levelScaled: 4_157_000 }, oneRScaled: null, leg2: false, exitAt: at(16, 30), writtenAt: at(12, 22, 30) }, openedAt: null },
+  P3: { plan: { side: 'SHORT', invalidation: { rule: 'TRADES_BEYOND', levelScaled: 4_157_000, since: at(12, 22, 30) }, structural: null, oneRScaled: null, leg2: false, exitAt: at(16, 30), writtenAt: at(12, 22, 30) }, openedAt: null },
 }
 
 const LOOKBACK = 150 * 60

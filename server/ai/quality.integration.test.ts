@@ -140,7 +140,7 @@ describe('the pack is blind', () => {
     createCard(temp.db, makeResultCard(account.id, { day: DAY, settles_card_id: trade.id, loss_minor: 5_000 }), BY_OWNER)
     addPlanConditionEvent(temp.db, {
       id: newId(), account_id: account.id, card_id: plan.id, symbol: 'XAUUSD', side: 'LONG', condition: 'INVALIDATION', invalidation_kind: 'M5_CLOSE_BEYOND', fired_time: brokerUnix(12, 15),
-      bar_time: brokerUnix(12, 10), level_scaled: 4_151_000, price_scaled: 4_150_005, price_scale: 1000, broker_offset_minutes: OFFSET, broker_day: DAY, detected_at: `${DAY}T13:45:05+03:30`,
+      bar_time: brokerUnix(12, 10), level_scaled: 4_151_000, price_scaled: 4_150_005, price_scale: 1000, broker_offset_minutes: OFFSET, broker_day: DAY, detected_at: `${DAY}T13:45:05+03:30`, cancel_when: null,
     })
     updateCard(temp.db, plan.id, { stop_price_scaled: 4_146_000, grade: 'C' }, `${DAY}T15:00:00+03:30`, BY_OWNER)
     addDayContext(temp.db, { id: newId(), account_id: account.id, day: DAY, context: 'RANGE', set_at: `${DAY}T15:00:00+03:30`, source: 'OWNER', note: '' })
@@ -148,7 +148,7 @@ describe('the pack is blind', () => {
     expect(qualityPack(qualityInput(temp.db, account.id, DAY, OFFSET)).text).toBe(before)
   })
 
-  it('carries what «ساخت #plan» wrote with a plan — from its row, where it is written once — and none of it once a side change cleared it', () => {
+  it('carries what «ساخت #plan» wrote with a plan — from its row, where it is written once — none of it once a side change cleared it, and its invalidation as first saved', () => {
     // PLAN-3's derivation of a LONG on yesterday's low at 4153.000, its structure 3.000 below (`assertPlanBuildIsWhole`).
     const sources: PlanSources = {
       symbol: 'XAUUSD', direction: 'LONG', atr_scaled: 6_570, family: 'SP2L', level: { source: 'PREV_DAY_LOW', scaled: 4_153_000 }, structure_scaled: 4_150_000,
@@ -163,9 +163,10 @@ describe('the pack is blind', () => {
     expect(line()).toBe('P2 · XAUUSD buy · written 11:00 · entry 4153.000 · stop 4148.000 · target 4170.000 · grade B · context in force: up · setup family SP2L · '
       + 'invalidation: an M5 close beyond 4150.000 · at 1R: partial, then break-even · leg 2: only on a fresh M5 signal in direction · out by 17:00 his clock')
 
-    // Turned to the other side after the save: the derivation is cleared (`clearBuild`), and nothing is left to say of it.
-    updateCard(temp.db, built.id, { direction: 'SHORT', stop_price_scaled: 4_158_000, target_price_scaled: 4_140_000 }, `${DAY}T15:00:00+03:30`, BY_OWNER)
-    expect(line()).toBe('P2 · XAUUSD buy · written 11:00 · entry 4153.000 · stop 4148.000 · target 4170.000 · grade B · context in force: up')
+    // Turned to the other side after the save: the derivation is cleared (`clearBuild`), and nothing is left to say of it;
+    // his invalidation, a LONG's, must go in the same save (PLAN-CANCEL-1A) — and the pack still reads it as first saved.
+    updateCard(temp.db, built.id, { direction: 'SHORT', stop_price_scaled: 4_158_000, target_price_scaled: 4_140_000, invalidation_kind: null, invalidation_level_scaled: null }, `${DAY}T15:00:00+03:30`, BY_OWNER)
+    expect(line()).toBe('P2 · XAUUSD buy · written 11:00 · entry 4153.000 · stop 4148.000 · target 4170.000 · grade B · context in force: up · invalidation: an M5 close beyond 4150.000')
   })
 })
 

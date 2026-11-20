@@ -19,6 +19,8 @@ function sentence(event: PlanConditionEvent): string {
   if (event.condition === 'INVALIDATION') return `invalidation — the ${bar} M1 bar traded ${below} ${price(event.level_scaled)}, to ${price(event.price_scaled)}`
   if (event.condition === 'ONE_R') return `1R ${price(event.level_scaled)} reached — ${event.side === 'LONG' ? 'bid' : 'ask'} ${price(event.price_scaled)}`
   if (event.condition === 'LEG2') return `leg 2 — a fresh M5 ${event.side === 'LONG' ? 'buy' : 'sell'} signal, the ${bar} bar, E1 ${price(event.price_scaled)}`
+  // PLAN-CANCEL-1A (0079): the level touched, on the side it was judged on — the M1 bar's low (at or below) or high (at or above).
+  if (event.condition === 'STRUCTURAL_CANCEL') return `structural cancel — the ${bar} M1 bar touched ${price(event.level_scaled)} (${event.cancel_when === 'GE' ? 'at or above' : 'at or below'}), at ${price(event.price_scaled)}`
   return 'exit time reached'
 }
 

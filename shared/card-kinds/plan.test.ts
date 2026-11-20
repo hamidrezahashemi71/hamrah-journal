@@ -149,7 +149,9 @@ describe('#plan and #trade carry the same position', () => {
       // 0051's six (D-838): what «ساخت #plan» derived and the rules it is to be executed by. The grade is on both kinds.
       'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
       // 0068's two (UX-8, D-978): a prep plan's «تریگر زد» and the form's 1R target — about an intention before its order.
-      'trigger_required', 'triggered_at', 'target_rule']
+      'trigger_required', 'triggered_at', 'target_rule',
+      // 0079's three (PLAN-CANCEL-1A, D-1043): the price at which an unfilled plan is void, why, and its own expiry.
+      'structural_cancel_price_scaled', 'structural_cancel_reason', 'plan_expiry_broker_minute']
     // 0017's six (23C-2): where a trade's stop came from, and the two stops it is never risked on — what MetaTrader saw.
     const TRADE_ONLY = [
       'from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'stop_source', 'stop_set_broker_time',

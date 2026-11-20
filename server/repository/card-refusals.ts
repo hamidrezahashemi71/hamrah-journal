@@ -1,6 +1,7 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import { drawnLinkRefusal, planLinkRefusal, settlesLinkRefusal } from '../../shared/card-kinds/link.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import { invalidationOffSide } from '../../shared/schemas/plan-cancel.ts'
 import { answersOutsideSetup, NO_SUCH_CHECKLIST_ITEM } from '../../shared/schemas/trade-review.ts'
 import type { LinkTargets } from './cards.ts'
 import type { Db } from '../db/connection.ts'
@@ -206,6 +207,8 @@ export function assertCreateAllowed(db: Db, row: Card, links: LinkTargets): void
   assertSettingsKnown(db, row)
   if (links !== 'live') return
   if (row.risk_typed_minor !== null || row.risk_typed_at !== null) throw new TypedRiskOnCreate('a risk typed afterwards is written by its own press on «تکمیل داده‌ها», never with a new card')
+  // A new plan's invalidation on the winning side of its entry (PLAN-CANCEL-1A) — a write's rule, never a restore's (`card-build.ts`).
+  if (invalidationOffSide(row) !== null) throw new CardNotEditable(row.direction === 'LONG' ? "a LONG's invalidation is at or below its entry — move it in «لغو ساختاری», or clear it" : "a SHORT's invalidation is at or above its entry — move it in «لغو ساختاری», or clear it")
 }
 
 /** A create that carries a risk typed afterwards (`assertCreateAllowed`) — a 400 in words. */

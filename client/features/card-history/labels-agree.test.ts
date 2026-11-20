@@ -9,6 +9,7 @@ import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
 import { STOP_WORDS } from '../cards/kinds/trade/stops/locale/index.ts'
 import { CARDS_WORDS } from '../cards/locale/index.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
+import { PLAN_CANCEL_WORDS } from '../plan-cancel/locale/index.ts'
 import { PLAN_LINK_WORDS } from '../plan-link/locale/index.ts'
 import { SCENARIO_WORDS } from '../scenarios/locale/index.ts'
 
@@ -55,6 +56,10 @@ const MIRRORED: readonly (readonly [string, Label, Label])[] = [
   ['order_type', FIELD_LABELS.order_type, both(BROKER_FACTS_WORDS, (w) => w.order)],
   ['scenario_label', FIELD_LABELS.scenario_label, both(SCENARIO_WORDS, (w) => w.label)],
   ['analysis_card_id', FIELD_LABELS.analysis_card_id, both(SCENARIO_WORDS, (w) => w.analysis)],
+  // PLAN-CANCEL-1A (0079): the «لغو ساختاری» box's own words; the level and «چرا» take the card's word, «لغو ساختاری».
+  ['plan_expiry_broker_minute', FIELD_LABELS.plan_expiry_broker_minute, both(PLAN_CANCEL_WORDS, (w) => w.box.expiry)],
+  ['invalidation_kind', FIELD_LABELS.invalidation_kind, both(PLAN_CANCEL_WORDS, (w) => w.box.invalidation)],
+  ['invalidation_level_scaled', FIELD_LABELS.invalidation_level_scaled, both(PLAN_CANCEL_WORDS, (w) => w.box.invalidationLevel)],
   ['body · entry', BODY_LABELS.entry, both(CARDS_WORDS, (w) => w.fields.entry)],
   ['body · note', BODY_LABELS.note, both(CARDS_WORDS, (w) => w.fields.note)],
   ['body · notes', BODY_LABELS.notes, both(RISK_WORDS, (w) => w.fields.notes)],

@@ -18,6 +18,7 @@ export function conditionLine(event: PlanConditionEvent, words: Words<typeof en>
   if (event.condition === 'INVALIDATION' && event.invalidation_kind !== null) return words.invalidation[event.invalidation_kind][event.side](price(event.level_scaled), time)
   if (event.condition === 'ONE_R') return words.oneR(price(event.level_scaled), time)
   if (event.condition === 'LEG2') return words.leg2[event.side](time)
+  if (event.condition === 'STRUCTURAL_CANCEL') return words.structural(price(event.level_scaled), time)
   return words.exit(time)
 }
 

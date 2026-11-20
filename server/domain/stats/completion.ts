@@ -1,3 +1,4 @@
+import type { ClosureSource } from '../../../shared/schemas/plan-closure.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { R_MISSING_CAUSES, type RMissingCause } from '../../../shared/r-basis.ts'
 import type { CompletionRow, CompletionState, NoRRow } from '../../../shared/schemas/completion.ts'
@@ -49,7 +50,8 @@ const tradeState = (cell: Cell): CompletionState => known(TRADE_STATES, required
  * A plan's closure is its closer's: his «کنار گذاشتم» or the sweep's withdrawal, «منقضی شد», a plan that closed by itself
  * (0077, UX-11A1), else the broker's (canceled, expired, rejected). A source the view names and this does not is refused.
  */
-const CLOSURE_STATES: Readonly<Record<string, CompletionState>> = { WITHDRAWN: 'WITHDRAWN', EXPIRED: 'EXPIRED', LAPSED: 'LAPSED', BROKER: 'NOT_FILLED' }
+// Typed by source (data-integrity-reviewer's minor 9): a closure source with no state of its own does not compile.
+const CLOSURE_STATES: Readonly<Record<ClosureSource, CompletionState>> = { WITHDRAWN: 'WITHDRAWN', EXPIRED: 'EXPIRED', LAPSED: 'LAPSED', STRUCTURAL: 'STRUCTURAL', BROKER: 'NOT_FILLED' }
 
 function planState(cell: Cell): CompletionState {
   const state = required(cell('state'), 'state')

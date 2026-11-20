@@ -1,5 +1,6 @@
 import { getCardKind, type CardKindId } from '../card-kinds/index.ts'
 import type { RevisionActor } from '../schemas/card-revision.ts'
+import type { ClosureSource } from '../schemas/plan-closure.ts'
 import { PLAN_CLOSURE_FIELD, type TrackedField } from './fields.ts'
 
 /**
@@ -37,6 +38,20 @@ export const BODY_LABELS: Readonly<Record<'entry' | 'note' | 'notes', Label>> = 
   entry: { fa: 'متن', en: 'Entry' },
   note: { fa: 'یادداشت', en: 'Note' },
   notes: { fa: 'توضیحات', en: 'Notes' },
+}
+
+/**
+ * **A plan's closure, by every source the table knows** — typed by `ClosureSource`, so a source added to `plan_closures`
+ * without its words does not compile (data-integrity-reviewer's minor 9, PLAN-CANCEL-1A).
+ */
+const CLOSURE_VALUE_LABELS: Readonly<Record<ClosureSource | 'MISSED', Label>> = {
+  WITHDRAWN: { fa: 'کنار گذاشته شد', en: 'Withdrawn' },
+  BROKER: { fa: 'در متاتریدر بسته شد', en: 'Closed by MetaTrader' },
+  MISSED: { fa: 'از دست رفت', en: 'Missed' }, // GREEN-3 (0043), PROPOSED
+  // UX-11A1 (0077), FARSI_COPY_REVIEW §135 APPROVED — the chip's own words.
+  EXPIRED: { fa: 'منقضی شد', en: 'Expired' },
+  LAPSED: { fa: 'بسته شد', en: 'Closed' },
+  STRUCTURAL: { fa: 'لغو ساختاری', en: 'Structural cancel' }, // PLAN-CANCEL-1A (0079), §138 PROPOSED — the chip's own words
 }
 
 /** `PROPOSED` marks a name proposed in §72 — no form or card names that field yet. */
@@ -96,6 +111,12 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   grade: { fa: 'درجهٔ پلن', en: 'Plan grade' }, // §100, PROPOSED
   analysis_symbol: { fa: 'نماد', en: 'Symbol' }, // §104, the #analysis form's own word
   live_of_card_id: { fa: 'معاملهٔ مربوط', en: 'Its trade' }, // §110, APPROVED 2026-11-03 — `settles_card_id`'s words: the trade it is of
+  // PLAN-CANCEL-1A (0079), §138 PROPOSED — the plan form's «لغو ساختاری» box's own words (`plan-cancel/locale`).
+  structural_cancel_price_scaled: { fa: 'لغو ساختاری', en: 'Structural cancel' },
+  structural_cancel_reason: { fa: 'چرای لغو ساختاری', en: 'Why it cancels' },
+  plan_expiry_broker_minute: { fa: 'ساعت انقضا', en: 'Expiry time' },
+  invalidation_kind: { fa: 'ابطال بعد از پر شدن', en: 'Invalidation after the fill' },
+  invalidation_level_scaled: { fa: 'سطح ابطال', en: 'Invalidation level' },
   [PLAN_CLOSURE_FIELD]: { fa: 'وضعیت پلن', en: 'Plan status' }, // PROPOSED
 }
 
@@ -131,14 +152,9 @@ export const VALUE_LABELS: Readonly<Record<string, Readonly<Record<string, Label
     TIME_STOP: { fa: 'توقف زمانی', en: 'Time stop' }, NEWS: { fa: 'خبر', en: 'News' }, FEAR: { fa: 'ترس', en: 'Fear' },
     OTHER: { fa: 'دیگر', en: 'Other' },
   },
-  [PLAN_CLOSURE_FIELD]: {
-    WITHDRAWN: { fa: 'کنار گذاشته شد', en: 'Withdrawn' },
-    BROKER: { fa: 'در متاتریدر بسته شد', en: 'Closed by MetaTrader' },
-    MISSED: { fa: 'از دست رفت', en: 'Missed' }, // GREEN-3 (0043), PROPOSED
-    // UX-11A1 (0077), FARSI_COPY_REVIEW §135 PROPOSED — the chip's own words.
-    EXPIRED: { fa: 'منقضی شد', en: 'Expired' },
-    LAPSED: { fa: 'بسته شد', en: 'Closed' },
-  },
+  /** PLAN-CANCEL-1A (0079): the box's two kinds, in the words of «قواعد اجرا» (§100). §138 PROPOSED. */
+  invalidation_kind: { M5_CLOSE_BEYOND: { fa: 'بسته‌شدن M5', en: 'M5 close' }, TRADES_BEYOND: { fa: 'معامله', en: 'Trades' } },
+  [PLAN_CLOSURE_FIELD]: CLOSURE_VALUE_LABELS,
 }
 
 /** An open plan, on the «وضعیت پلن» line (a closure's `from`, or a reopen's `to`). PROPOSED. */

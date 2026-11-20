@@ -1,4 +1,6 @@
-import { PlanConditionEventSchema, type PlanCondition, type PlanConditionEvent } from '../../shared/schemas/plan-condition.ts'
+import { firedInstantMs, PlanConditionEventSchema, type PlanCondition, type PlanConditionEvent } from '../../shared/schemas/plan-condition.ts'
+import type { CancelWhen } from '../../shared/executor/protocol.ts'
+import type { StructuralTouch } from '../../shared/plan-cancel.ts'
 import type { Db } from '../db/connection.ts'
 
 /**
@@ -11,7 +13,7 @@ import type { Db } from '../db/connection.ts'
  *   and again; the second meeting writes nothing.
  * - Every row passes its schema both ways.
  */
-const COLUMNS = 'id, account_id, card_id, symbol, side, condition, invalidation_kind, fired_time, bar_time, level_scaled, price_scaled, price_scale, broker_offset_minutes, broker_day, detected_at'
+const COLUMNS = 'id, account_id, card_id, symbol, side, condition, invalidation_kind, fired_time, bar_time, level_scaled, price_scaled, price_scale, broker_offset_minutes, broker_day, detected_at, cancel_when' // cancel_when: 0079, a structural cancel's side
 const VALUES = COLUMNS.split(', ').map((column) => `@${column}`).join(', ')
 
 const rowOf = (row: unknown): PlanConditionEvent => PlanConditionEventSchema.parse(row)
@@ -20,6 +22,16 @@ const rowOf = (row: unknown): PlanConditionEvent => PlanConditionEventSchema.par
 export function addPlanConditionEvent(db: Db, event: PlanConditionEvent): boolean {
   const row = PlanConditionEventSchema.parse(event)
   return db.prepare(`INSERT INTO plan_condition_events (${COLUMNS}) VALUES (${VALUES}) ON CONFLICT (card_id, condition) DO NOTHING`).run(row).changes === 1
+}
+
+/**
+ * **A plan's structural cancel's touch, as kept** (0079, PLAN-CANCEL-1A) — the level and side it was judged on and the
+ * instant it fired (`firedInstantMs`), for the lapse rule (`liveTouchMs`); null when it never was. Once per plan (UNIQUE).
+ */
+export function structuralTouchOf(db: Db, cardId: string): StructuralTouch | null {
+  const row = db.prepare("SELECT level_scaled, cancel_when, fired_time, broker_offset_minutes FROM plan_condition_events WHERE card_id = ? AND condition = 'STRUCTURAL_CANCEL'")
+    .get(cardId) as { level_scaled: number | null; cancel_when: CancelWhen | null; fired_time: number; broker_offset_minutes: number } | undefined
+  return row === undefined ? null : { level_scaled: row.level_scaled, cancel_when: row.cancel_when, firedMs: firedInstantMs(row) }
 }
 
 /** The conditions a plan has already fired — what the pass need not look for again. */

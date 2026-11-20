@@ -10,7 +10,8 @@ import { visible } from './card-visibility.ts'
  * "Has a rule to watch" names no kind: 0051's CHECKs hold the five rule columns to a #plan, so a row holding one is a
  * plan. A plan typed by hand holds none, and nothing is evaluated for it.
  */
-const HAS_A_RULE = "(plan.invalidation_kind IS NOT NULL OR plan.at_1r_action IS NOT NULL OR plan.leg2_condition = 'FRESH_M5_SIGNAL' OR plan.exit_by_minute IS NOT NULL)"
+// A structural cancel is a rule too (0079, PLAN-CANCEL-1A): a plan with only that is watched for its touch.
+const HAS_A_RULE = "(plan.invalidation_kind IS NOT NULL OR plan.at_1r_action IS NOT NULL OR plan.leg2_condition = 'FRESH_M5_SIGNAL' OR plan.exit_by_minute IS NOT NULL OR plan.structural_cancel_price_scaled IS NOT NULL)"
 
 /**
  * **Each live plan with a rule, by the tickets of the positions it leads to** — three ways, each a ticket MetaTrader

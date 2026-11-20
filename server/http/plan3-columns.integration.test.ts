@@ -63,11 +63,14 @@ describe('a built plan through the create', () => {
     expect((await send('POST', '/api/cards', { account_id: id, kind: 'NOTE', grade: 'A' })).status).toBe(400)
   })
 
-  it('refuses a derivation that is not this card’s: built for the other side, or an invalidation off its structure', async () => {
+  it('refuses a derivation that is not this card’s: built for the other side or symbol — and an invalidation on the winning side', async () => {
     const id = await account()
     expect((await send('POST', '/api/cards', { account_id: id, ...BUILT, plan_sources: { ...SOURCES, direction: 'LONG' } })).status).toBe(400)
     expect((await send('POST', '/api/cards', { account_id: id, ...BUILT, plan_sources: { ...SOURCES, symbol: 'US30' } })).status).toBe(400)
-    expect((await send('POST', '/api/cards', { account_id: id, ...BUILT, invalidation_level_scaled: 417_700 })).status).toBe(400)
+    // PLAN-CANCEL-1A (D-1043): the invalidation is his — away from the structure on its losing side it is «دستی», kept;
+    // on the winning side of the entry it is refused (a SHORT's lies at or above its entry).
+    expect((await send('POST', '/api/cards', { account_id: id, ...BUILT, invalidation_level_scaled: 417_700 })).status).toBe(201)
+    expect((await send('POST', '/api/cards', { account_id: id, ...BUILT, invalidation_level_scaled: 417_600 })).status).toBe(400)
   })
 })
 
@@ -78,16 +81,20 @@ describe('a patch', () => {
     expect((await send('PATCH', `/api/cards/${plan.id}`, { grade: 'A' })).status).toBe(200)
     expect((await send('PATCH', `/api/cards/${plan.id}`, { plan_sources: { ...SOURCES, lots_hundredths: 99 } })).status).toBe(400)
     expect((await send('PATCH', `/api/cards/${plan.id}`, { exit_by_minute: 600 })).status).toBe(400)
-    expect(getCard(temp.db, plan.id)).toMatchObject({ grade: 'A', plan_sources: SOURCES, exit_by_minute: 1_170 })
+    // …but the invalidation, his to edit since PLAN-CANCEL-1A (D-1043), in the patch like any field of his.
+    expect((await send('PATCH', `/api/cards/${plan.id}`, { invalidation_level_scaled: 417_900 })).status).toBe(200)
+    expect(getCard(temp.db, plan.id)).toMatchObject({ grade: 'A', plan_sources: SOURCES, exit_by_minute: 1_170, invalidation_level_scaled: 417_900 })
   })
 
-  it('that turns a built plan to the other side clears what was derived for the old one, in the same write', async () => {
+  it('that turns a built plan to the other side clears what was derived for the old one, in the same write — his invalidation stays where it still holds', async () => {
     const id = await account()
     const plan = (await (await send('POST', '/api/cards', { account_id: id, ...BUILT })).json()) as { id: string }
     const flipped = await send('PATCH', `/api/cards/${plan.id}`, { direction: 'LONG', stop_price_scaled: 417_000, target_price_scaled: 418_500 })
     expect(flipped.status, await flipped.clone().text()).toBe(200)
     expect(getCard(temp.db, plan.id)).toMatchObject({
-      direction: 'LONG', grade: 'B', plan_sources: null, invalidation_kind: null, invalidation_level_scaled: null, at_1r_action: null, leg2_condition: null, exit_by_minute: null,
+      direction: 'LONG', grade: 'B', plan_sources: null, at_1r_action: null, leg2_condition: null, exit_by_minute: null,
+      // PLAN-CANCEL-1A (D-1043): his now, never cleared by a move — at the entry it holds for a LONG as for a SHORT.
+      invalidation_kind: 'M5_CLOSE_BEYOND', invalidation_level_scaled: 417_660,
     })
   })
 })

@@ -45,13 +45,18 @@ function outcomeText(answer: Exclude<ReplaceAnswer, { outcome: 'sent' } | { outc
  * up to 30 seconds; the dialog says so while it waits, and Esc or × then ask first (the server finishes either way).
  * Sent: a toast, and the card's line shows the new order. Anything else: its sentence here, and nothing more is sent.
  */
-export function EditConditionsDialog({ plan, order, onClose }: { readonly plan: Card; readonly order: ExecutorOrder; readonly onClose: () => void }) {
+export function EditConditionsDialog({ plan, order, initial, onClose }: {
+  readonly plan: Card; readonly order: ExecutorOrder
+  /** Where the draft opens — the order's own conditions by default; the plan's own, from its «لغو ساختاری» line (PLAN-CANCEL-1A). */
+  readonly initial?: ConditionsDraft
+  readonly onClose: () => void
+}) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const moods = useWords(DAY_MOOD_WORDS).names
   const { currency } = usePlanExecutor()
   const supply = useCardFormSupply()
   const say = useToast()
-  const [draft, setDraft] = useState<ConditionsDraft>(() => draftOfOrder(order))
+  const [draft, setDraft] = useState<ConditionsDraft>(() => initial ?? draftOfOrder(order))
   const [preflight, setPreflight] = useState<Preflight | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

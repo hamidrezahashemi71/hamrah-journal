@@ -2,6 +2,7 @@ import { brokerDayOfUnix, brokerNowUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { triggersOf, type MarketNow, type PlanToWatch } from '../../shared/plan-conditions/evaluate.ts'
 import { planToWatch } from '../../shared/plan-conditions/watch.ts'
+import type { Dealt } from '../../shared/plan-lapse.ts'
 import type { LivePosition } from '../../shared/schemas/live.ts'
 import { PlanConditionEventSchema, type PlanCondition } from '../../shared/schemas/plan-condition.ts'
 import { M1_SECONDS } from '../../shared/sp2l/bars.ts'
@@ -11,12 +12,15 @@ import { getAccount } from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { addPlanConditionEvent, firedConditionsOf } from '../repository/plan-condition-events.ts'
+import { levelsSetAtOf } from '../repository/plan-levels.ts'
+import { listScenarioMembers } from '../repository/scenario-groups.ts'
 import type { Watched } from '../signals/pass.ts'
 import { readWindow } from '../signals/read.ts'
 import type { OhlcBarsSource } from '../terminal/bars-source.ts'
 import { readJudgedQuote } from '../terminal/judged-quote.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
 import { candidatesOf, type Candidate } from './candidates.ts'
+import { judgesStructural } from './structural-gate.ts'
 
 /**
  * **SIG-A's condition engine** (the owner's amendment of 2026-10-30, D-860) — one more pass on the server's one loop
@@ -51,6 +55,8 @@ export interface ConditionPassDeps {
   readonly quotes: QuoteSource
   /** The positions MetaTrader holds open on the watched login, as the guard last read them — null when it has not. */
   readonly positions: () => readonly LivePosition[] | null
+  /** The day's deals by the guard's last read (the executor's `dealtOf`) — a structural cancel is judged only on a plan surely unfilled; none: none judged with a ticketed order. */
+  readonly dealtOf?: (accountId: string) => Dealt | null
   readonly newId: () => string
   readonly report?: (cause: unknown) => void
 }
@@ -80,7 +86,8 @@ export function createConditionPass(deps: ConditionPassDeps): ConditionPass {
   async function marketOf(accountId: string, login: number, symbol: string, watching: readonly Watching[], offset: number, brokerNow: number, now: Date, at: string) {
     const instrument = getInstrument(deps.db, accountId, symbol)
     if (instrument === null) return null
-    const needsBars = watching.some(({ plan, fired, position }) => (plan.invalidation !== null && !fired.has('INVALIDATION')) || (plan.leg2 && position !== null && !fired.has('LEG2')))
+    const needsBars = watching.some(({ plan, fired, position }) => (plan.invalidation !== null && !fired.has('INVALIDATION')) || (plan.leg2 && position !== null && !fired.has('LEG2'))
+      || (plan.structural !== null && position === null && !fired.has('STRUCTURAL_CANCEL')))
     const needsQuote = watching.some(({ plan, fired, position }) => plan.oneRScaled !== null && position !== null && !fired.has('ONE_R'))
     const earliest = Math.min(...watching.map(({ plan }) => plan.writtenAt)) - LOOKBACK_SECONDS
     const from = minuteOf(Math.max(earliest, brokerNow - LONGEST_WINDOW_SECONDS))
@@ -105,8 +112,13 @@ export function createConditionPass(deps: ConditionPassDeps): ConditionPass {
     lastMinute.set(account.id, minute)
 
     const localOffset = -now.getTimezoneOffset()
-    const watching: Watching[] = candidatesOf(deps.db, account.id, brokerDayOfUnix(brokerNow), offset, deps.positions()).flatMap((candidate) => {
-      const plan = planToWatch(candidate.card, offset, localOffset)
+    const positions = deps.positions()
+    const gate = { positionsRead: positions !== null, dealt: deps.dealtOf?.(account.id) ?? null, members: listScenarioMembers(deps.db, account.id) }
+    const watching: Watching[] = candidatesOf(deps.db, account.id, brokerDayOfUnix(brokerNow), offset, positions).flatMap((candidate) => {
+      // Each editable level from when he last set it (PLAN-CANCEL-1A, D-1044) — never on bars before his edit; its
+      // structural cancel only on a plan surely unfilled (data-integrity-reviewer's M3).
+      const watched = planToWatch(candidate.card, offset, localOffset, levelsSetAtOf(deps.db, candidate.card.id))
+      const plan = watched === null || watched.structural === null || judgesStructural(deps.db, candidate, gate) ? watched : { ...watched, structural: null }
       return plan === null ? [] : [{ ...candidate, plan, fired: firedConditionsOf(deps.db, candidate.card.id) }]
     })
     const at = nowIsoWithOffset(now)

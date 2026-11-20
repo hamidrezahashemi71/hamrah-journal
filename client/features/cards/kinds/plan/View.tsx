@@ -1,3 +1,4 @@
+import { CancelLine } from '../../../plan-cancel/CancelLine.tsx'
 import { useWords } from '../../../../app/locale/useWords.ts'
 import { CardShell } from '../../../../design/index.ts'
 import { definitionFor } from '../../../../../shared/instrument-definition.ts'
@@ -67,6 +68,8 @@ export function PlanView({ card, chip, actions, dateNote, media, fold, marks, in
       />
       {/* The #trade recorded from it, on this day, and a press to it — B4's line (UX-9 4d); nothing before a trade. */}
       <PlanTradeLine card={card} />
+      {/* «لغو ساختاری» among its figures (PLAN-CANCEL-1A): the level, «ساعت انقضا», his reason — stays after a fill. */}
+      <CancelLine card={card} instruments={instruments} />
       {/* The order still to be typed into MetaTrader (WRAP-1 item 4b): a plan it holds no ticket for, and not closed. */}
       {card.mt5_ticket === null && closure === undefined && <OrderStrip card={card} instruments={instruments} />}
       {card.setup_id !== null && <p className={styles.fact} dir="auto" data-plan-setup={card.setup_id}>{review.line.setup(setupName(card.setup_id, review, setups))}</p>}

@@ -124,3 +124,33 @@ test('Settings → «Account» saves the switch and the lapse minutes; «Connect
   await form.locator('[data-exec-token-save]').click()
   await expect(value).toHaveValue('••••••••abcd')
 })
+
+/**
+ * **«لغو ساختاری» from the plan to the send** (PLAN-CANCEL-1A, his rulings of 2026-11-20): written on the plan, it is one
+ * quiet line among the card's figures, the closed box names it, and «MetaTrader» opens with the plan's own «ساعت انقضا» and
+ * level in the dialog's two boxes, each «From the plan» — his to change there, the plan's own fields never rewritten.
+ */
+test('a plan’s structural cancel and expiry: on the card, and in the send dialog’s boxes, from the plan', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Structural cancel (${testInfo.project.name})`, NO_RULES)
+  const plan = await postCard(page, {
+    account_id: accountId, day: today, occurred_at: `${today}T10:28:00+03:30`, ...PLAN,
+    structural_cancel_price_scaled: 416_000, structural_cancel_reason: 'no pullback, no plan', plan_expiry_broker_minute: 13 * 60,
+  })
+  await switchOn(page, accountId)
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  const card = page.locator(`[data-card-id="${plan.id}"]`)
+  await expect(card.locator('[data-plan-cancel-line]')).toContainText('Structural cancel: touch 4160.00 · until 13:00 broker time')
+  await expect(card.locator('[data-plan-cancel-line]')).toContainText('no pullback, no plan')
+
+  await card.locator('[data-executor-send]').click()
+  const conditions = page.getByRole('dialog').locator('[data-executor-conditions]')
+  await expect(conditions.locator('[data-executor-until]')).toHaveValue('13:00')
+  await expect(conditions.locator('[data-executor-cancel-price]')).toHaveValue('4160.00')
+  await expect(conditions).toContainText('From the plan')
+  await conditions.locator('[data-executor-cancel-price]').fill('4161.00')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  const day = await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json() as { cards: { id: string; structural_cancel_price_scaled: number | null }[] }
+  expect(day.cards.find((one) => one.id === plan.id)?.structural_cancel_price_scaled).toBe(416_000)
+})

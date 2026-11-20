@@ -40,7 +40,7 @@ const OWN: ReadonlySet<unknown> = new Set([...OWN_CLOSURE_SOURCES, 'MISSED'])
  * writes it with the closure it lifted) or taking «از دست رفت» back (`unmarkMissed`, the same act: he made it open again,
  * knowing the day). Not a column: an undo deletes what it lifts, and the line is the record.
  */
-function lastReopenOf(db: Db, cardId: string): number | null {
+export function lastReopenOf(db: Db, cardId: string): number | null {
   const reopen = listRevisions(db, cardId).find((revision) =>
     revision.changes.some((change) => change.field === PLAN_CLOSURE_FIELD && change.to === null && OWN.has(change.from)))
   return reopen === undefined ? null : Date.parse(reopen.at)

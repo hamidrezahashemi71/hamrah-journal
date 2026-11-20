@@ -5,8 +5,8 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { insertCardBefore0079 } from '../test-support/cards-before-0079.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -39,7 +39,7 @@ beforeEach(() => {
   expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE)
   accountId = createAccount(journal, makeAccount({ name: 'Alpari-Demo', mt5_account_number: 53_196_379 })).id
   plans = ['Buy the PDL retest.', 'Sell the PDH sweep.', 'Fade the spike.', 'Buy the 4100 level.'].map((body) =>
-    createCard(journal, makeCard(accountId, { kind: 'PLAN', body }), { by: 'owner' }).id)
+    insertCardBefore0079(journal, makeCard(accountId, { kind: 'PLAN', body })).id)
   journal.prepare('INSERT INTO account_guard_settings (account_id, updated_at) VALUES (?, ?)').run(accountId, INSTANT)
 })
 

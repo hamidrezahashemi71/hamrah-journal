@@ -189,7 +189,8 @@ describe('which plans it watches', () => {
   })
 
   it('a plan whose window would reach back more than seven days has no bar rule judged — never a later bar kept as the first', async () => {
-    plan(at(11, 46, 0), { mt5_ticket: 'ORDER:5001', invalidation_level_scaled: 4_400_000 }) // every close of the month is below it
+    // Every close of the month is below the level; the entry above it, as a LONG's invalidation lies (PLAN-CANCEL-1A).
+    plan(at(11, 46, 0), { mt5_ticket: 'ORDER:5001', entry_price_scaled: 4_450_000, stop_price_scaled: 4_440_000, target_price_scaled: 4_500_000, invalidation_level_scaled: 4_400_000 })
     positions = [position('POSITION:5001', at(12, 2, 30))]
     const eightDaysOn = at(12, 15) + 8 * 86_400
     await lookAt(passOf(connector(0, readOctoberBars()).source), eightDaysOn)

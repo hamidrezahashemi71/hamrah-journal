@@ -518,9 +518,11 @@ Source: `client/features/plan-trigger/TriggerPress.tsx`, `client/features/plan-t
 ### Inactive plan (UX-8 A6)
 Source: `client/features/cards/kinds/plan/inactive.ts`, `client/features/cards/kinds/plan/View.tsx`
 - A plan he marked «از دست رفت» or set aside («کنار گذاشتم», his or the morning sweep's) — and since UX-11A1 (D-1029)
-  one whose time ran out («منقضی شد») or that closed by itself («بسته شد») — is drawn with `CardShell`'s
+  one whose time ran out («منقضی شد») or that closed by itself («بسته شد»), and since PLAN-CANCEL-1A (D-1045) one its
+  structural cancel voided («لغو ساختاری») — is drawn with `CardShell`'s
   `tone="inactive"` and a chip in the header's meta — a hairline in `--border-strong`, `--text-secondary` at `--text-xs`,
-  `--radius-sm` — saying «از دست رفت», «کنار گذاشته شد», «منقضی شد» or «بسته شد» (law 1: the words, not the ink, say it).
+  `--radius-sm` — saying «از دست رفت», «کنار گذاشته شد», «منقضی شد», «بسته شد» or «لغو ساختاری» (law 1: the words, not the
+  ink, say it).
   Its line under the body stays as it was, with its undo.
 - Filled, broker-closed and open plans keep their look.
 - Don't: opacity; a fill; the loss red; muting a plan the broker closed.
@@ -745,8 +747,31 @@ Source: `client/features/plan-executor/CancelConditions.tsx`, `client/features/p
     or past his allowed hours (his clock). A warning, never a refusal: «ارسال» stays open; no calendar, no line.
 - **On the plan card**, under the status line while the order may be in MetaTrader: how its time is kept, one quiet
   line; ✖ «قیمت لغو زیر نظر نیست …» (`role="status"`) while its level has no EA of 1.02 or later running.
+- **Opened on the plan's own conditions** (PLAN-CANCEL-1A, his ruling of 13:43; D-1046): «ساعت انقضا» in the «ساعت بروکر»
+  box, the structural cancel in the price box (not in the simulator); each box still holding the plan's value carries
+  «از پلن» as its `note` (P2 — before the price box's own note). He may change or clear either; nothing is written back to
+  the plan. A plan time already past, or past the day's end, is the time row's ✖ and «ارسال» stays shut.
 - **Don't**: a time past the broker day's end; a ⚠ that refuses; a live order's condition changed in place (one press
-  cancels it and sends the plan again — §4 «سفارش پلن»); «Bid ≥ X» mirrored — it is one left-to-right run in a Farsi line.
+  cancels it and sends the plan again — §4 «سفارش پلن»); «Bid ≥ X» mirrored — it is one left-to-right run in a Farsi line;
+  a plan's value replaced silently by today's rule.
+
+### «لغو ساختاری» — a plan's structural cancel, on the form and the card (PLAN-CANCEL-1A)
+Source: `client/features/plan-cancel/CancelBox.tsx`, `client/features/plan-cancel/CancelLine.tsx`, `client/features/plan-cancel/box.ts`, `client/features/plan-cancel/line.ts`
+- **On the plan form** (D-1043): one native `<details>`, closed by default, after the size group and before «پلی» (S3:
+  Tab still runs entry → stop → target → size), behind a `--border` hairline at `--radius`. Its `<summary>`: «لغو ساختاری
+  (اختیاری)» at `--text-sm`, medium, and — when it holds a value — one line at `--text-xs` in `--text-secondary` naming
+  only what it holds: «لمس 3560.00 · تا 13:00 · ابطال: بسته‌شدن M5 بالای 3591.50». It opens by itself when a part refuses
+  the save; each refusal is its box's own `error`. Open: the level (`PriceField`), «چرا» (`TextInput`, one line,
+  `dir="auto"`), «ساعت انقضا» (`TextInput` HH:MM, `dir="ltr"`, its (i) saying it is the broker's clock); then «ابطال بعد از
+  پر شدن» — its two kinds as a `ChipGroup` in §100's words and its level, «از ساختار» or «دستی» under it (P2). A level
+  typed with no kind presses «بسته‌شدن M5».
+- **On the card** (D-1046): under the position summary, one line at `--text-xs` in `--text-secondary` — «لغو ساختاری: لمس
+  3560.00 · تا 13:00 بروکر» — and his «چرا» under it in `--text-faint`; kept after a fill. **Under the order's line**: a
+  live order lacking a value edited on the plan after the send — «سفارش زنده این شرط پلن را ندارد: …» and a ghost `sm`
+  «تغییر شرط‌های لغو» (§4 «سفارش پلن»'s dialog, opened on the plan's values); an open plan whose cancel was touched once —
+  «یک بار لمس شده — دیگر زیر نظر نیست». The touch itself is a `ConditionLines` line; the closure is `ClosureLine`'s.
+- Don't: a colour, a glyph or motion of its own (a plan's line, read by scanning — law 1, S5); the box open by default;
+  a second editor of the invalidation (the form's «قواعد اجرا» leaves it to the box); a send on an edit.
 
 ---
 

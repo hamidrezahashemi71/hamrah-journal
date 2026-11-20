@@ -89,7 +89,7 @@ describe('GET /api/live/accounts/:id/alerts', () => {
       addPlanConditionEvent(temp.db, {
         id: testId('rule'), account_id: account.id, card_id: plan.id, symbol: 'XAUUSD', side: 'LONG', condition: hour === 12 ? 'EXIT_BY_TIME' : 'INVALIDATION',
         invalidation_kind: hour === 12 ? null : 'M5_CLOSE_BEYOND', fired_time: minute, bar_time: hour === 12 ? null : minute - 300, level_scaled: hour === 12 ? null : 439_000,
-        price_scaled: hour === 12 ? null : 438_900, price_scale: 100, broker_offset_minutes: 180, broker_day: day, detected_at: '2026-10-12T12:16:38+03:30',
+        price_scaled: hour === 12 ? null : 438_900, price_scale: 100, broker_offset_minutes: 180, broker_day: day, detected_at: '2026-10-12T12:16:38+03:30', cancel_when: null,
       })
     }
     fired('2026-10-12', 12)

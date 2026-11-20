@@ -148,7 +148,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const ohlc = createOhlcBarsSource(connectorUrl)
   const live = rememberingPositions(createLiveSource(connectorUrl))
   const signals = createSignalPass({ db, bars: ohlc, calendar, newId, sim: instance === 'SIM' })
-  const conditions = createConditionPass({ db, bars: ohlc, quotes, positions: () => live.openPositions(), newId })
+  const conditions = createConditionPass({ db, bars: ohlc, quotes, positions: () => live.openPositions(), dealtOf: executor.dealtOf, newId })
   const breakouts = createBreakoutPass({ db, bars: ohlc, calendar, hostNowMs })
   const outcomes = createOutcomePass({ db, bars: ohlc, hostNowMs })
   // SIG-C (D-888): the declared candidate's weekly run and the taken signals' reconciliation — silent, off in the simulator.

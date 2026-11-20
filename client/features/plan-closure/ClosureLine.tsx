@@ -45,7 +45,7 @@ export function ClosureLine({ closure, onChanged }: { closure: PlanClosure; onCh
   const time = clockTime(closure.closed_at)
   // A plan that closed by itself says why, from its own orders (UX-11 item 14(v)) — never stored, the ledger is the record.
   const said = closure.source === 'LAPSED' ? words.lapsed[lapseCauseOf(orders)](time)
-    : { WITHDRAWN: words.withdrawn, EXPIRED: words.expired }[closure.source](time)
+    : { WITHDRAWN: words.withdrawn, EXPIRED: words.expired, STRUCTURAL: words.structural }[closure.source](time)
   return (
     <p className={styles.line} data-plan-closure={closure.source}>
       <span>{said}</span>

@@ -1,6 +1,7 @@
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { refOf } from '../../shared/card-ref/ref.ts'
 import { rowOfCard } from '../repository/card-columns.ts'
+import { cardBefore0079 } from './cards-before-0079.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 
 /**
@@ -129,7 +130,7 @@ export const CARD_COLUMNS_OF_0071: readonly string[] = ['risk_typed_minor', 'ris
 
 /** A card as the table holds it **before migration 0071**, for the migration tests that stop at 0070 or earlier. */
 export function cardBefore0071(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0071.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0079(card)).filter(([column]) => !CARD_COLUMNS_OF_0071.includes(column)))
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

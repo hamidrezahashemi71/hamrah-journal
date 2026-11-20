@@ -1,8 +1,10 @@
 import { DAY_SECONDS, brokerMidnight } from '../../shared/broker-day.ts'
 import { offsetFor } from '../../shared/clock-history.ts'
+import { liveTouchMs, ownExpiryMs } from '../../shared/plan-cancel.ts'
 import { exitByInstant, lapseOf, type Dealt, type LapseFacts } from '../../shared/plan-lapse.ts'
 import type { PlanHandHold } from '../../shared/schemas/plan-hand-hold.ts'
 import type { Account } from '../../shared/schemas/account.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
@@ -10,6 +12,8 @@ import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listLapseCandidates } from '../repository/plan-lapse.ts'
 import { closeOwn } from '../repository/plan-closures.ts'
+import { structuralTouchOf } from '../repository/plan-condition-events.ts'
+import { levelsSetAtOf } from '../repository/plan-levels.ts'
 
 /**
  * **Plans close by themselves** (UX-11 item 14 and its amendment, D-1030) — run by the server's one loop on every tick,
@@ -59,6 +63,36 @@ export function dayEndMs(db: Db, account: Account, day: string): number | null {
   return (end - offset * 60) * 1000
 }
 
+/**
+ * **The broker's offset from UTC on the day a plan was written** — what its own «ساعت انقضا» is read with (PLAN-CANCEL-1A,
+ * `ownExpiryMs`): the measurement in force on that date (`offsetFor`, the codebase's placement rule). Null with no login
+ * or no measurement: a broker minute means nothing without the broker's clock.
+ */
+export function writtenOffsetOf(db: Db, account: Account, createdAt: string): number | null {
+  const login = account.mt5_account_number
+  if (login === null) return null
+  const [first, ...rest] = listOffsetsFor(db, account.id, login)
+  if (first === undefined) return null
+  const created = Math.floor(Date.parse(createdAt) / 1000)
+  // Chosen twice: the broker date the first guess places it on may be the neighbour's on a clock-change day (reviewer's 5).
+  const guess = offsetFor(created + first.offset_minutes * 60, [first, ...rest]).offset_minutes
+  return offsetFor(created + guess * 60, [first, ...rest]).offset_minutes
+}
+
+/**
+ * **PLAN-CANCEL-1A's two facts** (D-1045): its own «ساعت انقضا» as an instant on the broker's clock, with the moment he set
+ * it; and its structural cancel's touch — only that of the level it holds now, after that level was set (`liveTouchMs`).
+ */
+function cancelFactsOf(db: Db, account: Account, plan: Card): Pick<LapseFacts, 'ownExpiry' | 'structuralMs'> {
+  const setAt = levelsSetAtOf(db, plan.id)
+  const created = Date.parse(plan.created_at)
+  const minute = plan.plan_expiry_broker_minute
+  const at = ownExpiryMs(created, minute, writtenOffsetOf(db, account, plan.created_at))
+  const ownExpiry = minute === null ? null : at === null ? 'no-clock' as const : { atMs: at, setMs: setAt.expiry === null ? created : Date.parse(setAt.expiry) }
+  const since = setAt.structural == null ? created : Math.max(created, Date.parse(setAt.structural))
+  return { ownExpiry, structuralMs: liveTouchMs(structuralTouchOf(db, plan.id), plan, since) }
+}
+
 /** The two holds as the rule reads them (D-1037): his screen first, then his hand; a released hold its release's moment. */
 function holdsOf(editing: boolean, hand: PlanHandHold | null): Pick<LapseFacts, 'held' | 'releasedMs'> {
   const releasedMs = hand?.released_at == null ? null : Date.parse(hand.released_at)
@@ -87,6 +121,7 @@ export function createLapsePass(deps: LapseDeps): LapsePass {
           const dayEnd = dayEndMs(db, account, plan.day)
           const facts: LapseFacts = {
             lapseMinutes, exitByMs: exitByInstant(plan.created_at, plan.exit_by_minute), dayEndMs: dayEnd, reopenedMs,
+            ...cancelFactsOf(db, account, plan),
             // A hand hold's end: its broker day's, else his local midnight after its day (reviewer's m1).
             holdEndMs: dayEnd ?? localDayEndMs(plan.day), ...holdsOf(deps.editHeld?.(plan.id) === true, hand),
           }

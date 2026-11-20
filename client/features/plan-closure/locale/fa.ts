@@ -26,6 +26,8 @@ const words: Words<typeof en> = {
   expire: 'منقضی شد',
   withdrawn: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' کنار گذاشته شد.'),
   expired: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' منقضی شد.'),
+  /** PLAN-CANCEL-1A (D-1045), §138 PROPOSED: closed by itself on its structural cancel's touch. */
+  structural: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' با لغو ساختاری بسته شد.'),
   /** A plan that closed by itself, and why (UX-11 item 14(v), §135): never sent, never placed, or its order ended. */
   lapsed: {
     unsent: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد — فرستاده نشد.'),
@@ -34,7 +36,7 @@ const words: Words<typeof en> = {
   },
   reopen: 'باز کردن دوباره',
   /** The inactive plan's chip (UX-8 A6, §121; §135) — the words its lines use. */
-  state: { MISSED: 'از دست رفت', WITHDRAWN: 'کنار گذاشته شد', EXPIRED: 'منقضی شد', LAPSED: 'بسته شد' },
+  state: { MISSED: 'از دست رفت', WITHDRAWN: 'کنار گذاشته شد', EXPIRED: 'منقضی شد', LAPSED: 'بسته شد', STRUCTURAL: 'لغو ساختاری' },
   byBroker: (ticket: string, state: ClosedOrderState, brokerTime: string): ReactNode =>
     sentence(CAUSE[state](ltr(ticket)), ' (ساعت بروکر ', ltr(brokerTime), ').'),
 }

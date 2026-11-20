@@ -32,6 +32,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'server/repository/scenario-groups.ts': 'the either/or pairing (`scenario_group_id`) — not a line of the history, by the write-path table',
   'server/repository/card-build.ts': 'clears a built plan’s derivation inside `updateCard`’s own write, whose revision records the side or symbol change; the derivation is not watched (PLAN-3)',
   'server/test-support/cards-before-0026.ts': 'test support: rows written raw into an older schema, which has no history table',
+  'server/test-support/cards-before-0079.ts': 'test support: rows written raw into a journal before 0079 — the chain`s newest link, as cards-before-0026.ts',
   'server/db/post-steps.ts': '0054’s and 0067’s backfills: a column the migration adds, filled once — the symbol of the answer the journal already held (D-871), each card’s reference id (D-975) — not an edit of his',
   'server/repository/card-marks.ts': 'his marks on the text — presentation, not an edit, as ★ (READ-1, 0058)',
   'server/repository/card-autosave.ts': 'the editor’s autosave: the text between two seals is not history — the seal (`updateCard`, diffed by `revisionBefore`) records it in one row (NOTE-1A, D-966)',

@@ -9,6 +9,7 @@ import { getContextProposal } from '../repository/context-proposals.ts'
 import { listDayContexts } from '../repository/day-contexts.ts'
 import { firstValuesOf, listPlansSavedBetween } from '../repository/day-plans.ts'
 import { getInstrument } from '../repository/instruments.ts'
+import { invalidationAsSaved } from '../repository/plan-levels.ts'
 import { listSignalsOfDay } from '../repository/signals.ts'
 
 /**
@@ -22,7 +23,9 @@ import { listSignalsOfDay } from '../repository/signals.ts'
  * once, by the create, and never tracked (`UNTRACKED_FIELDS`), so revision 0 never holds them — the row's value is the
  * value as first saved, as no UPDATE writes them (`NEVER_UPDATED`). A side or symbol change after the save clears all six
  * (`clearBuild`): then nothing is left to say of them, and they are absent, never reconstructed. `value` takes a tracked
- * column only, so an untracked one cannot be read from revision 0 again.
+ * column only, so an untracked one cannot be read from revision 0 again. **The invalidation is his to edit since
+ * PLAN-CANCEL-1A** (D-1043) and no longer cleared by a side change: it is read as first saved, from its history
+ * (`invalidationAsSaved`).
  */
 const str = (value: RevisionValue | undefined): string | null => (typeof value === 'string' ? value : null)
 const num = (value: RevisionValue | undefined): number | null => (typeof value === 'number' && Number.isInteger(value) ? value : null)
@@ -55,7 +58,8 @@ export function qualityInput(db: Db, accountId: string, day: string, brokerOffse
       grade: str(value('grade')),
       entry_type: str(value('entry_type')),
       family: card.plan_sources?.family ?? null,
-      invalidation: card.invalidation_kind === null || card.invalidation_level_scaled === null ? null : { rule: card.invalidation_kind, level_scaled: card.invalidation_level_scaled },
+      // His to edit since PLAN-CANCEL-1A: read as first saved, from its history — never an invalidation moved after the fill.
+      invalidation: invalidationAsSaved(db, card),
       at_1r: card.at_1r_action,
       leg2: card.leg2_condition,
       exit_by: hhmm(card.exit_by_minute),

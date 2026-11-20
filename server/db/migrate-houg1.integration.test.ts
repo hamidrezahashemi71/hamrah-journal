@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { EntryTriggerRowSchema } from '../../shared/schemas/entry-trigger.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently, restoreCard } from '../repository/deleted-cards.ts'
 import { INSTANT, makeAccount, makeTradeCard } from '../test-support/fixtures.ts'
+import { insertCardBefore0079 } from '../test-support/cards-before-0079.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -54,7 +54,7 @@ beforeEach(() => {
   expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE)
   defineForEveryNewAccount(journal)
   accountId = createAccount(journal, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 })).id
-  cardId = createCard(journal, makeTradeCard(accountId, { mt5_ticket: 'DEAL:1', body: 'بی‌حوصله بودم و وارد شدم.' }), { by: 'owner' }).id
+  cardId = insertCardBefore0079(journal, makeTradeCard(accountId, { mt5_ticket: 'DEAL:1', body: 'بی‌حوصله بودم و وارد شدم.' })).id
 })
 
 afterEach(() => {
@@ -124,6 +124,11 @@ describe('what a row goes with', () => {
   beforeEach(() => {
     apply()
     insert(triggerRow())
+    // The repository's delete and restore name every column of today's cards (0079 and on): the journal is brought to
+    // the latest migration, as his release does — none after 0076 touches entry_triggers.
+    const later = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql') && file > MIGRATION).sort()
+    for (const file of later) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
+    expect(migrateDeliberately(journal, scratch)).toEqual(later)
   })
 
   it('the bin keeps it, and the card’s restore finds it as it was', () => {

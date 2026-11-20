@@ -10,6 +10,7 @@ import { assertExcursionIsWhole } from './excursion-facts.ts'
 import { assertExitPriceHasItsScale } from './exit-facts.ts'
 import { assertNestingIsWhole } from './live-facts.ts'
 import { assertHypoIsWhole } from './missed-facts.ts'
+import { assertPlanCancel } from './plan-cancel.ts'
 import { assertPlanMarks } from './plan-marks.ts'
 import { assertPlanBuildIsWhole } from './plan-rules.ts'
 import { assertTypedRiskIsWhole } from './typed-risk.ts'
@@ -57,6 +58,7 @@ export function refineCardRow(row: CardRow, ctx: z.RefinementCtx): void {
   assertHypoIsWhole(row, ctx)
   assertTypedRiskIsWhole(row, ctx)
   assertPlanBuildIsWhole(row, ctx)
+  assertPlanCancel(row, ctx) // its structural cancel against its entry (0079, PLAN-CANCEL-1A)
   assertNestingIsWhole(row, ctx)
   assertPlanMarks(row, ctx, kindRecordedFrom(row.kind) !== null) // «نمایش روی چارت» only on a #plan (0065, D-961); AUTO_1R is 1R (0068)
   if (row.ref !== null && !row.ref.startsWith(`${CARD_KINDS[row.kind].refLetter}-`)) ctx.addIssue({ code: 'custom', path: ['ref'], message: `a ${row.kind} card's reference id starts with ${CARD_KINDS[row.kind].refLetter}-` })

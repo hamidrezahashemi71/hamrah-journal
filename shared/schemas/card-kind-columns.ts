@@ -3,6 +3,7 @@ import { EXCURSION_COLUMNS } from './excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from './exit-facts.ts'
 import { LIVE_COLUMNS } from './live-facts.ts'
 import { MISSED_COLUMNS } from './missed-facts.ts'
+import { PLAN_CANCEL_COLUMNS } from './plan-cancel.ts'
 import { PLAN_MARK_COLUMNS } from './plan-marks.ts'
 import { PLAN_BUILD_COLUMNS } from './plan-rules.ts'
 import { SCENARIO_COLUMNS } from './scenario.ts'
@@ -52,4 +53,5 @@ export const KIND_CONDITIONAL_COLUMNS = [
   ...PLAN_MARK_COLUMNS, // 0068
   'order_type', // 0069 — a #trade's alone
   ...TYPED_RISK_COLUMNS, // 0071 — a #trade's alone
+  ...PLAN_CANCEL_COLUMNS, // 0079 — a #plan's alone
 ] as const

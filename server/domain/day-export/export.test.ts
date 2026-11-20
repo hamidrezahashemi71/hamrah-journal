@@ -251,13 +251,16 @@ describe('day.md', () => {
     const fired = Date.UTC(2026, 9, 12, 12, 15) / 1000 // the broker's 12:15 on DAY
     const event = {
       id: testId('event'), account_id: ACCOUNT, card_id: plan.id, symbol: 'XAUUSD', side: 'LONG' as const, condition: 'INVALIDATION' as const, invalidation_kind: 'M5_CLOSE_BEYOND' as const,
-      fired_time: fired, bar_time: fired - 300, level_scaled: 415_100, price_scaled: 415_000, price_scale: 100, broker_offset_minutes: 180, broker_day: DAY, detected_at: INSTANT,
+      fired_time: fired, bar_time: fired - 300, level_scaled: 415_100, price_scaled: 415_000, price_scale: 100, broker_offset_minutes: 180, broker_day: DAY, detected_at: INSTANT, cancel_when: null,
     }
     const exit = { ...event, id: testId('exit'), condition: 'EXIT_BY_TIME' as const, invalidation_kind: null, bar_time: null, level_scaled: null, price_scaled: null, fired_time: fired + 3600 }
-    const written = dayMarkdown({ ...base, conditions: [event, exit] })
+    // PLAN-CANCEL-1A (0079): a structural cancel touched — its side in words, never «exit time» by default.
+    const touch = { ...event, id: testId('touch'), condition: 'STRUCTURAL_CANCEL' as const, invalidation_kind: null, fired_time: fired + 60, bar_time: fired, level_scaled: 414_500, price_scaled: 414_490, cancel_when: 'LE' as const }
+    const written = dayMarkdown({ ...base, conditions: [event, exit, touch] })
     const planSection = written.slice(written.indexOf('#plan'), written.indexOf('#trade'))
     expect(planSection).toContain('- Rule fired (broker time): invalidation — the 12:10 M5 bar closed below 4151.00, at 4150.00; 12:15\n')
     expect(planSection).toContain('- Rule fired (broker time): exit time reached; 13:15\n')
+    expect(planSection).toContain('- Rule fired (broker time): structural cancel — the 12:15 M1 bar touched 4145.00 (at or below), at 4144.90; 12:16\n')
     expect(text).not.toContain('Rule fired')
   })
 

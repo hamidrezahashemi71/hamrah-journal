@@ -9,7 +9,7 @@ import type { EXIT_FACT_COLUMNS } from './exit-facts.ts'
 import { NESTING } from './live-facts.ts'
 import type { MISSED_COLUMNS } from './missed-facts.ts'
 import type { TYPED_RISK_COLUMNS } from './typed-risk.ts'
-import type { PLAN_BUILD_COLUMNS } from './plan-rules.ts'
+import type { PLAN_WRITE_ONCE_COLUMNS } from './plan-rules.ts'
 import { patchOf } from './patch.ts'
 import { ReminderInputSchema } from './reminder.ts'
 
@@ -105,11 +105,12 @@ const TYPED_RISK = { risk_typed_minor: true, risk_typed_at: true } as const sati
 
 /**
  * **What «ساخت #plan» derived is written once, with the plan** (0051, PLAN-3): on the create, out of the patch and of the
- * repository's UPDATE. A patch that could rewrite the derivation could make a figure he typed read as the pack's.
+ * repository's UPDATE. A patch that could rewrite the derivation could make a figure he typed read as the pack's. The
+ * invalidation is his to edit since PLAN-CANCEL-1A (D-1043): in the patch, not here.
  */
 const PLAN_BUILD = {
-  plan_sources: true, invalidation_kind: true, invalidation_level_scaled: true, at_1r_action: true, leg2_condition: true, exit_by_minute: true,
-} as const satisfies Record<(typeof PLAN_BUILD_COLUMNS)[number], true>
+  plan_sources: true, at_1r_action: true, leg2_condition: true, exit_by_minute: true,
+} as const satisfies Record<(typeof PLAN_WRITE_ONCE_COLUMNS)[number], true>
 
 export { NESTING_COLUMNS } from './live-facts.ts' // out of the create, the patch and the UPDATE (LIVE-1, `live-facts.ts`)
 export const CreateCardInputSchema = CardRowSchema.omit({
