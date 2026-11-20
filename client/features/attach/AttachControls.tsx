@@ -1,11 +1,11 @@
 import { useState } from 'react'
 
 import { placedByItsLink } from '../../../shared/card-kinds/attach.ts'
-import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { HeaderMenuCheck, HeaderMenuFold, HeaderMenuNote, HeaderMenuSeparator, IconButton } from '../../design/index.ts'
 import { firstLineOf } from '../cards/fold/CardSummary.tsx'
+import { useKindName } from '../cards/kinds/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { useNesting } from './AttachLayer.tsx'
 import { ATTACH_WORDS } from './locale/index.ts'
@@ -22,6 +22,7 @@ const NAME_CHARS = 40
 export function AttachMenuSection({ card }: { card: Card }) {
   const nesting = useNesting()
   const words = useWords(ATTACH_WORDS)
+  const nameOf = useKindName()
   const [open, setOpen] = useState(false)
   if (nesting === null || placedByItsLink(card.kind)) return null
   const parents = nesting.parentsOf(card)
@@ -38,7 +39,7 @@ export function AttachMenuSection({ card }: { card: Card }) {
           onChange={(on) => { if (on) nesting.attach(card, parent); else nesting.detach(card) }}
           data-attach-option={parent.id}
         >
-          <bdi dir="auto">{words.option(clockTime(parent.occurred_at), getCardKind(parent.kind).hashtag, Array.from(firstLineOf(parent.body) ?? '').slice(0, NAME_CHARS).join(''))}</bdi>
+          <bdi dir="auto">{words.option(clockTime(parent.occurred_at), nameOf(parent.kind), Array.from(firstLineOf(parent.body) ?? '').slice(0, NAME_CHARS).join(''))}</bdi>
         </HeaderMenuCheck>
       ))}
     </>

@@ -7,6 +7,7 @@ import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 import { openSettings, saveSettings } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **GREEN-2 — the day's rules on screen** (D-662…D-669). The rules are the server's and the shared code's, held by
@@ -147,7 +148,7 @@ test('the picker opens by itself on the first open of a day with no mood, and no
   await expect(menu).toHaveCount(0)
   await expect(page.locator('header[data-sticky-bar] [data-mood-chip]')).toHaveText('Today’s mood not recorded')
   await page.reload()
-  await expect(page.getByRole('button', { name: '#plan' })).toBeEnabled()
+  await expect(newCardButton(page, 'PLAN')).toBeEnabled()
   await expect(menu).toHaveCount(0)
 
   // A result that closed the position — its volume not known, so the whole — asks; one press answers.

@@ -5,6 +5,7 @@ import type { Card } from '../shared/schemas/card.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { PNG_BASE64, toastOf, unfoldAll } from './helpers.ts'
 import { loss, postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow } from './kind-row.ts'
 
 /**
  * **Copying an `#analysis` and pasting it into another account, in the browser** (UX-4, D-469 … D-472).
@@ -19,7 +20,6 @@ import { loss, postCard, todayAndYesterday } from './journal-api.ts'
  */
 
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
-const rowOf = (page: Page, hashtag: string): Locator => page.locator('ol > li').filter({ hasText: hashtag })
 const pasteButton = (page: Page): Locator => page.locator('[data-paste-card]')
 
 async function uploadImage(page: Page, cardId: string, name: string): Promise<void> {
@@ -63,7 +63,7 @@ test('an analysis is copied from one account and pasted into another, with its i
   await openDayOf(page, from, today)
 
   // Folded, as a day opens: the badge is on the one line that stays.
-  const row = rowOf(page, '#analysis')
+  const row = kindRow(page, 'ANALYSIS')
   await expect(row.locator('[data-author-badge]')).toHaveText('AI · Claude')
   await expect(pasteButton(page)).toHaveCount(0)
 
@@ -86,7 +86,7 @@ test('an analysis is copied from one account and pasted into another, with its i
   await expect(page.locator('ol > li')).toHaveCount(0)
   await pasteButton(page).click()
 
-  const pasted = rowOf(page, '#analysis')
+  const pasted = kindRow(page, 'ANALYSIS')
   await expect(pasted).toHaveCount(1)
   await expect(pasted.locator('[data-author-badge]')).toHaveText('AI · Claude')
   await unfoldAll(page)
@@ -108,11 +108,11 @@ test('an analysis is copied from one account and pasted into another, with its i
   // Still waiting, so the same card can go into a third account: a second press pastes a second card here.
   await expect(pasteButton(page)).toBeEnabled()
   await pasteButton(page).click()
-  await expect(rowOf(page, '#analysis')).toHaveCount(2)
+  await expect(kindRow(page, 'ANALYSIS')).toHaveCount(2)
 
   // A reload empties the clipboard: it is the page's own state and nothing stored (D-472).
   await page.reload()
-  await expect(rowOf(page, '#analysis')).toHaveCount(2)
+  await expect(kindRow(page, 'ANALYSIS')).toHaveCount(2)
   await expect(pasteButton(page)).toHaveCount(0)
 })
 
@@ -127,12 +127,12 @@ test('a #trade and a #result offer no copy; an #analysis and a #note do', async 
   await openDayOf(page, account, today)
 
   await expect(page.locator('ol > li')).toHaveCount(5)
-  await expect(rowOf(page, '#analysis').locator('[data-card-copy]')).toHaveCount(1)
-  await expect(rowOf(page, '#note').locator('[data-card-copy]')).toHaveCount(1)
-  for (const hashtag of ['#trade', '#result', '#plan']) {
-    await expect(rowOf(page, hashtag).locator('[data-card-copy]'), hashtag).toHaveCount(0)
+  await expect(kindRow(page, 'ANALYSIS').locator('[data-card-copy]')).toHaveCount(1)
+  await expect(kindRow(page, 'NOTE').locator('[data-card-copy]')).toHaveCount(1)
+  for (const kind of ['TRADE', 'RESULT', 'PLAN'] as const) {
+    await expect(kindRow(page, kind).locator('[data-card-copy]'), kind).toHaveCount(0)
     // Its own actions are still there: only the copy is withheld.
-    await expect(rowOf(page, hashtag).locator('[data-card-delete]'), hashtag).toHaveCount(1)
+    await expect(kindRow(page, kind).locator('[data-card-delete]'), kind).toHaveCount(1)
   }
   // A card of his own carries no badge and no "copied from".
   await expect(page.locator('[data-author-badge]')).toHaveCount(0)
@@ -142,7 +142,7 @@ test('a #trade and a #result offer no copy; an #analysis and a #note do', async 
 test('pasting a card that was deleted since it was copied says so, pastes nothing, and stops offering it', async ({ page }) => {
   const { today, from, to, source } = await twoAccounts(page, 'Copy — gone')
   await openDayOf(page, from, today)
-  await rowOf(page, '#analysis').locator('[data-card-copy]').click()
+  await kindRow(page, 'ANALYSIS').locator('[data-card-copy]').click()
   await expect(pasteButton(page)).toBeVisible()
 
   expect((await page.request.delete(`/api/cards/${source.id}`)).ok()).toBe(true)

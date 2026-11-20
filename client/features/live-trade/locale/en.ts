@@ -31,7 +31,7 @@ const en = {
     belowMin: 'An add is not possible at this distance.',
     todayOnly: 'Today only, with the guard on.',
     plan: 'Plan',
-    planHint: 'Open a #plan with these figures. Nothing is saved until you save it.',
+    planHint: 'Open a plan with these figures. Nothing is saved until you save it.',
   },
   settings: {
     title: 'Live price',

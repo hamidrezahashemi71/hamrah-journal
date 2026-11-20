@@ -7,6 +7,8 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { SetupInUse } from '../../../shared/schemas/setup.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext, wordsFor } from '../../app/locale/useWords.ts'
+import type { CardKindId } from '../../../shared/card-kinds/types.ts'
+import { kindNameOf } from '../cards/kinds/index.ts'
 import { clipboardValueOf, COPY_FIELDS } from '../cards/risk/clipboardValue.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { PIN_WORDS } from './locale/index.ts'
@@ -47,23 +49,25 @@ const SETUPS: SetupInUse[] = [{
   id: 'p1', name: 'PLAY-1', version: '1', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, retired_at: null, created_at: AT, updated_at: AT, checklist: [], cards: 0,
 }]
 
-const ready = (plans: readonly Card[]): PanelRead => panelReadOf({ data: plans, error: null }, { data: INSTRUMENTS, error: null }, SETUPS, TODAY)
+/** A kind's name as the English panel reads it (UX-11 item 5): «Plan», never «#plan». */
+const NAME = (kind: CardKindId): string => kindNameOf(kind, 'en')
+const ready = (plans: readonly Card[]): PanelRead => panelReadOf({ data: plans, error: null }, { data: INSTRUMENTS, error: null }, SETUPS, TODAY, NAME)
 
 describe('what a row of the panel shows', () => {
   it('is nothing at all with no open plan', () => {
-    expect(panelRowsOf([], INSTRUMENTS, SETUPS, TODAY)).toEqual([])
+    expect(panelRowsOf([], INSTRUMENTS, SETUPS, TODAY, NAME)).toEqual([])
   })
 
   it('is one plan’s name, play and side, and each figure exactly `clipboardValueOf`’s, in MetaTrader’s order', () => {
-    const [row] = panelRowsOf([GOLD_PLAN], INSTRUMENTS, SETUPS, TODAY)
-    expect(row).toMatchObject({ name: '#plan · XAUUSD · 10:41', play: { title: 'PLAY-1 v1' }, side: 'LONG', symbol: 'XAUUSD', inMt5: false, approximate: false })
+    const [row] = panelRowsOf([GOLD_PLAN], INSTRUMENTS, SETUPS, TODAY, NAME)
+    expect(row).toMatchObject({ name: 'Plan · XAUUSD · 10:41', play: { title: 'PLAY-1 v1' }, side: 'LONG', symbol: 'XAUUSD', inMt5: false, approximate: false })
     expect(row?.figures.map((figure) => figure.field)).toEqual([...COPY_FIELDS])
     expect(row?.figures.map((figure) => figure.value)).toEqual(COPY_FIELDS.map((field) => clipboardValueOf(field, GOLD_PLAN, { price_scale: 100 })))
     expect(row?.figures.map((figure) => figure.value)).toEqual(['1.50', '3358.42', '3352.10', '3371.30'])
   })
 
   it('keeps three plans in the page’s order — a five-decimal pair at its scale, «Main», and the prep plan approximate', () => {
-    const rows = panelRowsOf([GOLD_PLAN, PAIR_PLAN, PREP_PLAN], INSTRUMENTS, SETUPS, TODAY)
+    const rows = panelRowsOf([GOLD_PLAN, PAIR_PLAN, PREP_PLAN], INSTRUMENTS, SETUPS, TODAY, NAME)
     expect(rows.map((row) => row.id)).toEqual([GOLD_PLAN.id, PAIR_PLAN.id, PREP_PLAN.id])
     expect(rows[1]).toMatchObject({ name: 'Fade A · EURUSD · 10:42', play: { title: 'Main' }, side: 'SHORT' })
     expect(rows[1]?.figures.map((figure) => figure.value)).toEqual(['0.04', '1.16752', '1.17000', '1.16500'])
@@ -71,44 +75,44 @@ describe('what a row of the panel shows', () => {
   })
 
   it('offers nothing of an approximate plan, its lots included (the brief: nothing to copy)', () => {
-    const [row] = panelRowsOf([PREP_PLAN], INSTRUMENTS, SETUPS, TODAY)
+    const [row] = panelRowsOf([PREP_PLAN], INSTRUMENTS, SETUPS, TODAY, NAME)
     expect(row?.approximate).toBe(true)
     expect(row?.figures).toEqual([])
   })
 
   it('is approximate only when entry, stop and target are all empty — one typed price is a plan of numbers', () => {
-    const [row] = panelRowsOf([{ ...PREP_PLAN, stop_price_scaled: 335_000 }], INSTRUMENTS, SETUPS, TODAY)
+    const [row] = panelRowsOf([{ ...PREP_PLAN, stop_price_scaled: 335_000 }], INSTRUMENTS, SETUPS, TODAY, NAME)
     expect(row?.approximate).toBe(false)
     expect(row?.figures.map((figure) => figure.value)).toEqual(['0.30', null, '3350.00', null])
   })
 
   it('offers no figure of a symbol with no definition — no scale, no number (P1)', () => {
-    const [row] = panelRowsOf([{ ...GOLD_PLAN, symbol: 'US30' }], INSTRUMENTS, SETUPS, TODAY)
+    const [row] = panelRowsOf([{ ...GOLD_PLAN, symbol: 'US30' }], INSTRUMENTS, SETUPS, TODAY, NAME)
     expect(row?.figures.map((figure) => figure.value)).toEqual([null, null, null, null])
   })
 
   it('marks a plan MetaTrader already holds and keeps its figures (his Q3)', () => {
-    const [row] = panelRowsOf([{ ...GOLD_PLAN, mt5_ticket: 'ORDER:9001' }], INSTRUMENTS, SETUPS, TODAY)
+    const [row] = panelRowsOf([{ ...GOLD_PLAN, mt5_ticket: 'ORDER:9001' }], INSTRUMENTS, SETUPS, TODAY, NAME)
     expect(row?.inMt5).toBe(true)
     expect(row?.figures.every((figure) => figure.value !== null)).toBe(true)
   })
 
   it('names a plan of another day with its day, and a play the list does not hold by its id', () => {
-    const [row] = panelRowsOf([{ ...GOLD_PLAN, day: '2026-11-13', setup_id: 'gone' }], INSTRUMENTS, SETUPS, TODAY)
-    expect(row?.name).toBe('#plan · XAUUSD · 13 Nov 10:41')
+    const [row] = panelRowsOf([{ ...GOLD_PLAN, day: '2026-11-13', setup_id: 'gone' }], INSTRUMENTS, SETUPS, TODAY, NAME)
+    expect(row?.name).toBe('Plan · XAUUSD · 13 Nov 10:41')
     expect(row?.play).toEqual({ title: 'gone' })
   })
 })
 
 describe('what the panel can say of the page’s two reads', () => {
   it('shows no number once either read failed, even with the last answer still held (D-1005)', () => {
-    expect(panelReadOf({ data: [GOLD_PLAN], error: 'offline' }, { data: INSTRUMENTS, error: null }, SETUPS, TODAY)).toEqual({ state: 'failed' })
-    expect(panelReadOf({ data: [GOLD_PLAN], error: null }, { data: INSTRUMENTS, error: 'offline' }, SETUPS, TODAY)).toEqual({ state: 'failed' })
+    expect(panelReadOf({ data: [GOLD_PLAN], error: 'offline' }, { data: INSTRUMENTS, error: null }, SETUPS, TODAY, NAME)).toEqual({ state: 'failed' })
+    expect(panelReadOf({ data: [GOLD_PLAN], error: null }, { data: INSTRUMENTS, error: 'offline' }, SETUPS, TODAY, NAME)).toEqual({ state: 'failed' })
   })
 
   it('waits for both reads before it lists anything', () => {
-    expect(panelReadOf({ data: null, error: null }, { data: INSTRUMENTS, error: null }, SETUPS, TODAY)).toEqual({ state: 'loading' })
-    expect(panelReadOf({ data: [GOLD_PLAN], error: null }, { data: null, error: null }, SETUPS, TODAY)).toEqual({ state: 'loading' })
+    expect(panelReadOf({ data: null, error: null }, { data: INSTRUMENTS, error: null }, SETUPS, TODAY, NAME)).toEqual({ state: 'loading' })
+    expect(panelReadOf({ data: [GOLD_PLAN], error: null }, { data: null, error: null }, SETUPS, TODAY, NAME)).toEqual({ state: 'loading' })
   })
 })
 

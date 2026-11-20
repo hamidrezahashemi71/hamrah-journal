@@ -1,6 +1,6 @@
-import { getCardKind } from '../../../../shared/card-kinds/index.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { Button } from '../../../design/index.ts'
+import { useKindNoun } from '../kinds/index.ts'
 import { clockTime } from '../time.ts'
 import { DELETION_WORDS } from './locale/index.ts'
 import type { PendingDeletion } from './useCardDeletion.ts'
@@ -28,6 +28,7 @@ export function UndoDeleteStrip({
   onDismiss: () => void
 }) {
   const words = useWords(DELETION_WORDS).strip
+  const nounOf = useKindNoun()
   const [first] = pending.cards
   if (first === undefined) return null
 
@@ -35,7 +36,7 @@ export function UndoDeleteStrip({
     <div className={styles.strip} data-undo-strip>
       <p className={styles.text} role="status">
         {pending.cards.length === 1
-          ? words.oneDeleted(getCardKind(first.kind).hashtag, clockTime(first.occurred_at), pending.secondsLeft)
+          ? words.oneDeleted(nounOf(first.kind), clockTime(first.occurred_at), pending.secondsLeft)
           : words.manyDeleted(pending.cards.length, pending.secondsLeft)}
       </p>
       <Button variant="primary" size="sm" onClick={onUndo}>

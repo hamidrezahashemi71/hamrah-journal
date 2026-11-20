@@ -12,12 +12,12 @@ import { BlockText } from '../../../text-blocks/BlockText.tsx'
  * Anything else worth keeping. No chart, no money — the header holds only the badge of a note an AI wrote (UX-4), and,
  * since FIELD-1C, the bell of its reminder: when it rings next.
  */
-export function NoteView({ card, definition, actions, dateNote, media, fold, marks }: CardViewProps) {
+export function NoteView({ card, chip, actions, dateNote, media, fold, marks }: CardViewProps) {
   const reminded = useReminders().ofCard(card.id) !== null
   const author = metaWithAuthor(card, null)
   return (
     <CardShell
-      kind={definition}
+      kind={chip}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
       actions={actions}

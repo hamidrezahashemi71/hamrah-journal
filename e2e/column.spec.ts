@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { apply } from './form-cases.ts'
 import { dialogClosed, openADay, pressAPlayIfAsked, pressCardAction } from './helpers.ts'
+import { kindRow, newCardButton } from './kind-row.ts'
 
 /**
  * **13a's shell, measured on screen** — PHASE4 spec §2, §3 and Part E.
@@ -21,7 +22,6 @@ test.use({ viewport: { width: 1920, height: 1000 } })
 
 const JALALI_MONTH = '(?:فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)'
 
-const rowOf = (page: Page, hashtag: string): Locator => page.locator('ol > li').filter({ hasText: hashtag })
 
 /** A figure: the element holding its label span and its value span. */
 const figure = (scope: Locator, label: string): Locator => scope.getByText(label, { exact: true }).locator('..')
@@ -54,7 +54,7 @@ test('every screen is one centred column, 600px at most, in a window three times
     if (screen === 'month') {
       for (const [name, part] of [
         ['the day strip', page.getByRole('tablist')],
-        ['the picker', page.getByRole('button', { name: '#note' })],
+        ['the picker', newCardButton(page, 'NOTE')],
       ] as const) {
         const inner = await boxOf(part, name)
         expect(inner.x, `${name} starts inside the column`).toBeGreaterThanOrEqual(column.x)
@@ -68,7 +68,7 @@ test('a plan leads with risk and R:R, keeps every figure, and its ledger lines u
   await openADay(page, 'Position block')
 
   // 1.00% of 10,000.00 over a 1.00 stop on gold: 1.00 lot, which risks 100.00; a target 2.00 away is 2R.
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   for (const step of [
     { label: 'Notes', fill: 'Buy the London dip' },
     // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
@@ -84,7 +84,7 @@ test('a plan leads with risk and R:R, keeps every figure, and its ledger lines u
   await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 
-  const plan = rowOf(page, '#plan')
+  const plan = kindRow(page, 'PLAN')
   // **Day 22 changed this claim** (D-306): it was "gold is the default", and is now "he picked gold".
   await expect(plan).toContainText('XAUUSD Long')
   const figures = [
@@ -126,7 +126,7 @@ test('a plan leads with risk and R:R, keeps every figure, and its ledger lines u
   await page.getByRole('dialog').getByRole('button', { name: 'Add Trade' }).click()
   await dialogClosed(page)
 
-  const trade = rowOf(page, '#trade')
+  const trade = kindRow(page, 'TRADE')
   await expect(figure(trade, 'Entry')).toHaveText('Entry4400.00')
   // The precondition for what follows: without a size, an unpinned grid would put Entry in the first column.
   await expect(trade.getByText('Size', { exact: true })).toHaveCount(0)

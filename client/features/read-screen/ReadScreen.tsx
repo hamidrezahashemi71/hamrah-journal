@@ -8,8 +8,9 @@ import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
 import { applyMark, type MarkChange, type Marks } from '../../../shared/text-marks/marks.ts'
-import { useWords } from '../../app/locale/useWords.ts'
+import { useLanguage, useWords } from '../../app/locale/useWords.ts'
 import { Dialog, useToast } from '../../design/index.ts'
+import { kindNameOf } from '../cards/kinds/index.ts'
 import { dayStepOf } from '../cards/keymap.ts'
 import { useCardOrder } from '../cards/order/useCardOrder.ts'
 import { clockTime } from '../cards/time.ts'
@@ -46,6 +47,7 @@ interface ReadScreenProps {
 
 export function ReadScreen({ card, cards, images, event, instruments, onWalk, onClose }: ReadScreenProps) {
   const direction = useDirection() === 'rtl' ? 'rtl' : 'ltr'
+  const language = useLanguage()
   const kind = getCardKind(card.kind)
   const prose = kind.scenario === 'offered' ? splitBody(card.body).text : card.body
   const text = useRef<HTMLElement>(null)
@@ -89,7 +91,7 @@ export function ReadScreen({ card, cards, images, event, instruments, onWalk, on
       open
       size="reader"
       title={<ReadMeta card={card} attached={cards.filter((one) => one.attached_to_card_id === card.id).length} />}
-      label={`${kind.hashtag} ${clockTime(card.occurred_at)}`}
+      label={`${kindNameOf(card.kind, language)} ${clockTime(card.occurred_at)}`}
       onClose={onClose}
       onKeyDown={onKeyDown}
       footer={(
@@ -109,12 +111,13 @@ export function ReadScreen({ card, cards, images, event, instruments, onWalk, on
   )
 }
 
-/** The one quiet line at the top: `#hashtag · HH:MM · symbol · ★ · tags`, and «N کارت متصل» when cards are drawn under it. */
+/** The one quiet line at the top: `kind · HH:MM · symbol · ★ · tags` (the kind by its name, UX-11 item 5), and «N کارت متصل» when cards are drawn under it. */
 function ReadMeta({ card, attached }: { card: Card; attached: number }) {
   const words = useWords(READ_WORDS)
+  const language = useLanguage()
   const kind = getCardKind(card.kind)
   const parts = [
-    <bdi key="kind" dir="ltr" className={styles.hashtag}>{kind.hashtag}</bdi>,
+    <bdi key="kind" dir="auto" className={styles.hashtag}>{kindNameOf(card.kind, language)}</bdi>,
     <bdi key="time" dir="ltr">{clockTime(card.occurred_at)}</bdi>,
     card.symbol === null ? null : <bdi key="symbol" dir="ltr">{card.symbol}</bdi>,
     card.starred === 1 ? <span key="star" className={styles.star}>★</span> : null,

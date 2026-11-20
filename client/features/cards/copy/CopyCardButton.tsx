@@ -1,8 +1,8 @@
-import { getCardKind } from '../../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { Button } from '../../../design/index.ts'
 import { firstLineOf } from '../fold/CardSummary.tsx'
+import { useKindName } from '../kinds/index.ts'
 import { useCardClipboard } from './cardClipboard.ts'
 import { COPY_WORDS } from './locale/index.ts'
 import styles from './Copy.module.css'
@@ -18,6 +18,7 @@ import styles from './Copy.module.css'
 export function CopyCardButton({ card }: { card: Card }) {
   const words = useWords(COPY_WORDS)
   const clipboard = useCardClipboard()
+  const nameOf = useKindName()
   const waiting = clipboard.copied?.cardId === card.id
   const name = waiting ? words.copied : words.copy
 
@@ -29,7 +30,7 @@ export function CopyCardButton({ card }: { card: Card }) {
       data-state={waiting ? 'copied' : 'idle'}
       aria-label={name}
       title={name}
-      onClick={() => { clipboard.copy({ cardId: card.id, firstLine: firstLineOf(card.body) ?? getCardKind(card.kind).hashtag }) }}
+      onClick={() => { clipboard.copy({ cardId: card.id, firstLine: firstLineOf(card.body) ?? nameOf(card.kind) }) }}
     >
       <CopyIcon done={waiting} />
     </Button>

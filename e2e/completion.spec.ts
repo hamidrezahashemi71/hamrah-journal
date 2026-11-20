@@ -38,7 +38,8 @@ test('«آمار» opens «تکمیل داده‌ها»; one press settles a tra
   await expect(remaining).toHaveText('With no play: 2 left')
   await expect(page.locator(`[data-completion-row="${plan.id}"]`), 'the plan rides its trade').toHaveCount(0)
   const tradeRow = page.locator(`[data-completion-row="${trade.id}"]`)
-  await expect(tradeRow).toContainText('#trade')
+  await expect(tradeRow).toContainText('Trade') // the kind by its name, no «#» (UX-11 item 5)
+  await expect(tradeRow).not.toContainText('#trade')
   // Geometry, both directions: the plan's text stays one line, clipped on its row — the page never scrolls sideways.
   const planText = tradeRow.locator('[data-completion-text]')
   await expect(planText).toHaveText(long)

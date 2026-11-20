@@ -3,6 +3,7 @@ import type { CSSProperties, Ref } from 'react'
 import { WRITABLE_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { useKindName } from './kinds/index.ts'
 import { digitForKind } from './keymap.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import styles from './NewCardBar.module.css'
@@ -42,6 +43,7 @@ interface NewCardBarProps {
 
 export function NewCardBar({ onPick, variant = 'bar', disabled = false, ref }: NewCardBarProps) {
   const words = useWords(CARDS_WORDS).picker
+  const nameOf = useKindName()
 
   return (
     <div className={variant === 'compact' ? styles.compact : styles.bar} ref={ref}>
@@ -58,13 +60,14 @@ export function NewCardBar({ onPick, variant = 'bar', disabled = false, ref }: N
             // The registry names a token; this resolves it — the same contract `CardShell` uses, so
             // a kind's colour is declared once and read everywhere.
             style={{ '--kind-accent': `var(--${definition.accent})` } as CSSProperties}
-            // The visible hashtag stays inside the accessible name (WCAG 2.5.3), with the shortcut
+            // The visible name stays inside the accessible name (WCAG 2.5.3), with the shortcut
             // spoken rather than left as a bare digit a screen reader would read as part of it.
-            {...(digit === null ? {} : { 'aria-label': words.shortcut(definition.hashtag, digit) })}
+            {...(digit === null ? {} : { 'aria-label': words.shortcut(nameOf(definition.id), digit) })}
+            data-new-card={definition.id}
             onClick={() => { onPick(definition.id) }}
           >
-            {/* Isolated, so `#plan` does not read `plan#` in a right-to-left page (D-155). */}
-            <bdi dir="ltr">{definition.hashtag}</bdi>
+            {/* The kind's name (UX-11 item 5, D-1040) — Latin in English, his word in Farsi, so its own direction. */}
+            <bdi dir="auto">{nameOf(definition.id)}</bdi>
             {/*
               The shortcut, shown rather than hidden — this is what makes `N` worth having: it moves
               focus here, and here is where the digits are. `aria-hidden` because the key is already

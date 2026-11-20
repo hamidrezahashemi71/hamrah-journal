@@ -2,6 +2,7 @@ import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { HandWrittenTwin, SyncRow } from '../../../shared/day-sync/proposal.ts'
 import { legsAfter } from '../../../shared/day-sync/renumber.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { useKindNoun } from '../cards/kinds/index.ts'
 import { clockTime, clockTimeSeconds } from '../cards/time.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import { notAddsOf, type Picks } from './picks.ts'
@@ -24,12 +25,13 @@ export function PlanTwin({ row, twin, checked, disabled, onPlan }: {
   onPlan: (ticket: string, on: boolean) => void
 }) {
   const words = useWords(DAY_SYNC_WORDS)
+  const nounOf = useKindNoun()
   const source = getCardKind(row.kind).linkedFrom
   if (source === null) return null
   return (
     <label className={styles.choice} data-sync-plan-twin>
       <input type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={(event) => { onPlan(row.ticket, event.target.checked) }} />
-      {words.planTwin(getCardKind(source).hashtag, clockTime(twin.occurred_at))}
+      {words.planTwin(nounOf(source), clockTime(twin.occurred_at))}
     </label>
   )
 }

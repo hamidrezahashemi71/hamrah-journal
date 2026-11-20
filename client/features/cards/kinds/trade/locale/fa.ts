@@ -1,5 +1,5 @@
-import type { KindWords } from '../../types.ts'
+import type { KindWords } from '../../words.ts'
 
-const words = { label: 'معامله' } satisfies KindWords
+const words = { name: 'معامله', label: 'معامله', noun: { one: 'معامله', other: 'معامله' } } satisfies KindWords
 
 export default words

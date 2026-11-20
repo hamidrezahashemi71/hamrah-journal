@@ -15,6 +15,7 @@ import { useDayRules } from '../../../day-rules/dayRules.ts'
 import { GateLine } from '../../../sizing/GateLine.tsx'
 import { SIZING_WORDS } from '../../../sizing/locale/index.ts'
 import { useCardFormSupply } from '../../CardFormSupply.ts'
+import { useKindName } from '../index.ts'
 import { PlayChips } from '../../../plays/PlayChips.tsx'
 import { alternativeChoices, choiceName, type CardChoice, type PlanExtras } from './planExtras.ts'
 
@@ -46,11 +47,12 @@ export function PlanExtrasFields({ cardId, day, definition, extras, errors, onCh
   const { members } = useScenarios()
   const { openPlans } = usePlanLinks()
   const dayCards = useDayCards()
+  const nameOf = useKindName()
 
-  const alternatives = alternativeChoices(cardId, openPlans, members, definition.hashtag, day)
+  const alternatives = alternativeChoices(cardId, openPlans, members, nameOf(definition.id), day)
   const analyses: CardChoice[] = drawnCandidates(dayCards, definition.id).map((card) => ({
     id: card.id,
-    // An analysis is read by its first line: it has no name of its own, and its hashtag alone would name them all alike.
+    // An analysis is read by its first line: it has no name of its own, and its kind's name alone would name them all alike.
     name: choiceName({ ...card, label: firstLine(card.body) }, '', day),
   }))
   // The analysis it already names, when that card is on another day: kept as a choice, so a save never drops it.

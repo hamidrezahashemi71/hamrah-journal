@@ -18,8 +18,11 @@ import styles from './DayReview.module.css'
 import { PromoteAnswer } from '../lessons/Promote.tsx'
 import { ReviewTipSlot } from '../tips/ReviewTips.tsx'
 
-/** Not a card kind — a review has tables of its own (0031) — but it wears the card's shell: a hashtag and a quiet accent. */
-const REVIEW_ROW = { hashtag: '#review', accent: 'kind-balance' } as const
+/**
+ * Not a card kind — a review has tables of its own (0031) — but it wears the card's shell: a name and a quiet accent.
+ * Its name is the form's own legend («مرور روز»), no «#review» (UX-11 item 5, D-1040).
+ */
+const REVIEW_ACCENT = 'kind-balance'
 
 interface DayReviewProps {
   accountId: string
@@ -158,7 +161,7 @@ function Reviewed({ accountId, day, currency, view, onSaved }: PartProps) {
   return (
     <div className={styles.block} data-day-review={day}>
       <CardShell
-        kind={REVIEW_ROW}
+        kind={{ id: 'REVIEW', name: words.form.legend, accent: REVIEW_ACCENT }}
         time={clockTime(review.updated_at)}
         dateTime={review.updated_at}
         meta={review.discipline === null ? undefined : words.saved.rating(review.discipline)}

@@ -105,21 +105,21 @@ describe('a draft', () => {
 describe('choiceName and alternativeChoices', () => {
   it('reads a plan by his name for it, its symbol and its time — with the day when it is another day’s', () => {
     const named = plan({ scenario_label: 'Sell high', symbol: 'XAUUSD', direction: 'SHORT' })
-    expect(choiceName({ ...named, label: named.scenario_label }, '#plan', '2026-10-13')).toBe('Sell high · XAUUSD · 09:30')
-    expect(choiceName({ ...named, label: null }, '#plan', '2026-10-14')).toBe('#plan · XAUUSD · 13 Oct 09:30')
-    expect(choiceName({ ...plan(), label: null }, '#plan', '2026-10-13')).toBe('#plan · 09:30')
+    expect(choiceName({ ...named, label: named.scenario_label }, 'Plan', '2026-10-13')).toBe('Sell high · XAUUSD · 09:30')
+    expect(choiceName({ ...named, label: null }, 'Plan', '2026-10-14')).toBe('Plan · XAUUSD · 13 Oct 09:30')
+    expect(choiceName({ ...plan(), label: null }, 'Plan', '2026-10-13')).toBe('Plan · 09:30')
   })
 
   it('offers the open plans but itself, and keeps a sibling that is no longer open', () => {
     const [sell, buy, other] = [plan({ scenario_group_id: G, scenario_label: 'Sell high' }), plan({ scenario_group_id: G, scenario_label: 'Buy pullback' }), plan({ scenario_label: 'Other' })]
     // `buy` was filled: it is off the open list, and still this plan's alternative.
-    const choices = alternativeChoices(sell.id, [sell, other], [member(sell), member(buy, 'filled')], '#plan', '2026-10-13')
+    const choices = alternativeChoices(sell.id, [sell, other], [member(sell), member(buy, 'filled')], 'Plan', '2026-10-13')
     expect(choices).toEqual([{ id: other.id, name: 'Other · 09:30' }, { id: buy.id, name: 'Buy pullback · 09:30' }])
   })
 
   it('offers every open plan to a new one, each once', () => {
     const [sell, buy] = [plan({ scenario_group_id: G }), plan({ scenario_group_id: G })]
-    expect(alternativeChoices(undefined, [sell, buy], [member(sell), member(buy)], '#plan', '2026-10-13').map((one) => one.id)).toEqual([sell.id, buy.id])
+    expect(alternativeChoices(undefined, [sell, buy], [member(sell), member(buy)], 'Plan', '2026-10-13').map((one) => one.id)).toEqual([sell.id, buy.id])
   })
 })
 

@@ -27,9 +27,9 @@ const words: Words<typeof en> = {
     max: (r: string): string => `حداکثر ${r}R`,
   },
   link: {
-    line: (time: string): string => `پیوند خودکار به #analysis ساعت ${time}`,
+    line: (time: string): string => `پیوند خودکار به تحلیل ساعت ${time}`,
     undo: 'برداشتن',
-    done: 'پیوند #analysis برداشته شد',
+    done: 'پیوند تحلیل برداشته شد',
     failed: 'پیوند برداشته نشد — دوباره امتحان کنید',
   },
 }

@@ -5617,3 +5617,74 @@ his own clock and say nothing. Release names stay as the calendar writes them (L
 The editing hold has no words: it is the plan's edit form or send dialog being open, nothing he presses.
 
 - **Q6** — «دستی گذاشتم» on the press (his word), or «دستی در متاتریدر گذاشتم»?
+
+## 137. UX-11B — a card's kind by its name, no «#» (UX-11 item 5, D-1040) — **APPROVED by the owner, 2026-11-20** (before the commits: Q1 keep «حین معامله» / "Live"; Q2 the chip «واریز/برداشت», sentences keep «واریز یا برداشت»; Q3 keep «کارت معامله» / «کارت نتیجه» / «کارت حین معامله» where the bare name could be read as the deal; Q4 English sentences use ordinary plural, lower-case nouns — "2 plans were drawn from this analysis")
+
+His brief (item 5): everywhere the interface names a kind it reads Plan, Result, Trade, Note, Analysis, Live — without
+«#». His plan-mode answer of 2026-11-20: **in Farsi, the words the card forms already use** («پلن جدید», «ویرایش معامله»).
+So no new name is coined: each kind's `name` is its approved label (§3, §35, §110) but `#live`'s English, his word "Live".
+Figures, times and references stay Latin (UX rule 5); a name takes its own direction (`dir="auto"`), never an LTR isolate.
+
+**Not display names, unchanged** (his brief: change no export without his word): day.md's headings `### 10:42 #plan
+P-NKA0D` and the AI packs that embed them, the reference id `#N-7K3QM` and its copy (§120), the analytics files (kind
+ids), and the server's own English refusal sentences.
+
+### The names (`client/features/cards/kinds/*/locale`, `name`)
+
+| kind | English | Farsi |
+|---|---|---|
+| analysis | Analysis | تحلیل |
+| plan | Plan | پلن |
+| trade | Trade | معامله |
+| result | Result | نتیجه |
+| note | Note | یادداشت |
+| live | **Live** (his word; its sentences keep "Mid-trade") | حین معامله |
+| balance | ~~Deposit or withdrawal~~ **Deposit/withdrawal** (its chip; sentences: "deposit or withdrawal") | ~~واریز یا برداشت~~ **واریز/برداشت** (its chip — *his Q2*; sentences keep «واریز یا برداشت») |
+| the day's review (no kind) | Review of the day | مرور روز (the form's own legend) |
+
+Where: the card's chip, the new-card picker (and its spoken name «پلن، میانبر 2»), the filter's kinds, the read screen's
+meta line and name, «زیر کارتی قدیمی‌تر», «تکمیل داده‌ها»'s rows, the plans panel's names, the either/or line, the delete
+dialogs and the deletion strip, the sync and reconcile rows, the opening-balance warning.
+
+### The strings that spelled a hashtag by hand (the name, as a noun, in its place)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| plan-build `zone.LONG` / `.SHORT` | the buttons on an analysis's zone and a prep level | ~~#plan Buy / Sell~~ Buy plan / Sell plan | ~~#plan خرید / فروش~~ **پلن خرید / پلن فروش** |
+| plan-build `scenario`, ai-chat `makePlan` | «ساخت …» on a scenario and in «گفت‌وگو» | ~~Make #plan~~ Make a plan | ~~ساخت #plan~~ **ساخت پلن** |
+| ai-chat `saveAnalysis` | «گفت‌وگو»'s save | ~~Save as #analysis~~ Save as an analysis | ~~ذخیره به‌عنوان #analysis~~ **ذخیره به‌عنوان تحلیل** |
+| ai-chat `reasons.NO_SYMBOL` | the held send's reason | … record a plan or a trade first | نمادی برای کارت نیست — اول یک **پلن یا معامله** ثبت کنید |
+| calculator `toPlan` | the calculator's button (English only changed — the Farsi was already «ساخت پلن از این محاسبه») | Create a plan from this calculation | — |
+| attach `refused.PLACED_BY_LINK` | a drop of a live card | A live card stays under its own trade. | **کارت حین معامله** زیر معاملهٔ خودش می‌ماند. |
+| breakouts `link.line` / `link.done` | the automatic link line and its toast | Linked automatically to the analysis of 10:42 · The analysis link was removed | پیوند خودکار به **تحلیل** ساعت 10:42 · پیوند **تحلیل** برداشته شد |
+| deletion `delete.moments` / `permanent.moments` | the delete's count of a trade's live cards | N live card(s) … | N **کارت حین معامله** از این معامله‌ها … · N **کارت حین معامله‌اش** هم حذف می‌شود. |
+| day-sync `alreadyRecorded` | a sync row already on a card | … is already on a trade card in this account … | … همین حالا روی یک **کارت معامله** در این حساب هست … |
+| live-guard `settings.autoRecordHint` | the guard's settings | A trade card when a position opens and a result card at each exit. … | با باز شدن هر معامله یک **کارت معامله** و با هر خروج یک **کارت نتیجه**. … |
+| live-trade `planHint` | «پلن» on the position feed | Open a plan with these figures. … | یک **پلن** با همین ارقام باز می‌کند. … |
+| plan-executor `settings.intro` | Settings → the executor | A saved plan can be sent … | یک **پلن** ذخیره‌شده با فشار شما … |
+| reminders `empty` | the sidebar's reminders | No reminders. On a note, press «Reminder». | یادآوری ندارید. روی یک **یادداشت**، «یادآور» را بزنید. |
+| routine `titles.SCENARIOS`, `scenarios.plans` / `levels` / `noLevels` | the routine's third step | Scenarios and plan cards · Today’s plan cards: 1 — 2 to 3 · A plan from a prep level: · … with «Make a plan» on an analysis. | سناریوها و کارت‌های **پلن** · کارت‌های **پلن** امروز: 1 — 2 تا 3 · **پلن** از سطح پرپ: · … با «ساخت **پلن**» روی یک **تحلیل** بسازید. |
+| settings `sources.intro` | Settings → the AIs a card may name | The AIs an analysis or a note may name … | AIهایی که یک **تحلیل یا یادداشت** می‌تواند … |
+| stats `empty` | «آمار» with no trade | … or record a trade first. | … یا اول یک **معامله** ثبت کنید. |
+
+### The sentences that take a kind (the kind in place of the hashtag; no other word changes)
+
+**As ruled (Q4):** inside a sentence the kind is a **noun** — in English lower-case and plural unless its count is one
+("Link to your plan of 15:21", "1 trade was recorded from this plan", "2 plans were drawn from this analysis", "Deleted
+plan at 10:42"); in Farsi its label, which a number does not inflect («2 پلن»), so `#balance` reads «واریز یا برداشت» in a
+sentence. Chips, lists and row labels say the name.
+
+deletion `strip.oneDeleted` («پلن ساعت 10:42 حذف شد — …»), `permanent.linked` / `drawn` / `linkedDeleted` / `settledBy`
+(«1 معامله از این پلن ثبت شده است.», «این معامله، 2 کارت نتیجه دارد.»); cards `picker.shortcut` («پلن، میانبر 2»);
+day-sync `twin`, `choice.link`, `planTwin`, `destroyed`, `deleted`, `closureLine`, `fromTypedTrade`, `noTrade`,
+`tradeNotInJournal`, `notClosing`, `beforeOpened`; plan-link `propose` / `linked` («وصل کردن به پلن ساعت 10:42 خودتان»);
+reconcile `unsynced`, `heldBack.openingUnrecorded` / `tradeRowSkipped`, `resultDiffers`; opening-balance `cards` («این
+کارت‌های واریز یا برداشت پیش از نخستین معاملهٔ شما هستند:»).
+
+- **Q1** — `#live` reads «حین معامله» on its chip (the forms' word) and "Live" in English (yours) — keep, or a shorter
+  Farsi chip?
+- **Q2** — `#balance` reads «واریز یا برداشت» on its chip — the longest name in the header — keep, or a shorter word?
+- **Q3** — where a bare name could be read as the deal rather than the card, the sentence says «کارت معامله» /
+  «کارت نتیجه» / «کارت حین معامله» — keep, or the bare name everywhere?
+- **Q4** — English sentences take the name as it is, unpluralised ("2 Plan were drawn from this Analysis.", as the
+  hashtag read before) — keep, or plural forms?

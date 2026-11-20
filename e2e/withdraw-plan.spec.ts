@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { openADay, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, openPlansOf, postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow } from './kind-row.ts'
 
 /**
  * **"Set aside", «Expired», and their undo** (day 23B-5, HAMRAH_DAY_SYNC_SPEC §6, D-359; one control since UX-11A1 items
@@ -10,7 +11,7 @@ import { accountOnPage, goldPlan, openPlansOf, postCard, todayAndYesterday } fro
  * "Reopen" puts it back. Reversible, so no confirmation.
  */
 
-const planRow = (page: Page): Locator => page.locator('ol > li').filter({ hasText: '#plan' })
+const planRow = (page: Page): Locator => kindRow(page, 'PLAN')
 /** The plans the server holds open — what the «پلن‌های باز» strip listed until UX-6A item 3 (D-811). */
 const openIds = async (page: Page, accountId: string): Promise<string[]> => (await openPlansOf(page, accountId)).map((plan) => plan.id)
 /** The one control, in the plan's body where «از دست رفت» stood (UX-11A1). */

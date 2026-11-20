@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
 import { dialogClosed, openADay, pressAPlayIfAsked, unfoldAll } from './helpers.ts'
+import { kindRow, newCardButton } from './kind-row.ts'
 
 /**
  * **The warnings, in the browser** (D-140): beside the number, as he types, and never in the way of a save.
@@ -33,7 +34,7 @@ async function openADayWithRules(page: Page, name: string): Promise<string> {
   expect(response.ok(), 'the rules were saved on the account').toBe(true)
   await page.reload()
   await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads what is inside a card
-  await expect(page.getByRole('button', { name: '#plan' })).toBeEnabled()
+  await expect(newCardButton(page, 'PLAN')).toBeEnabled()
   return String(accountId)
 }
 
@@ -47,7 +48,7 @@ async function aPosition(page: Page, target: string): Promise<void> {
 
 test('a plan under his R:R says so beside the R:R, clears at 2R, and saves anyway', async ({ page }) => {
   await openADayWithRules(page, 'Warnings plan')
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await fill(page, 'Notes', 'زیر ۲R ولی می‌گیرم')
   await aPosition(page, '4401.50')
 
@@ -71,12 +72,12 @@ test('a plan under his R:R says so beside the R:R, clears at 2R, and saves anywa
   await pressAPlayIfAsked(page) // PLAY-1A (D-992): a #plan saves with a play pressed
   await dialog(page).getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
-  await expect(page.locator('ol > li').filter({ hasText: '#plan' })).toContainText('R:R1.50')
+  await expect(kindRow(page, 'PLAN')).toContainText('R:R1.50')
 })
 
 test('a trade gets a mark, not advice', async ({ page }) => {
   await openADayWithRules(page, 'Warnings trade')
-  await page.getByRole('button', { name: '#trade' }).click()
+  await newCardButton(page, 'TRADE').click()
   await aPosition(page, '4401.50')
   await fill(page, 'Volume (lots)', '2.00')
 
@@ -88,7 +89,7 @@ test('a trade gets a mark, not advice', async ({ page }) => {
 
 test('an account with no rules says nothing', async ({ page }) => {
   await openADay(page, 'Warnings none')
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await aPosition(page, '4401.50')
   await fill(page, 'Volume (lots)', '2.00')
 

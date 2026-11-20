@@ -6,6 +6,7 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Field, Select, useToast } from '../../design/index.ts'
 import { useDayCards } from '../cards/dayCards.ts'
+import { useKindNoun } from '../cards/kinds/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { linkToPlan } from './api.ts'
 import { PLAN_LINK_WORDS } from './locale/index.ts'
@@ -42,11 +43,12 @@ function useLinking(onLinked: () => void, onRefused: (text: string | null) => vo
   return { busy, link }
 }
 
-/** **"Link to your #plan of 15:21"** — on a card the server proposes one plan for; nothing on every other card. */
+/** **"Link to your Plan of 15:21"** — on a card the server proposes one plan for; nothing on every other card. */
 export function LinkPlanButton({ card }: { card: Pick<Card, 'id' | 'kind'> }) {
   const words = useWords(PLAN_LINK_WORDS)
   const { proposals, onLinked } = usePlanLinks()
   const say = useToast()
+  const nounOf = useKindNoun()
   const { busy, link } = useLinking(onLinked, (text) => { if (text !== null) say({ key: `plan-link-${card.id}`, tone: 'error', text }) })
   const proposal = proposals.find((one) => one.trade_id === card.id)
   const source = getCardKind(card.kind).linkedFrom
@@ -54,7 +56,7 @@ export function LinkPlanButton({ card }: { card: Pick<Card, 'id' | 'kind'> }) {
 
   return (
     <Button size="sm" variant="ghost" disabled={busy} data-plan-proposal onClick={() => { void link(card.id, proposal.plan_id) }}>
-      {words.propose(getCardKind(source).hashtag, clockTime(proposal.plan_occurred_at))}
+      {words.propose(nounOf(source), clockTime(proposal.plan_occurred_at))}
     </Button>
   )
 }
@@ -75,13 +77,14 @@ export function PlanLinkField({ card, onLinkedCard }: { card: Card | undefined; 
   const { busy, link } = useLinking(onLinked, setError)
   const [chosen, setChosen] = useState('')
   const [linked, setLinked] = useState<Card | null>(null)
+  const nounOf = useKindNoun()
 
   const source = card === undefined ? null : getCardKind(card.kind).linkedFrom
   if (card === undefined || source === null) return null
-  const hashtag = getCardKind(source).hashtag
+  const kindName = nounOf(source)
 
   const plan = linked ?? (card.from_plan_card_id === null ? null : dayCards.find((one) => one.id === card.from_plan_card_id) ?? null)
-  if (plan !== null) return <p className={styles.line} data-plan-linked dir="auto">{words.linked(hashtag, clockTime(plan.occurred_at))}</p>
+  if (plan !== null) return <p className={styles.line} data-plan-linked dir="auto">{words.linked(kindName, clockTime(plan.occurred_at))}</p>
   const options = linkCandidates(openPlans, card.kind)
   if (card.from_plan_card_id !== null || options.length === 0) return null
 

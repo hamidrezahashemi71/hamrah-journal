@@ -191,7 +191,7 @@ const words = {
   retcode: (code: number) => ` (code ${String(code)})`,
   settings: {
     title: 'Plan execution',
-    intro: 'A saved #plan can be sent to MetaTrader as one pending order, on your press. The journal only writes a request file; HamrahExecutor in MetaTrader places it — DRY_RUN first.',
+    intro: 'A saved plan can be sent to MetaTrader as one pending order, on your press. The journal only writes a request file; HamrahExecutor in MetaTrader places it — DRY_RUN first.',
     switch: 'Plan execution from the journal',
     switchHint: 'Off by default. Turn it on only once the firm confirms an order-placing EA is allowed.',
     // UX-11 item 14 (§135 APPROVED 2026-11-20): the lapse rule's minutes, in place of the morning sweep's «Yesterday’s open plans».

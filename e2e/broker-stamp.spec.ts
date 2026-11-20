@@ -6,6 +6,7 @@ import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { unfoldAll } from './helpers.ts'
 import { goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow } from './kind-row.ts'
 
 /**
  * **The broker's stamp stays in the time column, under the time** (day 23B-1b; seen live on 2026-10-06's folded
@@ -45,7 +46,7 @@ async function boxOf(locator: Locator): Promise<Box> {
 }
 
 async function expectStampInItsColumn(page: Page, folded: boolean): Promise<void> {
-  const row = page.locator('ol > li').filter({ hasText: '#trade' })
+  const row = kindRow(page, 'TRADE')
   for (const card of await row.all()) {
     const stamp = card.locator('[data-broker-clock]')
     await expect(stamp).toBeVisible()

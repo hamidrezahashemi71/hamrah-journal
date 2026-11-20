@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
 import { blur, dialogClosed, openADay } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **With two instruments the journal picks neither, and the prices wait for him** (D-273, D-305).
@@ -19,7 +20,7 @@ const NOTE = 'Pick a symbol first — the price format depends on it.'
 
 test('a new plan starts on no instrument, with the price boxes inert and saying why', async ({ page }) => {
   await openADay(page, 'No default instrument')
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
 
   // Radix reports its value as `data-value`; nothing chosen is no value at all.
   await expect(box(page, 'Symbol')).not.toHaveAttribute('data-value', /./)
@@ -64,7 +65,7 @@ test('the calculator asks the same question rather than answering it for him', a
  */
 test('a draft restored before the instruments arrive keeps its prices, and refuses to save without them', async ({ page }) => {
   await openADay(page, 'Restored before instruments')
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await pick(page, 'Symbol', 'XAUUSD')
   await box(page, 'Entry').fill('4394.12')
   await box(page, 'Stop').fill('4384.12')
@@ -79,7 +80,7 @@ test('a draft restored before the instruments arrive keeps its prices, and refus
     await route.continue()
   })
   await page.reload()
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await expect(dialog(page).getByText(/Restored what you had unsaved/)).toBeVisible()
 
   // No table yet: no price box to show them in, and the save says why rather than dropping them.

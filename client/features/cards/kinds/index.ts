@@ -1,4 +1,8 @@
+import { getCardKind } from '../../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../../shared/card-kinds/types.ts'
+import type { Language } from '../../../app/language.ts'
+import { useLanguage, wordsFor } from '../../../app/locale/useWords.ts'
+import type { KindChip } from '../../../design/index.ts'
 import { FirstLine, NoLine, PositionLine } from '../fold/CardSummary.tsx'
 import { AnalysisForm } from './analysis/Form.tsx'
 import analysisEn from './analysis/locale/en.ts'
@@ -64,6 +68,40 @@ export const CARD_KIND_UI = {
 
 export function getCardKindUi(id: CardKindId): CardKindUi {
   return CARD_KIND_UI[id]
+}
+
+/**
+ * **What a kind is called on screen** (UX-11 item 5, D-1040) — its chip, the picker, the filter, the lists and every
+ * sentence that names one. A lookup in the kinds' own words, never a `switch`; the hashtag is the exports' token only.
+ */
+export function kindNameOf(id: CardKindId, language: Language): string {
+  return wordsFor(CARD_KIND_UI[id].words, language).name
+}
+
+/** `kindNameOf` in the language in force, for a component that names several kinds (a hook — called once, used in a loop). */
+export function useKindName(): (id: CardKindId) => string {
+  const language = useLanguage()
+  return (id) => kindNameOf(id, language)
+}
+
+/**
+ * **A kind inside a sentence** (his §137 Q4, 2026-11-20): English a lower-case noun, plural unless the count is one — "2
+ * plans were drawn from this analysis"; Farsi the label, uninflected by a number. Chips and lists say `kindNameOf`.
+ */
+export function kindNounOf(id: CardKindId, language: Language, count = 1): string {
+  const noun = wordsFor(CARD_KIND_UI[id].words, language).noun
+  return count === 1 ? noun.one : noun.other
+}
+
+/** `kindNounOf` in the language in force. */
+export function useKindNoun(): (id: CardKindId, count?: number) => string {
+  const language = useLanguage()
+  return (id, count) => kindNounOf(id, language, count)
+}
+
+/** The chip a card's header draws (`CardShell`'s `kind`): its id, its name in the language in force, its accent. */
+export function kindChipOf(id: CardKindId, language: Language): KindChip {
+  return { id, name: kindNameOf(id, language), accent: getCardKind(id).accent }
 }
 
 /**

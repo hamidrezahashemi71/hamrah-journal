@@ -36,7 +36,7 @@ const fa = {
   },
   picker: {
     new: 'جدید',
-    shortcut: (hashtag: string, digit: string): string => `${hashtag}، میانبر ${digit}`,
+    shortcut: (kind: string, digit: string): string => `${kind}، میانبر ${digit}`,
   },
   kinds: {
     newTitle: (label: string): string => `${label} جدید`,

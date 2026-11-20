@@ -82,7 +82,7 @@ const en = {
 
   sources: {
     title: 'AI sources',
-    intro: (): ReactNode => sentence('The AIs an ', ltr('#analysis'), ' or a ', ltr('#note'), ' may name as its writer. Renaming one renames it on every card that names it.'),
+    intro: (): ReactNode => sentence('The AIs an analysis or a note may name as its writer. Renaming one renames it on every card that names it.'),
     loadError: 'The AI sources could not be read.',
     none: 'No source yet. Add one below, or from a card’s form.',
     newName: 'New AI name',

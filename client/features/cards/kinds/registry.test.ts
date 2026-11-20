@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CARD_KINDS, WRITABLE_KIND_LIST } from '../../../../shared/card-kinds/index.ts'
 import { CARD_KIND_IDS } from '../../../../shared/card-kinds/types.ts'
-import { CARD_KIND_UI, formOf, getCardKindUi } from './index.ts'
+import { CARD_KIND_UI, formOf, getCardKindUi, kindChipOf, kindNameOf, kindNounOf } from './index.ts'
 
 const FORM_KINDS = CARD_KIND_IDS.filter((id) => CARD_KINDS[id].entry === 'form')
 
@@ -58,5 +58,41 @@ describe('every card kind has a View and a Form on the client', () => {
 
   it('registers exactly the kinds the shared registry declares, and no extras', () => {
     expect(Object.keys(CARD_KIND_UI).sort()).toEqual([...CARD_KIND_IDS].sort())
+  })
+})
+
+/**
+ * **A kind is named on screen by its words, never by its hashtag** (UX-11 item 5, D-1040): every kind declares a name in
+ * both languages, `kindNameOf` reads it — no «#», and the hashtag stays the shared registry's token for the exports.
+ * His answer of 2026-11-20: the Farsi interface says the words the forms already used.
+ */
+describe('every kind has a name to be called by', () => {
+  it.each([...CARD_KIND_IDS])('%s declares a name in both languages, with no «#»', (id) => {
+    for (const language of ['en', 'fa'] as const) {
+      const name = kindNameOf(id, language)
+      expect(name.trim(), `${id} has no ${language} name`).not.toBe('')
+      expect(name, `${id}'s ${language} name is a hashtag`).not.toContain('#')
+      expect(name).not.toBe(CARD_KINDS[id].hashtag)
+    }
+  })
+
+  it('says his words: Plan · Result · Trade · Note · Analysis · Live, and in Farsi the forms’ own', () => {
+    expect(CARD_KIND_IDS.map((id) => kindNameOf(id, 'en'))).toEqual(['Analysis', 'Plan', 'Trade', 'Result', 'Note', 'Deposit/withdrawal', 'Live'])
+    // His §137 Q2 (2026-11-20): the deposit's chip «واریز/برداشت»; its sentences keep «واریز یا برداشت» (the noun, below).
+    expect(CARD_KIND_IDS.map((id) => kindNameOf(id, 'fa'))).toEqual(['تحلیل', 'پلن', 'معامله', 'نتیجه', 'یادداشت', 'واریز/برداشت', 'حین معامله'])
+  })
+
+  it('says a kind inside a sentence as a noun: English lower-case, plural unless one; Farsi its label (his §137 Q4)', () => {
+    expect(kindNounOf('PLAN', 'en', 2)).toBe('plans')
+    expect(kindNounOf('ANALYSIS', 'en')).toBe('analysis')
+    expect(kindNounOf('ANALYSIS', 'en', 0)).toBe('analyses')
+    expect(kindNounOf('LIVE', 'en', 3)).toBe('live cards')
+    expect(kindNounOf('PLAN', 'fa', 2)).toBe('پلن')
+    expect(kindNounOf('BALANCE', 'fa')).toBe('واریز یا برداشت')
+    for (const id of CARD_KIND_IDS) expect(kindNounOf(id, 'en', 2), id).toBe(kindNounOf(id, 'en', 2).toLowerCase())
+  })
+
+  it('draws the chip a card header needs: its id, its name, its accent', () => {
+    expect(kindChipOf('LIVE', 'en')).toEqual({ id: 'LIVE', name: 'Live', accent: CARD_KINDS.LIVE.accent })
   })
 })

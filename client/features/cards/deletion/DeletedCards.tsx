@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { getCardKind } from '../../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
-import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
+import { useErrorText, useLanguage, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
 import { Button, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
-import { getCardKindUi } from '../kinds/index.ts'
+import { getCardKindUi, kindChipOf } from '../kinds/index.ts'
 import { CARDS_WORDS } from '../locale/index.ts'
 import { readDeletedCards, restoreCard } from './api.ts'
 import { DELETION_WORDS } from './locale/index.ts'
@@ -141,6 +141,7 @@ interface DeletedCardProps {
 function DeletedCard({ card, currency, instruments, selected, onSelect, onRestored, onDestroyed }: DeletedCardProps) {
   const words = useWords(DELETION_WORDS)
   const foldWords = useWords(CARDS_WORDS).fold
+  const language = useLanguage()
   const errorText = useErrorText()
   const [folded, setFolded] = useState(true)
   const [restoring, setRestoring] = useState(false)
@@ -168,6 +169,7 @@ function DeletedCard({ card, currency, instruments, selected, onSelect, onRestor
       <View
         card={card}
         definition={getCardKind(card.kind)}
+        chip={kindChipOf(card.kind, language)}
         balanceAfterMinor={null}
         currency={currency}
         instruments={instruments}

@@ -4,8 +4,8 @@
  */
 const en = {
   /** One per morning zone and side — the side is his press, never guessed (owner's ruling 2026-10-30). */
-  zone: { LONG: '#plan Buy', SHORT: '#plan Sell' },
-  scenario: 'Make #plan',
+  zone: { LONG: 'Buy plan', SHORT: 'Sell plan' },
+  scenario: 'Make a plan',
   reading: 'Reading the price pack…',
   failed: (why: string): string => `Plan not built — ${why}`,
   refusal: {

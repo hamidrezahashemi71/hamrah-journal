@@ -19,7 +19,7 @@ const fa: Words<typeof en> = {
   titles: {
     BEFORE_CHART: 'پیش از چارت',
     STRUCTURE: 'ساختار روز',
-    SCENARIOS: 'سناریوها و کارت‌های #plan',
+    SCENARIOS: 'سناریوها و کارت‌های پلن',
     MORNING: 'دابل‌چک با AI',
     SILENCE: 'پنج دقیقه سکوت',
   },
@@ -50,9 +50,9 @@ const fa: Words<typeof en> = {
     strength: { STRONG: 'قوی', WEAK: 'ضعیف' },
   },
   scenarios: {
-    plans: (n: number): string => `کارت‌های #plan امروز: ${String(n)} — 2 تا 3`,
-    levels: '#plan از سطح پرپ:',
-    noLevels: 'امروز سطح پرپ نیست — پلن را با «ساخت #plan» روی یک #analysis بسازید.',
+    plans: (n: number): string => `کارت‌های پلن امروز: ${String(n)} — 2 تا 3`,
+    levels: 'پلن از سطح پرپ:',
+    noLevels: 'امروز سطح پرپ نیست — پلن را با «ساخت پلن» روی یک تحلیل بسازید.',
     lineLabel: 'چه چیزی مرا بیرون نگه می‌دارد (No-Trade)',
     linePrefill: 'No-Trade: وسط رنج / خلاف روز / بعد از E-Gap',
     write: 'ثبت خط No-Trade',

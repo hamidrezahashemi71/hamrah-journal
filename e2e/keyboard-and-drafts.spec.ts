@@ -27,8 +27,8 @@ test.describe('the keyboard map', () => {
     await openADay(page, 'Keyboard digits')
 
     // The hint that makes the shortcut discoverable at all.
-    await expect(page.getByRole('button', { name: '#analysis, shortcut 1' })).toBeVisible()
-    await expect(page.getByRole('button', { name: '#note, shortcut 5' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Analysis, shortcut 1' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Note, shortcut 5' })).toBeVisible()
 
     await blur(page)
     await page.keyboard.press('4')
@@ -85,7 +85,7 @@ test.describe('the keyboard map', () => {
     await blur(page)
     await page.keyboard.press('n')
 
-    await expect(page.getByRole('button', { name: '#analysis, shortcut 1' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Analysis, shortcut 1' })).toBeFocused()
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
     // And from there the keyboard alone can start a card.

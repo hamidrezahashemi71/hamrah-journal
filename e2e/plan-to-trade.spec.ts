@@ -1,9 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { accountByApi, openDayOf } from './account-api.ts'
 import { pick } from './form-cases.ts'
 import { dialogClosed, openADay, pressAPlayIfAsked, pressCardAction, unfoldAll } from './helpers.ts'
 import { goldPlan, openPlansOf, postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow, newCardButton } from './kind-row.ts'
 
 /**
  * **The whole of 11c″'s "done means", pressed through the browser.**
@@ -25,9 +26,9 @@ async function fill(page: Page, label: string, value: string): Promise<void> {
   await box(page, label).press('Tab')
 }
 
-/** Reopen the day's card of this hashtag, hand the check its dialog, and close it untouched. */
-async function reopen(page: Page, hashtag: string, check: () => Promise<void>): Promise<void> {
-  await page.locator('ol > li').filter({ hasText: hashtag }).getByRole('button', { name: 'Edit' }).click()
+/** Reopen this row's card, hand the check its dialog, and close it untouched. */
+async function reopen(page: Page, row: Locator, check: () => Promise<void>): Promise<void> {
+  await row.getByRole('button', { name: 'Edit' }).click()
   await expect(dialog(page)).toBeVisible()
   await check()
   await dialog(page).getByRole('button', { name: 'Cancel' }).click()
@@ -39,7 +40,7 @@ test('a plan, recorded as the trade that filled, keeps what it intended', async 
   expect(await openPlansOf(page)).toHaveLength(0)
 
   // --- The plan, before the open. Three prices and a percentage; the app supplies the size.
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await fill(page, 'Notes', 'فروش در مقاومت لندن')
   // Direction is a Radix control from 13b-2 and Timeframe is still native; `pick` covers both (D-182).
   await pick(page, 'Direction', 'SHORT')
@@ -58,7 +59,7 @@ test('a plan, recorded as the trade that filled, keeps what it intended', async 
   // --- It is working: the server holds it open, and its card says what it is. (The strip that listed it on every day
   // left in UX-6A item 3, D-811.)
   expect((await openPlansOf(page)).map((plan) => plan.body)).toEqual(['فروش در مقاومت لندن'])
-  const row = page.locator('ol > li').filter({ hasText: '#plan' })
+  const row = kindRow(page, 'PLAN')
   await expect(row).toContainText('XAUUSD Short')
 
   // --- He takes it. One press, from the plan's card.
@@ -89,7 +90,7 @@ test('a plan, recorded as the trade that filled, keeps what it intended', async 
   await expect(page.locator('ol > li').getByRole('button', { name: 'Record the trade' })).toHaveCount(0)
 
   // --- The plan still says what he intended.
-  await reopen(page, '#plan', async () => {
+  await reopen(page, kindRow(page, 'PLAN'), async () => {
     await expect(box(page, 'Notes')).toHaveValue('فروش در مقاومت لندن')
     await expect(box(page, 'Entry')).toHaveValue('4394.12')
     await expect(box(page, 'Stop')).toHaveValue('4399.12')
@@ -97,7 +98,7 @@ test('a plan, recorded as the trade that filled, keeps what it intended', async 
   })
 
   // --- The trade says what happened.
-  await reopen(page, '#trade', async () => {
+  await reopen(page, kindRow(page, 'TRADE'), async () => {
     await expect(box(page, 'Notes')).toHaveValue('Filled late on the retest')
     await expect(box(page, 'Entry')).toHaveValue('4394.50')
     await expect(box(page, 'Volume (lots)')).toHaveValue('0.05')
@@ -142,8 +143,8 @@ test('a recorded trade is linked to the plan that fits by one click, once, and t
   // A day opens folded, and a folded card keeps its actions: one button on the day, on the trade and not the plan.
   const proposal = page.locator('[data-plan-proposal]')
   await expect(proposal).toHaveCount(1)
-  await expect(proposal).toHaveText(/^Link to your #plan of \d{2}:\d{2}$/)
-  await expect(page.locator('ol > li').filter({ hasText: '#trade' }).locator('[data-plan-proposal]')).toHaveCount(1)
+  await expect(proposal).toHaveText(/^Link to your plan of \d{2}:\d{2}$/)
+  await expect(kindRow(page, 'TRADE').locator('[data-plan-proposal]')).toHaveCount(1)
   await proposal.click()
 
   // --- Linked: nothing left to offer, and the plan is no longer open.
@@ -154,8 +155,8 @@ test('a recorded trade is linked to the plan that fits by one click, once, and t
 
   // --- And the trade's form says which plan, with nothing left to choose.
   await unfoldAll(page)
-  await reopen(page, 'Recorded at the entry', async () => {
-    await expect(dialog(page).locator('[data-plan-linked]')).toHaveText(/^From your #plan of \d{2}:\d{2}$/)
+  await reopen(page, page.locator('ol > li').filter({ hasText: 'Recorded at the entry' }), async () => {
+    await expect(dialog(page).locator('[data-plan-linked]')).toHaveText(/^From your plan of \d{2}:\d{2}$/)
     await expect(dialog(page).locator('[data-plan-link]')).toHaveCount(0)
   })
 })

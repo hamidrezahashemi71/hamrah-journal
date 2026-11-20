@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { pick } from './form-cases.ts'
 import { dialogClosed, discardPrompt, openADay, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, openPlansOf, postCard, todayAndYesterday } from './journal-api.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **Either/or alternatives, on the cards and in the risk above them** (PLAN-1, owner's instruction 2026-10-13).
@@ -22,7 +23,7 @@ import { accountOnPage, goldPlan, openPlansOf, postCard, todayAndYesterday } fro
  */
 async function newPlanSays(page: Page, line: string | null): Promise<void> {
   const dialog = page.getByRole('dialog')
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await pick(page, 'Symbol', 'XAUUSD')
   for (const [label, value] of [['Entry', '4400.00'], ['Stop', '4399.00']] as const) {
     await dialog.getByLabel(label, { exact: true }).fill(value)

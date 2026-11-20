@@ -46,7 +46,7 @@ describe('a row says enough to recognise the card', () => {
     expect(facts).toContain('2026-10-21')
     expect(facts).toContain('29 مهر') // the Jalali day beside it (UX rule 6)
     expect(facts).toContain('10:42')
-    expect(facts).toContain('#trade')
+    expect(facts).toContain('10:42معاملهخرید') // the kind by its name, between the time and the side (UX-11 item 5)
     expect(facts).toContain('خرید')
     expect(facts).toContain('XAUUSD')
     expect(facts).toContain('2650.45')
@@ -56,7 +56,7 @@ describe('a row says enough to recognise the card', () => {
 
   it('a plan: what became of it in words, never money; its own text, in its own direction', () => {
     const markup = rowOf(rows([PLAN]), 'c2')
-    expect(text(markup)).toContain('#plan')
+    expect(text(markup)).toContain('10:42پلنفروش')
     expect(text(markup)).toContain('فروش')
     expect(markup).toMatch(/data-completion-result="MISSED"[^>]*>از دست رفت<\/span>/) // the words alone — no money in it
     expect(markup).toMatch(/dir="auto"[^>]*data-completion-text[^>]*>fade the spike</)

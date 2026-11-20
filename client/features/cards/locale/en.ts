@@ -36,7 +36,7 @@ const en = {
   picker: {
     new: 'New',
     /** The picker button's accessible name: "#plan, shortcut 2". */
-    shortcut: (hashtag: string, digit: string): string => `${hashtag}, shortcut ${digit}`,
+    shortcut: (kind: string, digit: string): string => `${kind}, shortcut ${digit}`,
   },
   /** Sentences built around a kind's label, which comes from the kind's own words. */
   kinds: {

@@ -6,6 +6,7 @@ import type { StopRow } from '../../../shared/day-sync/proposal.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { StopSourceSchema } from '../../../shared/schemas/primitives.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { useKindName } from '../cards/kinds/index.ts'
 import { STOP_WORDS } from '../cards/kinds/trade/stops/locale/index.ts'
 import { durationText } from '../cards/kinds/trade/stops/stopLines.ts'
 import { clockTime } from '../cards/time.ts'
@@ -28,8 +29,10 @@ export function SyncStops({ stops, clockFrom, checked, onCheck }: {
 }) {
   const words = useWords(DAY_SYNC_WORDS)
   const stop = useWords(STOP_WORDS)
+  const nameOf = useKindName()
   /** The kind these cards are — the one an opening deal fills — asked of the registry, never named (rule 7). */
-  const hashtag = kindFilledFrom('DEAL', 'opening')?.hashtag ?? ''
+  const filled = kindFilledFrom('DEAL', 'opening')
+  const kindName = filled === null ? '' : nameOf(filled.id)
   if (stops.length === 0) return null
 
   return (
@@ -49,7 +52,7 @@ export function SyncStops({ stops, clockFrom, checked, onCheck }: {
           const { fills } = row
           return (
             <li className={styles.row} key={row.ticket} data-sync-stop={row.ticket} dir="auto">
-              <bdi dir="ltr">{`${hashtag} ${clockTime(row.card.occurred_at)}`}</bdi>
+              <bdi dir="auto">{`${kindName} ${clockTime(row.card.occurred_at)}`}</bdi>
               {fills.stop_price_scaled !== undefined && (
                 <> — {stop.whenSet} {price(fills.stop_price_scaled)} {source.success && stop.source[source.data]}
                   {row.seconds_without_stop !== null && <>, {stop.withoutStop(durationText(row.seconds_without_stop, stop.units))}</>}</>

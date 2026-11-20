@@ -1,8 +1,10 @@
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import type { Measurement } from '../../../shared/clock-history.ts'
 import type { BlankFillColumn, SyncRow } from '../../../shared/day-sync/proposal.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { useKindNoun } from '../cards/kinds/index.ts'
 import { clockTime, clockTimeSeconds } from '../cards/time.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import styles from './SyncDay.module.css'
@@ -12,10 +14,10 @@ import styles from './SyncDay.module.css'
  * result rows took it past the ~250-line ratchet.
  */
 
-/** The hashtag of the kind a row's kind settles — `#trade` for a `#result` — from the registry. */
-export function settledHashtag(row: SyncRow): string {
+/** The kind a row's kind settles — the trade for a result — as a sentence's noun (UX-11 item 5, §137 Q4: no hashtag). */
+export function settledNoun(row: SyncRow, nounOf: (kind: CardKindId) => string): string {
   const settled = getCardKind(row.kind).settles
-  return settled === null ? '' : getCardKind(settled).hashtag
+  return settled === null ? '' : nounOf(settled)
 }
 
 /**
@@ -30,7 +32,8 @@ export function ClockAssumedNote({ from }: { from: Measurement | null }) {
 /** The lines under a row: a clock assumed for its date, why it is not ticked, and what a link would fill and keep. */
 export function RowNotes({ row, currency, clockFrom }: { row: SyncRow; currency: string; clockFrom: Measurement | null }) {
   const words = useWords(DAY_SYNC_WORDS)
-  const hashtag = getCardKind(row.kind).hashtag
+  const nounOf = useKindNoun()
+  const kindName = nounOf(row.kind)
   // The position rides with the ticket that names its deal (0023) — one identity, so it is not named beside it.
   const isNamed = (column: BlankFillColumn): column is keyof typeof words.column => column !== 'mt5_position_ticket'
   const fills = (row.link?.fills ?? []).filter(isNamed).map((column) => words.column[column])
@@ -54,21 +57,21 @@ export function RowNotes({ row, currency, clockFrom }: { row: SyncRow; currency:
       {/* A look-alike is named and left unticked; an order that IS his plan says so, and is linked by default (PLAN-1). */}
       {row.twin !== null && (row.choice === 'link'
         ? <p className={styles.note} data-sync-plan-match>{words.matchesPlan(clockTime(row.twin.occurred_at))}</p>
-        : <p className={styles.note}>{words.twin(hashtag, clockTime(row.twin.occurred_at))}</p>)}
+        : <p className={styles.note}>{words.twin(kindName, clockTime(row.twin.occurred_at))}</p>)}
       {fills.length > 0 && <p className={styles.note}>{words.fills(fills.join(', '))}</p>}
       {kept.length > 0 && <p className={styles.note}>{words.keeps(kept.join(', '))}</p>}
       {row.settles !== null && 'opening' in row.settles && (
         <p className={styles.note} data-sync-settles={row.settles.opening}>
           {row.settles.opening === 'unread'
-            ? words.noTrade(settledHashtag(row))
+            ? words.noTrade(settledNoun(row, nounOf))
             : row.settles.opening === 'before-opened'
-              ? words.beforeOpened(settledHashtag(row), row.settles.day)
-              : words.tradeNotInJournal(settledHashtag(row), row.settles.day)}
+              ? words.beforeOpened(settledNoun(row, nounOf), row.settles.day)
+              : words.tradeNotInJournal(settledNoun(row, nounOf), row.settles.day)}
         </p>
       )}
       {row.deleted !== null && (
         <p className={styles.note} data-sync-deleted>
-          {(row.deleted.destroyed === true ? words.destroyed : words.deleted)(hashtag, `${row.deleted.deleted_at.slice(0, 10)} ${clockTime(row.deleted.deleted_at)}`)}
+          {(row.deleted.destroyed === true ? words.destroyed : words.deleted)(kindName, `${row.deleted.deleted_at.slice(0, 10)} ${clockTime(row.deleted.deleted_at)}`)}
         </p>
       )}
     </>

@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test'
 
 import COMMON_EN from '../client/design/locale/en.ts'
 import type { CardImage } from '../shared/schemas/card-image.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * The three helpers every flow spec was carrying its own copy of.
@@ -77,7 +78,7 @@ export async function openADay(page: Page, name: string, options: { unfolded?: b
    * The product is deliberately unchanged. Whether pressing `N` during a load should do something
    * better than nothing is a real question and a separate one.
    */
-  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
+  await expect(newCardButton(page, 'ANALYSIS')).toBeEnabled()
 
   if (options.unfolded !== false) await unfoldAll(page)
 }

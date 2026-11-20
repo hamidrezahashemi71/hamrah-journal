@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { GIF_BASE64, openADay, pasteImage, PNG_BASE64 } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **Reordering and removing screenshots by keyboard keeps the keyboard's place** — punch-list B3 (M5),
@@ -16,7 +17,7 @@ const control = (page: Page, name: string) => page.getByRole('dialog').getByRole
 
 async function aFormWithThreeScreenshots(page: Page, account: string): Promise<void> {
   await openADay(page, account)
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   await page.getByLabel('Entry').fill('three charts')
   await pasteImage(page, PNG_BASE64, 'image/png', 'one.png')
   await pasteImage(page, GIF_BASE64, 'image/gif', 'two.gif')

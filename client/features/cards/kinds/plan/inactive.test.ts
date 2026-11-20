@@ -11,7 +11,7 @@ import { planInactivityOf } from './inactive.ts'
  * its markup, and `active` exactly as before. Red-proof, this file alone: `planInactivityOf` answering null — both red.
  */
 const ID = '11111111-0000-4000-8000-000000000001'
-const KIND = { hashtag: '#plan', accent: 'kind-plan' } as const
+const KIND = { id: 'PLAN', name: 'Plan', accent: 'kind-plan' } as const
 
 describe('which plans are inactive', () => {
   it('a missed plan, and one he (or the sweep) set aside — not one the broker closed, nor an open one', () => {

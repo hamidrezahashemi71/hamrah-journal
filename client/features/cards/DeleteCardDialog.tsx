@@ -1,6 +1,5 @@
 import { useState } from 'react'
 
-import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
@@ -38,8 +37,8 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
   const [deleting, setDeleting] = useState(false)
   const say = useToast()
 
-  const definition = getCardKind(card.kind)
-  const kindLabel = useWords(getCardKindUi(card.kind).words).label
+  const kind = useWords(getCardKindUi(card.kind).words)
+  const kindLabel = kind.label
   const words = useWords(CARDS_WORDS)
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
@@ -80,7 +79,7 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
           asking someone to trust that the right row was clicked. */}
       <p className={styles.subject}>
         <span className={styles.hashtag}>
-          <bdi dir="ltr">{definition.hashtag}</bdi>
+          <bdi dir="auto">{kind.name}</bdi>
         </span>
         <span className={`${styles.time} tabular`}>{clockTime(card.occurred_at)}</span>
         <span className={styles.day}>{card.day}</span>

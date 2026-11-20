@@ -7,6 +7,7 @@ import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
 import { todayAndYesterday } from './journal-api.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **HOUG-1 — the dialog after a result, as he meets it** (D-1024; the owner's Q1 of 2026-11-19). A user journey and a
@@ -61,7 +62,7 @@ test('opens by itself after a closing result; a digit answers; Esc then Enter cl
   const read = page.waitForResponse((response) => response.url().includes('/api/after-result/accounts/'))
   await page.reload()
   await read
-  await expect(page.getByRole('button', { name: '#plan' })).toBeEnabled()
+  await expect(newCardButton(page, 'PLAN')).toBeEnabled()
   await expect(dialog(page)).toHaveCount(0)
 })
 

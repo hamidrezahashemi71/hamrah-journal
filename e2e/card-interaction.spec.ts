@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import type { CardImage } from '../shared/schemas/card-image.ts'
 import { blur, dialogClosed, GIF_BASE64, openADay, pasteImage, PNG_BASE64, readScreen, storedImagesOfFirstCard } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **The screenshot viewer and click-to-open — one interaction model.** `PHASE2_CARD_INTERACTION_SPEC.md`.
@@ -25,7 +26,7 @@ const BODY = 'London swept the Asia high, then reclaimed it'
  */
 async function aCardWithTwoScreenshots(page: Page): Promise<[CardImage, CardImage]> {
   await openADay(page, 'Card interaction')
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   await page.getByLabel('Entry').fill(BODY)
   await pasteImage(page, PNG_BASE64, 'image/png', 'london-sweep.png')
   await pasteImage(page, GIF_BASE64, 'image/gif', 'reclaim.gif')
@@ -106,7 +107,7 @@ test('a digit pressed over the viewer starts nothing behind it', async ({ page }
 test('a click on the card opens it to read — and a click that ends a text selection opens nothing', async ({ page }) => {
   await aCardWithTwoScreenshots(page)
   const box = await page.locator('ol > li').getByText(BODY).boundingBox()
-  const hashtag = await page.locator('ol > li').getByText('#analysis', { exact: true }).boundingBox()
+  const hashtag = await page.locator('ol > li [data-card-chip="ANALYSIS"]').boundingBox()
   if (box === null || hashtag === null) throw new Error('the body text or the hashtag is not on screen')
 
   // Select from the analysis up onto its hashtag, as he does when reading. The drag ends outside the prose
@@ -185,22 +186,22 @@ test('the card opens from the keyboard, and the card surface is never in the tab
 test('a row with no balance gives the rail back to its text, and a result keeps it', async ({ page }) => {
   await openADay(page, 'Rail collapse')
 
-  await page.getByRole('button', { name: '#note' }).click()
+  await newCardButton(page, 'NOTE').click()
   await page.getByRole('dialog').getByLabel('Note', { exact: true }).fill('Only words, no balance')
   await page.getByRole('button', { name: 'Add Note' }).click()
   await dialogClosed(page)
 
-  await page.getByRole('button', { name: '#result' }).click()
+  await newCardButton(page, 'RESULT').click()
   await page.getByRole('dialog').getByLabel('Profit', { exact: true }).fill('10.00')
   await page.getByRole('button', { name: 'Add Result' }).click()
   await dialogClosed(page)
 
-  const columns = (hashtag: string): Promise<number> =>
+  const columns = (kind: 'NOTE' | 'RESULT'): Promise<number> =>
     page
       .locator('ol > li article')
-      .filter({ hasText: hashtag })
+      .filter({ has: page.locator(`[data-card-chip="${kind}"]`) })
       .evaluate((article) => getComputedStyle(article).gridTemplateColumns.split(' ').length)
 
-  expect(await columns('#note')).toBe(2)
-  expect(await columns('#result')).toBe(3)
+  expect(await columns('NOTE')).toBe(2)
+  expect(await columns('RESULT')).toBe(3)
 })

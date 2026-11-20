@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { GIF_BASE64, openADay, pasteImage, PNG_BASE64, unfoldAll } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **A card's edit history, against the real server and the real form** (FIELD-1E, D-604, D-606): a new card saved with
@@ -13,7 +14,7 @@ const LONG = `Asia range held all session; ${'waiting for the London sweep befor
 test('one save is one line: none for a new card with its screenshots, one for an edit — collapsed, by hand, cut at 120', async ({ page }) => {
   await openADay(page, 'History')
 
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   await page.getByLabel('Entry').fill('Asia range')
   await pasteImage(page, PNG_BASE64, 'image/png', 'one.png')
   await pasteImage(page, GIF_BASE64, 'image/gif', 'two.gif')

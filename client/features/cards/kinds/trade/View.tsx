@@ -28,11 +28,11 @@ import { TradePlanLine } from '../../../settled-link/SettledTradeLine.tsx'
  * answered — and the first way it gets answered is by his eye, running down a day and comparing
  * the two lines. The comparison as a computed statistic is a later phase with its own trigger.
  */
-export function TradeView({ card, definition, actions, dateNote, media, fold, marks, instruments, currency, ask }: CardViewProps) {
+export function TradeView({ card, chip, actions, dateNote, media, fold, marks, instruments, currency, ask }: CardViewProps) {
   return (
     <>
     <CardShell
-      kind={definition}
+      kind={chip}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
       actions={actions}

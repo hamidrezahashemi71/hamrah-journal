@@ -116,7 +116,7 @@ test('the selected day controls a panel labelled by its tab', async ({ page }) =
   await expect(panel).toHaveAttribute('role', 'tabpanel')
   await expect(panel).toHaveAttribute('aria-labelledby', String(await selected.getAttribute('id')))
   // And it really is the day: the picker for that day's next card is inside it.
-  await expect(panel.getByRole('button', { name: '#analysis, shortcut 1' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Analysis, shortcut 1' })).toBeVisible()
 })
 
 test('the strip is one tab stop, and a digit pressed on a tab still opens its kind', async ({ page }) => {

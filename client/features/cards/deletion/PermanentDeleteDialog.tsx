@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 import { balanceEffectMinor } from '../../../../shared/card-kinds/balance.ts'
-import { getCardKind, kindDrawnFrom, kindRecordedFrom, kindSettledBy } from '../../../../shared/card-kinds/index.ts'
+import { kindDrawnFrom, kindRecordedFrom, kindSettledBy } from '../../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
@@ -9,7 +9,7 @@ import { Button, Dialog, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { shortDayLabel } from '../../journal/month.ts'
 import { useDateVeil } from '../../sim/dateVeil.ts'
-import { getCardKindUi } from '../kinds/index.ts'
+import { getCardKindUi, useKindName, useKindNoun } from '../kinds/index.ts'
 import { clockTime, instantDateOf } from '../time.ts'
 import { deleteCardPermanently, readPermanentLoss, readPermanentLossOf, type PermanentLoss } from './api.ts'
 import { destroyedOnTheirOwn } from './deletionWindow.ts'
@@ -60,6 +60,7 @@ export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDele
   const say = useToast()
 
   const kindLabel = useWords(getCardKindUi(card.kind).words).label
+  const nameOf = useKindName()
   const words = useWords(DELETION_WORDS).permanent
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
@@ -111,7 +112,7 @@ export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDele
       {cards.map((each) => (
         <p className={styles.subject} key={each.id}>
           <span className={styles.hashtag}>
-            <bdi dir="ltr">{getCardKind(each.kind).hashtag}</bdi>
+            <bdi dir="auto">{nameOf(each.kind)}</bdi>
           </span>
           <span className={`${styles.time} tabular`}>{clockTime(each.occurred_at)}</span>
           {!veiled && <span className={styles.day}>{each.day}</span>}
@@ -151,19 +152,23 @@ function takenOn(createdAt: string, say: (day: string, clock: string) => ReactNo
 
 function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
   const words = useWords(DELETION_WORDS).permanent
+  // Inside a sentence the kind is a noun, counted (his §137 Q4): "2 plans were drawn from this analysis".
+  const nounOf = useKindNoun()
   const card = cards[0] as Card
   const many = cards.length > 1
-  const from = getCardKind(card.kind).hashtag
+  const from = nounOf(card.kind)
   // The kind recorded *from* this one, or drawn from it (0030: a plan, from an analysis) — the registry's answer, never
   // named here (ARCHITECTURE.md §3). One card is pointed at through one of the two, and the count holds both.
   const recorded = kindRecordedFrom(card.kind)
-  const linked = (recorded ?? kindDrawnFrom(card.kind))?.hashtag ?? null
+  const linkedKind = recorded ?? kindDrawnFrom(card.kind)
+  const linked = linkedKind === null ? null : (count: number): string => nounOf(linkedKind.id, count)
   // "Recorded from" and "drawn from" are two sentences (§56, question 6); which link it is, is the registry's answer.
   const linkedLine = recorded === null ? words.drawn : words.linked
   // The kind that settles this one — a trade's results (23B-1d) — the registry's answer too.
-  const settling = kindSettledBy(card.kind)?.hashtag ?? null
+  const settlingKind = kindSettledBy(card.kind)
+  const settling = settlingKind === null ? null : nounOf(settlingKind.id)
   const { holding, kept, oldest } = loss.backups
-  // Across a selection the kinds differ, so the sentences that name a hashtag are replaced by ones that count.
+  // Across a selection the kinds differ, so the sentences that name a kind are replaced by ones that count.
   const linksLost = loss.linked.live + loss.linked.deleted
   const settlesLost = loss.settled.live + loss.settled.deleted
   // What the card was worth to the balance, by the balance's own function: a #trade with no cost recorded moved nothing.
@@ -181,9 +186,9 @@ function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
           )
         : (
             <>
-              {linked !== null && loss.linked.live > 0 && <p className={styles.line}>{linkedLine(loss.linked.live, linked, from)}</p>}
+              {linked !== null && loss.linked.live > 0 && <p className={styles.line}>{linkedLine(loss.linked.live, linked(loss.linked.live), from)}</p>}
               {linked !== null && loss.linked.deleted > 0 && (
-                <p className={styles.line}>{words.linkedDeleted(loss.linked.deleted, linked)}</p>
+                <p className={styles.line}>{words.linkedDeleted(loss.linked.deleted, linked(loss.linked.deleted))}</p>
               )}
               {settling !== null && loss.settled.live > 0 && (
                 <p className={styles.line} data-settled-line>{words.settledBy(loss.settled.live, settling, from)}</p>

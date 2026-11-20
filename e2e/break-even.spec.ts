@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
 import { dialogClosed, openADay, pressAPlayIfAsked } from './helpers.ts'
+import { kindRow, newCardButton } from './kind-row.ts'
 
 /**
  * **Break-even win rate** (14, D-203): `1 / (1 + R)` beside the R:R — on the plan form and in the calculator with
@@ -15,7 +16,6 @@ const box = (page: Page, label: string) => dialog(page).getByLabel(label, { exac
 const readout = (page: Page) => dialog(page).locator('[aria-live="polite"]').filter({ hasText: 'R:R' })
 /** A figure: the element holding its label span and its value span (`column.spec.ts`' reading). */
 const figure = (scope: Locator, label: string): Locator => scope.getByText(label, { exact: true }).locator('..')
-const rowOf = (page: Page, hashtag: string): Locator => page.locator('ol > li').filter({ hasText: hashtag })
 
 async function fill(page: Page, label: string, value: string): Promise<void> {
   await box(page, label).fill(value)
@@ -32,7 +32,7 @@ async function aPosition(page: Page, target: string): Promise<void> {
 
 test('a plan shows the win rate its R:R needs, before costs, and the saved card keeps the figure', async ({ page }) => {
   await openADay(page, 'Break-even plan')
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await aPosition(page, '4402.00')
 
   const breakEven = figure(readout(page), 'Break-even')
@@ -52,7 +52,7 @@ test('a plan shows the win rate its R:R needs, before costs, and the saved card 
   await dialog(page).getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 
-  const plan = rowOf(page, '#plan')
+  const plan = kindRow(page, 'PLAN')
   await expect(figure(plan, 'Break-even')).toHaveText('Break-even33.33%')
   await expect(plan, 'the caveat is said once, on the form — not on every card').not.toContainText('before costs')
   // The open-plans strip, which read the same block without it, left in UX-6A item 3 (D-811).
@@ -60,7 +60,7 @@ test('a plan shows the win rate its R:R needs, before costs, and the saved card 
 
 test('a trade shows no break-even, on the form or on the card', async ({ page }) => {
   await openADay(page, 'Break-even trade')
-  await page.getByRole('button', { name: '#trade' }).click()
+  await newCardButton(page, 'TRADE').click()
   await aPosition(page, '4402.00')
   await fill(page, 'Volume (lots)', '1.00')
 
@@ -69,7 +69,7 @@ test('a trade shows no break-even, on the form or on the card', async ({ page })
 
   await dialog(page).getByRole('button', { name: 'Add Trade' }).click()
   await dialogClosed(page)
-  const trade = rowOf(page, '#trade')
+  const trade = kindRow(page, 'TRADE')
   await expect(figure(trade, 'R:R')).toHaveText('R:R2.00')
   await expect(trade.getByText('Break-even', { exact: true })).toHaveCount(0)
 })

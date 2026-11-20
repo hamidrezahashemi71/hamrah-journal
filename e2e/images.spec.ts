@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { GIF_BASE64, openADay, pasteImage, PNG_BASE64, unfoldAll } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * The rest of the image surface, in a browser: reorder, per-image delete, and the delete
@@ -29,7 +30,7 @@ import { GIF_BASE64, openADay, pasteImage, PNG_BASE64, unfoldAll } from './helpe
 test('the delete confirmation states the real image count', async ({ page }) => {
   await openADay(page, 'Counts test')
 
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   await page.getByLabel('Entry').fill('two charts')
   await pasteImage(page, PNG_BASE64, 'image/png', 'one.png')
   await pasteImage(page, GIF_BASE64, 'image/gif', 'two.gif')
@@ -52,7 +53,7 @@ test('the delete confirmation states the real image count', async ({ page }) => 
 test('images can be reordered and removed one at a time', async ({ page }) => {
   await openADay(page, 'Reorder test')
 
-  await page.getByRole('button', { name: '#trade' }).click()
+  await newCardButton(page, 'TRADE').click()
   // "Notes" on this kind: `#trade` grew a price field called Entry in 11c, and the body was
   // relabelled rather than left to collide with it.
   await page.getByLabel('Notes').fill('entry and exit')
@@ -110,7 +111,7 @@ test('retrying after a failed image upload does not duplicate the card', async (
    */
   await openADay(page, 'Retry test')
 
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   await page.getByLabel('Entry').fill('one good, one refused')
   await pasteImage(page, PNG_BASE64, 'image/png', 'good.png')
   await pasteImage(page, GIF_BASE64, 'image/gif', 'second.gif')
@@ -167,8 +168,8 @@ test('every registered kind offers the paste affordance', async ({ page }) => {
    * What this does prove is that the affordance follows the registry: the loop is over the
    * hashtags the registry renders, and the form is never told which kinds have pictures.
    */
-  for (const hashtag of ['#analysis', '#plan', '#trade', '#result', '#note']) {
-    await page.getByRole('button', { name: hashtag }).click()
+  for (const kind of ['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE'] as const) {
+    await newCardButton(page, kind).click()
     await expect(page.getByText(/Paste a screenshot with/)).toBeVisible()
     await page.getByRole('button', { name: 'Cancel' }).click()
   }

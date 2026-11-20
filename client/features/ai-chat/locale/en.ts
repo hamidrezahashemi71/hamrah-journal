@@ -43,8 +43,8 @@ const en = {
   images: (count: number): string => `${String(count)} ${count === 1 ? 'image' : 'images'}`,
   removeImage: 'Remove this image',
   failed: 'Unfinished',
-  saveAnalysis: 'Save as #analysis',
-  makePlan: 'Make #plan',
+  saveAnalysis: 'Save as an analysis',
+  makePlan: 'Make a plan',
   /** The plan's body, from the scenario: its two lines. */
   trigger: 'Trigger',
   invalidation: 'Invalidation',
@@ -73,7 +73,7 @@ const en = {
     reasons: {
       NOT_MORNING: 'The morning card is written only before the allowed hours',
       NO_LOGIN: 'No MetaTrader login with a measured clock — no bars to read',
-      NO_SYMBOL: 'No symbol to write it for — record a #plan or #trade first',
+      NO_SYMBOL: 'No symbol to write it for — record a plan or a trade first',
       NO_BARS: (at: string | null): string => (at === null ? 'MetaTrader’s bars could not be read' : `MetaTrader’s bars could not be read (day ${at})`),
       BUDGET_SHORT: 'Today’s budget is too small for the morning card',
       INVENTED: (figure: string | null): string => `Morning card refused: ${figure ?? '?'} is not in the bars`,

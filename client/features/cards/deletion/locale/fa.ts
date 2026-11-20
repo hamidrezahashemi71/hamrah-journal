@@ -15,8 +15,8 @@ const fa = {
    * and §19's: `بازگردانی`, `حذف برای همیشه`, `کارت‌های حذف‌شده`.
    */
   strip: {
-    oneDeleted: (hashtag: string, time: string, seconds: number): ReactNode =>
-      sentence(ltr(hashtag), ' ساعت ', ltr(time), ' حذف شد — تا ', ltr(String(seconds)), ' ثانیهٔ دیگر برای همیشه حذف می‌شود.'),
+    oneDeleted: (kind: string, time: string, seconds: number): ReactNode =>
+      sentence(kind, ' ساعت ', ltr(time), ' حذف شد — تا ', ltr(String(seconds)), ' ثانیهٔ دیگر برای همیشه حذف می‌شود.'),
     manyDeleted: (count: number, seconds: number): ReactNode =>
       sentence(ltr(String(count)), ' کارت حذف شد — تا ', ltr(String(seconds)), ' ثانیهٔ دیگر برای همیشه حذف می‌شوند.'),
     undo: 'بازگردانی',
@@ -53,7 +53,7 @@ const fa = {
       ),
     changed: 'روز از وقتی این پنجره باز شد تغییر کرد، پس چیزی حذف نشد. عددهای بالا وضع کنونی روز است.',
     moments: (count: number): ReactNode =>
-      sentence(ltr(String(count)), ' کارت ', ltr('#live'), ' از این معامله‌ها که در روزهای دیگر ثبت شده، همراهشان برای همیشه حذف می‌شود.'),
+      sentence(ltr(String(count)), ' کارت حین معامله از این معامله‌ها که در روزهای دیگر ثبت شده، همراهشان برای همیشه حذف می‌شود.'),
     window: (seconds: number): ReactNode =>
       sentence('تا ', ltr(String(seconds)), ' ثانیه می‌توانید بازگردانی کنید؛ بعد از آن با تصویرهایشان برای همیشه حذف می‌شوند.'),
     confirm: (count: number): string => `حذف ${String(count)} کارت`,
@@ -66,26 +66,26 @@ const fa = {
       count === 0
         ? 'این کار کارت را از ژورنال حذف می‌کند؛ تصویری ندارد.'
         : sentence('این کار کارت و ', ltr(String(count)), ' تصویرش را از ژورنال حذف می‌کند، همراه با فایل‌های تصویر روی دیسک.'),
-    linked: (count: number, hashtag: string, from: string): ReactNode =>
+    linked: (count: number, kind: string, from: string): ReactNode =>
       sentence(
-        ltr(String(count)), ' ', ltr(hashtag), ' از این ', ltr(from),
+        ltr(String(count)), ' ', kind, ' از این ', from,
         count === 1 ? ' ثبت شده است. پیوندش' : ' ثبت شده‌اند. پیوندشان',
         ' با آن از بین می‌رود و دیگر برنمی‌گردد.',
       ),
     // §56, his answer to question 6 (2026-10-13): a sentence of its own for plans drawn from an analysis — «ساخته», not «ثبت».
-    drawn: (count: number, hashtag: string, from: string): ReactNode =>
+    drawn: (count: number, kind: string, from: string): ReactNode =>
       sentence(
-        ltr(String(count)), ' ', ltr(hashtag), ' از این ', ltr(from),
+        ltr(String(count)), ' ', kind, ' از این ', from,
         count === 1 ? ' ساخته شده است. پیوندش' : ' ساخته شده‌اند. پیوندشان',
         ' با آن از بین می‌رود و دیگر برنمی‌گردد.',
       ),
-    linkedDeleted: (count: number, hashtag: string): ReactNode =>
-      sentence(ltr(String(count)), ' ', ltr(hashtag), ' حذف‌شده هم به آن پیوند دارد و اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
+    linkedDeleted: (count: number, kind: string): ReactNode =>
+      sentence(ltr(String(count)), ' ', kind, ' حذف‌شده هم به آن پیوند دارد و اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
     // §31, re-ruled by the owner 2026-10-08 (23B-2), word for word — and the singular approved as written, 23B-3:
     // «این #trade، 1 کارت نتیجه دارد. کارت می‌ماند؛ فقط پیوندش با این معامله از بین می‌رود و برنمی‌گردد.»
-    settledBy: (count: number, _hashtag: string, from: string): ReactNode =>
+    settledBy: (count: number, _kind: string, from: string): ReactNode =>
       sentence(
-        'این ', ltr(from), '، ', ltr(String(count)), ' کارت نتیجه دارد. ',
+        'این ', from, '، ', ltr(String(count)), ' کارت نتیجه دارد. ',
         count === 1 ? 'کارت می‌ماند؛ فقط پیوندش' : 'کارت‌ها می‌مانند؛ فقط پیوندشان',
         ' با این معامله از بین می‌رود و برنمی‌گردد.',
       ),
@@ -93,7 +93,7 @@ const fa = {
       sentence(ltr(String(count)), ' کارت نتیجهٔ حذف‌شده هم مال همین معامله است؛ اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
     balance: 'موجودی تغییر نمی‌کند: از وقتی این کارت را حذف کردید، دیگر در آن حساب نمی‌شود.',
     reminders: (count: number): string => (count === 1 ? 'یادآورش هم حذف می‌شود.' : `${String(count)} یادآورش هم حذف می‌شوند.`),
-    moments: (count: number): ReactNode => sentence(ltr(String(count)), ' کارت ', ltr('#live'), 'ش هم حذف می‌شود.'),
+    moments: (count: number): ReactNode => sentence(ltr(String(count)), ' کارت حین معامله‌اش هم حذف می‌شود.'),
     // Proposed for the owner's ruling — `FARSI_COPY_REVIEW.md` §21 (day 17 §3).
     manyTitle: (count: number): string => `${count} کارت برای همیشه حذف شوند؟`,
     manyImages: (cards: number, images: number): ReactNode =>

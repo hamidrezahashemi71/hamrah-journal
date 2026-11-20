@@ -56,7 +56,7 @@ test('the top bar, the folded day status and the day’s controls stay on screen
   ).toBeLessThan(2)
 
   // The picker is reachable without scrolling back: that is the whole point of the move.
-  await expect(page.getByRole('button', { name: '#note, shortcut 5' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Note, shortcut 5' })).toBeInViewport()
 })
 
 test('open, «Day status» scrolls away with the day, and the day’s controls stick under the top bar', async ({ page }) => {
@@ -73,14 +73,14 @@ test('open, «Day status» scrolls away with the day, and the day’s controls s
   // Nothing tall sits over the cards (owner's ruling, D-809): the block is not on screen, the controls are under the bar.
   await expect(header(page), 'the open block scrolled away').not.toBeInViewport()
   expect(Math.abs(scrolledControls.y - (scrolledBar.y + scrolledBar.height)), 'the day’s controls directly beneath the top bar').toBeLessThan(2)
-  await expect(page.getByRole('button', { name: '#note, shortcut 5' })).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Note, shortcut 5' })).toBeInViewport()
 })
 
 test('a card started from the header is still filed at the end of the day', async ({ page }) => {
   const accountId = await aLongDay(page, 'Header picker')
 
   await page.mouse.wheel(0, 2_000)
-  await page.getByRole('button', { name: '#note, shortcut 5' }).click()
+  await page.getByRole('button', { name: 'Note, shortcut 5' }).click()
   await page.getByLabel('Note', { exact: true }).fill('Written from the top')
   await page.getByRole('button', { name: 'Add Note' }).click()
   await dialogClosed(page)

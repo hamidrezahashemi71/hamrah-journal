@@ -4,6 +4,7 @@ import type { Card } from '../shared/schemas/card.ts'
 import { nowIsoWithOffset } from '../shared/time.ts'
 import { dialogClosed, openADay } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **"Now" on the time field** (14c §8, D-211) — the one item of 14c that changes what gets recorded.
@@ -34,7 +35,7 @@ test('on today’s tab, Now moves the time to the clock — and only the time', 
   await openADay(page, 'Now today')
   const { today } = todayAndYesterday()
 
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await expect(timeBox(page), 'a new card opens on the clock').toHaveValue('10:00')
   await expect(dayBox(page)).toHaveValue(today)
 
@@ -51,7 +52,7 @@ test('a typed time is replaced only when he presses it, and what is saved is the
   await page.clock.setFixedTime(at(9, 0))
   await openADay(page, 'Now saved')
 
-  await page.getByRole('button', { name: '#note' }).click()
+  await newCardButton(page, 'NOTE').click()
   await page.getByRole('dialog').getByLabel('Note', { exact: true }).fill('Synced before saving')
   await timeBox(page).fill('0830')
 
@@ -80,16 +81,16 @@ test('on an older tab there is no Now — for a new card, and for a card written
   await postCard(page, { account_id: accountId, kind: 'NOTE', day: yesterday, occurred_at: noonYesterday, body: 'Written yesterday' })
 
   // The control is real on today's tab, so its absence below is about the date and not a missing button.
-  await page.getByRole('button', { name: '#note' }).click()
+  await newCardButton(page, 'NOTE').click()
   await expect(nowButton(page)).toBeVisible()
   await page.getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 
   await page.goto(`/#/accounts/${accountId}/${yesterday.slice(0, 7)}?day=${yesterday}`)
   await expect(page.getByText('Written yesterday')).toBeVisible()
-  await expect(page.getByRole('button', { name: '#note' })).toBeEnabled()
+  await expect(newCardButton(page, 'NOTE')).toBeEnabled()
 
-  await page.getByRole('button', { name: '#note' }).click()
+  await newCardButton(page, 'NOTE').click()
   await expect(dayBox(page)).toHaveValue(yesterday)
   await expect(timeBox(page)).toBeVisible()
   await expect(nowButton(page), 'a new card on yesterday’s tab offers no Now').toHaveCount(0)

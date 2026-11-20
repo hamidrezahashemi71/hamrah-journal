@@ -9,10 +9,10 @@ import { MarkedText } from '../../../text-marks/MarkedText.tsx'
  * The header holds «پیش‌نویس» until he touches it (P5); the body is the text he added, then what the save changed and
  * pasted (`event`, the list's), then his own screenshots on it, as on every kind (D-360).
  */
-export function LiveView({ card, definition, actions, dateNote, media, fold, marks, event, draft }: CardViewProps) {
+export function LiveView({ card, chip, actions, dateNote, media, fold, marks, event, draft }: CardViewProps) {
   return (
     <CardShell
-      kind={definition}
+      kind={chip}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
       actions={actions}

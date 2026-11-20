@@ -7,6 +7,7 @@ import { accountByApi, openDayOf } from './account-api.ts'
 import { pick } from './form-cases.ts'
 import { todayAndYesterday } from './journal-api.ts'
 import { pressAPlayIfAsked } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **Within, broken, not checked — three appearances, never two** (14f, D-220, D-222).
@@ -27,10 +28,10 @@ async function fill(page: Page, label: string, value: string): Promise<void> {
   await box(page, label).press('Tab')
 }
 
-async function aPlan(page: Page, rules: typeof HIS_RULES | { risk_pct_max_bp: number | null; rr_min_hundredths: number | null }, name: string, kind = '#plan'): Promise<void> {
+async function aPlan(page: Page, rules: typeof HIS_RULES | { risk_pct_max_bp: number | null; rr_min_hundredths: number | null }, name: string, kind: 'PLAN' | 'TRADE' = 'PLAN'): Promise<void> {
   const accountId = await accountByApi(page, name, rules)
   await openDayOf(page, accountId, todayAndYesterday().today)
-  await page.getByRole('button', { name: kind }).click()
+  await newCardButton(page, kind).click()
   // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
   await pick(page, 'Symbol', 'XAUUSD')
   await fill(page, 'Entry', '4400.00')
@@ -122,7 +123,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
 }
 
 test('a trade inside both rules gets the kept marks, not the plan’s sentences', async ({ page }) => {
-  await aPlan(page, HIS_RULES, 'Within trade', '#trade')
+  await aPlan(page, HIS_RULES, 'Within trade', 'TRADE')
   await fill(page, 'Target', '4402.00')
   await fill(page, 'Volume (lots)', '1.00')
 
@@ -136,7 +137,7 @@ test('a trade inside both rules gets the kept marks, not the plan’s sentences'
 test('an empty plan announces no rule — there is nothing yet to hold to one', async ({ page }) => {
   const accountId = await accountByApi(page, 'Empty plan', { risk_pct_max_bp: null, rr_min_hundredths: null })
   await openDayOf(page, accountId, todayAndYesterday().today)
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await expect(readout(page)).toContainText('R:R')
   await expect(readout(page)).not.toContainText(/set on this account|to check|ceiling|floor/)
 })
@@ -149,7 +150,7 @@ test.describe('in Farsi', () => {
   test('the kept rule and the unchecked one read in Farsi, figures in Latin', async ({ page }) => {
     const accountId = await accountByApi(page, 'Within fa', HIS_RULES)
     await openDayOf(page, accountId, todayAndYesterday().today)
-    await page.getByRole('button', { name: '#plan' }).click()
+    await newCardButton(page, 'PLAN').click()
     const live = dialog(page).locator('[aria-live="polite"]').filter({ hasText: 'R:R' })
     // Under `fa` the boxes are found by their Farsi labels (`FARSI_COPY_REVIEW.md` §4).
     // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).

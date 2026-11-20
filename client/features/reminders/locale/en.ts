@@ -26,7 +26,7 @@ const en = {
   error: 'The reminder was not saved.',
   /** The sidebar's list. */
   list: 'Reminders',
-  empty: 'No reminders. On a #note, press «Reminder».',
+  empty: 'No reminders. On a note, press «Reminder».',
   snooze: '10 min later',
   done: 'Done',
   late: 'late',

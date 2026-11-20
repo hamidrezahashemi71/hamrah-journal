@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { dialogClosed, openADay, pasteImage, PNG_BASE64, readScreen, toastOf, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow, newCardButton } from './kind-row.ts'
 
 /**
  * **Folding a card to its first line** (14c §1–§6, D-208–D-210).
@@ -20,7 +21,6 @@ import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-
  * screenshot request — asserted as the image being absent from the DOM, which is what makes it not load.
  */
 
-const row = (page: Page, hashtag: string): Locator => page.locator('ol > li').filter({ hasText: hashtag })
 const chevron = (scope: Locator): Locator => scope.getByRole('button', { name: /^(Fold|Unfold) card$/ })
 const anyDialog = (page: Page): Locator => page.getByRole('dialog')
 
@@ -61,7 +61,7 @@ async function aDayOfEveryKind(page: Page): Promise<void> {
   await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: '\nNote first line\nNote second line' })
 
   // The analysis through the form, so it carries a real screenshot.
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   await page.getByRole('dialog').getByLabel('Entry', { exact: true }).fill('Analysis first line\nAnalysis second line')
   await pasteImage(page, PNG_BASE64, 'image/png', 'chart.png')
   await expect(page.locator('form img')).toHaveCount(1)
@@ -71,7 +71,7 @@ async function aDayOfEveryKind(page: Page): Promise<void> {
   await page.reload()
   await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
   await expect(page.locator('ol > li')).toHaveCount(5)
-  await expect(row(page, '#analysis').locator('img')).toHaveCount(1)
+  await expect(kindRow(page, 'ANALYSIS').locator('img')).toHaveCount(1)
 }
 
 async function fold(page: Page, scope: Locator): Promise<void> {
@@ -84,11 +84,11 @@ async function fold(page: Page, scope: Locator): Promise<void> {
 
 test('each kind folds to the line that says what it is, and nothing below it', async ({ page }) => {
   await aDayOfEveryKind(page)
-  for (const hashtag of ['#plan', '#trade', '#result', '#note', '#analysis']) {
-    await expect(chevron(row(page, hashtag)), `${hashtag} starts unfolded`).toHaveAttribute('aria-expanded', 'true')
+  for (const kind of ['PLAN', 'TRADE', 'RESULT', 'NOTE', 'ANALYSIS'] as const) {
+    await expect(chevron(kindRow(page, kind)), `${kind} starts unfolded`).toHaveAttribute('aria-expanded', 'true')
   }
 
-  const plan = row(page, '#plan')
+  const plan = kindRow(page, 'PLAN')
   await fold(page, plan)
   await expect(plan.getByText('XAUUSD Long · 0.04', { exact: true }), 'the plan keeps its identity line').toBeVisible()
   await expect(plan.getByText('Entry', { exact: true }), 'the prices fold away').toHaveCount(0)
@@ -96,23 +96,23 @@ test('each kind folds to the line that says what it is, and nothing below it', a
   await expect(plan.getByText(/Plan reason/), 'the prose folds away').toHaveCount(0)
   await expect(plan.getByRole('button', { name: /^Copy / }), 'the copy icons go with their figures').toHaveCount(0)
 
-  const trade = row(page, '#trade')
+  const trade = kindRow(page, 'TRADE')
   await fold(page, trade)
   await expect(trade.getByText('XAUUSD Short · 0.02', { exact: true })).toBeVisible()
   await expect(trade.getByText('Stop', { exact: true })).toHaveCount(0)
   await expect(trade.getByText('Trade words')).toHaveCount(0)
 
-  const result = row(page, '#result')
+  const result = kindRow(page, 'RESULT')
   await fold(page, result)
   await expect(result.getByText('+12.34', { exact: true }), 'the result keeps its money').toBeVisible()
   await expect(result.getByText('Result words')).toHaveCount(0)
 
-  const note = row(page, '#note')
+  const note = kindRow(page, 'NOTE')
   await fold(page, note)
   await expect(note.getByText('Note first line', { exact: true }), 'the note keeps its first line').toBeVisible()
   await expect(note.getByText(/Note second line/)).toHaveCount(0)
 
-  const analysis = row(page, '#analysis')
+  const analysis = kindRow(page, 'ANALYSIS')
   await fold(page, analysis)
   await expect(analysis.getByText('Analysis first line', { exact: true })).toBeVisible()
   await expect(analysis.getByText(/Analysis second line/)).toHaveCount(0)
@@ -138,7 +138,7 @@ test('the chevron folds and opens nothing; the header beside it still opens the 
   await postCard(page, { account_id: accountOnPage(page), kind: 'NOTE', day: today, body: 'Surface words' })
   await page.reload()
   await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
-  const note = row(page, '#note')
+  const note = kindRow(page, 'NOTE')
 
   await fold(page, note)
   await expect(anyDialog(page), 'the chevron opened the editor').toHaveCount(0)
@@ -148,14 +148,14 @@ test('the chevron folds and opens nothing; the header beside it still opens the 
   await expect(anyDialog(page), 'the chevron opened the editor').toHaveCount(0)
 
   // The gesture he uses most: a click on the header, beside the chevron, opens the card — to read it (READ-1).
-  await note.getByText('#note', { exact: true }).click()
+  await note.locator('[data-card-chip="NOTE"]').click()
   await expect(readScreen(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await dialogClosed(page)
 
   // Folded, the header still opens it — and so does the line that stayed.
   await fold(page, note)
-  await note.getByText('#note', { exact: true }).click()
+  await note.locator('[data-card-chip="NOTE"]').click()
   await expect(readScreen(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await dialogClosed(page)
@@ -171,7 +171,7 @@ test('the copy icons in an unfolded plan still open nothing', async ({ page, con
   await page.reload()
   await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
 
-  const plan = row(page, '#plan')
+  const plan = kindRow(page, 'PLAN')
   await plan.hover()
   await plan.getByRole('button', { name: 'Copy entry' }).click()
   await expect(toastOf(page, 'copy-figure')).toHaveCount(1)
@@ -187,7 +187,7 @@ test('the chevron is a keyboard control that says what it controls', async ({ pa
   await postCard(page, { account_id: accountOnPage(page), kind: 'NOTE', day: today, body: 'Keyboard words' })
   await page.reload()
   await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
-  const note = row(page, '#note')
+  const note = kindRow(page, 'NOTE')
 
   // Reached by Tab, straight after the card's own actions and its «…» menu (FIELD-1D, D-595: the menu sits before the chevron).
   await note.getByRole('button', { name: 'Delete' }).focus()
@@ -227,9 +227,9 @@ test('a day opens folded, and fold all / unfold all act now', async ({ page }) =
   for (const each of await chevrons.all()) await expect(each).toHaveAttribute('aria-expanded', 'false')
 
   // One press after fold all changes that card and no other.
-  await chevron(row(page, '#note')).click()
-  await expect(chevron(row(page, '#note'))).toHaveAttribute('aria-expanded', 'true')
-  await expect(chevron(row(page, '#analysis'))).toHaveAttribute('aria-expanded', 'false')
+  await chevron(kindRow(page, 'NOTE')).click()
+  await expect(chevron(kindRow(page, 'NOTE'))).toHaveAttribute('aria-expanded', 'true')
+  await expect(chevron(kindRow(page, 'ANALYSIS'))).toHaveAttribute('aria-expanded', 'false')
 
   await page.getByRole('button', { name: 'Unfold all', exact: true }).click()
   for (const each of await chevrons.all()) await expect(each).toHaveAttribute('aria-expanded', 'true')
@@ -241,7 +241,7 @@ test('a day opens folded, and fold all / unfold all act now', async ({ page }) =
   await page.reload()
   await expect(chevrons).toHaveCount(2)
   for (const each of await chevrons.all()) await expect(each, 'the day opens folded').toHaveAttribute('aria-expanded', 'false')
-  await expect(row(page, '#note').getByText('First note', { exact: true }), 'and each still says what it is').toBeVisible()
+  await expect(kindRow(page, 'NOTE').getByText('First note', { exact: true }), 'and each still says what it is').toBeVisible()
 
   // Nothing about folding is stored at all — not one key per card, and no longer one key for the day.
   const keys = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('hamrah.cards')))
@@ -258,24 +258,24 @@ test('the chevron sits at the header’s trailing edge, in either direction', as
   await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
   const rtl = await isRtl(page)
 
-  for (const hashtag of ['#note', '#result']) {
-    const scope = row(page, hashtag)
-    const tag = await scope.getByText(hashtag, { exact: true }).boundingBox()
+  for (const kind of ['NOTE', 'RESULT'] as const) {
+    const scope = kindRow(page, kind)
+    const tag = await scope.locator(`[data-card-chip="${kind}"]`).boundingBox()
     const button = await chevron(scope).boundingBox()
     const entry = await scope.locator('article > div').nth(1).boundingBox()
-    if (tag === null || button === null || entry === null) throw new Error(`${hashtag}: not laid out`)
+    if (tag === null || button === null || entry === null) throw new Error(`${kind}: not laid out`)
 
     if (rtl) {
-      expect(button.x + button.width, `${hashtag}: the chevron is left of the hashtag`).toBeLessThanOrEqual(tag.x)
-      expect(button.x - entry.x, `${hashtag}: and at the entry's left edge`).toBeLessThan(24)
+      expect(button.x + button.width, `${kind}: the chevron is left of the kind's name`).toBeLessThanOrEqual(tag.x)
+      expect(button.x - entry.x, `${kind}: and at the entry's left edge`).toBeLessThan(24)
     } else {
-      expect(button.x, `${hashtag}: the chevron is right of the hashtag`).toBeGreaterThanOrEqual(tag.x + tag.width)
-      expect(entry.x + entry.width - (button.x + button.width), `${hashtag}: and at the entry's right edge`).toBeLessThan(24)
+      expect(button.x, `${kind}: the chevron is right of the kind's name`).toBeGreaterThanOrEqual(tag.x + tag.width)
+      expect(entry.x + entry.width - (button.x + button.width), `${kind}: and at the entry's right edge`).toBeLessThan(24)
     }
   }
 
   // The glyph points the way the line runs while folded.
-  const note = row(page, '#note')
+  const note = kindRow(page, 'NOTE')
   await chevron(note).click()
   await expect(chevron(note)).toHaveText(rtl ? '◂' : '▸')
 })
@@ -287,7 +287,7 @@ test('with reduced motion, folding takes the words away at once', async ({ page 
   await postCard(page, { account_id: accountOnPage(page), kind: 'NOTE', day: today, body: 'Still words\nsecond' })
   await page.reload()
   await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
-  const note = row(page, '#note')
+  const note = kindRow(page, 'NOTE')
   const panel = await panelOf(note)
   const bodyNow = (): Promise<number> => note.evaluate((item) => item.querySelectorAll('[data-prose]').length)
 

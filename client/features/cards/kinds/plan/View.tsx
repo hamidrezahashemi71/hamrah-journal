@@ -37,7 +37,7 @@ import { planInactivityOf } from './inactive.ts'
  * Between the two, while the order is still his to place, the order strip (WRAP-1 item 4b): the figures in MetaTrader's
  * order, each a copy target.
  */
-export function PlanView({ card, definition, actions, dateNote, media, fold, marks, instruments, currency, closure, offer }: CardViewProps) {
+export function PlanView({ card, chip, actions, dateNote, media, fold, marks, instruments, currency, closure, offer }: CardViewProps) {
   const review = useWords(REVIEW_WORDS)
   const { setups } = useSettingsLists()
   const build = useWords(PLAN_BUILD_WORDS)
@@ -46,7 +46,7 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, mar
   const states = useWords(PLAN_CLOSURE_WORDS).state
   return (
     <CardShell
-      kind={definition}
+      kind={chip}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
       actions={actions}

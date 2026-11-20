@@ -19,14 +19,14 @@ import { MarkedText } from '../../../text-marks/MarkedText.tsx'
  * header: what it was, and the broker's ticket — the same bare number his History tab shows (D-325); then his own text
  * and screenshots (23B-5, D-360).
  */
-export function BalanceOperationView({ card, definition, balanceAfterMinor, actions, dateNote, media, fold, marks }: CardViewProps) {
+export function BalanceOperationView({ card, chip, balanceAfterMinor, actions, dateNote, media, fold, marks }: CardViewProps) {
   const words = useWords(BALANCE_KIND_WORDS)
   const amount = card.amount_minor
   // G8 (D-667): the balance after today's deposit is the balance itself — «••••» while it is hidden. The amount stays.
   const veiled = useBalanceVeil(card.account_id).veiled(card.day)
   return (
     <CardShell
-      kind={definition}
+      kind={chip}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
       stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} at={card.occurred_at} />}

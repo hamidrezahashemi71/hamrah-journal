@@ -182,7 +182,7 @@ test('a failed save keeps the text on screen, the next is taken, and the review 
   await form.getByRole('button', { name: 'Save review' }).click()
 
   const review = page.locator(`[data-day-review="${today}"]`)
-  await expect(review).toContainText('#review')
+  await expect(review).toContainText('Review of the day')
   await expect(review.locator('[data-review-answer="best"]')).toHaveText('منتظر ستاپ ماندم')
   await expect(review.locator('[data-review-answer="mistake"]')).toHaveText('استاپ را جابه‌جا کردم')
   await expect(review.locator('[data-review-answer="tomorrow"]')).toHaveText('فقط SP2L')
@@ -201,7 +201,7 @@ test('a card edited after the review says so, and one press takes the snapshot a
   const form = await answer(page)
   await form.getByRole('button', { name: 'Save review' }).click()
   const review = page.locator(`[data-day-review="${today}"]`)
-  await expect(review).toContainText('#review')
+  await expect(review).toContainText('Review of the day')
 
   // --- A card of the day edited afterwards: said, with one press to take the snapshot again. The old one is kept.
   stub.view = { ...stub.view, changed_after_review: true }

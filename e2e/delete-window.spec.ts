@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { dialogClosed, openADay, toastOf } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow } from './kind-row.ts'
 
 /**
  * **The fifteen seconds between a delete and a deletion** (day 17 §2, §3).
@@ -13,12 +14,12 @@ import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-
  * that is gone from the journal are exactly the two things this feature must not confuse.
  */
 
-const rowOf = (page: Page, hashtag: string): Locator => page.locator('ol > li').filter({ hasText: hashtag })
+const rowOf = (page: Page, text: string): Locator => page.locator('ol > li').filter({ hasText: text })
 const strip = (page: Page): Locator => page.locator('[data-undo-strip]')
 const deletedSection = (page: Page): Locator => page.getByRole('region', { name: 'Deleted cards on this day' })
 
-async function deleteRow(page: Page, hashtag: string): Promise<void> {
-  await rowOf(page, hashtag).getByRole('button', { name: 'Delete', exact: true }).click()
+async function deleteRow(page: Page, row: Locator): Promise<void> {
+  await row.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete card' }).click()
   await dialogClosed(page)
 }
@@ -50,7 +51,7 @@ test('the countdown runs out and the card is gone for good', async ({ page }) =>
   await page.clock.install()
   const accountId = await aDayOfCards(page, 'Window out', 0)
 
-  await deleteRow(page, '#plan')
+  await deleteRow(page, kindRow(page, 'PLAN'))
   await expect(strip(page).getByRole('status')).toContainText('gone for good in 15s')
   expect(await dayState(page, accountId), 'deleted, and still recoverable').toEqual({ live: 0, deleted: 1 })
 
@@ -68,26 +69,26 @@ test('Undo at the tenth second brings it back, whole', async ({ page }) => {
   await page.clock.install()
   const accountId = await aDayOfCards(page, 'Window undo', 0)
 
-  await deleteRow(page, '#plan')
+  await deleteRow(page, kindRow(page, 'PLAN'))
   await page.clock.fastForward(10_000)
   await strip(page).getByRole('button', { name: 'Undo' }).click()
 
-  await expect(rowOf(page, '#plan')).toBeVisible()
+  await expect(kindRow(page, 'PLAN')).toBeVisible()
   await expect(strip(page)).toHaveCount(0)
   await expect.poll(() => dayState(page, accountId)).toEqual({ live: 1, deleted: 0 })
 
   // The window is over: waiting now destroys nothing.
   await page.clock.fastForward(20_000)
-  await expect(rowOf(page, '#plan')).toBeVisible()
+  await expect(kindRow(page, 'PLAN')).toBeVisible()
 })
 
 test('three deletes are one strip and one Undo, not three timers', async ({ page }) => {
   await page.clock.install()
   const accountId = await aDayOfCards(page, 'Window three', 2)
 
-  await deleteRow(page, '#plan')
-  await deleteRow(page, 'Note 1')
-  await deleteRow(page, 'Note 2')
+  await deleteRow(page, kindRow(page, 'PLAN'))
+  await deleteRow(page, rowOf(page, 'Note 1'))
+  await deleteRow(page, rowOf(page, 'Note 2'))
   await expect(strip(page)).toHaveCount(1)
   await expect(strip(page).getByRole('status')).toContainText('3 cards deleted')
 
@@ -99,7 +100,7 @@ test('dismissing the strip closes it and accelerates nothing', async ({ page }) 
   await page.clock.install()
   const accountId = await aDayOfCards(page, 'Window dismiss', 0)
 
-  await deleteRow(page, '#plan')
+  await deleteRow(page, kindRow(page, 'PLAN'))
   await strip(page).getByRole('button', { name: 'Dismiss' }).click()
   await expect(strip(page), 'the strip is gone').toHaveCount(0)
   expect(await dayState(page, accountId), 'and the card is not: closing it is not "yes, delete it now"').toEqual({
@@ -115,7 +116,7 @@ test('a card whose window never ended is still there, in the deleted cards for i
   await page.clock.install()
   const accountId = await aDayOfCards(page, 'Window closed', 0)
 
-  await deleteRow(page, '#plan')
+  await deleteRow(page, kindRow(page, 'PLAN'))
   await page.clock.fastForward(5_000)
   // The tab goes before zero. Nothing on the server was scheduled, so nothing fires (day 17 §2).
   await page.reload()
@@ -158,8 +159,8 @@ test('a card that cannot be brought back says so, and the ones that can are back
   await page.clock.install()
   const accountId = await aDayOfCards(page, 'Window partial', 2)
 
-  await deleteRow(page, 'Note 1')
-  await deleteRow(page, 'Note 2')
+  await deleteRow(page, rowOf(page, 'Note 1'))
+  await deleteRow(page, rowOf(page, 'Note 2'))
 
   // One restore refuses. The others must still happen, and the screen must not claim otherwise.
   let refused = 0

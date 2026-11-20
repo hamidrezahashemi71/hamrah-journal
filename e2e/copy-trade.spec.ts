@@ -5,6 +5,7 @@ import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import { dialogClosed, openADay, readScreen, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow } from './kind-row.ts'
 
 /**
  * **A saved trade's four figures, onto the clipboard** (14e, D-217) — the reversal of 14b's plan-only icons.
@@ -31,7 +32,7 @@ const LABEL = {
   en: { volume: 'Copy size', entry: 'Copy entry', stop: 'Copy stop', target: 'Copy target' },
 } as const
 
-const tradeRow = (page: Page): Locator => page.locator('ol > li').filter({ hasText: '#trade' })
+const tradeRow = (page: Page): Locator => kindRow(page, 'TRADE')
 const readClipboard = (page: Page): Promise<string> => page.evaluate(() => navigator.clipboard.readText())
 const writeClipboard = (page: Page, text: string): Promise<void> => page.evaluate((value) => navigator.clipboard.writeText(value), text)
 

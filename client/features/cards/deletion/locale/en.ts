@@ -6,8 +6,8 @@ import { ltr, sentence } from '../../../../app/locale/isolate.ts'
 const en = {
   /** The countdown after a delete (day 17 §2): fifteen seconds, then the card is destroyed. */
   strip: {
-    oneDeleted: (hashtag: string, time: string, seconds: number): ReactNode =>
-      sentence('Deleted ', ltr(hashtag), ' at ', ltr(time), ' — gone for good in ', ltr(String(seconds)), 's.'),
+    oneDeleted: (kind: string, time: string, seconds: number): ReactNode =>
+      sentence('Deleted ', kind, ' at ', ltr(time), ' — gone for good in ', ltr(String(seconds)), 's.'),
     manyDeleted: (count: number, seconds: number): ReactNode =>
       sentence(ltr(String(count)), ' cards deleted — gone for good in ', ltr(String(seconds)), 's.'),
     undo: 'Undo',
@@ -50,7 +50,7 @@ const en = {
     changed: 'The day changed since this opened, so nothing was deleted. The numbers above are the day as it is now.',
     /** LIVE-1 — §110, APPROVED 2026-11-03: a #live of these trades filed on another day goes with its trade (rule 6). */
     moments: (count: number): ReactNode =>
-      sentence(ltr(String(count)), count === 1 ? ' #live of these trades, filed on another day, is' : ' #live cards of these trades, filed on other days, are', ' deleted with them for good.'),
+      sentence(ltr(String(count)), count === 1 ? ' live card of these trades, filed on another day, is' : ' live cards of these trades, filed on other days, are', ' deleted with them for good.'),
     window: (seconds: number): ReactNode =>
       sentence('You can undo it for ', ltr(String(seconds)), ' seconds; after that they are deleted for good, with their images.'),
     confirm: (count: number): string => `Delete ${String(count)} card${count === 1 ? '' : 's'}`,
@@ -64,20 +64,20 @@ const en = {
       count === 0
         ? 'This removes the card from the journal. It has no images.'
         : sentence('This removes the card and its ', ltr(String(count)), ` image${count === 1 ? '' : 's'} from the journal, including the image files on disk.`),
-    linked: (count: number, hashtag: string, from: string): ReactNode =>
+    linked: (count: number, kind: string, from: string): ReactNode =>
       sentence(
-        ltr(String(count)), ' ', ltr(hashtag), count === 1 ? ' was' : ' were', ' recorded from this ', ltr(from), '. ',
+        ltr(String(count)), ' ', kind, count === 1 ? ' was' : ' were', ' recorded from this ', from, '. ',
         count === 1 ? 'Its' : 'Their', ' link to it will be lost, and cannot be put back.',
       ),
     /** The same loss for cards *drawn from* this one — a plan, from an analysis (0030) — in its own words (§56, question 6). */
-    drawn: (count: number, hashtag: string, from: string): ReactNode =>
+    drawn: (count: number, kind: string, from: string): ReactNode =>
       sentence(
-        ltr(String(count)), ' ', ltr(hashtag), count === 1 ? ' was' : ' were', ' drawn from this ', ltr(from), '. ',
+        ltr(String(count)), ' ', kind, count === 1 ? ' was' : ' were', ' drawn from this ', from, '. ',
         count === 1 ? 'Its' : 'Their', ' link to it will be lost, and cannot be put back.',
       ),
-    linkedDeleted: (count: number, hashtag: string): ReactNode =>
+    linkedDeleted: (count: number, kind: string): ReactNode =>
       sentence(
-        ltr(String(count)), ' deleted ', ltr(hashtag), count === 1 ? ' points' : ' point',
+        ltr(String(count)), ' deleted ', kind, count === 1 ? ' points' : ' point',
         ' at it as well, and would be restored without the link.',
       ),
     /**
@@ -85,9 +85,9 @@ const en = {
      * 2026-10-08 with the owner's change (no "settles" in the Farsi). They keep their money; only the link goes.
      */
     // Re-ruled 2026-10-08 (23B-2): the English follows the owner's final Farsi, sentence for sentence.
-    settledBy: (count: number, _hashtag: string, from: string): ReactNode =>
+    settledBy: (count: number, _kind: string, from: string): ReactNode =>
       sentence(
-        'This ', ltr(from), ' has ', ltr(String(count)), count === 1 ? ' result card. The card stays; only its' : ' result cards. The cards stay; only their',
+        'This ', from, ' has ', ltr(String(count)), count === 1 ? ' result card. The card stays; only its' : ' result cards. The cards stay; only their',
         ' link to this trade is lost, and does not come back.',
       ),
     /** Its kind in words, as the approved Farsi says it («کارت نتیجه») — so both take only the count. */
@@ -100,7 +100,7 @@ const en = {
     /** FIELD-1C — §70, PROPOSED: its reminders go with it (rule 6). */
     reminders: (count: number): string => (count === 1 ? 'Its reminder is deleted too.' : `Its ${String(count)} reminders are deleted too.`),
     /** LIVE-1 — §110, APPROVED 2026-11-03: a trade's #live cards go with it (rule 6). */
-    moments: (count: number): ReactNode => sentence('Its ', ltr(String(count)), ` #live card${count === 1 ? ' is' : 's are'} deleted too.`),
+    moments: (count: number): ReactNode => sentence('Its ', ltr(String(count)), ` live card${count === 1 ? ' is' : 's are'} deleted too.`),
     /** The same dialog, speaking for a selection (day 17 §3). */
     manyTitle: (count: number): string => `Delete ${String(count)} cards permanently?`,
     manyImages: (cards: number, images: number): ReactNode =>

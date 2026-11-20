@@ -28,16 +28,16 @@ const fa: Words<typeof en> = {
   writtenAndLinked: (writes: number, links: number) => `${String(writes)} کارت نوشته شد، ${String(links)} کارت وصل شد.`,
 
   fromPlan: 'از پلن خودش',
-  twin: (hashtag: string, time: string): ReactNode =>
-    sentence('یک ', ltr(hashtag), ' که ساعت ', ltr(time), ' نوشته‌اید شاید همین باشد — برای همین تیک نخورده.'),
+  twin: (kind: string, time: string): ReactNode =>
+    sentence('یک ', kind, ' که ساعت ', ltr(time), ' نوشته‌اید شاید همین باشد — برای همین تیک نخورده.'),
   // §56, APPROVED by the owner 2026-10-13, as written.
   matchesPlan: (time: string): ReactNode => sentence('با پلنی که ساعت ', ltr(time), ' نوشتید یکی است: به همان وصل می‌شود و دوباره نوشته نمی‌شود.'),
   choice: {
     skip: 'فعلاً نه',
     write: 'یک کارت تازه بنویس',
-    link: (hashtag: string, time: string): ReactNode => sentence('وصل به ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان'),
+    link: (kind: string, time: string): ReactNode => sentence('وصل به ', kind, ' ساعت ', ltr(time), ' خودتان'),
   },
-  planTwin: (hashtag: string, time: string): ReactNode => sentence('از ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان گرفته شده'),
+  planTwin: (kind: string, time: string): ReactNode => sentence('از ', kind, ' ساعت ', ltr(time), ' خودتان گرفته شده'),
   /** §43 — APPROVED by the owner, 2026-10-11 (5L-B's dialog), around his words «لِگ» — «پله» since §69 (2026-10-18) — and «پیرامید»; «ساعت بروکر» is §40's. */
   add: (leg: string, time: string): ReactNode => sentence('پلهٔ ', ltr(leg), ' از پیرامیدی که ', ltr(time), ' به ساعت بروکر شروع شد'),
   fills: (columns: string): ReactNode => `وصل کردن فقط جاهای خالی آن را پر می‌کند: ${columns}.`,
@@ -50,14 +50,14 @@ const fa: Words<typeof en> = {
     mt5_broker_time: 'ساعت بروکر',
   },
   // PROPOSED (FARSI_COPY_REVIEW §44, 5L-B): the same sentence for a card he then deleted for good — nothing to restore.
-  destroyed: (hashtag: string, when: string): ReactNode =>
+  destroyed: (kind: string, when: string): ReactNode =>
     sentence(
-      'این روی یک ', ltr(hashtag), ' بود که در ', ltr(when),
+      'این روی یک ', kind, ' بود که در ', ltr(when),
       ' پاکش کردید و بعد برای همیشه حذف شد — برای همین تیک نخورده. برای نوشتن دوباره تیکش بزنید.',
     ),
-  deleted: (hashtag: string, when: string): ReactNode =>
+  deleted: (kind: string, when: string): ReactNode =>
     sentence(
-      'این روی یک ', ltr(hashtag), ' بود که در ', ltr(when),
+      'این روی یک ', kind, ' بود که در ', ltr(when),
       ' پاکش کردید — برای همین تیک نخورده. برای نوشتن دوباره تیکش بزنید، یا کارت پاک‌شده را برگردانید.',
     ),
 
@@ -67,24 +67,24 @@ const fa: Words<typeof en> = {
   endedOrder: (state: string, brokerTime: string): ReactNode =>
     sentence('این سفارش معلق در ساعت بروکر ', ltr(brokerTime), ' ', state, '، پس تیک نخورده. اگر تیکش بزنید، پلن از همان اول بسته نوشته می‌شود.'),
   closeAll: (count: number) => (count === 1 ? 'بستن پلنی که سفارش معلقش در متاتریدر تمام شد' : `بستن ${String(count)} پلنی که سفارش معلقشان در متاتریدر تمام شد`),
-  closureLine: (hashtag: string, time: string, ticket: string, state: string, brokerTime: string): ReactNode =>
-    sentence(ltr(hashtag), ' ', ltr(time), ' — سفارش معلق ', ltr(ticket), ' در ساعت بروکر ', ltr(brokerTime), ' ', state),
+  closureLine: (kind: string, time: string, ticket: string, state: string, brokerTime: string): ReactNode =>
+    sentence(kind, ' ', ltr(time), ' — سفارش معلق ', ltr(ticket), ' در ساعت بروکر ', ltr(brokerTime), ' ', state),
   closeOnly: (count: number) => `بستن ${String(count)} پلن`,
   closed: (count: number) => `${String(count)} پلن بسته شد.`,
 
   // §31 — approved 2026-10-08 (23B-1d); `tradeNotInJournal` re-worded by the owner for the unticked row, 2026-10-08 (23B-3).
   net: (amount: string): ReactNode => sentence('نتیجهٔ خالص ', ltr(amount)),
   fromTrade: 'مربوط به همین معامله',
-  fromTypedTrade: (hashtag: string, time: string): ReactNode => sentence('از ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان'),
-  noTrade: (hashtag: string): ReactNode =>
-    sentence('معاملهٔ ورودش نه در ژورنال است نه در این خواندن، پس بدون ', ltr(hashtag), ' خودش نوشته می‌شود.'),
-  tradeNotInJournal: (hashtag: string, day: string): ReactNode =>
+  fromTypedTrade: (kind: string, time: string): ReactNode => sentence('از ', kind, ' ساعت ', ltr(time), ' خودتان'),
+  noTrade: (kind: string): ReactNode =>
+    sentence('معاملهٔ ورودش نه در ژورنال است نه در این خواندن، پس بدون ', kind, ' خودش نوشته می‌شود.'),
+  tradeNotInJournal: (kind: string, day: string): ReactNode =>
     sentence(
-      'معاملهٔ ورودش، در ', ltr(day), '، هنوز در هیچ ', ltr(hashtag), ' نیست، پس تیک نخورده. اگر تیکش بزنید بدون ', ltr(hashtag),
+      'معاملهٔ ورودش، در ', ltr(day), '، هنوز در هیچ ', kind, ' نیست، پس تیک نخورده. اگر تیکش بزنید بدون ', kind,
       ' نوشته می‌شود؛ بهتر است اول آن روز را همگام کنید.',
     ),
-  notClosing: (ticket: string, hashtag: string): ReactNode =>
-    sentence(ltr(ticket), ' یک معاملهٔ برگشتی (INOUT) است و ژورنال برایش ', ltr(hashtag), ' نمی‌نویسد.'),
+  notClosing: (ticket: string, kind: string): ReactNode =>
+    sentence(ltr(ticket), ' یک معاملهٔ برگشتی (INOUT) است و ژورنال برایش ', kind, ' نمی‌نویسد.'),
 
   noEntry: (ticket: string): ReactNode =>
     sentence(ltr(ticket), ' قیمت ورود ندارد (قیمت سفارش معلق استاپ‌لیمیت خوانده نمی‌شود)، پس پلنی برایش نوشته نمی‌شود.'),
@@ -98,8 +98,8 @@ const fa: Words<typeof en> = {
 
   // §33, APPROVED by the owner 2026-10-08 (23B-3).
   missingTitle: 'همگام‌سازی آنچه جا مانده',
-  beforeOpened: (hashtag: string, day: string): ReactNode =>
-    sentence('معاملهٔ ورودش، در ', ltr(day), '، پیش از باز شدن این حساب در ژورنال است، پس بدون ', ltr(hashtag), ' خودش نوشته می‌شود.'),
+  beforeOpened: (kind: string, day: string): ReactNode =>
+    sentence('معاملهٔ ورودش، در ', ltr(day), '، پیش از باز شدن این حساب در ژورنال است، پس بدون ', kind, ' خودش نوشته می‌شود.'),
   missingNothing: 'چیزی جا نمانده: ژورنال همهٔ معامله‌هایی را که متاتریدر از باز شدن این حساب نشان می‌دهد دارد.',
 
   // §35, PROPOSED (23B-4).
@@ -156,7 +156,7 @@ const fa: Words<typeof en> = {
   feeCharged: (fee: string): ReactNode =>
     sentence('بروکر روی این معامله کارمزدی گرفته (', ltr(fee), ') و این ژورنال جایی برای ثبتش ندارد، پس همگام نمی‌شود. این معامله را دستی ثبت کنید.'),
   alreadyRecorded: (ticket: string): ReactNode =>
-    sentence(ltr(ticket), ' همین حالا روی یک #trade در این حساب هست، پس دوباره ثبت نمی‌شود.'),
+    sentence(ltr(ticket), ' همین حالا روی یک کارت معامله در این حساب هست، پس دوباره ثبت نمی‌شود.'),
   changed: 'متاتریدر یا ژورنال از این پیش‌نمایش به بعد تغییر کرده است. این نسخهٔ تازه است — بررسی کنید و دوباره تأیید کنید.',
 }
 

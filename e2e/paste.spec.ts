@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { noteValue, openADay, unfoldAll } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * The claim the whole app rests on: `Ctrl+V` puts a screenshot into a card, in one motion.
@@ -47,7 +48,7 @@ async function pasteImage(page: Page, selector: string): Promise<void> {
 test('a pasted screenshot lands in a card and survives a reload', async ({ page }) => {
   await openADay(page, 'Paste test')
 
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
 
   const body = page.getByLabel('Entry')
   await body.fill('EURUSD رنج شده، منتظر شکست')
@@ -102,7 +103,7 @@ test('pasting text into the body still pastes text', async ({ page, context }) =
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await openADay(page, 'Text paste test')
 
-  await page.getByRole('button', { name: '#note' }).click()
+  await newCardButton(page, 'NOTE').click()
 
   // A Note labels its body "Note"; an Analysis labels it "Entry". Each kind names its own fields.
   const body = page.getByLabel('Note', { exact: true })
@@ -130,7 +131,7 @@ test('«Paste image» reads a screenshot off the clipboard into a #note, as a pa
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await openADay(page, 'Paste button')
 
-  await page.getByRole('button', { name: '#note' }).click()
+  await newCardButton(page, 'NOTE').click()
   await page.getByLabel('Note', { exact: true }).fill('یک نمودار از کلیپ‌بورد')
   await page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
@@ -151,7 +152,7 @@ test('«Paste image» reads a screenshot off the clipboard into a #note, as a pa
 
 test('Ctrl+V into a #note body attaches the screenshot, as it does on an #analysis', async ({ page }) => {
   await openADay(page, 'Paste into note')
-  await page.getByRole('button', { name: '#note' }).click()
+  await newCardButton(page, 'NOTE').click()
   // The #note body is the editor since NOTE-1A: the paste lands in it, and the form takes the screenshot, as before.
   await expect(page.locator('[data-note-editor]')).toBeVisible()
   await pasteImage(page, '[data-note-editor]')
@@ -163,7 +164,7 @@ test('a refused clipboard is said in one line, and nothing is added', async ({ p
     Object.defineProperty(navigator.clipboard, 'read', { configurable: true, value: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) })
   })
   await openADay(page, 'Paste button denied')
-  await page.getByRole('button', { name: '#note' }).click()
+  await newCardButton(page, 'NOTE').click()
 
   await page.locator('[data-paste-image]').click()
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('Clipboard access was not given.')
@@ -176,7 +177,7 @@ test('with no clipboard read in this browser, the button is not drawn and the pi
     Object.defineProperty(Clipboard.prototype, 'read', { configurable: true, value: undefined })
   })
   await openADay(page, 'Paste button absent')
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
 
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Add image' })).toBeVisible()
   await expect(page.locator('[data-paste-image]')).toHaveCount(0)

@@ -5,6 +5,7 @@ import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import { dialogClosed, openADay, pressCardAction, readScreen, toastOf, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow } from './kind-row.ts'
 
 /**
  * **A saved plan's four figures, onto the clipboard** (14b, D-207) — Volume, Price, Stop Loss and Take Profit, the
@@ -32,7 +33,7 @@ const LOT_SCALE = 100
 const GOLD_PRICE_SCALE = 100
 const LABEL = { volume: 'Copy size', entry: 'Copy entry', stop: 'Copy stop', target: 'Copy target' } as const
 
-const planRow = (page: Page): Locator => page.locator('ol > li').filter({ hasText: '#plan' })
+const planRow = (page: Page): Locator => kindRow(page, 'PLAN')
 const copyButton = (page: Page, field: Field): Locator => planRow(page).getByRole('button', { name: LABEL[field], exact: true })
 const readClipboard = (page: Page): Promise<string> => page.evaluate(() => navigator.clipboard.readText())
 const writeClipboard = (page: Page, text: string): Promise<void> => page.evaluate((value) => navigator.clipboard.writeText(value), text)
@@ -145,7 +146,7 @@ test('the icons are reached from the keyboard, and the trade recorded from the p
   await pressCardAction(page, planRow(page), 'Record the trade')
   await page.getByRole('dialog').getByRole('button', { name: 'Add Trade' }).click()
   await dialogClosed(page)
-  const trade = page.locator('ol > li').filter({ hasText: '#trade' })
+  const trade = kindRow(page, 'TRADE')
   await expect(trade.getByText('3358.42', { exact: true }), 'the trade shows the entry').toBeVisible()
   await expect(trade.getByRole('button', { name: /^Copy / }), 'the trade has all four (D-217)').toHaveCount(4)
 })

@@ -9,22 +9,28 @@ import styles from './CardShell.module.css'
 /**
  * The row every card is drawn in. Three columns: the time, the entry, and the balance rail.
  *
- * **It never branches on the kind.** It is handed a `CardKindDefinition` and renders what the
- * definition declares — its hashtag and its accent token. That is why a fifth card kind needs
- * no change here, and why `switch (kind)` is a lint error outside the registry
- * (ARCHITECTURE.md §3).
+ * **It never branches on the kind.** It is handed a `KindChip` and renders what it declares — the
+ * kind's name and its accent token. That is why a fifth card kind needs no change here, and why
+ * `switch (kind)` is a lint error outside the registry (ARCHITECTURE.md §3).
  *
  * The `balance` slot is the signature of the design: it is passed only for cards that actually
  * moved the balance, so the rail reprints the number exactly where it changed and stays empty
  * everywhere else — the way a bank statement's balance column reads. It makes the
  * derived-never-stored model (D-003) visible on the page.
  */
+/**
+ * What the shell reads of a kind (D-541; UX-11 item 5, D-1040): its id — an attribute for the specs, never a branch —
+ * its name, already in the language in force (the registry's `kindChipOf`), and its accent. Never the hashtag: that is
+ * the exports' token. The day's review, which is no card kind, hands its own.
+ */
+export interface KindChip {
+  readonly id: string
+  readonly name: string
+  readonly accent: CardKindDefinition['accent']
+}
+
 interface CardShellProps {
-  /**
-   * What the shell reads of a kind: its hashtag and its accent, nothing else. Narrowed (D-541) so a row that is not a
-   * card — the day's `#review`, which has tables of its own and is no card kind — can wear the same shell.
-   */
-  kind: Pick<CardKindDefinition, 'hashtag' | 'accent'>
+  kind: KindChip
   /** The clock time as the user wrote it, e.g. '23:30'. */
   time: string
   /** The full instant behind it, so `<time>` is machine-readable and not just a string. */
@@ -135,18 +141,17 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
       <div className={styles.header} ref={header}>
         <span className={styles.lead}>
           {/*
-            A hashtag is the kind's canonical Latin name, never translated — and in a right-to-left page its
-            `#` is a neutral character the paragraph moves to the end: `#plan` read `plan#`. `<bdi dir="ltr">`
-            isolates it and adds no character to the text (D-155).
+            The kind's name, no «#» (UX-11 item 5, D-1040, superseding "a hashtag, never translated"): Latin in English,
+            his Farsi word in Farsi — so `<bdi dir="auto">`, which takes the direction of the name itself.
           */}
           {marks?.star}
           <span
             className={styles.hashtag}
             ref={chip}
-            data-card-chip
+            data-card-chip={kind.id}
             {...(marks?.drag === undefined ? {} : { draggable: true, onDragStart: marks.drag.onDragStart, onDragEnd: marks.drag.onDragEnd, 'data-card-drag': '' })}
           >
-            <bdi dir="ltr">{kind.hashtag}</bdi>
+            <bdi dir="auto">{kind.name}</bdi>
           </span>
           {meta !== undefined && <span className={styles.meta}>{meta}</span>}
           {marks?.chips}

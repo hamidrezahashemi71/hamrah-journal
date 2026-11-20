@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 
-import { getCardKind, kindFilledFrom } from '../../../shared/card-kinds/index.ts'
+import { kindFilledFrom } from '../../../shared/card-kinds/index.ts'
 import type { DaySyncProposal, HandWrittenTwin, RowRefusal, SyncChoice, SyncRow } from '../../../shared/day-sync/proposal.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { ticketNumber } from '../../../shared/schemas/primitives.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { BROKER_FACTS_WORDS } from '../cards/broker-facts/locale/index.ts'
+import { useKindName, useKindNoun } from '../cards/kinds/index.ts'
 import { clockTime, clockTimeSeconds } from '../cards/time.ts'
 import { formatLots } from '../cards/risk/format.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
@@ -14,7 +15,7 @@ import { DAY_SYNC_WORDS } from './locale/index.ts'
 import type { Picks } from './picks.ts'
 import { SyncDefine } from './SyncDefine.tsx'
 import { AddChoice, PlanTwin } from './SyncRowChoices.tsx'
-import { ClockAssumedNote, RowNotes, settledHashtag } from './SyncRowNotes.tsx'
+import { ClockAssumedNote, RowNotes, settledNoun } from './SyncRowNotes.tsx'
 import styles from './SyncDay.module.css'
 
 type Proposal = Extract<DaySyncProposal, { ok: true }>
@@ -60,9 +61,13 @@ export function SyncRows({
   const words = useWords(DAY_SYNC_WORDS)
   const risk = useWords(RISK_WORDS)
   const broker = useWords(BROKER_FACTS_WORDS)
-  const closingHashtag = kindFilledFrom('DEAL', 'closing')?.hashtag ?? ''
+  const nameOf = useKindName()
+  const nounOf = useKindNoun()
+  const closing = kindFilledFrom('DEAL', 'closing')
+  const closingName = closing === null ? '' : nounOf(closing.id)
   /** The kind a closure closes — the plan an `ORDER:` is filled into — asked of the registry, never named (rule 7). */
-  const closedHashtag = kindFilledFrom('ORDER', 'opening')?.hashtag ?? ''
+  const closed = kindFilledFrom('ORDER', 'opening')
+  const closedName = closed === null ? '' : nameOf(closed.id)
 
   const refusalText = (row: RowRefusal): ReactNode => {
     const { refusal } = row
@@ -76,7 +81,7 @@ export function SyncRows({
         return words.feeCharged(`${formatMinor(refusal.fee_minor)} ${currency}`)
       case 'not-an-opening-deal':
         // In the sync only a reversal reaches this: a closing deal is a `#result` row since 23B-1d.
-        return words.notClosing(ticket, closingHashtag)
+        return words.notClosing(ticket, closingName)
       case 'ticket-taken':
         return words.alreadyRecorded(ticketNumber(refusal.ticket))
       case 'no-entry':
@@ -115,7 +120,7 @@ export function SyncRows({
         {row.plan !== null && <> · {words.fromPlan}</>}
         {row.settles !== null && 'row_ticket' in row.settles && <> · {words.fromTrade}</>}
         {row.settles !== null && 'card_id' in row.settles && (
-          <> · {words.fromTypedTrade(settledHashtag(row), clockTime(row.settles.occurred_at))}</>
+          <> · {words.fromTypedTrade(settledNoun(row, nounOf), clockTime(row.settles.occurred_at))}</>
         )}
       </span>
     )
@@ -123,7 +128,7 @@ export function SyncRows({
 
   const heading = (row: SyncRow) => (
     <>
-      <span className={styles.hashtag}><bdi dir="ltr">{getCardKind(row.kind).hashtag}</bdi></span>
+      <span className={styles.hashtag}><bdi dir="auto">{nameOf(row.kind)}</bdi></span>
       <span className={styles.ticket}><bdi dir="ltr">{ticketNumber(row.ticket)}</bdi></span>
       {figures(row)}
     </>
@@ -186,7 +191,7 @@ export function SyncRows({
           <ul className={styles.rows}>
             {proposal.closures.map((row) => (
               <li className={styles.row} key={row.ticket} data-sync-closure={row.ticket}>
-                {words.closureLine(closedHashtag, clockTime(row.plan.occurred_at), ticketNumber(row.ticket), words.ended[row.state], clockTimeSeconds(row.broker_time))}
+                {words.closureLine(closedName, clockTime(row.plan.occurred_at), ticketNumber(row.ticket), words.ended[row.state], clockTimeSeconds(row.broker_time))}
                 {row.clock_assumed && <ClockAssumedNote from={proposal.clock_from} />}
               </li>
             ))}
@@ -209,11 +214,11 @@ function TwinChoice({ row, twin, choice, onChoose, children }: {
   children: ReactNode
 }) {
   const words = useWords(DAY_SYNC_WORDS)
-  const hashtag = getCardKind(row.kind).hashtag
+  const kindName = useKindNoun()(row.kind)
   const labels: Record<SyncChoice, ReactNode> = {
     skip: words.choice.skip,
     write: words.choice.write,
-    link: words.choice.link(hashtag, clockTime(twin.occurred_at)),
+    link: words.choice.link(kindName, clockTime(twin.occurred_at)),
   }
   // A `#result`'s twin only unticks it: there is nothing to link (D-310), so no such choice is offered.
   const offered: readonly SyncChoice[] = row.link === null ? ['skip', 'write'] : ['skip', 'write', 'link']

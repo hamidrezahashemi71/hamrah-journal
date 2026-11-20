@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { PNG_BASE64, dialogClosed, openADay } from './helpers.ts'
 import { accountOnPage, goldPlan, loss, postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow } from './kind-row.ts'
 
 /**
  * **Destroying a deleted card, from the one place it is offered** (14g, D-224).
@@ -17,7 +18,6 @@ import { accountOnPage, goldPlan, loss, postCard, todayAndYesterday } from './jo
  */
 
 const deletedSection = (page: Page): Locator => page.getByRole('region', { name: 'Deleted cards on this day' })
-const rowOf = (page: Page, hashtag: string): Locator => page.locator('ol > li').filter({ hasText: hashtag })
 
 async function mediaRoot(page: Page): Promise<string> {
   return ((await (await page.request.get('/api/health')).json()) as { media_root: string }).media_root
@@ -43,7 +43,7 @@ test('the day’s own cards offer no permanent delete', async ({ page }) => {
   await openADay(page, 'No permanent on the day')
   await postCard(page, goldPlan(accountOnPage(page), todayAndYesterday().today, 439_000, 10))
   await page.reload()
-  await expect(rowOf(page, '#plan')).toBeVisible()
+  await expect(kindRow(page, 'PLAN')).toBeVisible()
   await expect(page.getByRole('button', { name: /permanently/i })).toHaveCount(0)
 })
 
@@ -83,7 +83,7 @@ test('a plan a trade was recorded from says the link will be lost — and Keep i
   const row = await deleteAndReveal(page, plan.id)
   await row.getByRole('button', { name: 'Delete permanently…' }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByText(/1\s*#trade\s*was recorded from this\s*#plan\. Its link to it will be lost, and cannot be put back\./)).toBeVisible()
+  await expect(dialog.getByText(/1\s*trade\s*was recorded from this\s*plan\. Its link to it will be lost, and cannot be put back\./)).toBeVisible()
 
   await dialog.getByRole('button', { name: 'Keep it' }).click()
   await dialogClosed(page)
@@ -102,7 +102,7 @@ test('an analysis two plans were drawn from says so in its own sentence', async 
   const row = await deleteAndReveal(page, analysis.id)
   await row.getByRole('button', { name: 'Delete permanently…' }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByText(/2\s*#plan\s*were drawn from this\s*#analysis\. Their link to it will be lost, and cannot be put back\./)).toBeVisible()
+  await expect(dialog.getByText(/2\s*plans\s*were drawn from this\s*analysis\. Their link to it will be lost, and cannot be put back\./)).toBeVisible()
   await expect(dialog.getByText(/recorded from/)).toHaveCount(0)
 
   await dialog.getByRole('button', { name: 'Keep it' }).click()

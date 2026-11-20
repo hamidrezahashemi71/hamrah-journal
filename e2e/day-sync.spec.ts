@@ -155,7 +155,7 @@ test('the preview lists his openings and closes, and one confirm writes the tick
   await expect(cards.first()).toContainText('broker 11:35:33')
   await expect(cards.first()).toContainText('-0.07 USD')
   const result = cards.filter({ hasText: 'broker 11:42:25' })
-  await expect(result).toContainText('#result')
+  await expect(result).toContainText('Result')
   await expect(result).toContainText('Commission')
   await expect(result).toContainText('-0.07 USD')
   await expect(result).toContainText('Swap')
@@ -266,7 +266,7 @@ test('a deal whose #trade he deleted comes back unticked, with a line saying he 
 
   const gold = panel.locator('[data-sync-row="DEAL:341997839"]')
   await expect(gold.getByRole('checkbox')).not.toBeChecked()
-  await expect(gold.locator('[data-sync-deleted]')).toContainText('You deleted the #trade that held this')
+  await expect(gold.locator('[data-sync-deleted]')).toContainText('You deleted the trade that held this')
   await expect(panel.getByRole('button', { name: SYNC_EN.write(3) })).toBeVisible()
   expect(sent).toHaveLength(1)
 })
@@ -299,10 +299,10 @@ test('a row beside a #trade he typed starts on Skip, and linking it sends the li
 
   /** His plan is offered, unticked — and cannot be ticked while the row itself is skipped. */
   const plan = row.locator('[data-sync-plan-twin]').getByRole('checkbox')
-  await expect(row.locator('[data-sync-plan-twin]')).toContainText(/^Taken from your #plan of /)
+  await expect(row.locator('[data-sync-plan-twin]')).toContainText(/^Taken from your plan of /)
   await expect(plan).toBeDisabled()
 
-  await row.getByRole('radio', { name: /^Link to your #trade at / }).check()
+  await row.getByRole('radio', { name: /^Link to your trade at / }).check()
   await expect(plan).not.toBeChecked()
   await plan.check()
   /** Linking the trade brings back its close, which was skipped only because the trade was (23B-1d). */

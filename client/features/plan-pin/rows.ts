@@ -1,4 +1,4 @@
-import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
@@ -43,13 +43,20 @@ export interface PanelRow {
   readonly figures: readonly PanelFigure[]
 }
 
-export function panelRowsOf(plans: readonly Card[], instruments: readonly Instrument[], setups: readonly Setup[], today: string): PanelRow[] {
+export function panelRowsOf(
+  plans: readonly Card[],
+  instruments: readonly Instrument[],
+  setups: readonly Setup[],
+  today: string,
+  /** A kind's name in the panel's language (`useKindName`) — the plan's own name when it has none of his. */
+  nameOf: (kind: CardKindId) => string,
+): PanelRow[] {
   return plans.map((plan) => {
     const approximate = plan.entry_price_scaled === null && plan.stop_price_scaled === null && plan.target_price_scaled === null
     const instrument = definitionFor(instruments, plan.symbol)
     return {
       id: plan.id,
-      name: choiceName({ ...plan, label: plan.scenario_label }, getCardKind(plan.kind).hashtag, today),
+      name: choiceName({ ...plan, label: plan.scenario_label }, nameOf(plan.kind), today),
       play: playOf(plan.setup_id, setups),
       side: plan.direction,
       symbol: plan.symbol,
@@ -80,8 +87,14 @@ interface Read<T> {
  * The page's reads keep their last answer while a re-read fails (`useResource`), so a failed re-read must not leave the
  * old numbers on offer: a withdrawn plan's stop pasted into MetaTrader is the expensive failure. Failed wins.
  */
-export function panelReadOf(plans: Read<readonly Card[]>, instruments: Read<readonly Instrument[]>, setups: readonly Setup[], today: string): PanelRead {
+export function panelReadOf(
+  plans: Read<readonly Card[]>,
+  instruments: Read<readonly Instrument[]>,
+  setups: readonly Setup[],
+  today: string,
+  nameOf: (kind: CardKindId) => string,
+): PanelRead {
   if (plans.error !== null || instruments.error !== null) return { state: 'failed' }
   if (plans.data === null || instruments.data === null) return { state: 'loading' }
-  return { state: 'ready', rows: panelRowsOf(plans.data, instruments.data, setups, today) }
+  return { state: 'ready', rows: panelRowsOf(plans.data, instruments.data, setups, today, nameOf) }
 }

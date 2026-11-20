@@ -5,6 +5,7 @@ import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { localDay } from '../shared/time.ts'
 import { openADay } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **One preference sets the direction of the whole app** — `PHASE3_LOCALIZATION_AND_UI_SPEC.md` §5, §7.
@@ -43,7 +44,7 @@ async function leftEdges(page: Page): Promise<{ first: number; second: number }>
 
 /** The kind accent on the picker button — `border-inline-start`, so it is the leading edge either way. */
 async function accentSide(page: Page): Promise<'left' | 'right'> {
-  return page.getByRole('button', { name: /^#analysis/ }).evaluate((button) => {
+  return newCardButton(page, 'ANALYSIS').evaluate((button) => {
     const style = getComputedStyle(button)
     return style.borderRightWidth === '2px' && style.borderLeftWidth !== '2px' ? 'right' : 'left'
   })
@@ -72,7 +73,7 @@ async function openADayByApi(page: Page, name: string): Promise<void> {
   const { id } = (await response.json()) as { id: string }
   await page.goto(`/#/accounts/${id}/${today.slice(0, 7)}?day=${today}`)
   // Enabled, not merely visible — D-090. The name matches `#analysis، میانبر 1` too.
-  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
+  await expect(newCardButton(page, 'ANALYSIS')).toBeEnabled()
 }
 
 test.describe('in Farsi', () => {
@@ -107,7 +108,7 @@ test.describe('in Farsi', () => {
    */
   test('a Select opens on the leading edge, which here is the right', async ({ page }) => {
     await openADayByApi(page, 'Direction fa select')
-    await page.getByRole('button', { name: '#plan' }).click()
+    await newCardButton(page, 'PLAN').click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
 

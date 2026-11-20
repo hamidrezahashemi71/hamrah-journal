@@ -7,7 +7,7 @@ import type en from './en.ts'
 const words: typeof en = {
   menuTitle: 'زیر کارتی قدیمی‌تر',
   menuNone: 'کارتی قدیمی‌تر برای قرار گرفتن زیرش نیست',
-  option: (time: string, hashtag: string, firstLine: string) => (firstLine === '' ? `${time} ${hashtag}` : `${time} ${hashtag} — ${firstLine}`),
+  option: (time: string, kind: string, firstLine: string) => (firstLine === '' ? `${time} ${kind}` : `${time} ${kind} — ${firstLine}`),
   detach: 'جدا کردن از کارت مادر',
   attached: 'زیر کارت قدیمی‌تر قرار گرفت',
   detached: (seconds: number): ReactNode => sentence('جدا شد · ', ltr(String(seconds)), ' ثانیه'),
@@ -16,7 +16,7 @@ const words: typeof en = {
   saveError: 'ذخیره نشد',
   refused: {
     SELF: 'کارت زیر خودش قرار نمی‌گیرد.',
-    PLACED_BY_LINK: '#live زیر معاملهٔ خودش می‌ماند.',
+    PLACED_BY_LINK: 'کارت حین معامله زیر معاملهٔ خودش می‌ماند.',
     DELETED: 'آن کارت در سطل است.',
     OTHER_ACCOUNT: 'فقط زیر کارتی از همین حساب.',
     OTHER_DAY: 'فقط زیر کارتی از همین روز.',

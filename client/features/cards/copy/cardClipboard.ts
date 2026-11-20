@@ -13,7 +13,7 @@ import { createContext, useContext, useMemo, useState } from 'react'
  */
 export interface CopiedCard {
   cardId: string
-  /** The card's first line — or its hashtag when it has no text — for the paste control's tooltip. */
+  /** The card's first line — or its kind's name when it has no text — for the paste control's tooltip. */
   firstLine: string
 }
 

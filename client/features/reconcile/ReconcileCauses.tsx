@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
-import { getCardKind, kindFilledFrom } from '../../../shared/card-kinds/index.ts'
+import { kindFilledFrom } from '../../../shared/card-kinds/index.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import type { HeldBack, ReconcileCause, Reconciliation } from '../../../shared/reconcile/reconcile.ts'
 import { ticketNumber } from '../../../shared/schemas/primitives.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { useKindName, useKindNoun } from '../cards/kinds/index.ts'
 import { RECONCILE_WORDS } from './locale/index.ts'
 import styles from './Reconcile.module.css'
 
@@ -18,12 +19,16 @@ export function signedAmount(minor: number, currency: string): string {
 /**
  * **Why the two balances differ — every cause it can prove, each naming its row and why** (day 23B-2). The money of
  * each is the amount it moves MetaTrader's side by; what they do not add up to is said as one figure, never spread
- * over them. Kinds arrive as hashtags from the registry (rule 7).
+ * over them. Kinds arrive by their names from the registry (rule 7; UX-11 item 5).
  */
 export function ReconcileCauses({ differs, currency }: { differs: Differs; currency: string }) {
   const words = useWords(RECONCILE_WORDS)
-  const openingHashtag = kindFilledFrom('DEAL', 'opening')?.hashtag ?? ''
-  const closingHashtag = kindFilledFrom('DEAL', 'closing')?.hashtag ?? ''
+  const nameOf = useKindName()
+  const nounOf = useKindNoun()
+  const opening = kindFilledFrom('DEAL', 'opening')
+  const closing = kindFilledFrom('DEAL', 'closing')
+  const openingName = opening === null ? '' : nounOf(opening.id)
+  const closingName = closing === null ? '' : nounOf(closing.id)
   const amount = (minor: number): string => signedAmount(minor, currency)
 
   const heldBack = (why: HeldBack): ReactNode => {
@@ -33,9 +38,9 @@ export function ReconcileCauses({ differs, currency }: { differs: Differs; curre
       case 'deleted':
         return words.heldBack.deleted
       case 'opening-unrecorded':
-        return words.heldBack.openingUnrecorded(openingHashtag)
+        return words.heldBack.openingUnrecorded(openingName)
       case 'trade-row-skipped':
-        return words.heldBack.tradeRowSkipped(openingHashtag)
+        return words.heldBack.tradeRowSkipped(openingName)
       case 'opening-sum':
         return words.heldBack.openingSum
     }
@@ -54,7 +59,7 @@ export function ReconcileCauses({ differs, currency }: { differs: Differs; curre
       case 'unsynced':
         return (
           <>
-            {words.unsynced(getCardKind(cause.kind).hashtag, ticket, cause.day, amount(cause.effect_minor))}
+            {words.unsynced(nameOf(cause.kind), ticket, cause.day, amount(cause.effect_minor))}
             {cause.held_back !== null && <> {heldBack(cause.held_back)}</>}
           </>
         )
@@ -67,7 +72,7 @@ export function ReconcileCauses({ differs, currency }: { differs: Differs; curre
           : words.withdrawal(amount(cause.effect_minor), at, ticket)
       }
       case 'result-differs':
-        return words.resultDiffers(closingHashtag, ticket, amount(cause.recorded_minor), amount(cause.deal_minor))
+        return words.resultDiffers(closingName, ticket, amount(cause.recorded_minor), amount(cause.deal_minor))
     }
   }
 

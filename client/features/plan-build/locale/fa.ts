@@ -3,8 +3,8 @@ import type en from './en.ts'
 
 /** `FARSI_COPY_REVIEW.md` §100 — PROPOSED with the PLAN-3 plan, approved with it 2026-10-30 (PLAN-3, D-835…D-839). */
 const fa = {
-  zone: { LONG: '#plan خرید', SHORT: '#plan فروش' },
-  scenario: 'ساخت #plan',
+  zone: { LONG: 'پلن خرید', SHORT: 'پلن فروش' },
+  scenario: 'ساخت پلن',
   reading: 'خواندن بستهٔ قیمت…',
   failed: (why: string): string => `پلن ساخته نشد — ${why}`,
   refusal: {

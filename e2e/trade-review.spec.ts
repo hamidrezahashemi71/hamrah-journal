@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { dialogClosed } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow } from './kind-row.ts'
 
 /**
  * **How a trade was taken, through the browser** (session 6): the setup, its entry checklist, "did I follow my plan?"
@@ -17,7 +18,7 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 const dialog = (page: Page) => page.getByRole('dialog')
 const box = (page: Page, label: string) => dialog(page).getByLabel(label, { exact: true })
-const line = (page: Page) => page.locator('ol > li').filter({ hasText: '#trade' }).locator('[data-review-line]')
+const line = (page: Page) => kindRow(page, 'TRADE').locator('[data-review-line]')
 
 interface ReviewedRow {
   id: string
@@ -45,7 +46,7 @@ test('a trade is tagged in its form, its folded row says setup · plan · mistak
   expect(await rowOf(page, accountId, today, trade.id)).toMatchObject({ setup_id: null, checklist_answers: null, plan_adherence: null, mistake_tags: null })
 
   // --- The form: no checklist until a setup that has one is chosen, and every select opens on "not answered".
-  await page.locator('ol > li').filter({ hasText: '#trade' }).getByRole('button', { name: 'Edit' }).click()
+  await kindRow(page, 'TRADE').getByRole('button', { name: 'Edit' }).click()
   await expect(dialog(page)).toBeVisible()
   await expect(box(page, 'Play')).toHaveValue('')
   await expect(box(page, 'Did I follow my plan?')).toHaveValue('')
@@ -74,7 +75,7 @@ test('a trade is tagged in its form, its folded row says setup · plan · mistak
   await expect(line(page)).toHaveText('Play SP2L v1.0·As planned: partly·Mistakes 2')
 
   // --- Reopened, the form shows what the row holds — and an item he did not answer is still "not answered".
-  await page.locator('ol > li').filter({ hasText: '#trade' }).getByRole('button', { name: 'Edit' }).click()
+  await kindRow(page, 'TRADE').getByRole('button', { name: 'Edit' }).click()
   await expect(box(page, 'Play')).toHaveValue('SP2L@1.0')
   await expect(box(page, 'روند M15 هم‌جهت است')).toHaveValue('YES')
   await expect(box(page, 'داخل پنجرهٔ زمانی (09:30 تا 12:00 نیویورک)')).toHaveValue('NO')

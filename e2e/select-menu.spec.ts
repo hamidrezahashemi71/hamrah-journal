@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { dialogClosed, openADay } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **D-120, asserted against the control that actually ships** — 13b-2.
@@ -30,7 +31,7 @@ const direction = (page: Page) => dialog(page).getByLabel('Direction', { exact: 
 /** A fresh account's day with a `#plan` form open and nothing typed into it. */
 async function openAPlan(page: Page, name: string): Promise<void> {
   await openADay(page, name)
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await expect(dialog(page)).toBeVisible()
 }
 

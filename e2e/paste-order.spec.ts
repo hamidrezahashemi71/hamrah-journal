@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { dialogClosed, GIF_BASE64, openADay, pasteImage, PNG_BASE64, storedImagesOfFirstCard } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **Two screenshots pasted back to back are stored in the order they were pasted** — and a save
@@ -59,7 +60,7 @@ async function pasteLargeThen(page: Page, then: 'paste-gif' | 'save-chord'): Pro
 
 test('two screenshots pasted back to back are stored in paste order', async ({ page }) => {
   await openADay(page, 'Paste order')
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   await page.getByLabel('Entry').fill('Asia range, then the sweep')
 
   await pasteLargeThen(page, 'paste-gif')
@@ -89,7 +90,7 @@ test('two screenshots pasted back to back are stored in paste order', async ({ p
  */
 test('a screenshot pasted while the card is uploading is refused with a notice, and the strip stays what is saved', async ({ page }) => {
   await openADay(page, 'Paste while saving')
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   await page.getByLabel('Entry').fill('one chart, then one too late')
   await pasteImage(page, PNG_BASE64, 'image/png', 'on-time.png')
   await expect(page.locator('form img')).toHaveCount(1)
@@ -119,7 +120,7 @@ test('a screenshot pasted while the card is uploading is refused with a notice, 
 
 test('a save pressed while a screenshot is still decoding saves it too', async ({ page }) => {
   await openADay(page, 'Save while decoding')
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   await page.getByLabel('Entry').fill('saved the moment it was pasted')
 
   await pasteLargeThen(page, 'save-chord')

@@ -30,17 +30,17 @@ const words = {
 
   fromPlan: 'from its plan',
   /** A row a card he typed may already be (D-311). `hashtag` is the row's own kind. */
-  twin: (hashtag: string, time: string): ReactNode =>
-    `A ${hashtag} you wrote at ${time} may already be this — so it is not ticked.`,
+  twin: (kind: string, time: string): ReactNode =>
+    `A ${kind} you wrote at ${time} may already be this — so it is not ticked.`,
   /** §56 (PLAN-1): a pending order that is exactly a `#plan` he wrote — linked to it by default, never written beside it. */
   matchesPlan: (time: string): ReactNode => `Same as the plan you wrote at ${time}: it will be linked, not written again.`,
   choice: {
     skip: 'Skip',
     write: 'Write a new card',
-    link: (hashtag: string, time: string): ReactNode => `Link to your ${hashtag} at ${time}`,
+    link: (kind: string, time: string): ReactNode => `Link to your ${kind} at ${time}`,
   },
   /** §30: the `#plan` he typed that this deal may have been taken from (D-326). Opt-in. */
-  planTwin: (hashtag: string, time: string): ReactNode => `Taken from your ${hashtag} of ${time}`,
+  planTwin: (kind: string, time: string): ReactNode => `Taken from your ${kind} of ${time}`,
   /** §43 (5L-B2): the deals say this trade is an add. Ticked by default; unticked, it is written as a first leg of its own. */
   add: (leg: string, time: string): ReactNode => `Leg ${leg} of the pyramid that began at ${time}, broker clock`,
   /** What a link fills on his card — only what is empty there (R-a, D-323). */
@@ -54,11 +54,11 @@ const words = {
     mt5_broker_time: 'broker time',
   },
   /** A row whose card he deleted and then destroyed (0022): it can be written again, and not restored. */
-  destroyed: (hashtag: string, when: string): ReactNode =>
-    `You deleted the ${hashtag} that held this, on ${when}, and then deleted it permanently — so it is not ticked. Tick it to write it again.`,
+  destroyed: (kind: string, when: string): ReactNode =>
+    `You deleted the ${kind} that held this, on ${when}, and then deleted it permanently — so it is not ticked. Tick it to write it again.`,
   /** A row whose card he deleted (D-324). */
-  deleted: (hashtag: string, when: string): ReactNode =>
-    `You deleted the ${hashtag} that held this, on ${when} — so it is not ticked. Tick it to write it again, or restore the deleted card instead.`,
+  deleted: (kind: string, when: string): ReactNode =>
+    `You deleted the ${kind} that held this, on ${when} — so it is not ticked. Tick it to write it again, or restore the deleted card instead.`,
 
   synced: (count: number) => `Already in the journal: ${String(count)}.`,
   /** §31, approved: closing deals are rows since 23B-1d, so only the orders are left. */
@@ -68,8 +68,8 @@ const words = {
   endedOrder: (state: string, brokerTime: string): ReactNode =>
     `This order was ${state} at broker ${brokerTime}, so it is not ticked. If you tick it, the plan is written already closed.`,
   closeAll: (count: number) => (count === 1 ? 'Close the plan MetaTrader ended' : `Close the ${String(count)} plans MetaTrader ended`),
-  closureLine: (hashtag: string, time: string, ticket: string, state: string, brokerTime: string): ReactNode =>
-    `${hashtag} ${time} — order ${ticket} ${state} at broker ${brokerTime}`,
+  closureLine: (kind: string, time: string, ticket: string, state: string, brokerTime: string): ReactNode =>
+    `${kind} ${time} — order ${ticket} ${state} at broker ${brokerTime}`,
   closeOnly: (count: number) => (count === 1 ? 'Close 1 plan' : `Close ${String(count)} plans`),
   closed: (count: number) => (count === 1 ? '1 plan closed.' : `${String(count)} plans closed.`),
 
@@ -79,18 +79,18 @@ const words = {
    */
   net: (amount: string): ReactNode => `net ${amount}`,
   fromTrade: 'from its trade',
-  fromTypedTrade: (hashtag: string, time: string): ReactNode => `from your ${hashtag} at ${time}`,
-  noTrade: (hashtag: string): ReactNode =>
-    `Its opening deal is not in the journal or in this read, so it is written without its ${hashtag}.`,
+  fromTypedTrade: (kind: string, time: string): ReactNode => `from your ${kind} at ${time}`,
+  noTrade: (kind: string): ReactNode =>
+    `Its opening deal is not in the journal or in this read, so it is written without its ${kind}.`,
   /**
    * §31, APPROVED 2026-10-08: the opening deal was read, on another day, and no card holds it — `noTrade` would be
    * false. Re-worded by the owner on 23B-3 for the row as it now starts — unticked — saying what a tick would do.
    */
-  tradeNotInJournal: (hashtag: string, day: string): ReactNode =>
-    `Its opening deal, on ${day}, is in no ${hashtag} yet, so it is not ticked. If you tick it, it is written without a ${hashtag}; better to sync that day first.`,
+  tradeNotInJournal: (kind: string, day: string): ReactNode =>
+    `Its opening deal, on ${day}, is in no ${kind} yet, so it is not ticked. If you tick it, it is written without a ${kind}; better to sync that day first.`,
   /** §31, approved 2026-10-08 (reworded 23B-1c): a reversal — the only deal that is neither side. */
-  notClosing: (ticket: string, hashtag: string): ReactNode =>
-    `${ticket} is a reversal (INOUT), which the journal does not record as a ${hashtag}.`,
+  notClosing: (ticket: string, kind: string): ReactNode =>
+    `${ticket} is a reversal (INOUT), which the journal does not record as a ${kind}.`,
 
   noEntry: (ticket: string): ReactNode => `${ticket} names no entry price (a stop-limit's is not read), so no plan is written for it.`,
   orderUnreadable: (ticket: string, symbol: string): ReactNode => `${ticket}: the terminal cannot describe ${symbol}, so it is not priced.`,
@@ -102,8 +102,8 @@ const words = {
   /** §33, APPROVED 2026-10-08 (23B-3): the same panel over every day since the account opened ("sync what's missing"). */
   missingTitle: 'Sync what’s missing',
   /** §33, APPROVED 2026-10-08 (23B-3): a close whose opening deal is before the account opened — the initial balance holds its entry. */
-  beforeOpened: (hashtag: string, day: string): ReactNode =>
-    `Its opening deal, on ${day}, is before this account opened in the journal, so it is written without its ${hashtag}.`,
+  beforeOpened: (kind: string, day: string): ReactNode =>
+    `Its opening deal, on ${day}, is before this account opened in the journal, so it is written without its ${kind}.`,
   missingNothing: 'Nothing is missing: the journal holds every deal MetaTrader shows since this account opened.',
 
   /** §35, PROPOSED (23B-4): an opening deposit or withdrawal, among ones that do not add up to the initial balance. */
@@ -164,7 +164,7 @@ const words = {
   feeCharged: (fee: string): ReactNode =>
     `The broker charged a fee on this deal (${fee}) and this journal has nowhere to record it, so it is not synced. Record this trade by hand.`,
   alreadyRecorded: (ticket: string): ReactNode =>
-    `${ticket} is already on a #trade in this account, so it cannot be recorded twice.`,
+    `${ticket} is already on a trade card in this account, so it cannot be recorded twice.`,
   changed: 'MetaTrader or the journal changed since this preview. Here is the new one — check it and confirm again.',
 }
 

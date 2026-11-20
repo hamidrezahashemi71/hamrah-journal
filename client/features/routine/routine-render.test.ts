@@ -54,7 +54,7 @@ describe('the offer and the frame', () => {
   it('draws one step per screen, its number and name, and answers its own keys', () => {
     const markup = html(createElement(RoutineFrame, { words: fa, step: 2, back: '→', onLater: noop, children: null }))
     expect(markup).toContain('مرحلهٔ 3 از 5')
-    expect(markup).toContain('سناریوها و کارت‌های #plan')
+    expect(markup).toContain('سناریوها و کارت‌های پلن')
     expect(markup).toContain(OWN_KEYS_ATTRIBUTE)
     expect(markup).toContain('1 / 2 / 3 انتخاب · → قبلی · Esc بعداً')
   })
@@ -114,7 +114,7 @@ describe('step 2 — the scenarios and the No-Trade line', () => {
   it('prefills MARKET_PREP’s sentence, says the plans of the day, and offers no button for an empty line', () => {
     const markup = step(false, fa.scenarios.linePrefill)
     expect(markup).toContain('No-Trade: وسط رنج / خلاف روز / بعد از E-Gap')
-    expect(markup).toContain('کارت‌های #plan امروز: 1 — 2 تا 3')
+    expect(markup).toContain('کارت‌های پلن امروز: 1 — 2 تا 3')
     expect(markup).toContain('ثبت خط No-Trade')
     expect(step(false, '  ')).toMatch(/disabled=""[^>]*data-routine-choice="1"/)
   })

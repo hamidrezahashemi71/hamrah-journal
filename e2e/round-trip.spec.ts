@@ -4,6 +4,7 @@ import { CARD_KINDS, getCardKind } from '../shared/card-kinds/index.ts'
 import { CARD_KIND_IDS } from '../shared/card-kinds/types.ts'
 import { apply, CASES, readForm } from './form-cases.ts'
 import { dialogClosed, openADay } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **Type every field through the DOM, save, reload, and read every field back.**
@@ -56,7 +57,7 @@ for (const entry of CASES) {
     const definition = getCardKind(entry.kind)
     await openADay(page, `Round trip ${definition.label}`)
 
-    await page.getByRole('button', { name: definition.hashtag }).click()
+    await newCardButton(page, entry.kind).click()
     for (const step of entry.steps) await apply(page, step)
 
     const typed = await readForm(page)

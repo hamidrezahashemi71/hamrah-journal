@@ -107,11 +107,11 @@ type Named = Pick<Card, 'id' | 'day' | 'occurred_at'> & { readonly label: string
 
 /**
  * A plan or an analysis as an option reads: his own name for it when it has one, then its symbol, then when — the day
- * only when it is not the day the form is on. `#plan` and the figures stay Latin in both languages (D-159).
+ * only when it is not the day the form is on. The kind by its name (UX-11 item 5); the figures stay Latin (D-159).
  */
-export function choiceName(card: Named, hashtag: string, day: string): string {
+export function choiceName(card: Named, kindName: string, day: string): string {
   const when = card.day === day ? clockTime(card.occurred_at) : `${shortDayLabel(card.day)} ${clockTime(card.occurred_at)}`
-  return [card.label ?? hashtag, card.symbol ?? null, when].filter((part) => part !== null && part !== '').join(' · ')
+  return [card.label ?? kindName, card.symbol ?? null, when].filter((part) => part !== null && part !== '').join(' · ')
 }
 
 /**
@@ -123,12 +123,12 @@ export function alternativeChoices(
   self: string | undefined,
   openPlans: readonly Card[],
   members: readonly ScenarioMember[],
-  hashtag: string,
+  kindName: string,
   day: string,
 ): CardChoice[] {
   const own = self === undefined ? undefined : members.find((member) => member.id === self)
   const siblings = own === undefined ? [] : members.filter((member) => member.group_id === own.group_id && member.id !== self)
-  const open = openPlans.filter((plan) => plan.id !== self).map((plan) => ({ id: plan.id, name: choiceName({ ...plan, label: plan.scenario_label }, hashtag, day) }))
-  const closed = siblings.filter((member) => !open.some((one) => one.id === member.id)).map((member) => ({ id: member.id, name: choiceName(member, hashtag, day) }))
+  const open = openPlans.filter((plan) => plan.id !== self).map((plan) => ({ id: plan.id, name: choiceName({ ...plan, label: plan.scenario_label }, kindName, day) }))
+  const closed = siblings.filter((member) => !open.some((one) => one.id === member.id)).map((member) => ({ id: member.id, name: choiceName(member, kindName, day) }))
   return [...open, ...closed]
 }

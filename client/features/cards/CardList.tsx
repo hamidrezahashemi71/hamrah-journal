@@ -8,7 +8,7 @@ import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
 import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
 import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
-import { useWords } from '../../app/locale/useWords.ts'
+import { useLanguage, useWords } from '../../app/locale/useWords.ts'
 import { AttachLayer, useNesting } from '../attach/AttachLayer.tsx'
 import { AttachMenuSection } from '../attach/AttachControls.tsx'
 import { CardHistory } from '../card-history/CardHistory.tsx'
@@ -37,7 +37,7 @@ import { usePairHover } from '../settled-link/pairs.ts'
 import { CardImages } from './images/CardImages.tsx'
 import { useCardOrder } from './order/useCardOrder.ts'
 import type { CardFolds } from './fold/useCardFolds.ts'
-import { getCardKindUi } from './kinds/index.ts'
+import { getCardKindUi, kindChipOf } from './kinds/index.ts'
 import { RecordButton } from './RecordButton.tsx'
 import { RowActions } from './RowActions.tsx'
 import { ConditionLines } from '../plan-conditions/ConditionLines.tsx'
@@ -129,6 +129,7 @@ function Rows(props: CardListProps) {
   const mechanical = variant === 'mechanical'
   const order = useCardOrder() // newest first unless he turned it (UX-10A item 2) — threads reversed whole, never split
   const foldWords = useWords(CARDS_WORDS).fold
+  const language = useLanguage()
   const onPlan = usePlanFromCard()
   const planExecutor = usePlanExecutor()
   const dateVeil = useDateVeil()
@@ -183,6 +184,7 @@ function Rows(props: CardListProps) {
               <View
                 card={card}
                 definition={definition}
+                chip={kindChipOf(card.kind, language)}
                 balanceAfterMinor={balances[card.id] ?? null}
                 currency={currency}
                 instruments={instruments}

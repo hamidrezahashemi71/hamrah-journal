@@ -7,7 +7,8 @@ import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardTextInput } from '../../../../shared/schemas/card-autosave.ts'
 import type { UpdateCardInput } from '../../../../shared/schemas/card-input.ts'
-import type { CardFold, CardMarks } from '../../../design/index.ts'
+import type { CardFold, CardMarks, KindChip } from '../../../design/index.ts'
+import type { KindWords } from './words.ts'
 import type { CardSummaryProps } from '../fold/CardSummary.tsx'
 
 /**
@@ -18,6 +19,8 @@ export interface CardViewProps {
   card: Card
   /** The kind's own definition, from the shared registry — hashtag, label, accent. */
   definition: CardKindDefinition
+  /** The kind as its header draws it — id, name in the language in force, accent (UX-11 item 5): never the hashtag. */
+  chip: KindChip
   /** The account's balance after this card, for kinds that move it. Null for kinds that do not. */
   balanceAfterMinor: number | null
   currency: string
@@ -209,16 +212,6 @@ export interface Exposure {
    * the form writes in today: the limit is about the day he is trading, not a day being back-filled.
    */
   readonly todayLimit: DayLimitCheck | null
-}
-
-/**
- * A kind's own words (D-163): its label, in each language. The sentences that embed a label — "New plan",
- * "Add Plan", "Delete this plan?" — are the cards locale's, and take the label as a figure takes a number.
- *
- * The shared registry keeps its English `label` for the server, which builds refusals from it (D-159).
- */
-export interface KindWords {
-  readonly label: string
 }
 
 /**

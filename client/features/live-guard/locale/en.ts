@@ -203,7 +203,7 @@ const words = {
     newsWeightHint: 'The C the rule gives for the news: within 30 minutes either side of a high-impact release on one of the symbol’s currencies. Against the structure and near news: the smaller of the two weights.',
     weightError: 'Enter a weight from 0.00 to 1.00, like 0.75.',
     autoRecord: 'Record trades from MetaTrader automatically',
-    autoRecordHint: 'A #trade when a position opens and a #result at each exit. The reason stays yours to write.',
+    autoRecordHint: 'A trade card when a position opens and a result card at each exit. The reason stays yours to write.',
     saveError: 'Could not save the thresholds.',
     loadError: 'Could not read the thresholds.',
   },

@@ -11,7 +11,7 @@ const words = {
   menuTitle: 'Under an older card',
   menuNone: 'No older card to go under',
   /** `HH:MM #kind — its first words`. */
-  option: (time: string, hashtag: string, firstLine: string) => (firstLine === '' ? `${time} ${hashtag}` : `${time} ${hashtag} — ${firstLine}`),
+  option: (time: string, kind: string, firstLine: string) => (firstLine === '' ? `${time} ${kind}` : `${time} ${kind} — ${firstLine}`),
   detach: 'Detach from its parent card',
   attached: 'Drawn under the older card',
   detached: (seconds: number): ReactNode => `Detached · ${String(seconds)} s`,
@@ -20,7 +20,7 @@ const words = {
   saveError: 'Not saved',
   refused: {
     SELF: 'A card is never drawn under itself.',
-    PLACED_BY_LINK: 'A #live stays under its own trade.',
+    PLACED_BY_LINK: 'A live card stays under its own trade.',
     DELETED: 'That card is in the bin.',
     OTHER_ACCOUNT: 'Only under a card of the same account.',
     OTHER_DAY: 'Only under a card of the same day.',

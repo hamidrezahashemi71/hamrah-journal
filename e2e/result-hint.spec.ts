@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { openADay } from './helpers.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **The #result form says which number it wants** (14f, D-223) — the net figure, not MetaTrader's gross `Profit`
@@ -8,7 +9,7 @@ import { openADay } from './helpers.ts'
  */
 test('both money boxes are described by the one net-figure sentence, and keep their format hint', async ({ page }) => {
   await openADay(page, 'Result hint')
-  await page.getByRole('button', { name: '#result' }).click()
+  await newCardButton(page, 'RESULT').click()
   const dialog = page.getByRole('dialog')
 
   const sentence = 'The net figure — in MetaTrader, Profit + Commission + Fee + Swap from the same History row.'

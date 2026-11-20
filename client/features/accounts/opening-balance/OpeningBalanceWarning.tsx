@@ -4,6 +4,7 @@ import type { OpeningBalanceWarning as Warning } from '../../../../shared/reconc
 import { ticketNumber } from '../../../../shared/schemas/primitives.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { Button } from '../../../design/index.ts'
+import { useKindNoun } from '../../cards/kinds/index.ts'
 import { clockTime } from '../../cards/time.ts'
 import { OPENING_BALANCE_WORDS } from './locale/index.ts'
 import styles from './OpeningBalanceWarning.module.css'
@@ -24,11 +25,13 @@ export function OpeningBalanceWarning({ warning, currency, busy, onSave, onBack 
 }) {
   const words = useWords(OPENING_BALANCE_WORDS)
   const money = (minor: number) => `${formatMinor(minor)} ${currency}`
-  const hashtag = kindFilledFrom('DEAL', 'balance')?.hashtag ?? ''
+  const nounOf = useKindNoun()
+  const balance = kindFilledFrom('DEAL', 'balance')
+  const kindName = balance === null ? '' : nounOf(balance.id)
   return (
     <section className={styles.warning} role="alertdialog" aria-label={words.title} data-opening-balance-warning>
       <h3 className={styles.title}>{words.title}</h3>
-      <p>{words.cards(hashtag)}</p>
+      <p>{words.cards(kindName)}</p>
       <ul className={styles.cards}>
         {warning.cards.map((card) => (
           <li key={card.id}>

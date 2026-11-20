@@ -5,6 +5,7 @@ import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { apply } from './form-cases.ts'
 import { blur, dialogClosed, openAccountForm, pressAPlayIfAsked, unfoldAll } from './helpers.ts'
+import { kindRow, newCardButton } from './kind-row.ts'
 
 /**
  * **Numbers read the way MetaTrader prints them, whichever way the page runs** — PHASE3 spec §3 and §4.
@@ -70,7 +71,7 @@ async function createAccount(page: Page, name: string): Promise<void> {
   await page.getByLabel('Broker').fill('FTMO')
   await page.getByLabel('Starting balance').fill('10000.00')
   await page.getByRole('button', { name: /^Create/ }).click()
-  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
+  await expect(newCardButton(page, 'ANALYSIS')).toBeEnabled()
 }
 
 test('every box that holds a number, a date or a time is left-to-right, and -4400.00 types as written', async ({ page }) => {
@@ -82,7 +83,7 @@ test('every box that holds a number, a date or a time is left-to-right, and -440
   const dialog = page.getByRole('dialog')
   const box = (label: string) => dialog.getByLabel(label, { exact: true })
 
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   for (const label of ['Day', 'Time', 'Entry', 'Stop', 'Target', 'Risk %', 'Risk amount', 'Volume (lots)']) {
     await isLeftToRightBox(box(label), label)
   }
@@ -95,7 +96,7 @@ test('every box that holds a number, a date or a time is left-to-right, and -440
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 
-  await page.getByRole('button', { name: '#result' }).click()
+  await newCardButton(page, 'RESULT').click()
   for (const label of ['Profit', 'Loss']) await isLeftToRightBox(box(label), label)
   await page.keyboard.press('Escape')
   await dialogClosed(page)
@@ -115,7 +116,7 @@ test('every figure reads in the order it is written — money, risk, a sign, a h
 
   // His kind of line: Farsi words, a symbol and two prices in one sentence.
   const sentence = 'فروش XAUUSD در 4400.00 با حد ضرر 4410.00'
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await apply(page, { label: 'Notes', fill: sentence })
   // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
   await apply(page, { label: 'Symbol', select: 'XAUUSD' })
@@ -130,8 +131,9 @@ test('every figure reads in the order it is written — money, risk, a sign, a h
 
   // «پلن‌های باز» and its `15 Sep 13:32` date left in UX-6A item 3 (D-811).
   await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads the sentence inside the card
-  const planRow = page.locator('ol > li').filter({ hasText: '#plan' })
-  await readsLeftToRight(planRow.getByText('#plan', { exact: true }))
+  const planRow = kindRow(page, 'PLAN')
+  // The kind's name (UX-11 item 5): `dir="auto"`, so its Latin reads left to right in a right-to-left page.
+  await readsLeftToRight(planRow.locator('[data-card-chip="PLAN"] bdi'))
 
   // The sentence is Farsi, so its paragraph runs right to left: each part sits left of the one before it,
   // and each figure inside it still reads left to right on its own.
@@ -158,13 +160,13 @@ test('every figure reads in the order it is written — money, risk, a sign, a h
     )
   }
 
-  await page.getByRole('button', { name: '#result' }).click()
+  await newCardButton(page, 'RESULT').click()
   await apply(page, { label: 'Profit', fill: '125.50' })
   await apply(page, { label: 'Time', fill: '1400' })
   await dialog.getByRole('button', { name: 'Add Result' }).click()
   await dialogClosed(page)
 
-  await readsLeftToRight(page.locator('ol > li').filter({ hasText: '#result' }).getByText(/^\+125\.50/))
+  await readsLeftToRight(kindRow(page, 'RESULT').getByText(/^\+125\.50/))
   // The header's balance, with its symbol in front since HEADER-1 (D-558): `$10,125.50` must still read left to right.
   const balances = page.getByText('$10,125.50', { exact: true })
   await expect(balances.first()).toBeVisible()

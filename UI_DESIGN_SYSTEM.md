@@ -32,7 +32,8 @@ The laws, each binding — and §9's «Speed and precision» (S1–S6, P1–P6),
    prose a model wrote.
 4. **4-px grid.** Space comes from the `--space-*` scale (§2.3); the 2-px ones get `--space-hairline` (§8 Q6–Q7, DS-2).
 5. **Logical CSS properties only.** `inline-start/end`, `block-start/end`; direction is set once on `<html dir>`.
-   Mirroring exceptions: charts, numeric inputs and prices, hashtags, code/hashes, clock times.
+   Mirroring exceptions: charts, numeric inputs and prices, reference ids (`#N-7K3QM`), code/hashes, clock times. A
+   kind's name is not one: it takes its own direction (`dir="auto"`, UX-11 item 5).
 6. **WCAG 2.1 AA on every theme**: text ≥ 4.5:1, a non-text boundary or indicator ≥ 3:1, measured from `tokens.css` in
    CI — never eyeballed. Full keyboard operation with the one focus ring (`--focus-ring`, 2 px, never removed).
 7. **Semantic tokens only in components.** The raw palette lives one layer down; a component never names it.
@@ -81,7 +82,7 @@ and the blocks equal; every token a theme must say is said by its own block (`to
 | `--chart-limit` | the chart's R31 (long dash) and R30 (one level per day) lines — never a money colour | = `--caution` | follow | `stats/charts/` |
 | `--chart-grid` | the chart's hairlines | = `--border` | follow | `stats/charts/` |
 | `--chart-block-a` / `-b` | the outcome bar's two alternating blocks — apart by lightness, never by hue alone (D-1022) | = `--chart-balance` / `--chart-equity` | follow | `Segment.module.css` |
-| `--kind-analysis…live` | card-kind hashtags (registry-named) | 7 low-chroma hues (`#live`'s the yellow-green gap, LIVE-1) | deepened | CardShell `--kind-accent` |
+| `--kind-analysis…live` | card-kind chips (registry-named) | 7 low-chroma hues (`#live`'s the yellow-green gap, LIVE-1) | deepened | CardShell `--kind-accent` |
 | `--tag-*` (8) | his tag chips' border and dot, never text (3:1) | palette hues | deepened | Tags |
 | `--star` | ★ on a starred card | `#c8a45c` | `#7a5a1e` | card marks |
 | `--text-mark-amber` / `-olive` / `-rust` | his three colours on a card's words (READ-1, D-913) — text, 4.5:1 on surface and raised | = `--amber` / `--olive` / `--rust` | = their `-deep` | MarkedText, FormatBar |
@@ -121,7 +122,7 @@ planning place the chart's other colours. Measured on its six grounds, the weake
 |---|---|---|
 | `--font-ui` | `'Vazirmatn', system-ui, sans-serif` | everything — one face for Persian and Latin, self-hosted (400/500/600 woff2) |
 | `--text-xs` | 11 px (0.6875rem) | timestamps, labels, counts — 67 sheets |
-| `--text-sm` | 13 px | secondary text, hashtags — 60 sheets |
+| `--text-sm` | 13 px | secondary text, kind chips — 60 sheets |
 | `--text-base` | 15 px | body |
 | `--text-lg` | 19 px | day heading |
 | `--text-xl` | 24 px | the balance figure |
@@ -247,16 +248,23 @@ Source: `client/design/Dialog.tsx` · Exports: `Dialog`
 ### CardShell (card header slot)
 Source: `client/design/CardShell.tsx` · Exports: `CardShell`
 - Anatomy: three columns — time (+ date note, broker stamp) · entry · balance rail (only on rows that moved it). Header:
-  `[★ · #hashtag · meta · tag chips] [amount] [actions · «…» · chevron]`.
+  `[★ · kind · meta · tag chips] [amount] [actions · «…» · chevron]`.
+- **The kind is named, never hashtagged** (UX-11 item 5, D-1040): `kind` is a `KindChip` — the kind's id, its name in the
+  language in force (Plan · Result · Trade · Note · Analysis · Live; in Farsi the forms' own words, پلن · نتیجه · معامله ·
+  یادداشت · تحلیل · حین معامله) and its accent — from the registry's `kindChipOf`. `#plan` stays the exports' token
+  (day.md, the AI packs), never drawn. The chip carries `data-card-chip={id}`: the specs find a card by it, never by words.
+  A sentence that points at or counts a kind says its **noun** instead — English lower-case with its plural ("2 plans"),
+  Farsi the label — so `#balance`'s chip reads «واریز/برداشت» and its sentences «واریز یا برداشت» (§137, his Q2, Q4).
 - **The slot rule (WRAP-3-LIVE item 3, D-762; UX-1 item 1, D-362):** the kind chip and the time are reserved and never
   squeezed; the actions take **no width at rest** — absolute, anchored at the corner, reaching toward the chip only as far
   as it; what does not fit goes to «…» (`cardOverflow.tsx`, `actionFit.ts`), still mounted. The chevron's place is kept
   even with nothing to fold.
-- RTL: the hashtag is `<bdi dir="ltr">`; the chevron glyph comes from `useDirection()`. Never branches on kind (rule 7).
+- RTL: the name is `<bdi dir="auto">` — Latin in English, his word in Farsi; the chevron glyph comes from
+  `useDirection()`. Never branches on kind (rule 7).
 - **The kind chip is the card's drag handle** when the list gives `marks.drag` (LIVE-1 AMENDMENT A): `draggable`, a grab
   cursor, the whole card as the drag image. Nothing else on a card turns draggable, so its text stays selectable (D-136).
 - **`tone`**: `active` (absent) or `inactive` — a card that no longer acts, decided by its kind's View, never by the shell
-  (UX-8 A6, D-980): `--text-primary` re-pointed to `--text-secondary` for its subtree and the hashtag in `--text-faint`.
+  (UX-8 A6, D-980): `--text-primary` re-pointed to `--text-secondary` for its subtree and the kind's name in `--text-faint`.
   Tokens only — no opacity, no colour of its own (§4 «Inactive plan»).
 
 ### SelectMenu
@@ -347,7 +355,7 @@ Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/Attach
 Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-screen/ReadScreen.tsx`, `client/features/read-screen/ReadPage.tsx`, `client/features/read-screen/FormatBar.tsx`, `client/features/text-marks/MarkedText.tsx`
 - READ-1 (D-914): a click on a card's surface opens it to READ — `Dialog` `reader`; the pencil still edits, and the
   prose stays selectable (D-136). «خواندن» in the card's «…» (`HeaderMenuAction`) is the keyboard's way in.
-- One quiet meta line as the title: `#hashtag · HH:MM · symbol · ★ · tags`, and «N کارت متصل» when cards are drawn
+- One quiet meta line as the title: `kind · HH:MM · symbol · ★ · tags` (the kind by its name), and «N کارت متصل» when cards are drawn
   under it — they are never drawn inline. The text at `--text-lg` in a 48rem column, a #live's event lines without
   thumbnails, the screenshots large (up to 80rem); a press on one fills the page **inside the same dialog** (P4), and
   a press or Esc gives the page back.
@@ -664,7 +672,7 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
   row of the per-play table and of the missed plans' table, carrying the page's account and range.
 - «آمار»'s two date boxes; «بدون پلی: N مانده» at `--text-base`, medium; one hint line in `--text-secondary`; then the
   rows, oldest first, each a dense block behind a hairline (`--border`, UX rule 9): one line of facts at `--text-sm` in
-  `--text-secondary` — the day (Gregorian, then Jalali), the time, the kind's hashtag in `--text-faint`, side, symbol, the
+  `--text-secondary` — the day (Gregorian, then Jalali), the time, the kind's name in `--text-faint`, side, symbol, the
   entry (Latin, tabular, at the instrument's decimals — P1) and what became of it in `--text-primary` (a closed trade's
   net in `Money` with its sign, else its state in words: law 1); the plan's text on one line, clipped, `dir="auto"`; and
   `PlayChips` `bare`.

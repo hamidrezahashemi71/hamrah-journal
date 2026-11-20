@@ -8,6 +8,7 @@ import type { CopyOutcome } from '../../app/clipboard.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
+import { useKindName } from '../cards/kinds/index.ts'
 import type { CopyField } from '../cards/risk/clipboardValue.ts'
 import { useSettingsLists } from '../settings/lists.ts'
 import { adoptDocument } from './adoptDocument.ts'
@@ -102,6 +103,7 @@ export function PlanPinButton({ host, source }: { readonly host: PipHost | null;
 /** The panel as the page's reads have it now, and what the last press did — only the latest press may speak. */
 function LivePanel({ source }: { readonly source: PlanPinSource }) {
   const { setups } = useSettingsLists()
+  const nameOf = useKindName()
   const [pressed, setPressed] = useState<Pressed | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const latest = useRef(0)
@@ -122,7 +124,7 @@ function LivePanel({ source }: { readonly source: PlanPinSource }) {
   return (
     <PlanPanel
       account={source.accountName ?? '…'}
-      read={panelReadOf(source.openPlans, source.instruments, setups, localDay())}
+      read={panelReadOf(source.openPlans, source.instruments, setups, localDay(), nameOf)}
       pressed={pressed}
       onCopy={(row, field, value, shown) => { void copy(row, field, value, shown) }}
     />

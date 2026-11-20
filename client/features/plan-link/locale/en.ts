@@ -7,11 +7,11 @@ import { ltr, sentence } from '../../../app/locale/isolate.ts'
  * session's dialog. `label` is the day sync's own name for the column (§29).
  */
 const words = {
-  propose: (hashtag: string, time: string): ReactNode => sentence('Link to your ', ltr(hashtag), ' of ', ltr(time)),
+  propose: (kind: string, time: string): ReactNode => sentence('Link to your ', kind, ' of ', ltr(time)),
   label: 'The plan it came from',
   link: 'Link',
   hint: 'Once linked, this cannot be changed.',
-  linked: (hashtag: string, time: string): ReactNode => sentence('From your ', ltr(hashtag), ' of ', ltr(time)),
+  linked: (kind: string, time: string): ReactNode => sentence('From your ', kind, ' of ', ltr(time)),
 }
 
 export default words

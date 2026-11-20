@@ -28,7 +28,7 @@ import { SettledTradeLine } from '../../../settled-link/SettledTradeLine.tsx'
  * `overflow: hidden` — where the first thing to go is the leading digit of a six-figure balance,
  * silently. A balance missing a digit is not a cosmetic problem; it is a wrong number on screen.
  */
-export function ResultView({ card, definition, balanceAfterMinor, actions, dateNote, media, fold, marks, currency }: CardViewProps) {
+export function ResultView({ card, chip, balanceAfterMinor, actions, dateNote, media, fold, marks, currency }: CardViewProps) {
   // Not `profit_minor ?? 0`: a Result with no money is a row three layers refuse, and showing it as
   // a flat zero would hide that it exists. `netMinor` says so instead.
   const net = netMinor(card)
@@ -42,7 +42,7 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
   return (
     <>
     <CardShell
-      kind={definition}
+      kind={chip}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
       // The closing deal's own clock beside his (23B-1d), as on a `#trade`: `12:12`, and under it `broker 11:42:25`.

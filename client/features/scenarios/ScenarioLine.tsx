@@ -1,10 +1,10 @@
 import { Fragment } from 'react'
 
-import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { useDayCards } from '../cards/dayCards.ts'
+import { useKindName } from '../cards/kinds/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { shortDayLabel } from '../journal/month.ts'
 import { SCENARIO_WORDS } from './locale/index.ts'
@@ -27,11 +27,12 @@ export function ScenarioLine({ card }: { card: Pick<Card, 'id' | 'kind' | 'day' 
   const words = useWords(SCENARIO_WORDS)
   const { members } = useScenarios()
   const dayCards = useDayCards()
+  const kindName = useKindName()
   const alternatives = alternativesOf(members, card.id)
   const analysis = card.analysis_card_id === null ? null : (dayCards.find((one) => one.id === card.analysis_card_id) ?? 'elsewhere')
   if (alternatives.length === 0 && analysis === null && card.scenario_label === null) return null
 
-  const hashtag = getCardKind(card.kind).hashtag
+  const kind = kindName(card.kind)
   const notTaken = isNotTaken(members, card.id)
   return (
     <div className={styles.block} data-scenario={notTaken ? 'not-taken' : 'standing'}>
@@ -47,7 +48,7 @@ export function ScenarioLine({ card }: { card: Pick<Card, 'id' | 'kind' | 'day' 
             alternatives.map((member, index) => (
               <Fragment key={member.id}>
                 {index > 0 && <span aria-hidden="true" className={styles.dot}>·</span>}
-                <bdi data-scenario-sibling={member.state}>{nameOf(member, hashtag, card.day)}</bdi>
+                <bdi data-scenario-sibling={member.state}>{nameOf(member, kind, card.day)}</bdi>
               </Fragment>
             )),
           )}
@@ -62,9 +63,9 @@ export function ScenarioLine({ card }: { card: Pick<Card, 'id' | 'kind' | 'day' 
   )
 }
 
-/** An alternative as he reads it: his own name for it, or `#plan 14:20` — with its day when it is not this card's. */
-function nameOf(member: ScenarioMember, hashtag: string, day: string): string {
+/** An alternative as he reads it: his own name for it, or `Plan 14:20` — with its day when it is not this card's. */
+function nameOf(member: ScenarioMember, kind: string, day: string): string {
   if (member.label !== null) return member.label
   const time = clockTime(member.occurred_at)
-  return member.day === day ? `${hashtag} ${time}` : `${hashtag} ${shortDayLabel(member.day)} ${time}`
+  return member.day === day ? `${kind} ${time}` : `${kind} ${shortDayLabel(member.day)} ${time}`
 }

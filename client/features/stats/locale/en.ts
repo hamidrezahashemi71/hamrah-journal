@@ -18,7 +18,7 @@ const en = {
   /** The accounts list, which shared «The statistics could not be read» with the report until B3. */
   accountsError: (why: string): string => `The accounts could not be read: ${why}`,
   /** Nothing in the range: says what to do next (UX rule 8). */
-  empty: 'No trade in this range — widen the range, or record a #trade first.',
+  empty: 'No trade in this range — widen the range, or record a trade first.',
   mode: { SIM: 'Simulator', MECHANICAL: 'Mechanical player' },
   /** A cell under five trades: its n, and this — no figure (UI_DESIGN_SYSTEM §6). */
   small: 'small sample',

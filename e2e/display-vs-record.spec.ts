@@ -7,6 +7,7 @@ import type { Instrument } from '../shared/schemas/instrument.ts'
 import { apply, CASES, readForm, type ScreenState } from './form-cases.ts'
 import { dialogClosed, openADay, pressAPlayIfAsked, pressCardAction } from './helpers.ts'
 import { SHOWN, screenVsRow } from './screen-vs-row.ts'
+import { kindRow, newCardButton } from './kind-row.ts'
 
 /**
  * **After a save, every field the form displayed equals the field the row holds — including the
@@ -50,7 +51,7 @@ for (const entry of CASES) {
   test(`${definition.hashtag}: ${entry.name} — the row holds what the screen showed`, async ({ page }) => {
     await openADay(page, `Screen and row ${definition.label}`)
 
-    await page.getByRole('button', { name: definition.hashtag }).click()
+    await newCardButton(page, entry.kind).click()
     for (const step of entry.steps) await apply(page, step)
 
     const screen = await readForm(page)
@@ -78,7 +79,7 @@ for (const entry of CASES) {
 test('#plan: Ctrl+Enter from inside Risk amount saves the request the card can record', async ({ page }) => {
   await openADay(page, 'Screen and row chord save')
 
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await apply(page, { label: 'Notes', fill: 'Sized in dollars, saved by the chord' })
   // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
   await apply(page, { label: 'Symbol', select: 'XAUUSD' })
@@ -110,7 +111,7 @@ test('#plan: Ctrl+Enter from inside Risk amount saves the request the card can r
 test('#plan: a restored draft, tabbed through, keeps the volume he typed and shows its request', async ({ page }) => {
   await openADay(page, 'Screen and row restored draft')
 
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305) —
   // and the restore below must bring the prices back at the RESTORED symbol's scale, not none (D-305).
   await apply(page, { label: 'Symbol', select: 'XAUUSD' })
@@ -122,7 +123,7 @@ test('#plan: a restored draft, tabbed through, keeps the volume he typed and sho
   await page.waitForTimeout(700)
   await page.reload()
 
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   const box = (label: string) => page.getByRole('dialog').getByLabel(label, { exact: true })
   await expect(page.getByText(/Restored what you had unsaved/)).toBeVisible()
   await expect(box('Volume (lots)')).toHaveValue('0.04')
@@ -154,7 +155,7 @@ test('#plan: a restored draft, tabbed through, keeps the volume he typed and sho
 test('#trade: recorded from a plan and saved untouched — the row holds what the screen showed', async ({ page }) => {
   await openADay(page, 'Screen and row recorded trade')
 
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   await apply(page, { label: 'Notes', fill: 'Long from the level' })
   // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
   await apply(page, { label: 'Symbol', select: 'XAUUSD' })
@@ -165,7 +166,7 @@ test('#trade: recorded from a plan and saved untouched — the row holds what th
   await dialogClosed(page)
 
   // From the plan's card: the open-plans strip this pressed left in UX-6A item 3 (D-811).
-  await pressCardAction(page, page.locator('ol > li').filter({ hasText: '#plan' }), 'Record the trade')
+  await pressCardAction(page, kindRow(page, 'PLAN'), 'Record the trade')
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Record the trade' })).toBeVisible()
 
   const screen = await readForm(page)

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 
-import { CARD_KINDS } from '../../../shared/card-kinds/index.ts'
 import type { CompletionRow } from '../../../shared/schemas/completion.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Money, useToast } from '../../design/index.ts'
+import { useKindName } from '../cards/kinds/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { jalaliDayLabel } from '../journal/jalali.ts'
 import { tagPlays } from '../plays/api.ts'
@@ -73,13 +73,14 @@ function PlayRow({ accountId, currency, row, onSettled }: {
 export function RowFacts({ row, currency }: { readonly row: CompletionRow; readonly currency: string }) {
   const words = useWords(COMPLETION_WORDS)
   const plays = useWords(PLAY_WORDS)
+  const nameOf = useKindName()
   const net = row.net_minor
   return (
     <p className={styles.facts}>
       <bdi className="tabular" dir="ltr">{row.journal_day}</bdi>
       <span>{jalaliDayLabel(row.journal_day)}</span>
       <bdi className="tabular" dir="ltr">{clockTime(row.occurred_at)}</bdi>
-      <bdi className={styles.hashtag} dir="ltr">{CARD_KINDS[row.kind].hashtag}</bdi>
+      <bdi className={styles.hashtag} dir="auto">{nameOf(row.kind)}</bdi>
       {row.direction !== null && <span>{plays.side[row.direction]}</span>}
       {row.symbol !== null && <bdi dir="ltr">{row.symbol}</bdi>}
       {row.entry !== null && <bdi className="tabular" dir="ltr">{row.entry}</bdi>}

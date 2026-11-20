@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
 import { localDay } from '../shared/time.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **An account made through the API the form posts to** (14f) — for specs that run under `fa`, where `openADay`
@@ -36,5 +37,5 @@ export async function openDayOf(page: Page, accountId: string, day: string): Pro
   await page.reload()
   await expect(page).toHaveURL(new RegExp(`/accounts/${accountId}/`))
   // Enabled, not merely visible (D-090); the name matches under `fa` too, where it carries a shortcut suffix.
-  await expect(page.getByRole('button', { name: '#plan' })).toBeEnabled()
+  await expect(newCardButton(page, 'PLAN')).toBeEnabled()
 }

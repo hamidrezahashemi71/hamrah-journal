@@ -20,7 +20,7 @@ const en = {
   titles: {
     BEFORE_CHART: 'Before the chart',
     STRUCTURE: 'The day’s structure',
-    SCENARIOS: 'Scenarios and #plan cards',
+    SCENARIOS: 'Scenarios and plan cards',
     MORNING: 'Double-check with AI',
     SILENCE: 'Five minutes of silence',
   },
@@ -52,9 +52,9 @@ const en = {
     strength: { STRONG: 'Strong', WEAK: 'Weak' },
   },
   scenarios: {
-    plans: (n: number): string => `Today’s #plan cards: ${String(n)} — 2 to 3`,
-    levels: 'A #plan from a prep level:',
-    noLevels: 'No prep levels today — build plans with «Build #plan» on an #analysis.',
+    plans: (n: number): string => `Today’s plan cards: ${String(n)} — 2 to 3`,
+    levels: 'A plan from a prep level:',
+    noLevels: 'No prep levels today — build plans with «Make a plan» on an analysis.',
     lineLabel: 'What keeps me out (No-Trade)',
     linePrefill: 'No-Trade: mid-range / against the day / after an E-Gap',
     write: 'Record the No-Trade line',

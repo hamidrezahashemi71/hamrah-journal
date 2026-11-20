@@ -15,13 +15,13 @@ import { MarkedText } from '../../../text-marks/MarkedText.tsx'
  * «ساخت #plan» (PLAN-3): the list builds it from the day read's offers; this view only places it — and under a scenario
  * he wrote himself too (UX-7 item 8), which it draws as rows.
  */
-export function AnalysisView({ card, definition, actions, dateNote, media, fold, marks, draw }: CardViewProps) {
+export function AnalysisView({ card, chip, actions, dateNote, media, fold, marks, draw }: CardViewProps) {
   const { text: prose, scenario } = splitBody(card.body)
   // The symbol it reads (BRK-1, D-871) beside its timeframe, when the journal knows it.
   const reads = [card.analysis_symbol, card.timeframe].filter((part) => part !== null).join(' · ')
   return (
     <CardShell
-      kind={definition}
+      kind={chip}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
       actions={actions}

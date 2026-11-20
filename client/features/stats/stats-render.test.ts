@@ -56,7 +56,7 @@ describe('the statistics page as drawn', () => {
   it('draws the chart left to right in both languages, and says what to do next when the range holds no trade', () => {
     expect(html(REPORT, 'fa')).toMatch(/<div[^>]*dir="ltr"[^>]*data-chart-ltr/)
     const empty = html({ ...REPORT, execution: { ...REPORT.execution, trades_n: 0 } })
-    expect(text(empty)).toBe('No trade in this range — widen the range, or record a #trade first.')
+    expect(text(empty)).toBe('No trade in this range — widen the range, or record a trade first.')
   })
 })
 

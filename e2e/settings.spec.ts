@@ -5,6 +5,7 @@ import type { SetupInUse } from '../shared/schemas/setup.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { dialogClosed, discardPrompt, openSettings } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow } from './kind-row.ts'
 
 /**
  * **The Settings page, through the browser** (SET-1, migration 0029): he defines a setup and uses it on a trade; a
@@ -22,7 +23,6 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 const dialog = (page: Page): Locator => page.getByRole('dialog')
 const box = (page: Page, label: string): Locator => dialog(page).getByLabel(label, { exact: true })
-const rowOf = (page: Page, text: string): Locator => page.locator('ol > li').filter({ hasText: text })
 
 /** A name no other test, project or retry of this run has used — a setup's name is at most 24 characters, a source's too. */
 function unique(info: TestInfo, stem: string): string {
@@ -86,13 +86,13 @@ test('a setup is defined, used on a trade, changed into a new version without to
   // --- It is in the trade form's select at once, with its own checklist; the trade is saved under it.
   const trade = await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, body: 'Bought the low', timeframe: null })
   await openDayOf(page, accountId, today)
-  await rowOf(page, '#trade').getByRole('button', { name: 'Edit' }).click()
+  await kindRow(page, 'TRADE').getByRole('button', { name: 'Edit' }).click()
   await box(page, 'Play').selectOption({ label: `${name} v1` })
   await expect(dialog(page).locator('[data-review-item]')).toHaveCount(2)
   await box(page, 'حجم طبق پلن است').selectOption({ label: 'Yes' })
   await dialog(page).getByRole('button', { name: 'Save changes' }).click()
   await dialogClosed(page)
-  await expect(rowOf(page, '#trade').locator('[data-review-line]')).toContainText(`Play ${name} v1`)
+  await expect(kindRow(page, 'TRADE').locator('[data-review-line]')).toContainText(`Play ${name} v1`)
 
   // --- A change to its checklist now says, before it is saved, that it will be a new version — and needs a new label.
   // The page's re-read of the lists is held until the dialog is open (FIELD-3, D-642): the dialog must follow it to the
@@ -137,10 +137,10 @@ test('a setup is defined, used on a trade, changed into a new version without to
   await expect(setupRow(page, `${name} v1`).locator('[data-setup-retire]')).toHaveCount(0)
 
   await openDayOf(page, accountId, today)
-  await expect(rowOf(page, '#trade').locator('[data-review-line]')).toContainText(`Play ${name} v1`)
+  await expect(kindRow(page, 'TRADE').locator('[data-review-line]')).toContainText(`Play ${name} v1`)
   // Its own form still offers the retired version it names — and the version after it; a card that names neither is
   // offered only the one he still trades.
-  await rowOf(page, '#trade').getByRole('button', { name: 'Edit' }).click()
+  await kindRow(page, 'TRADE').getByRole('button', { name: 'Edit' }).click()
   await expect(box(page, 'Play')).toHaveValue(first?.id ?? '')
   await expect(box(page, 'حجم طبق پلن است')).toHaveValue('YES')
   await expect(box(page, 'Play').locator('option').filter({ hasText: name })).toHaveText([`${name} v1`, `${name} v2`])
@@ -151,8 +151,8 @@ test('a setup is defined, used on a trade, changed into a new version without to
   expect(day.cards.find((card) => card.id === trade.id)).toMatchObject({ setup_id: first?.id, checklist_answers: { 1: 'YES' } })
   const other = await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, body: 'Another', timeframe: null })
   await page.reload()
-  await expect(page.locator('ol > li').filter({ hasText: '#trade' })).toHaveCount(2)
-  await page.locator('ol > li').filter({ hasText: '#trade' }).nth(1).getByRole('button', { name: 'Edit' }).click()
+  await expect(kindRow(page, 'TRADE')).toHaveCount(2)
+  await kindRow(page, 'TRADE').nth(1).getByRole('button', { name: 'Edit' }).click()
   await expect(box(page, 'Play')).toHaveValue('')
   await expect(box(page, 'Play').locator('option').filter({ hasText: name })).toHaveText([`${name} v2`])
   expect(other.id).not.toBe(trade.id)
@@ -167,7 +167,7 @@ test('an AI is named from a note’s form, renamed on the Settings page and on i
   await openDayOf(page, accountId, today)
 
   // --- The note's form: "Written by" AI opens the list — the two seeded sources — and "Add new…" names a third here.
-  await rowOf(page, '#note').getByRole('button', { name: 'Edit' }).click()
+  await kindRow(page, 'NOTE').getByRole('button', { name: 'Edit' }).click()
   await box(page, 'Written by').selectOption({ label: 'AI' })
   await expect(box(page, 'AI name').locator('option').filter({ hasText: /^(Claude|ChatGPT)$/ })).toHaveText(['ChatGPT', 'Claude'])
   await expect(box(page, 'AI name')).toHaveValue('')
@@ -180,10 +180,10 @@ test('an AI is named from a note’s form, renamed on the Settings page and on i
   await expect(box(page, 'AI name')).toHaveValue(added?.id ?? 'not added')
   await dialog(page).getByRole('button', { name: 'Save changes' }).click()
   await dialogClosed(page)
-  await expect(rowOf(page, '#note').locator('[data-author-badge]')).toHaveText(`AI · ${name}`)
+  await expect(kindRow(page, 'NOTE').locator('[data-author-badge]')).toHaveText(`AI · ${name}`)
 
   // A name already there, whatever its capitals, is refused beside the box, and what he typed stays.
-  await rowOf(page, '#note').getByRole('button', { name: 'Edit' }).click()
+  await kindRow(page, 'NOTE').getByRole('button', { name: 'Edit' }).click()
   await box(page, 'AI name').selectOption({ label: 'Add new…' })
   await box(page, 'New AI name').fill('claude')
   await dialog(page).locator('[data-author-add]').click()
@@ -203,7 +203,7 @@ test('an AI is named from a note’s form, renamed on the Settings page and on i
   await expect(sourceRow(page, `${name} Pro`).locator('[data-ai-source-delete]')).toBeDisabled()
 
   await openDayOf(page, accountId, today)
-  await expect(rowOf(page, '#note').locator('[data-author-badge]')).toHaveText(`AI · ${name} Pro`)
+  await expect(kindRow(page, 'NOTE').locator('[data-author-badge]')).toHaveText(`AI · ${name} Pro`)
   const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json()) as { cards: { id: string; author_source_id: string | null }[] }
   expect(day.cards.find((card) => card.id === written.id)?.author_source_id).toBe(added?.id)
 
@@ -212,12 +212,12 @@ test('an AI is named from a note’s form, renamed on the Settings page and on i
   await sourceRow(page, `${name} Pro`).locator('[data-ai-source-hide]').click()
   await expect(sourceRow(page, `${name} Pro`)).toHaveAttribute('data-ai-source-state', 'hidden')
   await openDayOf(page, accountId, today)
-  await expect(rowOf(page, '#note').locator('[data-author-badge]')).toHaveText(`AI · ${name} Pro`)
-  await rowOf(page, '#note').getByRole('button', { name: 'Edit' }).click()
+  await expect(kindRow(page, 'NOTE').locator('[data-author-badge]')).toHaveText(`AI · ${name} Pro`)
+  await kindRow(page, 'NOTE').getByRole('button', { name: 'Edit' }).click()
   await expect(box(page, 'AI name')).toHaveValue(added?.id ?? 'not added')
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
-  await page.getByRole('button', { name: '#note, shortcut 5' }).click()
+  await page.getByRole('button', { name: 'Note, shortcut 5' }).click()
   await box(page, 'Written by').selectOption({ label: 'AI' })
   await expect(box(page, 'AI name').locator('option').filter({ hasText: name })).toHaveCount(0)
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()

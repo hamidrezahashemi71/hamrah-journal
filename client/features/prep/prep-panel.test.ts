@@ -105,8 +105,10 @@ describe('the panel as markup', () => {
     const markup = panel(VIEW)
     for (const kind of ['PDH', 'PDL', 'OR-H', 'OR-L']) expect(markup).toContain(`data-prep-level="${kind}"`)
     expect(markup.match(/data-plan-build="prep-/g)?.length).toBe(4)
-    expect(markup.match(/#plan فروش/g)?.length).toBe(2)
-    expect(markup.match(/#plan خرید/g)?.length).toBe(2)
+    // The kind by its name, no «#» (UX-11 item 5, D-1040).
+    expect(markup.match(/پلن فروش/g)?.length).toBe(2)
+    expect(markup.match(/پلن خرید/g)?.length).toBe(2)
+    expect(markup).not.toContain('#plan')
     expect(markup).toContain('data-prep-confirm')
     expect(markup).not.toContain('data-prep-differ')
     expect(markup).not.toContain('<dialog')

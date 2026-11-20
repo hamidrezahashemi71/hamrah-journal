@@ -7,6 +7,7 @@ import { accountByApi, openDayOf } from './account-api.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
 import { unfoldAll } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **GREEN-3 on screen** (D-682…D-688). The rules are the server's and the shared code's, held by their tests (the
@@ -87,7 +88,7 @@ test('«first touch» picked in a plan’s form shows his warning — a warning 
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, `First touch (${testInfo.project.name})`, NO_RULES)
   await openDayOf(page, accountId, today)
-  await page.getByRole('button', { name: '#plan' }).click()
+  await newCardButton(page, 'PLAN').click()
   const form = page.getByRole('dialog')
   await expect(form.locator('[data-plan-gate="FIRST_TOUCH"]')).toHaveCount(0)
   await form.locator('[data-chips="entry-type"] [data-chip="FIRST_TOUCH"]').click()

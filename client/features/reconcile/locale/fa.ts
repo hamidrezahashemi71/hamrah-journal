@@ -25,13 +25,13 @@ const fa: Words<typeof en> = {
   figures: (journal: string, mt5: string): ReactNode => sentence('ژورنال ', ltr(journal), ' · متاتریدر ', ltr(mt5)),
   causesTitle: 'چرا فرق دارند',
 
-  unsynced: (hashtag: string, ticket: string, day: string, amount: string): ReactNode =>
-    sentence(ltr(hashtag), ' ', ltr(ticket), ' روز ', ltr(day), ' هنوز در ژورنال نیست (', ltr(amount), ').'),
+  unsynced: (kind: string, ticket: string, day: string, amount: string): ReactNode =>
+    sentence(kind, ' ', ltr(ticket), ' روز ', ltr(day), ' هنوز در ژورنال نیست (', ltr(amount), ').'),
   heldBack: {
     twin: 'کارتی که خودتان نوشته‌اید شاید همین باشد، پس تیک نخورده — کارت شما می‌ماند.',
     deleted: 'کارتی را که این را داشت حذف کرده‌اید، پس تیک نخورده.',
-    openingUnrecorded: (hashtag: string): ReactNode => sentence('معاملهٔ ورودش در هیچ ', ltr(hashtag), ' نیست، پس تیک نخورده.'),
-    tradeRowSkipped: (hashtag: string): ReactNode => sentence('همراه ردیف ', ltr(hashtag), ' خودش است که تیک نخورده.'),
+    openingUnrecorded: (kind: string): ReactNode => sentence('معاملهٔ ورودش در هیچ ', kind, ' نیست، پس تیک نخورده.'),
+    tradeRowSkipped: (kind: string): ReactNode => sentence('همراه ردیف ', kind, ' خودش است که تیک نخورده.'),
     // §35, PROPOSED (23B-4).
     openingSum: 'پیش از نخستین معاملهٔ شماست و این واریز و برداشت‌ها با موجودی اولیه جور درنمی‌آیند، پس تیک نخورده — شاید موجودی اولیه آن را از قبل داشته باشد.',
   },
@@ -47,8 +47,8 @@ const fa: Words<typeof en> = {
     sentence('واریز ', ltr(amount), ' در ساعت بروکر ', ltr(time), ' (', ltr(ticket), ') هنوز در ژورنال نیست.'),
   withdrawal: (amount: string, time: string, ticket: string): ReactNode =>
     sentence('برداشت ', ltr(amount), ' در ساعت بروکر ', ltr(time), ' (', ltr(ticket), ') هنوز در ژورنال نیست.'),
-  resultDiffers: (hashtag: string, ticket: string, recorded: string, deal: string): ReactNode =>
-    sentence(ltr(hashtag), ' شما برای ', ltr(ticket), ' می‌گوید ', ltr(recorded), '؛ معامله می‌گوید ', ltr(deal), '. مقدار شما می‌ماند.'),
+  resultDiffers: (kind: string, ticket: string, recorded: string, deal: string): ReactNode =>
+    sentence(kind, ' شما برای ', ltr(ticket), ' می‌گوید ', ltr(recorded), '؛ معامله می‌گوید ', ltr(deal), '. مقدار شما می‌ماند.'),
   unexplained: (amount: string): ReactNode => sentence('توضیح داده نشده با هیچ‌کدام: ', ltr(amount), '.'),
   allExplained: 'این‌ها همهٔ اختلاف را توضیح می‌دهند.',
   causesUnknown: {

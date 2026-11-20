@@ -12,6 +12,7 @@ import { HARNESS_PINS } from './harness-pins.ts'
 import { blur, unfoldAll } from './helpers.ts'
 import { goldPlan } from './journal-api.ts'
 import { SIM_DAY, SIM_LOGIN, SIM_NEXT_DAY, startSimulator, type Simulator } from './sim-harness.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **The simulator, end to end** (SIM-1's one e2e): his journal started a second time on a played day — a real replay,
@@ -70,7 +71,7 @@ test('a replayed day: the page lands on it, cards file under it, the clock plays
   await expect(page.getByRole('tab', { selected: true }).locator('[data-day-number]')).toHaveText('12')
 
   // An #analysis through the form, Ctrl+Enter — and a #plan — filed under the played day.
-  await page.getByRole('button', { name: '#analysis' }).click()
+  await newCardButton(page, 'ANALYSIS').click()
   // The form's own text box: the sizing panel beside it also has an «Entry» (seen red in the full run).
   await page.getByRole('dialog').getByRole('textbox', { name: 'Entry' }).fill('Asia range on the replayed day')
   await page.keyboard.press('Control+Enter')

@@ -30,9 +30,9 @@ const en = {
   },
   /** The plan the journal linked to an #analysis by itself, with its one-press undo (the brief's item 3). */
   link: {
-    line: (time: string): string => `Linked automatically to the #analysis of ${time}`,
+    line: (time: string): string => `Linked automatically to the analysis of ${time}`,
     undo: 'Unlink',
-    done: 'The #analysis link was removed',
+    done: 'The analysis link was removed',
     failed: 'The link was not removed — try again',
   },
 }

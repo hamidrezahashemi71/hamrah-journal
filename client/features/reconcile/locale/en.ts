@@ -21,13 +21,13 @@ const words = {
   figures: (journal: string, mt5: string): ReactNode => sentence('Journal ', ltr(journal), ' · MetaTrader ', ltr(mt5)),
   causesTitle: 'Why they differ',
 
-  unsynced: (hashtag: string, ticket: string, day: string, amount: string): ReactNode =>
-    sentence(ltr(hashtag), ' ', ltr(ticket), ' of ', ltr(day), ' is not in the journal yet (', ltr(amount), ').'),
+  unsynced: (kind: string, ticket: string, day: string, amount: string): ReactNode =>
+    sentence(kind, ' ', ltr(ticket), ' of ', ltr(day), ' is not in the journal yet (', ltr(amount), ').'),
   heldBack: {
     twin: 'A card you typed may already be it, so it is not ticked — your card is kept.',
     deleted: 'You deleted the card that held it, so it is not ticked.',
-    openingUnrecorded: (hashtag: string): ReactNode => sentence('Its opening deal is in no ', ltr(hashtag), ', so it is not ticked.'),
-    tradeRowSkipped: (hashtag: string): ReactNode => sentence('It travels with its ', ltr(hashtag), ' row, which is not ticked.'),
+    openingUnrecorded: (kind: string): ReactNode => sentence('Its opening deal is in no ', kind, ', so it is not ticked.'),
+    tradeRowSkipped: (kind: string): ReactNode => sentence('It travels with its ', kind, ' row, which is not ticked.'),
     /** §35, PROPOSED (23B-4): an opening deposit among ones that do not add up to the initial balance. */
     openingSum: 'It is before your first trade, and those deposits and withdrawals do not add up to the initial balance, so it is not ticked — the initial balance may already hold it.',
   },
@@ -47,8 +47,8 @@ const words = {
     sentence('A deposit of ', ltr(amount), ' at broker ', ltr(time), ' (', ltr(ticket), ') is not in the journal yet.'),
   withdrawal: (amount: string, time: string, ticket: string): ReactNode =>
     sentence('A withdrawal of ', ltr(amount), ' at broker ', ltr(time), ' (', ltr(ticket), ') is not in the journal yet.'),
-  resultDiffers: (hashtag: string, ticket: string, recorded: string, deal: string): ReactNode =>
-    sentence('Your ', ltr(hashtag), ' for ', ltr(ticket), ' says ', ltr(recorded), '; the deal says ', ltr(deal), '. Your value is kept.'),
+  resultDiffers: (kind: string, ticket: string, recorded: string, deal: string): ReactNode =>
+    sentence('Your ', kind, ' for ', ltr(ticket), ' says ', ltr(recorded), '; the deal says ', ltr(deal), '. Your value is kept.'),
   unexplained: (amount: string): ReactNode => sentence('Not explained by any of these: ', ltr(amount), '.'),
   allExplained: 'These explain the whole difference.',
   causesUnknown: {
