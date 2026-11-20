@@ -7,6 +7,7 @@ import { BackupPanel } from '../backup/BackupPanel.tsx'
 import { DayRulesBlock } from '../day-rules/settings/DayRulesBlock.tsx'
 import { GuardRulesBlock } from '../live-guard/settings/GuardRulesBlock.tsx'
 import { LocalClockSection } from '../local-clock/LocalClockSection.tsx'
+import { ModulesBlock } from '../modules/index.ts'
 import { ExecRulesBlock } from '../plan-executor/settings/ExecRulesBlock.tsx'
 import { PlanBuildRulesBlock } from '../plan-build/settings/PlanBuildRulesBlock.tsx'
 import { ConditionSoundSection } from '../plan-conditions/ConditionSoundSection.tsx'
@@ -61,6 +62,8 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   theme: { View: ThemeBlock, perAccount: false },
   language: { View: LanguageBlock, perAccount: false },
   backups: { View: BackupsBlock, perAccount: false },
+  // Per account only for the executor EA's version, read for the page's account's login (his plan-mode Q2, D-1058).
+  modules: { View: ModulesBlock, perAccount: true },
   'sim-settings': { View: SimSettings, perAccount: false },
   'sim-packs': { View: PacksEditor, perAccount: false },
 }

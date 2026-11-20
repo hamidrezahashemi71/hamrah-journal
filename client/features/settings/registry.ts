@@ -9,6 +9,7 @@ import { DAY_RULES_WORDS } from '../day-rules/locale/index.ts'
 import { LIVE_GUARD_WORDS } from '../live-guard/locale/index.ts'
 import { LIVE_TRADE_WORDS } from '../live-trade/locale/index.ts'
 import { LOCAL_CLOCK_WORDS } from '../local-clock/locale/index.ts'
+import { MODULES_WORDS } from '../modules/index.ts'
 import { NOTE_EDITOR_WORDS } from '../note-editor/locale/index.ts'
 import { PLAN_BUILD_WORDS } from '../plan-build/locale/index.ts'
 import { PLAN_CONDITIONS_WORDS } from '../plan-conditions/locale/index.ts'
@@ -34,7 +35,8 @@ import { TELEGRAM_RULES_WORDS } from './telegram-rules/locale/index.ts'
  * - `category`: through the category's one «ذخیره» (it registers with `CategoryForm`);
  * - `secret`: its own show-once save — a token or a key never rides in another write (C2);
  * - `rows`: a list whose rows are pressed one by one, each saved at once (setups, tags, packs, backups);
- * - `instant`: applied as pressed, outside the save — theme and language, which the toolbar also offers (D-821).
+ * - `instant`: applied as pressed, outside the save — theme and language, which the toolbar also offers (D-821);
+ * - `none`: a list to read, holding no setting — «افزونه‌ها» (MOD-1, D-1058); no «ذخیره», nothing to guard.
  * `labels` are the words the block shows, for the search box — the same locale entries it renders.
  */
 export const BLOCK_IDS = [
@@ -44,11 +46,12 @@ export const BLOCK_IDS = [
   'telegram-rules', 'condition-sound',
   'setups', 'ai-sources', 'tags', 'session-notes', 'live-quote', 'note-autosave', 'local-clock', 'tips', 'plan-chart', 'theme', 'language',
   'backups',
+  'modules',
   'sim-settings', 'sim-packs',
 ] as const
 
 export type BlockId = (typeof BLOCK_IDS)[number]
-export type BlockSave = 'category' | 'secret' | 'rows' | 'instant'
+export type BlockSave = 'category' | 'secret' | 'rows' | 'instant' | 'none'
 
 export interface BlockEntry {
   readonly category: CategoryId
@@ -162,6 +165,9 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
   theme: { category: 'journal', save: 'instant', settings: ['browser.theme'], labels: from(COMMON_WORDS, (w) => [w.preferences.theme]) },
   language: { category: 'journal', save: 'instant', settings: ['browser.language'], labels: from(COMMON_WORDS, (w) => [w.preferences.language]) },
   backups: { category: 'backup', save: 'rows', settings: ['list.backups'], labels: from(BACKUP_WORDS, (w) => [w.title]) },
+  // MOD-1 (D-1058): every area, what it contacts, what it needs and the version seen — read only, so it holds no setting.
+  // Found by its title alone: its rows are the areas' names, and «Telegram» typed should not light it beside Telegram's own.
+  modules: { category: 'modules', save: 'none', settings: [], labels: from(MODULES_WORDS, (w) => [w.title]) },
   'sim-settings': {
     category: 'sim', save: 'category', where: 'journal-window',
     settings: prefixed('sim', ['bars', 'broker_offset_minutes']),

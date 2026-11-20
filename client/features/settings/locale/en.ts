@@ -112,6 +112,8 @@ const en = {
     alerts: 'Alerts',
     journal: 'Journal',
     backup: 'Backup',
+    /** MOD-1 (§140): every part of the app, what it contacts and what it needs — a list to read. */
+    modules: 'Modules',
     sim: 'Simulator',
   },
   search: {

@@ -493,7 +493,11 @@ Source: `client/features/settings/SettingsCategories.tsx`, `client/features/sett
   colour alone. `#/settings/<category>?account=<id>`.
 - **Registry**: every setting is in exactly one block of one category (`registry.ts`); `registry.test.ts` reads the
   schemas that store them, so an orphan or a duplicate is red. A block saves through the category (`category`), on its
-  own (`secret` — a token or a key, never in another write), by its rows (`rows`), or as pressed (`instant`).
+  own (`secret` — a token or a key, never in another write), by its rows (`rows`), or as pressed (`instant`) — or holds
+  nothing to save (`none`): «افزونه‌ها» (MOD-1, D-1058), the eighth category, before «شبیه‌ساز» (which stays last), its
+  icon the pack's `listLines`. Its one block is a compact table from the module registry, one row per area — Part ·
+  Contacts · Needs · Version seen — every cell in words (never blank, never a guessed version), hosts and versions left
+  to right; read on open only (`client/features/modules/rows.ts` decides).
 - **Search**: a box at the top of the nav (`dir="auto"`) matching block titles and field labels (either yeh and kaf,
   ZWNJ ignored); non-matching categories go `--text-faint`, the matching block in the pane gets a hairline at 3:1;
   «تنظیمی با این نام نیست» when nothing matches; Enter opens the first match.

@@ -1,0 +1,14 @@
+import type { ExternalArtifact } from './manifest.ts'
+
+/**
+ * **The four programs that run outside the journal** (MOD-1, D-1057), each named once and listed by the manifests that
+ * need it. Read from the code on 2026-11-21: the journal compares a version only for `HamrahExecutor` — a price
+ * condition is refused below 1.02 (`PRICE_EA_VERSION`, `registry.test.ts` holds the two equal).
+ */
+export const CONNECTOR: ExternalArtifact = { id: 'connector', name: 'hamrah-journal-connector', minimum: null, heartbeat: 'connector-health' }
+
+export const RECORDER: ExternalArtifact = { id: 'recorder', name: 'HamrahRecorder', minimum: null, heartbeat: 'recorder-reader' }
+
+export const EXECUTOR_EA: ExternalArtifact = { id: 'executor-ea', name: 'HamrahExecutor', minimum: '1.02', heartbeat: 'executor-heartbeat' }
+
+export const PREP_INDICATOR: ExternalArtifact = { id: 'prep-indicator', name: 'HamrahPrep', minimum: null, heartbeat: 'none' }

@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * `FARSI_COPY_REVIEW.md` §140 (MOD-1) — **PROPOSED, for the owner's ruling**. His word: «افزونه‌ها». The app's own
+ * words kept: «اجراکنندهٔ پلن» and «در متاتریدر روشن نیست» (§95), «ثبت‌کننده» (§99), «نگهبان», «گفت‌وگو», «شبیه‌ساز»,
+ * «منتور». The rest proposed.
+ */
+const fa: Words<typeof en> = {
+  title: 'افزونه‌ها',
+  intro: 'هر بخش اپ: آنچه بیرون از این رایانه با آن تماس می‌گیرد، برنامه‌ای که لازم دارد، و نسخه‌ای که ژورنال می‌بیند. امروز همه جزو هستهٔ اپ‌اند — هنوز هیچ‌کدام خاموش نمی‌شود.',
+  columns: { area: 'بخش', contacts: 'تماس با', needs: 'نیاز به', seen: 'نسخهٔ دیده‌شده' },
+  nothing: 'هیچ چیز بیرون از این رایانه',
+  notes: {
+    telegram: 'از راه پراکسی شما، اگر تنظیم شده باشد.',
+    risk: 'هشدارهایش از راه پوش خود متاتریدر (ثبت‌کننده) به گوشی شما می‌رسد.',
+  },
+  none: 'هیچ',
+  minimum: (version: string): ReactNode => sentence(ltr(version), ' یا بالاتر'),
+  seen: {
+    version: (version: string, login: string): ReactNode => ltr(`${version} · ${login}`),
+    notRunning: (login: string): ReactNode => sentence('در متاتریدر روی ', ltr(login), ' روشن نیست'),
+    noLogin: 'این حساب لاگین متاتریدر ندارد',
+    noAccount: 'حسابی نیست',
+    reading: 'در حال خواندن…',
+    failed: 'خوانده نشد',
+    reportsNone: 'نسخه‌ای اعلام نمی‌کند',
+    notRead: 'ژورنال آن را نمی‌خواند',
+  },
+  areas: {
+    journal: { name: 'ژورنال' },
+    stats: { name: 'آمار' },
+    risk: { name: 'قوانین ریسک و نگهبان' },
+    metatrader: { name: 'خواندن متاتریدر' },
+    backup: { name: 'پشتیبان و خروجی' },
+    settings: { name: 'تنظیمات، ظاهر و زبان' },
+    reminders: { name: 'یادآورها، فهرست انتظار، هشدار قیمت' },
+    executor: { name: 'اجراکنندهٔ پلن' },
+    'chart-lines': { name: 'خط‌های پلن روی چارت' },
+    prep: { name: 'پرپ بازار' },
+    signals: { name: 'سیگنال‌های سایه' },
+    ai: { name: 'گفت‌وگو (هوش مصنوعی)' },
+    telegram: { name: 'تلگرام' },
+    mentor: { name: 'منتور' },
+    sim: { name: 'شبیه‌ساز' },
+    breakouts: { name: 'شکست‌ها' },
+    'lang-fa': { name: 'فارسی' },
+  },
+}
+
+export default fa

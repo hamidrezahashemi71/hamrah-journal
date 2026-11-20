@@ -5807,3 +5807,53 @@ His words for the switch, from the item: «پلن تازه روی چارت نش�
 | `plan.structure.UP` · `DOWN` · `RANGE` · `NONE` | its structure — the day's call in the words of «ساختار روز» (`day-context` locale); none set | up · down · range · not set | صعودی · نزولی · رنج · تعیین نشده |
 
 - **Q2** — *his answer (2026-11-20): «از سیگنال سایهٔ …», as written.* (asked: the plan's line «از سیگنال سایهٔ …», or «سیگنال سایهٔ …» alone?)
+
+## 140. MOD-1 — Settings → «افزونه‌ها», every part of the app read only (D-1057, D-1058) — **PROPOSED, for the owner's ruling**
+
+His word: «افزونه‌ها». The app's own words kept: «اجراکنندهٔ پلن» and «در متاتریدر روشن نیست» (§95), «ثبت‌کننده» (§99),
+«نگهبان», «گفت‌وگو», «شبیه‌ساز», «منتور». English is the source (O4). Hosts, program names, versions and logins are
+Latin and isolated left to right.
+
+### The category (`client/features/settings/locale`, `categories.modules`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `categories.modules` | the nav item and the pane's heading, before «شبیه‌ساز» | Modules | افزونه‌ها |
+
+### The list (`client/features/modules/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the table's name (read aloud) and the search box | Modules | افزونه‌ها |
+| `intro` | over the table | Every part of the app: what it contacts outside this computer, the program it needs, and the version the journal sees. All are part of the core today — none can be switched off yet. | هر بخش اپ: آنچه بیرون از این رایانه با آن تماس می‌گیرد، برنامه‌ای که لازم دارد، و نسخه‌ای که ژورنال می‌بیند. امروز همه جزو هستهٔ اپ‌اند — هنوز هیچ‌کدام خاموش نمی‌شود. |
+| `columns.area` · `contacts` · `needs` · `seen` | the four headings | Part · Contacts · Needs · Version seen | بخش · تماس با · نیاز به · نسخهٔ دیده‌شده |
+| `nothing` | Contacts, for a part that reaches no host | Nothing outside this computer | هیچ چیز بیرون از این رایانه |
+| `notes.telegram` | under Telegram's host | Through your proxy, if one is set. | از راه پراکسی شما، اگر تنظیم شده باشد. |
+| `notes.risk` | under the risk row's contacts | Its alerts reach your phone through MetaTrader’s own push (the recorder). | هشدارهایش از راه پوش خود متاتریدر (ثبت‌کننده) به گوشی شما می‌رسد. |
+| `none` | Needs and Version seen, for a part that needs no program | None | هیچ |
+| `minimum(version)` | after a program the journal checks | 1.02 or later | 1.02 یا بالاتر |
+| `seen.version(version, login)` | the executor EA's heartbeat for the page's account | 1.02 · 53196379 | 1.02 · 53196379 |
+| `seen.notRunning(login)` | no heartbeat for that login | not running in MetaTrader on 53196379 | در متاتریدر روی 53196379 روشن نیست |
+| `seen.noLogin` | the account has no MT5 number | this account has no MetaTrader login | این حساب لاگین متاتریدر ندارد |
+| `seen.noAccount` | the journal has no account | no account | حسابی نیست |
+| `seen.reading` · `seen.failed` | the read on its way · it failed | Reading… · could not be read | در حال خواندن… · خوانده نشد |
+| `seen.reportsNone` | the recorder and HamrahPrep: no version on what the journal reads | reports no version | نسخه‌ای اعلام نمی‌کند |
+| `seen.notRead` | the connector: its `/health` says it, the journal does not read it | not read by the journal | ژورنال آن را نمی‌خواند |
+
+### The parts (`areas.<id>.name`)
+
+| id | English | Farsi |
+|---|---|---|
+| `journal` · `stats` | Journal · Statistics | ژورنال · آمار |
+| `risk` | Risk rules and the live guard | قوانین ریسک و نگهبان |
+| `metatrader` | Reading MetaTrader | خواندن متاتریدر |
+| `backup` · `settings` | Backup and export · Settings, themes and language | پشتیبان و خروجی · تنظیمات، ظاهر و زبان |
+| `reminders` | Reminders, waiting list, price alerts | یادآورها، فهرست انتظار، هشدار قیمت |
+| `executor` · `chart-lines` | Plan executor · Plan lines on the chart | اجراکنندهٔ پلن · خط‌های پلن روی چارت |
+| `prep` · `signals` | Market prep · Shadow signals | پرپ بازار · سیگنال‌های سایه |
+| `ai` · `telegram` · `mentor` | Conversation (AI) · Telegram · Mentor | گفت‌وگو (هوش مصنوعی) · تلگرام · منتور |
+| `sim` · `breakouts` · `lang-fa` | Simulator · Breakouts · Farsi | شبیه‌ساز · شکست‌ها · فارسی |
+
+- **Q1** — English for «افزونه‌ها»: "Modules" (the spec's word, as written), or "Add-ons"?
+- **Q2** — the headings «تماس با» · «نیاز به» (as written), or «با چه تماس می‌گیرد» · «چه لازم دارد»?
+- **Q3** — «خواندن متاتریدر» for the read path (as written), or «اتصال متاتریدر»? And «پرپ بازار» or «آمادگی پیش‌بازار»?

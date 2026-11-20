@@ -1,0 +1,63 @@
+import { readdirSync } from 'node:fs'
+
+import { describe, expect, it } from 'vitest'
+
+import { PRICE_EA_VERSION } from '../executor/cancel-conditions.ts'
+import { EXECUTOR_EA } from './artifacts.ts'
+import { ARTIFACT_IDS } from './manifest.ts'
+import { AREA_IDS, MANIFESTS, manifestOf, type AreaId } from './registry.ts'
+
+/**
+ * **The registry is whole, and nothing in it is switchable yet** (MOD-1, D-1057). A conversion session changes a
+ * `kind`, an entitlement or a consent on purpose — and this test with it.
+ */
+describe('the module registry', () => {
+  it('has one manifest per area, its id its own, and one file per area in areas/', () => {
+    expect(new Set(AREA_IDS).size).toBe(AREA_IDS.length)
+    for (const id of AREA_IDS) expect(manifestOf(id).id, id).toBe(id)
+    expect(MANIFESTS.map((one) => one.id)).toEqual([...AREA_IDS])
+    const files = readdirSync(new URL('./areas', import.meta.url)).map((name) => name.replace(/\.ts$/, '')).sort()
+    expect(files).toEqual([...AREA_IDS].sort())
+  })
+
+  it('every area is core, for every plan, with no consent asked — nothing can be switched off yet', () => {
+    expect(Object.fromEntries(MANIFESTS.map((one) => [one.id, one.kind]))).toEqual(Object.fromEntries(AREA_IDS.map((id) => [id, 'core'])))
+    expect(MANIFESTS.filter((one) => one.entitlement !== null || one.consent !== null).map((one) => one.id)).toEqual([])
+  })
+
+  it('requires only registered areas, never itself, and has no cycle', () => {
+    const known = new Set<string>(AREA_IDS)
+    for (const one of MANIFESTS) {
+      expect(one.requires.filter((id) => !known.has(id)), one.id).toEqual([])
+      expect(one.requires, one.id).not.toContain(one.id)
+    }
+    const visiting = new Set<AreaId>()
+    const done = new Set<AreaId>()
+    const visit = (id: AreaId, path: readonly AreaId[]): void => {
+      if (done.has(id)) return
+      if (visiting.has(id)) throw new Error(`a cycle: ${[...path, id].join(' → ')}`)
+      visiting.add(id)
+      for (const next of manifestOf(id).requires) visit(next, [...path, id])
+      visiting.delete(id)
+      done.add(id)
+    }
+    for (const id of AREA_IDS) visit(id, [])
+  })
+
+  it('names each external artifact once, the same object wherever it is needed', () => {
+    const seen = new Map<string, unknown>()
+    for (const one of MANIFESTS) {
+      for (const artifact of one.external) {
+        expect(ARTIFACT_IDS, one.id).toContain(artifact.id)
+        expect(seen.get(artifact.id) ?? artifact, artifact.id).toBe(artifact)
+        seen.set(artifact.id, artifact)
+      }
+    }
+  })
+
+  it('says the executor EA’s minimum the journal checks: the version below which a price condition is refused', () => {
+    const [major, minor] = (EXECUTOR_EA.minimum ?? '').split('.').map(Number)
+    expect([major, minor]).toEqual([...PRICE_EA_VERSION])
+    expect(manifestOf('executor').external).toContain(EXECUTOR_EA)
+  })
+})

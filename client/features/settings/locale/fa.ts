@@ -104,6 +104,7 @@ const fa: Words<typeof en> = {
     alerts: 'هشدارها',
     journal: 'ژورنال',
     backup: 'پشتیبان',
+    modules: 'افزونه‌ها',
     sim: 'شبیه‌ساز',
   },
   search: {

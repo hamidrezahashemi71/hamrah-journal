@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { AREA_IDS } from '../../../shared/modules/registry.ts'
 import { ROOT } from '../../../shared/source-files.ts'
 import { areaOf, DEV_FOLDERS, MODULE_FOLDERS, MODULE_IDS, modulePathPattern, notCorePathPattern } from './module-folders.ts'
 
@@ -47,6 +48,10 @@ describe('the module map', () => {
     expect(areaOf('server/domain/ai/morning-prep.ts')).toBe('ai')
     expect(areaOf('server/dev/verify.ts')).toBe('dev')
     expect(areaOf('client/features/cards/CardList.tsx')).toBe('core')
+  })
+
+  it('names only areas the module registry has — one list of ids (MOD-1, D-1057)', () => {
+    expect(MODULE_IDS.filter((id) => !(AREA_IDS as readonly string[]).includes(id))).toEqual([])
   })
 
   it('gives dependency-cruiser patterns that agree with areaOf', () => {

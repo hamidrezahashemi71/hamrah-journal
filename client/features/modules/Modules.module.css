@@ -1,0 +1,59 @@
+/* Settings → «افزونه‌ها» (MOD-1, D-1058): one compact row per part — a list read by scanning (UX rule 9). Tokens only,
+   so the three themes need nothing of their own. Logical properties only. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* The table scrolls inside its own frame where the pane is narrow — never the page. */
+.frame {
+  overflow-x: auto;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-block-end: 1px solid var(--border);
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.table thead th {
+  color: var(--text-secondary);
+  font-weight: var(--weight-medium);
+  font-size: var(--text-xs);
+}
+
+.table tbody th {
+  font-weight: var(--weight-medium);
+}
+
+/* What has nothing to say — no host, no program — reads quieter than a fact. */
+.quiet {
+  color: var(--text-secondary);
+}
+
+.note {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+/* One host, one program or one version per line, where a part has more than one. */
+.line {
+  display: block;
+}
