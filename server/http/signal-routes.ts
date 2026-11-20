@@ -6,6 +6,7 @@ import type { SignalReading, SignalsDayView } from '../../shared/schemas/signal.
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { plansOfSignals } from '../repository/signal-plans.ts'
 import { listSignalsOfDay } from '../repository/signals.ts'
 
 /**
@@ -24,7 +25,8 @@ export function signalRoutes({ db, readingOf }: { db: Db; readingOf: (accountId:
     .get('/accounts/:id/days/:day', zValidator('param', Params), (c) => {
       const { id, day } = c.req.valid('param')
       if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
-      const view: SignalsDayView = { day, signals: listSignalsOfDay(db, id, day), reading: readingOf(id) }
+      const signals = listSignalsOfDay(db, id, day)
+      const view: SignalsDayView = { day, signals, reading: readingOf(id), plans: plansOfSignals(db, id, signals.map((signal) => signal.id)) }
       return c.json(view)
     })
 }

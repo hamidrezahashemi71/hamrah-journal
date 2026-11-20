@@ -91,6 +91,7 @@ describe('migrations', () => {
       'session_notes', // 0039
       'setup_checklist_items', // 0029
       'setups', // 0029
+      'signal_plans', // 0080
       'signal_reconciliations', // 0056
       'signal_shadow_outcomes', // 0063
       'signals', // 0052
@@ -166,6 +167,7 @@ describe('migrations', () => {
       'idx_pyramid_legs_day', // 0021
       'idx_reminders_due', // 0035
       'idx_setups_name_version', // 0029
+      'idx_signal_plans_account', // 0080
       'idx_signal_reconciliations_account', // 0056
       'idx_signal_shadow_outcomes_account', // 0063
       'idx_signals_day', // 0052

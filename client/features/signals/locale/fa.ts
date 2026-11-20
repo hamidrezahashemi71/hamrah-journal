@@ -14,6 +14,15 @@ const words: Words<typeof en> = {
   newsUnknown: 'خبر نامعلوم',
   levels: (e1: string, sl: string, tp: string): string => `E1 ${e1} · SL ${sl} · TP ${tp}`,
   brokerTime: (time: string): string => `کندل سیگنال ${time} ساعت بروکر`,
+  // §139 (UX-11 item 29), PROPOSED.
+  plan: {
+    make: 'ساخت پلن',
+    made: 'پلن ساخته شد',
+    reading: 'در حال خواندن…',
+    failed: 'پلن باز نشد — تنظیمات حساب خوانده نشد.',
+    from: (time: string, brokerTime: string, structure: string): string => `از سیگنال سایهٔ ${time} (کندل سیگنال ${brokerTime} ساعت بروکر) — ساختار: ${structure}`,
+    structure: { UP: 'صعودی', DOWN: 'نزولی', RANGE: 'رنج', NONE: 'تعیین نشده' },
+  },
 }
 
 export default words

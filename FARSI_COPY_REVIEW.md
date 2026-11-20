@@ -5794,3 +5794,16 @@ His words for the switch, from the item: «پلن تازه روی چارت نش�
 | `settings.saveError` | the category's «ذخیره» failed on it | The chart setting was not saved | تنظیم چارت ذخیره نشد |
 
 - **Q1** — the heading: «پلن روی چارت», or «نمایش روی چارت» (the card icon's own words)?
+
+### «سیگنال‌های امروز (سایه)» — a #plan from a signal (UX-11 item 29, D-1052; `client/features/signals/locale`, `plan.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `plan.make` | a row's press — «ساخت پلن»'s own word (§100) | Make a plan | ساخت پلن |
+| `plan.made` | a row a plan was made from, quiet, in the press's place | Plan made | پلن ساخته شد |
+| `plan.reading` | the pressed row while the panel is read | Reading… | در حال خواندن… |
+| `plan.failed` | a toast: the account's settings were not read | The plan did not open — the account’s settings were not read. | پلن باز نشد — تنظیمات حساب خوانده نشد. |
+| `plan.from(time, broker, structure)` | the plan's text, one line | From the shadow signal of 12:01 (signal bar 11:31 broker time) — structure: range | از سیگنال سایهٔ 12:01 (کندل سیگنال 11:31 ساعت بروکر) — ساختار: رنج |
+| `plan.structure.UP` · `DOWN` · `RANGE` · `NONE` | its structure — the day's call in the words of «ساختار روز» (`day-context` locale); none set | up · down · range · not set | صعودی · نزولی · رنج · تعیین نشده |
+
+- **Q2** — the plan's line: «از سیگنال سایهٔ …», or «سیگنال سایهٔ …» alone?

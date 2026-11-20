@@ -52,6 +52,8 @@ export interface PlanBuildForm {
   columns(entryType: EntryType | null): Partial<Card>
   /** «از تحلیل» moved off a prep level's own card before the first save: refused here, in his language (N3). */
   linkErrors(analysisCardId: string | null): Record<string, string>
+  /** What a create alone sends, after the kind's check, being no column: the shadow signal it was made from (UX-11 item 29, D-1052). */
+  createOnly(): { readonly signal_id?: string }
   readonly draftValues: Record<string, string>
   restore(values: Record<string, string | undefined>): void
 }
@@ -122,6 +124,7 @@ export function usePlanBuildForm({ card, seed, position, accountId, instruments 
       return card !== undefined || built === null || rules === null ? { grade, ...prep } : { grade, plan_sources: built, ...rules, ...prep }
     },
     linkErrors: (analysisCardId) => (prepLinkRefused(seed, card !== undefined, analysisCardId) ? { analysis_card_id: words.prepLink } : {}),
+    createOnly: () => (card === undefined && seed?.signal_id !== undefined ? { signal_id: seed.signal_id } : {}),
     // His choice only: the rule's grade arrives after the form opens, and a figure the app filled is no edit of his.
     draftValues: { grade: chosen === undefined ? '' : GRADE_TEXT(chosen), planSources: sources === null ? '' : JSON.stringify(sources) },
     restore(values) {

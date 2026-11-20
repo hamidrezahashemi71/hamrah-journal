@@ -6,12 +6,13 @@ import type { Signal, SignalsDayView } from '../../../shared/schemas/signal.ts'
 import { localDateTime } from '../../../shared/time.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
-import { readSignalsOpen, signalRowView, SIGNALS_STORAGE_KEY, writeSignalsOpen } from './rows.ts'
-import { SignalList } from './SignalsBox.tsx'
+import { newestFirst, readSignalsOpen, signalRowView, SIGNALS_STORAGE_KEY, writeSignalsOpen } from './rows.ts'
+import { SignalList, type SignalPlanPress } from './SignalsBox.tsx'
 
 /**
  * **«سیگنال‌های امروز (سایه)»** (SIG-A, D-856): a row per signal on his clock, the broker's minute in its tooltip; the
- * empty and old-connector lines; folded by default; and nothing to press — SHADOW is a record, never an action.
+ * empty and old-connector lines; folded by default. Since UX-11 item 29 (D-1052): newest first, and one press per row
+ * that opens a plan where the page can open one — none on a row a plan was made from; the signal itself never changes.
  */
 const SIGNAL: Signal = {
   id: 'b8a5f2a6-0e3c-4c51-9a1f-5d7d3c0e9a11', account_id: '2f1a8e0e-a0d6-4ac3-b644-9d4e072fb803', symbol: 'XAUUSD',
@@ -19,9 +20,11 @@ const SIGNAL: Signal = {
   e1_scaled: 4_161_815, sl_scaled: 4_155_245, tp_scaled: 4_174_954, atr_scaled: 6_570, price_scale: 1000, broker_offset_minutes: 180,
   context_in_force: 'NONE', news_blocked: null, status: 'SHADOW', detected_at: '2026-10-09T11:23:05+03:30',
 }
-const view = (signals: Signal[], reading: SignalsDayView['reading'] = 'OK'): SignalsDayView => ({ day: '2026-10-09', signals, reading })
-const html = (language: Language, shown: SignalsDayView | null): string =>
-  renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(SignalList, { view: shown })))
+const view = (signals: Signal[], reading: SignalsDayView['reading'] = 'OK', plans: SignalsDayView['plans'] = []): SignalsDayView => ({ day: '2026-10-09', signals, reading, plans })
+const html = (language: Language, shown: SignalsDayView | null, plan?: SignalPlanPress): string =>
+  renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(SignalList, { view: shown, ...(plan === undefined ? {} : { plan }) })))
+const LATER = { ...SIGNAL, id: 'c9b6a3b7-1f4d-4d62-8b2e-6e8e4d1f0b22', signal_time: SIGNAL.signal_time + 3600 }
+const PRESS: SignalPlanPress = { reading: null, press: () => undefined }
 
 describe('a row', () => {
   it('is on his clock — the broker\'s 10:51 at +03:00 is the instant 07:51 UTC — with the broker\'s minute kept', () => {
@@ -39,7 +42,7 @@ describe('a row', () => {
 })
 
 describe('the list', () => {
-  it('draws each signal as one line, in his words, with nothing to press', () => {
+  it('draws each signal as one line, in his words, with nothing to press where no plan can be opened', () => {
     const markup = html('fa', view([SIGNAL, { ...SIGNAL, id: 'c9b6a3b7-1f4d-4d62-8b2e-6e8e4d1f0b22', signal_time: SIGNAL.signal_time + 3600, context_in_force: 'RANGE', news_blocked: 1 }]))
     expect(markup).toContain('خرید')
     expect(markup).toContain('E1 4161.815 · SL 4155.245 · TP 4174.954')
@@ -72,5 +75,35 @@ describe('folded by default, per browser', () => {
     writeSignalsOpen(() => kept, true)
     expect(kept.saved.get(SIGNALS_STORAGE_KEY)).toBe('open')
     expect(readSignalsOpen(() => { throw new Error('blocked') })).toBe(false)
+  })
+})
+
+describe('newest first, and a #plan from a row (UX-11 item 29, D-1052)', () => {
+  it('puts the latest minute on top, and leaves the server\'s order alone', () => {
+    const signals = [SIGNAL, LATER]
+    expect(newestFirst(signals).map((signal) => signal.id)).toEqual([LATER.id, SIGNAL.id])
+    expect(signals.map((signal) => signal.id)).toEqual([SIGNAL.id, LATER.id])
+    const markup = html('en', view(signals))
+    expect(markup.indexOf(signalRowView(LATER).time)).toBeLessThan(markup.indexOf(signalRowView(SIGNAL).time))
+  })
+
+  it('offers «ساخت پلن» on each row where the page can open a plan', () => {
+    const markup = html('fa', view([SIGNAL, LATER]), PRESS)
+    expect(markup.match(/data-signal-plan/g)).toHaveLength(2)
+    expect(markup).toContain('ساخت پلن')
+  })
+
+  it('says «پلن ساخته شد» on a row a plan was made from, and offers no second press there', () => {
+    const markup = html('fa', view([SIGNAL, LATER], 'OK', [{ signal_id: SIGNAL.id, card_id: '4e1b9c2d-7a35-4f8e-9b60-1d2c3e4f5a6b' }]), PRESS)
+    expect(markup.match(/data-signal-plan(?!ned)/g)).toHaveLength(1)
+    expect(markup.match(/data-signal-planned/g)).toHaveLength(1)
+    expect(markup).toContain('پلن ساخته شد')
+    expect(html('en', view([SIGNAL], 'OK', [{ signal_id: SIGNAL.id, card_id: '4e1b9c2d-7a35-4f8e-9b60-1d2c3e4f5a6b' }]))).toContain('Plan made')
+  })
+
+  it('says which row is reading, and holds every press while one reads', () => {
+    const markup = html('en', view([SIGNAL, LATER]), { reading: SIGNAL.id, press: () => undefined })
+    expect(markup).toContain('Reading…')
+    expect(markup.match(/<button[^>]*disabled=""/g)).toHaveLength(2)
   })
 })

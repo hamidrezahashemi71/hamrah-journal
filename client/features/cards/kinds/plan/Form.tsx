@@ -125,7 +125,7 @@ export function PlanForm({
     const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type), ...box.columns(), target_rule: oneR.rule }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
-    return Object.keys(found).length === 0 ? payload : null
+    return Object.keys(found).length === 0 ? { ...payload, ...built.createOnly() } : null
   }
   return (
     <CardFormFrame

@@ -17,6 +17,16 @@ const en = {
   levels: (e1: string, sl: string, tp: string): string => `E1 ${e1} · SL ${sl} · TP ${tp}`,
   /** A row's tooltip: the signal bar's minute on the broker's clock — the minute on his MetaTrader chart. */
   brokerTime: (time: string): string => `Signal bar ${time} broker time`,
+  /** UX-11 item 29 (D-1052): one press per row opens the ordinary plan form filled from the signal; he saves it. */
+  plan: {
+    make: 'Make a plan',
+    made: 'Plan made',
+    reading: 'Reading…',
+    failed: 'The plan did not open — the account’s settings were not read.',
+    /** The plan's text: the signal it was made from, on his clock and the broker's, and the structure in force at its minute. */
+    from: (time: string, brokerTime: string, structure: string): string => `From the shadow signal of ${time} (signal bar ${brokerTime} broker time) — structure: ${structure}`,
+    structure: { UP: 'up', DOWN: 'down', RANGE: 'range', NONE: 'not set' },
+  },
 }
 
 export default en

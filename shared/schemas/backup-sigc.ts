@@ -4,6 +4,7 @@ import { DayWatchRowSchema, type DayWatchRow } from './day-watch.ts'
 import {
   EdgeHealthSchema, SignalReconciliationSchema, SignalShadowOutcomeSchema, type EdgeHealth, type SignalReconciliation, type SignalShadowOutcome,
 } from './edge-health.ts'
+import { SignalPlanSchema, type SignalPlan } from './signal-plan.ts'
 
 /** One problem, as `ctx.addIssue` takes it — `backup-guard.ts`'s shape. */
 interface Issue {
@@ -23,6 +24,8 @@ export const SIGC_BACKUP_SHAPE = {
   signal_shadow_outcomes: z.array(SignalShadowOutcomeSchema).optional(),
   /** 0064, WATCH-1 (D-955): whether the journal was watching each day — the days SIG-C's criterion counts. None before 0064. */
   day_watch: z.array(DayWatchRowSchema).optional(),
+  /** 0080, UX-11 item 29 (D-1052): each #plan made from a shadow signal — a file from before 0080 holds none. */
+  signal_plans: z.array(SignalPlanSchema).optional(),
 }
 
 interface Held {
@@ -30,6 +33,7 @@ interface Held {
   readonly signal_reconciliations?: readonly SignalReconciliation[] | undefined
   readonly signal_shadow_outcomes?: readonly SignalShadowOutcome[] | undefined
   readonly day_watch?: readonly DayWatchRow[] | undefined
+  readonly signal_plans?: readonly SignalPlan[] | undefined
   readonly signals?: readonly { readonly id: string; readonly account_id: string }[] | undefined
 }
 
@@ -37,7 +41,8 @@ interface Held {
  * **0056's two lists, judged before a restore touches anything**: each run once, one a week per (account, symbol, last
  * day) — the table's UNIQUE — of an account the file holds; each reconciliation once per signal and once per trade, its
  * signal and its trade both in the file, of its own account; each shadow outcome (0063) once per signal, its signal in the
- * file, of its own account; each day's watch (0064) once per (account, broker day), of an account the file holds.
+ * file, of its own account; each day's watch (0064) once per (account, broker day), of an account the file holds; each
+ * plan made from a signal (0080) once per signal and once per plan, its signal and its plan both in the file, of its own account.
  */
 export function sigcIssues(backup: Held, accountIds: ReadonlySet<string>, cardAccounts: ReadonlyMap<string, string>): Issue[] {
   const issues: Issue[] = []
@@ -74,6 +79,16 @@ export function sigcIssues(backup: Held, accountIds: ReadonlySet<string>, cardAc
     if (watchedDays.has(key)) issues.push({ path: ['day_watch', index, 'broker_day'], message: `the watch of ${row.broker_day} is in this backup twice — this backup is damaged` })
     watchedDays.add(key)
     if (!accountIds.has(row.account_id)) issues.push({ path: ['day_watch', index, 'account_id'], message: `the watch of ${row.broker_day} belongs to an account that is not in this backup` })
+  })
+  const planned = new Set<string>()
+  const plans = new Set<string>()
+  ;(backup.signal_plans ?? []).forEach((row, index) => {
+    if (planned.has(row.signal_id)) issues.push({ path: ['signal_plans', index, 'signal_id'], message: 'a signal made two plans in this backup — this backup is damaged' })
+    planned.add(row.signal_id)
+    if (plans.has(row.card_id)) issues.push({ path: ['signal_plans', index, 'card_id'], message: 'a plan was made from two signals in this backup — this backup is damaged' })
+    plans.add(row.card_id)
+    if (signalAccounts.get(row.signal_id) !== row.account_id) issues.push({ path: ['signal_plans', index, 'signal_id'], message: 'a plan names a signal this backup does not hold on its account' })
+    if (cardAccounts.get(row.card_id) !== row.account_id) issues.push({ path: ['signal_plans', index, 'card_id'], message: 'a signal names a plan this backup does not hold on its account' })
   })
   return issues
 }

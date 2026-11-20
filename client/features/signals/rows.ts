@@ -40,6 +40,14 @@ export function signalRowView(signal: Signal): SignalRowView {
   }
 }
 
+/**
+ * **Newest first** (UX-11 item 29, his words: "today 12:01 is on top and 14:05 at the bottom" — the order he wants
+ * reversed): the latest minute on top. The server keeps minute order for its other readers; only the box turns it.
+ */
+export function newestFirst(signals: readonly Signal[]): Signal[] {
+  return [...signals].sort((a, b) => b.signal_time - a.signal_time || a.symbol.localeCompare(b.symbol))
+}
+
 /** Whether the box is open — per browser, under its own key. **Folded by default** (SIG-A §5): a record, never a call. */
 export const SIGNALS_STORAGE_KEY = 'hamrah.signalsBox'
 

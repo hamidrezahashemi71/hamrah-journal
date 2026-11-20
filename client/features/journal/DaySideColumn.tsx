@@ -38,7 +38,7 @@ export function DaySideColumn({ accountId, day, today, view, instruments, folds,
       {day === today && tips !== null && tips.day !== null && <LikedTipsBox tips={tips.tips} />}
       <SessionsBox /><WaitBox accountId={accountId} live={day === today} />
       <PositionFeed accountId={accountId} day={day} today={today} view={view} instruments={instruments} folds={folds} filter={filter} />
-      {day === today && <SignalsBox view={signals.data} />}
+      {day === today && <SignalsBox view={signals.data} accountId={accountId} instruments={instruments} />}
     </SideColumn>
   )
 }

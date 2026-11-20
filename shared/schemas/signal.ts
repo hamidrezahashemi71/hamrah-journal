@@ -4,6 +4,7 @@ import { brokerDayOfUnix } from '../broker-day.ts'
 import { BrokerSymbolSchema } from './deal.ts'
 import { PriceScaleSchema } from './instrument.ts'
 import { DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, ScaledPriceSchema } from './primitives.ts'
+import { SignalPlanLinkSchema } from './signal-plan.ts'
 
 /**
  * **SIG-A's two rows, as the code reads them** (migration 0052, D-856) — the DDL holds the same rules by name; a restore
@@ -84,5 +85,7 @@ export const SignalsDayViewSchema = z.strictObject({
   day: LocalDaySchema,
   signals: z.array(SignalSchema),
   reading: SignalReadingSchema,
+  /** The #plans made from these signals (UX-11 item 29, 0080, D-1052): a row so linked offers no second. */
+  plans: z.array(SignalPlanLinkSchema),
 })
 export type SignalsDayView = z.infer<typeof SignalsDayViewSchema>

@@ -159,6 +159,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_edge_health_2: 'one run per (account, symbol, period_to) — the run loop',
   sqlite_autoindex_signal_reconciliations_1: 'signal_reconciliations.signal_id — one per signal, the reconciliation loop',
   sqlite_autoindex_signal_reconciliations_2: 'signal_reconciliations.trade_card_id — one per trade, the reconciliation loop',
+  sqlite_autoindex_signal_plans_1: 'signal_plans.signal_id — one plan per signal, `sigcIssues` (0080)',
+  sqlite_autoindex_signal_plans_2: 'signal_plans.card_id — one signal per plan, `sigcIssues` (0080)',
   // 0063 (SIG-C-SHADOW). In `journal.json`, pre-flighted by `sigcIssues` (backup-sigc.ts).
   sqlite_autoindex_signal_shadow_outcomes_1: 'signal_shadow_outcomes.signal_id — one outcome per signal, the shadow-outcome loop',
   // 0059 (MENTOR-1A). Both tables are in `journal.json`, pre-flighted by `lessonIssues` (backup-lessons.ts).
