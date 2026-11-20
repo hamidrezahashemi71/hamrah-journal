@@ -12,9 +12,12 @@ import type { WholeCalendar } from '../live/calendar-source.ts'
  *
  * - **The moment** is the key bar's close — `key_time + 60` — when the pattern exists and an alert could first have gone
  *   out. Everything about the moment is judged there.
- * - **The context in force** is his CTX-1 call at that moment (`contextAt`, as R25/R26 judge a fill), so a minute caught
- *   up later is still judged by the call he had made then. On a trend day only a with-direction hit is kept; on a RANGE
- *   day, or before any call, both sides are kept and the row says which (SIG-A §2). The proposal is never read here.
+ * - **The context in force** is the day's call at that moment (`contextAt`, as R25/R26 judge a fill), so a minute caught
+ *   up later is still judged by the call that stood then — **from every call of the day**: his own, the proposal he
+ *   confirmed, or a re-check he adopted, whichever is latest at the minute (UX-11 item 31, his ruling 19:38, D-1053; a
+ *   signal is stamped once, at its own minute, so a later call cannot rewrite it). On a trend day only a with-direction
+ *   hit is kept; on a RANGE day, or before any call, both sides are kept and the row says which (SIG-A §2) — «ساختار
+ *   تعیین نشده» means no structure of any kind had been set yet. An unconfirmed proposal is never read here.
  * - **News** (item 3): a high-impact release of one of the symbol's currencies within ±15 minutes of the moment → 1.
  *   When the recorder's calendar is missing, or does not cover that half hour whole, or the symbol names no currency the
  *   calendar knows, the answer is unknown — NULL — never 0 (D-565: a day the file does not cover says nothing about that
@@ -26,7 +29,7 @@ export interface RowFacts {
   readonly symbol: string
   readonly priceScale: number
   readonly offsetMinutes: number
-  /** The broker day's CTX-1 calls, in the order he made them. */
+  /** The broker day's calls, every one, in the order they were made (D-1053). */
   readonly calls: readonly DayContext[]
   readonly calendar: WholeCalendar | null
   readonly detectedAt: string

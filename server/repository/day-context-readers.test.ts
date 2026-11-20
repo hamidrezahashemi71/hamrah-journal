@@ -19,10 +19,10 @@ const READERS: Readonly<Record<string, string>> = {
   'shared/day-context/alignment.ts': '`contextAt`, `currentContext` and `referenceCalls`: the rule itself',
   // On the day's reference: an adopted re-check never reaches these.
   'server/prep/read.ts': 'REFERENCE — the prep trend a level’s plan follows',
-  'server/signals/pass.ts': 'REFERENCE — the shadow signals’ kept side and context_in_force (0052)',
-  'server/signals/rows.ts': 'REFERENCE — judges each hit against the calls `pass.ts` hands it',
   'shared/day-context/v2.ts': 'REFERENCE — `bucketRows` over the calls its route filters through `referenceCalls`',
   // In force from the press on.
+  'server/signals/pass.ts': 'IN FORCE AT ITS MINUTE — every call, an adopted re-check included: the shadow signals’ kept side and context_in_force (0052; UX-11 item 31, D-1053)',
+  'server/signals/rows.ts': 'IN FORCE AT ITS MINUTE — judges each hit against the calls `pass.ts` hands it',
   'server/live/tick.ts': 'IN FORCE — hands R25/R26 every call of the day',
   'shared/live-guard/r25-r26-context.ts': 'IN FORCE — each fill by the call standing at it; an earlier fill stays judged as it was',
   'server/ai/quality-input.ts': 'IN FORCE at a plan’s save — a prep level’s plan by `referenceCalls`, as its grade was',
@@ -54,7 +54,7 @@ describe('every reader of the day’s calls has decided', () => {
     expect(matching(READS_THE_CALLS)).toEqual(Object.keys(READERS).sort())
   }, 60_000)
 
-  it('reads the day’s reference from the table in the two that stay on it', () => {
-    expect(matching(READS_THE_REFERENCE)).toEqual(['server/prep/read.ts', 'server/repository/day-contexts.ts', 'server/signals/pass.ts'])
+  it('reads the day’s reference from the table in the one that stays on it', () => {
+    expect(matching(READS_THE_REFERENCE)).toEqual(['server/prep/read.ts', 'server/repository/day-contexts.ts'])
   }, 60_000)
 })

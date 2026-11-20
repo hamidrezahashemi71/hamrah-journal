@@ -186,13 +186,19 @@ describe('the detector, minute by minute through 10-09', () => {
     expect(stored().every((signal) => signal.context_in_force === 'UP')).toBe(true)
   })
 
-  it('moves no signal for a re-check he adopted: the kept side and context_in_force stay on his call (UX-10B, D-1019)', async () => {
+  it('reads a re-check he adopted from its adoption on: the kept side and context_in_force follow it (UX-11 item 31, D-1053)', async () => {
+    const adopted = at(11, 0)
     call('UP', at(9, 40))
-    addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context: 'DOWN', set_at: instantAt(at(11, 0)), source: 'RECHECK', measured_at: instantAt(at(11, 0)), note: '' })
+    addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context: 'DOWN', set_at: instantAt(adopted), source: 'RECHECK', measured_at: instantAt(adopted), note: '' })
     await runTheSession(passOf(connector().source))
-    const longs = referenceOfTheDay.filter((hit) => hit.side === 'LONG')
-    expect(asReference()).toEqual(longs.map((hit) => `${hit.signal_t} ${hit.side}`))
-    expect(stored().every((signal) => signal.context_in_force === 'UP')).toBe(true)
+    const rows = stored()
+    expect(rows.some((signal) => signal.signal_time + 120 >= adopted)).toBe(true) // the day has hits on both sides of the adoption
+    expect(rows.some((signal) => signal.signal_time + 120 < adopted)).toBe(true)
+    for (const signal of rows) {
+      const afterRecheck = signal.signal_time + 120 >= adopted
+      expect(signal.context_in_force).toBe(afterRecheck ? 'DOWN' : 'UP')
+      expect(signal.side).toBe(afterRecheck ? 'SHORT' : 'LONG')
+    }
   })
 
   it('keeps both sides under RANGE, marked RANGE — and judges a hit by the call in force when it completed', async () => {

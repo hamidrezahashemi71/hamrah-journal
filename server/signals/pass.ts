@@ -15,7 +15,7 @@ import type { CalendarSource } from '../live/calendar-source.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { addContextProposal, getContextProposal } from '../repository/context-proposals.ts'
-import { listReferenceDayContexts } from '../repository/day-contexts.ts'
+import { listDayContexts } from '../repository/day-contexts.ts'
 import { noteDetectorMinute, noteRead } from '../repository/day-watch.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { addSignal } from '../repository/signals.ts'
@@ -141,7 +141,8 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
     if (look.marketDay && answer.bars.length > 0) noteWatch('detector', look, () => { noteDetectorMinute(deps.db, { account_id: look.accountId, time: minuteOf(look.brokerNow) }) })
     const rows = signalRows(detectSp2l(settledOnly(answer.bars), look.brokerNow), {
       accountId: look.accountId, symbol: look.symbol, priceScale: look.priceScale, offsetMinutes: look.offset,
-      calls: listReferenceDayContexts(deps.db, look.accountId, brokerDayOfUnix(look.dayStart)), calendar: deps.calendar.of(look.login), detectedAt: look.at, newId: deps.newId,
+      // Every call of the day, an adopted re-check included (UX-11 item 31, D-1053): a signal is stamped once, at its minute.
+      calls: listDayContexts(deps.db, look.accountId, brokerDayOfUnix(look.dayStart)), calendar: deps.calendar.of(look.login), detectedAt: look.at, newId: deps.newId,
     })
     let added = false
     deps.db.transaction(() => {
