@@ -95,3 +95,18 @@
   align-items: flex-end;
   gap: var(--space-2) var(--space-3);
 }
+
+/*
+ * The line that says how a placed order's time is kept, as the press that changes its conditions (UX-11 item 11): the
+ * line's own quiet type, its words free to wrap — a ghost button that reads as the line it replaced.
+ */
+.kindPress > button {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: var(--weight-regular);
+  color: inherit;
+  white-space: normal;
+  text-align: start;
+  line-height: var(--leading-tight);
+}

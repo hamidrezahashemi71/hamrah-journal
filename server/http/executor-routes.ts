@@ -12,6 +12,7 @@ import { PlanDraftSchema } from '../../shared/schemas/plan-draft.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
+import { replaceOrder, replacePreview, type ReplaceWait } from '../executor/replace.ts'
 import { cancelByOwner, preflight, send, type ExecutorDeps } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
@@ -46,7 +47,7 @@ async function bidFor(deps: ExecutorDeps & { readonly quotes: QuoteSource }, pla
   return answer.state === 'present' ? answer : null
 }
 
-export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles; readonly token: ExecutorTokenStore; readonly quotes: QuoteSource }) {
+export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles; readonly token: ExecutorTokenStore; readonly quotes: QuoteSource; readonly replaceWait?: ReplaceWait }) {
   return new Hono()
     /** The dialog's read, with his conditions as they stand (UX-10C): every gate, every condition, the numbers. Writes nothing. */
     .get('/plans/:id/preflight', id, zValidator('query', SendConditionsSchema), async (c) => {
@@ -82,6 +83,36 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
       const outcome = cancelByOwner(deps, order)
       if ('refused' in outcome) return c.json(outcome, 409)
       return c.json(getExecutorOrder(deps.db, order.id), 201)
+    })
+
+    /** **A live order's conditions, changed** (UX-11 item 11, D-1036) — the dialog's read: the send that would replace it. */
+    .get('/orders/:id/replace', orderId, zValidator('query', SendConditionsSchema), async (c) => {
+      const order = getExecutorOrder(deps.db, c.req.valid('param').id)
+      if (order?.plan_card_id == null) return c.json(notFound, 404)
+      const input = c.req.valid('query')
+      const answer = replacePreview(deps, order.id, input, await bidFor(deps, order.plan_card_id, input, c.req.raw.signal))
+      if (answer === null) return c.json(notFound, 404)
+      if ('refused' in answer) return answer.refused === 'not-found' ? c.json(notFound, 404) : c.json(answer, 409)
+      return 'bad' in answer ? c.json({ error: answer.bad }, 400) : c.json(answer)
+    })
+
+    /**
+     * His one press: judged as a send (a ✖ writes nothing, 409), then the cancel, then the same plan sent again once the
+     * order is gone — the server finishes both halves whether or not the browser waits (`replace.ts`). The Bid is read
+     * with no signal of the request's, for the same reason.
+     */
+    .post('/orders/:id/replace', orderId, zValidator('json', SendConditionsSchema), async (c) => {
+      const order = getExecutorOrder(deps.db, c.req.valid('param').id)
+      if (order?.plan_card_id == null) return c.json(notFound, 404)
+      const planId = order.plan_card_id
+      const input = c.req.valid('json')
+      const outcome = await replaceOrder(deps, order.id, input, () => bidFor(deps, planId, input, new AbortController().signal), deps.replaceWait)
+      if ('bad' in outcome) return c.json({ error: outcome.bad }, 400)
+      if ('refused' in outcome) {
+        if (outcome.refused === 'not-found') return c.json(notFound, 404)
+        return outcome.refused === 'bad-input' ? c.json({ error: outcome.detail }, 400) : c.json(outcome, 409)
+      }
+      return outcome.outcome === 'sent' ? c.json(outcome, 201) : c.json(outcome, 200)
     })
 
     /** Settings → «حساب»: the switch as stored, the EA's last heartbeat for this login, and whether a token is set. */

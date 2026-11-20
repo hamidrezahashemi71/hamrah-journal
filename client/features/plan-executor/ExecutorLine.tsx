@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
+import type { Card } from '../../../shared/schemas/card.ts'
 import { isLive, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { Button, Tooltip } from '../../design/index.ts'
 import { readExecutorAccount, readPlanOrders, type ExecutorAccountView } from './api.ts'
 import { kindText, priceWatchOf, watchText } from './conditionText.ts'
+import { EditConditionsDialog } from './EditConditionsDialog.tsx'
 import { sendLine, statusText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
@@ -23,10 +27,17 @@ const faceKey = (order: ExecutorOrder | null): string => (order === null ? '' : 
  * **«لغو سفارش» is the plan's primary now** (UX-11 item 7, his ruling: one button with two faces, the separate one beside
  * this line goes; D-1035): the line keeps the order's time and conditions, and **every change of its status re-reads the
  * day** — placed, a cancel written, ended — so the header's face follows it (`OrderPrimary`).
+ *
+ * **The line that says how the time is kept is a button on a placed order** (UX-11 item 11, his ruling of 13:20; D-1036):
+ * its own words and the pencil, «تغییر شرط‌های لغو» — a dialog that changes the cancel time and price by one press that
+ * cancels the order and sends the plan again (`EditConditionsDialog`). The send list names a cancel a change made
+ * «تغییر شرط‌ها» — read from the later order's `replaces` (0078), never guessed.
  */
-export function ExecutorLine({ planId }: { planId: string }) {
+export function ExecutorLine({ plan }: { plan: Card }) {
+  const planId = plan.id
   const words = useWords(PLAN_EXECUTOR_WORDS)
-  const { ordersOf, changed, accountId } = usePlanExecutor()
+  const { ordersOf, changed, accountId, enabled } = usePlanExecutor()
+  const [editing, setEditing] = useState(false)
   const sends = ordersOf(planId)
   const fromDay = sends[0] ?? null
   const [order, setOrder] = useState<ExecutorOrder | null>(fromDay)
@@ -76,11 +87,24 @@ export function ExecutorLine({ planId }: { planId: string }) {
         <span>{statusText(order, words)}</span>
       </p>
       {/* How its time is kept, while it may be in MetaTrader (his Q2) — and a price nobody is watching (M3). */}
-      {isLive(order.status) && <p className={styles.line} data-executor-kind={order.expiry_kind ?? 'unknown'}>{kindText(order.expiry_kind, words)}</p>}
+      {isLive(order.status) && (
+        <p className={styles.line} data-executor-kind={order.expiry_kind ?? 'unknown'}>
+          {enabled && order.status === 'PLACED' && order.cancel_id === null ? (
+            <span className={styles.kindPress}>
+              <Tooltip text={words.edit.open}>
+                <Button size="sm" variant="ghost" icon="edit" aria-label={`${words.edit.open}: ${kindText(order.expiry_kind, words)}`} data-executor-edit onClick={() => { setEditing(true) }}>
+                  {kindText(order.expiry_kind, words)}
+                </Button>
+              </Tooltip>
+            </span>
+          ) : kindText(order.expiry_kind, words)}
+        </p>
+      )}
+      {editing && createPortal(<EditConditionsDialog plan={plan} order={order} onClose={() => { setEditing(false) }} />, document.body)}
       {watch !== null && <p className={styles.line} role="status" data-executor-watch={watch.state}>{watchText(watch, words)}</p>}
       {earlier.length > 0 && (
         <ol className={styles.sends} data-executor-sends>
-          {earlier.map((one) => <li key={one.id} data-executor-send={one.status}>{sendLine(one, words)}</li>)}
+          {earlier.map((one) => <li key={one.id} data-executor-send={one.status}>{sendLine(one, words, sends.some((later) => later.replaces === one.id))}</li>)}
         </ol>
       )}
     </>

@@ -96,6 +96,23 @@ const words = {
   sentAt: (time: string) => `Sent ${time}`,
   cancelRefused: (why: string) => `The cancel was refused: ${why}`,
   cancelOrder: 'Cancel order',
+  /** §136 (UX-11A2 item 11, D-1036): the reason of a cancel a change of conditions made — the journal's, OWNER on the wire. */
+  replacedReason: 'conditions changed',
+  /** §136 (UX-11A2 item 11): a live order's conditions changed by one press that cancels it and sends the plan again. */
+  edit: {
+    open: 'Change the cancel conditions',
+    line: 'The live order is cancelled and this plan sent again with these conditions; if the second send is refused, the plan is left with no order.',
+    press: 'Cancel and send again',
+    working: 'Cancelling the order and sending again — up to 30 seconds…',
+    sent: 'Conditions changed — the new order is sent',
+    secondRefused: 'The old order was cancelled; sending again was refused — this plan has no live order now.',
+    filled: 'The order filled before its cancel — nothing was sent again.',
+    cancelRefused: (why: string) => `MetaTrader refused the cancel: ${why} — the order stands as it was.`,
+    noAnswer: 'The cancel is written, but MetaTrader did not answer within 30 seconds — nothing was sent again. Once the order reads «Removed», send it from «MetaTrader».',
+    noRead: 'The old order was removed, but no read of the day’s deals came after it within 30 seconds — nothing was sent again; send it from «MetaTrader».',
+    notSent: 'The old order was cancelled, but nothing was sent again — this plan has no live order now.',
+    notLive: 'This order is no longer live — it ended, filled or was cancelled meanwhile. Nothing was written.',
+  },
   reasons: {
     OWNER: 'by you', PLAN_CLOSED: 'the plan closed', GATE_R1: 'daily loss limit', GATE_R6: 'the day’s trade limit',
     GATE_R29: 'rule Q1', GATE_R9: 'the day’s budget', DAY_END: 'end of day',
@@ -141,6 +158,8 @@ const words = {
       priceAtBid: (price: string) => `✖ The Bid is at ${price} now`,
       priceDead: (price: string) => `✖ The Bid reaches ${price} before the entry can fill — the order would never fill`,
       priceBeyond: (price: string) => `✖ ${price} is past the entry — the order fills first, so it never cancels`,
+      // §136 (UX-11A2 item 11, D-1036): a change's second half — the Bid crossed his level since the press.
+      priceSideMoved: (price: string) => `✖ The Bid crossed ${price} since your press — the same level would cancel from the other side`,
     },
     /** §136 (UX-11A2 item 6, D-1034): what the order's life runs into — said, never a refusal. */
     warn: {

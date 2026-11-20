@@ -161,7 +161,7 @@ function Rows(props: CardListProps) {
           // And what its rules met in the market (SIG-A engine), under the rest — a record, never an action.
           const fired = (planConditions ?? []).filter((event) => event.card_id === card.id)
           const more = planExecutor.ordersOf(card.id).length > 0 || planExecutor.sweepOf(card.id) !== null || fired.length > 0
-          const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine planId={card.id} /><ConditionLines events={fired} /></>
+          const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine plan={card} /><ConditionLines events={fired} /></>
           const [edits, prep] = [revisionCounts?.[card.id] ?? 0, prepCards?.[card.id]]
           const event = liveEvents?.[card.id]
 

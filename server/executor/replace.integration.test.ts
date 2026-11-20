@@ -1,0 +1,233 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import { Hono } from 'hono'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { formatAck, formatHeartbeat, type Ack } from '../../shared/executor/protocol.ts'
+import { parseRequest } from '../../shared/executor/protocol-read.ts'
+import { evaluate } from '../../shared/live-guard/evaluate.ts'
+import type { GuardFacts } from '../../shared/live-guard/facts.ts'
+import { deal, facts, NOON } from '../../shared/live-guard/test-facts.ts'
+import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { executorRoutes } from '../http/executor-routes.ts'
+import type { JudgedDay } from '../live/judged-day.ts'
+import { createAccount } from '../repository/accounts.ts'
+import { recordOffset } from '../repository/broker-clock-offsets.ts'
+import { BY_OWNER } from '../repository/card-revisions.ts'
+import { createCard } from '../repository/cards.ts'
+import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
+import { saveExecRules } from '../repository/guard-settings.ts'
+import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { createExecFiles, type ExecFiles } from './exec-files.ts'
+import { createExecutorPass } from './pass.ts'
+import type { ReplaceOutcome } from './replace.ts'
+import type { ExecutorDeps } from './service.ts'
+import { createExecutorTokenStore } from './token-store.ts'
+
+/**
+ * **A live order's conditions changed by one press** (UX-11 item 11, his ruling of 13:20; UX-11A2, D-1036) — the
+ * journal's side; the EA is played by this file in a temp folder, never his MetaTrader folder (rule 18). The live
+ * guard's fixture day, broker UTC+3; the order placed at noon expires at 13:00, and he moves it to 15:00.
+ *
+ * - judged as a send with this order set aside — a ✖ writes nothing and the order stays;
+ * - then his cancel (OWNER), then — once the order is REMOVED and a deals read after its end names none of it — the
+ *   same plan sent again at his time, the new row naming the one it replaced;
+ * - never after a fill; nothing sent when the cancel is not answered in time; the second half refused says so.
+ *
+ * Red-proofed against this file alone: the second half sent with no `replaces`; the order not set aside at step 1 (S7
+ * refuses every change).
+ */
+const LOGIN = 96_440
+const TOKEN = 'h4mr4h-t0ken-0123456789'
+const NOW = new Date((NOON - 180 * 60) * 1000) // noon on the broker's clock
+const PLAN = { kind: 'PLAN', timeframe: 'M5', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5, day: '2026-10-12', occurred_at: '2026-10-12T11:00:00+03:30' } as const
+const WAIT = { pollMs: 10, maxMs: 3_000 }
+
+let temp: TempDb
+let folder: string
+let files: ExecFiles
+let now: Date
+let judged: JudgedDay | null
+let accountId: string
+
+beforeEach(() => {
+  temp = makeTempDb()
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-replace-'))
+  files = createExecFiles({ folder, override: true })
+  now = NOW
+  accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN, rr_min_hundredths: null })).id
+  recordOffset(temp.db, { account_id: accountId, login: LOGIN, broker_day: '2026-10-11', offset_minutes: 180, measured_at: '2026-10-11T12:00:00+03:30' })
+  saveExecRules(temp.db, accountId, { executor_enabled: 1, plan_lapse_minutes: 60 }, INSTANT)
+  createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')).write(TOKEN)
+  judged = judgedOf(facts())
+  fs.writeFileSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), formatHeartbeat({ login: LOGIN, mode: 'DRY_RUN', enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.01' }, '2026-10-12T12:00:00'))
+  const beat = new Date(NOW.getTime() - 5_000)
+  fs.utimesSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), beat, beat)
+})
+afterEach(() => {
+  temp.cleanup()
+  fs.rmSync(folder, { recursive: true, force: true })
+})
+
+function judgedOf(guard: GuardFacts, atMs = now.getTime(), dealt: readonly number[] = []): JudgedDay {
+  const opening = deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })
+  return { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [opening, ...dealt.map((order) => ({ ...opening, order }))], dealsRead: true, atMs }
+}
+
+const deps = (): ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof createExecutorTokenStore>; quotes: typeof NO_QUOTES; replaceWait: typeof WAIT } => {
+  let serial = 0
+  return {
+    db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => now,
+    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 9, 2, 3, 4, 5, 6, 7]) }, quotes: NO_QUOTES, replaceWait: WAIT,
+  }
+}
+const app = () => new Hono().route('/api/executor', executorRoutes(deps()))
+const json = (body: Record<string, string>) => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+const requests = (): string[] => fs.readdirSync(folder).filter((name) => name.startsWith('req-')).sort()
+const blank = { position: null, type: null, price: null, sl: null, tp: null, lots: null, code: null, reason: null, cause: null } as const
+const answer = (id: string, n: number, ack: Partial<Ack> & Pick<Ack, 'status'>): void => {
+  fs.writeFileSync(path.join(folder, `ack-${String(LOGIN)}-${id}-${String(n)}.txt`), formatAck({ ...blank, order: null, id, at_broker: '2026-10-12T12:00:05', ...ack }))
+}
+const tick = (): void => { createExecutorPass({ ...deps(), report: () => undefined }).tick() }
+
+/** A plan sent and answered PLACED, expiring at 13:00 broker. */
+async function placed(): Promise<ExecutorOrder> {
+  const plan = createCard(temp.db, makeCard(accountId, PLAN), BY_OWNER)
+  const response = await app().request(`/api/executor/plans/${plan.id}/send`, { method: 'POST', ...json({}) })
+  expect(response.status).toBe(201)
+  const order = (await response.json()) as ExecutorOrder
+  answer(order.id, 1, { status: 'PLACED', order: '385816903', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05' })
+  tick()
+  return getExecutorOrder(temp.db, order.id) ?? order
+}
+
+/** His press, left running while the EA (this file) answers — the cancel's request is waited for, then `act` plays the EA. */
+async function press(order: ExecutorOrder, body: Record<string, string>, act: (cancelId: string) => void): Promise<{ status: number; body: ReplaceOutcome }> {
+  const pending = app().request(`/api/executor/orders/${order.id}/replace`, { method: 'POST', ...json(body) })
+  await expect.poll(() => getExecutorOrder(temp.db, order.id)?.cancel_id ?? null).not.toBeNull()
+  act(getExecutorOrder(temp.db, order.id)?.cancel_id ?? '')
+  const response = await pending
+  return { status: response.status, body: (await response.json()) as ReplaceOutcome }
+}
+
+/** The EA removes the order; the pass reads it at noon; the guard's next read, two seconds on, names no deal of it. */
+const removed = (order: ExecutorOrder) => (): void => {
+  answer(order.id, 2, { status: 'REMOVED', order: '385816903' })
+  tick()
+  now = new Date(NOW.getTime() + 2_000)
+  judged = judgedOf(facts(), now.getTime())
+}
+
+describe('a change of a live order’s conditions', () => {
+  it('cancels it and sends the same plan again at his time — the new row naming the one it replaced', async () => {
+    const order = await placed()
+    const { status, body } = await press(order, { until: '15:00' }, removed(order))
+    expect(status).toBe(201)
+    if (body.outcome !== 'sent') throw new Error(`not sent: ${body.outcome}`)
+    expect(body.order).toMatchObject({ status: 'SENT', replaces: order.id, expires_broker: '2026-10-12T15:00:00', expires_at: '2026-10-12T12:00:00.000Z' })
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'REMOVED', cancel_reason: 'OWNER' })
+    const [, cancel, again] = requests().map((name) => parseRequest(fs.readFileSync(path.join(folder, name), 'utf8')))
+    expect(requests()).toHaveLength(3)
+    expect([cancel?.op, again?.op]).toEqual(expect.arrayContaining(['CANCEL', 'PLACE']))
+    expect(listOrdersOfPlan(temp.db, order.plan_card_id ?? '').map((one) => one.id)).toEqual([body.order.id, order.id])
+  })
+
+  it('a ✖ at the press writes nothing — the order stays live, uncancelled', async () => {
+    const order = await placed()
+    const response = await app().request(`/api/executor/orders/${order.id}/replace`, { method: 'POST', ...json({ until: '11:30' }) })
+    expect(response.status).toBe(409)
+    expect(((await response.json()) as { conditions: { rows: { reason: { key: string } }[] } }).conditions.rows[0]?.reason.key).toBe('time-before-now')
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+    expect(requests()).toHaveLength(1)
+  })
+
+  it('a time too near for its own wait is refused at the press — nothing written, the order still live (the reviewer’s M1)', async () => {
+    const order = await placed()
+    const response = await app().request(`/api/executor/orders/${order.id}/replace`, { method: 'POST', ...json({ minutes: '5' }) })
+    expect(response.status).toBe(409)
+    expect(((await response.json()) as { conditions: { rows: { reason: { key: string; min_minutes?: number } }[] } }).conditions.rows[0]?.reason).toEqual({ key: 'time-too-soon', min_minutes: 6 })
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+    expect(requests()).toHaveLength(1)
+  })
+
+  it('a deal of the guard’s read already names it: filled, and nothing is written — no cancel (the reviewer’s m5)', async () => {
+    const order = await placed()
+    judged = judgedOf(facts(), now.getTime(), [385_816_903])
+    const response = await app().request(`/api/executor/orders/${order.id}/replace`, { method: 'POST', ...json({ until: '15:00' }) })
+    expect(((await response.json()) as ReplaceOutcome).outcome).toBe('filled')
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+    expect(requests()).toHaveLength(1)
+  })
+
+  it('filled before its cancel was answered: nothing is sent again', async () => {
+    const order = await placed()
+    const { status, body } = await press(order, { until: '15:00' }, () => {
+      answer(order.id, 2, { status: 'FILLED', order: '385816903', position: '385816903' })
+      tick()
+    })
+    expect([status, body.outcome]).toEqual([200, 'filled'])
+    expect(requests()).toHaveLength(2) // the PLACE and the CANCEL — no second PLACE
+  })
+
+  it('removed — but a deal of the guard’s read names it (a part fill the EA did not see): nothing is sent again', async () => {
+    const order = await placed()
+    const { body } = await press(order, { until: '15:00' }, () => {
+      answer(order.id, 2, { status: 'REMOVED', order: '385816903' })
+      tick()
+      now = new Date(NOW.getTime() + 2_000)
+      judged = judgedOf(facts(), now.getTime(), [385_816_903])
+    })
+    expect(body.outcome).toBe('filled')
+    expect(requests()).toHaveLength(2)
+  })
+
+  it('MetaTrader not answering the cancel in time: nothing is sent, and it says so', async () => {
+    const order = await placed()
+    const { body } = await press(order, { until: '15:00' }, () => undefined)
+    expect(body.outcome).toBe('no-answer')
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_reason: 'OWNER' })
+    expect(requests()).toHaveLength(2)
+  }, 10_000)
+
+  it('removed, but no read of the deals after its end comes (the simulator paused): nothing is sent, and it says which wait ended', async () => {
+    const order = await placed()
+    const { body } = await press(order, { until: '15:00' }, () => {
+      answer(order.id, 2, { status: 'REMOVED', order: '385816903' })
+      tick() // the clock stands: the guard's read stays the one from before the end
+    })
+    expect(body.outcome).toBe('no-read')
+    expect(listOrdersOfPlan(temp.db, order.plan_card_id ?? '').map((one) => one.status)).toEqual(['REMOVED'])
+    expect(requests()).toHaveLength(2)
+  }, 10_000)
+
+  it('the second half refused (a day gate red meanwhile): the plan is left with no live order, the rows say why', async () => {
+    const order = await placed()
+    const { status, body } = await press(order, { until: '15:00' }, () => {
+      removed(order)()
+      judged = judgedOf(facts({ moods: [{ mood: 'GREEDY', at: '2026-10-12T08:00:00.000Z' }] }), now.getTime())
+    })
+    expect(status).toBe(200)
+    if (body.outcome !== 'second-refused') throw new Error(`not refused: ${body.outcome}`)
+    expect(body.verdict.rows.filter((row) => !row.pass).map((row) => row.gate)).toContain('S6')
+    expect(listOrdersOfPlan(temp.db, order.plan_card_id ?? '').map((one) => one.status)).toEqual(['REMOVED'])
+    expect(requests()).toHaveLength(2)
+  })
+
+  it('the dialog’s read sets the order aside: S7 passes for a change, while an ordinary send is refused', async () => {
+    const order = await placed()
+    const change = await app().request(`/api/executor/orders/${order.id}/replace?until=15%3A00`)
+    expect(change.status).toBe(200)
+    const read = (await change.json()) as { verdict: { rows: { gate: string; pass: boolean }[]; sendable: boolean } }
+    expect(read.verdict.rows.find((row) => row.gate === 'S7')?.pass).toBe(true)
+    const ordinary = (await (await app().request(`/api/executor/plans/${order.plan_card_id ?? ''}/preflight`)).json()) as typeof read
+    expect(ordinary.verdict.rows.find((row) => row.gate === 'S7')?.pass).toBe(false)
+    // Nothing to change on an order that is not live, or being cancelled.
+    answer(order.id, 2, { status: 'REMOVED', order: '385816903' })
+    tick()
+    expect((await app().request(`/api/executor/orders/${order.id}/replace?until=15%3A00`)).status).toBe(409)
+  })
+})

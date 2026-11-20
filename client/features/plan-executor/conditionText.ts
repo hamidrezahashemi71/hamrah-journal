@@ -38,6 +38,7 @@ export function conditionText(reason: ConditionReason, words: Words, price: (sca
     case 'price-at-bid': return rows.priceAtBid(price(reason.level_scaled))
     case 'price-dead': return rows.priceDead(price(reason.level_scaled))
     case 'price-beyond': return rows.priceBeyond(price(reason.level_scaled))
+    case 'price-side-moved': return rows.priceSideMoved(price(reason.level_scaled))
     case 'kind': return kindText(reason.kind, words)
   }
 }

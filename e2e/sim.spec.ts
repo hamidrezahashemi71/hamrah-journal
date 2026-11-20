@@ -343,6 +343,15 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
   const sent = page.locator(`[data-card-id="${planId}"]`)
   await expect(sent.locator('[data-executor-cancel-state="ready"]')).toBeVisible({ timeout: 30_000 })
   await expect(sent.locator('button[data-executor-send]')).toHaveCount(0)
+  // UX-11 item 11 (D-1036): the line that says how its time is kept opens the change, on the order's own end; Esc leaves it
+  // as it was. The press is the server's two halves, held by `replace.integration.test.ts` — paused, the replay's clock
+  // stands, and a change waits for a deals read after the order's end that cannot come.
+  await sent.locator('[data-executor-edit]').click()
+  const change = page.getByRole('dialog')
+  await expect(change.locator('[data-executor-replace-line]')).toBeVisible()
+  await expect(change.locator('[data-executor-until]')).toHaveValue(/^\d{2}:\d{2}$/)
+  await page.keyboard.press('Escape')
+  await expect(change).toHaveCount(0)
 
   await bar.locator('[data-chip="30"]').click()
   await bar.locator('[data-sim-op="play"]').click()

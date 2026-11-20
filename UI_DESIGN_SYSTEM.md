@@ -533,7 +533,7 @@ Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan
 - Don't: a confirm; a fourth way in the menu; the control on a folded card's summary (it is in the body).
 
 ### «سفارش پلن» — an open plan's one primary, and its order's line (UX-11A2 items 7 and 11)
-Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-executor/primaryFace.ts`, `client/features/plan-executor/ExecutorLine.tsx`
+Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-executor/primaryFace.ts`, `client/features/plan-executor/ExecutorLine.tsx`, `client/features/plan-executor/EditConditionsDialog.tsx`
 - **One button with two faces, never both** (his ruling of 2026-11-19 13:01, D-1035), in the card's header where «ثبت
   معامله» stood (`CardActions`' primary, priority 0): «متاتریدر» with the rocket — named and tipped «ارسال به متاتریدر» — while
   the plan has no live order; «لغو سفارش» while it has one, one press. A secondary `sm` either way.
@@ -542,7 +542,17 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   cancel written and not yet answered — «در حال لغو» shut; an ended order — «متاتریدر» again; a filled one — nothing.
 - **The status line under the body** keeps the order's time and conditions and no button of its own; each change of its
   status re-reads the day, so the face follows.
-- Don't: both faces at once; a confirm on «لغو سفارش» (it removes an unfilled order — E-3); the send beside a live order.
+- **«تغییر شرط‌های لغو»** (item 11, his ruling of 13:20, D-1036): on a placed order with no cancel written, the line that says
+  how its time is kept is a ghost `sm` button — its own words, the pencil before them, named «تغییر شرط‌های لغو: …» and
+  tipped so — the line's quiet type kept (`.kindPress`). It opens a `Dialog` `standard`: one line in `--text-secondary`
+  saying the order is cancelled and the plan sent again, and what is left if the second send is refused; «شرط‌های لغو»
+  opened on the order's own end and level; the gates that would refuse the send in its place (✖ only, the send dialog's
+  words); «انصراف» and the primary «لغو و ارسال دوباره» (shut while nothing changed). While the server does both halves (up
+  to 30 s) a `role="status"` line says so and Esc or × ask first. Sent: a toast, and the card's line is the new order's.
+  Anything else: its sentence stays in the dialog in `--danger`, `role="alert"` (D-818). The send list names the cancel a
+  change made «تغییر شرط‌ها».
+- Don't: both faces at once; a confirm on «لغو سفارش» (it removes an unfilled order — E-3); the send beside a live order;
+  a live order's conditions changed in place (no OrderModify — cancel and send again, in his one press).
 
 ### A #result's trade, and the pair under the pointer (UX-8 B4)
 Source: `client/features/settled-link/SettledTradeLine.tsx`, `client/features/settled-link/pairs.ts`
@@ -722,8 +732,8 @@ Source: `client/features/plan-executor/CancelConditions.tsx`, `client/features/p
     or past his allowed hours (his clock). A warning, never a refusal: «ارسال» stays open; no calendar, no line.
 - **On the plan card**, under the status line while the order may be in MetaTrader: how its time is kept, one quiet
   line; ✖ «قیمت لغو پاییده نمی‌شود …» (`role="status"`) while its level has no EA of 1.02 or later running.
-- **Don't**: a time past the broker day's end; a ⚠ that refuses; a condition edited on a live order (cancel and send
-  again); «Bid ≥ X» mirrored — it is one left-to-right run in a Farsi line.
+- **Don't**: a time past the broker day's end; a ⚠ that refuses; a live order's condition changed in place (one press
+  cancels it and sends the plan again — §4 «سفارش پلن»); «Bid ≥ X» mirrored — it is one left-to-right run in a Farsi line.
 
 ---
 

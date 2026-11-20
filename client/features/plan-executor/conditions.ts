@@ -25,6 +25,13 @@ export interface ConditionsDraft {
 
 export const NO_CONDITIONS: ConditionsDraft = { mode: 'minutes', minutes: null, until: null, price: '' }
 
+/**
+ * **A live order's own conditions, as the change dialog opens on them** (UX-11 item 11, D-1036): its time as the HH:MM on
+ * the broker's clock it ends at, its Bid level as the request carried it — what he edits, untouched until he types.
+ */
+export const draftOfOrder = (order: { readonly expires_broker: string; readonly cancel_price: string | null }): ConditionsDraft =>
+  ({ mode: 'until', minutes: null, until: order.expires_broker.slice(11, 16), price: order.cancel_price ?? '' })
+
 const MINUTES = /^[1-9]\d{0,3}$/
 const BROKER_CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
 

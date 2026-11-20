@@ -5566,3 +5566,25 @@ his own clock and say nothing. Release names stay as the calendar writes them (L
 | `cancelOrder` *(reused, §82)* | the primary's other face, while the order is live — no longer a second button beside the status line | Cancel order | لغو سفارش |
 
 - **Q3** — «در حال لغو» for the shut face while MetaTrader has not answered the cancel, or «لغو فرستاده شد»?
+
+### Item 11 — a live order's conditions changed by one press (`plan-executor/locale`, `edit.*`, `conditions.rows`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `edit.open` | the press on the line that says how the time is kept (its name and tooltip, with the line's words after it) — and the dialog's title | Change the cancel conditions | تغییر شرط‌های لغو |
+| `edit.line` | the dialog's one line, before the press (his ruling: it says so, and what is left) | The live order is cancelled and this plan sent again with these conditions; if the second send is refused, the plan is left with no order. | سفارش فعلی لغو و همین پلن با این شرط‌ها دوباره فرستاده می‌شود؛ اگر ارسال دوباره رد شود، پلن بی‌سفارش می‌ماند. |
+| `edit.press` | the dialog's primary | Cancel and send again | لغو و ارسال دوباره |
+| `edit.working` | while the server does both halves | Cancelling the order and sending again — up to 30 seconds… | در حال لغو سفارش و ارسال دوباره — تا 30 ثانیه… |
+| `edit.sent` | the toast once the new order is sent | Conditions changed — the new order is sent | شرط‌ها تغییر کرد — سفارش تازه فرستاده شد |
+| `edit.secondRefused` | the dialog's line: cancelled, the second send refused (its rows above) | The old order was cancelled; sending again was refused — this plan has no live order now. | سفارش قبلی لغو شد؛ ارسال دوباره رد شد — این پلن اکنون سفارش زنده‌ای ندارد. |
+| `edit.filled` | … the order filled before its cancel | The order filled before its cancel — nothing was sent again. | سفارش پیش از لغو پر شد — چیزی دوباره فرستاده نشد. |
+| `edit.cancelRefused` | … MetaTrader refused the cancel (its reason, §82's words) | MetaTrader refused the cancel: the request arrived too late — the order stands as it was. | متاتریدر لغو را نپذیرفت: درخواست دیر رسید — سفارش همان‌طور که بود ماند. |
+| `edit.noAnswer` | … no answer to the cancel within 30 s | The cancel is written, but MetaTrader did not answer within 30 seconds — nothing was sent again. Once the order reads «Removed», send it from «MetaTrader». | لغو نوشته شد ولی متاتریدر تا 30 ثانیه پاسخ نداد — دوباره فرستاده نشد. وقتی سفارش «برداشته شد» خواند، از «متاتریدر» بفرستید. |
+| `edit.noRead` | … the order removed, but no read of the deals after it (the simulator paused) | The old order was removed, but no read of the day’s deals came after it within 30 seconds — nothing was sent again; send it from «MetaTrader». | سفارش قبلی برداشته شد، ولی تا 30 ثانیه خواندن معامله‌های روز پس از آن نرسید — دوباره فرستاده نشد؛ از «متاتریدر» بفرستید. |
+| `edit.notSent` | … cancelled, then something failed before a second send | The old order was cancelled, but nothing was sent again — this plan has no live order now. | سفارش قبلی لغو شد، ولی چیزی دوباره فرستاده نشد — این پلن اکنون سفارش زنده‌ای ندارد. |
+| `edit.notLive` | … the order was no longer live at the press — nothing written | This order is no longer live — it ended, filled or was cancelled meanwhile. Nothing was written. | این سفارش دیگر زنده نیست — در این فاصله تمام شد، پر شد یا لغو شد. چیزی نوشته نشد. |
+| `replacedReason` | the send list: a cancel a change made — «ارسال 10:42 · لغو 11:20: تغییر شرط‌ها» (his own word in item 11) | conditions changed | تغییر شرط‌ها |
+| `conditions.rows.priceSideMoved` | the second send refused: the Bid crossed his level since the press | ✖ The Bid crossed 4160.00 since your press — the same level would cancel from the other side | ✖ Bid از زمان فشار شما از 4160.00 گذشته — همین سطح از سمت دیگر لغو می‌کرد |
+
+- **Q4** — «لغو و ارسال دوباره» for the press, or «تغییر شرط‌ها» (the result rather than the act)?
+- **Q5** — «بی‌سفارش می‌ماند», or «سفارش زنده‌ای نخواهد داشت»?

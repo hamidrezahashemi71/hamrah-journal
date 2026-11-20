@@ -32,6 +32,13 @@ const HAND_RUN_TOOLS = new Set([
  * grace before a launcher that did not stop is killed — both `unref`'d, neither a poll (D-751). Named for the same reason.
  */
 const SIM_SUPERVISOR = new Set(['server/sim/supervisor/supervisor.ts'])
+/**
+ * A wait inside one request, bounded, that schedules nothing after it answers: his one press that changes a live order's
+ * conditions (UX-11 item 11, his ruling of 2026-11-19 13:20) waits at most 30 s for the EA's answer to its cancel, read
+ * from the ledger the loop's pass writes, before it sends the plan again (D-1036). Not a background job — named here so
+ * a second one is a decision.
+ */
+const REQUEST_WAITS = new Set(['server/executor/replace.ts'])
 const TIMERS = new Set(['setInterval', 'setTimeout'])
 
 function timersIn(source: string): string[] {
@@ -61,12 +68,12 @@ describe('timers in the server', () => {
   }, 60_000)
 
   it('names only hand-run tools that exist and do wait — a stale entry is not a standing exemption', () => {
-    for (const tool of [...HAND_RUN_TOOLS, ...SIM_SUPERVISOR]) expect(timersIn(readFileSync(join(ROOT, tool), 'utf8')), tool).not.toEqual([])
+    for (const tool of [...HAND_RUN_TOOLS, ...SIM_SUPERVISOR, ...REQUEST_WAITS]) expect(timersIn(readFileSync(join(ROOT, tool), 'utf8')), tool).not.toEqual([])
   })
 
   it('finds no timer outside the live guard’s loop', () => {
     const elsewhere = production
-      .filter((path) => path !== THE_LOOP && !HAND_RUN_TOOLS.has(path) && !SIM_SUPERVISOR.has(path))
+      .filter((path) => path !== THE_LOOP && !HAND_RUN_TOOLS.has(path) && !SIM_SUPERVISOR.has(path) && !REQUEST_WAITS.has(path))
       .flatMap((path) => timersIn(readFileSync(join(ROOT, path), 'utf8')).map((timer) => `${path}: ${timer}`))
     expect(elsewhere, 'a background job needs the owner’s ruling and a line in ARCHITECTURE.md §6 (D-386)').toEqual([])
   }, 60_000)

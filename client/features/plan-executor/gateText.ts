@@ -95,7 +95,7 @@ function refusalText(order: ExecutorOrder, words: Words): string {
  * live order says its price cancel («… · لغو اگر Bid ≥ X»); an end says its cause and its moment on the broker's clock,
  * as the EA reported it — a removal for his price before any cancel, since it is what the EA did.
  */
-export function statusText(order: ExecutorOrder, words: Words): string {
+export function statusText(order: ExecutorOrder, words: Words, replaced = false): string {
   const refused = refusalText(order, words)
   const at = order.ended_broker === null ? '' : words.card.endedAt(brokerClock(order.ended_broker))
   const level = order.cancel_price === null || order.cancel_when === null ? '' : words.card.priceCancel(ruleText(order.cancel_when, order.cancel_price, words))
@@ -115,7 +115,9 @@ export function statusText(order: ExecutorOrder, words: Words): string {
     }
   })()
   if (order.cancel_reason === null) return status
-  const why = words.reasons[order.cancel_reason]
+  // A cancel a change of his conditions made (UX-11A2 item 11): OWNER on the wire, «تغییر شرط‌ها» here — a later order
+  // names it (`replaces`, 0078), never a guess from timing.
+  const why = replaced ? words.replacedReason : words.reasons[order.cancel_reason]
   // The cancel's own moment where the ledger kept it (0073, UX-9); before 0073 it was never kept.
   const cancel = order.cancel_refusal !== null ? words.cancelRefused(words.refusals[order.cancel_refusal])
     : order.cancel_at !== null ? words.cancelledAt(localClock(order.cancel_at), why) : words.cancelled(why)
@@ -126,6 +128,6 @@ export function statusText(order: ExecutorOrder, words: Words): string {
  * **An earlier send of the plan, listed under its status line** (UX-9 item 1, his Q3): «ارسال 10:42 · منقضی شد»,
  * «ارسال 11:05 · لغو 11:20: به دستور شما». The ledger is the record — one row per send (D-708).
  */
-export function sendLine(order: ExecutorOrder, words: Words): string {
-  return `${words.sentAt(localClock(order.created_at))} · ${statusText(order, words)}`
+export function sendLine(order: ExecutorOrder, words: Words, replaced = false): string {
+  return `${words.sentAt(localClock(order.created_at))} · ${statusText(order, words, replaced)}`
 }

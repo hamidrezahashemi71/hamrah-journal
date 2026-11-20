@@ -72,6 +72,41 @@ export async function cancelOrder(orderId: string): Promise<void> {
   announceDayChanged()
 }
 
+/** What the server answers his change of a live order's conditions (UX-11 item 11, `replace.ts`). */
+export type ReplaceAnswer =
+  | { readonly outcome: 'sent'; readonly order: ExecutorOrder }
+  | { readonly outcome: 'second-refused'; readonly verdict: SendVerdict; readonly conditions: ConditionVerdict }
+  | { readonly outcome: 'filled' } | { readonly outcome: 'no-answer' } | { readonly outcome: 'no-read' } | { readonly outcome: 'not-sent' }
+  /** The order was no longer live at the press — ended, filled or cancelled meanwhile; nothing was written. */
+  | { readonly outcome: 'not-live' }
+  | { readonly outcome: 'cancel-refused'; readonly code: string }
+  | { readonly outcome: 'refused'; readonly refusal: Refusal | null }
+
+/** The dialog's read: every gate and condition of the send that would replace this live order — its preflight's shape. */
+export async function readReplacePreview(orderId: string, conditions: SendConditions, signal?: AbortSignal): Promise<Preflight> {
+  return unwrap<Preflight>(await executor.orders[':id'].replace.$get({ param: { id: orderId }, query: conditions }, signal === undefined ? {} : { init: { signal } }))
+}
+
+/**
+ * His one press: the order cancelled and the plan sent again, both on the server, which answers once both are done or
+ * the wait ends. A ✖ before anything was written is `refused` (409), its rows to redraw; the day is re-read after any other.
+ */
+export async function replaceOrder(orderId: string, conditions: SendConditions): Promise<ReplaceAnswer> {
+  const response = await executor.orders[':id'].replace.$post({ param: { id: orderId }, json: conditions })
+  if (response.status === 409) {
+    const body = (await response.json()) as Partial<Refusal> & { readonly refused?: string }
+    // The card is read again: what ended the order is on it now (data-integrity-reviewer's m1).
+    if (body.refused === 'not-live') return announced(Promise.resolve({ outcome: 'not-live' as const }))
+    return { outcome: 'refused', refusal: body.verdict === undefined || body.conditions === undefined ? null : { verdict: body.verdict, conditions: body.conditions } }
+  }
+  try {
+    return await unwrap<ReplaceAnswer>(response)
+  } finally {
+    // Whatever came back — a failure after the cancel too (m2) — the card reads the ledger again.
+    announceDayChanged()
+  }
+}
+
 export async function readExecutorAccount(accountId: string, signal?: AbortSignal): Promise<ExecutorAccountView> {
   return unwrap<ExecutorAccountView>(await executor.accounts[':id'].$get({ param: { id: accountId } }, signal === undefined ? {} : { init: { signal } }))
 }

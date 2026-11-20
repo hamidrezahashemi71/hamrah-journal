@@ -1,9 +1,9 @@
 import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { brokerNowUnix, utcOfBrokerUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
-import type { ConditionVerdict } from '../../shared/executor/cancel-conditions.ts'
+import type { CancelTimeChoice, ConditionVerdict } from '../../shared/executor/cancel-conditions.ts'
 import {
-  execIdOf, formatRequest, lotsTextOf, priceTextOf, requestFileOf, type CancelReason, type ExecRequest, type PlaceRequest,
+  execIdOf, formatRequest, lotsTextOf, priceTextOf, requestFileOf, type CancelReason, type CancelWhen, type ExecRequest, type PlaceRequest,
 } from '../../shared/executor/protocol.ts'
 import { ownOrdersOf } from '../../shared/executor/plan-orders.ts'
 import { sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
@@ -59,20 +59,31 @@ export type Refused =
   | { readonly refused: 'not-found' } | { readonly refused: 'not-live' } | { readonly refused: 'bad-input'; readonly detail: string }
   | { readonly refused: 'gates'; readonly verdict: SendVerdict; readonly conditions: ConditionVerdict }
 
+/** A send in place of a live order (item 11, `replace.ts`): the order set aside for S7, the time fixed at the press, the
+ * side his level was judged on, the order the new row replaces (D-1036). None of it for an ordinary send. */
+export interface SendOptions {
+  readonly setAside?: string
+  readonly time?: CancelTimeChoice
+  readonly expectWhen?: CancelWhen | null
+  readonly replaces?: string
+  readonly reserveSeconds?: number
+}
+
 interface Context {
   readonly plan: Card
   readonly account: Account
   readonly judged: JudgedDay | null
   readonly instant: Date
+  readonly options: SendOptions
 }
 
-function contextOf(deps: ExecutorDeps, planId: string): Context | null {
+function contextOf(deps: ExecutorDeps, planId: string, options: SendOptions = {}): Context | null {
   const plan = getCard(deps.db, planId)
   if (plan === null || plan.deleted_at !== null) return null
   const account = getAccount(deps.db, plan.account_id)
   if (account === null) return null
   const instant = deps.now()
-  return { plan, account, judged: freshJudged(deps, account.id, instant), instant }
+  return { plan, account, judged: freshJudged(deps, account.id, instant), instant, options }
 }
 
 /** His conditions, judged at the context's instant (UX-10C) — the dialog's read and his send ask the same question. */
@@ -82,12 +93,14 @@ function conditionsOf(deps: ExecutorDeps, context: Context, input: SendCondition
   return conditionVerdictOf(deps.files, {
     plan, login: account.mt5_account_number, scale: scaleOf(deps, context), instant, instance: deps.instance ?? 'WORK',
     brokerNowUnix: brokerNow, life: lifeFactsOf(deps.db, deps.calendar, account, plan, judged, brokerNow),
+    time: context.options.time, expectWhen: context.options.expectWhen, reserveSeconds: context.options.reserveSeconds,
   }, input, bid)
 }
 
-function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context): SendFacts {
+function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }: Context): SendFacts {
+  const kept = (order: ExecutorOrder): boolean => order.id !== options.setAside
   // Every order not yet ended, at any age (S2's reasoning, for the either/or sibling too — reviewer's minor 2).
-  const live = listUnendedOrders(deps.db, account.id)
+  const live = listUnendedOrders(deps.db, account.id).filter(kept)
     .map((order) => ({ plan_card_id: order.plan_card_id, scenario_group_id: order.plan_card_id === null ? null : (getCard(deps.db, order.plan_card_id)?.scenario_group_id ?? null) }))
   // An order the day's deals name is filled, whatever its row says (reviewer M-B: a part fill while the EA was off).
   const dealtOrders = new Set((judged?.deals ?? []).map((deal) => `ORDER:${String(deal.order)}`))
@@ -98,7 +111,7 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context
       symbol: plan.symbol, direction: plan.direction, entry_price_scaled: plan.entry_price_scaled, stop_price_scaled: plan.stop_price_scaled,
       target_price_scaled: plan.target_price_scaled, volume_lots_hundredths: plan.volume_lots_hundredths, scenario_group_id: plan.scenario_group_id,
       setup_rr_min_hundredths: plan.setup_id === null ? null : (getSetupInUse(deps.db, plan.setup_id)?.rr_min_hundredths ?? null),
-      own_orders: ownOrdersOf(listOrdersOfPlan(deps.db, plan.id), dealtOrders), // every order it ever had, no window (UX-9, D-1013)
+      own_orders: ownOrdersOf(listOrdersOfPlan(deps.db, plan.id).filter(kept), dealtOrders), // every order it ever had, no window (UX-9, D-1013)
       awaiting_trigger: awaitsTrigger(plan), // UX-8 A2: a prep-born plan before «تریگر زد» — S1 locks the send
     },
     live,
@@ -116,9 +129,9 @@ function scaleOf(deps: ExecutorDeps, { plan, account }: Context): number | undef
 
 /** The dialog's read: every gate and every condition, and what would be sent. Writes nothing. */
 export function preflight(
-  deps: ExecutorDeps, planId: string, input: SendConditions = {}, bid: PresentQuote | null = null,
+  deps: ExecutorDeps, planId: string, input: SendConditions = {}, bid: PresentQuote | null = null, options: SendOptions = {},
 ): { verdict: SendVerdict; conditions: ConditionVerdict; preview: SendPreview } | BadLevel | null {
-  const context = contextOf(deps, planId)
+  const context = contextOf(deps, planId, options)
   if (context === null) return null
   const verdict = sendGates(factsOf(deps, context))
   const conditions = conditionsOf(deps, context, input, bid)
@@ -148,8 +161,8 @@ function freshId(deps: ExecutorDeps, login: number): string {
  * M4): the time, and a price's EA version, mode, heartbeat and Bid age. **The row and the file come from one request
  * object, the row first**: what the ledger says was asked is, byte for byte, what the EA reads.
  */
-export function send(deps: ExecutorDeps, planId: string, input: SendConditions = {}, bid: PresentQuote | null = null): ExecutorOrder | Refused {
-  const context = contextOf(deps, planId)
+export function send(deps: ExecutorDeps, planId: string, input: SendConditions = {}, bid: PresentQuote | null = null, options: SendOptions = {}): ExecutorOrder | Refused {
+  const context = contextOf(deps, planId, options)
   if (context === null) return { refused: 'not-found' }
   const verdict = sendGates(factsOf(deps, context))
   const conditions = conditionsOf(deps, context, input, bid)
@@ -182,7 +195,7 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions =
     expires_broker: request.expires_broker, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
     cancel_at: null, cancel_price: request.cancel?.price ?? null, cancel_when: request.cancel?.when ?? null, expiry_kind: conditions.expiry_kind,
     // Its own end, from the same instant as `expires_broker` and the offset the send was judged with (0078, D-1033).
-    ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: null, last_ack_n: 0, created_at: utc, updated_at: utc,
+    ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: options.replaces ?? null, last_ack_n: 0, created_at: utc, updated_at: utc,
   }))()
   try {
     deps.files.writeRequest(requestFileOf(login, order.id), formatRequest(request))

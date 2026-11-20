@@ -1,3 +1,4 @@
+import { brokerStampIso } from '../broker-clock.ts'
 import { brokerDayStart } from '../broker-day.ts'
 import { QUOTE_MAX_AGE_SECONDS } from '../quote.ts'
 import type { JournalInstance } from '../sim/instance.ts'
@@ -35,6 +36,8 @@ export type CancelTimeChoice =
   | { readonly by: 'rule' }
   | { readonly by: 'minutes'; readonly minutes: number }
   | { readonly by: 'until'; readonly clock: string }
+  /** One broker instant, fixed at his press — the second half of a change of conditions (UX-11A2 item 11, D-1036). */
+  | { readonly by: 'at'; readonly broker_unix: number }
 
 export type ConditionReason =
   | { readonly key: 'time-ok'; readonly expires_broker_unix: number; readonly minutes: number }
@@ -45,7 +48,7 @@ export type ConditionReason =
   | { readonly key: 'price-ok'; readonly when: CancelWhen; readonly level_scaled: number }
   | { readonly key: 'price-ea-old'; readonly version: string | null }
   | { readonly key: 'price-ea-off' } | { readonly key: 'price-no-bid' }
-  | { readonly key: 'price-at-bid' | 'price-dead' | 'price-beyond'; readonly level_scaled: number }
+  | { readonly key: 'price-at-bid' | 'price-dead' | 'price-beyond' | 'price-side-moved'; readonly level_scaled: number }
   | { readonly key: 'kind'; readonly kind: ExpiryKind | null }
 
 export interface ConditionRow {
@@ -64,6 +67,11 @@ export interface PriceFacts {
   readonly heartbeat: { readonly beat: Heartbeat; readonly age_ms: number } | null
   /** MetaTrader's Bid and Ask for the plan's symbol, at its scale, and how old they are now; null when none was read. */
   readonly quote: { readonly bid_scaled: number; readonly ask_scaled: number; readonly age_seconds: number } | null
+  /**
+   * The side his level was judged on at his press, when this send is the second half of a change of conditions (item 11):
+   * the Bid crossed it meanwhile, the same level would cancel on the other side — refused, never sent as another condition.
+   */
+  readonly expect_when?: CancelWhen | null
 }
 
 export interface ConditionFacts {
@@ -75,6 +83,8 @@ export interface ConditionFacts {
   readonly expiry_kind: ExpiryKind | null
   /** What the order's life may run into (item 6): the day's news windows of its symbol, his allowed hours. */
   readonly life: LifeFacts
+  /** Seconds a change of conditions waits between its press and its second send (item 11) — added to the minimum. */
+  readonly reserve_seconds?: number
 }
 
 export interface ConditionVerdict {
@@ -91,19 +101,25 @@ const timeRow = (pass: boolean, reason: ConditionReason): ConditionRow => ({ con
 const priceRow = (pass: boolean, reason: ConditionReason): ConditionRow => ({ condition: 'price', pass, reason })
 
 /** The time he chose, on the broker's clock, judged against now and the broker day's end. */
-export function cancelTimeOf(brokerNowUnix: number | null, choice: CancelTimeChoice): { row: ConditionRow; expiry_unix: number | null } {
+export function cancelTimeOf(brokerNowUnix: number | null, choice: CancelTimeChoice, reserveSeconds = 0): { row: ConditionRow; expiry_unix: number | null } {
   if (brokerNowUnix === null) return { row: timeRow(false, { key: 'time-no-clock' }), expiry_unix: null }
   const end = dayEndOf(brokerNowUnix)
   const rule = expiryOf(brokerNowUnix)
   if (end === null || rule === null) return { row: timeRow(false, { key: 'time-near-rollover' }), expiry_unix: null }
   let expiry = rule
   if (choice.by === 'minutes') expiry = brokerNowUnix + choice.minutes * 60
+  if (choice.by === 'at') {
+    expiry = choice.broker_unix
+    if (expiry <= brokerNowUnix) return { row: timeRow(false, { key: 'time-before-now', clock: brokerStampIso(expiry).slice(11, 16) }), expiry_unix: null }
+  }
   if (choice.by === 'until') {
     const [hours = 0, minutes = 0] = choice.clock.split(':').map(Number)
     expiry = brokerDayStart(brokerNowUnix) + hours * 3600 + minutes * 60
     if (expiry <= brokerNowUnix) return { row: timeRow(false, { key: 'time-before-now', clock: choice.clock }), expiry_unix: null }
   }
-  if (expiry - brokerNowUnix < MIN_CANCEL_SECONDS) return { row: timeRow(false, { key: 'time-too-soon', min_minutes: MIN_CANCEL_SECONDS / 60 }), expiry_unix: null }
+  // A change of conditions keeps its own wait on top (`reserveSeconds`, item 11): what its press takes, its second send takes too.
+  const least = MIN_CANCEL_SECONDS + reserveSeconds
+  if (expiry - brokerNowUnix < least) return { row: timeRow(false, { key: 'time-too-soon', min_minutes: Math.ceil(least / 60) }), expiry_unix: null }
   if (expiry > end) return { row: timeRow(false, { key: 'time-after-day', day_end_broker_unix: end }), expiry_unix: null }
   return { row: timeRow(true, { key: 'time-ok', expires_broker_unix: expiry, minutes: Math.floor((expiry - brokerNowUnix) / 60) }), expiry_unix: expiry }
 }
@@ -129,6 +145,7 @@ export function priceConditionOf(facts: PriceFacts): { row: ConditionRow; cancel
   const when: CancelWhen = level > bid ? 'GE' : 'LE'
   // The order's entry is above the market or below it, as the EA will choose its type (a buy against the Ask, a sell the Bid).
   const entryAbove = facts.side === 'BUY' ? facts.entry_scaled > ask : facts.entry_scaled > bid
+  if (facts.expect_when != null && facts.expect_when !== when) return refused({ key: 'price-side-moved', level_scaled: level })
   if ((when === 'GE') === entryAbove) {
     // The Bid at which the order fills: a buy fills on the Ask, a spread above the Bid.
     const fillBid = facts.side === 'BUY' ? facts.entry_scaled - (ask - bid) : facts.entry_scaled
@@ -140,7 +157,7 @@ export function priceConditionOf(facts: PriceFacts): { row: ConditionRow; cancel
 
 /** Every condition of one send, judged at one moment — what the dialog shows and what the send re-judges (M4). */
 export function cancelConditions(facts: ConditionFacts): ConditionVerdict {
-  const time = cancelTimeOf(facts.brokerNowUnix, facts.time)
+  const time = cancelTimeOf(facts.brokerNowUnix, facts.time, facts.reserve_seconds ?? 0)
   const price = facts.price === null || facts.price === 'unjudged' ? null : priceConditionOf(facts.price)
   const keeping: ConditionRow = { condition: 'kind', pass: true, reason: { key: 'kind', kind: facts.expiry_kind } }
   const rows = [time.row, ...(price === null ? [] : [price.row]), keeping]

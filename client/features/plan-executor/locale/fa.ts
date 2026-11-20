@@ -100,6 +100,23 @@ const fa: Words<typeof en> = {
   sentAt: (time: string) => `ارسال ${time}`,
   cancelRefused: (why: string) => `لغو رد شد: ${why}`,
   cancelOrder: 'لغو سفارش',
+  /** §136 (UX-11A2 item 11, D-1036): the reason of a cancel a change of conditions made — the journal's, OWNER on the wire. */
+  replacedReason: 'تغییر شرط‌ها',
+  /** §136 (UX-11A2 item 11): a live order's conditions changed by one press that cancels it and sends the plan again. */
+  edit: {
+    open: 'تغییر شرط‌های لغو',
+    line: 'سفارش فعلی لغو و همین پلن با این شرط‌ها دوباره فرستاده می‌شود؛ اگر ارسال دوباره رد شود، پلن بی‌سفارش می‌ماند.',
+    press: 'لغو و ارسال دوباره',
+    working: 'در حال لغو سفارش و ارسال دوباره — تا 30 ثانیه…',
+    sent: 'شرط‌ها تغییر کرد — سفارش تازه فرستاده شد',
+    secondRefused: 'سفارش قبلی لغو شد؛ ارسال دوباره رد شد — این پلن اکنون سفارش زنده‌ای ندارد.',
+    filled: 'سفارش پیش از لغو پر شد — چیزی دوباره فرستاده نشد.',
+    cancelRefused: (why: string) => `متاتریدر لغو را نپذیرفت: ${why} — سفارش همان‌طور که بود ماند.`,
+    noAnswer: 'لغو نوشته شد ولی متاتریدر تا 30 ثانیه پاسخ نداد — دوباره فرستاده نشد. وقتی سفارش «برداشته شد» خواند، از «متاتریدر» بفرستید.',
+    noRead: 'سفارش قبلی برداشته شد، ولی تا 30 ثانیه خواندن معامله‌های روز پس از آن نرسید — دوباره فرستاده نشد؛ از «متاتریدر» بفرستید.',
+    notSent: 'سفارش قبلی لغو شد، ولی چیزی دوباره فرستاده نشد — این پلن اکنون سفارش زنده‌ای ندارد.',
+    notLive: 'این سفارش دیگر زنده نیست — در این فاصله تمام شد، پر شد یا لغو شد. چیزی نوشته نشد.',
+  },
   reasons: {
     OWNER: 'به دستور شما', PLAN_CLOSED: 'پلن بسته شد', GATE_R1: 'حد ضرر روزانه', GATE_R6: 'سقف معاملات روز',
     GATE_R29: 'قانون Q1', GATE_R9: 'بودجهٔ روز', DAY_END: 'پایان روز',
@@ -145,6 +162,8 @@ const fa: Words<typeof en> = {
       priceAtBid: (price: string) => `✖ Bid همین حالا ${price} است`,
       priceDead: (price: string) => `✖ Bid پیش از پر شدن ورود به ${price} می‌رسد — سفارش هرگز پر نمی‌شود`,
       priceBeyond: (price: string) => `✖ ${price} آن سوی ورود است — سفارش اول پر می‌شود و این شرط هرگز لغو نمی‌کند`,
+      // §136 (UX-11A2 item 11, D-1036): a change's second half — the Bid crossed his level since the press.
+      priceSideMoved: (price: string) => `✖ Bid از زمان فشار شما از ${price} گذشته — همین سطح از سمت دیگر لغو می‌کرد`,
     },
     /** §136 (UX-11A2 item 6, D-1034): what the order's life runs into — said, never a refusal. */
     warn: {

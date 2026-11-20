@@ -57,6 +57,17 @@ describe('the time — always present, the rule by default, his up to the broker
     expect(time({ by: 'rule' }, at('23:10:00')).row.reason).toEqual({ key: 'time-ok', expires_broker_unix: at('23:45:00'), minutes: 35 })
   })
 
+  it('one broker instant fixed at his press — a change of conditions’ second half (item 11): judged like any other', () => {
+    expect(time({ by: 'at', broker_unix: at('15:00:00') }).row.reason).toEqual({ key: 'time-ok', expires_broker_unix: at('15:00:00'), minutes: 179 })
+    expect(time({ by: 'at', broker_unix: at('12:00:00') }).row.reason).toEqual({ key: 'time-before-now', clock: '12:00' })
+    expect(time({ by: 'at', broker_unix: at('23:50:00') }).row.reason).toEqual({ key: 'time-after-day', day_end_broker_unix: at('23:45:00') })
+  })
+
+  it('a change of conditions keeps its wait on top of the minimum — what its press takes, its second send takes (item 11, M1)', () => {
+    expect(cancelTimeOf(NOW, { by: 'minutes', minutes: 5 }, 60).row.reason).toEqual({ key: 'time-too-soon', min_minutes: 6 })
+    expect(cancelTimeOf(NOW, { by: 'minutes', minutes: 6 }, 60).row.pass).toBe(true)
+  })
+
   it('is refused in the day’s last quarter hour, and with no measured clock', () => {
     expect(time({ by: 'rule' }, at('23:45:00')).row.reason).toEqual({ key: 'time-near-rollover' })
     expect(time({ by: 'rule' }, null).row.reason).toEqual({ key: 'time-no-clock' })
@@ -94,6 +105,11 @@ describe('the Bid level — its side fixed at the send, refused when the order�
     expect(priceConditionOf(facts({ entry_scaled: 411_000, level_scaled: 409_500 })).cancel).toEqual({ level_scaled: 409_500, when: 'LE' })
     expect(priceConditionOf(facts({ entry_scaled: 411_000, level_scaled: 410_500 })).row.reason.key).toBe('price-dead')
     expect(priceConditionOf(facts({ side: 'SELL', entry_scaled: 409_000, level_scaled: 410_500 })).cancel).toEqual({ level_scaled: 410_500, when: 'GE' })
+  })
+
+  it('a change’s second half: the side judged at his press must hold — the Bid crossed his level meanwhile is refused (item 11)', () => {
+    expect(priceConditionOf(facts({ level_scaled: 411_000, expect_when: 'GE' })).row.pass).toBe(true)
+    expect(priceConditionOf(facts({ level_scaled: 411_000, expect_when: 'LE' })).row.reason).toEqual({ key: 'price-side-moved', level_scaled: 411_000 })
   })
 
   it('the Bid itself is refused — it would cancel at once', () => {

@@ -1,4 +1,5 @@
 import { JUDGED_FRESH_MS, type SendFacts } from '../../shared/executor/send-gates.ts'
+import type { Dealt } from '../../shared/plan-lapse.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import { headerCallDay } from '../http/account-broker-day.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
@@ -18,6 +19,16 @@ export function dayFactsOf(deps: ExecutorDeps, account: Account, judged: JudgedD
     dayEnded: today !== null && getDayEnd(deps.db, account.id, today) !== null,
     commissionFallback: deps.commissionFallback ?? null,
   }
+}
+
+/**
+ * The `ORDER:<n>` of every deal a judging read, and when — what S7 reads as "filled, whatever its row says" (D-1013, M-B),
+ * lent to the lapse rule (D-1030) and the change of conditions (D-1036). **Null when not known**: no judging, or one whose
+ * deals read failed — never an empty set standing for "none" (data-integrity-reviewer's M1 on D-1030).
+ */
+export function dealtOfJudged(judged: JudgedDay | null | undefined): Dealt | null {
+  if (judged?.dealsRead !== true) return null
+  return { tickets: new Set(judged.deals.map((deal) => `ORDER:${String(deal.order)}`)), atMs: judged.atMs }
 }
 
 /** The guard's judging of the account, when it is its own and fresh — `JUDGED_FRESH_MS`; null otherwise. */

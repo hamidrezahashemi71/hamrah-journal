@@ -1,7 +1,7 @@
 import { brokerDayOfUnix } from '../../shared/broker-day.ts'
-import { cancelConditions, type ConditionVerdict, type PriceFacts } from '../../shared/executor/cancel-conditions.ts'
+import { cancelConditions, type CancelTimeChoice, type ConditionVerdict, type PriceFacts } from '../../shared/executor/cancel-conditions.ts'
 import { expiryFileOf, parseExpiryModes, type ExpiryKind } from '../../shared/executor/expiry-report.ts'
-import { heartbeatFileOf } from '../../shared/executor/protocol.ts'
+import { heartbeatFileOf, type CancelWhen } from '../../shared/executor/protocol.ts'
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
 import type { LifeFacts } from '../../shared/executor/life-warnings.ts'
 import { HEARTBEAT_FRESH_MS, type SendFacts } from '../../shared/executor/send-gates.ts'
@@ -59,6 +59,11 @@ export interface ConditionContext {
   readonly instance: JournalInstance
   /** What the order's life may run into — the ⚠ rows' facts (UX-11A2 item 6, `lifeFactsOf`). */
   readonly life: LifeFacts
+  /** A change of conditions' second half (item 11): the time fixed at his press, and the side his level was judged on. */
+  readonly time?: CancelTimeChoice | undefined
+  readonly expectWhen?: CancelWhen | null | undefined
+  /** A change of conditions' press keeps a margin for its wait (item 11, data-integrity-reviewer's M1). */
+  readonly reserveSeconds?: number | undefined
 }
 
 /** A level he typed that the plan's symbol cannot hold (too many decimals, too large) — the request is refused, 400. */
@@ -86,15 +91,17 @@ export function conditionVerdictOf(files: ExecFiles, context: ConditionContext, 
         instance: context.instance,
         heartbeat: heartbeatOf(files, login, instant),
         quote: bid === null || read === null ? null : { bid_scaled: bid.bid_scaled, ask_scaled: bid.ask_scaled, age_seconds: bid.age_seconds + Math.max(0, read) },
+        expect_when: context.expectWhen ?? null,
       }
     }
   }
   return cancelConditions({
     brokerNowUnix: context.brokerNowUnix,
-    time: timeChoiceOf(input),
+    time: context.time ?? timeChoiceOf(input),
     price,
     expiry_kind: expiryKindNow(files, login, plan.symbol, instant),
     life: context.life,
+    reserve_seconds: context.reserveSeconds ?? 0,
   })
 }
 

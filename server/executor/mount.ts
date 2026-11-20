@@ -9,6 +9,7 @@ import type { QuoteSource } from '../terminal/quote-source.ts'
 import { EXECUTOR_PATH, executorRoutes } from '../http/executor-routes.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
+import { dealtOfJudged } from './day-facts.ts'
 import { createExecFiles, execFolder } from './exec-files.ts'
 import { createExecutorPass, type ExecutorPass } from './pass.ts'
 import { createExecutorTokenStore } from './token-store.ts'
@@ -52,10 +53,6 @@ export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, cal
   return {
     pass: createExecutorPass(deps),
     onJudged: (day) => judged.set(day.accountId, day),
-    dealtOf: (accountId) => {
-      const day = judged.get(accountId)
-      if (day?.dealsRead !== true) return null
-      return { tickets: new Set(day.deals.map((deal) => `ORDER:${String(deal.order)}`)), atMs: day.atMs }
-    },
+    dealtOf: (accountId) => dealtOfJudged(judged.get(accountId)),
   }
 }
