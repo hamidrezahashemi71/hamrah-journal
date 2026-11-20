@@ -18,9 +18,9 @@ describe('the expectancy, never a bare mean (A1, A2)', () => {
   it('draws the mean in money then R, its 95% interval, n, «R نامعلوم» and «نمونه کم است» below 20', () => {
     const tile = text(html().match(/<li[^>]*data-cell="expectancy"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')
     // …and, since PLAYS-1C, the way to «تکمیل داده‌ها» beside «R unknown» (D-1003).
-    expect(tile).toBe('Expectancy per trade+0.98 USD·+0.23R95% interval −0.18R to +0.64Rn 12 · with an R 11R unknown: 1small sampleComplete the data')
+    expect(tile).toBe('Expectancy per trade+0.98 USD·+0.23R95% confidence interval −0.18R to +0.64Rn 12 · with an R 11R unknown: 1small sampleComplete the data')
     const fa = text(block('kpi', html(REPORT, 'fa')))
-    expect(fa).toContain('بازهٔ 95%: −0.18R تا +0.64R')
+    expect(fa).toContain('بازهٔ اطمینان 95%: −0.18R تا +0.64R')
     expect(fa).toContain('R نامعلوم: 1')
     expect(fa).toContain('نمونه کم است')
   })
@@ -45,7 +45,7 @@ describe('by play (A4)', () => {
   it('has a row per play by name, «Main» (HOUG-1, D-1026) and the never-tagged in the review form’s own words (PLAY-1A, D-991)', () => {
     const rows = [...html().matchAll(/<tr[^>]*data-play="([^"]*)"[^>]*>([\s\S]*?)<\/tr>/g)].map((match) =>
       [...(match[2] ?? '').matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((cell) => text(cell[1] ?? '')))
-    expect(rows[0]).toEqual(['SP2L', '7', '57.14%', '+2.14 USD·+0.43R95% interval −0.10R to +0.96Rn 7 · with an R 7small sample', '+15.00 USD·+3.00R'])
+    expect(rows[0]).toEqual(['SP2L', '7', '57.14%', '+2.14 USD·+0.43R95% confidence interval −0.10R to +0.96Rn 7 · with an R 7small sample', '+15.00 USD·+3.00R'])
     expect(rows[1]?.slice(0, 3)).toEqual(['Main', '1', '0.00%'])
     // PLAYS-1B (D-996): the never-tagged row — and no other, rows 0 and 1 above are whole — links to «تکمیل داده‌ها».
     expect(rows[2]?.slice(0, 3)).toEqual(['Not taggedComplete the data', '4', '50.00%'])
@@ -93,12 +93,12 @@ describe('the KPI row (B1)', () => {
 
   it('draws a drawdown as what the worst measured day used of the cap — ≤ on a bound — its day, its bar, and the days not measured', () => {
     const daily = html().match(/<li[^>]*data-cell="cap-daily"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? ''
-    expect(text(daily)).toBe('Daily drawdown (R30)≤ 80.00 USD of 500.00 USD (16.00%)worst day 2026-10-21days not measured: 1')
+    expect(text(daily)).toBe('Daily drawdown≤ 80.00 USD of 500.00 USD (16.00%)worst day 2026-10-21days not measured: 1')
     expect(daily).toMatch(/data-cap-meter="1600"[^>]*><span[^>]*style="inline-size:16%"/)
     expect(daily).toMatch(/dir="ltr"[^>]*aria-hidden="true"[^>]*data-cap-meter/)
-    expect(text(html().match(/<li[^>]*data-cell="cap-total"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Total drawdown (R31)off')
+    expect(text(html().match(/<li[^>]*data-cell="cap-total"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Total drawdownoff')
     const trailing = html({ ...REPORT, caps: { ...REPORT.caps, total: { state: 'trailing', limit_bp: 1200 } } })
-    expect(text(trailing.match(/<li[^>]*data-cell="cap-total"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Total drawdown (R31)of the balance peak — not measured here: MetaTrader moves the peak with every deal, the journal keeps it by day')
+    expect(text(trailing.match(/<li[^>]*data-cell="cap-total"[^>]*>([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Total drawdownof the balance peak — not measured here')
     const fa = text(block('kpi', html(REPORT, 'fa')))
     expect(fa).toContain('≤ 80.00 USD از 500.00 USD (16.00%)')
     expect(fa).toContain('اندازه‌گیری نشده: 1 روز')
@@ -109,7 +109,7 @@ describe('the KPI row (B1)', () => {
     const points = REPORT.equity.points.map((point) => ({ ...point, r31_floor_minor: null }))
     const trailing = html({ ...REPORT, caps: { ...REPORT.caps, total: { state: 'trailing', limit_bp: 1200 } }, equity: { ...REPORT.equity, points } })
     const chart = trailing.split('data-equity-chart')[1] ?? ''
-    expect(text(chart.match(/<li data-legend="r31-trailing">([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Total limit (R31): of the balance peak — not measured here: MetaTrader moves the peak with every deal, the journal keeps it by day')
+    expect(text(chart.match(/<li data-legend="r31-trailing">([\s\S]*?)<\/li>/)?.[1] ?? '')).toBe('Total limit (R31): of the balance peak — not measured here')
     expect(chart).not.toMatch(/<polyline[^>]*class="[^"]*r31/)
     // Static: the line is drawn and no such words are said.
     const statics = html().split('data-equity-chart')[1] ?? ''

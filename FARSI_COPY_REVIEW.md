@@ -4518,7 +4518,7 @@ so no id was added) — `client/features/cards/kinds/trade/review/locale`
 - Q4: the three evidence lines (`chase`, `earlyExit`, `stopWidened`) — as proposed?
 - Q5: «اشتباه‌های این روز» for the box — or «اشتباه‌های امروز» (it shows on any day you open) / yours?
 
-## 114. SMB7-B — «ساختار» replaces «کانتکست», and the five context questions after a #trade opens (SMB7-B, D-934 … D-936) — **PROPOSED, for the owner's ruling**
+## 114. SMB7-B — «ساختار» replaces «کانتکست», and the five context questions after a #trade opens (SMB7-B, D-934 … D-936) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: every question as written; the two that were not a choice of words, his rulings the same day: Q4 keep the glyphs, Q6 keep — English follows the rename)
 
 His words: «ساختار» for what the journal called «کانتکست» (SMB7 ruling 5a: the day's call صعودی / نزولی / رنج and
 PLAN-3's weight rows — "context" becomes a part of it, the #trade's five questions); the five questions are Holden's,
@@ -4601,7 +4601,7 @@ Holden's sense — the five questions' word).
 - Q6: English follows the rename ("Day structure", "against the structure"…), so "context" names only the five
   questions in both languages — keep?
 
-## 115. PREP-1 — the card «پرپ خودکار 09:30», its levels and «تأیید پرپ», and day.md's prep line (PREP-1, D-937 … D-946) — **PROPOSED, for the owner's ruling**
+## 115. PREP-1 — the card «پرپ خودکار 09:30», its levels and «تأیید پرپ», and day.md's prep line (PREP-1, D-937 … D-946) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: every question as written; Q4, not a choice of words, his ruling the same day: keep the line «سمت پلن‌ها: …»)
 
 His words: the card's name «پرپ خودکار ۰۹:۳۰», the day fact «پرپ انجام شد», the button «تأیید پرپ», and the warning
 «اختلاف محاسبه با اندیکاتور — یکی خطا دارد» are the brief's (spec §7, PREP-1 items 3 and 5). The plan text's rules are
@@ -4657,7 +4657,7 @@ the warning line when the two readings differ. No section on a day the indicator
 - Q5: PLAY-2's three lines (a range day's plan) are taken from PLAY-2 as it stands, its target still open there — as
   written, or yours?
 
-## 116. SMB7-C — «آیین پیش‌بازار», «هویت و چالش», the challenge's line atop «آمار», and day.md's routine section (SMB7-C, D-947 … D-950) — **PROPOSED, for the owner's ruling**
+## 116. SMB7-C — «آیین پیش‌بازار», «هویت و چالش», the challenge's line atop «آمار», and day.md's routine section (SMB7-C, D-947 … D-950) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1–Q4 as written; Q5 his own example «من معامله‌گری هستم که فقط پلنِ نوشته‌شده را اجرا می‌کند.»)
 
 His words: «آیین پیش‌بازار», «دیدم», «پنج دقیقه سکوت», «هویت معاملاتی» are the SMB7 rulings' (items 6 and 8); the stages'
 names «پیش از چارت», «سناریوها و کارت‌های #plan», «دابل‌چک با AI» and the No-Trade sentence «وسط رنج / خلاف روز / بعد از E-Gap»
@@ -4695,7 +4695,7 @@ gone (S2, D-947); «پرپ ساعت … تأیید شد» under the card stays.
 | key | English | Farsi |
 |---|---|---|
 | `settings.title` · `identity` | Identity and challenge · Trading identity (one sentence) | هویت و چالش · هویت معاملاتی (یک جمله) |
-| `settings.identityHint` · `identityError` | For example: I am a trader who executes PLAY-1 only, from a ready card. · One sentence: one line, at most 200 characters | نمونه: من معامله‌گری هستم که فقط PLAY-1 را از کارت آماده اجرا می‌کند. · یک جمله: یک خط، حداکثر 200 نویسه |
+| `settings.identityHint` · `identityError` | ~~For example: I am a trader who executes PLAY-1 only, from a ready card.~~ For example: I am a trader who executes only a written plan. · One sentence: one line, at most 200 characters | ~~نمونه: من معامله‌گری هستم که فقط PLAY-1 را از کارت آماده اجرا می‌کند.~~ **نمونه: من معامله‌گری هستم که فقط پلنِ نوشته‌شده را اجرا می‌کند.** — *his (Q5)* · یک جمله: یک خط، حداکثر 200 نویسه |
 | `settings.challenge` · `challengeFrom` · `challengeStarts` | 30-day one-setup challenge · From 2026-11-10 — 30 days, only the setups on this account’s list · Starts today once saved | چالش 30 روزهٔ یک ستاپ · از 2026-11-10 — 30 روز، فقط ستاپ‌های فهرست این حساب · با ذخیره، از امروز شروع می‌شود |
 | `settings.noList` | This account has no setup list — set one in «Prop rules»; until then the challenge counts nothing. | این حساب فهرست ستاپ ندارد — در «قوانین پراپ» بنویسید؛ تا آن وقت چالش چیزی نمی‌شمارد. |
 
@@ -4751,7 +4751,7 @@ there.
 
 - **Q1** — the failure line follows ★'s («ستاره ذخیره نشد.»). Keep it, or say what did not happen: «روی چارت نرفت؛ دوباره بزنید.»?
 
-## 119. NOTE-1A — the #note editor: its paragraph row, «تمام‌صفحه», the autosave's line, and its setting (NOTE-1A, D-964 … D-967) — **PROPOSED, for the owner's ruling**
+## 119. NOTE-1A — the #note editor: its paragraph row, «تمام‌صفحه», the autosave's line, and its setting (NOTE-1A, D-964 … D-967) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: every question as written)
 
 The editor's own words. READ-1's bar keeps its §110 words, approved (size, the three colours, «بی‌رنگ», «پررنگ»), and the
 close question is D-574's «تغییرات ذخیره نشده — بسته شود؟», unchanged. A clock time is isolated left to right, in Latin
@@ -4786,7 +4786,7 @@ digits (UX rule 5).
   — keep, or shorter?
 - **Q4** — the setting's name «ذخیرهٔ خودکار یادداشت» and its line under it — keep?
 
-## 120. NOTE-1B — a card's reference id in its «…», its copy, and the held send in «گفت‌وگو» (NOTE-1B, D-975) — **PROPOSED, for the owner's ruling**
+## 120. NOTE-1B — a card's reference id in its «…», its copy, and the held send in «گفت‌وگو» (NOTE-1B, D-975) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1, Q3 as written; Q2 «#N-7K3QM کپی شد.» alone)
 
 Every card has a reference id, `N-7K3QM` — its kind's letter, a hyphen and five characters. It stays in the card's «…»
 (the card's face is unchanged); one press copies `#N-7K3QM`, ready to paste into «گفت‌وگو», which sends that card's text
@@ -4798,7 +4798,7 @@ is Latin and isolated left to right inside a Farsi sentence (UX rule 5).
 | key | English | Farsi |
 |---|---|---|
 | `copy(ref)` | Copy id N-7K3QM | کپی شناسه N-7K3QM |
-| `copied(ref)` | #N-7K3QM copied — paste it into «Conversation». | #N-7K3QM کپی شد — در «گفت‌وگو» بچسبانید. |
+| `copied(ref)` | ~~#N-7K3QM copied — paste it into «Conversation».~~ #N-7K3QM copied. | ~~#N-7K3QM کپی شد — در «گفت‌وگو» بچسبانید.~~ **#N-7K3QM کپی شد.** — *his (Q2)* |
 | `failed` | The id was not copied. | شناسه کپی نشد. |
 
 `client/features/ai-chat/locale` — your ruling: an id that names no card holds the send; your text stays in the box.
@@ -4813,7 +4813,7 @@ is Latin and isolated left to right inside a Farsi sentence (UX rule 5).
 - **Q3** — the held send's line: «در این حساب کارتی با شناسهٔ … نیست — چیزی فرستاده نشد.» and its pointer to «…» — keep?
 
 
-## 121. UX-8 — prep plans and their trigger, the 1R target, the prep grade, inactive plans, a silence that silences, a #result's trade (UX-8 groups A and B, D-977 … D-981) — **PROPOSED with the plan (2026-11-12), for the owner's ruling**
+## 121. UX-8 — prep plans and their trigger, the 1R target, the prep grade, inactive plans, a silence that silences, a #result's trade (UX-8 groups A and B, D-977 … D-981) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1, Q2, Q4, Q5, Q7 as written; Q3 «تارگت ساختاری:»; Q6 «ژورنال مشغول بود — دوباره باز کنید»; Q2, not a choice of words, his ruling the same day: keep both, the ≈ figure and «قطعی: …»)
 
 Group A of UX-8. Figures stay Latin at the symbol's digits; `≈` marks a figure written before the trigger. Signs are
 written out (−, +) by the plan's side, never «∓». Group B's strings follow in the same section.
@@ -4831,8 +4831,8 @@ of 2026-11-09. `ورود ≈` and `استاپ ≈` are also what the chart reads
 | `plan.stopTrend(…)` | Stop ≈ 4111.32 (edge + 1.0×ATR5 4.27) — final: the candle before the Signal + 1.0×ATR1 (1.62) | استاپ ≈ 4111.32 (لبه + 1.0×ATR5 4.27) — قطعی: کندل قبل از Signal + 1.0×ATR1 (1.62) |
 | `plan.stopRange(…)` | Stop ≈ 4111.32 (edge + 1.0×ATR5 4.27) | استاپ ≈ 4111.32 (لبه + 1.0×ATR5 4.27) |
 | `plan.target(sign, price)` | Target ≈ entry − 2R → 4098.51 | تارگت ≈ ورود − 2R → 4098.51 |
-| `plan.structuralMM(price)` | Structural: 3972.68 (MM) | ساختاری: 3972.68 (MM) |
-| `plan.structuralEdge(price, kind)` | Structural: 4025.89 (opposite edge PDL) | ساختاری: 4025.89 (لبهٔ مقابل PDL) |
+| `plan.structuralMM(price)` | Structural target: 3972.68 (MM) | ~~ساختاری:~~ **تارگت ساختاری:** 3972.68 (MM) — *his (Q3)* |
+| `plan.structuralEdge(price, kind)` | Structural target: 4025.89 (opposite edge PDL) | ~~ساختاری:~~ **تارگت ساختاری:** 4025.89 (لبهٔ مقابل PDL) |
 | `plan.behind.LONG` / `.SHORT` (A4) | If price comes back here the up / down structure is void — PLAY-2 | اگر قیمت به این‌جا برگردد ساختار صعودی / نزولی باطل است — PLAY-2 |
 
 `client/features/plan-build/locale` — the toast after «ساخت #plan» on a prep level:
@@ -4899,7 +4899,7 @@ cause itself is written to `journal-server.log`.
 
 | key | English | Farsi |
 |---|---|---|
-| `failure.JOURNAL_BUSY` | the journal was busy at that moment — open the page again in a moment | ژورنال همان لحظه مشغول بود — چند لحظه بعد صفحه را دوباره باز کنید |
+| `failure.JOURNAL_BUSY` | the journal was busy — open it again | ~~ژورنال همان لحظه مشغول بود — چند لحظه بعد صفحه را دوباره باز کنید~~ **ژورنال مشغول بود — دوباره باز کنید** — *his (Q6)* |
 | `failure.JOURNAL_UNREADABLE` | the journal file could not be opened — the server log says why | فایل ژورنال باز نشد — علتش در لاگ سرور ثبت شد |
 | `failure.DATA_INCOHERENT` | the statistics data does not agree with itself — the server log says where | داده‌های آمار با هم نمی‌خوانند — جایش در لاگ سرور ثبت شد |
 | `failure.UNKNOWN` | server error — the details are in the server log | خطای سرور — جزئیاتش در لاگ سرور ثبت شد |
@@ -4918,7 +4918,7 @@ Each `failure.*` follows «آمار خوانده نشد: » (§108's `loadError`
 - **Q7** — «از معاملهٔ 10:55» / «رفتن به معامله» — keep, or «بستنِ معاملهٔ 10:55» / «برو به #trade»?
 
 
-## 122. GREEN-4 — a prep plan's link, the order type, the news marks (GREEN-4 session, D-982 … D-985) — **PROPOSED with the plan (2026-11-13), for the owner's ruling**
+## 122. GREEN-4 — a prep plan's link, the order type, the news marks (GREEN-4 session, D-982 … D-985) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q2–Q4 as written; Q1 the shorter sentence; Q5 the shorter legend)
 
 Figures and MetaTrader's words stay Latin. Your plan-mode rulings: the order type from the connector's read, old trades
 filled as their days are synced, high releases in front of the news line.
@@ -4930,7 +4930,7 @@ form says it under «از تحلیل» before anything is sent; your text stays.
 
 | key | English | Farsi |
 |---|---|---|
-| `prepLink` | This plan was made from a prep level and waits for its trigger — keep «From analysis» on the prep card it was made from (automatic prep 09:30). | این پلن از سطح پرپ ساخته شده و منتظر تریگر است — «از تحلیل» را روی همان کارت «پرپ خودکار 09:30» نگه دارید. |
+| `prepLink` | A prep plan — «From analysis» must stay on its prep card. | ~~این پلن از سطح پرپ ساخته شده و منتظر تریگر است — «از تحلیل» را روی همان کارت «پرپ خودکار 09:30» نگه دارید.~~ **پلن پرپ — «از تحلیل» باید همان کارت پرپ بماند.** — *his (Q1)* |
 
 - **Q1** — keep the sentence, or shorter («پلن پرپ — «از تحلیل» باید همان کارت پرپ بماند.»)?
 
@@ -4957,14 +4957,14 @@ mark's word is read to a screen reader; the legend is the (i) beside «برنا�
 |---|---|---|
 | `importance.HIGH` | High impact | مهم |
 | `importance.MEDIUM` | Medium impact | متوسط |
-| `legend` | ● High impact: the ±15-minute window and the alerts are for these · ○ Medium impact: shown here only — it blocks, grades and warns of nothing | ● مهم: پنجرهٔ ±15 دقیقه و هشدارها برای این‌هاست · ○ متوسط: فقط این‌جا دیده می‌شود — نه چیزی را می‌بندد، نه درجه می‌دهد، نه هشدار |
+| `legend` | ● High impact — window and alerts · ○ Medium impact — shown only | ~~● مهم: پنجرهٔ ±15 دقیقه و هشدارها برای این‌هاست · ○ متوسط: فقط این‌جا دیده می‌شود — نه چیزی را می‌بندد، نه درجه می‌دهد، نه هشدار~~ **● مهم — پنجره و هشدار · ○ متوسط — فقط نمایش** — *his (Q5)* |
 
 A day with medium releases only keeps «امروز خبر مهمی نیست» (§66) and the toggle «و N رویداد دیگر» (§65) — no new words.
 
 - **Q4** — «مهم» / «متوسط» for the two — keep, or «خبر مهم» / «خبر متوسط», or «پراثر» / «کم‌اثر»?
 - **Q5** — the legend's sentence — keep, or shorter («● مهم — پنجره و هشدار · ○ متوسط — فقط نمایش»)?
 
-## 123. STATS-1C — «آمار»: R completeness and the page's layout (STATS-1C, D-986 …) — **PROPOSED with the plan (2026-11-13), for the owner's ruling**
+## 123. STATS-1C — «آمار»: R completeness and the page's layout (STATS-1C, D-986 …) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1, Q5, Q7, Q8 as written; Q2 «میانگین برد» / «میانگین باخت»; Q3 «بازهٔ اطمینان 95%»; Q4 «به تفکیک پلی», the column «پلی»; Q6 the rule numbers dropped («افت روزانه» / «افت کل»); Q9 the shorter sentence)
 
 Figures stay Latin (UX rule 5); money comes first and R after it, always beside it (R5). Your brief's own words are yours:
 «R نامعلوم: n» and «نمونه کم است». The no-play rows reuse the review form's words you ruled in §48 — «بدون ستاپ (به
@@ -4976,12 +4976,12 @@ Figures stay Latin (UX rule 5); money comes first and R after it, always beside 
 |---|---|---|
 | `expectancy.title` | Expectancy | امید ریاضی |
 | `expectancy.mean` | Expectancy per trade | امید ریاضی هر معامله |
-| `expectancy.interval` | 95% interval −0.18R to +0.64R | بازهٔ 95%: −0.18R تا +0.64R |
+| `expectancy.interval` | 95% confidence interval −0.18R to +0.64R | ~~بازهٔ 95%:~~ **بازهٔ اطمینان 95%:** −0.18R تا +0.64R — *his (Q3)* |
 | `expectancy.n` | n 12 · with an R 11 | n 12 · با R 11 |
 | `expectancy.unknownR` | R unknown: 1 | R نامعلوم: 1 — *yours* |
 | `expectancy.small` | small sample | نمونه کم است — *yours* |
-| `expectancy.winLoss` | Average win · average loss | میانگین سود · میانگین زیان |
-| `expectancy.win` / `.loss` | Average win / Average loss | میانگین سود / میانگین زیان |
+| `expectancy.winLoss` | Average win · average loss | ~~میانگین سود · میانگین زیان~~ **میانگین برد · میانگین باخت** — *his (Q2)* |
+| `expectancy.win` / `.loss` | Average win / Average loss | ~~میانگین سود / میانگین زیان~~ **میانگین برد / میانگین باخت** |
 | `expectancy.ratio` | Ratio 1.67 · in R 1.39 | نسبت 1.67 · به R 1.39 |
 | `expectancy.noRatio` | Ratio: needs a win and a loss | نسبت: یک سود و یک زیان لازم است |
 | `expectancy.flat` | Net exactly 0: 1 | خالص دقیقاً صفر: 1 |
@@ -4992,7 +4992,7 @@ Figures stay Latin (UX rule 5); money comes first and R after it, always beside 
 | `rolling.notYet` | Drawn from 20 closed trades — 12 so far. | با 20 معاملهٔ بسته رسم می‌شود — تا الان 12. |
 | `rolling.latest` | latest | آخرین |
 | `plays.title` | By play | به تفکیک پلی |
-| `plays.columns.play` | Play (setup) | پلی (ستاپ) |
+| `plays.columns.play` | Play | ~~پلی (ستاپ)~~ **پلی** — *his (Q4)* |
 | `plays.columns.winRate` | Win rate | نرخ برد |
 | `plays.columns.expectancy` | Expectancy | امید ریاضی |
 | `plays.columns.net` | Net | خالص |
@@ -5015,14 +5015,14 @@ overlapping positions (§108's «≤ بدترین حالت»), so it used at mos
 | `kpi.winRateValue` | 50.00% (6 of 12) | 50.00% (6 از 12) |
 | `kpi.trades` | Trades | معامله‌ها |
 | `kpi.tradesValue` | 12 closed · 1 open | 12 بسته · 1 باز |
-| `kpi.daily` | Daily drawdown (R30) | افت روزانه (R30) |
-| `kpi.total` | Total drawdown (R31) | افت کل (R31) |
+| `kpi.daily` | Daily drawdown | ~~افت روزانه (R30)~~ **افت روزانه** — *his (Q6)* |
+| `kpi.total` | Total drawdown | ~~افت کل (R31)~~ **افت کل** |
 | `kpi.used` | ≤ 80.00 USD of 500.00 USD (16.00%) | ≤ 80.00 USD از 500.00 USD (16.00%) |
 | `kpi.worstDay` | worst day 2026-10-21 | بدترین روز 2026-10-21 |
 | `kpi.unmeasured` | days not measured: 1 | اندازه‌گیری نشده: 1 روز |
 | `kpi.noneMeasured` | no day measured — 3 without a reading | روزی اندازه‌گیری نشد — 3 روز بی‌خوانش |
 | `kpi.off` | off | خاموش |
-| `kpi.trailing` (R31 trailing: said, not measured — the review's finding, D-987) | of the balance peak — not measured here: MetaTrader moves the peak with every deal, the journal keeps it by day | از سقف بالانس — این‌جا سنجیده نمی‌شود: متاتریدر سقف را با هر معامله جابه‌جا می‌کند، ژورنال روزانه نگهش می‌دارد |
+| `kpi.trailing` (R31 trailing: said, not measured — the review's finding, D-987) | of the balance peak — not measured here | ~~از سقف بالانس — این‌جا سنجیده نمی‌شود: متاتریدر سقف را با هر معامله جابه‌جا می‌کند، ژورنال روزانه نگهش می‌دارد~~ **از سقف بالانس — این‌جا سنجیده نمی‌شود** — *his (Q9)* |
 | `outcomes.title` | Outcomes | نتیجهٔ معامله‌ها |
 | `outcomes.question` (the bar's title) | How did my closed trades end? | معامله‌های بسته‌ام چطور تمام شدند؟ |
 | `outcomes.part.win` | Win | برد |
@@ -5049,7 +5049,7 @@ overlapping positions (§108's «≤ بدترین حالت»), so it used at mos
 - **Q8** — «جمع تا این روز» for the running total — keep, or «تجمعی»?
 - **Q9** — R31 trailing opens with your live strip's own words «از سقف بالانس» (§77); keep the sentence after it, or shorter («از سقف بالانس — این‌جا سنجیده نمی‌شود»)?
 
-## 124. PLAY-1A — a play on every plan, trade and MISSED plan (PLAY-1A, D-990 … D-994) — **PROPOSED with the plan (2026-11-13), for the owner's ruling**
+## 124. PLAY-1A — a play on every plan, trade and MISSED plan (PLAY-1A, D-990 … D-994) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q2–Q4 as written; Q1 «پلی» everywhere, the existing «ستاپ» surfaces included — Settings, the trade form, «آمار», the hints; the built-in choice stays «Main»)
 
 Figures stay Latin (UX rule 5). Your brief's own words are yours: «پلی», «بدون پلی», «فرضی», «هرگز جمع نمی‌شود». A play's
 name and version are your own spelling (`PLAY-1 v1`), the same in both languages. Item 00 adds no string: the curve's
@@ -5097,7 +5097,17 @@ legend says R31 trailing in the KPI tile's own words (§123 Q9) — «حد کل 
 - **Q3** — the untagged list's line «برای هر کدام یک انتخاب» — keep, or «با یک کلیک ثبت کنید»?
 - **Q4** — the caption's «اگر گرفته بودم» — keep, or «اگر معامله شده بود»?
 
-## 125. PLAYS-1B — «تکمیل داده‌ها»: every trade and plan with no play, one press each (PLAYS-1B item 1, D-996 …) — **PROPOSED with the plan (2026-11-13), for the owner's ruling**
+**Q1 as applied (UX-11B item 00, D-1039)** — «پلی» for «ستاپ» wherever it names the field, English "Play" for "Setup" with it
+(§114 Q6's precedent): the trade form's select and the card's line («پلی SP2L v1.0», «پلی —»), the card history's label;
+Settings' list («پلی‌ها», «پلی تازه», its errors and the retire sentence); «آمار»'s dimension, the trade table's column, the
+per-play column «پلی» (§123 Q4), «پلی خارج از فهرست حساب» and the missed section «پلی‌های از دست رفته»; the trade stamp and
+the survive block («پلی خارج از فهرست …», «پلی‌های این حساب», «هر پلی‌ای»); the routine's challenge («چالش 30 روزهٔ یک
+پلی», «فقط پلی‌های فهرست این حساب», «فهرست پلی ندارد»); the day review («پلی نام برده شده», «پلی‌های از دست‌رفته»); the
+guard's list of what a trade lacks and the R:R gate's source «(پلی)»; the day-end urge «حس جبرانِ پلیِ از دست‌رفته» and
+its setting. «Main» stays (§134). **Kept:** «ستاپ واضح», §133's answer, approved as written in the same ruling — what
+he saw on the chart, not the field; «استاپ» is the stop, another word.
+
+## 125. PLAYS-1B — «تکمیل داده‌ها»: every trade and plan with no play, one press each (PLAYS-1B item 1, D-996 …) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: every question as written)
 
 Figures stay Latin (UX rule 5). Your brief's own words are yours: «پلی», «بدون پلی». §124 is not ruled yet, so nothing of
 its Q1–Q4 is applied here: the existing «ستاپ» surfaces are as they were, and this screen speaks as PLAY-1A's new ones do.
@@ -5126,7 +5136,7 @@ Reused, not new: the chips («پلی», «بدون پلی»), the toast «پلی
 - **Q1** — the screen's name «تکمیل داده‌ها» (the queue block's) — keep, or «پلی‌های جامانده» / «برچسب‌گذاری پلی»?
 - **Q2** — «بدون پلی: 3 مانده» — keep, or «3 کارت بدون پلی مانده»?
 
-## 126. PLAYS-1C — the trades with no R, each cause, and a risk typed afterwards (PLAYS-1C, D-1001 …) — **PROPOSED with the plan (2026-11-14), for the owner's ruling**
+## 126. PLAYS-1C — the trades with no R, each cause, and a risk typed afterwards (PLAYS-1C, D-1001 …) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q2 as written; Q1 «R نامعلوم: 3»; Q3 «استاپ دیرتر — زمانش نامعلوم»; Q4 the hint’s last sentence dropped)
 
 Figures stay Latin (UX rule 5): an amount at two decimals with its currency code, an R as `−1.20R`, a time as `14:02`.
 The queue block's own words are used as written — «ریسک بعداً وارد شد», «بدون استاپ», «استاپ بعداً گذاشته شد — زمانش دیده
@@ -5137,11 +5147,11 @@ ruled, so nothing of them is applied here**: the screen keeps PLAYS-1B's words, 
 
 | key | English | Farsi |
 |---|---|---|
-| `noR.count` | With no R from a stop: 3 · risk typed afterwards: 1 | بدون R از استاپ: 3 · ریسک بعداً واردشده: 1 |
-| `noR.hint` | A closed trade with no stop to measure its R by. You may type its risk in money, once — 15 seconds to take it back, then it is final. «آمار» shows these on a line of their own, never in an R figure. | معاملهٔ بسته‌ای که استاپی برای سنجیدن R ندارد. می‌توانید ریسکش را یک بار به پول وارد کنید — 15 ثانیه برای برگرداندن، بعد قطعی است. «آمار» این‌ها را در خطی جدا نشان می‌دهد، هرگز در یک رقم R. |
+| `noR.count` | R unknown: 3 · risk typed afterwards: 1 | ~~بدون R از استاپ: 3~~ **R نامعلوم: 3** · ریسک بعداً واردشده: 1 — *his (Q1)* |
+| `noR.hint` | A closed trade with no stop to measure its R by. You may type its risk in money, once — 15 seconds to take it back, then it is final. ~~«آمار» shows these on a line of their own, never in an R figure.~~ | معاملهٔ بسته‌ای که استاپی برای سنجیدن R ندارد. می‌توانید ریسکش را یک بار به پول وارد کنید — 15 ثانیه برای برگرداندن، بعد قطعی است. ~~«آمار» این‌ها را در خطی جدا نشان می‌دهد، هرگز در یک رقم R.~~ — *his (Q4): the last sentence dropped* |
 | `noR.empty` | Every closed trade in this range has an R from its stop. | همهٔ معامله‌های بستهٔ این بازه R از استاپ دارند. |
 | `noR.cause.NO_STOP` | No stop | بدون استاپ — *the queue's* |
-| `noR.cause.STOP_LATER_UNSEEN` | Stop set later — its moment not seen | استاپ بعداً گذاشته شد — زمانش دیده نشد — *the queue's* |
+| `noR.cause.STOP_LATER_UNSEEN` | Stop set later — its moment unknown | ~~استاپ بعداً گذاشته شد — زمانش دیده نشد~~ **استاپ دیرتر — زمانش نامعلوم** — *his (Q3)* |
 | `noR.cause.RISK_UNKNOWN` | Risk unknown | ریسک نامعلوم — *the queue's* |
 | `noR.label` (the box) | Risk (USD) | ریسک (USD) |
 | `noR.preview` (under the box, as he types) | = −1.20R | = −1.20R |
@@ -5168,7 +5178,7 @@ The tile's link beside «R نامعلوم» is §125's «تکمیل داده‌�
 - **Q3** — «استاپ بعداً گذاشته شد — زمانش دیده نشد» — keep, or shorter («استاپ دیرتر — زمانش نامعلوم»)?
 - **Q4** — the hint's last sentence («… هرگز در یک رقم R») — keep, or drop it (the line on «آمار» says it by being apart)?
 
-## 127. PIN-1 — the open plans' numbers in an always-on-top panel (PIN-1, D-1005, D-1006) — **PROPOSED with the plan (2026-11-16), for the owner's ruling**
+## 127. PIN-1 — the open plans' numbers in an always-on-top panel (PIN-1, D-1005, D-1006) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1, Q3 as written; Q2 «ارقام تقریبی — چیزی برای کپی نیست.»; Q1's icon, his ruling the same day: the name stays «پنل پلن‌ها» — shown as an icon, it is the icon's tooltip and spoken name)
 
 Figures stay Latin (UX rule 5) and are exactly what a press copies: `1.50`, `3358.42`. Most of the panel's words are
 already approved and are reused unchanged: the figure captions are the card's own (§4: «حجم», «قیمت ورود», «حد ضرر»,
@@ -5184,7 +5194,7 @@ button (TERM-1). A plan's name is the card's own — his label for an either/or 
 | `button` | the day view's toolbar, between «محاسبهٔ حجم» and «حساب‌ها» | Plans panel | پنل پلن‌ها |
 | `heading` | the panel's first line, then `· account name`; also the window's title | Open plans | پلن‌های باز |
 | `none` | the panel, no open plan | No open plan. | پلن بازی نیست. |
-| `approximate` | a plan with no entry, stop or target typed — a prep plan before its trigger | Approximate figures only, in the plan's text — nothing to copy. | فقط ارقام تقریبی، در متن پلن — چیزی برای کپی نیست. |
+| `approximate` | a plan with no entry, stop or target typed — a prep plan before its trigger | Approximate figures — nothing to copy. | ~~فقط ارقام تقریبی، در متن پلن — چیزی برای کپی نیست.~~ **ارقام تقریبی — چیزی برای کپی نیست.** — *his (Q2)* |
 | `readFailed` | the panel, when the open plans could not be read (no number is shown then) | The plans could not be read — nothing to copy until they are read again. | پلن‌ها خوانده نشد — تا دوباره خوانده نشوند چیزی برای کپی نیست. |
 | `inMt5` | beside the side, on a plan MetaTrader already holds (his Q3) | In MetaTrader | در متاتریدر |
 | `notCopied` | a figure's caption for 5 s after a refused copy (the sentence above shows under the list) | Not copied | کپی نشد |
@@ -5196,7 +5206,7 @@ button (TERM-1). A plan's name is the card's own — his label for an either/or 
 - **Q2** — the approximate line — keep, or shorter: «ارقام تقریبی — چیزی برای کپی نیست.»?
 - **Q3** — «در متاتریدر» — keep, or «سفارشش در متاتریدر است»?
 
-## 128. UX-9 — a plan sent again, the plan ↔ trade lines, «طبق پلن؟» (UX-9, D-1012 … D-1014) — **PROPOSED with the plan (2026-11-17), for the owner's ruling**
+## 128. UX-9 — a plan sent again, the plan ↔ trade lines, «طبق پلن؟» (UX-9, D-1012 … D-1014) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1, Q2 as written; Q3 the shorter line; Q4 «پر شد: معاملهٔ 16:04»)
 
 Figures and times stay Latin (UX rule 5). A send's time and a cancel's are his own clock (as every card's); the order's
 expiry stays «… بروکر», the status line's own words (§82). Reused unchanged: «برداشته شد», «منقضی شد», «رد شد», «پر شد»,
@@ -5214,7 +5224,7 @@ His plan-mode rulings that this section carries: **Q2** — the review line's sl
 | `planWaiting` | a send still unanswered by the EA, at any age | ✖ The last order still awaits the executor’s answer — not sent again until it comes | ✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود |
 | `planLive` | an order in MetaTrader with no end answered | ✖ This plan’s order is in MetaTrader (until 12:52 broker time) — cancel it first | ✖ سفارش این پلن در متاتریدر است (تا 12:52 بروکر) — اول «لغو سفارش» |
 | `planCancelling` | his cancel written, not yet answered | ✖ Its cancel was sent — waiting for the order to be removed | ✖ لغو سفارش فرستاده شد — منتظر برداشته شدن |
-| `planUnknown` | a refusal that cannot rule out a placed order (DUPLICATE_ID; a timeout or lost connection) | ✖ The last order’s outcome is not known — look in MetaTrader; this plan is not sent again | ✖ نتیجهٔ سفارش قبلی معلوم نیست — در متاتریدر ببینید؛ این پلن دوباره فرستاده نمی‌شود |
+| `planUnknown` | a refusal that cannot rule out a placed order (DUPLICATE_ID; a timeout or lost connection) | ✖ Whether the last order was placed is not known — look in MetaTrader | ~~✖ نتیجهٔ سفارش قبلی معلوم نیست — در متاتریدر ببینید؛ این پلن دوباره فرستاده نمی‌شود~~ **✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید** — *his (Q3)* |
 | `planFilled` | the plan's order filled, ever | ✖ This plan’s order filled — a filled plan is not sent again | ✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود |
 | *(removed)* `planPlaced` | §82's "one order per plan, ever" — no longer said | — | ~~✖ برای این پلن یک بار سفارش گذاشته شده — هر پلن یک سفارش؛ پلن تازه بنویسید~~ |
 
@@ -5231,7 +5241,7 @@ A cancel written before 0073 keeps §82's «لغو شد: …» — its moment wa
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `planTrade` | on the plan, its trade of the day, beside «رفتن به معامله» (§121 B4) | The trade of 16:04 | معاملهٔ 16:04 |
+| `planTrade` | on the plan, its trade of the day, beside «رفتن به معامله» (§121 B4) | Filled: the trade of 16:04 | ~~معاملهٔ 16:04~~ **پر شد: معاملهٔ 16:04** — *his (Q4)* |
 | `tradePlan` | on the trade, its plan of the day | From the plan of 16:02 | از پلن 16:02 |
 | `goPlan` | the press on the trade's line | Go to the plan | رفتن به پلن |
 
@@ -5247,7 +5257,7 @@ A cancel written before 0073 keeps §82's «لغو شد: …» — its moment wa
 - **Q3** — `planUnknown` — keep, or shorter: «✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید»?
 - **Q4** — the plan's line «معاملهٔ 16:04» — keep, or «پر شد: معاملهٔ 16:04»?
 
-## 129. UX-10A — the day newest first, the day bar's icons, «بازگشت», «نمایش روی چارت» beside ★ (UX-10A, D-1015) — **PROPOSED with the plan (2026-11-17), for the owner's ruling**
+## 129. UX-10A — the day newest first, the day bar's icons, «بازگشت», «نمایش روی چارت» beside ★ (UX-10A, D-1015) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1, Q2 as written; Q3 «به ترتیب زمان»)
 
 Figures stay Latin (UX rule 5). Reused unchanged as icon names (`aria-label` and tooltip): «فیلتر» and its hint (§71),
 «جمع کردن همه» / «باز کردن همه» (§16), «همگام‌سازی این روز» (§29), «نمایش روی چارت» (§118, APPROVED). Removed with the
@@ -5275,7 +5285,7 @@ plan form under the entry type; only its hint moved:
 |---|---|---|---|
 | `newest` | the icon beside «فیلتر», its name while newest first (the default) | Newest first | جدیدترین بالا |
 | `oldest` | its name while oldest first | Oldest first | قدیمی‌ترین بالا |
-| `toOldest` | its tooltip's second line while newest first | Press for the day as it happened, oldest first. A card drawn under another stays under it. | با یک کلیک: روز به ترتیب وقوع، قدیمی‌ترین بالا. کارت متصل زیر کارت مادرش می‌ماند. |
+| `toOldest` | its tooltip's second line while newest first | Press for the day as it happened, oldest first. A card drawn under another stays under it. | با یک کلیک: ~~روز به ترتیب وقوع~~ **به ترتیب زمان**، قدیمی‌ترین بالا. کارت متصل زیر کارت مادرش می‌ماند. — *his (Q3)* |
 | `toNewest` | … while oldest first | Press for the newest first. A card drawn under another stays under it. | با یک کلیک: جدیدترین بالا. کارت متصل زیر کارت مادرش می‌ماند. |
 
 ### «بازگشت» (`client/app/locale`, `back` — item 5) and «نمایش روی چارت»'s state (`client/features/plan-lines/locale` — item 9)
@@ -5289,7 +5299,7 @@ plan form under the entry type; only its hint moved:
 - **Q2** — the order's names «جدیدترین بالا» / «قدیمی‌ترین بالا» — keep, or «اول جدیدترها» / «اول قدیمی‌ترها»?
 - **Q3** — `toOldest` «روز به ترتیب وقوع» — keep, or «به ترتیب زمان»?
 
-## 130. UX-10C — his cancel conditions at the send, and each end's cause and moment (UX-10C, D-1016, D-1017) — **PROPOSED with the plan (2026-11-17), for the owner's ruling**
+## 130. UX-10C — his cancel conditions at the send, and each end's cause and moment (UX-10C, D-1016, D-1017) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q3, Q4 as written; Q1 one sentence for both refusals; Q2 «زیر نظر دارد» / «زیر نظر نیست»)
 
 Figures, prices and times stay Latin (UX rule 5). Every time here is the broker's clock and says so («… بروکر»), as the
 order's expiry always has (§82); his plan-mode Q1: an HH:MM he types is the broker's too. «Bid» stays Latin — it is
@@ -5313,7 +5323,7 @@ the card say in one line how the time is kept**.
 | `untilError` | under the HH:MM box, not a time | A broker time as HH:MM | ساعت بروکر به شکل HH:MM |
 | `untilPlaceholder` | inside the empty HH:MM box | HH:MM | HH:MM |
 | `priceLabel` | the price box's label — optional, not drawn in the simulator | Cancel if Bid reaches | لغو اگر Bid برسد به |
-| `priceNote` | under the price box, always | Optional. HamrahExecutor watches it — MetaTrader must stay open. | اختیاری. HamrahExecutor آن را می‌پاید — متاتریدر باید باز باشد. |
+| `priceNote` | under the price box, always | Optional. HamrahExecutor watches it — MetaTrader must stay open. | اختیاری. HamrahExecutor آن را ~~می‌پاید~~ **زیر نظر دارد** — متاتریدر باید باز باشد. — *his (Q2)* |
 | `priceError` | under the price box, more decimals than the symbol, or zero | A price above zero, with at most 2 decimals | قیمتی بالای صفر، با حداکثر 2 رقم اعشار |
 | `rule.GE` / `rule.LE` | the side and level, inside the rows and the card | Bid ≥ 4160.00 · Bid ≤ 4140.00 | Bid ≥ 4160.00 · Bid ≤ 4140.00 |
 
@@ -5327,12 +5337,12 @@ the card say in one line how the time is kept**.
 | `timeAfterCap` | later than today's rule (send + 60 min, ≤ midnight − 15) | ✖ Later than today’s limit, 13:00 broker time | ✖ دیرتر از سقف امروز، ساعت 13:00 بروکر |
 | `timeNoClock` | no measured broker clock | ✖ The broker’s clock is not known | ✖ ساعت بروکر نامعلوم |
 | `priceOk` | his level, its side fixed now from the Bid | ✓ Cancelled if Bid ≥ 4160.00 unless filled first — MetaTrader must stay open | ✓ لغو اگر Bid ≥ 4160.00 — اگر زودتر پر نشود؛ متاتریدر باید باز باشد |
-| `priceEaOld` | an EA before 1.02 (the simulator's too — never worded as the simulator) | ✖ The executor 1.01 cannot watch a price — version 1.02 is needed | ✖ اجراکنندهٔ 1.01 قیمت را نمی‌پاید — نسخهٔ 1.02 لازم است |
-| `priceEaOff` | no fresh heartbeat | ✖ The executor is not running — a price cannot be watched | ✖ اجراکننده روشن نیست — قیمت پاییده نمی‌شود |
+| `priceEaOld` | an EA before 1.02 (the simulator's too — never worded as the simulator) | ✖ The executor 1.01 cannot watch a price — version 1.02 is needed | ✖ اجراکنندهٔ 1.01 قیمت را ~~نمی‌پاید~~ **زیر نظر ندارد** — نسخهٔ 1.02 لازم است |
+| `priceEaOff` | no fresh heartbeat | ✖ The executor is not running — a price cannot be watched | ✖ اجراکننده روشن نیست — قیمت ~~پاییده نمی‌شود~~ **زیر نظر نیست** |
 | `priceNoBid` | no Bid, or one older than 10 s | ✖ No fresh Bid from MetaTrader — the side cannot be set | ✖ Bid تازه‌ای از متاتریدر نیست — جهت شرط معلوم نمی‌شود |
 | `priceAtBid` | the level is the Bid now | ✖ The Bid is at 4155.00 now | ✖ Bid همین حالا 4155.00 است |
-| `priceDead` | the Bid reaches it before the entry can fill | ✖ The Bid reaches 4152.00 before the entry can fill — the order would never fill | ✖ Bid پیش از پر شدن ورود به 4152.00 می‌رسد — سفارش هرگز پر نمی‌شود |
-| `priceBeyond` | it lies past the entry | ✖ 4149.00 is past the entry — the order fills first, so it never cancels | ✖ 4149.00 آن سوی ورود است — سفارش اول پر می‌شود و این شرط هرگز لغو نمی‌کند |
+| `priceDead` | the Bid reaches it before the entry can fill | ~~✖ The Bid reaches 4152.00 before the entry can fill — the order would never fill~~ ✖ This level is on the entry’s side — either the order never fills or the condition never cancels | ~~✖ Bid پیش از پر شدن ورود به 4152.00 می‌رسد — سفارش هرگز پر نمی‌شود~~ **✖ این سطح سمت ورود است — یا سفارش هرگز پر نمی‌شود یا شرط هرگز لغو نمی‌کند** — *his (Q1): one sentence for both* |
+| `priceBeyond` | it lies past the entry | ~~✖ 4149.00 is past the entry — the order fills first, so it never cancels~~ the same sentence as `priceDead` | ~~✖ 4149.00 آن سوی ورود است — سفارش اول پر می‌شود و این شرط هرگز لغو نمی‌کند~~ **the same sentence as `priceDead`** (one key, `priceSide`) |
 
 ### How the time is kept (`conditions.kind.*`) — one line, in the dialog and on a live order's card (his Q2)
 
@@ -5348,18 +5358,21 @@ the card say in one line how the time is kept**.
 | key | where | English | Farsi |
 |---|---|---|---|
 | `priceCancel` | after a live order's status: `در انتظار پر شدن · تا 12:52 بروکر · لغو اگر Bid ≥ 4160.00` | · cancel if Bid ≥ 4160.00 | · لغو اگر Bid ≥ 4160.00 |
-| `notWatchedOld` | a live order with a level, the EA older than 1.02 | ✖ The cancel price is not being watched — executor 1.01 | ✖ قیمت لغو پاییده نمی‌شود — اجراکنندهٔ 1.01 |
-| `notWatchedOff` | a live order with a level, no EA running | ✖ The cancel price is not being watched — the executor is not running | ✖ قیمت لغو پاییده نمی‌شود — اجراکننده روشن نیست |
+| `notWatchedOld` | a live order with a level, the EA older than 1.02 | ✖ The cancel price is not being watched — executor 1.01 | ✖ قیمت لغو ~~پاییده نمی‌شود~~ **زیر نظر نیست** — اجراکنندهٔ 1.01 |
+| `notWatchedOff` | a live order with a level, no EA running | ✖ The cancel price is not being watched — the executor is not running | ✖ قیمت لغو ~~پاییده نمی‌شود~~ **زیر نظر نیست** — اجراکننده روشن نیست |
 | `removedPrice` | the EA removed it for his level | Removed: the Bid reached 4160.00 · 12:31 broker time | برداشته شد: Bid به 4160.00 رسید · 12:31 بروکر |
 | `endedAt` | after «منقضی شد», «پر شد», «رد شد», «برداشته شد»: the EA's moment | · 12:52 broker time | · 12:52 بروکر |
 | *(removed)* `rows.expires`, `expiresValue` | the dialog's «انقضا» number — his time is the conditions block's own row now | — | ~~انقضا · ساعت 12:52 بروکر~~ |
 
 - **Q1** — `priceDead` / `priceBeyond`: both refuse; is the difference worth two sentences, or one «✖ این سطح سمت ورود است — یا سفارش هرگز پر نمی‌شود یا شرط هرگز لغو نمی‌کند»?
 - **Q2** — «می‌پاید / پاییده نمی‌شود» for "watches / is not watched" — or «زیر نظر دارد / زیر نظر نیست»?
+  **As applied (D-1039):** the executor's watch of a price — `priceNote`, `priceEaOld` («… قیمت را زیر نظر ندارد …»),
+  `priceEaOff`, `notWatchedOld`, `notWatchedOff`. The guard's «نگهبان این حساب را نمی‌پاید» (§116, §131) was approved as
+  written and stays.
 - **Q3** — the kind line's subject «لغو زمانی»: keep, or «لغو در زمان» / «انقضای سفارش»?
 - **Q4** — `minutes from now` · `broker time` as chips beside the box, or «دقیقه» · «ساعت» alone (the box's label already says «لغو در»)?
 
-## 131. UX-10B — the day's trades, and the structure re-check (UX-10B, D-1018 …) — **PROPOSED with the plan (2026-11-18), for the owner's ruling**
+## 131. UX-10B — the day's trades, and the structure re-check (UX-10B, D-1018 …) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1 «معامله‌های بستهٔ این روز»; Q2 «کندل» in every place; Q3 «از بررسی دوباره»)
 
 Figures, prices and times stay Latin (UX rule 5). Reused unchanged: «معامله‌ها», «روز», «ستاپ», «خالص», «طبق پلن», «R:R هدف» (§123); «خرید» / «فروش», «حد ضرر», «هدف», «ورود» (the app's own words); «ندارد» for a figure not recorded (§123); «دوباره امتحان کنید» and «در حال بارگذاری…» (the shelf's).
 
@@ -5381,7 +5394,7 @@ Figures, prices and times stay Latin (UX rule 5). Reused unchanged: «معامل
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `summary` | the fold's line, closed by default | Closed trades filed on this day | معامله‌های بسته‌شدهٔ ثبت‌شده در این روز |
+| `summary` | the fold's line, closed by default | This day’s closed trades | ~~معامله‌های بسته‌شدهٔ ثبت‌شده در این روز~~ **معامله‌های بستهٔ این روز** — *his (Q1)* |
 | `none` | opened, and no closed trade is filed on the day | No closed trade is filed on this day. | در این روز معاملهٔ بسته‌ای ثبت نشده است. |
 | `loadError` | the read failed, with «دوباره امتحان کنید» beside it | The trades could not be read. | معامله‌ها خوانده نشد. |
 
@@ -5392,13 +5405,13 @@ Figures, prices and times stay Latin (UX rule 5). Reused unchanged: «معامل
 | key | where | English | Farsi |
 |---|---|---|---|
 | `action` | the icon beside the 09:30 proposal: its name and tooltip | Re-check the structure | بررسی دوبارهٔ ساختار |
-| `measuring` | while the bars are read | Measuring the last 102 closed M5 bars… | در حال سنجش 102 میلهٔ بستهٔ آخر M5… |
-| `lead` | before the reading: `102` the bars measured, `14:00` the last one's close | Re-check (102 closed M5 bars, to 14:00 broker time): | بررسی دوباره (102 میلهٔ بستهٔ M5، تا 14:00 بروکر): |
+| `measuring` | while the bars are read | Measuring the last 102 closed M5 bars… | در حال سنجش 102 ~~میلهٔ~~ **کندل** بستهٔ آخر M5… — *his (Q2): «کندل» in every place* |
+| `lead` | before the reading: `102` the bars measured, `14:00` the last one's close | Re-check (102 closed M5 bars, to 14:00 broker time): | بررسی دوباره (102 ~~میلهٔ~~ **کندل** بستهٔ M5، تا 14:00 بروکر): |
 | `caveat` | after the reading, always | a description of the session so far, not a forecast | وصف جلسه تا اینجا، نه پیش‌بینی |
 | `close` | closes the row | Close | بستن |
-| `changed` | his «پذیرفتن» found a newer reading: nothing was written | A new bar closed and the reading moved — this is the new one. | میلهٔ تازه‌ای بسته شد و نتیجه عوض شد — این نتیجهٔ تازه است. |
+| `changed` | his «پذیرفتن» found a newer reading: nothing was written | A new bar closed and the reading moved — this is the new one. | ~~میلهٔ~~ **کندل** تازه‌ای بسته شد و نتیجه عوض شد — این نتیجهٔ تازه است. |
 | `callChanged` | a toast: he made another call while the bars were read | The day's structure changed in the meantime — nothing was adopted. | ساختار روز در این فاصله عوض شد — چیزی پذیرفته نشد. |
-| `history` | «تاریخچهٔ ساختار», beside a call he adopted from a re-check | re-check | بررسی دوباره |
+| `history` | «تاریخچهٔ ساختار», beside a call he adopted from a re-check | from the re-check | ~~بررسی دوباره~~ **از بررسی دوباره** — *his (Q3)* |
 | `reason.SIM` | no reading: the simulator | Not available in the simulator. | در شبیه‌ساز در دسترس نیست. |
 | `reason.NOT_WATCHED` | the guard is on no account, or another | The guard is not watching this account. | نگهبان این حساب را نمی‌پاید. |
 | `reason.NOT_TODAY` | not the current broker day | Only the current day can be re-checked. | فقط روز جاری را می‌توان دوباره بررسی کرد. |
@@ -5410,6 +5423,9 @@ Figures, prices and times stay Latin (UX rule 5). Reused unchanged: «معامل
 
 - **Q1** — `summary`: «معامله‌های بسته‌شدهٔ ثبت‌شده در این روز» says exactly what it lists (a trade opened yesterday and closed today is on yesterday's page) — or the shorter «معامله‌های بستهٔ این روز»?
 - **Q2** — «میله» (as §102 says for M5) in `lead` and `measuring`, while `reason.NO_BARS` keeps §105's «کندل»: one word for both, and which?
+  **As applied (D-1039): «کندل» in every place the app said «میله»** — these three rows, `changed`, §102's «نامعلوم (کمتر
+  از 60 کندل M5)», the signals box's «کندل سیگنال 10:51 ساعت بروکر», and the prep card's reading line («… 102 کندل M5»,
+  `shared/prep/card-words.ts` — the cards written from now on; a card already written keeps its own text).
 - **Q3** — `history`: «بررسی دوباره» beside the call, or «از بررسی دوباره»?
 
 ## 132. THEME-1 — a third theme, «طلوع» (THEME-1, D-1021 … D-1023) — **APPROVED by the owner, 2026-11-19** («طلوع» his own word; Q1 ruled)
@@ -5430,7 +5446,7 @@ the approved legend word, and its items are the three names. Reused unchanged: �
 
 - **Q1** — the English for «طلوع»: "Sunrise" (the word's own sense, stored as `sunrise`), or "Dawn"? **Ruled 2026-11-19: "Sunrise" is right for «طلوع».**
 
-## 133. HOUG-1 — the questions after a result (HOUG-1 items 1 + 6, D-1024, D-1025) — **PROPOSED with the plan (2026-11-19), for the owner's ruling**
+## 133. HOUG-1 — the questions after a result (HOUG-1 items 1 + 6, D-1024, D-1025) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1 «حرکت از دست‌رفته»; Q2 «دلیل ورود:»; Q3 as written — his ruling the same day: keep)
 
 «طبق پلن؟» and «چه چیزی مرا وارد کرد؟» are his (the brief); the six answers are the brief's list in his Farsi. Reused
 unchanged: «حالت الان؟» and the eight moods' names (§73, §79); «خرید» / «فروش» (the app's own words); «پایان روز» (§81).
@@ -5447,7 +5463,7 @@ Times and counts stay Latin (UX rule 5).
 | `adherence.YES` / `PARTLY` / `NO` | its three answers (as the trade form's) | Yes / Partly / No | بله / تا حدی / نه |
 | `trigger.BOREDOM` | answer 1 | Boredom | کسالت |
 | `trigger.RECOVER_LOSS` | answer 2 | Recovering a loss | جبران ضرر |
-| `trigger.MISSED_MOVE` | answer 3 | A move I missed | حرکتی که از دست رفت |
+| `trigger.MISSED_MOVE` | answer 3 | A move I missed | ~~حرکتی که از دست رفت~~ **حرکت از دست‌رفته** — *his (Q1)* |
 | `trigger.FEAR_GIVING_BACK` | answer 4 | Fear of giving back profit | ترس از پس دادن سود |
 | `trigger.LONG_WAIT` | answer 5 | A long wait | انتظار طولانی |
 | `trigger.CLEAR_SETUP` | answer 6 | A clear setup | ستاپ واضح |
@@ -5471,7 +5487,7 @@ Times and counts stay Latin (UX rule 5).
 |---|---|---|---|
 | `line.mood` | the line under a closing result | Mood: | حالت: |
 | `line.adherence` | the same | As planned: | طبق پلن: |
-| `line.trigger` | the same, where asked | Entry: | ورود: |
+| `line.trigger` | the same, where asked | Reason for entry: | ~~ورود:~~ **دلیل ورود:** — *his (Q2)* |
 | `line.answer` / `strip.answer` | the press that opens the dialog | Answer | پاسخ دادن |
 | `strip.count` | the strip row once the day is ended | Answers left: 2 results | پاسخ‌های مانده: 2 نتیجه |
 
@@ -5480,7 +5496,7 @@ Times and counts stay Latin (UX rule 5).
 - **Q3** — `warning.later`: «پس از «پایان روز» دوباره پرسیده می‌شود.» — the strip row asks again only once the day is
   ended, so «پس از» rather than «در».
 
-## 134. HOUG-1 — «Main», the built-in play (HOUG-1 item 8, D-1026, D-1027) — **PROPOSED with the plan (2026-11-19), for the owner's ruling**
+## 134. HOUG-1 — «Main», the built-in play (HOUG-1 item 8, D-1026, D-1027) — **APPROVED by the owner, 2026-11-20** (UX-11B, D-1039: Q1 «Main» in Latin in the Farsi interface too)
 
 «Main» is his word (the brief), Latin in both languages as every play's name is (§124: `PLAY-1 v1`, his spelling). It
 replaces two strings that named the built-in no-setup choice; the words that mean "not chosen" are unchanged and keep
@@ -5494,7 +5510,7 @@ their meaning alone: «انتخاب نشده» (§48), «معامله‌های �
 
 - **Q1** — «Main» in Latin in the Farsi interface too (as `PLAY-1 v1` is), or a Farsi name beside it?
 
-## 135. UX-11A1 — how a plan ends: one control, «منقضی شد», and a plan that closes by itself (UX-11A1 items 1 + 8, 14; D-1028 …) — **PROPOSED with the plan (2026-11-19), for the owner's ruling**
+## 135. UX-11A1 — how a plan ends: one control, «منقضی شد», and a plan that closes by itself (UX-11A1 items 1 + 8, 14; D-1028 …) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1 «کنار گذاشتم»; Q2, Q3, Q5 as written; Q4 «فرستاده شد و رد شد»)
 
 Times stay Latin (UX rule 5) and are his clock, as every closure line's. Reused unchanged: «از دست رفت» (§81, GREEN-3),
 «کنار گذاشته شد» (§34), «باز کردن دوباره» (§34), «برگرداندن» (§81). His own words from the brief: «کنار گذاشتم» (item 8, the
@@ -5515,7 +5531,7 @@ shape of «ساعت 12:58 کنار گذاشته شد.» (§34) beside which it s
 |---|---|---|---|
 | `expired` | the line under an expired plan, with «باز کردن دوباره» | Expired at 12:58. | ساعت 12:58 منقضی شد. |
 | `lapsed.unsent` | the line under a plan that closed by itself, never sent (item 14(b)(v), his words) | Closed by itself at 13:30 — never sent. | ساعت 13:30 خودش بسته شد — فرستاده نشد. |
-| `lapsed.unplaced` | … sent, and refused every time — no order was ever placed | Closed by itself at 13:30 — no order was placed. | ساعت 13:30 خودش بسته شد — سفارشی گذاشته نشد. |
+| `lapsed.unplaced` | … sent, and refused every time — no order was ever placed | Closed by itself at 13:30 — sent and refused. | ساعت 13:30 خودش بسته شد — ~~سفارشی گذاشته نشد.~~ **فرستاده شد و رد شد.** — *his (Q4)* |
 | `lapsed.ended` | … its order cancelled or removed by its price, not sent again within 15 minutes (item 14(a)) | Closed by itself at 13:30 — its order ended and it was not sent again. | ساعت 13:30 خودش بسته شد — سفارشش تمام شد و دوباره فرستاده نشد. |
 | `state.EXPIRED` / `state.LAPSED` | the inactive plan's chip (UX-8 A6), and the history line's value | Expired · Closed | منقضی شد · بسته شد |
 | `completion.state.EXPIRED` / `.LAPSED` | «تکمیل داده‌ها»'s row — a plan's, beside a trade's own «بسته شد» | Expired · Closed by itself | منقضی شد · خودش بسته شد |
@@ -5538,7 +5554,7 @@ shape of «ساعت 12:58 کنار گذاشته شد.» (§34) beside which it s
 - **Q4** — «سفارشی گذاشته نشد» for a plan sent and refused every time, or say it as «فرستاده شد و رد شد»?
 - **Q5** — the field's label: «بستن خودکار پلن فرستاده‌نشده (دقیقه)», or «پلن فرستاده‌نشده پس از … دقیقه بسته شود»?
 
-## 136. UX-11A2 — his cancel time to the day's end, one order button, a live order's conditions changed, a plan held by hand (UX-11A2, D-1033 …) — **PROPOSED with the plan (2026-11-19), for the owner's ruling**
+## 136. UX-11A2 — his cancel time to the day's end, one order button, a live order's conditions changed, a plan held by hand (UX-11A2, D-1033 …) — **APPROVED by the owner, 2026-11-20** (UX-11B item 00, D-1039: Q1, Q3–Q6 as written; Q2 «از پنجرهٔ خبر مهم می‌گذرد», the word §122 uses)
 
 Times stay Latin (UX rule 5): an order's times are the broker's and say so («… بروکر», as §130's); his allowed hours are
 his own clock and say nothing. Release names stay as the calendar writes them (Latin). Reused unchanged: «لغو سفارش»
@@ -5550,7 +5566,7 @@ his own clock and say nothing. Release names stay as the calendar writes them (L
 |---|---|---|---|
 | `rows.timeAfterDay` | his time past the broker day's end − 15 — replaces `timeAfterCap` | ✖ Later than the trading day’s end, 23:45 broker time | ✖ دیرتر از پایان روز معاملاتی، ساعت 23:45 بروکر |
 | *(removed)* `rows.timeAfterCap` | the 60-minute ceiling (§130) — gone by his ruling | ~~✖ Later than today’s limit, 13:00 broker time~~ | ~~✖ دیرتر از سقف امروز، ساعت 13:00 بروکر~~ |
-| `warn.news` | ⚠ under the rows: the order's life crosses a high-impact news window — never a refusal | ⚠ Still waiting through a high-impact news window: 15:15–15:45 broker time (Nonfarm Payrolls) | ⚠ تا آن زمان از پنجرهٔ خبر پراهمیت می‌گذرد: 15:15–15:45 بروکر (Nonfarm Payrolls) |
+| `warn.news` | ⚠ under the rows: the order's life crosses a high-impact news window — never a refusal | ⚠ Still waiting through a high-impact news window: 15:15–15:45 broker time (Nonfarm Payrolls) | ⚠ تا آن زمان از پنجرهٔ خبر ~~پراهمیت~~ **مهم** می‌گذرد: 15:15–15:45 بروکر (Nonfarm Payrolls) — *his (Q2)* |
 | `warn.newsWindow` | one window inside that line; two are joined by « · » | 15:15–15:45 broker time (Nonfarm Payrolls) | 15:15–15:45 بروکر (Nonfarm Payrolls) |
 | `warn.hours` | ⚠ under the rows: the order is still waiting after his allowed hours (R7) end — his clock | ⚠ Still waiting after your allowed hours end, at 17:00 | ⚠ پس از پایان ساعت‌های مجاز شما، 17:00، هم منتظر می‌ماند |
 

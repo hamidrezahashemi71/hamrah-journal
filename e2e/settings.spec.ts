@@ -87,12 +87,12 @@ test('a setup is defined, used on a trade, changed into a new version without to
   const trade = await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, body: 'Bought the low', timeframe: null })
   await openDayOf(page, accountId, today)
   await rowOf(page, '#trade').getByRole('button', { name: 'Edit' }).click()
-  await box(page, 'Setup').selectOption({ label: `${name} v1` })
+  await box(page, 'Play').selectOption({ label: `${name} v1` })
   await expect(dialog(page).locator('[data-review-item]')).toHaveCount(2)
   await box(page, 'حجم طبق پلن است').selectOption({ label: 'Yes' })
   await dialog(page).getByRole('button', { name: 'Save changes' }).click()
   await dialogClosed(page)
-  await expect(rowOf(page, '#trade').locator('[data-review-line]')).toContainText(`Setup ${name} v1`)
+  await expect(rowOf(page, '#trade').locator('[data-review-line]')).toContainText(`Play ${name} v1`)
 
   // --- A change to its checklist now says, before it is saved, that it will be a new version — and needs a new label.
   // The page's re-read of the lists is held until the dialog is open (FIELD-3, D-642): the dialog must follow it to the
@@ -137,13 +137,13 @@ test('a setup is defined, used on a trade, changed into a new version without to
   await expect(setupRow(page, `${name} v1`).locator('[data-setup-retire]')).toHaveCount(0)
 
   await openDayOf(page, accountId, today)
-  await expect(rowOf(page, '#trade').locator('[data-review-line]')).toContainText(`Setup ${name} v1`)
+  await expect(rowOf(page, '#trade').locator('[data-review-line]')).toContainText(`Play ${name} v1`)
   // Its own form still offers the retired version it names — and the version after it; a card that names neither is
   // offered only the one he still trades.
   await rowOf(page, '#trade').getByRole('button', { name: 'Edit' }).click()
-  await expect(box(page, 'Setup')).toHaveValue(first?.id ?? '')
+  await expect(box(page, 'Play')).toHaveValue(first?.id ?? '')
   await expect(box(page, 'حجم طبق پلن است')).toHaveValue('YES')
-  await expect(box(page, 'Setup').locator('option').filter({ hasText: name })).toHaveText([`${name} v1`, `${name} v2`])
+  await expect(box(page, 'Play').locator('option').filter({ hasText: name })).toHaveText([`${name} v1`, `${name} v2`])
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 
@@ -153,8 +153,8 @@ test('a setup is defined, used on a trade, changed into a new version without to
   await page.reload()
   await expect(page.locator('ol > li').filter({ hasText: '#trade' })).toHaveCount(2)
   await page.locator('ol > li').filter({ hasText: '#trade' }).nth(1).getByRole('button', { name: 'Edit' }).click()
-  await expect(box(page, 'Setup')).toHaveValue('')
-  await expect(box(page, 'Setup').locator('option').filter({ hasText: name })).toHaveText([`${name} v2`])
+  await expect(box(page, 'Play')).toHaveValue('')
+  await expect(box(page, 'Play').locator('option').filter({ hasText: name })).toHaveText([`${name} v2`])
   expect(other.id).not.toBe(trade.id)
 })
 

@@ -10,7 +10,7 @@ const ENDED: Record<ClosedOrderState, string> = { CANCELED: 'cancelled', EXPIRED
  * **APPROVED 2026-10-09**. `byBroker` takes the raw state, so each language says *why* in its own grammar (UX-1).
  */
 const words = {
-  /** UX-11A1 (§135 PROPOSED): one control — this press by default, «Expired» and «Missed» under its ▾ (items 1 + 8). */
+  /** UX-11A1 (§135 APPROVED 2026-11-20): one control — this press by default, «Expired» and «Missed» under its ▾ (items 1 + 8). */
   withdraw: 'Set aside',
   more: 'Close another way',
   expire: 'Expired',
@@ -19,7 +19,7 @@ const words = {
   /** A plan that closed by itself, and why (UX-11 item 14(v), §135): never sent, never placed, or its order ended. */
   lapsed: {
     unsent: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), ' — never sent.'),
-    unplaced: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), ' — no order was placed.'),
+    unplaced: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), ' — sent and refused.'),
     ended: (time: string): ReactNode => sentence('Closed by itself at ', ltr(time), ' — its order ended and it was not sent again.'),
   },
   reopen: 'Reopen',

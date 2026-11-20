@@ -107,7 +107,7 @@ describe('the day’s fold', () => {
   it('opens folded and reads nothing: no table until he opens it', () => {
     const html = fold(['TRADE'])
     expect(html).toContain('data-day-trades')
-    expect(html).toContain('Closed trades filed on this day')
+    expect(html).toContain('This day’s closed trades')
     expect(html).not.toMatch(/<details[^>]*\sopen/)
     expect(html).not.toContain('<table')
   })

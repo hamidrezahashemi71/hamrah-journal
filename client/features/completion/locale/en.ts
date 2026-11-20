@@ -1,7 +1,7 @@
 import type { RMissingCause } from '../../../../shared/r-basis.ts'
 import type { CompletionState } from '../../../../shared/schemas/completion.ts'
 
-/** PLAYS-1B item 1 (D-996) — FARSI_COPY_REVIEW §125, PROPOSED. «پلی» and «بدون پلی» are his (PLAY-1A's brief). */
+/** PLAYS-1B item 1 (D-996) — FARSI_COPY_REVIEW §125, APPROVED 2026-11-20. «پلی» and «بدون پلی» are his (PLAY-1A's brief). */
 const en = {
   title: 'Complete the data',
   /** What remains — the rows of the range, each a card with no play. */
@@ -17,7 +17,7 @@ const en = {
     NOT_FILLED: 'Not filled',
     WITHDRAWN: 'Set aside',
     MISSED: 'Missed',
-    // UX-11A1 (0077), §135 PROPOSED — a plan's «بسته شد» said whole, beside a trade's own «Closed».
+    // UX-11A1 (0077), §135 APPROVED 2026-11-20 — a plan's «بسته شد» said whole, beside a trade's own «Closed».
     EXPIRED: 'Expired',
     LAPSED: 'Closed by itself',
   } satisfies Record<CompletionState, string>,
@@ -25,14 +25,14 @@ const en = {
   kept: 'This card already has a play — left as it was',
   loadError: (why: string): string => `Could not read the cards: ${why}`,
   accountsError: (why: string): string => `Could not read the accounts: ${why}`,
-  /** PLAYS-1C (D-1002) — FARSI_COPY_REVIEW §126, PROPOSED. «ریسک بعداً وارد شد» and the three causes are the queue block's. */
+  /** PLAYS-1C (D-1002) — FARSI_COPY_REVIEW §126, APPROVED 2026-11-20. «ریسک بعداً وارد شد» and the three causes are the queue block's. */
   noR: {
-    count: (n: number, typed: number): string => `With no R from a stop: ${String(n)}${typed > 0 ? ` · risk typed afterwards: ${String(typed)}` : ''}`,
-    hint: 'A closed trade with no stop to measure its R by. You may type its risk in money, once — 15 seconds to take it back, then it is final. «آمار» shows these on a line of their own, never in an R figure.',
+    count: (n: number, typed: number): string => `R unknown: ${String(n)}${typed > 0 ? ` · risk typed afterwards: ${String(typed)}` : ''}`,
+    hint: 'A closed trade with no stop to measure its R by. You may type its risk in money, once — 15 seconds to take it back, then it is final.',
     empty: 'Every closed trade in this range has an R from its stop.',
     cause: {
       NO_STOP: 'No stop',
-      STOP_LATER_UNSEEN: 'Stop set later — its moment not seen',
+      STOP_LATER_UNSEEN: 'Stop set later — its moment unknown',
       RISK_UNKNOWN: 'Risk unknown',
     } satisfies Record<RMissingCause, string>,
     label: (currency: string): string => `Risk (${currency})`,

@@ -39,7 +39,7 @@ const fa: Words<typeof en> = {
     rrOk: (rr: string, min: string, source: string) => `✓ R:R ${rr} — حداقل ${source} ${min}`,
     rrBelow: (rr: string, min: string, source: string) => `✖ R:R ${rr} کمتر از حداقل ${min} (${source})`,
     rrUnset: (rr: string | null) => (rr === null ? '✓ حداقل R:R تنظیم نشده' : `✓ R:R ${rr} — حداقل تنظیم نشده`),
-    source: { setup: 'ستاپ', account: 'حساب' },
+    source: { setup: 'پلی', account: 'حساب' },
     riskOk: (risk: string, cap: string) => `✓ ریسک ${risk} در سقف هر معامله ${cap}`,
     riskAbove: (risk: string, cap: string) => `✖ ریسک پلن ${risk} بیشتر از سقف هر معامله ${cap}`,
     riskUnset: (risk: string) => `✓ ریسک ${risk} — سقف هر معامله تنظیم نشده`,
@@ -63,13 +63,13 @@ const fa: Words<typeof en> = {
     hours: '✖ بیرون از ساعت مجاز',
     nearRollover: '✖ کمتر از 15 دقیقه تا پایان روز معاملاتی',
     noLive: '✓ این پلن سفارش زنده ندارد',
-    // §128 (UX-9 item 1, D-1013) — PROPOSED with the plan: sent again after an unfilled end; never beside a live order or after a fill.
+    // §128 (UX-9 item 1, D-1013) — APPROVED 2026-11-20 (Q3 the shorter `planUnknown`): sent again after an unfilled end; never beside a live order or after a fill.
     resend: (how: string) => `✓ سفارش قبلی این پلن ${how} — ارسال دوباره`,
     ended: { REMOVED: 'برداشته شد', EXPIRED: 'منقضی شد', REFUSED: 'رد شد', WOULD_PLACE: 'آزمایشی بود', UNSENT: 'فرستاده نشد' },
     planWaiting: '✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود',
     planLive: (until: string) => `✖ سفارش این پلن در متاتریدر است (تا ${until} بروکر) — اول «لغو سفارش»`,
     planCancelling: '✖ لغو سفارش فرستاده شد — منتظر برداشته شدن',
-    planUnknown: '✖ نتیجهٔ سفارش قبلی معلوم نیست — در متاتریدر ببینید؛ این پلن دوباره فرستاده نمی‌شود',
+    planUnknown: '✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید',
     planFilled: '✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود',
     siblingLive: '✖ گزینهٔ دیگر این سناریو سفارش زنده دارد',
     healthy: (mode: string, version: string) => `✓ اجراکننده روشن است (${mode}، ${version})`,
@@ -95,7 +95,7 @@ const fa: Words<typeof en> = {
     FILLED: 'پر شد',
   },
   cancelled: (why: string) => `لغو شد: ${why}`,
-  // §128 (UX-9, his Q3) — PROPOSED: every send and every cancel listed on the plan, each with its own time.
+  // §128 (UX-9, his Q3) — APPROVED 2026-11-20: every send and every cancel listed on the plan, each with its own time.
   cancelledAt: (time: string, why: string) => `لغو ${time}: ${why}`,
   sentAt: (time: string) => `ارسال ${time}`,
   cancelRefused: (why: string) => `لغو رد شد: ${why}`,
@@ -133,7 +133,7 @@ const fa: Words<typeof en> = {
     10017: 'معامله روی این حساب در متاتریدر غیرفعال است', 10018: 'بازار بسته است', 10019: 'مارجین کافی نیست',
     10025: 'تغییری برای ثبت نبود', 10027: 'الگو تریدینگ در متاتریدر خاموش است (Ctrl+E)',
   },
-  // §130 (UX-10C, D-1016) — PROPOSED with the plan: his cancel conditions in the send dialog, and on the card.
+  // §130 (UX-10C, D-1016) — APPROVED 2026-11-20 (Q1 one sentence for both refusals, Q2 «زیر نظر»): his cancel conditions in the send dialog, and on the card.
   conditions: {
     title: 'شرط‌های لغو',
     timeLabel: 'لغو در',
@@ -145,7 +145,7 @@ const fa: Words<typeof en> = {
     untilError: 'ساعت بروکر به شکل HH:MM',
     untilPlaceholder: 'HH:MM',
     priceLabel: 'لغو اگر Bid برسد به',
-    priceNote: 'اختیاری. HamrahExecutor آن را می‌پاید — متاتریدر باید باز باشد.',
+    priceNote: 'اختیاری. HamrahExecutor آن را زیر نظر دارد — متاتریدر باید باز باشد.',
     priceError: (decimals: number) => `قیمتی بالای صفر، با حداکثر ${String(decimals)} رقم اعشار`,
     rule: { GE: (price: string) => `Bid ≥ ${price}`, LE: (price: string) => `Bid ≤ ${price}` },
     rows: {
@@ -156,18 +156,17 @@ const fa: Words<typeof en> = {
       timeAfterDay: (time: string) => `✖ دیرتر از پایان روز معاملاتی، ساعت ${time} بروکر`,
       timeNoClock: '✖ ساعت بروکر نامعلوم',
       priceOk: (rule: string) => `✓ لغو اگر ${rule} — اگر زودتر پر نشود؛ متاتریدر باید باز باشد`,
-      priceEaOld: (version: string | null) => `✖ اجراکننده${version === null ? '' : `ٔ ${version}`} قیمت را نمی‌پاید — نسخهٔ 1.02 لازم است`,
-      priceEaOff: '✖ اجراکننده روشن نیست — قیمت پاییده نمی‌شود',
+      priceEaOld: (version: string | null) => `✖ اجراکننده${version === null ? '' : `ٔ ${version}`} قیمت را زیر نظر ندارد — نسخهٔ 1.02 لازم است`,
+      priceEaOff: '✖ اجراکننده روشن نیست — قیمت زیر نظر نیست',
       priceNoBid: '✖ Bid تازه‌ای از متاتریدر نیست — جهت شرط معلوم نمی‌شود',
       priceAtBid: (price: string) => `✖ Bid همین حالا ${price} است`,
-      priceDead: (price: string) => `✖ Bid پیش از پر شدن ورود به ${price} می‌رسد — سفارش هرگز پر نمی‌شود`,
-      priceBeyond: (price: string) => `✖ ${price} آن سوی ورود است — سفارش اول پر می‌شود و این شرط هرگز لغو نمی‌کند`,
+      priceSide: '✖ این سطح سمت ورود است — یا سفارش هرگز پر نمی‌شود یا شرط هرگز لغو نمی‌کند',
       // §136 (UX-11A2 item 11, D-1036): a change's second half — the Bid crossed his level since the press.
       priceSideMoved: (price: string) => `✖ Bid از زمان فشار شما از ${price} گذشته — همین سطح از سمت دیگر لغو می‌کرد`,
     },
     /** §136 (UX-11A2 item 6, D-1034): what the order's life runs into — said, never a refusal. */
     warn: {
-      news: (windows: string) => `⚠ تا آن زمان از پنجرهٔ خبر پراهمیت می‌گذرد: ${windows}`,
+      news: (windows: string) => `⚠ تا آن زمان از پنجرهٔ خبر مهم می‌گذرد: ${windows}`,
       newsWindow: (from: string, to: string, names: string) => `${from}–${to} بروکر (${names})`,
       hours: (time: string) => `⚠ پس از پایان ساعت‌های مجاز شما، ${time}، هم منتظر می‌ماند`,
     },
@@ -180,8 +179,8 @@ const fa: Words<typeof en> = {
   },
   card: {
     priceCancel: (rule: string) => ` · لغو اگر ${rule}`,
-    notWatchedOld: (version: string) => `✖ قیمت لغو پاییده نمی‌شود — اجراکنندهٔ ${version}`,
-    notWatchedOff: '✖ قیمت لغو پاییده نمی‌شود — اجراکننده روشن نیست',
+    notWatchedOld: (version: string) => `✖ قیمت لغو زیر نظر نیست — اجراکنندهٔ ${version}`,
+    notWatchedOff: '✖ قیمت لغو زیر نظر نیست — اجراکننده روشن نیست',
     removedPrice: (price: string, time: string) => `برداشته شد: Bid به ${price} رسید · ${time} بروکر`,
     endedAt: (time: string) => ` · ${time} بروکر`,
   },
@@ -198,7 +197,7 @@ const fa: Words<typeof en> = {
     intro: 'یک #plan ذخیره‌شده با فشار شما به‌صورت یک سفارش معلق به متاتریدر فرستاده می‌شود. ژورنال فقط فایل درخواست می‌نویسد؛ HamrahExecutor در متاتریدر آن را می‌گذارد — اول آزمایشی (DRY_RUN).',
     switch: 'اجرای پلن از ژورنال',
     switchHint: 'پیش‌فرض خاموش. فقط وقتی روشن کنید که پراپ تأیید کرده EA سفارش‌گذار مجاز است.',
-    // UX-11 item 14 (§135 PROPOSED): the lapse rule's minutes, in place of the morning sweep's «پلن‌های باز دیروز».
+    // UX-11 item 14 (§135 APPROVED 2026-11-20): the lapse rule's minutes, in place of the morning sweep's «پلن‌های باز دیروز».
     lapse: 'بستن خودکار پلن فرستاده‌نشده (دقیقه)',
     lapseNote: 'پس از نوشتن، آخرین ویرایش یا تریگر. پلن پرپ تا پایان روز معاملاتی؛ پلنی با «خروج تا» در همان ساعت؛ پلنی که سفارشش تمام شد، 15 دقیقه بعد.',
     lapseError: 'عددی صحیح از 15 تا 720',

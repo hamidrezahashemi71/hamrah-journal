@@ -3,7 +3,7 @@ import type { AfterResultQuestion } from '../../../../shared/schemas/after-resul
 import type { PlanAdherence } from '../../../../shared/schemas/trade-review.ts'
 
 /**
- * **The questions after a result** (HOUG-1 items 1 + 6, D-1024) — `FARSI_COPY_REVIEW.md` §133, PROPOSED. «حالت الان؟»'s
+ * **The questions after a result** (HOUG-1 items 1 + 6, D-1024) — `FARSI_COPY_REVIEW.md` §133, APPROVED 2026-11-20. «حالت الان؟»'s
  * question and the eight moods are the day-mood's own words (§73, §79); «طبق پلن؟» and the trigger's six answers are
  * the brief's. Times stay Latin digits.
  */
@@ -43,7 +43,7 @@ const en = {
   line: {
     mood: 'Mood:',
     adherence: 'As planned:',
-    trigger: 'Entry:',
+    trigger: 'Reason for entry:',
     answer: 'Answer',
   },
   /** The strip row under the ended day's line: what was left after the dialog closed. */

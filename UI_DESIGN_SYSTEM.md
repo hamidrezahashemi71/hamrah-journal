@@ -525,7 +525,7 @@ Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan
 - Every press is undone from the line it leaves («باز کردن دوباره», or «برگرداندن» for «از دست رفت»), so none asks a
   confirmation (rule 6); a refusal is the server's sentence in a toast (D-818). A plan holding a MetaTrader ticket keeps
   «از دست رفت» alone — the broker's own state closes it.
-- The line: «ساعت 12:58 منقضی شد.» / «ساعت 13:30 خودش بسته شد — فرستاده نشد.» (or «— سفارشی گذاشته نشد.», «— سفارشش تمام
+- The line: «ساعت 12:58 منقضی شد.» / «ساعت 13:30 خودش بسته شد — فرستاده نشد.» (or «— فرستاده شد و رد شد.», «— سفارشش تمام
   شد و دوباره فرستاده نشد.», read from the plan's own orders — the lapse rule, D-1030), `--text-xs`, `--text-secondary`, as
   «کنار گذاشته شد»'s.
 - Beside it, while the account's switch is on, the manual «ثبت معامله» as a ghost `sm` — the lesser place the send had, since
@@ -565,7 +565,7 @@ Source: `client/features/settled-link/SettledTradeLine.tsx`, `client/features/se
   day's trade, a deleted one, or none: no line. In the bin, the time without the press.
 - The pointer on either card outlines the other: a 1-px `--border-strong` outline inset on its row (`data-pair`), on every
   result of a trade closed in parts. Nothing moves, nothing is reordered.
-- **The same line between a #plan and the #trade recorded from it** (UX-9 4d, D-1012), by the same rule: «معاملهٔ 16:04»
+- **The same line between a #plan and the #trade recorded from it** (UX-9 4d, D-1012), by the same rule: «پر شد: معاملهٔ 16:04»
   and «رفتن به معامله» on the plan (its earliest trade of the day), «از پلن 16:02» and «رفتن به پلن» on the trade
   (`PlanTradeLine`, `TradePlanLine`, `data-plan-link`); the pointer on either outlines the other.
 - Don't: a colour of money for the pair; a line to another day; drawing the result under its trade (that is attach's).
@@ -672,7 +672,7 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
   leaves at once; a failure is a toast and the row stays. Empty: «همهٔ معامله‌ها و پلن‌های این بازه پلی دارند.»
 - Don't: a checkbox and a bulk button (his brief: one press per row); a plan's own row beside the trade it rides; a chip
   pressed for him; a colour of its own.
-- **The trades with no R** (PLAYS-1C, D-1002), a second section under the first, the same anatomy: «بدون R از استاپ: N»
+- **The trades with no R** (PLAYS-1C, D-1002), a second section under the first, the same anatomy: «R نامعلوم: N»
   (and «· ریسک بعداً واردشده: n» once one is typed) at `--text-base`, medium; the hint in `--text-secondary`; each closed
   trade of the range with no R from a stop, oldest first — the play rows' facts line, then its net in `Money` and its
   cause in words in `--text-primary` (law 1). **Untyped**: a `Field` «ریسک (USD)» with a `TextInput` (`dir="ltr"`,
@@ -735,7 +735,7 @@ Source: `client/features/plan-executor/CancelConditions.tsx`, `client/features/p
     what the order's life runs into** — a high-impact news window (its times on the broker's clock, its releases named)
     or past his allowed hours (his clock). A warning, never a refusal: «ارسال» stays open; no calendar, no line.
 - **On the plan card**, under the status line while the order may be in MetaTrader: how its time is kept, one quiet
-  line; ✖ «قیمت لغو پاییده نمی‌شود …» (`role="status"`) while its level has no EA of 1.02 or later running.
+  line; ✖ «قیمت لغو زیر نظر نیست …» (`role="status"`) while its level has no EA of 1.02 or later running.
 - **Don't**: a time past the broker day's end; a ⚠ that refuses; a live order's condition changed in place (one press
   cancels it and sends the plan again — §4 «سفارش پلن»); «Bid ≥ X» mirrored — it is one left-to-right run in a Farsi line.
 

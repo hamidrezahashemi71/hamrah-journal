@@ -11,7 +11,7 @@ const en = {
     TWO_TRADES: 'Two trades',
     MOOD_GATE: 'Mood rule',
     TIME: 'Time',
-    MISSED_URGE: 'Urge after a missed setup',
+    MISSED_URGE: 'Urge after a missed play',
     BUDGET: 'Budget',
     MANUAL: 'My decision',
   } satisfies Record<DayEndReason, string>,

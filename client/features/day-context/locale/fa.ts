@@ -1,7 +1,7 @@
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
-/** §63 — PROPOSED, awaiting the owner's ruling. «کانتکست» became «ساختار» by his SMB7 ruling 5a — §114 PROPOSED. */
+/** §63 — PROPOSED, awaiting the owner's ruling. «کانتکست» became «ساختار» by his SMB7 ruling 5a — §114 APPROVED 2026-11-20. */
 const words: Words<typeof en> = {
   title: 'ساختار روز',
   context: { UP: 'صعودی', DOWN: 'نزولی', RANGE: 'رنج' },
@@ -16,20 +16,20 @@ const words: Words<typeof en> = {
   proposal: {
     lead: 'پیشنهاد:',
     labels: { UP: 'ترند صعودی', DOWN: 'ترند نزولی', RANGE: 'رنج' },
-    unknown: 'نامعلوم (کمتر از 60 میلهٔ M5)',
+    unknown: 'نامعلوم (کمتر از 60 کندل M5)',
     accept: 'پذیرفتن',
     figures: (symbol: string, ratio: string, move: string): string => `(${symbol} · ${ratio} · ${move} ATR)`,
   },
-  // §131 (UX-10B item 8, D-1019) — PROPOSED. «وصف جلسه تا اینجا، نه پیش‌بینی» is his; «کندل‌های متاتریدر خوانده نشد.» §105's.
+  // §131 (UX-10B item 8, D-1019) — APPROVED 2026-11-20 (Q2 «کندل» in every place, Q3 «از بررسی دوباره»). «وصف جلسه تا اینجا، نه پیش‌بینی» is his; «کندل‌های متاتریدر خوانده نشد.» §105's.
   recheck: {
     action: 'بررسی دوبارهٔ ساختار',
-    measuring: 'در حال سنجش 102 میلهٔ بستهٔ آخر M5…',
-    lead: (bars: number, through: string | null): string => (through === null ? `بررسی دوباره (${String(bars)} میلهٔ بستهٔ M5):` : `بررسی دوباره (${String(bars)} میلهٔ بستهٔ M5، تا ${through} بروکر):`),
+    measuring: 'در حال سنجش 102 کندل بستهٔ آخر M5…',
+    lead: (bars: number, through: string | null): string => (through === null ? `بررسی دوباره (${String(bars)} کندل بستهٔ M5):` : `بررسی دوباره (${String(bars)} کندل بستهٔ M5، تا ${through} بروکر):`),
     caveat: 'وصف جلسه تا اینجا، نه پیش‌بینی',
     close: 'بستن',
-    changed: 'میلهٔ تازه‌ای بسته شد و نتیجه عوض شد — این نتیجهٔ تازه است.',
+    changed: 'کندل تازه‌ای بسته شد و نتیجه عوض شد — این نتیجهٔ تازه است.',
     callChanged: 'ساختار روز در این فاصله عوض شد — چیزی پذیرفته نشد.',
-    history: 'بررسی دوباره',
+    history: 'از بررسی دوباره',
     reason: {
       SIM: 'در شبیه‌ساز در دسترس نیست.',
       NOT_WATCHED: 'نگهبان این حساب را نمی‌پاید.',

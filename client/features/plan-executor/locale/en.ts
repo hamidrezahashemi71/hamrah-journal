@@ -36,7 +36,7 @@ const words = {
     rrOk: (rr: string, min: string, source: string) => `✓ R:R ${rr} — the ${source}’s minimum is ${min}`,
     rrBelow: (rr: string, min: string, source: string) => `✖ R:R ${rr} is below the ${source}’s minimum ${min}`,
     rrUnset: (rr: string | null) => (rr === null ? '✓ No minimum R:R is set' : `✓ R:R ${rr} — no minimum is set`),
-    source: { setup: 'setup', account: 'account' },
+    source: { setup: 'play', account: 'account' },
     riskOk: (risk: string, cap: string) => `✓ Risk ${risk} within the per-trade cap ${cap}`,
     riskAbove: (risk: string, cap: string) => `✖ Risk ${risk} is above the per-trade cap ${cap}`,
     riskUnset: (risk: string) => `✓ Risk ${risk} — no per-trade cap is set`,
@@ -66,7 +66,7 @@ const words = {
     planWaiting: '✖ The last order still awaits the executor’s answer — not sent again until it comes',
     planLive: (until: string) => `✖ This plan’s order is in MetaTrader (until ${until} broker time) — cancel it first`,
     planCancelling: '✖ Its cancel was sent — waiting for the order to be removed',
-    planUnknown: '✖ The last order’s outcome is not known — look in MetaTrader; this plan is not sent again',
+    planUnknown: '✖ Whether the last order was placed is not known — look in MetaTrader',
     planFilled: '✖ This plan’s order filled — a filled plan is not sent again',
     siblingLive: '✖ The other alternative of this scenario has a live order',
     healthy: (mode: string, version: string) => `✓ The executor is running (${mode}, ${version})`,
@@ -129,7 +129,7 @@ const words = {
     10017: 'Trading is disabled on this account in MetaTrader', 10018: 'The market is closed', 10019: 'Not enough margin',
     10025: 'There was nothing to change', 10027: 'Algo Trading is off in MetaTrader (Ctrl+E)',
   },
-  /** UX-10C (§130, PROPOSED): his cancel conditions in the send dialog — a time always, a Bid level optionally. */
+  /** UX-10C (§130, APPROVED 2026-11-20): his cancel conditions in the send dialog — a time always, a Bid level optionally. */
   conditions: {
     title: 'Cancel conditions',
     timeLabel: 'Cancel at',
@@ -156,8 +156,7 @@ const words = {
       priceEaOff: '✖ The executor is not running — a price cannot be watched',
       priceNoBid: '✖ No fresh Bid from MetaTrader — the side cannot be set',
       priceAtBid: (price: string) => `✖ The Bid is at ${price} now`,
-      priceDead: (price: string) => `✖ The Bid reaches ${price} before the entry can fill — the order would never fill`,
-      priceBeyond: (price: string) => `✖ ${price} is past the entry — the order fills first, so it never cancels`,
+      priceSide: '✖ This level is on the entry’s side — either the order never fills or the condition never cancels',
       // §136 (UX-11A2 item 11, D-1036): a change's second half — the Bid crossed his level since the press.
       priceSideMoved: (price: string) => `✖ The Bid crossed ${price} since your press — the same level would cancel from the other side`,
     },
@@ -195,7 +194,7 @@ const words = {
     intro: 'A saved #plan can be sent to MetaTrader as one pending order, on your press. The journal only writes a request file; HamrahExecutor in MetaTrader places it — DRY_RUN first.',
     switch: 'Plan execution from the journal',
     switchHint: 'Off by default. Turn it on only once the firm confirms an order-placing EA is allowed.',
-    // UX-11 item 14 (§135 PROPOSED): the lapse rule's minutes, in place of the morning sweep's «Yesterday’s open plans».
+    // UX-11 item 14 (§135 APPROVED 2026-11-20): the lapse rule's minutes, in place of the morning sweep's «Yesterday’s open plans».
     lapse: 'Close an unsent plan by itself (minutes)',
     lapseNote: 'After it was written, last edited or triggered. A prep plan waits to the trading day’s end; a plan with «Out by», to that minute; a plan whose order ended, 15 minutes.',
     lapseError: 'A whole number from 15 to 720',

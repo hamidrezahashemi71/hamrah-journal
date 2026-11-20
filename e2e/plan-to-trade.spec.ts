@@ -180,7 +180,7 @@ test('a plan linked from the trade’s own form gives it the plan’s setup, and
   await openDayOf(page, accountId, today)
   await unfoldAll(page)
   await page.locator('ol > li').filter({ hasText: 'Recorded at the entry' }).getByRole('button', { name: 'Edit' }).click()
-  const setup = dialog(page).getByLabel('Setup', { exact: true })
+  const setup = dialog(page).getByLabel('Play', { exact: true })
   await expect(setup).toHaveValue('')
 
   await dialog(page).locator('[data-plan-link]').selectOption(plan.id)
@@ -193,5 +193,5 @@ test('a plan linked from the trade’s own form gives it the plan’s setup, and
   await dialog(page).getByRole('button', { name: 'Save changes' }).click()
   await dialogClosed(page)
   expect(await setupOf()).toBe('SP2L@1.0')
-  await expect(page.locator('ol > li').filter({ hasText: 'Recorded at the entry' }).locator('[data-review-line]')).toContainText('Setup SP2L v1.0')
+  await expect(page.locator('ol > li').filter({ hasText: 'Recorded at the entry' }).locator('[data-review-line]')).toContainText('Play SP2L v1.0')
 })

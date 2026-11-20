@@ -13,9 +13,9 @@ const fa: Words<typeof en> = {
   from: 'از',
   to: 'تا',
   loadError: (why: string): string => `آمار خوانده نشد: ${why}`,
-  /** §121 B3 — PROPOSED. */
+  /** §121 B3 — APPROVED by the owner, 2026-11-20 (Q6: the shorter line). */
   failure: {
-    JOURNAL_BUSY: 'ژورنال همان لحظه مشغول بود — چند لحظه بعد صفحه را دوباره باز کنید',
+    JOURNAL_BUSY: 'ژورنال مشغول بود — دوباره باز کنید',
     JOURNAL_UNREADABLE: 'فایل ژورنال باز نشد — علتش در لاگ سرور ثبت شد',
     DATA_INCOHERENT: 'داده‌های آمار با هم نمی‌خوانند — جایش در لاگ سرور ثبت شد',
     UNKNOWN: 'خطای سرور — جزئیاتش در لاگ سرور ثبت شد',
@@ -34,7 +34,7 @@ const fa: Words<typeof en> = {
       `خروج طبق قانون: ${String(byPlan)} از ${String(closes)} · دیگر ${String(other)} · دلیل نامعلوم ${String(unread)}`,
     gates: (gated: number, n: number, rows: number): string => `ورود با وجود هشدار پنل: ${String(gated)} از ${String(n)} (${String(rows)} ردیف)`,
     mistakes: (perTrade: string, total: number, n: number): string => `اشتباه در هر معامله: ${perTrade} (${String(total)} برچسب، n ${String(n)})`,
-    outside: (outside: number, read: number): string => `ستاپ خارج از فهرست حساب: ${String(outside)} از ${String(read)}`,
+    outside: (outside: number, read: number): string => `پلی خارج از فهرست حساب: ${String(outside)} از ${String(read)}`,
   },
   works: 'چه چیزی کار می‌کند',
   costs: 'چه چیزی هزینه داشت',
@@ -43,7 +43,7 @@ const fa: Words<typeof en> = {
   none: 'در این بازه نیست.',
   columns: { cell: 'خانه', sum: 'جمع', perTrade: 'هر معامله' },
   dimension: {
-    setup: 'ستاپ', entry_type: 'نوع ورود', entry_mood: 'حال هنگام ورود', session: 'سشن', plan_age: 'سن پلن',
+    setup: 'پلی', entry_type: 'نوع ورود', entry_mood: 'حال هنگام ورود', session: 'سشن', plan_age: 'سن پلن',
     since_loss: 'فاصله از آخرین زیان', trade_no: 'معاملهٔ چندم روز', exit_reason: 'خروج', after_peak: 'روز بعد از سقف جدید',
     order_type: 'نوع سفارش', // GREEN-4, §122 PROPOSED
   },
@@ -71,10 +71,10 @@ const fa: Words<typeof en> = {
     noneYet: 'ندارد',
   },
   missed: {
-    title: 'ستاپ‌های از دست رفته',
+    title: 'پلی‌های از دست رفته',
     line: (n: number, target: number, stop: number, neither: number, ambiguous: number, unread: number): string =>
       `${String(n)} از دست رفته — به هدف ${String(target)} · به حد ضرر ${String(stop)} · هیچ‌کدام ${String(neither)} · نامعلوم ${String(ambiguous)} · خوانده نشده ${String(unread)}`,
-    // PLAY-1A (D-994) — FARSI_COPY_REVIEW §124, PROPOSED. «فرضی» and «هرگز جمع نمی‌شود» are the brief's.
+    // PLAY-1A (D-994) — FARSI_COPY_REVIEW §124, APPROVED by the owner, 2026-11-20 (Q1: «پلی» everywhere). «فرضی» and «هرگز جمع نمی‌شود» are the brief's.
     plays: {
       caption: 'به تفکیک پلی — فرضی: اگر گرفته بودم. هرگز با معامله‌های واقعی جمع نمی‌شود.',
       columns: { play: 'پلی', target: 'به هدف', stop: 'به حد ضرر', winRate: 'نرخ برد فرضی', meanR: 'میانگین R فرضی' },
@@ -145,21 +145,22 @@ const fa: Words<typeof en> = {
     aiDone: (days: number): string => `${String(days)} روز و آمار بازه نوشته شد در`,
     failed: (why: string): string => `انجام نشد: ${why}`,
   },
-  // STATS-1C group A (D-986) — §123, PROPOSED. «R نامعلوم» and «نمونه کم است» are his (the brief); figures Latin.
+  // STATS-1C group A (D-986) — §123, APPROVED by the owner, 2026-11-20 (Q2 «میانگین برد / باخت», Q3 «بازهٔ اطمینان»,
+  // Q4 the column «پلی»). «R نامعلوم» and «نمونه کم است» are his (the brief); figures Latin.
   expectancy: {
     title: 'امید ریاضی',
     mean: 'امید ریاضی هر معامله',
-    interval: (low: string, high: string): string => `بازهٔ 95%: ${low} تا ${high}`,
+    interval: (low: string, high: string): string => `بازهٔ اطمینان 95%: ${low} تا ${high}`,
     n: (n: number, withR: number): string => `n ${String(n)} · با R ${String(withR)}`,
     unknownR: (n: number): string => `R نامعلوم: ${String(n)}`,
     small: 'نمونه کم است',
-    winLoss: 'میانگین سود · میانگین زیان',
-    win: 'میانگین سود',
-    loss: 'میانگین زیان',
+    winLoss: 'میانگین برد · میانگین باخت',
+    win: 'میانگین برد',
+    loss: 'میانگین باخت',
     ratio: (money: string, r: string): string => `نسبت ${money} · به R ${r}`,
     noRatio: 'نسبت: یک سود و یک زیان لازم است',
     flat: (n: number): string => `خالص دقیقاً صفر: ${String(n)}`,
-    typedLater: 'ریسک بعداً واردشده:', // §126, PROPOSED — the queue's own words
+    typedLater: 'ریسک بعداً واردشده:', // §126, APPROVED 2026-11-20 — the queue's own words
   },
   unit: { label: 'نمایش به' },
   rolling: {
@@ -172,23 +173,24 @@ const fa: Words<typeof en> = {
   },
   plays: {
     title: 'به تفکیک پلی',
-    columns: { play: 'پلی (ستاپ)', winRate: 'نرخ برد', expectancy: 'امید ریاضی', net: 'خالص' },
+    columns: { play: 'پلی', winRate: 'نرخ برد', expectancy: 'امید ریاضی', net: 'خالص' },
   },
-  // STATS-1C group B (D-987) — §123, PROPOSED. «طبق پلن» and «R:R هدف» are his (the brief).
+  // STATS-1C group B (D-987) — §123, APPROVED 2026-11-20 (Q6 no rule numbers, Q9 the shorter sentence). «طبق پلن» and
+  // «R:R هدف» are his (the brief).
   kpi: {
     title: 'نمای کلی',
     winRate: 'نرخ برد',
     winRateValue: (pct: string, wins: number, n: number): string => `${pct} (${String(wins)} از ${String(n)})`,
     trades: 'معامله‌ها',
     tradesValue: (closed: number, open: number): string => `${String(closed)} بسته · ${String(open)} باز`,
-    daily: 'افت روزانه (R30)',
-    total: 'افت کل (R31)',
+    daily: 'افت روزانه',
+    total: 'افت کل',
     used: (bound: boolean, used: string, cap: string, pct: string): string => `${bound ? '≤ ' : ''}${used} از ${cap} (${pct})`,
     worstDay: (day: string): string => `بدترین روز ${day}`,
     unmeasured: (n: number): string => `اندازه‌گیری نشده: ${String(n)} روز`,
     noneMeasured: (n: number): string => `روزی اندازه‌گیری نشد — ${String(n)} روز بی‌خوانش`,
     off: 'خاموش',
-    trailing: 'از سقف بالانس — این‌جا سنجیده نمی‌شود: متاتریدر سقف را با هر معامله جابه‌جا می‌کند، ژورنال روزانه نگهش می‌دارد',
+    trailing: 'از سقف بالانس — این‌جا سنجیده نمی‌شود',
   },
   outcomes: {
     title: 'نتیجهٔ معامله‌ها',
@@ -207,15 +209,15 @@ const fa: Words<typeof en> = {
   trades: {
     title: 'معامله‌ها',
     summary: (n: number): string => `معامله‌های بسته (${String(n)})`,
-    // UX-10B item 7 (D-1018) — §131, PROPOSED. «خرید» / «فروش», «حد ضرر» and «هدف» are the app's own words.
+    // UX-10B item 7 (D-1018) — §131, APPROVED 2026-11-20. «خرید» / «فروش», «حد ضرر» and «هدف» are the app's own words.
     columns: {
-      day: 'روز', time: 'ساعت', symbol: 'نماد', side: 'سمت', setup: 'ستاپ', entry: 'ورود', stop: 'حد ضرر', target: 'هدف',
+      day: 'روز', time: 'ساعت', symbol: 'نماد', side: 'سمت', setup: 'پلی', entry: 'ورود', stop: 'حد ضرر', target: 'هدف',
       net: 'خالص', swap: 'سواپ', commission: 'کمیسیون', adherence: 'طبق پلن', rr: 'R:R هدف',
     },
     side: { LONG: 'خرید', SHORT: 'فروش' },
   },
   dayTrades: {
-    summary: 'معامله‌های بسته‌شدهٔ ثبت‌شده در این روز',
+    summary: 'معامله‌های بستهٔ این روز',
     none: 'در این روز معاملهٔ بسته‌ای ثبت نشده است.',
     loadError: 'معامله‌ها خوانده نشد.',
   },

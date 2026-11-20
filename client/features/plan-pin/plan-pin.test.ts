@@ -192,7 +192,7 @@ describe('the panel as drawn', () => {
 
   it('speaks English in English', () => {
     expect(draw(ready([]), null, 'en')).toContain('>No open plan.<')
-    expect(draw(ready([PREP_PLAN]), null, 'en')).toContain('Approximate figures only, in the plan&#x27;s text — nothing to copy.')
+    expect(draw(ready([PREP_PLAN]), null, 'en')).toContain('Approximate figures — nothing to copy.')
   })
 })
 

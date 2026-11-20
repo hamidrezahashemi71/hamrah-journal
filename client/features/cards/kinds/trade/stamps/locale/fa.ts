@@ -20,7 +20,7 @@ const words: Words<typeof en> = {
   entrySource: { PLAN_EXECUTOR: 'از پلن', MANUAL: 'دستی' },
   // SURVIVE-1 — FARSI_COPY_REVIEW §89, PROPOSED: his brief's «فردا: بله/در خطر», and «ستاپ خارج از فهرست».
   tomorrow: { yes: 'فردا: بله', at_risk: 'فردا: در خطر', no: 'فردا: نه', unknown: 'فردا: نامشخص' },
-  setupOutside: 'ستاپ خارج از فهرست',
+  setupOutside: 'پلی خارج از فهرست', // §124 Q1, APPROVED 2026-11-20
 }
 
 export default words

@@ -20,9 +20,9 @@ const words: Words<typeof en> = {
   inWindow: 'در پنجره',
   more: (count: number): string => `و ${String(count)} رویداد دیگر`,
   planGroup: (local: string, names: readonly ReactNode[]): ReactNode => sentence(`${local} · `, ...names.flatMap((name, at) => (at === 0 ? [name] : ['، ', name]))),
-  // §122 (GREEN-4), PROPOSED.
+  // §122 (GREEN-4), APPROVED by the owner, 2026-11-20 (Q5: the shorter legend).
   importance: { HIGH: 'مهم', MEDIUM: 'متوسط' },
-  legend: '● مهم: پنجرهٔ ±15 دقیقه و هشدارها برای این‌هاست · ○ متوسط: فقط این‌جا دیده می‌شود — نه چیزی را می‌بندد، نه درجه می‌دهد، نه هشدار',
+  legend: '● مهم — پنجره و هشدار · ○ متوسط — فقط نمایش',
   quiet: 'امروز خبر مهمی نیست',
   unknown: 'تقویم خبر در دسترس نیست',
   later: (local: string): string => `خبر امروز ساعت ${local} — وزن فعلاً 1.00`,

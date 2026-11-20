@@ -73,7 +73,7 @@ test('the panel lists the open plans, copies one number exactly, follows the pag
 
   const rowOf = (id: string): Locator => panel.locator(`[data-pin-row="${id}"]`)
   await expect(rowsOf(panel)).toHaveCount(3)
-  await expect(rowOf(prep.id)).toContainText("Approximate figures only, in the plan's text — nothing to copy.")
+  await expect(rowOf(prep.id)).toContainText('Approximate figures — nothing to copy.')
   await expect(rowOf(prep.id).getByRole('button')).toHaveCount(0)
   await expect(rowOf(brief.id).locator('[data-copy-value]')).toHaveCount(4)
 

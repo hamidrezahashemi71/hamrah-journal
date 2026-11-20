@@ -12,7 +12,7 @@ import type en from './en.ts'
  */
 const words: Words<typeof en> = {
   setup: {
-    label: 'ستاپ',
+    label: 'پلی', // §124 Q1, APPROVED 2026-11-20: «پلی» everywhere
     blank: 'انتخاب نشده',
     inherited: 'از پلهٔ 1',
   },
@@ -50,9 +50,9 @@ const words: Words<typeof en> = {
     stopWidened: (count: string): string => `حد ضرر ${count} بار گشاد شد`,
   },
   line: {
-    setup: (name: string): ReactNode => sentence('ستاپ ', ltr(name)),
-    setupInherited: (name: string, from: string): ReactNode => sentence('ستاپ ', ltr(name), ' (', from, ')'),
-    noSetup: 'ستاپ —',
+    setup: (name: string): ReactNode => sentence('پلی ', ltr(name)),
+    setupInherited: (name: string, from: string): ReactNode => sentence('پلی ', ltr(name), ' (', from, ')'),
+    noSetup: 'پلی —',
     // «طبق پلن؟» (UX-9, his Q2): the slot is his «طبق پلنم عمل کردم؟», never the plan's link — «پلن —» was read as «no plan».
     adherence: (answer: string): ReactNode => sentence('طبق پلن: ', answer),
     noAdherence: 'طبق پلن؟ —',

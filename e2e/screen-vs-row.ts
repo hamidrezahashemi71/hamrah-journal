@@ -244,7 +244,7 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
      * **Since SET-1 (0029) the eight lines are SP2L v1.0's own rows**, one wording each — the Farsi he approved (D-507)
      * — so they read the same in the English interface these specs run in. A wording changed in the seed is red here.
      */
-    asIs('Setup', 'setup_id'),
+    asIs('Play', 'setup_id'), // «پلی» everywhere — FARSI §124 Q1, 2026-11-20
     asIs('Did I follow my plan?', 'plan_adherence'),
     checklistItem('روند M15 هم‌جهت است', '1'),
     checklistItem('EGAP نیست', '2'),

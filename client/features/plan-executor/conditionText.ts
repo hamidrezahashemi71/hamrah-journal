@@ -36,8 +36,9 @@ export function conditionText(reason: ConditionReason, words: Words, price: (sca
     case 'price-ea-off': return rows.priceEaOff
     case 'price-no-bid': return rows.priceNoBid
     case 'price-at-bid': return rows.priceAtBid(price(reason.level_scaled))
-    case 'price-dead': return rows.priceDead(price(reason.level_scaled))
-    case 'price-beyond': return rows.priceBeyond(price(reason.level_scaled))
+    // §130 Q1 (APPROVED 2026-11-20): one sentence for both — the level is on the entry's side either way.
+    case 'price-dead':
+    case 'price-beyond': return rows.priceSide
     case 'price-side-moved': return rows.priceSideMoved(price(reason.level_scaled))
     case 'kind': return kindText(reason.kind, words)
   }

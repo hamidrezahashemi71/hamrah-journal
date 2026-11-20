@@ -54,10 +54,10 @@ const rowOf = (markup: string, id: string): string => markup.match(new RegExp(`<
 describe('the section, as drawn', () => {
   it('counts the trades with no R and those typed, and says each one’s cause in words', () => {
     const markup = section([UNTYPED, TYPED])
-    expect(text(markup)).toContain('بدون R از استاپ: 2 · ریسک بعداً واردشده: 1')
+    expect(text(markup)).toContain('R نامعلوم: 2 · ریسک بعداً واردشده: 1')
     expect(text(rowOf(markup, 'c1'))).toContain('بدون استاپ')
-    expect(text(rowOf(markup, 'c2'))).toContain('استاپ بعداً گذاشته شد — زمانش دیده نشد')
-    expect(text(section([UNTYPED, TYPED], 'en'))).toContain('With no R from a stop: 2 · risk typed afterwards: 1')
+    expect(text(rowOf(markup, 'c2'))).toContain('استاپ دیرتر — زمانش نامعلوم')
+    expect(text(section([UNTYPED, TYPED], 'en'))).toContain('R unknown: 2 · risk typed afterwards: 1')
   })
 
   it('draws the money box on an untyped row — its label in the account’s money, «ثبت» a live submit, no autofill', () => {

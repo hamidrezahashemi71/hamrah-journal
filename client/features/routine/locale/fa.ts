@@ -2,7 +2,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * §116 — PROPOSED, awaiting the owner's ruling. The stages are `playbook/MARKET_PREP.md`'s («پیش از چارت», «سناریوها و
+ * §116 — APPROVED by the owner, 2026-11-20 (Q5: his identity example; §124 Q1: «پلی» for the challenge). The stages are `playbook/MARKET_PREP.md`'s («پیش از چارت», «سناریوها و
  * کارت‌های #plan», «دابل‌چک با AI»), its No-Trade line its §2 sentence, «دیدم» and «پنج دقیقه سکوت» the SMB7 ruling's;
  * the account line is §115's card line. The day's call says «ساختار» (D-934).
  */
@@ -75,19 +75,19 @@ const fa: Words<typeof en> = {
   settings: {
     title: 'هویت و چالش',
     identity: 'هویت معاملاتی (یک جمله)',
-    identityHint: 'نمونه: من معامله‌گری هستم که فقط PLAY-1 را از کارت آماده اجرا می‌کند.',
+    identityHint: 'نمونه: من معامله‌گری هستم که فقط پلنِ نوشته‌شده را اجرا می‌کند.',
     identityError: 'یک جمله: یک خط، حداکثر 200 نویسه',
-    challenge: 'چالش 30 روزهٔ یک ستاپ',
-    challengeFrom: (day: string): string => `از ${day} — 30 روز، فقط ستاپ‌های فهرست این حساب`,
+    challenge: 'چالش 30 روزهٔ یک پلی',
+    challengeFrom: (day: string): string => `از ${day} — 30 روز، فقط پلی‌های فهرست این حساب`,
     challengeStarts: 'با ذخیره، از امروز شروع می‌شود',
-    noList: 'این حساب فهرست ستاپ ندارد — در «قوانین پراپ» بنویسید؛ تا آن وقت چالش چیزی نمی‌شمارد.',
+    noList: 'این حساب فهرست پلی ندارد — در «قوانین پراپ» بنویسید؛ تا آن وقت چالش چیزی نمی‌شمارد.',
   },
   stats: {
     identity: (text: string): string => `هویت: «${text}»`,
-    challenge: (day: number, adherent: number): string => `چالش یک ستاپ: روز ${String(day)} از 30 · پایبند ${String(adherent)}`,
-    over: (adherent: number): string => `چالش یک ستاپ تمام شد: پایبند ${String(adherent)} از 30`,
+    challenge: (day: number, adherent: number): string => `چالش یک پلی: روز ${String(day)} از 30 · پایبند ${String(adherent)}`,
+    over: (adherent: number): string => `چالش یک پلی تمام شد: پایبند ${String(adherent)} از 30`,
     broken: (days: string): string => ` · شکسته: ${days}`,
-    noList: 'چالش یک ستاپ: این حساب فهرست ستاپ ندارد — چیزی شمرده نمی‌شود',
+    noList: 'چالش یک پلی: این حساب فهرست پلی ندارد — چیزی شمرده نمی‌شود',
   },
 }
 

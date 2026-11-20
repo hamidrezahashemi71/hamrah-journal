@@ -1,5 +1,5 @@
 /**
- * **The plans panel** (PIN-1, D-1005) — `FARSI_COPY_REVIEW.md` §127, PROPOSED for the owner's ruling. The figure
+ * **The plans panel** (PIN-1, D-1005) — `FARSI_COPY_REVIEW.md` §127, APPROVED 2026-11-20. The figure
  * captions, the side, «کپی شد» and the failure sentence are the card's own approved words (`RISK_WORDS`), and the play's
  * «بدون پلی» is `PLAYS_WORDS`' — none of them is repeated here.
  */
@@ -10,7 +10,7 @@ const en = {
   heading: 'Open plans',
   none: 'No open plan.',
   /** A plan with no entry, stop or target typed: its figures are words in its text (a prep plan before its trigger). */
-  approximate: "Approximate figures only, in the plan's text — nothing to copy.",
+  approximate: 'Approximate figures — nothing to copy.',
   /** The open plans could not be read: no number is shown, so a stale one cannot be pasted. */
   readFailed: 'The plans could not be read — nothing to copy until they are read again.',
   /** Beside the side, on a plan MetaTrader already holds (his Q3). */

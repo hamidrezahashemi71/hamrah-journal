@@ -58,7 +58,7 @@ describe('the line', () => {
 
   it('says «نامعلوم» with no figures and no press', () => {
     const markup = html('fa', UNKNOWN, null, true)
-    expect(markup).toContain('پیشنهاد: نامعلوم (کمتر از 60 میلهٔ M5)')
+    expect(markup).toContain('پیشنهاد: نامعلوم (کمتر از 60 کندل M5)')
     expect(markup).not.toContain('<button')
   })
 

@@ -14,7 +14,7 @@ const fa: Words<typeof en> = {
     TWO_TRADES: 'دو معامله',
     MOOD_GATE: 'قانون حال',
     TIME: 'ساعت',
-    MISSED_URGE: 'حس جبرانِ ستاپ از دست‌رفته',
+    MISSED_URGE: 'حس جبرانِ پلیِ از دست‌رفته', // §124 Q1, APPROVED 2026-11-20
     BUDGET: 'بودجه',
     MANUAL: 'تصمیم خودم',
   },

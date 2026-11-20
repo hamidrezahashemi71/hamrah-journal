@@ -11,7 +11,7 @@ import type { ReactNode } from 'react'
  */
 const words = {
   setup: {
-    label: 'Setup',
+    label: 'Play',
     blank: 'Not tagged',
     inherited: 'from leg 1',
   },
@@ -54,9 +54,9 @@ const words = {
   },
   /** The small line on a `#trade` in the day view: setup · plan · mistakes, with a dash where he has not answered. */
   line: {
-    setup: (name: string): ReactNode => `Setup ${name}`,
-    setupInherited: (name: string, from: string): ReactNode => `Setup ${name} (${from})`,
-    noSetup: 'Setup —',
+    setup: (name: string): ReactNode => `Play ${name}`,
+    setupInherited: (name: string, from: string): ReactNode => `Play ${name} (${from})`,
+    noSetup: 'Play —',
     adherence: (answer: string): ReactNode => `As planned: ${answer.toLowerCase()}`,
     noAdherence: 'As planned? —',
     mistakes: (count: string): ReactNode => `Mistakes ${count}`,

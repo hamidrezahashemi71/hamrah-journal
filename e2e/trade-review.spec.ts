@@ -40,20 +40,20 @@ test('a trade is tagged in its form, its folded row says setup · plan · mistak
 
   // --- A day opens folded, and the folded trade already says what is missing: a dash for each, and no mistake count.
   await expect(line(page)).toHaveCount(1)
-  await expect(line(page)).toHaveText('Setup —·As planned? —')
+  await expect(line(page)).toHaveText('Play —·As planned? —')
   await expect(line(page)).toHaveAttribute('data-review-setup', '')
   expect(await rowOf(page, accountId, today, trade.id)).toMatchObject({ setup_id: null, checklist_answers: null, plan_adherence: null, mistake_tags: null })
 
   // --- The form: no checklist until a setup that has one is chosen, and every select opens on "not answered".
   await page.locator('ol > li').filter({ hasText: '#trade' }).getByRole('button', { name: 'Edit' }).click()
   await expect(dialog(page)).toBeVisible()
-  await expect(box(page, 'Setup')).toHaveValue('')
+  await expect(box(page, 'Play')).toHaveValue('')
   await expect(box(page, 'Did I follow my plan?')).toHaveValue('')
   await expect(dialog(page).locator('[data-review="checklist"]')).toHaveCount(0)
 
-  await box(page, 'Setup').selectOption({ label: 'Main' })
+  await box(page, 'Play').selectOption({ label: 'Main' })
   await expect(dialog(page).locator('[data-review="checklist"]')).toHaveCount(0)
-  await box(page, 'Setup').selectOption({ label: 'SP2L v1.0' })
+  await box(page, 'Play').selectOption({ label: 'SP2L v1.0' })
   await expect(dialog(page).locator('[data-review-item]')).toHaveCount(8)
   for (const item of await dialog(page).locator('[data-review-item]').all()) await expect(item).toHaveValue('')
 
@@ -71,11 +71,11 @@ test('a trade is tagged in its form, its folded row says setup · plan · mistak
   })
   // --- And the folded row says it, once.
   await expect(line(page)).toHaveCount(1)
-  await expect(line(page)).toHaveText('Setup SP2L v1.0·As planned: partly·Mistakes 2')
+  await expect(line(page)).toHaveText('Play SP2L v1.0·As planned: partly·Mistakes 2')
 
   // --- Reopened, the form shows what the row holds — and an item he did not answer is still "not answered".
   await page.locator('ol > li').filter({ hasText: '#trade' }).getByRole('button', { name: 'Edit' }).click()
-  await expect(box(page, 'Setup')).toHaveValue('SP2L@1.0')
+  await expect(box(page, 'Play')).toHaveValue('SP2L@1.0')
   await expect(box(page, 'روند M15 هم‌جهت است')).toHaveValue('YES')
   await expect(box(page, 'داخل پنجرهٔ زمانی (09:30 تا 12:00 نیویورک)')).toHaveValue('NO')
   await expect(box(page, 'EGAP نیست')).toHaveValue('')
@@ -109,7 +109,7 @@ test('a mistake the guard measured is offered on the card and taken in one click
   const proposal = page.locator('[data-mistake-proposal]')
   await expect(proposal).toHaveCount(1)
   await expect(proposal).toHaveText('Tag “Moved stop away” (R16)')
-  await expect(line(page)).toHaveText('Setup —·As planned? —·Mistakes 1')
+  await expect(line(page)).toHaveText('Play —·As planned? —·Mistakes 1')
   // Offered is not applied: the row still holds only the tag he gave it himself.
   expect((await rowOf(page, accountId, today, trade.id))?.mistake_tags).toEqual(['CHASED'])
 
@@ -117,6 +117,6 @@ test('a mistake the guard measured is offered on the card and taken in one click
 
   // --- Taken: nothing left to offer, the tag is on the row beside his own, and the line counts both.
   await expect(page.locator('[data-mistake-proposal]')).toHaveCount(0)
-  await expect(line(page)).toHaveText('Setup —·As planned? —·Mistakes 2')
+  await expect(line(page)).toHaveText('Play —·As planned? —·Mistakes 2')
   expect(await rowOf(page, accountId, today, trade.id)).toMatchObject({ mistake_tags: ['CHASED', 'MOVED_STOP'], setup_id: null, plan_adherence: null })
 })

@@ -33,8 +33,8 @@ const en = {
       `${APPROX_LABELS.stop.en} ${price} (edge ${sign} 1.0×ATR5 ${atr5}) — final: the candle before the Signal ${sign} 1.0×ATR1 (${atr1})`,
     stopRange: (price: string, sign: string, atr5: string): string => `${APPROX_LABELS.stop.en} ${price} (edge ${sign} 1.0×ATR5 ${atr5})`,
     target: (sign: string, price: string): string => `Target ≈ entry ${sign} 2R → ${price}`,
-    structuralMM: (price: string): string => `Structural: ${price} (MM)`,
-    structuralEdge: (price: string, kind: string): string => `Structural: ${price} (opposite edge ${kind})`,
+    structuralMM: (price: string): string => `Structural target: ${price} (MM)`,
+    structuralEdge: (price: string, kind: string): string => `Structural target: ${price} (opposite edge ${kind})`,
     /** UX-8 A4: a trend day's level behind the 09:30 close — the owner's words. */
     behind: { LONG: 'If price comes back here the up structure is void — PLAY-2', SHORT: 'If price comes back here the down structure is void — PLAY-2' },
   },

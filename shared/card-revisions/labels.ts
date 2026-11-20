@@ -70,7 +70,7 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   close_target_scaled: { fa: 'حد سود هنگام بستن', en: 'Target at close' },
   pyramid_id: { fa: 'پیرامید', en: 'Pyramid' },
   leg_index: { fa: 'پله', en: 'Leg' },
-  setup_id: { fa: 'ستاپ', en: 'Setup' },
+  setup_id: { fa: 'پلی', en: 'Play' }, // §124 Q1 (2026-11-20): the card's own word
   checklist_answers: { fa: 'چک‌لیست ورود', en: 'Entry checklist' },
   plan_adherence: { fa: 'طبق پلنم عمل کردم؟', en: 'Did I follow my plan?' },
   mistake_tags: { fa: 'اشتباه‌ها', en: 'Mistakes' },

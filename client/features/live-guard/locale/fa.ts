@@ -93,7 +93,7 @@ const words: Words<typeof en> = {
   dayContext: { UP: 'صعودی', DOWN: 'نزولی', RANGE: 'رنج' },
   shotSide: { entry: 'ورود', exit: 'خروج' },
   // §48 — what R17 names as still missing on a closed trade. «طبق پلن؟» is his ruling (2026-10-11), over «پاسخ پلن».
-  missing: { reason: 'دلیل', setup: 'ستاپ', adherence: 'طبق پلن؟', exit: 'دلیل خروج' }, // `exit`: GREEN-3, PROPOSED
+  missing: { reason: 'دلیل', setup: 'پلی', adherence: 'طبق پلن؟', exit: 'دلیل خروج' }, // `exit`: GREEN-3, PROPOSED
   legs: (count: string): ReactNode => sentence(ltr(count), ' معاملهٔ باز با هم.'),
   halved: 'تا وقتی حساب در دراودان است، این سقف نصف می‌شود.',
   perTrade: (risk: string): ReactNode => sentence('ریسک هر معامله ', ltr(risk), '.'),

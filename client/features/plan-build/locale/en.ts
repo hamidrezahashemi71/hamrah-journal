@@ -43,7 +43,7 @@ const en = {
   },
   atrHint: 'ATR: the mean range of the last 14 closed M5 bars (high − low).',
   /** A prep level's plan whose «از تحلیل» was moved off its prep card before the first save (N3, §122). */
-  prepLink: 'This plan was made from a prep level and waits for its trigger — keep «From analysis» on the prep card it was made from (automatic prep 09:30).',
+  prepLink: 'A prep plan — «From analysis» must stay on its prep card.',
   grade: {
     label: 'Plan grade',
     line: (grade: string): string => `Plan grade: ${grade}`,

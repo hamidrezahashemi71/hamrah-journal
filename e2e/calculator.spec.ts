@@ -384,8 +384,8 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   const sell = cards.filter({ has: page.locator('[data-scenario-label]', { hasText: 'Sell high' }) })
   await expect(buy.locator('[data-scenario-siblings]')).toHaveText('Either/or with: Sell high')
   await expect(sell.locator('[data-scenario-siblings]')).toHaveText('Either/or with: Buy pullback')
-  await expect(buy.locator('[data-plan-setup]')).toHaveText('Setup SP2L v1.0')
-  await expect(sell.locator('[data-plan-setup]')).toHaveText('Setup Main')
+  await expect(buy.locator('[data-plan-setup]')).toHaveText('Play SP2L v1.0')
+  await expect(sell.locator('[data-plan-setup]')).toHaveText('Play Main')
   // Neither was taken, so neither says the other was.
   await expect(page.locator('[data-scenario-not-taken]')).toHaveCount(0)
 

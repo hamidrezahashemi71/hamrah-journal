@@ -54,8 +54,8 @@ describe('alertText', () => {
   /** Session 6 (§48): one list form, naming only what is missing — and a row stored before it reads as the reason. */
   it('says what a closed trade still lacks, in one list', () => {
     const at = { symbol: 'XAUUSD', local_minute: 690 }
-    expect(said('R17', { ...at, missing: 'reason+setup+adherence' })).toBe('XAUUSD 11:30 — still to do: reason, setup, plan answer.')
-    expect(said('R17', { ...at, missing: 'setup' })).toBe('XAUUSD 11:30 — still to do: setup.')
+    expect(said('R17', { ...at, missing: 'reason+setup+adherence' })).toBe('XAUUSD 11:30 — still to do: reason, play, plan answer.')
+    expect(said('R17', { ...at, missing: 'setup' })).toBe('XAUUSD 11:30 — still to do: play.')
     expect(said('R17', at)).toBe('XAUUSD 11:30 — still to do: reason.')
     expect(renderToStaticMarkup(alertText(alert('R17', { ...at, missing: 'reason+adherence' }), wordsFor(LIVE_GUARD_WORDS, 'fa'), 'USD'))).toBe(
       'معاملهٔ <bdi dir="ltr">XAUUSD</bdi> ساعت <bdi dir="ltr">11:30</bdi> — هنوز مانده: دلیل، طبق پلن؟.',

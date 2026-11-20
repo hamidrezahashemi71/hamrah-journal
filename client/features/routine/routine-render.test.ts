@@ -150,10 +150,10 @@ describe('the lines', () => {
 
   it('the challenge’s one line atop «آمار» — nothing while off, broken days by date, the end said', () => {
     expect(challengeLine({ state: 'OFF' }, fa)).toBeNull()
-    expect(challengeLine({ state: 'NO_LIST', from: '2026-11-02' }, fa)).toBe('چالش یک ستاپ: این حساب فهرست ستاپ ندارد — چیزی شمرده نمی‌شود')
+    expect(challengeLine({ state: 'NO_LIST', from: '2026-11-02' }, fa)).toBe('چالش یک پلی: این حساب فهرست پلی ندارد — چیزی شمرده نمی‌شود')
     const on = { state: 'ON' as const, from: '2026-11-02', to: '2026-12-01', day_n: 10, over: false, adherent: 4, broken: ['2026-11-03', '2026-11-06'], days: [] }
-    expect(challengeLine(on, fa)).toBe('چالش یک ستاپ: روز 10 از 30 · پایبند 4 · شکسته: 11-03، 11-06')
-    expect(challengeLine({ ...on, broken: [], over: true, day_n: 30 }, fa)).toBe('چالش یک ستاپ تمام شد: پایبند 4 از 30')
+    expect(challengeLine(on, fa)).toBe('چالش یک پلی: روز 10 از 30 · پایبند 4 · شکسته: 11-03، 11-06')
+    expect(challengeLine({ ...on, broken: [], over: true, day_n: 30 }, fa)).toBe('چالش یک پلی تمام شد: پایبند 4 از 30')
   })
 })
 

@@ -22,7 +22,7 @@ describe('the prep card’s text', () => {
   it('writes F1 in its fixed layout: the reading, the ladder highest first, the news, the account', () => {
     expect(prepCardBody(F1).split('\n')).toEqual([
       'پرپ خودکار 09:30 — XAUUSD · 2026-11-09',
-      'ساختار (اندیکاتور): رنج · 0.43 · 8.0 ATR · ATR5 4.27 · ATR1 1.62 · 102 میلهٔ M5',
+      'ساختار (اندیکاتور): رنج · 0.43 · 8.0 ATR · ATR5 4.27 · ATR1 1.62 · 102 کندل M5',
       '',
       'سطوح:',
       'OR-H 4134.19 ×2',

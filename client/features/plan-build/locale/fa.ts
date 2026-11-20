@@ -16,7 +16,7 @@ const fa = {
     NO_PREP: 'سطوح این کارت پرپ در ژورنال نیست.',
     UNREACHABLE: 'ژورنال پاسخ نداد.',
   },
-  // §115 (PREP-1) — PROPOSED.
+  // §115 (PREP-1) — APPROVED by the owner, 2026-11-20.
   prepLevel: { OR_HIGH: 'سقف OR (01:00–09:30)', OR_LOW: 'کف OR (01:00–09:30)' },
   source: {
     level: (name: string): string => `از ${name}`,
@@ -38,7 +38,7 @@ const fa = {
     AFTER_TRIGGER: 'ورود، حد ضرر و حد سود بعد از تریگر — ارقام تقریبی‌شان در متن پلن است.', // §121 (UX-8 A1)
   },
   atrHint: 'ATR: میانگین دامنهٔ 14 کندل بستهٔ M5 (سقف − کف).',
-  prepLink: 'این پلن از سطح پرپ ساخته شده و منتظر تریگر است — «از تحلیل» را روی همان کارت «پرپ خودکار 09:30» نگه دارید.',
+  prepLink: 'پلن پرپ — «از تحلیل» باید همان کارت پرپ بماند.', // §122 Q1, APPROVED 2026-11-20: the shorter sentence
   grade: {
     label: 'درجهٔ پلن',
     line: (grade: string): string => `درجهٔ پلن: ${grade}`,

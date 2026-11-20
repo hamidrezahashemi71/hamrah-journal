@@ -127,7 +127,7 @@ test('a plan names the trade recorded from it and the trade its plan; each goes 
   await unfoldAll(page)
   const planRow = rowOf(page, 'Plan Charlie')
   const tradeRow = rowOf(page, 'Trade Charlie')
-  await expect(planRow.locator('[data-plan-link]')).toHaveText(/^The trade of \d\d:\d\dGo to the trade$/)
+  await expect(planRow.locator('[data-plan-link]')).toHaveText(/^Filled: the trade of \d\d:\d\dGo to the trade$/)
   await expect(tradeRow.locator('[data-plan-link]')).toHaveText(/^From the plan of \d\d:\d\dGo to the plan$/)
   const order = await page.locator('ol > li').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-card-id')))
 

@@ -22,7 +22,7 @@ const en = {
     /** The symbol it read and the two figures, left to right in both languages: «(XAUUSD · 0.77 · 11.9 ATR)». */
     figures: (symbol: string, ratio: string, move: string): string => `(${symbol} · ${ratio} · ${move} ATR)`,
   },
-  /** «بررسی دوبارهٔ ساختار» (UX-10B item 8, D-1019) — §131, PROPOSED. «وصف جلسه تا اینجا، نه پیش‌بینی» is his. */
+  /** «بررسی دوبارهٔ ساختار» (UX-10B item 8, D-1019) — §131, APPROVED 2026-11-20. «وصف جلسه تا اینجا، نه پیش‌بینی» is his. */
   recheck: {
     action: 'Re-check the structure',
     measuring: 'Measuring the last 102 closed M5 bars…',
@@ -31,7 +31,7 @@ const en = {
     close: 'Close',
     changed: 'A new bar closed and the reading moved — this is the new one.',
     callChanged: 'The day’s structure changed in the meantime — nothing was adopted.',
-    history: 're-check',
+    history: 'from the re-check',
     reason: {
       SIM: 'Not available in the simulator.',
       NOT_WATCHED: 'The guard is not watching this account.',

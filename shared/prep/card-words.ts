@@ -9,7 +9,7 @@ export const PREP_CARD_FA = {
   title: (symbol: string, brokerDay: string): string => `پرپ خودکار 09:30 — ${symbol} · ${brokerDay}`,
   labels: { UP: 'ترند صعودی', DOWN: 'ترند نزولی', RANGE: 'رنج' } satisfies Record<PrepLabel, string>,
   context: (label: string, ratio: string, move: string, atr5: string, atr1: string, bars: number): string =>
-    `ساختار (اندیکاتور): ${label} · ${ratio} · ${move} ATR · ATR5 ${atr5} · ATR1 ${atr1} · ${String(bars)} میلهٔ M5`,
+    `ساختار (اندیکاتور): ${label} · ${ratio} · ${move} ATR · ATR5 ${atr5} · ATR1 ${atr1} · ${String(bars)} کندل M5`,
   levels: 'سطوح:',
   /** MM and RN are never an entry: what each is for, beside its price. */
   role: { MM: 'تارگت ساختاری', RN: 'مگنت' },

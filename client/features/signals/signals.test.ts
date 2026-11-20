@@ -47,7 +47,7 @@ describe('the list', () => {
     expect(markup).toContain('رنج')
     expect(markup).toContain('خبر ±15')
     expect(markup).toContain('خبر نامعلوم') // the first row's calendar was not read: said, never shown as clear
-    expect(markup).toContain('title="میلهٔ سیگنال 10:51 ساعت بروکر"')
+    expect(markup).toContain('title="کندل سیگنال 10:51 ساعت بروکر"')
     expect(markup).not.toContain('<button')
   })
 

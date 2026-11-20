@@ -22,7 +22,7 @@ const ORDER: ExecutorOrder = {
 describe('a gate row', () => {
   it('words each reason with its numbers', () => {
     expect(gateText({ key: 'budget-low', room_minor: 5_000, risk_minor: 5_200 }, fa, money, mood)).toBe('✖ جای بودجهٔ روز 50.00 USD کمتر از ریسک پلن 52.00 USD')
-    expect(gateText({ key: 'rr-below', rr_hundredths: 140, min_hundredths: 200, source: 'setup' }, fa, money, mood)).toBe('✖ R:R 1.40 کمتر از حداقل 2.00 (ستاپ)')
+    expect(gateText({ key: 'rr-below', rr_hundredths: 140, min_hundredths: 200, source: 'setup' }, fa, money, mood)).toBe('✖ R:R 1.40 کمتر از حداقل 2.00 (پلی)')
     expect(gateText({ key: 'incomplete', missing: ['target', 'lots'] }, fa, money, mood)).toBe('✖ پلن کامل نیست: حد سود، حجم')
     expect(gateText({ key: 'revenge', until_broker_unix: Date.parse('2026-10-22T12:15:00Z') / 1000 }, en, money, mood)).toBe('✖ The window after a loss runs until 12:15 broker time')
     expect(gateText({ key: 'heartbeat-stale' }, fa, money, mood)).toBe('✖ اجراکننده در متاتریدر روشن نیست')
@@ -68,7 +68,7 @@ describe('S7 — a plan sent again (UX-9 item 1, §128)', () => {
     expect(gateText({ key: 'plan-waiting' }, fa, money, mood)).toBe('✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود')
     expect(gateText({ key: 'plan-live', expires_broker: '2026-10-22T12:52:00' }, fa, money, mood)).toBe('✖ سفارش این پلن در متاتریدر است (تا 12:52 بروکر) — اول «لغو سفارش»')
     expect(gateText({ key: 'plan-cancelling' }, fa, money, mood)).toBe('✖ لغو سفارش فرستاده شد — منتظر برداشته شدن')
-    expect(gateText({ key: 'plan-unknown' }, fa, money, mood)).toBe('✖ نتیجهٔ سفارش قبلی معلوم نیست — در متاتریدر ببینید؛ این پلن دوباره فرستاده نمی‌شود')
+    expect(gateText({ key: 'plan-unknown' }, fa, money, mood)).toBe('✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید')
     expect(gateText({ key: 'plan-filled' }, fa, money, mood)).toBe('✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود')
   })
 

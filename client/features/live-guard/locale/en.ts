@@ -68,7 +68,7 @@ const words = {
   /** Which fill R21's picture was for. */
   shotSide: { entry: 'entry', exit: 'exit' },
   /** What R17 names as still missing on a closed trade (session 6) — only the ones that are. */
-  missing: { reason: 'reason', setup: 'setup', adherence: 'plan answer', exit: 'exit reason' },
+  missing: { reason: 'reason', setup: 'play', adherence: 'plan answer', exit: 'exit reason' },
   /** After R4's sentence, when it applies. */
   legs: (count: string): ReactNode => `${count} positions together.`,
   halved: 'The limit is halved while the account is in drawdown.',

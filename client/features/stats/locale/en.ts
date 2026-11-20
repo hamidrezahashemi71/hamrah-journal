@@ -10,7 +10,7 @@ const en = {
   loadError: (why: string): string => `The statistics could not be read: ${why}`,
   /** A failed read by the name the server gave it (UX-8 B3, D-981, `shared/stats-failure.ts`) — the cause is in its log. */
   failure: {
-    JOURNAL_BUSY: 'the journal was busy at that moment — open the page again in a moment',
+    JOURNAL_BUSY: 'the journal was busy — open it again',
     JOURNAL_UNREADABLE: 'the journal file could not be opened — the server log says why',
     DATA_INCOHERENT: 'the statistics data does not agree with itself — the server log says where',
     UNKNOWN: 'server error — the details are in the server log',
@@ -32,7 +32,7 @@ const en = {
       `Closes by my rule: ${String(byPlan)} of ${String(closes)} · other ${String(other)} · reason not known ${String(unread)}`,
     gates: (gated: number, n: number, rows: number): string => `Entered despite a panel warning: ${String(gated)} of ${String(n)} (${String(rows)} rows)`,
     mistakes: (perTrade: string, total: number, n: number): string => `Mistakes per trade: ${perTrade} (${String(total)} tags, n ${String(n)})`,
-    outside: (outside: number, read: number): string => `Setup outside the account’s list: ${String(outside)} of ${String(read)}`,
+    outside: (outside: number, read: number): string => `Play outside the account’s list: ${String(outside)} of ${String(read)}`,
   },
   works: 'What works',
   costs: 'What cost',
@@ -41,7 +41,7 @@ const en = {
   none: 'None in this range.',
   columns: { cell: 'Cell', sum: 'Total', perTrade: 'Per trade' },
   dimension: {
-    setup: 'Setup', entry_type: 'Entry', entry_mood: 'Mood at entry', session: 'Session', plan_age: 'Plan age',
+    setup: 'Play', entry_type: 'Entry', entry_mood: 'Mood at entry', session: 'Session', plan_age: 'Plan age',
     since_loss: 'Since the last loss', trade_no: 'Trade of the day', exit_reason: 'Exit', after_peak: 'Day after a new peak',
     order_type: 'Order type', // GREEN-4, §122
   },
@@ -72,7 +72,7 @@ const en = {
     noneYet: 'none',
   },
   missed: {
-    title: 'Missed setups',
+    title: 'Missed plays',
     line: (n: number, target: number, stop: number, neither: number, ambiguous: number, unread: number): string =>
       `${String(n)} missed — to the target ${String(target)} · to the stop ${String(stop)} · neither ${String(neither)} · unclear ${String(ambiguous)} · not read ${String(unread)}`,
     // PLAY-1A (D-994) — FARSI_COPY_REVIEW §124, PROPOSED.
@@ -153,7 +153,7 @@ const en = {
   expectancy: {
     title: 'Expectancy',
     mean: 'Expectancy per trade',
-    interval: (low: string, high: string): string => `95% interval ${low} to ${high}`,
+    interval: (low: string, high: string): string => `95% confidence interval ${low} to ${high}`,
     n: (n: number, withR: number): string => `n ${String(n)} · with an R ${String(withR)}`,
     unknownR: (n: number): string => `R unknown: ${String(n)}`,
     /** Below the minimum n the figure stays, marked (his A1, Q2) — not R2's «نمونه کم» that hides it. */
@@ -180,7 +180,7 @@ const en = {
   },
   plays: {
     title: 'By play',
-    columns: { play: 'Play (setup)', winRate: 'Win rate', expectancy: 'Expectancy', net: 'Net' },
+    columns: { play: 'Play', winRate: 'Win rate', expectancy: 'Expectancy', net: 'Net' },
   },
   // STATS-1C group B (D-987) — §123, PROPOSED. «طبق پلن» and «R:R هدف» are his (the brief).
   kpi: {
@@ -189,8 +189,8 @@ const en = {
     winRateValue: (pct: string, wins: number, n: number): string => `${pct} (${String(wins)} of ${String(n)})`,
     trades: 'Trades',
     tradesValue: (closed: number, open: number): string => `${String(closed)} closed · ${String(open)} open`,
-    daily: 'Daily drawdown (R30)',
-    total: 'Total drawdown (R31)',
+    daily: 'Daily drawdown',
+    total: 'Total drawdown',
     /** The worst measured day's use of the cap; `bound`: its low is an overlap's worst case, so it used at most this. */
     used: (bound: boolean, used: string, cap: string, pct: string): string => `${bound ? '≤ ' : ''}${used} of ${cap} (${pct})`,
     worstDay: (day: string): string => `worst day ${day}`,
@@ -198,7 +198,7 @@ const en = {
     noneMeasured: (n: number): string => `no day measured — ${String(n)} without a reading`,
     off: 'off',
     /** R31 trailing is not measured on this page (D-987): said, not shown as a figure that may be too low. */
-    trailing: 'of the balance peak — not measured here: MetaTrader moves the peak with every deal, the journal keeps it by day',
+    trailing: 'of the balance peak — not measured here',
   },
   outcomes: {
     title: 'Outcomes',
@@ -219,13 +219,13 @@ const en = {
     summary: (n: number): string => `Closed trades (${String(n)})`,
     // UX-10B item 7 (D-1018) — FARSI_COPY_REVIEW §131, PROPOSED: the table's new columns, and its fold on the day's page.
     columns: {
-      day: 'Day', time: 'Time', symbol: 'Symbol', side: 'Side', setup: 'Setup', entry: 'Entry', stop: 'Stop', target: 'Target',
+      day: 'Day', time: 'Time', symbol: 'Symbol', side: 'Side', setup: 'Play', entry: 'Entry', stop: 'Stop', target: 'Target',
       net: 'Net', swap: 'Swap', commission: 'Commission', adherence: 'Per plan', rr: 'R:R target',
     },
     side: { LONG: 'Buy', SHORT: 'Sell' },
   },
   dayTrades: {
-    summary: 'Closed trades filed on this day',
+    summary: 'This day’s closed trades',
     none: 'No closed trade is filed on this day.',
     loadError: 'The trades could not be read.',
   },

@@ -2,7 +2,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * `FARSI_COPY_REVIEW.md` §125 — PROPOSED, for the owner's ruling (PLAYS-1B item 1). «پلی» and «بدون پلی» are his (PLAY-1A's
+ * `FARSI_COPY_REVIEW.md` §125 — APPROVED by the owner, 2026-11-20 (PLAYS-1B item 1). «پلی» and «بدون پلی» are his (PLAY-1A's
  * brief); a plan's states are the day review's line («پر شد · گرفته نشد · پر نشد · باز»), UX-8 A6's chip («کنار گذاشته
  * شد», §121) and his «از دست رفت».
  */
@@ -19,21 +19,21 @@ const fa = {
     NOT_FILLED: 'پر نشد',
     WITHDRAWN: 'کنار گذاشته شد',
     MISSED: 'از دست رفت',
-    // UX-11A1 (0077), §135 PROPOSED — a plan's «بسته شد» said whole, beside a trade's own «بسته شد».
+    // UX-11A1 (0077), §135 APPROVED 2026-11-20 — a plan's «بسته شد» said whole, beside a trade's own «بسته شد».
     EXPIRED: 'منقضی شد',
     LAPSED: 'خودش بسته شد',
   },
   kept: 'این کارت پلی دارد — همان ماند',
   loadError: (why: string): string => `کارت‌ها خوانده نشد: ${why}`,
   accountsError: (why: string): string => `حساب‌ها خوانده نشد: ${why}`,
-  /** §126, PROPOSED — «ریسک بعداً وارد شد» and the three causes are the queue block's; «برگرداندن» the trigger strip's (§121). */
+  /** §126, APPROVED 2026-11-20 (Q1 «R نامعلوم», Q3 the shorter cause, Q4 the hint's last sentence dropped) — «ریسک بعداً وارد شد» and the three causes are the queue block's; «برگرداندن» the trigger strip's (§121). */
   noR: {
-    count: (n: number, typed: number): string => `بدون R از استاپ: ${String(n)}${typed > 0 ? ` · ریسک بعداً واردشده: ${String(typed)}` : ''}`,
-    hint: 'معاملهٔ بسته‌ای که استاپی برای سنجیدن R ندارد. می‌توانید ریسکش را یک بار به پول وارد کنید — 15 ثانیه برای برگرداندن، بعد قطعی است. «آمار» این‌ها را در خطی جدا نشان می‌دهد، هرگز در یک رقم R.',
+    count: (n: number, typed: number): string => `R نامعلوم: ${String(n)}${typed > 0 ? ` · ریسک بعداً واردشده: ${String(typed)}` : ''}`,
+    hint: 'معاملهٔ بسته‌ای که استاپی برای سنجیدن R ندارد. می‌توانید ریسکش را یک بار به پول وارد کنید — 15 ثانیه برای برگرداندن، بعد قطعی است.',
     empty: 'همهٔ معامله‌های بستهٔ این بازه R از استاپ دارند.',
     cause: {
       NO_STOP: 'بدون استاپ',
-      STOP_LATER_UNSEEN: 'استاپ بعداً گذاشته شد — زمانش دیده نشد',
+      STOP_LATER_UNSEEN: 'استاپ دیرتر — زمانش نامعلوم',
       RISK_UNKNOWN: 'ریسک نامعلوم',
     },
     label: (currency: string): string => `ریسک (${currency})`,

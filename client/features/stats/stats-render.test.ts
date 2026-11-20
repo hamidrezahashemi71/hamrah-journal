@@ -102,7 +102,7 @@ describe('STATS-1B’s blocks as drawn', () => {
 /** **A failed read in his language** (UX-8 B3, D-981): the server's name becomes its sentence, never «internal error». */
 describe('a failed read on the page', () => {
   it('says the name the server gave in Farsi, the app’s bare «internal error» as the server-error sentence, and a refusal as it came', () => {
-    expect(loadErrorText(STATS_WORDS.fa, 'JOURNAL_BUSY')).toBe('آمار خوانده نشد: ژورنال همان لحظه مشغول بود — چند لحظه بعد صفحه را دوباره باز کنید')
+    expect(loadErrorText(STATS_WORDS.fa, 'JOURNAL_BUSY')).toBe('آمار خوانده نشد: ژورنال مشغول بود — دوباره باز کنید')
     expect(loadErrorText(STATS_WORDS.fa, 'internal error')).toBe('آمار خوانده نشد: خطای سرور — جزئیاتش در لاگ سرور ثبت شد')
     expect(loadErrorText(STATS_WORDS.fa, 'DATA_INCOHERENT')).toBe('آمار خوانده نشد: داده‌های آمار با هم نمی‌خوانند — جایش در لاگ سرور ثبت شد')
     expect(loadErrorText(STATS_WORDS.en, 'JOURNAL_UNREADABLE')).toBe('The statistics could not be read: the journal file could not be opened — the server log says why')

@@ -67,7 +67,7 @@ const words: Words<typeof en> = {
     sumR: (r: string, count: number): ReactNode => sentence('جمع ', ltr(`${r} R`), ' (n=', ltr(String(count)), ')'),
     noR: 'بدون R: هیچ معامله‌ای حد ضرر اولیه ندارد',
     process: 'فرایند',
-    setupNamed: 'ستاپ نام برده شده',
+    setupNamed: 'پلی نام برده شده', // §124 Q1, APPROVED 2026-11-20
     checklist: 'چک‌لیست',
     complete: 'کامل',
     incomplete: 'ناقص',

@@ -37,7 +37,7 @@ describe('a trade’s stamp line', () => {
   })
 
   it('ends with «فردا» as the guard froze it, and the setup lock — nothing for a state not recorded (SURVIVE-1)', () => {
-    expect(line({ entry_source: 'MANUAL', alive_tomorrow: 'at_risk', setup_outside: true })).toBe('بدون پلن · دستی · فردا: در خطر · ستاپ خارج از فهرست')
+    expect(line({ entry_source: 'MANUAL', alive_tomorrow: 'at_risk', setup_outside: true })).toBe('بدون پلن · دستی · فردا: در خطر · پلی خارج از فهرست')
     expect(line({ alive_tomorrow: 'yes' }, en)).toBe('no plan · tomorrow: yes')
   })
 

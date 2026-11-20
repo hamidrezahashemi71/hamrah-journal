@@ -13,7 +13,7 @@ const words: Words<typeof en> = {
   news: 'خبر ±15',
   newsUnknown: 'خبر نامعلوم',
   levels: (e1: string, sl: string, tp: string): string => `E1 ${e1} · SL ${sl} · TP ${tp}`,
-  brokerTime: (time: string): string => `میلهٔ سیگنال ${time} ساعت بروکر`,
+  brokerTime: (time: string): string => `کندل سیگنال ${time} ساعت بروکر`,
 }
 
 export default words

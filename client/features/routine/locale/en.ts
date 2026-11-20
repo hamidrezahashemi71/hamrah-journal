@@ -1,5 +1,5 @@
 /**
- * **«آیین پیش‌بازار», his identity and the one-setup challenge** (SMB7-C) — `FARSI_COPY_REVIEW.md` §116, PROPOSED. The
+ * **«آیین پیش‌بازار», his identity and the one-setup challenge** (SMB7-C) — `FARSI_COPY_REVIEW.md` §116, APPROVED by the owner, 2026-11-20. The
  * steps' names are `playbook/MARKET_PREP.md`'s stages; figures stay Latin (P1). Never «کانتکست» in Farsi: the day's
  * call is its structure (D-934, `structure-rename.test.ts`).
  */
@@ -79,20 +79,20 @@ const en = {
   settings: {
     title: 'Identity and challenge',
     identity: 'Trading identity (one sentence)',
-    identityHint: 'For example: I am a trader who executes PLAY-1 only, from a ready card.',
+    identityHint: 'For example: I am a trader who executes only a written plan.',
     identityError: 'One sentence: one line, at most 200 characters',
-    challenge: '30-day one-setup challenge',
-    challengeFrom: (day: string): string => `From ${day} — 30 days, only the setups on this account’s list`,
+    challenge: '30-day one-play challenge',
+    challengeFrom: (day: string): string => `From ${day} — 30 days, only the plays on this account’s list`,
     challengeStarts: 'Starts today once saved',
-    noList: 'This account has no setup list — set one in «Prop rules»; until then the challenge counts nothing.',
+    noList: 'This account has no play list — set one in «Prop rules»; until then the challenge counts nothing.',
   },
   /** Atop «آمار» (S6, S7, R4). */
   stats: {
     identity: (text: string): string => `Identity: «${text}»`,
-    challenge: (day: number, adherent: number): string => `One-setup challenge: day ${String(day)} of 30 · kept ${String(adherent)}`,
-    over: (adherent: number): string => `One-setup challenge over: kept ${String(adherent)} of 30`,
+    challenge: (day: number, adherent: number): string => `One-play challenge: day ${String(day)} of 30 · kept ${String(adherent)}`,
+    over: (adherent: number): string => `One-play challenge over: kept ${String(adherent)} of 30`,
     broken: (days: string): string => ` · broken: ${days}`,
-    noList: 'One-setup challenge: this account has no setup list — nothing is counted',
+    noList: 'One-play challenge: this account has no play list — nothing is counted',
   },
 }
 

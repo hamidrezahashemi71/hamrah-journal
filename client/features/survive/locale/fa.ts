@@ -69,10 +69,10 @@ const words: Words<typeof en> = {
     safetyHint: 'بدترین افت چند برابر حساب شود (پیش‌فرض 1.5).',
     chanceAgain: 'بعد از نقض افت کل',
     chanceAgainOptions: { 0: 'شانس دوم ندارد', 1: 'شانس دوم دارد' },
-    setups: 'ستاپ‌های این حساب',
-    setupsHint: 'هیچ‌کدام علامت نخورده: هر ستاپی. پلن یا معامله‌ای بیرون از فهرست هشدار می‌گیرد، هرگز رد نمی‌شود.',
+    setups: 'پلی‌های این حساب', // §124 Q1, APPROVED 2026-11-20
+    setupsHint: 'هیچ‌کدام علامت نخورده: هر پلی‌ای. پلن یا معامله‌ای بیرون از فهرست هشدار می‌گیرد، هرگز رد نمی‌شود.',
   },
-  setupOutside: 'ستاپ خارج از فهرست این حساب',
+  setupOutside: 'پلی خارج از فهرست این حساب',
   review: {
     tomorrow: 'فردا، هنگام ورود',
     tomorrowLine: (yes: string, atRisk: string, no: string, unknown: string, unrecorded: string): ReactNode =>

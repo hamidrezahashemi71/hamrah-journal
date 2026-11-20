@@ -2,7 +2,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * §133 — PROPOSED, awaiting the owner's ruling. «طبق پلن؟» and «چه چیزی مرا وارد کرد؟» are the brief's words (HOUG-1);
+ * §133 — APPROVED by the owner, 2026-11-20 (Q1 «حرکت از دست‌رفته», Q2 «دلیل ورود:»). «طبق پلن؟» and «چه چیزی مرا وارد کرد؟» are the brief's words (HOUG-1);
  * the six answers are the brief's list in his Farsi; «حالت الان؟» and the moods' names are the day-mood's (§73, §79).
  */
 const words: Words<typeof en> = {
@@ -19,7 +19,7 @@ const words: Words<typeof en> = {
   trigger: {
     BOREDOM: 'کسالت',
     RECOVER_LOSS: 'جبران ضرر',
-    MISSED_MOVE: 'حرکتی که از دست رفت',
+    MISSED_MOVE: 'حرکت از دست‌رفته',
     FEAR_GIVING_BACK: 'ترس از پس دادن سود',
     LONG_WAIT: 'انتظار طولانی',
     CLEAR_SETUP: 'ستاپ واضح',
@@ -36,7 +36,7 @@ const words: Words<typeof en> = {
   line: {
     mood: 'حالت:',
     adherence: 'طبق پلن:',
-    trigger: 'ورود:',
+    trigger: 'دلیل ورود:',
     answer: 'پاسخ دادن',
   },
   strip: {

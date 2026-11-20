@@ -25,7 +25,7 @@ const en = {
   planGroup: (local: string, names: readonly ReactNode[]): ReactNode => sentence(`${local} · `, ...names.flatMap((name, at) => (at === 0 ? [name] : [', ', name]))),
   /** A release's mark, said to a screen reader; and the legend in the (i) beside «News plan» (UX-8 A7, GREEN-4, §122). */
   importance: { HIGH: 'High impact', MEDIUM: 'Medium impact' },
-  legend: '● High impact: the ±15-minute window and the alerts are for these · ○ Medium impact: shown here only — it blocks, grades and warns of nothing',
+  legend: '● High impact — window and alerts · ○ Medium impact — shown only',
   /** The strip's one muted line on a day with no release (BUG-2, §66). */
   quiet: 'No major news today',
   /** …and on a day the calendar cannot answer for (BUG-2, §66). */

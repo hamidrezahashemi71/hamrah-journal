@@ -12,10 +12,10 @@ const en = {
   title: 'Settings',
 
   setups: {
-    title: 'Setups',
-    intro: 'A setup is one version of how you take a trade: its entry checklist, and whether it has its own exit plan. A version a card already names is never changed — a change to it is saved as a new version.',
-    loadError: 'The setups could not be read.',
-    add: 'New setup',
+    title: 'Plays',
+    intro: 'A play is one version of how you take a trade: its entry checklist, and whether it has its own exit plan. A version a card already names is never changed — a change to it is saved as a new version.',
+    loadError: 'The plays could not be read.',
+    add: 'New play',
     edit: 'Edit',
     retire: 'Retire',
     /** Beside "no setup", which is the app's own row. */
@@ -30,7 +30,7 @@ const en = {
   },
 
   form: {
-    newTitle: 'New setup',
+    newTitle: 'New play',
     editTitle: (name: ReactNode): ReactNode => sentence('Edit ', name),
     name: 'Name',
     nameError: '1 to 24 characters.',
@@ -61,7 +61,7 @@ const en = {
     save: 'Save',
     saveNewVersion: 'Save as a new version',
     saving: 'Saving…',
-    saveError: 'The setup was not saved.',
+    saveError: 'The play was not saved.',
     /** Over the form of a version a card names, once its checklist or its exit plan is changed. */
     newVersion: (title: ReactNode, cards: string): ReactNode =>
       sentence(ltr(cards), ' card(s) name ', title, ', so it stays as it is. Your change is saved as a new version: give it its own version label.'),
@@ -74,10 +74,10 @@ const en = {
   retire: {
     title: (name: ReactNode): ReactNode => sentence('Retire ', name, '?'),
     body: (cards: string): ReactNode =>
-      sentence('It leaves the setup lists and stays on the ', ltr(cards), ' card(s) that name it. A retired version is not brought back: to trade it again, save a new version.'),
+      sentence('It leaves the play lists and stays on the ', ltr(cards), ' card(s) that name it. A retired version is not brought back: to trade it again, save a new version.'),
     confirm: 'Retire',
     retiring: 'Retiring…',
-    error: 'The setup was not retired.',
+    error: 'The play was not retired.',
   },
 
   sources: {

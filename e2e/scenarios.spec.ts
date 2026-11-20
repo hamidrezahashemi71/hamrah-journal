@@ -104,7 +104,7 @@ test('a plan’s form shows its alternative and its setup, and saving it untouch
   await play.locator('[data-chip="SP2L@1.0"]').click()
   await dialog.getByRole('button', { name: 'Save' }).click()
   await dialogClosed(page)
-  await expect(cardOf(page, 'Buy the sweep').locator('[data-plan-setup]')).toHaveText('Setup SP2L v1.0')
+  await expect(cardOf(page, 'Buy the sweep').locator('[data-plan-setup]')).toHaveText('Play SP2L v1.0')
   expect(await groupOf(b)).toBe(group)
   expect(await groupOf(a)).toBe(group)
 

@@ -58,7 +58,7 @@ describe('the rows, in words', () => {
   it('what the life runs into — a ⚠ line each, the windows on the broker’s clock, his hours on his own (UX-11A2 item 6)', () => {
     const nfp = { from_broker_unix: NOON + 195 * 60, to_broker_unix: NOON + 225 * 60, names: ['Nonfarm Payrolls'] }
     const cpi = { from_broker_unix: NOON + 315 * 60, to_broker_unix: NOON + 345 * 60, names: ['CPI m/m', 'Core CPI m/m'] }
-    expect(warningText({ key: 'life-news', windows: [nfp] }, fa)).toBe('⚠ تا آن زمان از پنجرهٔ خبر پراهمیت می‌گذرد: 15:15–15:45 بروکر (Nonfarm Payrolls)')
+    expect(warningText({ key: 'life-news', windows: [nfp] }, fa)).toBe('⚠ تا آن زمان از پنجرهٔ خبر مهم می‌گذرد: 15:15–15:45 بروکر (Nonfarm Payrolls)')
     expect(warningText({ key: 'life-news', windows: [nfp, cpi] }, en)).toBe('⚠ Still waiting through a high-impact news window: 15:15–15:45 broker time (Nonfarm Payrolls) · 17:15–17:45 broker time (CPI m/m, Core CPI m/m)')
     expect(warningText({ key: 'life-hours', to_minute: 17 * 60 }, fa)).toBe('⚠ پس از پایان ساعت‌های مجاز شما، 17:00، هم منتظر می‌ماند')
     expect(warningText({ key: 'life-hours', to_minute: 2 * 60 + 5 }, en)).toBe('⚠ Still waiting after your allowed hours end, at 02:05')
@@ -66,10 +66,12 @@ describe('the rows, in words', () => {
 
   it('the price — its side as the EA compares it, and why it is refused', () => {
     expect(conditionText({ key: 'price-ok', when: 'GE', level_scaled: 416_000 }, fa, gold)).toBe('✓ لغو اگر Bid ≥ 4160.00 — اگر زودتر پر نشود؛ متاتریدر باید باز باشد')
-    expect(conditionText({ key: 'price-ea-old', version: '1.01' }, fa, gold)).toBe('✖ اجراکنندهٔ 1.01 قیمت را نمی‌پاید — نسخهٔ 1.02 لازم است')
+    expect(conditionText({ key: 'price-ea-old', version: '1.01' }, fa, gold)).toBe('✖ اجراکنندهٔ 1.01 قیمت را زیر نظر ندارد — نسخهٔ 1.02 لازم است')
     expect(conditionText({ key: 'price-ea-old', version: null }, en, gold)).toBe('✖ The executor cannot watch a price — version 1.02 is needed')
-    expect(conditionText({ key: 'price-dead', level_scaled: 415_200 }, en, gold)).toBe('✖ The Bid reaches 4152.00 before the entry can fill — the order would never fill')
-    expect(conditionText({ key: 'price-beyond', level_scaled: 414_900 }, fa, gold)).toBe('✖ 4149.00 آن سوی ورود است — سفارش اول پر می‌شود و این شرط هرگز لغو نمی‌کند')
+    // §130 Q1 (his ruling, 2026-11-20): one sentence for both refusals — the level is on the entry's side either way.
+    expect(conditionText({ key: 'price-dead', level_scaled: 415_200 }, en, gold)).toBe('✖ This level is on the entry’s side — either the order never fills or the condition never cancels')
+    expect(conditionText({ key: 'price-beyond', level_scaled: 414_900 }, en, gold)).toBe('✖ This level is on the entry’s side — either the order never fills or the condition never cancels')
+    expect(conditionText({ key: 'price-beyond', level_scaled: 414_900 }, fa, gold)).toBe('✖ این سطح سمت ورود است — یا سفارش هرگز پر نمی‌شود یا شرط هرگز لغو نمی‌کند')
   })
 
   it('how the time is kept, each of its four ways said plainly — only the broker’s own works with everything closed', () => {
@@ -105,8 +107,8 @@ describe('the card', () => {
     expect(priceWatchOf(priced, null)).toEqual({ state: 'off' })
     expect(priceWatchOf(ORDER, beat('1.01'))).toBeNull() // no price: nothing to watch
     expect(priceWatchOf({ ...priced, status: 'FILLED' }, null)).toBeNull()
-    expect(watchText({ state: 'old', version: '1.01' }, fa)).toBe('✖ قیمت لغو پاییده نمی‌شود — اجراکنندهٔ 1.01')
-    expect(watchText({ state: 'off' }, fa)).toBe('✖ قیمت لغو پاییده نمی‌شود — اجراکننده روشن نیست')
+    expect(watchText({ state: 'old', version: '1.01' }, fa)).toBe('✖ قیمت لغو زیر نظر نیست — اجراکنندهٔ 1.01')
+    expect(watchText({ state: 'off' }, fa)).toBe('✖ قیمت لغو زیر نظر نیست — اجراکننده روشن نیست')
   })
 })
 

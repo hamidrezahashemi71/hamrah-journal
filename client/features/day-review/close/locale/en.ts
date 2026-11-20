@@ -4,7 +4,7 @@ import { ltr, sentence } from '../../../../app/locale/isolate.ts'
 
 /** v9's three rows of the review (GREEN-3) — `FARSI_COPY_REVIEW.md` §81. */
 const en = {
-  missed: 'Missed setups',
+  missed: 'Missed plays',
   /** «2 — 1 to target, 1 unknown»: the count, then each verdict that occurred. */
   missedLine: (n: number, parts: readonly string[]): ReactNode => sentence(ltr(String(n)), parts.length === 0 ? '' : ` — ${parts.join(', ')}`),
   missedPart: {

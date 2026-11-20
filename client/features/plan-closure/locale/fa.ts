@@ -17,7 +17,7 @@ const CAUSE: Record<ClosedOrderState, (ticket: ReactNode) => ReactNode> = {
 
 /**
  * §34, APPROVED 2026-10-09 (withdraw = «کنار گذاشتم», not «لغو کردم», which is MetaTrader's cancel). Since UX-11A1 (§135,
- * PROPOSED) the press is his own word for it, «کنار گذاشتم» — one control with «منقضی شد» and «از دست رفت» (items 1 + 8).
+ * APPROVED 2026-11-20) the press is his own word for it, «کنار گذاشتم» — one control with «منقضی شد» and «از دست رفت» (items 1 + 8).
  */
 const words: Words<typeof en> = {
   withdraw: 'کنار گذاشتم',
@@ -29,7 +29,7 @@ const words: Words<typeof en> = {
   /** A plan that closed by itself, and why (UX-11 item 14(v), §135): never sent, never placed, or its order ended. */
   lapsed: {
     unsent: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد — فرستاده نشد.'),
-    unplaced: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد — سفارشی گذاشته نشد.'),
+    unplaced: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد — فرستاده شد و رد شد.'),
     ended: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' خودش بسته شد — سفارشش تمام شد و دوباره فرستاده نشد.'),
   },
   reopen: 'باز کردن دوباره',

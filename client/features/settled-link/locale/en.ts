@@ -5,7 +5,7 @@
 const en = {
   line: (time: string): string => `From the trade of ${time}`,
   go: 'Go to the trade',
-  planTrade: (time: string): string => `The trade of ${time}`,
+  planTrade: (time: string): string => `Filled: the trade of ${time}`,
   tradePlan: (time: string): string => `From the plan of ${time}`,
   goPlan: 'Go to the plan',
 }

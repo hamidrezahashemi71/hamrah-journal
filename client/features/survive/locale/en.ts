@@ -64,10 +64,10 @@ const words = {
     safetyHint: 'The worst drawdown is sized for this many times over (1.5 by default).',
     chanceAgain: 'After a total-drawdown breach',
     chanceAgainOptions: { 0: 'No second chance', 1: 'A second chance' },
-    setups: 'Setups this account trades',
-    setupsHint: 'None ticked: any setup. A plan or trade outside the list is warned, never refused.',
+    setups: 'Plays this account trades',
+    setupsHint: 'None ticked: any play. A plan or trade outside the list is warned, never refused.',
   },
-  setupOutside: 'Setup is not on this account’s list',
+  setupOutside: 'Play is not on this account’s list',
   /** The day review's two v11 rows (D-780): «فردا» at the day's entries, and «قوانین» as Settings stood at the review. */
   review: {
     tomorrow: 'Tomorrow, at entry',

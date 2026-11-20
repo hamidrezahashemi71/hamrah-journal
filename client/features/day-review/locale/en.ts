@@ -64,7 +64,7 @@ const en = {
     sumR: (r: string, count: number): ReactNode => sentence('Sum ', ltr(`${r} R`), ' (n=', ltr(String(count)), ')'),
     noR: 'No R: no trade has a stop when set',
     process: 'Process',
-    setupNamed: 'Setup named',
+    setupNamed: 'Play named',
     checklist: 'Checklist',
     complete: 'complete',
     incomplete: 'not complete',

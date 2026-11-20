@@ -17,7 +17,7 @@ const words = {
   entrySource: { PLAN_EXECUTOR: 'from plan', MANUAL: 'manual' },
   // SURVIVE-1 (§89, PROPOSED): «فردا» as the guard froze it when the position was first seen, and the setup lock.
   tomorrow: { yes: 'tomorrow: yes', at_risk: 'tomorrow: at risk', no: 'tomorrow: no', unknown: 'tomorrow: unknown' },
-  setupOutside: 'setup off the list',
+  setupOutside: 'play off the list',
 }
 
 export default words

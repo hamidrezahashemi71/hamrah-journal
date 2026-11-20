@@ -17,8 +17,8 @@ describe('the typed-later line', () => {
   it('draws the tile’s own figure over those trades, under the expectancy — money first, the interval, n, the small-sample mark', () => {
     const tile = tileOf(html(TYPED))
     expect(text(tile)).toBe(
-      'Expectancy per trade+0.98 USD·+0.23R95% interval −0.18R to +0.64Rn 12 · with an R 11R unknown: 1small sampleComplete the data'
-      + 'Risk typed afterwards:−3.50 USD·−0.95R95% interval −1.20R to −0.70Rn 3 · with an R 3small sample',
+      'Expectancy per trade+0.98 USD·+0.23R95% confidence interval −0.18R to +0.64Rn 12 · with an R 11R unknown: 1small sampleComplete the data'
+      + 'Risk typed afterwards:−3.50 USD·−0.95R95% confidence interval −1.20R to −0.70Rn 3 · with an R 3small sample',
     )
     expect(tile.match(/data-expectancy/g)).toHaveLength(2) // two figures, side by side in one tile — never one sum
     expect(rWithoutMoney(html(TYPED))).toEqual([])

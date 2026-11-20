@@ -4,7 +4,7 @@ import { sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
-/** `FARSI_COPY_REVIEW.md` §136 (UX-11A2, D-1037) — PROPOSED with the plan. «دستی گذاشتم» is his word; times stay Latin. */
+/** `FARSI_COPY_REVIEW.md` §136 (UX-11A2, D-1037) — APPROVED by the owner, 2026-11-20. «دستی گذاشتم» is his word; times stay Latin. */
 const fa: Words<typeof en> = {
   hold: 'دستی گذاشتم',
   holdName: 'این پلن را دستی در متاتریدر گذاشتم — باز بماند',

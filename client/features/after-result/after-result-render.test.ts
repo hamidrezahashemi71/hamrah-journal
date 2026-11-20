@@ -48,7 +48,7 @@ describe('a question on its screen', () => {
     expect(adherence.match(/data-after-result-choice=/g)).toHaveLength(3)
     const trigger = html(createElement(QuestionScreen, { words: fa, moodWords: moodFa, screen: screen('trigger'), saving: false, onAnswer: noop }))
     expect(trigger).toContain('چه چیزی مرا وارد کرد؟')
-    for (const answer of ['کسالت', 'جبران ضرر', 'حرکتی که از دست رفت', 'ترس از پس دادن سود', 'انتظار طولانی', 'ستاپ واضح']) expect(trigger).toContain(answer)
+    for (const answer of ['کسالت', 'جبران ضرر', 'حرکت از دست‌رفته', 'ترس از پس دادن سود', 'انتظار طولانی', 'ستاپ واضح']) expect(trigger).toContain(answer)
   })
 })
 

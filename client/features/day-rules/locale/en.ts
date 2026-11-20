@@ -30,7 +30,7 @@ const en = {
     firstTouch: 'The «first touch» warning',
     firstTouchHint: 'Shown with ⚠ in the plan form when you pick «first touch». It only warns.',
     firstTouchError: 'Write one line of 1 to 120 characters.',
-    missedUrge: 'Minutes of «an urge to make it back?» after a missed setup',
+    missedUrge: 'Minutes of «an urge to make it back?» after a missed play',
     missedUrgeHint: 'For this many minutes after «missed», the sizing panel shows ⚠ «an urge to make it back?». 0 is off.',
     missedUrgeError: 'Enter a whole number from 0 to 240, e.g. 60.',
     loadError: 'The day rules could not be read.',
