@@ -116,6 +116,18 @@ export function countLiveOrders(db: Db, accountId: string, now: string): number 
 }
 
 /**
+ * **The account's ended orders: how many, and when the latest ended** (DEALS-1, D-1048) — any status past SENT and
+ * PLACED, UNSENT included: every write that moves an ended row's `updated_at`, which is what S7, the lapse rule and a
+ * change of conditions compare a deals read with. The guard reads the deals again after each new end (`EndsMark`).
+ */
+export function endsMarkOf(db: Db, accountId: string): { readonly count: number; readonly latestMs: number | null } {
+  const row = db
+    .prepare(`SELECT COUNT(*) AS n, MAX(unixepoch(updated_at, 'subsec')) AS at FROM executor_orders WHERE account_id = ? AND status NOT IN (${LIVE})`)
+    .get(accountId) as { n: number; at: number | null }
+  return { count: row.n, latestMs: row.at === null ? null : Math.round(row.at * 1000) }
+}
+
+/**
  * **The cancel, marked once its file is in place** — onto the rows named, each only if it has no cancel yet. Returns
  * the ids it marked: a row already cancelled is left as it is, which is the once-per-order rule (E-6).
  */

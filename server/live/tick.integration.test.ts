@@ -20,7 +20,9 @@ import { INSTANT, makeAccount, makeCardOfKind, testId } from '../test-support/fi
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import type { Deliver } from './deliver.ts'
 import { RETRY_FAILED_STOPS_MS, SETTLE_STOPS_MS } from './stop-moves.ts'
-import { createGuard, RETRY_FAILED_READ_MS, type Guard } from './tick.ts'
+import { RETRY_FAILED_READ_MS } from './deals-cache.ts'
+import { createGuard, type Guard } from './tick.ts'
+import { NO_ENDS } from './judged-day.ts'
 
 /**
  * **One tick of the live guard, end to end against a real database** (5L-A): the two reads are faked, everything
@@ -122,7 +124,7 @@ const BUDGET_OFF = { ...NOT_RECORDING, budget_bp: null, lock_trigger_bp: null, l
 const deliver = vi.fn<Deliver>(() => 'answering')
 
 const guardOn = (): Guard =>
-  createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver })
+  createGuard({ db: temp.db, endsOf: NO_ENDS, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver })
 
 beforeEach(() => {
   temp = makeTempDb()
@@ -229,7 +231,7 @@ describe('a tick', () => {
     const r21 = { rule: 'R21' as const, level: 1 as const, subject: 'DEAL:387001234', step: 5, measured: { symbol: 'XAUUSD', frame: 'M5', side: 'entry', reason: 'no-chart', error: 0, deal: 387_001_234 } }
     const looks: { login: number; fired: string[] }[] = []
     const shots = { look: ({ login, fired }: { login: number; fired: readonly { rule: string }[] }) => (looks.push({ login, fired: fired.map((alert) => alert.rule).sort() }), [r21]) }
-    const guard = createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver, shots })
+    const guard = createGuard({ db: temp.db, endsOf: NO_ENDS, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver, shots })
     await guard.tick()
     await guard.tick()
 
@@ -254,7 +256,7 @@ describe('a tick', () => {
   it('goes on judging when the delivery throws, and says so', async () => {
     const reports: unknown[] = []
     deliver.mockImplementationOnce(() => { throw new Error('EBUSY') })
-    const guard = createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver, report: (cause) => void reports.push(cause) })
+    const guard = createGuard({ db: temp.db, endsOf: NO_ENDS, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver, report: (cause) => void reports.push(cause) })
     await guard.tick()
     expect(reports).toHaveLength(1)
     expect(stored()).toHaveLength(3)
@@ -759,7 +761,7 @@ describe('what the guard does not judge from', () => {
       snapshot: clockSymbol === 'XAUUSD' ? empty : { ...empty, clock: { samples: [], recheck: null } },
     }))
     live = { state: 'present', snapshot: { account: { ...LIVE.account, balance_minor: 1_000_000, equity_minor: 1_000_000 }, positions: [] } }
-    const guard = createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory: named }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver })
+    const guard = createGuard({ db: temp.db, endsOf: NO_ENDS, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory: named }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver })
     await guard.tick()
     expect(named.mock.calls[0]?.[3]).toBe('XAUUSD')
     expect(guard.status()).toMatchObject({ state: 'watching', unavailable: [] })

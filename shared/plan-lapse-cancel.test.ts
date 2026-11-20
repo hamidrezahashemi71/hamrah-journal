@@ -22,7 +22,7 @@ const TOUCH = at('2026-11-20T08:42:00.000Z')
 
 const PLAN: LapsePlan = { created_at: WRITTEN, updated_at: WRITTEN, triggered_at: null, trigger_required: null }
 const FACTS: LapseFacts = { lapseMinutes: 60, exitByMs: null, ownExpiry: null, structuralMs: null, dayEndMs: DAY_END, reopenedMs: null, held: null, releasedMs: null, holdEndMs: DAY_END }
-const NONE: Dealt = { tickets: new Set(), atMs: at('2026-11-21T00:00:00.000Z') }
+const NONE: Dealt = { tickets: new Set(), dealsAtMs: at('2026-11-21T00:00:00.000Z') }
 
 function order(status: ExecutorOrder['status'], updated: string) {
   return {

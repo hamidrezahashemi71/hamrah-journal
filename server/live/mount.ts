@@ -153,7 +153,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const outcomes = createOutcomePass({ db, bars: ohlc, hostNowMs })
   // SIG-C (D-888): the declared candidate's weekly run and the taken signals' reconciliation — silent, off in the simulator.
   const edge = createEdgeHealthPass({ db, bars: ohlc, newId, sim: instance === 'SIM' })
-  const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
+  const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged, endsOf: executor.endsOf })
   // PREP-1 (D-939): the indicator's 09:30 files, read on the same tick — the run, its levels and the card, once; off in SIM.
   const prep = createPrepPass({ db, files: createPrepFiles(prepFolder(env)), calendar, status: () => (on ? guard.status() : { state: 'off' as const }), now: () => new Date(), newId, sim: instance === 'SIM' })
   // PLAN-LINES-1 (D-960): his marked open plans written into the same folder for the indicator to draw — his journal only, off in SIM.

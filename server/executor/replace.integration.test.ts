@@ -75,7 +75,7 @@ afterEach(() => {
 
 function judgedOf(guard: GuardFacts, atMs = now.getTime(), dealt: readonly number[] = []): JudgedDay {
   const opening = deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })
-  return { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [opening, ...dealt.map((order) => ({ ...opening, order }))], dealsRead: true, atMs }
+  return { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [opening, ...dealt.map((order) => ({ ...opening, order }))], dealsAtMs: atMs, atMs }
 }
 
 const deps = (): ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof createExecutorTokenStore>; quotes: typeof NO_QUOTES; replaceWait: typeof WAIT } => {

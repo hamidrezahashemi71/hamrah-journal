@@ -12,7 +12,7 @@ import { replaceStepOf } from './replace-step.ts'
 const ENDED_AT = '2026-11-19T10:20:04.000Z'
 const order = (status: ExecutorStatus, over: { cancel_refusal?: 'STALE' | null } = {}) =>
   ({ status, cancel_refusal: null, order_ticket: 'ORDER:385816903', updated_at: ENDED_AT, ...over })
-const read = (atMs: number, tickets: readonly string[] = []) => ({ tickets: new Set(tickets), atMs })
+const read = (dealsAtMs: number, tickets: readonly string[] = []) => ({ tickets: new Set(tickets), dealsAtMs })
 const AFTER = Date.parse(ENDED_AT) + 1_000
 const BEFORE = Date.parse(ENDED_AT) - 1_000
 

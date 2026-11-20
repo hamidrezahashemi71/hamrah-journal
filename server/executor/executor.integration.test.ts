@@ -81,8 +81,9 @@ afterEach(() => {
 })
 
 function judgedOf(guard: GuardFacts, atMs = now.getTime()): JudgedDay {
-  // The read's newest XAUUSD opening, two days back: 1.00 for 0.05 lot — what the plan's exit cost reserves.
-  return { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })], atMs }
+  // The read's newest XAUUSD opening, two days back: 1.00 for 0.05 lot — what the plan's exit cost reserves. Its deals
+  // read at the judging's own moment, as a fresh one is handed on (DEALS-1).
+  return { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })], dealsAtMs: atMs, atMs }
 }
 
 function beat(ageMs = 5_000, tradeAllowed: boolean | null = true): void {
@@ -339,6 +340,11 @@ describe('a plan sent again (UX-9)', () => {
     now = new Date(NOW.getTime() + minutes * 60_000)
     judged = judgedOf(facts(), now.getTime())
   }
+  /** The guard's next read, two seconds after the pass wrote the end — what an end forces (DEALS-1, D-1048). */
+  const readAfterEnd = (): void => {
+    now = new Date(now.getTime() + 2_000)
+    judged = judgedOf(facts(), now.getTime())
+  }
 
   it.each([
     ['expired', (order: ExecutorOrder) => { answer(order, 2, { status: 'EXPIRED' }) }],
@@ -347,6 +353,7 @@ describe('a plan sent again (UX-9)', () => {
     const first = await placed()
     end(first)
     pass().tick()
+    readAfterEnd()
     const again = await sendIt(first.plan_card_id ?? '')
     expect(again.status).toBe(201)
     const second = (await again.json()) as ExecutorOrder
@@ -380,6 +387,26 @@ describe('a plan sent again (UX-9)', () => {
     expect(await s7Of(await sendIt(order.plan_card_id ?? ''))).toBe('plan-cancelling')
     answer(order, 2, { status: 'REMOVED' })
     pass().tick()
+    readAfterEnd()
+    expect((await sendIt(order.plan_card_id ?? '')).status).toBe(201)
+  })
+
+  /**
+   * **Not before a read of the day's deals made after its end** (DEALS-1, D-1048): the EA answers REMOVED from the order's
+   * state, never from a part fill made while it was off (D-718) — a judging whose deals were read before the end, or at
+   * its very moment, cannot say nothing filled. S7 says the day is not read; a read after the end frees it.
+   */
+  it('not before a deals read made after its end: S7 says the day is not read, and nothing is written', async () => {
+    const order = await placed()
+    answer(order, 2, { status: 'REMOVED' })
+    pass().tick()
+    expect(await s7Of(await sendIt(order.plan_card_id ?? ''))).toBe('no-facts') // the read of before the end, at its moment
+    judged = { ...judgedOf(facts()), dealsAtMs: now.getTime() - 60_000 } // judged now, its deals read a minute ago
+    expect(await s7Of(await sendIt(order.plan_card_id ?? ''))).toBe('no-facts')
+    judged = { ...judgedOf(facts()), dealsAtMs: null } // the deals read failed
+    expect(await s7Of(await sendIt(order.plan_card_id ?? ''))).toBe('no-facts')
+    expect(requests()).toHaveLength(1)
+    readAfterEnd()
     expect((await sendIt(order.plan_card_id ?? '')).status).toBe(201)
   })
 

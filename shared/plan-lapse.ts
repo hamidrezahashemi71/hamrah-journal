@@ -104,12 +104,13 @@ export interface LapseFacts {
 type Judged = Parameters<typeof ownOrdersOf>[0][number] & Pick<ExecutorOrder, 'updated_at'>
 
 /**
- * **What the day's deals say of the plan's orders** — the `ORDER:<n>` of every deal of the guard's latest read and when
- * it was read (the executor's `dealtOf`). Null when not known: no judging yet, or its deals read failed.
+ * **What the day's deals say of the plan's orders** — the `ORDER:<n>` of every deal of the guard's latest read, and when
+ * that read was asked for (the executor's `dealtOf`). Null when not known: no judging yet, or its deals read failed.
  */
 export interface Dealt {
   readonly tickets: ReadonlySet<string>
-  readonly atMs: number
+  /** The deals read's own moment — never the judging's, which moves every tick while the read is kept (DEALS-1, D-1048). */
+  readonly dealsAtMs: number
 }
 
 const ms = (at: string): number => Date.parse(at)
@@ -137,8 +138,9 @@ function ruleOf(plan: LapsePlan, orders: readonly Judged[], dealt: Dealt | null,
 
   if (existed.length > 0) {
     // An order MetaTrader held may have filled in part while the EA was off, and been answered REMOVED or EXPIRED all the
-    // same (D-718): its end is trusted only against a read of the day's deals made after it (reviewer's M1).
-    if (existed.some((order) => order.order_ticket !== null) && (dealt === null || dealt.atMs < lastOrder)) return null
+    // same (D-718): its end is trusted only against a read of the day's deals made after it (reviewer's M1) — strictly
+    // after: the simulator's clock steps in whole minutes, so a read and a later end can share one stamp (DEALS-1).
+    if (existed.some((order) => order.order_ticket !== null) && (dealt === null || dealt.dealsAtMs <= lastOrder)) return null
     const newest = existed.reduce((a, b) => (ms(b.created_at) > ms(a.created_at) ? b : a))
     const source: LapseSource = newest.status === 'EXPIRED' ? 'EXPIRED' : 'LAPSED'
     const last = Math.max(lastOrder, facts.reopenedMs ?? -Infinity, facts.releasedMs ?? -Infinity)

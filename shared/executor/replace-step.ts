@@ -15,11 +15,10 @@ import type { ExecutorOrder } from '../schemas/executor-order.ts'
  * - **Never after a fill**: FILLED, or a deal naming the order — nothing is sent again (S7's own rule).
  * - **The cancel refused** (the EA's answer to the CANCEL) while the order is still placed: it stands as it was; nothing is
  *   sent. Ended meanwhile all the same — its time ran out — it is gone, and judged as any end.
- * - **What "a read after its end" holds, and what it does not** (the reviewer's M2): `dealt.atMs` is the judging's instant;
- *   its deals may be the cached read (`deals-cache.ts`, keyed by login, balance and positions), which a fill that left
- *   both unchanged — a part fill closed at exactly zero net since the last read — does not refresh. The same narrow gap S7's
- *   resend and the lapse rule have (D-1013, D-1030); its fix, the read's own instant and a fresh read on an order's end, is
- *   his to rule (D-1036).
+ * - **What "a read after its end" is** (the reviewer's M2 on D-1036, closed by DEALS-1, D-1048): `dealt.dealsAtMs` is the
+ *   moment the deals read was asked for, never the judging's; the guard reads again after every executor-order end
+ *   (`deals-cache.ts`), so a part fill closed at exactly zero net — balance and positions unchanged — is in the read
+ *   this waits for. S7's resend and the lapse rule compare the same instant, strictly.
  * - Any other answer after PLACED is not one the EA gives; it is not read as an end — nothing is sent.
  */
 export type ReplaceStep =
@@ -39,5 +38,5 @@ export function replaceStepOf(order: Watched, dealt: Dealt | null): ReplaceStep 
   // Ended — whatever became of the cancel (the reviewer's m4: an EXPIRED with a refused cancel is gone, not standing).
   if (order.status !== 'REMOVED' && order.status !== 'EXPIRED') return { step: 'stop' }
   // Its end is on the row since `updated_at`: a deals read from before it cannot speak for a part fill (M1).
-  return dealt !== null && dealt.atMs > Date.parse(order.updated_at) ? { step: 'send' } : { step: 'wait-read' }
+  return dealt !== null && dealt.dealsAtMs > Date.parse(order.updated_at) ? { step: 'send' } : { step: 'wait-read' }
 }

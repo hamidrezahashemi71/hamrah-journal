@@ -45,7 +45,7 @@ beforeEach(() => {
 })
 afterEach(() => { temp.cleanup() })
 
-const pass = () => createLapsePass({ db: temp.db, newId: () => testId('closure'), dealtOf: () => ({ tickets: new Set(), atMs: Date.parse('2026-11-21T00:00:00.000Z') }), report: () => undefined })
+const pass = () => createLapsePass({ db: temp.db, newId: () => testId('closure'), dealtOf: () => ({ tickets: new Set(), dealsAtMs: Date.parse('2026-11-21T00:00:00.000Z') }), report: () => undefined })
 
 /** A Sell Limit at 3582.50, its structural cancel at 3560.00 — #P-M0ESF's. */
 function plan(overrides: Partial<Card> = {}): Card {

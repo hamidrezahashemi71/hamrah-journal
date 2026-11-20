@@ -21,7 +21,7 @@ const DAY_END = at('2026-11-19T22:00:00.000Z') // broker midnight at UTC+2
 const PLAN: LapsePlan = { created_at: WRITTEN, updated_at: WRITTEN, triggered_at: null, trigger_required: null }
 const FACTS: LapseFacts = { lapseMinutes: 60, exitByMs: null, ownExpiry: null, structuralMs: null, dayEndMs: DAY_END, reopenedMs: null, held: null, releasedMs: null, holdEndMs: DAY_END }
 /** A read of the day's deals naming none of these orders, made after every answer below. */
-const NONE: Dealt = { tickets: new Set(), atMs: at('2026-11-20T00:00:00.000Z') }
+const NONE: Dealt = { tickets: new Set(), dealsAtMs: at('2026-11-20T00:00:00.000Z') }
 
 let n = 0
 function order(status: ExecutorOrder['status'], updated: string, extra: Partial<ExecutorOrder> = {}) {
@@ -118,11 +118,14 @@ describe('the day, and a reopen', () => {
 
 // data-integrity-reviewer's M1, M3 and m1 on item 14.
 describe('what is not known waits, and what he did last counts', () => {
-  it('an ended order waits for a read of the day’s deals made after it — none yet, a failed one, or an older one', () => {
+  it('an ended order waits for a read of the day’s deals made after it — none yet, a failed one, an older one, or one of its own moment', () => {
     const expired = [order('EXPIRED', '2026-11-19T09:24:00.000Z')]
     expect(lapseOf(PLAN, expired, null, FACTS)).toBeNull()
-    expect(lapseOf(PLAN, expired, { tickets: new Set(), atMs: at('2026-11-19T09:23:00.000Z') }, FACTS)).toBeNull()
-    expect(lapseOf(PLAN, expired, { tickets: new Set(), atMs: at('2026-11-19T09:24:00.000Z') }, FACTS)?.source).toBe('EXPIRED')
+    expect(lapseOf(PLAN, expired, { tickets: new Set(), dealsAtMs: at('2026-11-19T09:23:00.000Z') }, FACTS)).toBeNull()
+    // Strictly after (DEALS-1, D-1048): the simulator's clock steps in whole minutes, so a read made before the end and
+    // the end itself can carry one stamp — such a read cannot vouch for it; a millisecond later can.
+    expect(lapseOf(PLAN, expired, { tickets: new Set(), dealsAtMs: at('2026-11-19T09:24:00.000Z') }, FACTS)).toBeNull()
+    expect(lapseOf(PLAN, expired, { tickets: new Set(), dealsAtMs: at('2026-11-19T09:24:00.000Z') + 1 }, FACTS)?.source).toBe('EXPIRED')
     // A plan never placed needs no deals: it closes by its own clock.
     expect(lapseOf(PLAN, [], null, FACTS)).toEqual({ at: at(WRITTEN) + min(60), source: 'LAPSED', rule: 'written' })
   })
@@ -163,7 +166,7 @@ describe('the two holds (UX-11A2, item 14 (iv) and the reviewer’s M4; D-1037)'
 
   it('held by hand, an order of its own still comes first: live, or ended with no deals read since', () => {
     expect(lapseOf(PLAN, [order('PLACED', '2026-11-19T08:20:00.000Z')], NONE, { ...FACTS, held: 'hand' })).toBeNull()
-    expect(lapseOf(PLAN, [order('REMOVED', '2026-11-19T09:24:00.000Z')], { tickets: new Set(), atMs: at('2026-11-19T09:00:00.000Z') }, { ...FACTS, held: 'hand' })).toBeNull()
+    expect(lapseOf(PLAN, [order('REMOVED', '2026-11-19T09:24:00.000Z')], { tickets: new Set(), dealsAtMs: at('2026-11-19T09:00:00.000Z') }, { ...FACTS, held: 'hand' })).toBeNull()
   })
 
   it('held by hand and reopened after its day: the reopen’s clock — never the past day’s end (the reviewer’s M1)', () => {

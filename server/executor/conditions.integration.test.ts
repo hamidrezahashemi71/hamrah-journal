@@ -64,7 +64,7 @@ beforeEach(() => {
   saveExecRules(temp.db, accountId, { executor_enabled: 1, plan_lapse_minutes: 60 }, INSTANT)
   createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')).write(TOKEN)
   const guard = facts()
-  judged = { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })], atMs: now.getTime() }
+  judged = { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })], dealsAtMs: now.getTime(), atMs: now.getTime() }
   beat('1.02')
 })
 afterEach(() => {

@@ -30,6 +30,8 @@ export type OwnOrdersReason =
   | { readonly key: 'plan-cancelling' }
   | { readonly key: 'plan-unknown' }
   | { readonly key: 'plan-filled' }
+  /** Ended in MetaTrader, and no deals read made after that end yet — said at the send, never here (DEALS-1, D-1048). */
+  | { readonly key: 'no-facts' }
 
 export type EndedStatus = Extract<ExecutorStatus, 'REMOVED' | 'EXPIRED' | 'REFUSED' | 'WOULD_PLACE' | 'UNSENT'>
 

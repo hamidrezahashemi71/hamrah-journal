@@ -14,9 +14,31 @@ export interface JudgedDay {
   /** Every deal of the read, oldest first — the commissions a plan's exit cost is reserved from (`send-gates.ts`). */
   readonly deals: readonly Deal[]
   /**
-   * Whether `deals` is a read at all (UX-11 item 14, data-integrity-reviewer's M1): a read that failed hands on an empty
-   * list, which must never be taken for "no deal names this order". Absent is not known.
+   * **When `deals` was read** — the moment the deals cache asked MetaTrader for it (`deals-cache.ts`), never the
+   * judging's: the read is kept until something happens, so it may be much older than `atMs` (DEALS-1, D-1048) — and
+   * never stamped at or before an end it followed (a clock that stands). What "a read made after this order's end"
+   * compares — S7, the lapse rule, a change of conditions. **Null when `deals` is no read at all** (UX-11 item 14,
+   * data-integrity-reviewer's M1): a read that failed hands on an empty list, which must never be taken for "no deal
+   * names this order"; and the executor makes it null for its readers once an order has ended since (`answering`).
    */
-  readonly dealsRead?: boolean
+  readonly dealsAtMs: number | null
+  /** The executor's ended orders the read followed (`endsKeyOf`); always set by the guard, null with no read. */
+  readonly dealsEnds?: string | null
+  /** The judging's own moment — how fresh the day's figures are (`JUDGED_FRESH_MS`), never how fresh its deals are. */
   readonly atMs: number
 }
+
+/**
+ * **An account's ended executor orders, as the ledger holds them** (DEALS-1, D-1048): how many, and when the latest
+ * ended (ms; null with none). A deals read is asked again after each new end, and records which it followed — on any
+ * clock, a count orders what a standing clock's stamps cannot. Lent by the executor (`endsMarkOf`); core names no module.
+ */
+export interface EndsMark {
+  readonly count: number
+  readonly latestMs: number | null
+}
+
+export const endsKeyOf = (mark: EndsMark | null): string => (mark === null ? '' : `${String(mark.count)}|${String(mark.latestMs)}`)
+
+/** A guard with no executor beside it (a test of the guard alone): no end ever forces a read. */
+export const NO_ENDS = (): EndsMark | null => null

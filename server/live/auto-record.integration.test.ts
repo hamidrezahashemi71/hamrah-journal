@@ -29,6 +29,7 @@ import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
 import type { Deliver } from './deliver.ts'
 import { createGuard, type Guard } from './tick.ts'
+import { NO_ENDS } from './judged-day.ts'
 import type { BarsSource } from '../terminal/bars-source.ts'
 
 /**
@@ -115,7 +116,7 @@ const liveOf = (): LiveSnapshot => {
   return { account: { number: LOGIN, currency: 'USD', balance_minor, equity_minor: balance_minor }, positions: [...moment.positions] }
 }
 
-const guardOn = (report?: (cause: unknown) => void): Guard => createGuard({
+const guardOn = (report?: (cause: unknown) => void): Guard => createGuard({ endsOf: NO_ENDS,
   db: temp.db, live: { readLive: () => Promise.resolve({ state: 'present', snapshot: liveOf() }) },
   terminal: { readHistory: () => Promise.resolve({ state: 'present', snapshot: historyOf() }) },
   stops: { readRecorderFiles: () => Promise.resolve(recorderFiles) }, now: () => moment.now, newId: () => crypto.randomUUID(), deliver, afterWrite, ...(report === undefined ? {} : { report }), ...(bars === undefined ? {} : { bars }),

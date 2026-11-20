@@ -63,7 +63,7 @@ const BARS_SOURCE: OhlcBarsSource = {
   }),
 }
 const QUOTES: QuoteSource = { readQuote: () => Promise.resolve({ state: 'absent', reason: 'terminal' }) }
-const pass = () => createConditionPass({ db: temp.db, bars: BARS_SOURCE, quotes: QUOTES, positions: () => positions, dealtOf: () => ({ tickets: new Set(), atMs: Date.now() }), newId: () => testId('event') })
+const pass = () => createConditionPass({ db: temp.db, bars: BARS_SOURCE, quotes: QUOTES, positions: () => positions, dealtOf: () => ({ tickets: new Set(), dealsAtMs: Date.now() }), newId: () => testId('event') })
 
 /** A Sell Limit at 4160.000 with its structural cancel at 4150.000, saved at 10:58 broker. */
 function plan(more: Partial<Card> = {}): Card {

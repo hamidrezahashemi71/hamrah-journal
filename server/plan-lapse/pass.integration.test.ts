@@ -45,7 +45,7 @@ beforeEach(() => {
   defineForEveryNewAccount(temp.db)
   accountId = createAccount(temp.db, makeAccount({ name: 'Alpari-Demo', mt5_account_number: LOGIN })).id
   recordOffset(temp.db, { account_id: accountId, login: LOGIN, broker_day: DAY, offset_minutes: 120, measured_at: '2026-11-19T07:00:00+03:30' })
-  dealt = { tickets: new Set(), atMs: Date.parse('2026-11-21T00:00:00.000Z') }
+  dealt = { tickets: new Set(), dealsAtMs: Date.parse('2026-11-21T00:00:00.000Z') }
   editing = new Set()
 })
 afterEach(() => { temp.cleanup() })
@@ -133,7 +133,7 @@ describe('a plan whose order ended', () => {
     expect(pass().tick(at('2026-11-19T12:00:00.000Z'))).toBe(1)
     expect(open()).toEqual([sent.id])
     expect(getClosure(temp.db, typed.id)?.source).toBe('LAPSED')
-    dealt = { tickets: new Set(), atMs: at('2026-11-19T12:00:05.000Z').getTime() }
+    dealt = { tickets: new Set(), dealsAtMs: at('2026-11-19T12:00:05.000Z').getTime() }
     expect(pass().tick(at('2026-11-19T12:00:05.000Z'))).toBe(1)
     expect(getClosure(temp.db, sent.id)?.source).toBe('EXPIRED')
   })
@@ -141,7 +141,7 @@ describe('a plan whose order ended', () => {
   it('never when the day’s deals name its order filled, whatever its row says', () => {
     const filled = plan()
     order(filled.id, 'REMOVED', '2026-11-19T09:00:00.000Z')
-    dealt = { tickets: new Set([`ORDER:${String(356_967_000 + n)}`]), atMs: Date.parse('2026-11-21T00:00:00.000Z') }
+    dealt = { tickets: new Set([`ORDER:${String(356_967_000 + n)}`]), dealsAtMs: Date.parse('2026-11-21T00:00:00.000Z') }
     expect(pass().tick(at('2026-11-19T12:00:00.000Z'))).toBe(0)
     expect(open()).toEqual([filled.id])
   })

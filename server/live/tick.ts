@@ -30,7 +30,7 @@ import type { TerminalSource } from '../terminal/connector.ts'
 import type { LiveSource } from '../terminal/live-source.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
 import type { Deliver } from './deliver.ts'
-import type { JudgedDay } from './judged-day.ts'
+import type { EndsMark, JudgedDay } from './judged-day.ts'
 import { cacheKey, createDealsCache } from './deals-cache.ts'
 import { createLevelMoveLook } from './level-moves.ts'
 import { createRecording } from './recording.ts'
@@ -89,6 +89,7 @@ export interface GuardDeps {
   readonly prices?: PricePass
   readonly instruments?: InstrumentAuto // TERM-1: confirms the account's instruments from the deals read (`deals-cache.ts`, D-831)
   readonly onJudged?: (judged: JudgedDay) => void // each judging, handed on whole: EXEC-1's send gates and E-6 (D-709)
+  readonly endsOf: (accountId: string) => EndsMark | null // the executor's ended orders: the deals read again after each (DEALS-1); never left out
   readonly report?: (cause: unknown) => void
 }
 
@@ -96,8 +97,6 @@ export interface Guard {
   tick(): Promise<void>
   status(): GuardStatus
 }
-
-export { RETRY_FAILED_READ_MS } from './deals-cache.ts'
 
 export function createGuard(deps: GuardDeps): Guard {
   let status: GuardStatus = { state: 'starting' }
@@ -140,7 +139,7 @@ export function createGuard(deps: GuardDeps): Guard {
     if (account === null) return (status = { state: 'unbound', login }, false)
 
     const now = deps.now()
-    const read = await dealsFor(account, snapshot, now)
+    const { read, atMs: dealsAtMs, ends: dealsEnds } = await dealsFor(account, snapshot, now)
 
     // The broker's clock, by the measurements kept for this login — the read above has just added its own.
     const basis = clockBasis(listOffsetsFor(deps.db, account.id, login), null)
@@ -219,7 +218,7 @@ export function createGuard(deps: GuardDeps): Guard {
       }
     })()
     handOn({ watched: { account, login }, fired: stored, now })
-    deps.onJudged?.({ accountId: account.id, facts, evaluation, deals: read?.deals ?? [], dealsRead: read !== null, atMs: now.getTime() })
+    deps.onJudged?.({ accountId: account.id, facts, evaluation, deals: read?.deals ?? [], dealsAtMs, dealsEnds, atMs: now.getTime() })
 
     const locked = [...fired, ...evaluation.alerts].some((alert) => alert.rule === 'R13')
     status = {

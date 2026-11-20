@@ -5,7 +5,6 @@ import type { CancelTimeChoice, ConditionVerdict } from '../../shared/executor/c
 import {
   execIdOf, formatRequest, lotsTextOf, priceTextOf, requestFileOf, type CancelReason, type CancelWhen, type ExecRequest, type PlaceRequest,
 } from '../../shared/executor/protocol.ts'
-import { ownOrdersOf } from '../../shared/executor/plan-orders.ts'
 import { sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
 import type { SendConditions } from '../../shared/schemas/exec-send.ts'
@@ -25,7 +24,7 @@ import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { awaitsTrigger } from '../../shared/plan-trigger.ts'
 import { getSetupInUse } from '../repository/setups.ts'
-import { dayFactsOf, freshJudged } from './day-facts.ts'
+import { dayFactsOf, freshJudged, ownOrdersOfJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
 import { conditionVerdictOf, heartbeatOf, lifeFactsOf, type BadLevel } from './send-conditions.ts'
 import { previewOf, type SendPreview } from './send-preview.ts'
@@ -102,8 +101,6 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }
   // Every order not yet ended, at any age (S2's reasoning, for the either/or sibling too — reviewer's minor 2).
   const live = listUnendedOrders(deps.db, account.id).filter(kept)
     .map((order) => ({ plan_card_id: order.plan_card_id, scenario_group_id: order.plan_card_id === null ? null : (getCard(deps.db, order.plan_card_id)?.scenario_group_id ?? null) }))
-  // An order the day's deals name is filled, whatever its row says (reviewer M-B: a part fill while the EA was off).
-  const dealtOrders = new Set((judged?.deals ?? []).map((deal) => `ORDER:${String(deal.order)}`))
   return {
     ...dayFactsOf(deps, account, judged, instant),
     plan: {
@@ -111,7 +108,9 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }
       symbol: plan.symbol, direction: plan.direction, entry_price_scaled: plan.entry_price_scaled, stop_price_scaled: plan.stop_price_scaled,
       target_price_scaled: plan.target_price_scaled, volume_lots_hundredths: plan.volume_lots_hundredths, scenario_group_id: plan.scenario_group_id,
       setup_rr_min_hundredths: plan.setup_id === null ? null : (getSetupInUse(deps.db, plan.setup_id)?.rr_min_hundredths ?? null),
-      own_orders: ownOrdersOf(listOrdersOfPlan(deps.db, plan.id).filter(kept), dealtOrders), // every order it ever had, no window (UX-9, D-1013)
+      // Every order it ever had, no window (UX-9, D-1013); one the day's deals name is filled, whatever its row says (M-B);
+      // an end MetaTrader held, trusted only on a deals read made after it (DEALS-1).
+      own_orders: ownOrdersOfJudged(listOrdersOfPlan(deps.db, plan.id).filter(kept), judged),
       awaiting_trigger: awaitsTrigger(plan), // UX-8 A2: a prep-born plan before «تریگر زد» — S1 locks the send
     },
     live,
