@@ -2,7 +2,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * §138, PROPOSED — his own words where he wrote them («لغو ساختاری (اختیاری)», «لمس 3560.00», «چرا», «ساعت انقضا»,
+ * §138, APPROVED 2026-11-20 — his own words where he wrote them («لغو ساختاری (اختیاری)», «لمس 3560.00», «چرا», «ساعت انقضا»,
  * «ابطال بعد از پر شدن»); the kinds in §100's words («بسته‌شدن M5», «معامله»); the rest to his ruling.
  */
 const words: Words<typeof en> = {

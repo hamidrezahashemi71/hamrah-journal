@@ -2,7 +2,7 @@ import type { Direction } from '../../../../shared/schemas/primitives.ts'
 
 /**
  * **«لغو ساختاری» — the plan form's box, the card's line** (PLAN-CANCEL-1A, D-1043, D-1046) — `FARSI_COPY_REVIEW.md` §138,
- * PROPOSED. Figures and times are Latin (UX rule 5); a broker time says so.
+ * APPROVED 2026-11-20 (as written). Figures and times are Latin (UX rule 5); a broker time says so.
  */
 const en = {
   box: {

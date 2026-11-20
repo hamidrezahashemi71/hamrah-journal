@@ -51,7 +51,7 @@ const CLOSURE_VALUE_LABELS: Readonly<Record<ClosureSource | 'MISSED', Label>> = 
   // UX-11A1 (0077), FARSI_COPY_REVIEW §135 APPROVED — the chip's own words.
   EXPIRED: { fa: 'منقضی شد', en: 'Expired' },
   LAPSED: { fa: 'بسته شد', en: 'Closed' },
-  STRUCTURAL: { fa: 'لغو ساختاری', en: 'Structural cancel' }, // PLAN-CANCEL-1A (0079), §138 PROPOSED — the chip's own words
+  STRUCTURAL: { fa: 'لغو ساختاری', en: 'Structural cancel' }, // PLAN-CANCEL-1A (0079), §138, APPROVED 2026-11-20 — the chip's own words
 }
 
 /** `PROPOSED` marks a name proposed in §72 — no form or card names that field yet. */
@@ -111,7 +111,7 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   grade: { fa: 'درجهٔ پلن', en: 'Plan grade' }, // §100, PROPOSED
   analysis_symbol: { fa: 'نماد', en: 'Symbol' }, // §104, the #analysis form's own word
   live_of_card_id: { fa: 'معاملهٔ مربوط', en: 'Its trade' }, // §110, APPROVED 2026-11-03 — `settles_card_id`'s words: the trade it is of
-  // PLAN-CANCEL-1A (0079), §138 PROPOSED — the plan form's «لغو ساختاری» box's own words (`plan-cancel/locale`).
+  // PLAN-CANCEL-1A (0079), §138, APPROVED 2026-11-20 — the plan form's «لغو ساختاری» box's own words (`plan-cancel/locale`).
   structural_cancel_price_scaled: { fa: 'لغو ساختاری', en: 'Structural cancel' },
   structural_cancel_reason: { fa: 'چرای لغو ساختاری', en: 'Why it cancels' },
   plan_expiry_broker_minute: { fa: 'ساعت انقضا', en: 'Expiry time' },
@@ -152,7 +152,7 @@ export const VALUE_LABELS: Readonly<Record<string, Readonly<Record<string, Label
     TIME_STOP: { fa: 'توقف زمانی', en: 'Time stop' }, NEWS: { fa: 'خبر', en: 'News' }, FEAR: { fa: 'ترس', en: 'Fear' },
     OTHER: { fa: 'دیگر', en: 'Other' },
   },
-  /** PLAN-CANCEL-1A (0079): the box's two kinds, in the words of «قواعد اجرا» (§100). §138 PROPOSED. */
+  /** PLAN-CANCEL-1A (0079): the box's two kinds, in the words of «قواعد اجرا» (§100). §138, APPROVED 2026-11-20. */
   invalidation_kind: { M5_CLOSE_BEYOND: { fa: 'بسته‌شدن M5', en: 'M5 close' }, TRADES_BEYOND: { fa: 'معامله', en: 'Trades' } },
   [PLAN_CLOSURE_FIELD]: CLOSURE_VALUE_LABELS,
 }

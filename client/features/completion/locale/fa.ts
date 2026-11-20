@@ -22,7 +22,7 @@ const fa = {
     // UX-11A1 (0077), §135 APPROVED 2026-11-20 — a plan's «بسته شد» said whole, beside a trade's own «بسته شد».
     EXPIRED: 'منقضی شد',
     LAPSED: 'خودش بسته شد',
-    STRUCTURAL: 'با لغو ساختاری بسته شد', // PLAN-CANCEL-1A (0079), §138 PROPOSED
+    STRUCTURAL: 'با لغو ساختاری بسته شد', // PLAN-CANCEL-1A (0079), §138, APPROVED 2026-11-20
   },
   kept: 'این کارت پلی دارد — همان ماند',
   loadError: (why: string): string => `کارت‌ها خوانده نشد: ${why}`,

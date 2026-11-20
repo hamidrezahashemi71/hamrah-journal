@@ -5699,7 +5699,7 @@ Newest first, whatever the day's order. Was «10:00 #note — first 40 character
 
 No question: the row's shape is his answer.
 
-## 138. PLAN-CANCEL-1A — «لغو ساختاری» on a plan: the box, the card's line, the send dialog's prefill, the plan that closes by itself (D-1043 … D-1046) — **PROPOSED** (Q1–Q6)
+## 138. PLAN-CANCEL-1A — «لغو ساختاری» on a plan: the box, the card's line, the send dialog's prefill, the plan that closes by itself (D-1043 … D-1046) — **APPROVED by the owner, 2026-11-20** (as written; Q1–Q6 the first wording each)
 
 His own words where he wrote them in #P-M0ESF and his rulings: «لغو ساختاری (اختیاری)», «لمس 3560.00», «چرا», «ساعت انقضا»,
 «ابطال بعد از پر شدن». The invalidation's two kinds keep §100's words («بسته‌شدن M5», «معامله»). Figures and times stay
@@ -5727,8 +5727,8 @@ its line (§135 — a plan never sent now also closes so at its own «ساعت �
 | `summary.expiry(time)` | … joined by « · » | until 13:00 | تا 13:00 |
 | `summary.invalidation[kind][side]` | … in «قواعد اجرا»'s words (§100) | invalidation: M5 close above 3591.50 | ابطال: بسته‌شدن M5 بالای 3591.50 |
 
-- **Q1** — «لغو با لمس» for the level's box, or «سطح لغو ساختاری» (the box's title already says «لغو ساختاری»)?
-- **Q2** — «از ساختار» under a level «ساخت #plan» derived, or the stop's own wording of its source?
+- **Q1** — *his answer (2026-11-20): «لغو با لمس», as written.* (asked: «لغو با لمس» for the level's box, or «سطح لغو ساختاری» (the box's title already says «لغو ساختاری»)?)
+- **Q2** — *his answer (2026-11-20): «از ساختار», as written.* (asked: «از ساختار» under a level «ساخت #plan» derived, or the stop's own wording of its source?)
 
 ### What refuses the save, under its box (`refuse.*`)
 
@@ -5744,7 +5744,7 @@ its line (§135 — a plan never sent now also closes so at its own «ساعت �
 | `refuse.invSide.LONG` | an invalidation above a buy's entry | For a buy, the invalidation is at or below the entry. | برای خرید، ابطال در قیمت ورود یا زیر آن است. |
 | `refuse.invSide.SHORT` | … below a sell's entry | For a sell, the invalidation is at or above the entry. | برای فروش، ابطال در قیمت ورود یا بالای آن است. |
 
-- **Q3** — «قیمت از این سطح گذشته است» or «قیمت همین حالا از این سطح رد شده است»?
+- **Q3** — *his answer (2026-11-20): «قیمت از این سطح گذشته است», as written.* (asked: «قیمت از این سطح گذشته است» or «قیمت همین حالا از این سطح رد شده است»?)
 
 ### The card (`card.*`; `plan-closure/locale`; `plan-conditions/locale`; `completion/locale`)
 
@@ -5766,8 +5766,8 @@ its line (§135 — a plan never sent now also closes so at its own «ساعت �
 | history `invalidation_level_scaled` | … | Invalidation level | سطح ابطال |
 | history closure `STRUCTURAL` | «وضعیت پلن» | Structural cancel | لغو ساختاری |
 
-- **Q4** — the touch's line «لغو ساختاری رخ داد: لمس 3560.00 · 10:42» (§103's «ابطال رخ داد: …»), or «لغو ساختاری لمس شد: 3560.00 · 10:42»?
-- **Q5** — «یک بار لمس شده — دیگر زیر نظر نیست» for a cancel spent after a reopen, or «لمس شده بود؛ دوباره زیر نظر گرفته نمی‌شود»?
+- **Q4** — *his answer (2026-11-20): «لغو ساختاری رخ داد: لمس 3560.00 · 10:42», as written.* (asked: the touch's line «لغو ساختاری رخ داد: لمس 3560.00 · 10:42» (§103's «ابطال رخ داد: …»), or «لغو ساختاری لمس شد: 3560.00 · 10:42»?)
+- **Q5** — *his answer (2026-11-20): «یک بار لمس شده — دیگر زیر نظر نیست», as written.* (asked: «یک بار لمس شده — دیگر زیر نظر نیست» for a cancel spent after a reopen, or «لمس شده بود؛ دوباره زیر نظر گرفته نمی‌شود»?)
 
 ### The send dialog (`plan-executor/locale`, `conditions.fromPlan`)
 
@@ -5775,4 +5775,4 @@ its line (§135 — a plan never sent now also closes so at its own «ساعت �
 |---|---|---|---|
 | `conditions.fromPlan` | under a box the plan filled, while it holds the plan's value (P2) — and before the price box's own note | From the plan | از پلن |
 
-- **Q6** — «از پلن», or «از لغو ساختاری پلن» / «از ساعت انقضای پلن» named per box?
+- **Q6** — *his answer (2026-11-20): «از پلن», as written.* (asked: «از پلن», or «از لغو ساختاری پلن» / «از ساعت انقضای پلن» named per box?)

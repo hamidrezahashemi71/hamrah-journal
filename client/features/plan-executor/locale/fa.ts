@@ -136,7 +136,7 @@ const fa: Words<typeof en> = {
   // §130 (UX-10C, D-1016) — APPROVED 2026-11-20 (Q1 one sentence for both refusals, Q2 «زیر نظر»): his cancel conditions in the send dialog, and on the card.
   conditions: {
     title: 'شرط‌های لغو',
-    fromPlan: 'از پلن', // PLAN-CANCEL-1A (P2), §138 PROPOSED
+    fromPlan: 'از پلن', // PLAN-CANCEL-1A (P2), §138, APPROVED 2026-11-20
     timeLabel: 'لغو در',
     modes: { minutes: 'دقیقه از حالا', until: 'ساعت بروکر' },
     modesLabel: 'زمان به چه شکل',

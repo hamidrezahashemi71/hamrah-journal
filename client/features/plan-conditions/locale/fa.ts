@@ -22,7 +22,7 @@ const words: Words<typeof en> = {
     SHORT: (time: string): string => `شرط لگ 2: سیگنال تازهٔ M5 فروش · ${time}`,
   },
   exit: (time: string): string => `زمان خروج رسید: ${time}`,
-  /** PLAN-CANCEL-1A (D-1044), §138 PROPOSED — «لمس» his own word for it («لغو ساختاری ⇥ لمس 3560.00»). */
+  /** PLAN-CANCEL-1A (D-1044), §138, APPROVED 2026-11-20 — «لمس» his own word for it («لغو ساختاری ⇥ لمس 3560.00»). */
   structural: (level: string, time: string): string => `لغو ساختاری رخ داد: لمس ${level} · ${time}`,
   sound: {
     title: 'صدای شرط‌های پلن',

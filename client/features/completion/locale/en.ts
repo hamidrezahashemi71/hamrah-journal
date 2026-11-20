@@ -20,7 +20,7 @@ const en = {
     // UX-11A1 (0077), §135 APPROVED 2026-11-20 — a plan's «بسته شد» said whole, beside a trade's own «Closed».
     EXPIRED: 'Expired',
     LAPSED: 'Closed by itself',
-    STRUCTURAL: 'Voided by its structural cancel', // PLAN-CANCEL-1A (0079), §138 PROPOSED
+    STRUCTURAL: 'Voided by its structural cancel', // PLAN-CANCEL-1A (0079), §138, APPROVED 2026-11-20
   } satisfies Record<CompletionState, string>,
   /** The press answered that the card already holds a play — nothing was written over it. */
   kept: 'This card already has a play — left as it was',

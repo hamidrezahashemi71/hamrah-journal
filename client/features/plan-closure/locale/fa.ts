@@ -26,7 +26,7 @@ const words: Words<typeof en> = {
   expire: 'منقضی شد',
   withdrawn: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' کنار گذاشته شد.'),
   expired: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' منقضی شد.'),
-  /** PLAN-CANCEL-1A (D-1045), §138 PROPOSED: closed by itself on its structural cancel's touch. */
+  /** PLAN-CANCEL-1A (D-1045), §138, APPROVED 2026-11-20: closed by itself on its structural cancel's touch. */
   structural: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' با لغو ساختاری بسته شد.'),
   /** A plan that closed by itself, and why (UX-11 item 14(v), §135): never sent, never placed, or its order ended. */
   lapsed: {

@@ -132,7 +132,7 @@ const words = {
   /** UX-10C (§130, APPROVED 2026-11-20): his cancel conditions in the send dialog — a time always, a Bid level optionally. */
   conditions: {
     title: 'Cancel conditions',
-    /** PLAN-CANCEL-1A (P2), §138 PROPOSED: a box the plan's «لغو ساختاری» filled, while it still holds the plan's value. */
+    /** PLAN-CANCEL-1A (P2), §138, APPROVED 2026-11-20: a box the plan's «لغو ساختاری» filled, while it still holds the plan's value. */
     fromPlan: 'From the plan',
     timeLabel: 'Cancel at',
     modes: { minutes: 'minutes from now', until: 'broker time' },

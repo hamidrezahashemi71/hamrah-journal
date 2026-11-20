@@ -16,7 +16,7 @@ const words = {
   expire: 'Expired',
   withdrawn: (time: string): ReactNode => sentence('Withdrawn at ', ltr(time), '.'),
   expired: (time: string): ReactNode => sentence('Expired at ', ltr(time), '.'),
-  /** PLAN-CANCEL-1A (D-1045), §138 PROPOSED: a plan never placed, closed by itself on its structural cancel's touch. */
+  /** PLAN-CANCEL-1A (D-1045), §138, APPROVED 2026-11-20: a plan never placed, closed by itself on its structural cancel's touch. */
   structural: (time: string): ReactNode => sentence('Closed at ', ltr(time), ' by its structural cancel.'),
   /** A plan that closed by itself, and why (UX-11 item 14(v), §135): never sent, never placed, or its order ended. */
   lapsed: {
