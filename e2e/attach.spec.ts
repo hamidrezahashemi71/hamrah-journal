@@ -10,16 +10,19 @@ import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
  * with the strip's fifteen seconds to undo (A 3, P5). Both projects run it, so both directions: the indent is a logical
  * property, and on an RTL page it runs from the right.
  */
-async function threeNotes(page: Page): Promise<void> {
+/** The three notes, and each one's id by its text — «زیر کارتی قدیمی‌تر» names a card by time, kind and reference, not words (UX-11 item 4). */
+async function threeNotes(page: Page): Promise<Record<string, string>> {
   await openADay(page, 'Attach')
   const accountId = accountOnPage(page)
   const { today } = todayAndYesterday()
+  const ids: Record<string, string> = {}
   for (const [time, body] of [['09:00', 'Asia range.'], ['10:00', 'Swept the high.'], ['11:00', 'Waiting for the retest.']] as const) {
-    await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, occurred_at: `${today}T${time}:00+03:30`, body })
+    ids[body] = (await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, occurred_at: `${today}T${time}:00+03:30`, body })).id
   }
   await page.reload()
   await expect(page.locator('ol > li')).toHaveCount(3)
   await unfoldAll(page)
+  return ids
 }
 
 const row = (page: Page, text: string): Locator => page.locator('ol > li').filter({ hasText: text })
@@ -105,7 +108,7 @@ test('on the same chip: released in place it reads, moved a few px it opens noth
 })
 
 test('the «…» tick draws it under a card above; one press takes it back out, and the strip’s undo draws it under again', async ({ page }) => {
-  await threeNotes(page)
+  const ids = await threeNotes(page)
   const newest = row(page, 'Waiting for the retest.')
 
   // The keyboard's way: the card's «…», ticking the card above it may go under — the list folded until one press opens
@@ -117,7 +120,9 @@ test('the «…» tick draws it under a card above; one press takes it back out,
   await expect(page.locator('[data-attach-option]')).toHaveCount(0)
   await page.locator('[data-attach-fold]').click()
   await expect(page.locator('[data-attach-fold]')).toHaveAttribute('aria-expanded', 'true')
-  await page.locator('[data-attach-option]').filter({ hasText: 'Swept the high.' }).click()
+  // Newest first, each row its time, kind and reference — whatever the day's order (UX-11 item 4, his answer).
+  await expect(page.locator('[data-attach-option]')).toHaveText([/^10:00 · Note · N-[0-9A-Z]{5}$/, /^09:00 · Note · N-[0-9A-Z]{5}$/])
+  await page.locator(`[data-attach-option="${ids['Swept the high.'] ?? ''}"]`).click()
   await page.keyboard.press('Escape')
   await expect(newest).toHaveAttribute('data-nest', '1')
 

@@ -5618,7 +5618,7 @@ The editing hold has no words: it is the plan's edit form or send dialog being o
 
 - **Q6** — «دستی گذاشتم» on the press (his word), or «دستی در متاتریدر گذاشتم»?
 
-## 137. UX-11B — a card's kind by its name, no «#» (UX-11 item 5, D-1040) — **APPROVED by the owner, 2026-11-20** (before the commits: Q1 keep «حین معامله» / "Live"; Q2 the chip «واریز/برداشت», sentences keep «واریز یا برداشت»; Q3 keep «کارت معامله» / «کارت نتیجه» / «کارت حین معامله» where the bare name could be read as the deal; Q4 English sentences use ordinary plural, lower-case nouns — "2 plans were drawn from this analysis")
+## 137. UX-11B — a card's kind by its name, no «#» (UX-11 item 5, D-1040), and «زیر کارتی قدیمی‌تر»'s rows (item 4, D-1041) — **APPROVED by the owner, 2026-11-20** (before the commits: Q1 keep «حین معامله» / "Live"; Q2 the chip «واریز/برداشت», sentences keep «واریز یا برداشت»; Q3 keep «کارت معامله» / «کارت نتیجه» / «کارت حین معامله» where the bare name could be read as the deal; Q4 English sentences use ordinary plural, lower-case nouns — "2 plans were drawn from this analysis")
 
 His brief (item 5): everywhere the interface names a kind it reads Plan, Result, Trade, Note, Analysis, Live — without
 «#». His plan-mode answer of 2026-11-20: **in Farsi, the words the card forms already use** («پلن جدید», «ویرایش معامله»).
@@ -5688,3 +5688,13 @@ reconcile `unsynced`, `heldBack.openingUnrecorded` / `tradeRowSkipped`, `resultD
   «کارت نتیجه» / «کارت حین معامله» — keep, or the bare name everywhere?
 - **Q4** — English sentences take the name as it is, unpluralised ("2 Plan were drawn from this Analysis.", as the
   hashtag read before) — keep, or plural forms?
+
+### «زیر کارتی قدیمی‌تر» — a row of the list (`client/features/attach/locale`, `option`; item 4, his answer: the time first)
+
+Newest first, whatever the day's order. Was «10:00 #note — first 40 characters of the text».
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `option(time, kind, ref)` | each older card it may go under, in the card's «…» | 11:55 · Plan · P-NKA0D | 11:55 · پلن · P-NKA0D — the time and the reference Latin, isolated; a card with no reference reads «11:55 · پلن» |
+
+No question: the row's shape is his answer.

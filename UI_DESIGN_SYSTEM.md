@@ -345,7 +345,8 @@ Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/Attach
   «قدیمی‌ترین بالا»), remembered per browser (`hamrah.dayOrder`); the read screen's walk follows it. Display only:
   `day.md`, the AI package, the review and the server's order stay the day as it happened.
 - Keyboard: the card's «…» holds «زیر کارتی قدیمی‌تر» (`HeaderMenuFold`), **folded until pressed** (UX-10A item 1): open,
-  it lists the older cards it may go under, ticked where it is. **Detach** is an `IconButton`
+  it lists the older cards it may go under, ticked where it is — **newest first, each row its time, kind and reference**
+  (`11:55 · Plan · P-NKA0D`, UX-11 item 4, D-1041), never its words. **Detach** is an `IconButton`
   (`detach`) on a card he drew under another; at once, with the deletion strip's look and fifteen seconds to undo (P5).
 - Every press says what it did: an attach a toast, a detach the strip, a refusal its reason in words.
 - Don't: an attach onto a newer card; «بالا» in its words (the order turns; «قدیمی‌تر» / «مادر» do not); moving a card in

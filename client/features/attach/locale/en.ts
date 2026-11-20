@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { AttachRefusal } from '../../../../shared/attach/rules.ts'
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
 
 /** One card drawn under an older one (LIVE-1 AMENDMENT A) — `FARSI_COPY_REVIEW.md` §110, APPROVED 2026-11-03. */
 const words = {
@@ -11,7 +12,9 @@ const words = {
   menuTitle: 'Under an older card',
   menuNone: 'No older card to go under',
   /** `HH:MM #kind — its first words`. */
-  option: (time: string, kind: string, firstLine: string) => (firstLine === '' ? `${time} ${kind}` : `${time} ${kind} — ${firstLine}`),
+  /** UX-11 item 4 (D-1041): a row of the list — its time, its kind and its reference (`11:55 · Plan · P-NKA0D`). */
+  option: (time: string, kind: string, ref: string | null): ReactNode =>
+    ref === null ? sentence(ltr(time), ' · ', kind) : sentence(ltr(time), ' · ', kind, ' · ', ltr(ref)),
   detach: 'Detach from its parent card',
   attached: 'Drawn under the older card',
   detached: (seconds: number): ReactNode => `Detached · ${String(seconds)} s`,

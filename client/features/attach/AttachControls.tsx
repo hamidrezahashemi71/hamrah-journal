@@ -1,23 +1,22 @@
 import { useState } from 'react'
 
 import { placedByItsLink } from '../../../shared/card-kinds/attach.ts'
+import { compareCards } from '../../../shared/card-order.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { HeaderMenuCheck, HeaderMenuFold, HeaderMenuNote, HeaderMenuSeparator, IconButton } from '../../design/index.ts'
-import { firstLineOf } from '../cards/fold/CardSummary.tsx'
 import { useKindName } from '../cards/kinds/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { useNesting } from './AttachLayer.tsx'
 import { ATTACH_WORDS } from './locale/index.ts'
-
-/** How much of a card's first line names it in the list — enough to tell two of a kind apart. */
-const NAME_CHARS = 40
 
 /**
  * **The keyboard's way to draw a card under another** (DS law 6; `scope-warden`: the existing menu, a plain list) — in
  * the card's «…» menu, after his tags: every older card it may go under (`attachRefusal`), ticked where it is. A tick
  * draws it under that card; un-ticking the one it is under takes it out, with the strip's fifteen seconds. **Folded by
  * default** (UX-10A item 1, his brief): one press opens the list — on a long day its cards no longer fill the menu.
+ * **Newest first, each row its time, kind and reference** (UX-11 item 4, D-1041; his answer: `11:55 · Plan · P-NKA0D`):
+ * the card nearest in time is the one he most often means, and a reference tells two cards of one minute apart.
  */
 export function AttachMenuSection({ card }: { card: Card }) {
   const nesting = useNesting()
@@ -25,7 +24,7 @@ export function AttachMenuSection({ card }: { card: Card }) {
   const nameOf = useKindName()
   const [open, setOpen] = useState(false)
   if (nesting === null || placedByItsLink(card.kind)) return null
-  const parents = nesting.parentsOf(card)
+  const parents = [...nesting.parentsOf(card)].sort((a, b) => compareCards(b, a))
   return (
     <>
       <HeaderMenuSeparator />
@@ -39,7 +38,7 @@ export function AttachMenuSection({ card }: { card: Card }) {
           onChange={(on) => { if (on) nesting.attach(card, parent); else nesting.detach(card) }}
           data-attach-option={parent.id}
         >
-          <bdi dir="auto">{words.option(clockTime(parent.occurred_at), nameOf(parent.kind), Array.from(firstLineOf(parent.body) ?? '').slice(0, NAME_CHARS).join(''))}</bdi>
+          <bdi dir="auto">{words.option(clockTime(parent.occurred_at), nameOf(parent.kind), parent.ref)}</bdi>
         </HeaderMenuCheck>
       ))}
     </>
