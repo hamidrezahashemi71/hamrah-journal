@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { SignalsDayView } from '../../../shared/schemas/signal.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
+import { Icon } from '../../design/icons/index.ts'
 import { SIGNALS_WORDS } from './locale/index.ts'
 import { readSignalsOpen, signalRowView, writeSignalsOpen } from './rows.ts'
 import styles from './Signals.module.css'
@@ -21,7 +22,7 @@ export function SignalsBox({ view }: { view: SignalsDayView | null }) {
   return (
     <SideBox marker="data-signals-box" title={words.title} closeLabel={words.close} railLabel={words.rail} open={open} onToggle={toggle}
       railCount={count > 0 ? <span className="tabular">{count}</span> : null}
-      railIcon={<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9" /></svg>}>
+      railIcon={<Icon name="trend" size="glyph" />}>
       <SignalList view={view} />
     </SideBox>
   )

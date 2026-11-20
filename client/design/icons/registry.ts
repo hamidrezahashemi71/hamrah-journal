@@ -1,0 +1,129 @@
+import type { IconDrawing } from './frames.ts'
+import { drawing as arrowToBar } from './drawings/arrowToBar.tsx'
+import { drawing as back } from './drawings/back.tsx'
+import { drawing as balloon16 } from './drawings/balloon16.tsx'
+import { drawing as bang16 } from './drawings/bang16.tsx'
+import { drawing as batteryLow } from './drawings/batteryLow.tsx'
+import { drawing as bell } from './drawings/bell.tsx'
+import { drawing as bell16 } from './drawings/bell16.tsx'
+import { drawing as book16 } from './drawings/book16.tsx'
+import { drawing as box16 } from './drawings/box16.tsx'
+import { drawing as candles } from './drawings/candles.tsx'
+import { drawing as chart } from './drawings/chart.tsx'
+import { drawing as chaseUp } from './drawings/chaseUp.tsx'
+import { drawing as chatBubble } from './drawings/chatBubble.tsx'
+import { drawing as chevron } from './drawings/chevron.tsx'
+import { drawing as clock } from './drawings/clock.tsx'
+import { drawing as copy } from './drawings/copy.tsx'
+import { drawing as copy16 } from './drawings/copy16.tsx'
+import { drawing as del } from './drawings/delete.tsx'
+import { drawing as delete16 } from './drawings/delete16.tsx'
+import { drawing as detach } from './drawings/detach.tsx'
+import { drawing as dislike } from './drawings/dislike.tsx'
+import { drawing as edit } from './drawings/edit.tsx'
+import { drawing as faceFlat } from './drawings/faceFlat.tsx'
+import { drawing as fastForward } from './drawings/fastForward.tsx'
+import { drawing as filter } from './drawings/filter.tsx'
+import { drawing as flag } from './drawings/flag.tsx'
+import { drawing as flame } from './drawings/flame.tsx'
+import { drawing as foldAll } from './drawings/foldAll.tsx'
+import { drawing as halfCircle } from './drawings/halfCircle.tsx'
+import { drawing as hide } from './drawings/hide.tsx'
+import { drawing as hideTwin } from './drawings/hideTwin.tsx'
+import { drawing as hourglass } from './drawings/hourglass.tsx'
+import { drawing as info16 } from './drawings/info16.tsx'
+import { drawing as ledger16 } from './drawings/ledger16.tsx'
+import { drawing as levelDown } from './drawings/levelDown.tsx'
+import { drawing as like } from './drawings/like.tsx'
+import { drawing as links16 } from './drawings/links16.tsx'
+import { drawing as listLines } from './drawings/listLines.tsx'
+import { drawing as moon } from './drawings/moon.tsx'
+import { drawing as newestFirst } from './drawings/newestFirst.tsx'
+import { drawing as oldestFirst } from './drawings/oldestFirst.tsx'
+import { drawing as paste16 } from './drawings/paste16.tsx'
+import { drawing as play16 } from './drawings/play16.tsx'
+import { drawing as questionCircle } from './drawings/questionCircle.tsx'
+import { drawing as reload } from './drawings/reload.tsx'
+import { drawing as rocket } from './drawings/rocket.tsx'
+import { drawing as shieldCheck } from './drawings/shieldCheck.tsx'
+import { drawing as show } from './drawings/show.tsx'
+import { drawing as showTwin } from './drawings/showTwin.tsx'
+import { drawing as square } from './drawings/square.tsx'
+import { drawing as sun } from './drawings/sun.tsx'
+import { drawing as sync } from './drawings/sync.tsx'
+import { drawing as target } from './drawings/target.tsx'
+import { drawing as tick16 } from './drawings/tick16.tsx'
+import { drawing as trend } from './drawings/trend.tsx'
+import { drawing as unfoldAll } from './drawings/unfoldAll.tsx'
+import { drawing as warning } from './drawings/warning.tsx'
+
+/**
+ * **The pack's names** (ICON-1, D-1049) — one per file under `drawings/`, the file named as the icon (`registry.test.ts`
+ * holds the two equal). A name says what is drawn, except the shelf's seventeen, which keep the names their buttons
+ * already carry as `data-icon` (`edit`, `delete`, `filter` …). A new icon: its file, its line here, and the gallery
+ * (`#/dev/icons`) shows it; UI_DESIGN_SYSTEM §3 «Icon» says how it is drawn.
+ */
+export const ICONS = {
+  edit,
+  delete: del,
+  show,
+  hide,
+  copy,
+  detach,
+  like,
+  dislike,
+  filter,
+  foldAll,
+  unfoldAll,
+  sync,
+  newestFirst,
+  oldestFirst,
+  back,
+  rocket,
+  chart,
+  moon,
+  sun,
+  candles,
+  ledger16,
+  links16,
+  balloon16,
+  bell16,
+  book16,
+  box16,
+  play16,
+  arrowToBar,
+  halfCircle,
+  square,
+  levelDown,
+  flag,
+  target,
+  shieldCheck,
+  fastForward,
+  questionCircle,
+  chaseUp,
+  flame,
+  batteryLow,
+  faceFlat,
+  reload,
+  chatBubble,
+  bell,
+  warning,
+  listLines,
+  clock,
+  chevron,
+  trend,
+  hourglass,
+  copy16,
+  tick16,
+  bang16,
+  paste16,
+  delete16,
+  info16,
+  showTwin,
+  hideTwin,
+} as const satisfies Readonly<Record<string, IconDrawing>>
+
+export type IconName = keyof typeof ICONS
+
+/** Every name, in the registry's order — the gallery's and the tests' list. */
+export const ICON_NAMES = Object.keys(ICONS) as readonly IconName[]

@@ -4,6 +4,7 @@ import type { ShownTip } from '../../../shared/tips/wire.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { readOpen, writeOpen } from '../side-column/foldMemory.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
+import { Icon } from '../../design/icons/index.ts'
 import { TIPS_WORDS } from './locale/index.ts'
 import styles from './Tips.module.css'
 
@@ -27,7 +28,7 @@ export function LikedTipsBox({ tips }: { tips: readonly ShownTip[] }) {
     <SideBox marker="data-liked-tips" title={words.title} closeLabel={words.close} railLabel={words.rail} open={open}
       onToggle={(next) => { writeOpen(STORAGE_KEY, () => window.localStorage, next); setOpen(next) }}
       railCount={liked.length > 0 ? <span className="tabular">{liked.length}</span> : null}
-      railIcon={<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9h3Z" /><path d="M7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6a2 2 0 0 1-2 1.7H7" /></svg>}>
+      railIcon={<Icon name="like" size="glyph" />}>
       <LikedList tips={tips} />
     </SideBox>
   )

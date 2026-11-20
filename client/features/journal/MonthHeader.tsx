@@ -4,6 +4,7 @@ import type { Reconciliation } from '../../../shared/reconcile/reconcile.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
 
 import { useWords } from '../../app/locale/useWords.ts'
+import { Icon } from '../../design/icons/index.ts'
 import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
 import { useDayContext } from '../day-context/useDayContext.ts'
@@ -211,15 +212,9 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
 }
 
 /**
- * The eye beside the tile's title (D-576): open while the figures show, struck through while they are hidden. Drawn
- * here, as `ThemeIcon` is, rather than an icon dependency; `aria-hidden`, since the button is named for its press.
+ * The eye beside the tile's title (D-576): open while the figures show, struck through while they are hidden — the
+ * pack's (ICON-1); `aria-hidden`, since the button is named for its press.
  */
 function EyeIcon({ open }: { open: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-      <circle cx="12" cy="12" r="3" />
-      {!open && <path d="M4 20 20 4" />}
-    </svg>
-  )
+  return <Icon name={open ? 'showTwin' : 'hideTwin'} size="glyph" />
 }

@@ -1,0 +1,38 @@
+/* The development app's icon gallery (ICON-1, D-1049): tokens only, logical properties only. */
+.page {
+  min-block-size: 100vh;
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.sizes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 1.5rem;
+}
+
+.name {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

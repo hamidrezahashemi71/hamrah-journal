@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import styles from './SideColumn.module.css'
+import { Icon } from '../../design/icons/index.ts'
 
 /**
  * **One box of the side column: a heading with its fold, or the rail it folds to** (FIELD-3, D-636) — the position feed's
@@ -26,9 +27,7 @@ export function SideBox({ marker, title, closeLabel, railLabel, railIcon, railCo
           <h2 className={styles.head}>
             <span>{title}</span>
             <button type="button" className={styles.fold} aria-expanded="true" aria-label={closeLabel} title={closeLabel} onClick={() => { onToggle(false) }}>
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
+              <Icon name="chevron" size="glyph" />
             </button>
           </h2>
           {children}

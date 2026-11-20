@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 
 import { Button } from './Button.tsx'
-import { Glyph, type IconName } from './Glyph.tsx'
+import { Icon, type IconName } from './icons/index.ts'
 import styles from './IconButton.module.css'
 import { Tooltip } from './Tooltip.tsx'
 
@@ -19,7 +19,6 @@ import { Tooltip } from './Tooltip.tsx'
  * each named by the words its text button had. `badge` is what a control must still say beside its glyph (the filter's
  * dot and «N از M» while it is on); `hint` is a longer tooltip under the name, where the text button had a `title`.
  */
-export type { IconName } from './Glyph.tsx'
 export type IconTone = 'neutral' | 'danger'
 /** `action`: a `Button` `sm`, for a row's or a bar's actions. `mark`: the ★'s own box, for a toggle beside it on a header. */
 export type IconSize = 'action' | 'mark'
@@ -41,12 +40,12 @@ export function IconButton({ icon, label, tone = 'neutral', size = 'action', bad
     <Tooltip text={hint === undefined ? label : <>{label}<br />{hint}</>}>
       {size === 'mark' ? (
         <button {...props} type="button" className={styles.mark} aria-label={label} data-icon={icon}>
-          <Glyph icon={icon} />
+          <Icon name={icon} size="glyph" />
           {badge}
         </button>
       ) : (
         <Button {...props} variant={tone === 'danger' ? 'danger' : 'ghost'} size="sm" aria-label={label} data-icon={icon}>
-          <Glyph icon={icon} />
+          <Icon name={icon} size="glyph" />
           {badge}
         </Button>
       )}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { WAIT_KINDS, type WaitKind, type WaitTask, type WaitTaskInput } from '../../../shared/schemas/wait-task.ts'
 import { useMinuteNow } from '../../app/clock/useMinuteNow.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { Icon } from '../../design/icons/index.ts'
 import { Button, Dialog, Field, IconButton, Select, TextArea, TextInput } from '../../design/index.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import * as calls from './api.ts'
@@ -54,7 +55,7 @@ export function WaitBox({ accountId, live }: { accountId: string; live: boolean 
 
   return (
     <SideBox marker="data-wait-box" title={words.title} closeLabel={words.close} railLabel={words.rail} railCount={null} open={open} onToggle={toggle}
-      railIcon={<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9" /></svg>}>
+      railIcon={<Icon name="hourglass" size="glyph" />}>
       <div className={styles.box} tabIndex={-1} onKeyDown={onKey} data-wait-list>
         {idle && <p className={styles.idle} data-wait-idle>{words.idle}</p>}
         {loadError !== null && <p className={styles.note} role="alert">{words.loadError}</p>}

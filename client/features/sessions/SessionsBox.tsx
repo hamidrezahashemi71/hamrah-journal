@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useMinuteNow } from '../../app/clock/useMinuteNow.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
+import { Icon } from '../../design/icons/index.ts'
 import { SESSIONS_WORDS } from './locale/index.ts'
 import { SessionDetail } from './SessionDetail.tsx'
 import { sessionLines } from './sessionLines.ts'
@@ -37,12 +38,7 @@ export function SessionsBox() {
       title={words.title}
       closeLabel={words.close}
       railLabel={words.rail(active)}
-      railIcon={
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </svg>
-      }
+      railIcon={<Icon name="clock" size="glyph" />}
       railCount={<bdi dir="ltr" data-sessions-count>{active}</bdi>}
       open={open}
       onToggle={toggle}

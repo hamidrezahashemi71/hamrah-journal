@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 
 import { localDay } from '../../shared/time.ts'
 import { listAccounts } from '../features/accounts/api.ts'
@@ -37,6 +37,12 @@ import { readSidebarShown, writeSidebarShown } from './sidebar/sidebarShown.ts'
 import { routeToHash } from './routes.ts'
 import { navigateReplacing, useRoute } from './useRoute.ts'
 import styles from './App.module.css'
+
+/**
+ * The development app's icon gallery (ICON-1, D-1049), loaded only there: in his journal's build `import.meta.env.DEV`
+ * is `false`, this is `null`, and the page is not in the bundle (`routes-dev.test.ts` holds the one import).
+ */
+const IconGallery = import.meta.env.DEV ? lazy(() => import('../dev/IconGallery.tsx')) : null
 
 /**
  * The preferences, filled into every toolbar's slot from here (13b). Hoisted so it is not a new element on
@@ -178,6 +184,8 @@ function Journal() {
           <LessonsPage />
         ) : route.name === 'archived' ? (
           <ArchivedPage />
+        ) : route.name === 'dev-icons' && IconGallery !== null ? (
+          <Suspense fallback={null}><IconGallery /></Suspense>
         ) : route.name === 'settings' ? (
           <SettingsCategories category={route.category} accountId={route.accountId} onRestored={() => { setRestores((count) => count + 1) }} />
         ) : route.name === 'unknown' ? (

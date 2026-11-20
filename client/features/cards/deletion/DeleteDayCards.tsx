@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
+import { Icon } from '../../../design/icons/index.ts'
 import { Button, Dialog } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { deleteDayCards, readDayDeletionCounts } from './api.ts'
@@ -124,8 +125,6 @@ function DeleteDayDialog({ accountId, day, deletion }: Omit<DeleteDayCardsProps,
 /** A bin, drawn in the text's colour. Decorative: the button's name says what it does. */
 function TrashIcon() {
   return (
-    <svg className={styles.icon} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M6 2h4M3 4h10M4.5 4l.7 9.2a1 1 0 0 0 1 .8h3.6a1 1 0 0 0 1-.8L11.5 4M6.8 6.5v5M9.2 6.5v5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <Icon name="delete16" size="css" className={styles.icon} />
   )
 }

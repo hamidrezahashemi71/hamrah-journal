@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
+import { Icon } from '../../../design/icons/index.ts'
 import { Button, useToast } from '../../../design/index.ts'
 import { pasteCard } from './api.ts'
 import { useCardClipboard } from './cardClipboard.ts'
@@ -61,9 +62,6 @@ export function PasteCardButton({ accountId, day, onPasted }: PasteCardButtonPro
 /** A clipboard with a sheet on it. Decorative: the button's words say what it does. */
 function PasteIcon() {
   return (
-    <svg className={styles.icon} aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3.5" y="3" width="9" height="11" rx="1.5" />
-      <path d="M6 3V2.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V3M6 8h4M6 10.5h4" />
-    </svg>
+    <Icon name="paste16" size="css" className={styles.icon} />
   )
 }

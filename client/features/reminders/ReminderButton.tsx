@@ -2,8 +2,8 @@ import { useState } from 'react'
 
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { Icon } from '../../design/icons/index.ts'
 import { Button } from '../../design/index.ts'
-import { BellIcon } from './BellIcon.tsx'
 import { REMINDER_WORDS } from './locale/index.ts'
 import { ReminderDialog } from './ReminderDialog.tsx'
 
@@ -17,7 +17,7 @@ export function ReminderButton({ card }: { card: Card }) {
   return (
     <>
       <Button size="sm" variant="ghost" aria-label={words.button} title={words.buttonHint} data-card-reminder onClick={() => { setOpen(true) }}>
-        <BellIcon />
+        <Icon name="bell" size="glyph" />
       </Button>
       {open && <ReminderDialog card={card} onClose={() => { setOpen(false) }} />}
     </>

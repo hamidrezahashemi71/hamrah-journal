@@ -21,6 +21,8 @@ const SECTION: Readonly<Record<Exclude<Route['name'], 'settings'>, Section>> = {
   stats: 'stats',
   complete: 'stats',
   lessons: 'lessons',
+  // The development app's icon gallery (ICON-1): no sidebar item names it.
+  'dev-icons': null,
   unknown: null,
 }
 

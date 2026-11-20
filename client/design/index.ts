@@ -10,7 +10,7 @@ export { CardShell, type CardFold, type CardMarks, type ChipDrag, type KindChip 
 export { Dialog } from './Dialog.tsx'
 export { DisclosureButton, RecentChanges, type ChangeRow } from './RecentChanges.tsx'
 export { Field, Select, TextArea, TextInput, type FieldHelp } from './Field.tsx'
-export { IconButton, type IconName, type IconTone } from './IconButton.tsx'
+export { IconButton, type IconTone } from './IconButton.tsx'
 export { InfoHint } from './InfoHint.tsx'
 export { HeaderMenu, HeaderMenuAction, HeaderMenuCheck, HeaderMenuFold, HeaderMenuLabel, HeaderMenuLink, HeaderMenuNote, HeaderMenuSeparator } from './HeaderMenu.tsx'
 export { StepperInput } from './StepperInput.tsx'

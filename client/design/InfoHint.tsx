@@ -1,4 +1,5 @@
 import { useWords } from '../app/locale/useWords.ts'
+import { Icon } from './icons/index.ts'
 import { COMMON_WORDS } from './locale/index.ts'
 import { Tooltip } from './Tooltip.tsx'
 import styles from './InfoHint.module.css'
@@ -20,11 +21,7 @@ export function InfoHint({ id, text }: { id?: string; text: string }) {
     <>
       <Tooltip text={text}>
         <button type="button" className={styles.info} aria-label={words.hint} {...(id === undefined ? {} : { 'aria-describedby': id })} data-info-hint>
-          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <circle cx="8" cy="8" r="6.5" />
-            <path d="M8 7.25v4" />
-            <circle cx="8" cy="4.75" r="0.5" fill="currentColor" stroke="none" />
-          </svg>
+          <Icon name="info16" size="feed" />
         </button>
       </Tooltip>
       {id !== undefined && <span id={id} className={styles.text}>{text}</span>}

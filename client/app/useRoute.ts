@@ -40,7 +40,7 @@ const getSnapshot = (): string => window.location.hash
 
 export function useRoute(): Route {
   const hash = useSyncExternalStore(subscribe, getSnapshot)
-  return parseRoute(hash, useDateVeil())
+  return parseRoute(hash, useDateVeil(), import.meta.env.DEV)
 }
 
 /** Go somewhere. Assigning the hash is what fires `hashchange`, so the store updates itself. */

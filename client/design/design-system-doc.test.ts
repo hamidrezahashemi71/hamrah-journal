@@ -35,11 +35,11 @@ export function sourcesIn(text: string): { paths: string[]; exports: string[] }[
 }
 
 /** The shelf's value exports from `.tsx` files, by the file they come from — types and helper modules left out. */
-export function shelfExports(index: string): Map<string, string> {
+export function shelfExports(index: string, base = 'client/design/'): Map<string, string> {
   const shelf = new Map<string, string>()
   for (const match of index.matchAll(/^export \{([^}]+)\} from '\.\/([\w/]+\.tsx)'/gm)) {
     for (const name of (match[1] ?? '').split(',').map((part) => part.trim())) {
-      if (name !== '' && !name.startsWith('type ')) shelf.set(name, `client/design/${match[2] ?? ''}`)
+      if (name !== '' && !name.startsWith('type ')) shelf.set(name, `${base}${match[2] ?? ''}`)
     }
   }
   return shelf
@@ -47,7 +47,8 @@ export function shelfExports(index: string): Map<string, string> {
 
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8')
 const DOC = read('UI_DESIGN_SYSTEM.md')
-const SHELF = shelfExports(read('client/design/index.ts'))
+/** The shelf, and the icon pack beside it — its own one door (ICON-1, D-1049), documented in §3 like the shelf. */
+const SHELF = new Map([...shelfExports(read('client/design/index.ts')), ...shelfExports(read('client/design/icons/index.ts'), 'client/design/icons/')])
 
 describe('the matchers', () => {
   it('read an entry and leave prose alone', () => {

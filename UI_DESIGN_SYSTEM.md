@@ -8,7 +8,9 @@ disagree, **the code is the fact**, and the disagreement is a row in §8 for the
 Enforced, not only written: `client/design/palette-use.test.ts` (no colour outside `tokens.css`),
 `logical-properties.test.ts` (no physical left/right), `contrast.test.ts` and `tokens.test.ts` (contrast, every theme),
 `money-colour.test.ts` (a money colour only where money is meant, THEME-1),
-`design-system-doc.test.ts` (§3 is exactly the shelf; §4 sources exist; nothing in §5 is built).
+`design-system-doc.test.ts` (§3 is exactly the shelf; §4 sources exist; nothing in §5 is built),
+`icons/no-inline-svg.test.ts` and `icons/registry.test.ts` (an icon is drawn in the pack and reached through its one
+door, ICON-1).
 **Changing a rule here is an edit to this file in the same diff as the code** — the doc test makes the shelf half of
 that mechanical.
 
@@ -146,6 +148,9 @@ Numbers that align use `.tabular` (`tnum`). `html { font-size: 16px }` fixes the
   one place on the scale — `--text-base` 13 px, then 11 px; `--text-sm` and `--text-lg` with it — and the thumbnail to
   7.25 rem, then 5.75 rem. The scale's own values: nothing is off it.
 - **Motion**: `--motion-fast` 120 ms, `--motion` 200 ms, `--ease-out`; both 0 under `prefers-reduced-motion`.
+- **Icon sizes** (ICON-1, `client/design/icons/sizes.ts`): `feed` 12 px (the position feed's lines) · `glyph` 14 px (a
+  button's, a rail's, a mood's) · `bar` 16 px (the toolbar's, Settings' categories) — written as the `<svg>`'s own width
+  and height; `css` has none, the caller's class sizes it (the copy, paste and bin buttons, sized by their text).
 
 ---
 
@@ -158,14 +163,14 @@ every export of the shelf is here, and nothing here is missing from the shelf.
 Source: `client/design/Button.tsx` · Exports: `Button`
 - Anatomy: one `<button type="button">`, label as children. Variants `primary | secondary | ghost | danger`, sizes
   `sm | md` (rule 12 — never booleans). Primary = `--accent-fill` (bone on ink, ink on paper). An optional `icon` draws one
-  of the shelf's glyphs (`Glyph.tsx`, `aria-hidden`) before the words, which still name it — the rocket beside «متاتریدر»
+  of the pack's icons («Icon» below, `aria-hidden`) before the words, which still name it — the rocket beside «متاتریدر»
   (UX-11A2 item 7, D-1035).
 - States: hover (each variant its own step), `:disabled`, `:active` press (1 px, global), focus ring.
 - Keyboard: native. RTL: nothing to mirror. Do: one primary per dialog. Don't: colour a button to mean profit/loss.
 
 ### IconButton
 Source: `client/design/IconButton.tsx` · Exports: `IconButton`
-- Anatomy: a `Button` (`ghost`, or `danger` by `tone`) size `sm`, a 14-px drawn glyph (`client/design/Glyph.tsx`, shared with
+- Anatomy: a `Button` (`ghost`, or `danger` by `tone`) size `sm`, a 14-px icon of the pack («Icon» below; the same as
   `Button`'s `icon` since UX-11A2; `edit` pencil, `delete` trash;
   `show` / `hide` eye and `copy` for a secret, D-846; `detach`, a broken link, to take a card out from under another,
   LIVE-1; `like` / `dislike`, one thumb turned over, his two answers to a tip, MENTOR-1B), inside a `Tooltip`. `label` is required: it is the `aria-label`
@@ -183,6 +188,36 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
 - Fits the fixed action slots (UX-1 rule 1, D-762). Keyboard: Tab stop, tooltip on focus. RTL: every glyph is symmetric
   or round, but `back`, which points along the line and is turned over on an RTL page.
 - Do: every row's edit/delete is this (`icon-actions.test.ts`). Don't: a text «ویرایش»/«حذف» button; an icon without label.
+
+### Icon (the pack)
+Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
+- **Every icon of the app is here, and only here** (ICON-1, D-1049): `client/design/icons/` — one file per icon under
+  `drawings/` (its frame and its paths), one typed registry of names (`registry.ts`), `Icon`, the emoji glyphs by name
+  (`emoji.ts`), and `index.ts`, **the only import path** for the rest of the client. An `<svg>` drawn anywhere else
+  fails `icons/no-inline-svg.test.ts`, but the named drawings that are not icons — the logo (`Mark`) and «آمار»'s charts
+  with their legend swatches; so does an import past `index.ts`. `icons/registry.test.ts`: a name with no file, or a
+  file with no name, fails.
+- Anatomy: `<Icon name size className? label? data-…>` — the drawing in its frame, a size of the scale (§2.3),
+  `currentColor`; `aria-hidden` unless given a `label` (then `role="img"` and that name). A glyph never names its
+  control: `IconButton`'s `label` does.
+- **The drawing standard** (every new icon): a 24-unit grid, a 2-unit stroke, round caps and round joins, no fill but
+  where a part is solid (the half-filled circle); symmetric or round where it can be. **Mirroring**: only an icon that
+  points along the line of text is turned over on an RTL page — `back` (its `mirrors`); the side box's chevron is
+  turned by `SideColumn.module.css`. Everything else is drawn the same in both directions.
+- **Where a new drawing comes from** (his ruling, 2026-11-20): drawn here, or a path copied from **Lucide** (ISC licence,
+  permissive — C8) into its own file, with Lucide's notice kept in the pack beside it; never an icon dependency at run
+  time.
+- **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
+  gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
+- **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
+  the (i) at 1.5 without round joins, the copy / tick / bang sheets at 1.5, the paste board at 1.3, Settings' seven
+  category icons and the day's bin with the stroke on the path (`frames.ts`); three 24-unit rails without round joins
+  (the position feed, the sessions, the waiting list); two that point right in both directions (the impatient mood's
+  fast-forward, the feed's «position opened» arrow); and two near-twins of `show` / `hide` on the balance tile
+  (`showTwin` / `hideTwin`: 3.5 where they have 3.6, the slash the other way). The emoji glyphs (👍 👎 🤷 and the
+  context questions') stay emoji.
+- Don't: an `<svg>` in a feature; an import of `design/icons/<file>`; a drawing changed in passing — a change of drawing
+  is its own diff.
 
 ### InfoHint
 Source: `client/design/InfoHint.tsx` · Exports: `InfoHint`

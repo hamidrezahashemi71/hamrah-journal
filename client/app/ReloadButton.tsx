@@ -1,3 +1,4 @@
+import { Icon } from '../design/icons/index.ts'
 import { Button } from '../design/index.ts'
 
 /**
@@ -6,15 +7,12 @@ import { Button } from '../design/index.ts'
  * is how the page picks up the new build without hunting for the browser's own button. A draft being written survives
  * it, as it survives any reload (UX rule 4, D-065).
  *
- * An arrow drawn here, stroked in `currentColor`, for `ThemeIcon`'s reason: no icon dependency.
+ * The pack's arrow turning back on itself (`design/icons`, ICON-1), stroked in `currentColor`.
  */
 export function ReloadButton({ label }: { label: string }) {
   return (
     <Button size="sm" variant="ghost" aria-label={label} title={label} data-reload onClick={() => { window.location.reload() }}>
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-        <path d="M20 4v5h-5" />
-      </svg>
+      <Icon name="reload" size="bar" />
     </Button>
   )
 }

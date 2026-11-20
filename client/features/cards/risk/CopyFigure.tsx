@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
+import { Icon } from '../../../design/icons/index.ts'
 import { useToast } from '../../../design/index.ts'
 import { writeToClipboard, type CopyOutcome } from '../../../app/clipboard.ts'
 import { clipboardValueOf, type CopyField, type CopySource } from './clipboardValue.ts'
@@ -64,24 +65,13 @@ export function CopyFigure({ field, card, instrument }: { field: CopyField; card
         aria-label={words[field]}
         onClick={() => void copy(value)}
       >
-        <Icon state={state} />
+        <CopyFigureIcon state={state} />
       </button>
     </span>
   )
 }
 
-/** Two sheets, a tick, or a bang — drawn in `currentColor`, the same 16px box in every state. */
-function Icon({ state }: { state: CopyState }) {
-  return (
-    <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      {state === 'idle' && (
-        <>
-          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-          <path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" />
-        </>
-      )}
-      {state === 'copied' && <path d="M3 8.5l3 3 7-7" />}
-      {state === 'failed' && <path d="M8 3v6M8 12.5v.5" />}
-    </svg>
-  )
+/** Two sheets, a tick, or a bang — the pack's, in `currentColor`, the same 16-unit box in every state. */
+function CopyFigureIcon({ state }: { state: CopyState }) {
+  return <Icon name={state === 'idle' ? 'copy16' : state === 'copied' ? 'tick16' : 'bang16'} size="glyph" />
 }

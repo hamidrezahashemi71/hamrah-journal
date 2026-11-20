@@ -9,6 +9,7 @@ import { clockTime } from '../cards/time.ts'
 import { useGoToCard } from '../position-feed/useGoToCard.ts'
 import { readOpen, writeOpen } from '../side-column/foldMemory.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
+import { Icon } from '../../design/icons/index.ts'
 import { dayMistakesOf, type DayMistake } from './dayMistakes.ts'
 import { MISTAKES_BOX_WORDS } from './locale/index.ts'
 import styles from './MistakesBox.module.css'
@@ -34,7 +35,7 @@ export function MistakesBox({ cards, folds, filter }: { cards: readonly Card[]; 
     <SideBox marker="data-mistakes-box" title={words.title} closeLabel={words.close} railLabel={words.rail(rows.length)} open={open}
       onToggle={(next) => { writeOpen(STORAGE_KEY, () => window.localStorage, next); setOpen(next) }}
       railCount={<span className="tabular">{rows.length}</span>}
-      railIcon={<svg className={styles.warn} viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>}>
+      railIcon={<Icon name="warning" size="glyph" className={styles.warn} />}>
       <MistakeList rows={rows} onGo={goTo} />
     </SideBox>
   )

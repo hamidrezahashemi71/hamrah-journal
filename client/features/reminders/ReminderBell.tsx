@@ -1,6 +1,6 @@
 import { localDay } from '../../../shared/time.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { BellIcon } from './BellIcon.tsx'
+import { Icon } from '../../design/icons/index.ts'
 import { REMINDER_WORDS } from './locale/index.ts'
 import { useReminders } from './RemindersProvider.tsx'
 import styles from './Reminders.module.css'
@@ -18,7 +18,7 @@ export function ReminderBell({ cardId }: { cardId: string }) {
   const when = whenLabel(reminder, localDay())
   return (
     <span className={styles.bell} title={words.bell(when)} data-reminder-bell={reminder.status}>
-      <BellIcon />
+      <Icon name="bell" size="glyph" />
       <bdi dir="ltr">{when}</bdi>
       {reminder.late && reminder.fired_at !== null && <span className={styles.mark} data-reminder-late>{words.late}</span>}
       {reminder.telegram_state === 'failed' && <span className={styles.mark} data-reminder-unsent>{words.unsent}</span>}

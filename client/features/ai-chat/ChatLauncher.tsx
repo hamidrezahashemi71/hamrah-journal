@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { Icon } from '../../design/icons/index.ts'
 import { Button, Tooltip } from '../../design/index.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { readAiPanelOpen, writeAiPanelOpen } from './box.ts'
@@ -31,9 +32,7 @@ export function ChatLauncher({ accountId, day, instruments, onPlan }: {
       <span className={styles.launcher}>
         <Tooltip text={words.open}>
           <Button variant="secondary" size="sm" aria-label={words.open} aria-haspopup="dialog" aria-expanded={open} onClick={() => { show(true) }} data-ai-launcher>
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
-            </svg>
+            <Icon name="chatBubble" size="glyph" />
             {words.title}
           </Button>
         </Tooltip>

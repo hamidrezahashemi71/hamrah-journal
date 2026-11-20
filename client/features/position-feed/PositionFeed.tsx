@@ -10,6 +10,7 @@ import type { DayView } from '../journal/api.ts'
 import { useBalanceVeil } from '../day-rules/dayRules.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import { useDayGuard } from '../live-guard/dayGuard.tsx'
+import { Icon } from '../../design/icons/index.ts'
 import { readFeedOpen, writeFeedOpen } from './feedOpen.ts'
 import { FeedLine } from './FeedLine.tsx'
 import { FEED_WORDS } from './locale/index.ts'
@@ -62,11 +63,7 @@ export function PositionFeed({ accountId, day, today, view, instruments, folds, 
       title={words.title}
       closeLabel={words.close}
       railLabel={words.open(events.length)}
-      railIcon={
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 6h16M4 12h16M4 18h10" />
-        </svg>
-      }
+      railIcon={<Icon name="listLines" size="glyph" />}
       railCount={<bdi dir="ltr" data-feed-count>{events.length}</bdi>}
       open={open}
       onToggle={toggle}

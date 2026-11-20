@@ -45,6 +45,11 @@ export type Route =
   | { name: 'complete'; accountId: string | null; from: string | null; to: string | null }
   /** «درس‌ها» — the lesson library (MENTOR-1A, D-918): the journal's, one for every account, so no account in the address. */
   | { name: 'lessons' }
+  /**
+   * **The icon gallery — the development app only** (ICON-1, D-1049): `#/dev/icons`, parsed only when `dev` is true
+   * (`useRoute` passes `import.meta.env.DEV`); in his journal's build the address is `unknown`.
+   */
+  | { name: 'dev-icons' }
   | { name: 'unknown' }
 
 /**
@@ -64,7 +69,7 @@ export type DateVeil = { readonly day: string | null } | null
 /** The address's token for the veiled day: a word, never a date. */
 export const PLAYED_SEGMENT = 'played'
 
-export function parseRoute(hash: string, veil: DateVeil = null): Route {
+export function parseRoute(hash: string, veil: DateVeil = null, dev = false): Route {
   const withoutPrefix = hash.replace(/^#\/?/, '')
   const [path = '', query = ''] = withoutPrefix.split('?')
   const segments = path.split('/').filter((segment) => segment !== '')
@@ -73,6 +78,7 @@ export function parseRoute(hash: string, veil: DateVeil = null): Route {
   if (segments[0] === 'terminal') return segments.length === 1 ? terminalRoute(new URLSearchParams(query)) : { name: 'unknown' }
   if (segments[0] === 'archived') return segments.length === 1 ? { name: 'archived' } : { name: 'unknown' }
   if (segments[0] === 'lessons') return segments.length === 1 ? { name: 'lessons' } : { name: 'unknown' }
+  if (segments[0] === 'dev') return dev && segments.length === 2 && segments[1] === 'icons' ? { name: 'dev-icons' } : { name: 'unknown' }
   if (segments[0] === 'stats') return segments.length === 1 ? { name: 'stats', accountId: accountParam(new URLSearchParams(query)) } : { name: 'unknown' }
   if (segments[0] === 'complete') return segments.length === 1 ? completeRoute(new URLSearchParams(query)) : { name: 'unknown' }
   if (segments[0] === 'backups') return segments.length === 1 ? { name: 'settings', category: 'backup', accountId: null } : { name: 'unknown' }
@@ -121,6 +127,7 @@ export function routeToHash(route: Route, veil: DateVeil = null): string {
   if (route.name === 'terminal') return terminalHash(route)
   if (route.name === 'archived') return '#/archived'
   if (route.name === 'lessons') return '#/lessons'
+  if (route.name === 'dev-icons') return '#/dev/icons'
   if (route.name === 'stats') return route.accountId === null ? '#/stats' : `#/stats?account=${encodeURIComponent(route.accountId)}`
   if (route.name === 'complete') return completeHash(route)
   if (route.name === 'settings') return `#/settings/${route.category}${route.accountId === null ? '' : `?account=${encodeURIComponent(route.accountId)}`}`

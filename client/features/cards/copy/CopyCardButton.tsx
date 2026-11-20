@@ -1,5 +1,6 @@
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
+import { Icon } from '../../../design/icons/index.ts'
 import { Button } from '../../../design/index.ts'
 import { firstLineOf } from '../fold/CardSummary.tsx'
 import { useKindName } from '../kinds/index.ts'
@@ -39,16 +40,5 @@ export function CopyCardButton({ card }: { card: Card }) {
 
 /** Two sheets, or a tick — `CopyFigure`'s drawing, in the text's colour. Decorative: the button's name says it. */
 function CopyIcon({ done }: { done: boolean }) {
-  return (
-    <svg className={styles.icon} aria-hidden="true" focusable="false" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      {done ? (
-        <path d="M3 8.5l3 3 7-7" />
-      ) : (
-        <>
-          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-          <path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5" />
-        </>
-      )}
-    </svg>
-  )
+  return <Icon name={done ? 'tick16' : 'copy16'} size="css" className={styles.icon} />
 }
