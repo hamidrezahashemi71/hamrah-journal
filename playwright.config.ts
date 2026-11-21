@@ -63,7 +63,15 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   workers: 1,
-  reporter: [['list']],
+  // FLAKY-4 (D-1062): every expect over 5 s named after the run, by spec and line — `pnpm verify` adds it to its own list.
+  reporter: [['list'], ['./server/dev/slow-waits-reporter.ts']],
+  /**
+   * **An `expect` waits up to 10 s, not Playwright's default 5** (FLAKY-4, his ruling of 2026-11-21, D-1062). SEC-1's gate
+   * was red five times on shard 2, each time on a different 5-s wait, while HEAD's shard 2 did the same on that evening's
+   * machine. The per-test timeout is unchanged (30 s), and the reporter above names every wait past 5 s, so the slowness
+   * this absorbs is still seen. A spec's own `{ timeout }` is untouched.
+   */
+  expect: { timeout: 10_000 },
   use: {
     baseURL: BASE_URL,
     /**

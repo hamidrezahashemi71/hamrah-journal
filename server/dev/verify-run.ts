@@ -21,6 +21,8 @@ export interface ShardAttempt {
   readonly code: number
   readonly seconds: number
   readonly verdict: ShardVerdict | null
+  /** Every `expect` over 5 s, one line each (FLAKY-4, D-1062) — said in the summary, green or red, never a gate. */
+  readonly slowWaits?: readonly string[]
 }
 
 export interface VerifyDeps {
@@ -118,6 +120,7 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   let moved = false
   const flaky: string[] = []
   const networkNotes: string[] = []
+  const slowWaits: string[] = [] // FLAKY-4 (D-1062): every expect over 5 s, every shard that ran, green or red
   const now = deps.now ?? (() => new Date())
   const startedAt = now()
   /** Every stage line is also a record of its duration (D-959). */
@@ -167,6 +170,7 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
       const seconds = tries.reduce((sum, attempt) => sum + attempt.seconds, 0)
       const dropped = tries.length === 2 ? tries[0]?.verdict?.failures.map(named).join('; ') ?? '' : ''
       if (dropped !== '') networkNotes.push(`${stage}: ${dropped}`)
+      for (const attempt of tries) slowWaits.push(...(attempt.slowWaits ?? []).map((wait) => `${stage}: ${wait}`))
 
       if (last.code === 0) {
         record(stage, 'ok', seconds, tries.length === 2 ? `after one network retry (${dropped})` : '')
@@ -199,6 +203,10 @@ export async function runVerify(deps: VerifyDeps): Promise<VerifyOutcome> {
   if (networkNotes.length > 0) {
     deps.log('NETWORK (retried once):')
     for (const entry of networkNotes) deps.log(`  ${entry}`)
+  }
+  if (slowWaits.length > 0) {
+    deps.log(`SLOW WAITS (an expect over 5 s, the gate's former timeout — FLAKY-4; never a gate): ${String(slowWaits.length)}`)
+    for (const entry of slowWaits) deps.log(`  ${entry}`)
   }
   return { ready, tree, flaky }
 }

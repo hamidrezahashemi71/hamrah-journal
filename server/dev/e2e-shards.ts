@@ -56,11 +56,17 @@ export interface Finished {
 /**
  * What `pnpm verify` adds to a shard (D-692): Playwright's JSON report beside the `list` one on screen, and on
  * a network retry an output folder of its own, so the retry cannot empty the other shards' failure evidence.
+ * With the JSON report, the slow-wait reporter too (FLAKY-4, D-1062) — the command line's `--reporter` replaces the
+ * config's list — writing its findings to `slowWaitsFile` for the summary.
  */
 export interface ShardOptions {
   readonly jsonReport?: string
+  readonly slowWaitsFile?: string
   readonly outputDir?: string
 }
+
+/** The config names it too; the gate's `--reporter` must name it by its path. */
+export const SLOW_WAITS_REPORTER = path.join(REPO_ROOT, 'server', 'dev', 'slow-waits-reporter.ts')
 
 /** Prefix every line so four interleaved runs stay readable; keep what was printed. */
 function pipePrefixed(stream: NodeJS.ReadableStream | null, label: string, to: NodeJS.WriteStream, kept: string[] = []): void {
@@ -85,9 +91,12 @@ function pipePrefixed(stream: NodeJS.ReadableStream | null, label: string, to: N
 export function runShard(shard: TestShard, extra: readonly string[], options: ShardOptions = {}): Promise<Finished> {
   const started = Date.now()
   const label = `[s${String(shard.index)}]`
-  const reporting = options.jsonReport === undefined ? [] : ['--reporter=list,json']
+  const reporting = options.jsonReport === undefined ? [] : [`--reporter=list,json,${SLOW_WAITS_REPORTER}`]
   const output = options.outputDir === undefined ? [] : [`--output=${options.outputDir}`]
-  const jsonEnv = options.jsonReport === undefined ? {} : { PLAYWRIGHT_JSON_OUTPUT_NAME: options.jsonReport }
+  const jsonEnv = {
+    ...(options.jsonReport === undefined ? {} : { PLAYWRIGHT_JSON_OUTPUT_NAME: options.jsonReport }),
+    ...(options.slowWaitsFile === undefined ? {} : { HAMRAH_SLOW_WAITS_FILE: options.slowWaitsFile }),
+  }
 
   const child = spawn(
     process.execPath,

@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
 import COMMON_EN from '../client/design/locale/en.ts'
+import type { CategoryId } from '../client/features/settings/categories.ts'
 import type { CardImage } from '../shared/schemas/card-image.ts'
 import { newCardButton } from './kind-row.ts'
 
@@ -232,7 +233,8 @@ export function toastOf(page: Page, key: string): Locator {
   return page.locator(`[data-toast="${key}"]`)
 }
 
-export type SettingsCategory = 'account' | 'connections' | 'chat' | 'alerts' | 'journal' | 'backup' | 'sim'
+/** The nav's own ids (`categories.ts`), never a second list — MOD-1's «افزونه‌ها» was missing from one (FLAKY-4, D-1062). */
+export type SettingsCategory = CategoryId
 
 /**
  * **Settings, at one category** (UX-6B, D-819) — `#/settings/<category>`, for the account given (else the last one he

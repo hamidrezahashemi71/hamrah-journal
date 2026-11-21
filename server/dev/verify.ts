@@ -7,6 +7,7 @@ import { classifyShard } from './e2e-classify.ts'
 import { runShard, warmViteCache } from './e2e-shards.ts'
 import { checkGate, OWNER_GO, ownerGoFrom } from './gate-checks.ts'
 import { runPreflight } from './preflight.ts'
+import { readSlowWaits, slowWaitLines } from './slow-waits.ts'
 import { traceEvidenceAt } from './trace-evidence.ts'
 import { DEFAULT_SHARDS, testShard } from './test-ports.ts'
 import { workingTreeHash } from './tree-hash.ts'
@@ -47,19 +48,23 @@ function runChain(stage: keyof typeof SCRIPTS): Promise<ChainRun> {
 
 async function runE2eShard(shard: number, attempt: 1 | 2): Promise<ShardAttempt> {
   const jsonReport = path.join(CACHE, `s${String(shard)}-attempt${String(attempt)}.json`)
+  const slowWaitsFile = path.join(CACHE, `s${String(shard)}-attempt${String(attempt)}.slow.json`) // FLAKY-4 (D-1062)
   // Emptied, not deleted (one caller removes files, `permanent-delete.test.ts`): a shard that dies before
   // reporting must never be classified from the previous run's report.
   fs.mkdirSync(CACHE, { recursive: true })
   fs.writeFileSync(jsonReport, '')
+  fs.writeFileSync(slowWaitsFile, '')
   const finished = await runShard(testShard(shard, DEFAULT_SHARDS), [], {
     jsonReport,
+    slowWaitsFile,
     // The retry keeps its evidence apart: a fresh run would otherwise empty `test-results/` for every shard.
     ...(attempt === 2 ? { outputDir: path.join(REPO_ROOT, 'test-results', `retry-s${String(shard)}`) } : {}),
   })
-  if (finished.code === 0) return { code: 0, seconds: finished.seconds, verdict: null }
+  const slowWaits = slowWaitLines(readSlowWaits(slowWaitsFile))
+  if (finished.code === 0) return { code: 0, seconds: finished.seconds, verdict: null, slowWaits }
   const written = fs.existsSync(jsonReport) ? fs.readFileSync(jsonReport, 'utf8') : ''
   const report = written === '' ? null : written
-  return { code: finished.code, seconds: finished.seconds, verdict: classifyShard(report, finished.output, traceEvidenceAt) }
+  return { code: finished.code, seconds: finished.seconds, verdict: classifyShard(report, finished.output, traceEvidenceAt), slowWaits }
 }
 
 export function resumeFrom(argv: readonly string[]): boolean {

@@ -230,3 +230,25 @@ describe('each stage’s duration, kept for the next run’s "before" (D-959)', 
     expect(run.text()).toMatch(/ {2}history +not recorded +— disk full \(a record, never a gate\)\n\nready to commit: yes/)
   })
 })
+
+describe('every expect over 5 s, in the summary (FLAKY-4, D-1062)', () => {
+  it('is named by shard, spec and line — for a green shard as for a red one — and decides nothing', async () => {
+    const slow = (where: string): ShardAttempt => ({ ...green, slowWaits: [`${where}  6.1 s  [e2e] Expect "toBeVisible"`] })
+    const run = harness({
+      runShard: (shard) => Promise.resolve(shard === 2 ? { ...ASSERTION, slowWaits: ['e2e/b.spec.ts:9  9.8 s  [e2e] Expect "toHaveCount"'] } : shard === 3 ? slow('e2e/a.spec.ts:4') : green),
+    })
+    const outcome = await runVerify(run.deps)
+    expect(outcome.ready).toBe(false)
+    expect(run.text()).toContain([
+      'SLOW WAITS (an expect over 5 s, the gate\'s former timeout — FLAKY-4; never a gate): 2',
+      '  e2e-s2: e2e/b.spec.ts:9  9.8 s  [e2e] Expect "toHaveCount"',
+      '  e2e-s3: e2e/a.spec.ts:4  6.1 s  [e2e] Expect "toBeVisible"',
+    ].join('\n'))
+  })
+
+  it('says nothing when there was none', async () => {
+    const run = harness()
+    expect((await runVerify(run.deps)).ready).toBe(true)
+    expect(run.text()).not.toContain('SLOW WAITS')
+  })
+})

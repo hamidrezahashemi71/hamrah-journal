@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 
+import { CATEGORY_IDS } from '../client/features/settings/categories.ts'
 import type { WaitTask } from '../shared/schemas/wait-task.ts'
 import { localDay } from '../shared/time.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
@@ -80,8 +81,9 @@ test('every button on the day, the accounts and Settings has a name — and none
   await page.goto('/#/accounts')
   await expect(page.getByRole('button', { name: 'Edit' }).first()).toBeAttached()
   await sweep('the accounts')
-  // Settings is seven panes since UX-6B (D-819): every one of them swept, not only the one the address lands on.
-  for (const category of ['account', 'connections', 'chat', 'alerts', 'journal', 'backup', 'sim'] as const) {
+  // Every Settings pane swept, not only the one the address lands on (UX-6B, D-819) — read from the nav's own list, so
+  // «افزونه‌ها» (MOD-1, D-1058; added by FLAKY-4, D-1062) and any pane after it are never left out.
+  for (const category of CATEGORY_IDS) {
     await openSettings(page, category, accountId)
     await sweep(`Settings › ${category}`)
   }
