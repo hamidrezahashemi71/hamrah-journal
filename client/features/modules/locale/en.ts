@@ -4,12 +4,14 @@ import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { AreaId } from '../../../../shared/modules/registry.ts'
 
 /**
- * Settings → «افزونه‌ها» (MOD-1, D-1058) — `FARSI_COPY_REVIEW.md` §140, PROPOSED. English is the source (O4). Hosts,
- * versions and logins are figures: isolated left to right. An area's name says what it is, never his method's words.
+ * Settings → «افزونه‌ها» (MOD-1, D-1058) — `FARSI_COPY_REVIEW.md` §140, APPROVED by the owner 2026-11-21 (Q1 the
+ * English is "Add-ons" wherever the interface names the category and the list; the code's own word stays "module").
+ * English is the source (O4). Hosts, versions and logins are figures: isolated left to right. An area's name says what
+ * it is, never his method's words.
  */
 const en = {
   /** The block's name, for the table and the search box. */
-  title: 'Modules',
+  title: 'Add-ons',
   intro: 'Every part of the app: what it contacts outside this computer, the program it needs, and the version the journal sees. All are part of the core today — none can be switched off yet.',
   columns: { area: 'Part', contacts: 'Contacts', needs: 'Needs', seen: 'Version seen' },
   /** Contacts, for a part that reaches no host. */

@@ -5808,7 +5808,7 @@ His words for the switch, from the item: «پلن تازه روی چارت نش�
 
 - **Q2** — *his answer (2026-11-20): «از سیگنال سایهٔ …», as written.* (asked: the plan's line «از سیگنال سایهٔ …», or «سیگنال سایهٔ …» alone?)
 
-## 140. MOD-1 — Settings → «افزونه‌ها», every part of the app read only (D-1057, D-1058) — **PROPOSED, for the owner's ruling**
+## 140. MOD-1 — Settings → «افزونه‌ها», every part of the app read only (D-1057, D-1058) — **APPROVED by the owner, 2026-11-21** (Q1 "Add-ons"; Q2, Q3 as written)
 
 His word: «افزونه‌ها». The app's own words kept: «اجراکنندهٔ پلن» and «در متاتریدر روشن نیست» (§95), «ثبت‌کننده» (§99),
 «نگهبان», «گفت‌وگو», «شبیه‌ساز», «منتور». English is the source (O4). Hosts, program names, versions and logins are
@@ -5818,13 +5818,13 @@ Latin and isolated left to right.
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `categories.modules` | the nav item and the pane's heading, before «شبیه‌ساز» | Modules | افزونه‌ها |
+| `categories.modules` | the nav item and the pane's heading, before «شبیه‌ساز» | Add-ons | افزونه‌ها |
 
 ### The list (`client/features/modules/locale`)
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `title` | the table's name (read aloud) and the search box | Modules | افزونه‌ها |
+| `title` | the table's name (read aloud) and the search box | Add-ons | افزونه‌ها |
 | `intro` | over the table | Every part of the app: what it contacts outside this computer, the program it needs, and the version the journal sees. All are part of the core today — none can be switched off yet. | هر بخش اپ: آنچه بیرون از این رایانه با آن تماس می‌گیرد، برنامه‌ای که لازم دارد، و نسخه‌ای که ژورنال می‌بیند. امروز همه جزو هستهٔ اپ‌اند — هنوز هیچ‌کدام خاموش نمی‌شود. |
 | `columns.area` · `contacts` · `needs` · `seen` | the four headings | Part · Contacts · Needs · Version seen | بخش · تماس با · نیاز به · نسخهٔ دیده‌شده |
 | `nothing` | Contacts, for a part that reaches no host | Nothing outside this computer | هیچ چیز بیرون از این رایانه |
@@ -5854,6 +5854,9 @@ Latin and isolated left to right.
 | `ai` · `telegram` · `mentor` | Conversation (AI) · Telegram · Mentor | گفت‌وگو (هوش مصنوعی) · تلگرام · منتور |
 | `sim` · `breakouts` · `lang-fa` | Simulator · Breakouts · Farsi | شبیه‌ساز · شکست‌ها · فارسی |
 
-- **Q1** — English for «افزونه‌ها»: "Modules" (the spec's word, as written), or "Add-ons"?
-- **Q2** — the headings «تماس با» · «نیاز به» (as written), or «با چه تماس می‌گیرد» · «چه لازم دارد»?
-- **Q3** — «خواندن متاتریدر» for the read path (as written), or «اتصال متاتریدر»? And «پرپ بازار» or «آمادگی پیش‌بازار»?
+- **Q1** — *his answer (2026-11-21): "Add-ons", wherever the interface names the category and the list; the code's own
+  word stays "module".* (asked: English for «افزونه‌ها» — "Modules" (the spec's word, as written), or "Add-ons"?)
+- **Q2** — *his answer (2026-11-21): «تماس با» · «نیاز به», as written.* (asked: the headings «تماس با» · «نیاز به»
+  (as written), or «با چه تماس می‌گیرد» · «چه لازم دارد»?)
+- **Q3** — *his answer (2026-11-21): «خواندن متاتریدر» and «پرپ بازار», as written.* (asked: «خواندن متاتریدر» for the
+  read path (as written), or «اتصال متاتریدر»? And «پرپ بازار» or «آمادگی پیش‌بازار»?)

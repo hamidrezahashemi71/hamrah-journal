@@ -5,9 +5,10 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * `FARSI_COPY_REVIEW.md` §140 (MOD-1) — **PROPOSED, for the owner's ruling**. His word: «افزونه‌ها». The app's own
- * words kept: «اجراکنندهٔ پلن» and «در متاتریدر روشن نیست» (§95), «ثبت‌کننده» (§99), «نگهبان», «گفت‌وگو», «شبیه‌ساز»,
- * «منتور». The rest proposed.
+ * `FARSI_COPY_REVIEW.md` §140 (MOD-1) — **APPROVED by the owner, 2026-11-21** (Q1 the English "Add-ons"; Q2 the
+ * headings «تماس با» · «نیاز به» and Q3 «خواندن متاتریدر» · «پرپ بازار», as written). His word: «افزونه‌ها». The
+ * app's own words kept: «اجراکنندهٔ پلن» and «در متاتریدر روشن نیست» (§95), «ثبت‌کننده» (§99), «نگهبان», «گفت‌وگو»,
+ * «شبیه‌ساز», «منتور».
  */
 const fa: Words<typeof en> = {
   title: 'افزونه‌ها',
