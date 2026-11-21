@@ -1,4 +1,5 @@
 import json
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -92,9 +93,9 @@ def serve_real():
         server.server_close()
 
 
-def request(url, method="GET"):
+def request(url, method="GET", headers=None):
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, method=method), timeout=5) as response:
+        with urllib.request.urlopen(urllib.request.Request(url, method=method, headers=headers or {}), timeout=5) as response:
             return response.status, json.loads(response.read())
     except urllib.error.HTTPError as error:
         body = error.read()
@@ -109,6 +110,38 @@ def test_binds_loopback_only(serve):
 def test_health(serve):
     status, body = request(serve({}) + "/health")
     assert status == 200 and body["ok"] is True
+
+
+# SEC-1 (D-1061, threat model H2): a page that rebinds its own domain to
+# 127.0.0.1 reaches this port with that domain in `Host`. Refused before
+# anything is read - the stub is asked nothing.
+@pytest.mark.parametrize("path", ["/health", "/snapshot", "/deals?from=1&to=2"])
+@pytest.mark.parametrize("host", ["evil.example:18813", "evil.example", "127.0.0.1.evil.example:18813", "192.168.1.5:18813"])
+def test_a_rebound_host_is_refused(serve, path, host):
+    url = serve({})
+    status, body = request(url + path, headers={"Host": host})
+    assert status == 403 and body["ok"] is False
+    assert serve.clients[-1].asked == []
+
+
+@pytest.mark.parametrize("name", ["127.0.0.1", "localhost", "LOCALHOST", "[::1]"])
+def test_this_machines_names_are_answered(serve, name):
+    url = serve({})
+    port = url.rsplit(":", 1)[1]
+    assert request(url + "/health", headers={"Host": f"{name}:{port}"})[0] == 200
+    assert request(url + "/health", headers={"Host": name})[0] == 200
+
+
+def test_a_request_with_no_host_is_refused(serve):
+    # http.client always names one; a raw HTTP/1.0 request is the only way to send none.
+    url = serve({})
+    port = int(url.rsplit(":", 1)[1])
+    with socket.create_connection((BIND_HOST, port), timeout=5) as sock:
+        sock.sendall(b"GET /health HTTP/1.0\r\n\r\n")
+        answer = b""
+        while chunk := sock.recv(4096):
+            answer += chunk
+    assert answer.startswith(b"HTTP/1.0 403")
 
 
 def test_health_says_which_code_is_running(serve):

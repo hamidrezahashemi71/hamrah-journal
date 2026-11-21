@@ -105,7 +105,7 @@ export async function composeJournal(deps: JournalDeps): Promise<ArmedJournal> {
   // The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241). With it, the statistics (D-898).
   mountReview(app, { source: terminal, db, dbFile, dataRoot, now: () => new Date(), newId, commit: identity.commit, mediaRoot, exportRoot, env, calendar, mode: instance, slippagePoints: sim?.slippagePoints })
 
-  if (clientRoot !== null) serveClient(app, clientRoot)
+  if (clientRoot !== null) serveClient(app, clientRoot, instance) // the simulator's page may be framed by his (SEC-1, D-1060)
 
   /**
    * In development this port serves the API and the stored screenshots — the app itself is served by Vite on another

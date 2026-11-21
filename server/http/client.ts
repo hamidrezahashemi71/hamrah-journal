@@ -5,6 +5,8 @@ import { serveStatic } from '@hono/node-server/serve-static'
 import type { Context, Hono, Next } from 'hono'
 import type { BlankEnv, BlankInput } from 'hono/types'
 
+import { CSP_HEADER, pagePolicy, type PageOf } from '../../shared/security/csp.ts'
+
 /**
  * **The built client, served by the same process that holds the journal** (13c, PHASE4 spec §6.1).
  *
@@ -35,8 +37,14 @@ export function assertClientBuilt(clientRoot: string): void {
   }
 }
 
-export function serveClient<App extends Hono>(app: App, clientRoot: string): App {
+/**
+ * **And every file it serves carries the page's policy** (SEC-1, D-1060; `shared/security/csp.ts`): only this origin's
+ * own files, nothing evaluated from a string, framed by nothing (the simulator's page by his). A script or a stylesheet
+ * ignores the header; the page and the service worker read it. Never sniffed: the request rule stamps every answer.
+ */
+export function serveClient<App extends Hono>(app: App, clientRoot: string, page: PageOf = 'WORK'): App {
   const files = serveStatic<BlankEnv>({ root: clientRoot })
+  const policy = pagePolicy(page)
 
   // Typed by hand: inferred from `use`, or left to `Context`'s defaults, the context carries `any`.
   const client = async (c: Context<BlankEnv, string, BlankInput>, next: Next): Promise<Response | void> => {
@@ -47,6 +55,7 @@ export function serveClient<App extends Hono>(app: App, clientRoot: string): App
     // Set before the file is read: `serveStatic`'s `onFound` runs after the response is built, and a
     // header set there never reaches it (seen red in `client.integration.test.ts`).
     c.header('Cache-Control', 'no-cache')
+    c.header(CSP_HEADER, policy)
     return files(c, next)
   }
   app.use('*', client)

@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 
 import { serveClient } from '../http/client.ts'
 import { healthRoutes, type HealthRouteDeps } from '../http/health.ts'
+import { localRequestGuard } from '../http/local-request.ts'
 import type { ArmedJournal } from './journal.ts'
 
 /**
@@ -11,6 +12,7 @@ import type { ArmedJournal } from './journal.ts'
  *
  * - **`/api/health`** — the same route, from the same deps, as `createApp` mounts (D-070, D-308): which journal, which code;
  * - **the built page** under `--client` — the same `serveClient`, so the app's files arrive while the journal loads;
+ * - **the journal's request rule** (`local-request.ts`, SEC-1) in front of both, as in front of the journal;
  * - **everything else waits for the journal**, then is handed to it untouched. Never a 404, never a partial answer — and
  *   never an ungated one: a plan's send, a size, an alert can only be answered by a journal whose loop is armed, because
  *   `ready` takes nothing but an `ArmedJournal`, which only `composeJournal` makes, after `mountLiveGuard` armed it.
@@ -37,8 +39,9 @@ export function createShell({ health, clientRoot }: ShellDeps): Shell {
   let arrive: (armed: ArmedJournal) => void = () => undefined
   const arrived = new Promise<ArmedJournal>((resolve) => { arrive = resolve })
 
-  const early = new Hono().route('/api/health', healthRoutes(health))
-  if (clientRoot !== null) serveClient(early, clientRoot)
+  // The journal's own rule first (SEC-1, D-1059): a rebound `Host` or another site's page is refused here as there.
+  const early = new Hono().use('*', localRequestGuard).route('/api/health', healthRoutes(health))
+  if (clientRoot !== null) serveClient(early, clientRoot, health.instance)
   early.notFound(async (c) => (await arrived).app.fetch(c.req.raw, c.env))
 
   return {

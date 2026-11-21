@@ -38,6 +38,7 @@ import { accountTypeAllowed } from './account-type-allowed.ts'
 import { healthRoutes } from './health.ts'
 import { faultLine, toErrorResponse } from './error-response.ts'
 import { serveMediaFile } from './images.ts'
+import { localRequestGuard } from './local-request.ts'
 
 /**
  * The HTTP surface. Routes translate a request into a repository call and back — they hold no
@@ -99,6 +100,13 @@ export function createApp({
       if (status === 500) console.error(faultLine(c.req.method, c.req.path, error)) // B3: a 500 leaves its trace (D-981)
       return c.json(body, status)
     })
+
+    /**
+     * **Before every route: this machine's name, and his own page** (SEC-1, D-1059) — first, so nothing registered
+     * after it, here or by a mount, is answered to a rebound `Host` or another site's page, and a refused write never
+     * reaches the backup below. `server/start/routes.integration.test.ts` holds it first (C16).
+     */
+    .use('*', localRequestGuard)
 
     /**
      * **The first successful write of the day takes a backup** (D-212). Every write goes through this

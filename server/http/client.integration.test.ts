@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { ANSWER_POLICY, pagePolicy } from '../../shared/security/csp.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
 import { assertClientBuilt, ownedByApi, serveClient } from './client.ts'
@@ -60,6 +61,19 @@ describe('the built client, served by the API process', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toMatch(/javascript/)
     expect(await response.text()).toBe(ASSET)
+  })
+
+  it('serves the page and its files under the page’s policy, never sniffed (SEC-1, H5)', async () => {
+    for (const file of ['/', '/assets/main-abc123.js']) {
+      const response = await app.request(file)
+      expect(response.headers.get('content-security-policy')).toBe(pagePolicy('WORK'))
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    }
+    // The simulator's journal serves its files framed by his window (its page itself: `server/sim/routes.ts`).
+    const sim = serveClient(createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, instance: 'SIM' }), clientRoot, 'SIM')
+    expect((await sim.request('/')).headers.get('content-security-policy')).toBe(pagePolicy('SIM'))
+    // An API answer beside them is never a page.
+    expect((await app.request('/api/health')).headers.get('content-security-policy')).toBe(ANSWER_POLICY)
   })
 
   it('leaves /api to the API, even where the build folder holds a file at that path', async () => {

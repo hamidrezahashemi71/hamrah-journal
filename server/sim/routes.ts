@@ -4,6 +4,7 @@ import path from 'node:path'
 import { zValidator } from '@hono/zod-validator'
 import type { Hono } from 'hono'
 
+import { CSP_HEADER, pagePolicy } from '../../shared/security/csp.ts'
 import { SIM_CLOCK_API, SimClockOpSchema, SimClockSchema, type SimClock } from '../../shared/sim/clock.ts'
 import { SIM_TRADE_API, SimTradeAnswerSchema, SimTradeSchema } from '../../shared/sim/trade.ts'
 import { BROWSER_CLOCK_PATH, browserClockScript, withBrowserClock } from './browser-clock.ts'
@@ -75,7 +76,13 @@ export function mountSim(app: Hono, { connectorUrl, clientRoot }: SimRouteDeps):
     if (marked === html) throw new Error(`${clientRoot}/index.html has no <head> to put the SIM clock in`)
     return marked
   }
+  // The page's policy, the simulator's variant: framed by his window on another loopback port (SEC-1, D-1060).
+  const policy = pagePolicy('SIM')
   for (const route of ['/', '/index.html']) {
-    app.get(route, (c) => { c.header('Cache-Control', 'no-cache'); return c.html(page()) })
+    app.get(route, (c) => {
+      c.header('Cache-Control', 'no-cache')
+      c.header(CSP_HEADER, policy)
+      return c.html(page())
+    })
   }
 }

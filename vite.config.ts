@@ -1,9 +1,12 @@
 import react from '@vitejs/plugin-react'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 
 import { CLIENT_BUILD_FILE, readGitCommit } from './server/build-id.ts'
+import { CSP_HEADER, CSP_REPORT_ONLY_HEADER, devPagePolicy, NOSNIFF, type PageOf } from './shared/security/csp.ts'
 import { nowIsoWithOffset } from './shared/time.ts'
 
 /**
@@ -52,6 +55,51 @@ function buildIdentity(): Plugin {
 }
 
 /**
+ * **The page under Vite carries the built page's policy** (SEC-1, D-1060; `shared/security/csp.ts`) — every e2e run
+ * opens the page here, so this is where "the app passes its policy" is seen. Only what Vite itself adds is allowed on
+ * top: the React refresh preamble, an inline script allowed by its own hash (from the plugin's own text, so an upgrade
+ * follows), and the reload socket.
+ *
+ * Two switches, development only: `HAMRAH_CSP=report-only` sends the policy as `…-Report-Only` (the browser reports and
+ * blocks nothing); `HAMRAH_CSP_REPORTS=1` names `/__csp-report`, answered here by appending each report to
+ * `<HAMRAH_DATA_ROOT>/csp-reports.jsonl` — one file per e2e shard, read by hand. Neither reaches a build.
+ */
+export const PAGE_POLICY_PLUGIN = 'hamrah-page-policy'
+const CSP_REPORT_PATH = '/__csp-report'
+
+export function pagePolicyHeaders(page: PageOf): Plugin {
+  const preamble = react.preambleCode.replace('__BASE__', '/')
+  const reports = process.env.HAMRAH_CSP_REPORTS === '1'
+  const header = process.env.HAMRAH_CSP === 'report-only' ? CSP_REPORT_ONLY_HEADER : CSP_HEADER
+  const policy = devPagePolicy(page, {
+    scriptHashes: [createHash('sha256').update(preamble).digest('base64')],
+    reportUri: reports ? CSP_REPORT_PATH : null,
+  })
+  const reportFile = path.join(process.env.HAMRAH_DATA_ROOT ?? '.', 'csp-reports.jsonl')
+  return {
+    name: PAGE_POLICY_PLUGIN,
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        if (reports && request.method === 'POST' && request.url === CSP_REPORT_PATH) {
+          const chunks: Buffer[] = []
+          request.on('data', (chunk: Buffer) => { chunks.push(chunk) })
+          request.on('end', () => {
+            fs.appendFileSync(reportFile, `${Buffer.concat(chunks).toString('utf8').replace(/\s+/g, ' ')}\n`)
+            response.statusCode = 204
+            response.end()
+          })
+          return
+        }
+        response.setHeader(header, policy)
+        response.setHeader(NOSNIFF[0], NOSNIFF[1])
+        next()
+      })
+    },
+  }
+}
+
+/**
  * The client dev server. `/api` and `/media` are proxied to the Hono server so the browser talks
  * to one origin and the typed client can use plain relative paths.
  *
@@ -91,7 +139,7 @@ const WEB_PORT = Number(process.env.HAMRAH_WEB_PORT ?? 5173)
 
 export default defineConfig({
   root: 'client',
-  plugins: [react(), brandIcons(), buildIdentity()],
+  plugins: [react(), brandIcons(), buildIdentity(), pagePolicyHeaders('WORK')],
   // The commit this page was built from, baked into the bundle: «گفت‌وگو» compares it with `/api/health`'s, and says
   // when the server is older than the page (AI-1B item 00, D-804). Read at the build's (or the dev server's) start.
   define: { __HAMRAH_PAGE_COMMIT__: JSON.stringify(readGitCommit(fileURLToPath(new URL('.', import.meta.url)))) },

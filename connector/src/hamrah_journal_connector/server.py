@@ -1,7 +1,8 @@
 """Localhost-only HTTP surface, GET only. Ported from HAMRAH's connector.
 
 Binds 127.0.0.1 exclusively. There is no handler for any method but GET, and
-the read-only guard refuses one being added (R6).
+the read-only guard refuses one being added (R6). A request whose `Host` is not
+this machine's own name is refused with 403 before anything is read (SEC-1).
 
   GET /health    the connector is up; says nothing about the terminal. Also
                  which commit this process started from and the MetaTrader
@@ -73,6 +74,23 @@ from .stop_files import LOG_DATE
 BIND_HOST = "127.0.0.1"
 DEFAULT_PORT = 18813  # HAMRAH's connector keeps 18812
 
+# SEC-1 (D-1061, threat model H2): the names a request to this machine may give.
+# A page that rebinds its own domain to 127.0.0.1 still sends that domain, and
+# would otherwise read his positions and deals. The journal's rule, the same
+# three names (server/http/local-request.ts).
+LOOPBACK_NAMES = frozenset({"127.0.0.1", "localhost", "[::1]"})
+
+
+def host_is_loopback(host: str | None) -> bool:
+    """Whether a request's `Host` names this machine - its name without the
+    port, any case. No `Host` at all is refused: every client this has sends one
+    (the journal, the release, a browser)."""
+    if not host:
+        return False
+    bracketed = re.fullmatch(r"(\[[^\]]+\])(?::\d+)?", host)
+    name = bracketed.group(1) if bracketed else host.split(":")[0]
+    return name.lower() in LOOPBACK_NAMES
+
 
 def _window(query: dict[str, list[str]]) -> tuple[int, int] | None:
     """The deal window, or None for a 400. **Whole seconds, in order, or nothing.**
@@ -128,6 +146,9 @@ def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
             self.wfile.write(data)
 
         def do_GET(self) -> None:  # noqa: N802 - http.server API
+            if not host_is_loopback(self.headers.get("Host")):
+                self._reply(403, {"ok": False, "error": "this connector answers only to this machine's own name"})
+                return
             parsed = urlparse(self.path)
             path = parsed.path
             try:

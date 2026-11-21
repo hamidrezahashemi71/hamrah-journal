@@ -45,6 +45,18 @@ afterEach(() => {
   for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true })
 })
 
+describe('the journal’s request rule, in front of the shell too (SEC-1, D-1059)', () => {
+  it('refuses a rebound Host and another site’s page at once — nothing is held for the journal', async () => {
+    const shell = createShell({ health: HEALTH, clientRoot: null })
+    expect((await shell.fetch(new Request('http://evil.example:8799/api/health'))).status).toBe(403)
+    expect((await shell.fetch(request('/api/health', { headers: { 'sec-fetch-site': 'cross-site' } }))).status).toBe(403)
+    const refused = Promise.resolve(shell.fetch(request('/api/accounts', { method: 'POST', headers: { 'sec-fetch-site': 'cross-site' } })))
+    expect(await settled(refused)).toBe(true)
+    expect((await refused).status).toBe(403)
+    expect((await shell.fetch(request('/api/health', { headers: { 'sec-fetch-site': 'same-origin' } }))).status).toBe(200)
+  })
+})
+
 describe('before the journal is ready', () => {
   it('answers /api/health at once, exactly as the journal’s own health route does', async () => {
     const shell = createShell({ health: HEALTH, clientRoot: null })

@@ -1,3 +1,6 @@
+// First: zod must be told not to probe for `new Function` before any schema is built (SEC-1, D-1060).
+import './app/zod-config.ts'
+
 import { DirectionProvider } from '@radix-ui/react-direction'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

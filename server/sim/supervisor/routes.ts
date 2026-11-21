@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import type { Hono } from 'hono'
 
+import { hisPageOnly } from '../../http/local-request.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { SIM_ENGINE_API, SimDayChoiceSchema, SimSettingsSchema } from '../../../shared/sim/engine.ts'
 import { SIM_PACKS_API, SimPacksTextSchema } from '../../../shared/sim/packs.ts'
@@ -24,16 +25,12 @@ import { testSimPage } from './test-page.ts'
 export function mountSimEngine(app: Hono, supervisor: SimSupervisor, pickFile: FilePicker): void {
   /**
    * **Only his own window may drive it** (data-integrity-reviewer, SIM-3a): start, stop and the file dialog take no body,
-   * so a page on another site could send them without a preflight. A browser says where a request comes from in
-   * `Sec-Fetch-Site`; anything but his own page (`same-origin`) or a typed address (`none`) is refused. A request with no
-   * such header is not a browser's, and loopback (D-001) already keeps it to this machine.
+   * so a page on another site could send them without a preflight. The journal's own rule (`local-request.ts`, SEC-1
+   * D-1059) at its widest, for every method here: this machine's name, and his page (`same-origin`) or a typed address
+   * (`none`) — or, with neither header, not a browser's request. The journal's guard already ran; this keeps the
+   * simulator's word where its routes are.
    */
-  app.use(`${SIM_ENGINE_API}/*`, async (c, next) => {
-    const site = c.req.header('Sec-Fetch-Site')
-    if (site !== undefined && site !== 'same-origin' && site !== 'none') return c.json({ error: 'only his journal’s own page drives the simulator' }, 403)
-    await next()
-    return undefined
-  })
+  app.use(`${SIM_ENGINE_API}/*`, hisPageOnly)
   app.get(SIM_ENGINE_API, async (c) => c.json(await supervisor.status()))
   app.post(`${SIM_ENGINE_API}/start`, async (c) => c.json(await supervisor.start()))
   app.post(`${SIM_ENGINE_API}/stop`, async (c) => {

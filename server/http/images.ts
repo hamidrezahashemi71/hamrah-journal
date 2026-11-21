@@ -4,6 +4,7 @@ import path from 'node:path'
 import { z } from 'zod'
 
 import { IdSchema } from '../../shared/schemas/primitives.ts'
+import { CSP_HEADER, MEDIA_POLICY } from '../../shared/security/csp.ts'
 import {
   MAX_UPLOAD_BYTES,
   extensionFor,
@@ -133,6 +134,8 @@ export function serveMediaFile(mediaRoot: string, relativePath: string): Respons
     headers: {
       'Content-Type': contentType,
       'Cache-Control': 'public, max-age=31536000, immutable',
+      // Opened on its own, a sandboxed image and nothing else (SEC-1, D-1060); never sniffed — the request rule's stamp (H6).
+      [CSP_HEADER]: MEDIA_POLICY,
     },
   })
 }

@@ -3,6 +3,8 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { createApp } from '../http/app.ts'
+import { localRequestGuard } from '../http/local-request.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { composeJournal, type JournalDeps } from './journal.ts'
 
@@ -40,6 +42,13 @@ function depsOf(clientRoot: string | null): JournalDeps {
 
 const inventory = (routes: readonly { method: string; path: string }[]): string[] => routes.map((route) => `${route.method} ${route.path}`)
 
+function builtClient(): string {
+  const client = path.join(temp.dataRoot, 'client')
+  fs.mkdirSync(client, { recursive: true })
+  fs.writeFileSync(path.join(client, 'index.html'), '<!doctype html>')
+  return client
+}
+
 describe('the routes a start registers', () => {
   it('his journal: the same routes, in the same order, as before VERIFY-3b', async () => {
     const { app } = await composeJournal(depsOf(null))
@@ -47,10 +56,39 @@ describe('the routes a start registers', () => {
   })
 
   it('his journal with its built client: the same, the page served last', async () => {
-    const client = path.join(temp.dataRoot, 'client')
-    fs.mkdirSync(client, { recursive: true })
-    fs.writeFileSync(path.join(client, 'index.html'), '<!doctype html>')
-    const { app } = await composeJournal(depsOf(client))
+    const { app } = await composeJournal(depsOf(builtClient()))
     expect(inventory(app.routes)).toEqual(FROZEN.client)
+  })
+})
+
+/**
+ * **No route outside the request rule** (SEC-1, D-1059; modules spec C16). Hono answers by its handlers in registration
+ * order, so the rule registered first stands in front of every route. Its second half (his page only) reaches every
+ * method but GET/HEAD and every `/api` path; what is left is a GET outside `/api`, which must be one of these reads —
+ * the page's files and a stored screenshot — or the middlewares that answer nothing of their own. A new route that
+ * could change something there fails here by name: put it under `/api`, or say here why it changes nothing.
+ */
+const READS_OUTSIDE_API = new Set([
+  'ALL /*', // the rule itself, the daily backup (acts on a write only), the built client's files
+  'GET /media/*', // a stored screenshot
+])
+const READ_METHODS = new Set(['GET', 'HEAD', 'ALL']) // `ALL` answers a GET too
+
+const outsideTheRule = (routes: readonly { method: string; path: string }[]): string[] =>
+  inventory(routes.filter((route) => READ_METHODS.has(route.method) && route.path !== '/api' && !route.path.startsWith('/api/')))
+    .filter((route) => !READS_OUTSIDE_API.has(route))
+
+describe('every route behind the request rule (C16)', () => {
+  it.each([['his journal', false], ['his journal with its built client', true]])('%s: the rule first, once, and nothing outside it', async (_, client) => {
+    const { app } = await composeJournal(depsOf(client ? builtClient() : null))
+    expect(app.routes[0]).toMatchObject({ method: 'ALL', path: '/*' })
+    expect(app.routes[0]?.handler).toBe(localRequestGuard)
+    expect(app.routes.filter((route) => route.handler === localRequestGuard)).toHaveLength(1)
+    expect(outsideTheRule(app.routes)).toEqual([])
+  })
+
+  it('the simulator’s journal: the same app, the same rule first (its own routes are under /api, its page a read)', () => {
+    const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, instance: 'SIM' })
+    expect(app.routes[0]?.handler).toBe(localRequestGuard)
   })
 })

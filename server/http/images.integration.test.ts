@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createApp } from './app.ts'
 import type { CardImage } from '../../shared/schemas/card-image.ts'
+import { MEDIA_POLICY } from '../../shared/security/csp.ts'
 import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -343,6 +344,17 @@ describe('GET /media/*', () => {
     expect(response.headers.get('content-type')).toBe('image/png')
     expect(response.headers.get('cache-control')).toContain('immutable')
     expect(Buffer.from(await response.arrayBuffer())).toEqual(PNG_BYTES)
+  })
+
+  it('serves it never sniffed, and — opened on its own — sandboxed, one image and nothing else (SEC-1, H5, H6)', async () => {
+    const cardId = await createCard()
+    const image = (await (await upload(cardId, { file: pngPart })).json()) as CardImage
+
+    const response = await app.request(`/media/${image.file_path}`)
+
+    expect(response.headers.get('content-type')).toBe('image/png') // the stored extension's type
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(response.headers.get('content-security-policy')).toBe(MEDIA_POLICY)
   })
 
   it('404s for a path that is not there', async () => {
