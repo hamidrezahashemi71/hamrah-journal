@@ -17,14 +17,13 @@
   /* Measured at 1280×720 stacked: the fields took ~500 of the dialog's 576 px and left the text one line. Side by side,
      two by two, they give it back. An absent notice or error is an empty track. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
   grid-template-areas:
     'notice notice'
     'room room'
     'author when'
     'reminder when'
     'images images'
-    'error error'
     'actions actions';
   gap: var(--space-2) var(--space-3);
   align-items: start;
@@ -36,15 +35,24 @@
 .form[data-layout='editor'] > [data-reminder-fields] { grid-area: reminder; }
 .form[data-layout='editor'] > .when { grid-area: when; }
 .form[data-layout='editor'] > [data-form-part='images'] { grid-area: images; }
-.form[data-layout='editor'] > .error { grid-area: error; }
-.form[data-layout='editor'] > .actions { grid-area: actions; }
+
+/*
+ * The action row (UX-11 item 23, D-1066), its refusal inside it: here the layout docks it at the grid's foot — nothing
+ * scrolls but the text (UX-9), so it needs neither its stickiness nor its own hairline and padding.
+ */
+.form[data-layout='editor'] > .actions {
+  grid-area: actions;
+  position: static;
+  padding-block: 0;
+  border-block-start: 0;
+}
 
 /* A narrow window: one column again, in the form's own order. */
 @media (max-width: 40rem) {
   .form[data-layout='editor'] {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto auto;
-    grid-template-areas: 'notice' 'room' 'author' 'reminder' 'images' 'when' 'error' 'actions';
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto;
+    grid-template-areas: 'notice' 'room' 'author' 'reminder' 'images' 'when' 'actions';
   }
 }
 
@@ -68,12 +76,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
 }
 
 .error {

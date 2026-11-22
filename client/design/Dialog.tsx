@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { useWords } from '../app/locale/useWords.ts'
+import { ActionRow } from './ActionRow.tsx'
 import { Button } from './Button.tsx'
 import styles from './Dialog.module.css'
 import { COMMON_WORDS } from './locale/index.ts'
@@ -170,7 +171,11 @@ export function Dialog({
           {title}
         </h2>
         {children !== null && <div className={styles.body}>{children}</div>}
-        {footer !== undefined && <div className={styles.footer}>{footer}</div>}
+        {/*
+          A standard modal is its own scroller, so its footer is the action row, stuck to its foot (UX-11 item 23, D-1066);
+          the other sizes dock theirs by their grid.
+        */}
+        {footer !== undefined && (size === 'standard' ? <ActionRow ground="dialog">{footer}</ActionRow> : <div className={styles.footer}>{footer}</div>)}
         {/*
           Last in the tree, first on the screen: the grid puts it at the top, on the start side, and `sticky` keeps it
           there while the body scrolls. Last so the native focus step still lands on the form's first box, or on a

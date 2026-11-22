@@ -5,7 +5,7 @@ import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
-import { Button, useToast } from '../../design/index.ts'
+import { ActionRow, Button, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { CardWhenFields } from './CardWhenFields.tsx'
 import { DraftNotice } from './DraftNotice.tsx'
@@ -356,18 +356,13 @@ export function CardFormFrame({
         clock={{ date: when.instantDate, previous: when.opening ?? undefined }}
       />
 
-      {formError !== undefined && (
-        <p className={styles.error} role="alert">
-          {formError}
-        </p>
-      )}
-
-      <div className={styles.actions}>
+      {/* Always in reach while the form scrolls, its refusal with it (UX-11 item 23, D-1066); the #note's layout places it. */}
+      <ActionRow ground="dialog" className={styles.actions} message={formError === undefined ? undefined : <p className={styles.error} role="alert">{formError}</p>}>
         <Button variant="secondary" onClick={onCancel}>{common.cancel}</Button>
         <Button variant="primary" type="submit" disabled={saving}>
           {saving ? words.form.saving : card === undefined ? words.kinds.add(kindLabel) : words.form.saveChanges}
         </Button>
-      </div>
+      </ActionRow>
     </form>
   )
 }

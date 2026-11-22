@@ -2,6 +2,7 @@
  * The shelf. Days 5–8 build screens out of exactly what is exported here — SPEC.md §8:
  * "Nothing invented after today."
  */
+export { ActionRow } from './ActionRow.tsx'
 export { Arrow } from './Arrow.tsx'
 export { BarSlotProvider, BelowBar } from './BelowBar.tsx'
 export { Button, type ButtonSize, type ButtonVariant } from './Button.tsx'

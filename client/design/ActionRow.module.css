@@ -1,0 +1,35 @@
+/*
+ * A form's action row (UX-11 item 23, D-1066): stuck to the foot of what scrolls, on its host's ground, a hairline
+ * above. Sticky, not fixed — it keeps its place in the flow, so the last field ends above it at full scroll.
+ */
+.row {
+  position: sticky;
+  inset-block-end: 0;
+  /* Over a positioned part of the form scrolling under it, as the dialog's × is (Dialog.module.css). */
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--border);
+}
+
+.row[data-ground='dialog'] {
+  background: var(--bg-surface);
+}
+
+.row[data-ground='page'] {
+  background: var(--bg-page);
+}
+
+/* Both buttons on one line at the phone width too: they never wrap. */
+.buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.row[data-align='start'] .buttons {
+  justify-content: flex-start;
+}

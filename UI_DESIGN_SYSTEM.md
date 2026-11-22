@@ -283,7 +283,9 @@ Source: `client/design/Tooltip.tsx` · Exports: `Tooltip`
 ### Dialog (modal)
 Source: `client/design/Dialog.tsx` · Exports: `Dialog`
 - Anatomy: native `<dialog>` via `showModal()` (focus trap, inert page, top layer); title (ReactNode, `label` for the
-  name), body, `footer`; the × first on screen at the title's start, **sticky** while the body scrolls.
+  name), body, `footer`; the × first on screen at the title's start, **sticky** while the body scrolls. A `standard`
+  modal's `footer` is an `ActionRow` (below), stuck to its foot while it scrolls (UX-11 item 23, D-1066); `chat`,
+  `reader` and `viewer` dock theirs by their grid.
 - Rules (FIELD-1A, D-574): Esc and × close every modal; **while `dirty()` says yes they ask «تغییرات ذخیره نشده — بسته
   شود؟»** first («بستن» keeps a card's draft, «ادامهٔ ویرایش» returns). **A click beside a modal never closes it.**
   `closeButton="none"` only on that question itself. Sizes `standard` (≤ 32rem) / `viewer` / `chat` (≤ 44rem ×
@@ -291,6 +293,23 @@ Source: `client/design/Dialog.tsx` · Exports: `Dialog`
   the window less a margin up to 48rem, UX-9) / `reader` (the whole window
   less a margin; the head and the docked foot stay, the page inside scrolls — the read screen, D-914).
 - Don't: a hand-made modal; closing on backdrop click; losing typed text on close.
+
+### ActionRow
+Source: `client/design/ActionRow.tsx` · Exports: `ActionRow`
+- Anatomy: a form's buttons (children, in the caller's order) and, above them, `message` — the line that belongs to
+  them (a card form's refusal, `role="alert"`). Variants (rule 12): `ground` `dialog` (`--bg-surface`) | `page`
+  (`--bg-page`), its host's own; `align` `end` (the default, every dialog's) | `start` (the day review, where its
+  buttons always were).
+- **Always in reach** (UX-11 item 23, D-1066): `position: sticky` to the foot of what scrolls — a standard modal's
+  `<dialog>`, the window for a form in the page — a `--border` hairline above it and its host's ground under it, so
+  nothing shows through. **Sticky, never fixed**: it keeps its place at the form's end, so at full scroll the last
+  field ends above it. The buttons never wrap — one line at 390 px.
+- Users: `CardFormFrame` (every card form, and with it the send dialog's «اصلاح»); `Dialog`'s `standard` footer; the
+  day review (`ReviewForm`, `page`, `start`). The #note's editor docks it at its grid's foot (UX-9, D-1014): nothing
+  scrolls there but the text, so the frame's layout turns its stickiness, padding and hairline off.
+- Keyboard: nothing of its own — focus order, Enter, Ctrl+Enter and Esc stay the host's. RTL: logical properties only;
+  `end` is the left in Farsi.
+- Don't: `position: fixed` (it would lie over the last field); a second row of buttons in one form.
 
 ### CardShell (card header slot)
 Source: `client/design/CardShell.tsx` · Exports: `CardShell`
@@ -443,7 +462,9 @@ Source: `client/features/note-editor/NoteEditor.tsx`, `client/features/cards/kin
   scroller (`data-editor-page`), and the bars, the fields under them, Save and Cancel keep their height — in `chat` and in
   `reader`, at any length, down to a window 600 px tall. The dialog itself never scrolls. The fields sit two by two
   (author · time, reminder · time, the screenshots across), and the chat holding the editor is the window less a margin,
-  up to 48rem: measured at 1280 px, the text's room is 3 lines at 600, 8 at 720, 6 in full screen at 600.
+  up to 48rem: measured at 1280 px, the text's room is 3 lines at 600, 8 at 720, 6 in full screen at 600. **Its Save
+  and Cancel needed nothing from UX-11 item 23**: the frame's `ActionRow` (§3) is docked at the grid's foot here, as
+  the layout already kept it in reach; its refusal line rides inside it.
 - Keyboard: Ctrl+S saves and stays; Ctrl+Enter saves and closes; Ctrl+B bold; Ctrl+Z / Ctrl+Y the editor's own undo; Esc
   and × close — asking «تغییرات ذخیره نشده — بسته شود؟» only while words are unwritten (an autosave writes them), and
   sealing what autosave wrote into the card's history first. Enter keeps a list, a quote or a code run going; on an

@@ -3,7 +3,7 @@ import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { DraftField, DraftView } from '../../../shared/ai/evening.ts'
 import type { DayReviewAnswers } from '../../../shared/schemas/day-review.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Field, Select, TextInput, useToast } from '../../design/index.ts'
+import { ActionRow, Button, Field, Select, TextInput, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import { stillDraft } from './draftForm.ts'
@@ -97,10 +97,11 @@ export function ReviewForm({ accountId, day, opened, submitLabel, children, draf
         )}
       </Field>
       {below}
-      <div className={styles.buttons}>
+      {/* In reach at the window's foot while the day scrolls (UX-11 item 23, D-1066) — where and in the order they always were. */}
+      <ActionRow ground="page" align="start">
         <Button variant="primary" disabled={answers === null || busy} onClick={() => { void save() }}>{submitLabel}</Button>
         <Button variant="secondary" disabled={busy} onClick={onCancel}>{common.close}</Button>
-      </div>
+      </ActionRow>
     </fieldset>
   )
 }

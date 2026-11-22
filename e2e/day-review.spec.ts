@@ -164,6 +164,45 @@ test('a review is written from a draft that survives a reload', async ({ page })
   expect(stub.saves).toBe(0)
 })
 
+/**
+ * **The review's Save, always in reach** (UX-11 item 23, D-1066): the form is in the page, so the window is what scrolls,
+ * and its action row sticks to the window's foot — Save in view beside the first answer — and, scrolled to the end, the
+ * form's last part ends above the row: nothing is hidden under it. Its buttons keep their side and order (Save first).
+ */
+test('the review’s Save stays at the window’s foot while the day scrolls, and the last field ends above it', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 420 })
+  await reviewDay(page, 'Review action row', { carry: null, saves: 0 })
+  await page.locator('[data-review-offer]').click()
+  const form = page.locator('[data-review-form]')
+  const row = form.locator('[data-action-row]')
+  const save = row.getByRole('button', { name: 'Save review', exact: true })
+  const close = row.getByRole('button', { name: 'Close', exact: true })
+
+  const first = form.getByLabel('Best thing today')
+  await first.evaluate((element) => { element.scrollIntoView({ block: 'center' }) })
+  await expect(first).toBeInViewport()
+  const formBox = await form.boundingBox()
+  if (formBox === null) throw new Error('the review form is not laid out')
+  expect(formBox.y + formBox.height, 'the form really runs past the window').toBeGreaterThan(420)
+  await expect(save).toBeInViewport()
+  const stuck = await row.boundingBox()
+  if (stuck === null) throw new Error('the action row is not laid out')
+  expect(Math.abs(stuck.y + stuck.height - 420), 'at the window’s foot').toBeLessThanOrEqual(1)
+
+  // Save first, Close after it, on one line — where they always were.
+  const [saveBox, closeBox] = [await save.boundingBox(), await close.boundingBox()]
+  if (saveBox === null || closeBox === null) throw new Error('a button is not laid out')
+  expect(Math.abs(saveBox.y - closeBox.y), 'one line').toBeLessThanOrEqual(1)
+  expect(await row.evaluate((element) => [...element.querySelectorAll('button')].map((button) => button.textContent))).toEqual(['Save review', 'Close'])
+
+  // Scrolled to the end: the part of the form above the row ends above it.
+  await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight) })
+  const above = row.locator('xpath=preceding-sibling::*[1]')
+  const [aboveBox, rowBox] = [await above.boundingBox(), await row.boundingBox()]
+  if (aboveBox === null || rowBox === null) throw new Error('the form’s end is not laid out')
+  expect(aboveBox.y + aboveBox.height, 'nothing under the row').toBeLessThanOrEqual(rowBox.y + 0.5)
+})
+
 test('a failed save keeps the text on screen, the next is taken, and the review shows its answers', async ({ page }) => {
   const { today } = await reviewDay(page, 'Review save', { carry: null, saves: 0 })
   const form = await answer(page)

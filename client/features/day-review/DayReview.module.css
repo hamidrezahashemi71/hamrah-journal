@@ -91,6 +91,8 @@
   padding: var(--space-3);
   border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
+  /* The page's ground, as its action row's (UX-11 item 23): inside a card under the pointer the two stay one surface. */
+  background: var(--bg-page);
 }
 
 .form legend {
