@@ -76,6 +76,8 @@ export interface CardViewProps {
   fold?: CardFold | undefined
   /** His ★, his tags' chips and the «…» menu (FIELD-1D) — built by the list, handed straight to `CardShell`, like `fold`. */
   marks?: CardMarks | undefined
+  /** **An open card's order known to be in MetaTrader** (UX-11 item 16, D-1065) — `CardList`'s reading; a #plan breathes on it. */
+  order?: 'live' | 'none' | undefined
   /**
    * **What a #live was born from** (LIVE-1) — built by the list from the day read's `live_events`, placed by the kind under
    * its text. Data decides which cards have one, as `draw`; the list names no kind.

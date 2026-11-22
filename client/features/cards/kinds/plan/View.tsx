@@ -9,7 +9,7 @@ import { EntryTypeLine } from '../../../entry-type/EntryTypeLine.tsx'
 import { PLAN_BUILD_WORDS } from '../../../plan-build/locale/index.ts'
 import { ExecutionRulesBlock } from '../../../plan-build/PlanBuildParts.tsx'
 import { ScenarioLine } from '../../../scenarios/ScenarioLine.tsx'
-import { PlanTradeLine } from '../../../settled-link/SettledTradeLine.tsx'
+import { PlanTradeLine, usePlanTrade } from '../../../settled-link/SettledTradeLine.tsx'
 import { useSettingsLists } from '../../../settings/lists.ts'
 import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { BreakEvenPart, PositionSummary } from '../../risk/PositionSummary.tsx'
@@ -23,6 +23,7 @@ import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 import { usePlanClosures } from '../../../plan-closure/closures.ts'
 import { PLAN_CLOSURE_WORDS } from '../../../plan-closure/locale/index.ts'
 import { planInactivityOf } from './inactive.ts'
+import { planGroundOf } from './ground.ts'
 
 /**
  * The commitment, before the fact. What he intended — never what happened; that is a Trade.
@@ -38,13 +39,16 @@ import { planInactivityOf } from './inactive.ts'
  * Between the two, while the order is still his to place, the order strip (WRAP-1 item 4b): the figures in MetaTrader's
  * order, each a copy target.
  */
-export function PlanView({ card, chip, actions, dateNote, media, fold, marks, instruments, currency, closure, offer }: CardViewProps) {
+export function PlanView({ card, chip, actions, dateNote, media, fold, marks, instruments, currency, closure, offer, order }: CardViewProps) {
   const review = useWords(REVIEW_WORDS)
   const { setups } = useSettingsLists()
   const build = useWords(PLAN_BUILD_WORDS)
   // A plan he let go of or marked missed reads as no longer acting, at a glance (UX-8 A6, D-980).
   const inactive = planInactivityOf(card, usePlanClosures())
   const states = useWords(PLAN_CLOSURE_WORDS).state
+  // It breathes while its order is in MetaTrader, and wears its trade's outcome once it closed (UX-11 items 16, 17).
+  const traded = usePlanTrade(card)
+  const ground = planGroundOf({ inactive: inactive !== null, order: order ?? 'none', outcome: traded.outcome, veiled: traded.veiled })
   return (
     <CardShell
       kind={chip}
@@ -56,6 +60,7 @@ export function PlanView({ card, chip, actions, dateNote, media, fold, marks, in
       fold={fold}
       marks={marks}
       tone={inactive === null ? 'active' : 'inactive'}
+      ground={ground}
       meta={inactive === null ? (card.timeframe ?? undefined) : <>{card.timeframe}<span className={styles.stateChip} data-plan-state={inactive}>{states[inactive]}</span></>}
     >
       <PositionSummary
@@ -67,7 +72,7 @@ export function PlanView({ card, chip, actions, dateNote, media, fold, marks, in
         copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
       {/* The #trade recorded from it, on this day, and a press to it — B4's line (UX-9 4d); nothing before a trade. */}
-      <PlanTradeLine card={card} />
+      <PlanTradeLine card={card} currency={currency} />
       {/* «لغو ساختاری» among its figures (PLAN-CANCEL-1A): the level, «ساعت انقضا», his reason — stays after a fill. */}
       <CancelLine card={card} instruments={instruments} />
       {/* The order still to be typed into MetaTrader (WRAP-1 item 4b): a plan it holds no ticket for, and not closed. */}

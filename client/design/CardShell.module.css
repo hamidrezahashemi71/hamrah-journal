@@ -43,8 +43,52 @@
   grid-template-columns: 4rem 1fr;
 }
 
+/*
+ * **The row's ground** (UX-11 items 16 and 17, D-1065), chosen by the kind's View. A filled plan wears its trade's
+ * outcome — the theme's profit or loss at 10 %, tokens only; its line says the net in words (law 1). Declared before
+ * `:hover`, which still lays the hover ground over any of them, so the actions' opaque patch matches as on every row.
+ */
+.row[data-ground='profit'] {
+  background: var(--ground-profit);
+}
+
+.row[data-ground='loss'] {
+  background: var(--ground-loss);
+}
+
+/*
+ * **A plan whose order is in MetaTrader breathes** — the one slow motion beside today's pulse (UI_DESIGN_SYSTEM §1):
+ * the card's own ground to the hover ground and back, 3.5 s each way, nothing brighter than a row he points at. Under
+ * reduced motion the hover ground is held still; under the pointer it rests there too.
+ */
+@keyframes card-breathe {
+  from {
+    background-color: transparent;
+  }
+
+  to {
+    background-color: var(--bg-surface);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .row[data-ground='breathing'] {
+    animation: card-breathe 3.5s ease-in-out infinite alternate;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-ground='breathing'] {
+    background: var(--bg-surface);
+  }
+}
+
 .row:hover {
   background: var(--bg-surface);
+}
+
+.row[data-ground='breathing']:hover {
+  animation: none;
 }
 
 .row:hover .actions {

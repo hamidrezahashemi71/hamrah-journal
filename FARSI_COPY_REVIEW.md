@@ -5861,7 +5861,7 @@ Latin and isolated left to right.
 - **Q3** — *his answer (2026-11-21): «خواندن متاتریدر» and «پرپ بازار», as written.* (asked: «خواندن متاتریدر» for the
   read path (as written), or «اتصال متاتریدر»? And «پرپ بازار» or «آمادگی پیش‌بازار»?)
 
-## 141. UX-11B3 — «فشرده», the day's third density (UX-11 item 15, D-1064) — **PROPOSED**, for his ruling
+## 141. UX-11B3 — «فشرده», the day's third density (UX-11 item 15, D-1064), and a filled plan's line (item 17, D-1065) — **PROPOSED**, for his ruling
 
 His word: «فشرده». The two beside it keep theirs: «جمع کردن همه», «باز کردن همه». English is the source (O4).
 
@@ -5874,3 +5874,11 @@ His word: «فشرده». The two beside it keep theirs: «جمع کردن هم�
 
 - **Q1** — «فشرده» for the icon, his own word (proposed), or «یک‌خطی»?
 - **Q2** — the group's spoken name: «نمای کارت‌ها» (proposed), «چگالی کارت‌ها», or «تراکم کارت‌ها»?
+
+### A filled plan's line (UX-11 item 17, D-1065) — no new words
+
+The plan's trade line gains its trade's net once it closed whole: «پر شد: معاملهٔ 16:04 · +125.50 USD · رفتن به معامله»
+(English "Filled: the trade of 16:04 · +125.50 USD · Go to the trade"); «••••» on a day whose balance is hidden. The words
+are §128's, approved; the figure is `Money`'s.
+
+- **Q3** — the figure after the time, as above (proposed), or before it («پر شد با +125.50 USD: معاملهٔ 16:04»)?

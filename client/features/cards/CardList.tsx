@@ -5,6 +5,7 @@ import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
+import { isLiveAt } from '../../../shared/schemas/executor-order.ts'
 import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
 import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
 import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
@@ -164,6 +165,8 @@ function Rows(props: CardListProps) {
           // And what its rules met in the market (SIG-A engine), under the rest — a record, never an action.
           const fired = (planConditions ?? []).filter((event) => event.card_id === card.id)
           const more = planExecutor.ordersOf(card.id).length > 0 || planExecutor.sweepOf(card.id) !== null || fired.length > 0
+          // UX-11 item 16 (D-1065): an open card's order known to be in MetaTrader — the journal's live one, his hold, or the sync's ticket.
+          const inMetaTrader = recordsAs !== null && (planExecutor.ordersOf(card.id).some((one) => isLiveAt(one, Date.now())) || planExecutor.handHoldOf(card.id) !== null || card.mt5_ticket !== null)
           const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine plan={card} /><CancelNotes plan={card} fired={fired} open={ending === null} /><ConditionLines events={fired} /></>
           const [edits, prep] = [revisionCounts?.[card.id] ?? 0, prepCards?.[card.id]]
           const event = liveEvents?.[card.id]
@@ -192,6 +195,7 @@ function Rows(props: CardListProps) {
                 // Built here, placed by the kind — the same threading as `actions` (D-040).
                 media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
                 closure={closure}
+                order={inMetaTrader ? 'live' : 'none'}
                 // How he ends an open plan — «کنار گذاشتم», and under its ▾ «منقضی شد» and «از دست رفت» (UX-11A1 items 1 + 8) — in its body.
                 // And beside it, while the account's switch is on, the manual «ثبت معامله» — the send is the header's primary — and the
                 // trigger's stamp (UX-11 item 7, D-1035); with it off, «تریگر زد» or its stamp, as before (UX-8 A2). And «دستی گذاشتم» (D-1037).

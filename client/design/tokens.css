@@ -180,6 +180,12 @@
   /* A market-closed day on the calendar strip (FIELD-2, D-631): a muted grey ground, the faint ink's own and in both
      themes from it — quieter than either money tint, which it yields to. */
   --day-off: color-mix(in srgb, var(--text-faint) 14%, transparent);
+  /* A filled plan's ground, by its trade's net (UX-11 item 17, D-1065): the theme's own profit and loss — «طلوع»'s gold
+     loss included — at 10 %, the largest whole share at which every ink still holds 4.5:1 on it in every theme
+     (`contrast.test.ts`; the calendar's 16 % breaks it under card text, his ruling: cards at the lighter strength, the
+     calendar unchanged). Never alone: the plan's trade line says the net in words (law 1). */
+  --ground-profit: color-mix(in srgb, var(--profit) 10%, transparent);
+  --ground-loss: color-mix(in srgb, var(--loss) 10%, transparent);
   /* «حال و هوا» (FIELD-1F, D-615): three tones for eight moods — steady (calm, confident) as a rule kept, heated
      (impatient, greedy, angry) a quiet clay, low (hesitant, tired, bored) plain secondary text. The icon tells them apart. */
   --mood-steady: var(--compliance-within);

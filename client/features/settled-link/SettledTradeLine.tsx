@@ -1,10 +1,13 @@
 import { createContext, useContext, type ReactNode } from 'react'
 
+import { planOutcomeOf, type PlanOutcome } from '../../../shared/plan-outcome.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button } from '../../design/index.ts'
+import { Button, Money } from '../../design/index.ts'
 import type { DayFilter } from '../card-filter/useCardFilter.ts'
+import { useSettlingCards } from '../cards/index.ts'
 import { useDayCards } from '../cards/dayCards.ts'
+import { useBalanceVeil, Veiled } from '../day-rules/index.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 import { clockTime } from '../cards/time.ts'
 import { useGoToCard } from '../position-feed/useGoToCard.ts'
@@ -33,11 +36,42 @@ export function SettledTradeLine({ card }: { card: Pick<Card, 'id' | 'day' | 'de
 
 type PlanLinked = Pick<Card, 'id' | 'day' | 'deleted_at' | 'occurred_at' | 'from_plan_card_id'>
 
-/** **«معاملهٔ 16:04 · رفتن به معامله»** on a #plan a #trade was recorded from (UX-9 4d, D-1012) — B4's line and press. */
-export function PlanTradeLine({ card }: { card: PlanLinked }) {
+/** A plan's trade on the day, what became of it, and whether its net is veiled — what its line and its ground read. */
+export interface PlanTrade {
+  readonly trade: Card | null
+  readonly outcome: PlanOutcome
+  /** The net is today's money while the balance is hidden (G8): «••••» on the line, and no ground (D-1065). */
+  readonly veiled: boolean
+}
+
+/**
+ * **A plan's trade, once read** (UX-11 item 17, D-1065): the day's trade recorded from it (B4's rule, same day), what
+ * became of it (`planOutcomeOf`), and the veil of the day its last close was filed on — the trade card's own rule
+ * (`OutcomeLine`). The plan's line and the plan's ground read this one answer, so they can never disagree.
+ */
+export function usePlanTrade(plan: PlanLinked & Pick<Card, 'account_id'>): PlanTrade {
+  const trade = tradeOfPlan(plan, useDayCards())
+  const settling = useSettlingCards(trade?.id ?? '')
+  const veil = useBalanceVeil(plan.account_id)
+  const outcome = planOutcomeOf(trade, settling)
+  return { trade, outcome, veiled: outcome.state === 'closed' && veil.veiled(outcome.last_day) }
+}
+
+/**
+ * **«پر شد: معاملهٔ 16:04 · +125.50 USD · رفتن به معامله»** on a #plan a #trade was recorded from (UX-9 4d, D-1012) —
+ * B4's line and press, and since UX-11 item 17 (D-1065) the trade's net once it closed whole: law 1, the words say what
+ * the plan's ground shows. «••••» while that day's balance is hidden; nothing while the trade is open.
+ */
+export function PlanTradeLine({ card, currency }: { card: PlanLinked & Pick<Card, 'account_id'>; currency: string }) {
   const words = useWords(SETTLED_WORDS)
-  const trade = tradeOfPlan(card, useDayCards())
-  return trade === null ? null : <LinkLine to={trade} text={words.planTrade(clockTime(trade.occurred_at))} go={words.go} link="plan" />
+  const { trade, outcome, veiled } = usePlanTrade(card)
+  if (trade === null) return null
+  const net = outcome.state !== 'closed' ? undefined : (
+    <Veiled veiled={veiled}>
+      {outcome.net_minor === 0 ? <Money minor={0} currency={currency} /> : <Money minor={Math.abs(outcome.net_minor)} tone={outcome.net_minor > 0 ? 'profit' : 'loss'} currency={currency} signed />}
+    </Veiled>
+  )
+  return <LinkLine to={trade} text={words.planTrade(clockTime(trade.occurred_at))} figure={net} go={words.go} link="plan" />
 }
 
 /** **«از پلن 16:02 · رفتن به پلن»** on a #trade recorded from a #plan of the same day (UX-9 4d, D-1012). */
@@ -51,13 +85,14 @@ export function TradePlanLine({ card }: { card: PlanLinked }) {
  * The one quiet line: the other card's time in words, and the press to it where the day list gives one. `link` names
  * which pair it is for the tests and the stylesheet — a result's settled trade (B4) or a plan's trade (UX-9).
  */
-function LinkLine({ to, text, go, link }: { to: Pick<Card, 'id'>; text: string; go: string; link: 'settled' | 'plan' }) {
+function LinkLine({ to, text, figure, go, link }: { to: Pick<Card, 'id'>; text: string; figure?: ReactNode; go: string; link: 'settled' | 'plan' }) {
   const goTo = useContext(GoToCardContext)
   const marks = link === 'settled' ? { 'data-settled-link': to.id } : { 'data-plan-link': to.id }
   const press = link === 'settled' ? { 'data-settled-go': '' } : { 'data-plan-go': '' }
   return (
     <p className={styles.line} {...marks}>
       <span dir="auto">{text}</span>
+      {figure !== undefined && <span data-plan-net> · {figure}</span>}
       {goTo !== null && <Button size="sm" variant="ghost" onClick={() => { goTo(to.id) }} {...press}>{go}</Button>}
     </p>
   )

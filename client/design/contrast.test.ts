@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import { THEMES as THEMES_LIST } from '../../shared/theme.ts'
-import { contrastRatio, paletteOf, readTokenSheet, resolveColour, type ThemeName } from './token-sheet.ts'
+import { contrastRatio, paletteOf, readTokenSheet, resolveColour, resolveTint, type ThemeName } from './token-sheet.ts'
 
 /**
  * **Every ink on every ground, every theme, at WCAG AA's 4.5:1** (DS-1 item 3, D-817; «طلوع» since THEME-1, D-1021) —
@@ -79,5 +79,33 @@ describe('every ink on every ground', () => {
 
   it('the held pair still clears the 3:1 floor', () => {
     for (const key of Object.keys(HOVER_AT_3)) expect(pairs.find((pair) => pair.key === key)?.ratio ?? 0, key).toBeGreaterThanOrEqual(3)
+  })
+})
+
+/**
+ * **A filled plan's ground** (UX-11 item 17, D-1065): the theme's profit or loss mixed into the page under a card. Every
+ * ink of the matrix is read against the mix as it is painted (`resolveTint`), every theme, at 4.5:1 — with no exception:
+ * a card's whole text sits on it. Measured when it was set: 10 % is the largest whole share that holds (the weakest,
+ * light's profit on its loss ground, 4.53:1; at 11 % 4.46). Red-proof, this file alone: the tokens at the calendar's 16 %
+ * — red (light secondary 4.29, dark faint 4.28, «طلوع»'s danger on its gold 4.24).
+ */
+const TINTED = ['--ground-profit', '--ground-loss'] as const
+
+const tinted = THEMES.flatMap((theme) => {
+  const palette = paletteOf(sheet, theme)
+  return TINTED.flatMap((tint) => INK.map((ink) => {
+    const [inkHex, groundHex] = [resolveColour(palette, ink), resolveTint(palette, tint, '--bg-page')]
+    return { key: `${theme} ${ink} ${tint}`, ratio: inkHex === null || groundHex === null ? 0 : contrastRatio(inkHex, groundHex), resolved: inkHex !== null && groundHex !== null }
+  }))
+})
+
+describe('every ink on a filled plan’s ground', () => {
+  it('reads every tint as painted over the page, in every theme', () => {
+    expect(tinted).toHaveLength(THEMES.length * TINTED.length * INK.length)
+    expect(tinted.filter((pair) => !pair.resolved).map((pair) => pair.key)).toEqual([])
+  })
+
+  it('clears 4.5:1 for every ink, every theme — no pair held lower', () => {
+    expect(Object.fromEntries(tinted.filter((pair) => pair.ratio < 4.5).map((pair) => [pair.key, Math.round(pair.ratio * 100) / 100]))).toEqual({})
   })
 })

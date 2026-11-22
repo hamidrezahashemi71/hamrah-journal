@@ -146,6 +146,37 @@ test('a plan names the trade recorded from it and the trade its plan; each goes 
   expect(await page.locator('ol > li').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-card-id'))), 'no row moved').toEqual(order)
 })
 
+/**
+ * **A filled plan wears its outcome** (UX-11 item 17, D-1065): its trade closed whole in profit, the plan's row takes the
+ * profit ground and its line says the net — law 1, the words beside the colour. Real rows; the day read is given only
+ * what a sync writes, as above: the result's link to the trade and the `settlements` for it.
+ */
+test('a plan whose trade closed in profit wears the profit ground, and its line says the net', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Plan ground en', NO_RULES)
+  const plan = await postCard(page, { ...goldPlan(accountId, today, 438_941, 2), body: 'Plan Delta' })
+  const trade = await postCard(page, {
+    ...goldPlan(accountId, today, 438_941, 2), kind: 'TRADE' as const, entry_price_scaled: 439_412, target_price_scaled: 440_354,
+    from_plan_card_id: plan.id, body: 'Trade Delta',
+  })
+  const result = await postCard(page, { account_id: accountId, kind: 'RESULT' as const, day: today, profit_minor: 1000, loss_minor: 0, mt5_broker_time: `${today}T12:17:03` })
+  await page.route(new RegExp(`/api/accounts/${accountId}/days/${today}$`), async (route: Route) => {
+    const response = await route.fetch()
+    const day = (await response.json()) as { cards: Card[]; settlements: Record<string, Card[]> }
+    const cards = day.cards.map((card): Card => (card.id === result.id ? { ...card, settles_card_id: trade.id } : card))
+    await route.fulfill({ response, json: { ...day, cards, settlements: { [trade.id]: cards.filter((card) => card.id === result.id) } } })
+  })
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+
+  await expect(rowOf(page, 'Trade Delta').locator('[data-outcome-net]')).toHaveText('Net +10.00 USD')
+  const planRow = rowOf(page, 'Plan Delta')
+  await expect(planRow.locator('article')).toHaveAttribute('data-ground', 'profit')
+  await expect(planRow.locator('[data-plan-net]')).toHaveText(/^\s*· \+10\.00 USD$/)
+  const ground = await planRow.locator('article').evaluate((row) => getComputedStyle(row).backgroundColor)
+  expect(ground, 'the ground is painted, not transparent').not.toBe('rgba(0, 0, 0, 0)')
+})
+
 test("the trade's three labelled stop lines are on the card", async ({ page }) => {
   await aSettledTrade(page, 'Stop lines')
 

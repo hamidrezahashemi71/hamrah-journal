@@ -132,6 +132,23 @@ export function resolveColour(palette: ReadonlyMap<string, string>, name: string
   return HEX.test(value) ? value : null
 }
 
+const TINT = /^color-mix\(in srgb, var\((--[\w-]+)\) (\d+(?:\.\d+)?)%, transparent\)$/
+
+/**
+ * **A tint as it is painted** (UX-11 item 17, D-1065): a token `color-mix(in srgb, var(--x) N%, transparent)` laid over
+ * the ground beneath it is, channel by channel, N % of the colour and the rest the ground — what an ink on it is read
+ * against. `null` for any token of another shape, or a colour or ground that does not resolve: a finding, never a guess.
+ */
+export function resolveTint(palette: ReadonlyMap<string, string>, name: string, under: string): string | null {
+  const match = TINT.exec(palette.get(name) ?? '')
+  const [colour, ground] = [resolveColour(palette, match?.[1] ?? ''), resolveColour(palette, under)]
+  if (match?.[2] === undefined || colour === null || ground === null) return null
+  const share = Number(match[2]) / 100
+  const channels = (hex: string): number[] => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16))
+  const [tint, base] = [channels(colour), channels(ground)]
+  return `#${tint.map((c, index) => Math.round(share * c + (1 - share) * (base[index] ?? 0)).toString(16).padStart(2, '0')).join('')}`
+}
+
 /**
  * **The raw ramp**: every token declared as a literal colour in any palette, except the card-kind
  * accents, which the registry names and components are meant to use (ARCHITECTURE.md §3). Derived

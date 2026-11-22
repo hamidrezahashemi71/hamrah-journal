@@ -77,8 +77,17 @@ interface CardShellProps {
    * marked missed), never by the shell: its words and its hashtag step down one ink, by tokens only. Absent is `active`.
    */
   tone?: 'active' | 'inactive' | undefined
+  /**
+   * **The row's ground** (UX-11 items 16 and 17, D-1065) — an explicit variant, decided by the kind's View, never by the
+   * shell: `plain` (absent) as every card; `breathing` — between the page and the hover ground over 3.5 s, held at the
+   * hover ground under reduced motion; `profit` / `loss` — the theme's own, mixed at 10 % (`--ground-profit` /
+   * `--ground-loss`). Never the only channel: the View says the same in words (law 1). `data-ground` names it.
+   */
+  ground?: CardGround | undefined
   children: ReactNode
 }
+
+export type CardGround = 'plain' | 'breathing' | 'profit' | 'loss'
 
 /** What a card's header carries of his own marks: the star before the hashtag, the chips after the meta, the menu before the chevron. */
 export interface CardMarks {
@@ -115,7 +124,7 @@ export interface CardFold {
   label: string
 }
 
-export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, marks, tone = 'active', children }: CardShellProps) {
+export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, marks, tone = 'active', ground = 'plain', children }: CardShellProps) {
   // A row with nothing under its header has nothing to fold, so it offers no chevron (absence over a no-op).
   const folding = fold !== undefined && (Children.toArray(children).length > 0 || media !== undefined) ? fold : null
   // «فشرده» is the row's whole look, whether or not it has anything to fold (D-1064).
@@ -200,6 +209,7 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
       className={`${styles.row} ${balance === undefined || compact ? styles.noRail : ''} ${tone === 'inactive' ? styles.inactive : ''}`}
       data-tone={tone === 'inactive' ? 'inactive' : undefined}
       data-density={compact ? 'compact' : undefined}
+      data-ground={ground === 'plain' ? undefined : ground}
       // The registry names a token; this resolves it. A guard test proves every kind's accent
       // is really defined in tokens.css, so a new kind cannot ship with an undefined colour. An inactive card's is faint.
       style={{ '--kind-accent': tone === 'inactive' ? 'var(--text-faint)' : `var(--${kind.accent})` } as CSSProperties}

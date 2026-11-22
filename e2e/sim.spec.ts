@@ -347,6 +347,8 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
   const sent = page.locator(`[data-card-id="${planId}"]`)
   await expect(sent.locator('[data-executor-cancel-state="ready"]')).toBeVisible({ timeout: 30_000 })
   await expect(sent.locator('button[data-executor-send]')).toHaveCount(0)
+  // UX-11 item 16 (D-1065): while its order is in MetaTrader the plan breathes — the list's reading, the View's ground.
+  await expect(sent.locator('article')).toHaveAttribute('data-ground', 'breathing')
   // UX-11 item 11 (D-1036): the line that says how its time is kept opens the change, on the order's own end; Esc leaves it
   // as it was. The press is the server's two halves, held by `replace.integration.test.ts` — paused, the replay's clock
   // stands, and a change waits for a deals read after the order's end that cannot come.
@@ -365,6 +367,8 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
     return day.cards.map((card) => card.kind).filter((which) => which === 'RESULT').length
   }, { timeout: 120_000 }).toBeGreaterThan(0)
   await bar.locator('[data-sim-op="pause"]').click()
+  // Filled, it breathes no more: its trade is what it became (D-1065).
+  await expect(sent.locator('article')).not.toHaveAttribute('data-ground', 'breathing')
 
   // «معاملهٔ دستی»: 0.01 lot, no stop, no target — opened at the ask, and recorded as a trade of his hand.
   await bar.locator('[data-sim-manual-open]').click()

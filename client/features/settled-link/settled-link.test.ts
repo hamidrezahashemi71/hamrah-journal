@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import { DayCardsContext } from '../cards/dayCards.ts'
+import { SettlementsContext } from '../cards/settlements/settlements.ts'
+import { DayRulesContext, type DayRulesState } from '../day-rules/dayRules.ts'
+import type { DayRulesToday } from '../../../shared/schemas/day-mood.ts'
 import { pairsOf, planOfTrade, settledTradeOf, tradeOfPlan } from './pairs.ts'
 import { GoToCardContext, PlanTradeLine, SettledTradeLine, TradePlanLine } from './SettledTradeLine.tsx'
 
@@ -21,7 +24,7 @@ const TRADE = { id: id(1), day: DAY, deleted_at: null, settles_card_id: null, fr
 const RESULT = { id: id(2), day: DAY, deleted_at: null, settles_card_id: id(1), from_plan_card_id: null }
 const PART = { id: id(3), day: DAY, deleted_at: null, settles_card_id: id(1), from_plan_card_id: null }
 const NOTE = { id: id(4), day: DAY, deleted_at: null, settles_card_id: null, from_plan_card_id: null, occurred_at: at('09:00') }
-const PLAN = { id: id(5), day: DAY, deleted_at: null, settles_card_id: null, from_plan_card_id: null, occurred_at: at('10:42') }
+const PLAN = { id: id(5), account_id: id(9), day: DAY, deleted_at: null, settles_card_id: null, from_plan_card_id: null, occurred_at: at('10:42') }
 
 type Lists = readonly Partial<Card>[]
 const render = (tree: ReactNode, dayCards: Lists, goTo: ((cardId: string) => void) | null, language: 'fa' | 'en'): string =>
@@ -65,7 +68,7 @@ describe('a plan and the trade recorded from it (UX-9 4d)', () => {
   })
 
   it('draws «معاملهٔ 10:55 · رفتن به معامله» on the plan and «از پلن 10:42 · رفتن به پلن» on the trade', () => {
-    const onPlan = render(createElement(PlanTradeLine, { card: PLAN }), [PLAN, TRADE], () => undefined, 'fa')
+    const onPlan = render(createElement(PlanTradeLine, { card: PLAN, currency: 'USD' }), [PLAN, TRADE], () => undefined, 'fa')
     expect(onPlan).toContain('معاملهٔ 10:55')
     expect(onPlan).toContain('رفتن به معامله')
     expect(onPlan).toContain(`data-plan-link="${TRADE.id}"`)
@@ -78,7 +81,7 @@ describe('a plan and the trade recorded from it (UX-9 4d)', () => {
 
   it('outside the day list, the time alone; with no linked card on the day, nothing', () => {
     expect(render(createElement(TradePlanLine, { card: TRADE }), [PLAN], null, 'fa')).not.toContain('data-plan-go')
-    expect(render(createElement(PlanTradeLine, { card: PLAN }), [PLAN, NOTE], () => undefined, 'fa')).toBe('')
+    expect(render(createElement(PlanTradeLine, { card: PLAN, currency: 'USD' }), [PLAN, NOTE], () => undefined, 'fa')).toBe('')
     expect(render(createElement(TradePlanLine, { card: TRADE }), [{ ...PLAN, day: '2026-11-10' }], () => undefined, 'fa')).toBe('')
   })
 })
@@ -99,5 +102,43 @@ describe('the line on the result', () => {
     expect(line([TRADE], null)).not.toContain('data-settled-go')
     expect(line([TRADE], null)).toContain('از معاملهٔ 10:55')
     expect(line([{ ...TRADE, day: '2026-11-10' }], () => undefined)).toBe('')
+  })
+})
+
+/**
+ * **The plan's line says its trade's net** (UX-11 item 17, D-1065) — law 1: what the plan's ground shows, in words.
+ * Nothing while the trade is open; the signed net once it closed whole; «••••» while that day's balance is hidden.
+ * Red-proof, this file alone: the `Veiled` around the figure dropped (the veiled case red).
+ */
+describe('the plan’s line, once its trade closed', () => {
+  const FULL = { ...TRADE, kind: 'TRADE' as const, account_id: id(9), profit_minor: null, loss_minor: null, commission_minor: -700, swap_minor: 0, amount_minor: null,
+    entry_price_scaled: 415_000, stop_price_scaled: 414_000, volume_lots_hundredths: 100, mt5_ticket: null, mt5_position_ticket: 'POSITION:1' }
+  const closed = (profit: number, loss: number) => ({ ...RESULT, kind: 'RESULT' as const, day: DAY, profit_minor: profit, loss_minor: loss, commission_minor: null,
+    swap_minor: null, amount_minor: null, mt5_broker_time: null, occurred_at: at('16:04'), closed_volume_lots_hundredths: 100 })
+  const hidden: DayRulesState = { accountId: id(9), status: 'ready', today: { day: DAY, balance_shown: false } as DayRulesToday, unveiled: false, revealed: new Set(), reveal: () => undefined, hide: () => undefined }
+  const line = (settling: Lists, rules?: DayRulesState): string => {
+    const tree = createElement(SettlementsContext, { value: { [TRADE.id]: settling as readonly Card[] } }, createElement(PlanTradeLine, { card: PLAN, currency: 'USD' }))
+    return render(rules === undefined ? tree : createElement(DayRulesContext, { value: rules }, tree), [PLAN, FULL], () => undefined, 'en')
+  }
+
+  it('says nothing of money while the trade is open', () => {
+    expect(line([])).toContain('Filled: the trade of 10:55')
+    expect(line([])).not.toContain('data-plan-net')
+  })
+
+  it('says the net with its sign once the trade closed whole — a breakeven unsigned', () => {
+    expect(line([closed(13_250, 0)])).toMatch(/data-plan-net[^>]*> · <span[^>]*>\+125\.50/)
+    expect(line([closed(13_250, 0)]), 'in the account’s currency, as the trade’s own line').toContain('USD')
+    expect(line([closed(0, 9_300)])).toContain('−100.00')
+    const even = line([closed(700, 0)])
+    expect(even).toContain('0.00')
+    expect(even).not.toMatch(/[+−]0\.00/)
+  })
+
+  it('veils the figure while that day’s balance is hidden', () => {
+    const markup = line([closed(13_250, 0)], hidden)
+    expect(markup).toContain('data-plan-net')
+    expect(markup).not.toContain('125.50')
+    expect(markup).toContain('••••')
   })
 })

@@ -21,7 +21,12 @@ that mechanical.
 **A calm instrument — never art direction tied to P&L.** Closer to accounting software than to a trading terminal: the
 app looks the same on a red day and a green day. No celebration, no alarm, no pulsing red, no confetti. Excitement is the
 enemy of the behaviour this journal exists to build. Density is medium-high (UX rule 9: a journal is read by scanning);
-motion is felt, not seen (120–200 ms, none under `prefers-reduced-motion`).
+motion is felt, not seen (120–200 ms, none under `prefers-reduced-motion`). **Two slow motions are sanctioned, and only
+two**, each a state he must not lose sight of, each still under reduced motion: today's number breathing on the calendar
+(FIELD-3, D-639), and **a plan whose order is in MetaTrader breathing** — its row's ground to the hover ground and back,
+3.5 s each way, nothing brighter than a row he points at (UX-11 item 16, D-1065). **A filled plan wears its trade's
+outcome** — the theme's profit or loss at 10 % under the card, as the calendar tints a day (UX-11 item 17, his request);
+the plan's line says the net in words beside it, and a veiled day shows neither (law 1).
 
 The laws, each binding — and §9's «Speed and precision» (S1–S6, P1–P6), the acceptance rules every UI session inherits:
 
@@ -93,6 +98,7 @@ and the blocks equal; every token a theme must say is said by its own block (`to
 | `--today-mark` | the rule under today's tab (3:1) | faint | faint | DayTabs |
 | `--mark-stroke` / `--mark-fill` | the logo's hollow / filled bar | primary / gold | primary / gold | Mark |
 | `--day-off` | a market-closed day (mix of faint) | — | — | calendar strip |
+| `--ground-profit` / `--ground-loss` | a filled plan's ground by its trade's net (UX-11 item 17, D-1065): `--profit` / `--loss` at 10 % — the largest whole share at which every ink holds 4.5:1 on it, every theme (`contrast.test.ts`); the calendar keeps its 16 % | mix | mix | CardShell `ground` |
 | `--scrim` | wash behind media controls (mix of page) | — | — | ImageStrip |
 | `--backdrop` | dimming behind a modal / narrow sidebar | `rgb(10 9 7 / 70%)` | `--paper-900` at 32% (D-826) | Dialog, Sidebar |
 | `--bg-media`, `--scrollbar-thumb`, `--scrollbar-track` | aliases | rail / border-strong / surface | follow | images, `html` |
@@ -147,7 +153,9 @@ Numbers that align use `.tabular` (`tnum`). `html { font-size: 16px }` fixes the
 - **A nested row** (`[data-nest='1'|'2']`, LIVE-1 AMENDMENT A 4): inside a card drawn under another, the type steps down
   one place on the scale — `--text-base` 13 px, then 11 px; `--text-sm` and `--text-lg` with it — and the thumbnail to
   7.25 rem, then 5.75 rem. The scale's own values: nothing is off it.
-- **Motion**: `--motion-fast` 120 ms, `--motion` 200 ms, `--ease-out`; both 0 under `prefers-reduced-motion`.
+- **Motion**: `--motion-fast` 120 ms, `--motion` 200 ms, `--ease-out`; both 0 under `prefers-reduced-motion`. The two slow
+  breaths of §1 run on their own clocks — today's number 3 s (`today-pulse`), a live plan's ground 3.5 s each way
+  (`card-breathe`) — only under `prefers-reduced-motion: no-preference`; under `reduce` each is a still mark.
 - **Icon sizes** (ICON-1, `client/design/icons/sizes.ts`): `feed` 12 px (the position feed's lines) · `glyph` 14 px (a
   button's, a rail's, a mood's) · `bar` 16 px (the toolbar's, Settings' categories) — written as the `<svg>`'s own width
   and height; `css` has none, the caller's class sizes it (the copy, paste and bin buttons, sized by their text).
@@ -311,6 +319,11 @@ Source: `client/design/CardShell.tsx` · Exports: `CardShell`
   in a row: the meta, the tag chips, the ★ and what sits beside it, the summary, the broker stamp and the date note, the
   balance rail — `data-density="compact"` on the `<article>`, `data-card-header` on its header (the specs measure the
   row by it). The chevron opens that card whole; closed again it is a row. A click on its surface still reads it.
+- **`ground`** (rule 12; UX-11 items 16 and 17, D-1065): `plain` (absent) · `breathing` · `profit` · `loss` — decided by
+  the kind's View, never by the shell, named by `data-ground`. `breathing` is `card-breathe` (transparent ↔ `--bg-surface`,
+  3.5 s, alternate) under `no-preference` only, `--bg-surface` held still under `reduce`; `profit` / `loss` are
+  `--ground-profit` / `--ground-loss`. The pointer lays the hover ground over any of them, and stops the breath. Never
+  the only channel: the View says the same in words (§4 «A plan's ground»).
 
 ### SelectMenu
 Source: `client/design/SelectMenu.tsx` · Exports: `SelectMenu`, `NO_VALUE`
@@ -573,8 +586,25 @@ Source: `client/features/cards/kinds/plan/inactive.ts`, `client/features/cards/k
   `--radius-sm` — saying «از دست رفت», «کنار گذاشته شد», «منقضی شد», «بسته شد» or «لغو ساختاری» (law 1: the words, not the
   ink, say it).
   Its line under the body stays as it was, with its undo.
-- Filled, broker-closed and open plans keep their look.
+- Broker-closed plans keep their look; open and filled plans keep their tone and take their ground (§4 «A plan's ground»,
+  UX-11 items 16 and 17) — an inactive plan never does.
 - Don't: opacity; a fill; the loss red; muting a plan the broker closed.
+
+### A plan's ground (UX-11 items 16 and 17)
+Source: `client/features/cards/kinds/plan/ground.ts`, `client/features/settled-link/SettledTradeLine.tsx`, `shared/plan-outcome.ts`
+- **One reading, two marks** (D-1065): `usePlanTrade` reads the plan's trade on the day (B4's rule, same day), what became
+  of it (`planOutcomeOf`: none · open · closed whole, with its net and the day of its last close) and that day's veil; the
+  plan's trade line and its ground both read that one answer, so they never disagree.
+- **Its ground** (`planGroundOf`, in this order): an inactive plan — plain; a trade closed whole and not veiled — profit
+  or loss by its net's sign, **none at a breakeven** (his answer); a trade still open or part-closed, or a veiled day —
+  plain; no trade yet and **its order in MetaTrader** (his answer: the journal's order sent or placed within its life, his
+  «دستی گذاشتم» hold, or the sync's ticket, while the plan is open — `CardList`'s `order`) — breathing; else plain (a plan
+  not yet sent stays still).
+- **Its words** (law 1): the line «پر شد: معاملهٔ 16:04 · +125.50 USD · رفتن به معامله» — the net through `Money`, signed
+  and toned, `data-plan-net`; «••••» while that day's balance is hidden (`Veiled`); no figure while the trade is open.
+- In «فشرده» the ground is the row's one mark of a live order (UX-11 item 15's (d)).
+- Don't: a ground decided by the shell; a tint without its words; a tint on a veiled day; a ground on an inactive plan; a
+  colour of its own (tokens only).
 
 ### «پایان پلن» — how he ends an open plan, one control (UX-11A1 items 1 + 8)
 Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan-closure/ClosureLine.tsx`, `client/features/plan-lapse/HandHold.tsx`
