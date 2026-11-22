@@ -5860,3 +5860,17 @@ Latin and isolated left to right.
   (as written), or «با چه تماس می‌گیرد» · «چه لازم دارد»?)
 - **Q3** — *his answer (2026-11-21): «خواندن متاتریدر» and «پرپ بازار», as written.* (asked: «خواندن متاتریدر» for the
   read path (as written), or «اتصال متاتریدر»? And «پرپ بازار» or «آمادگی پیش‌بازار»?)
+
+## 141. UX-11B3 — «فشرده», the day's third density (UX-11 item 15, D-1064) — **PROPOSED**, for his ruling
+
+His word: «فشرده». The two beside it keep theirs: «جمع کردن همه», «باز کردن همه». English is the source (O4).
+
+### The day bar's density (`client/features/cards/locale`, `fold`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `fold.compact` | the new icon's name and tooltip, first of the three | Compact | فشرده |
+| `fold.density` | the three's group, read aloud only | Card density | نمای کارت‌ها |
+
+- **Q1** — «فشرده» for the icon, his own word (proposed), or «یک‌خطی»?
+- **Q2** — the group's spoken name: «نمای کارت‌ها» (proposed), «چگالی کارت‌ها», or «تراکم کارت‌ها»?

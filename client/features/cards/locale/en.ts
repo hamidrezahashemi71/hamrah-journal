@@ -89,6 +89,9 @@ const en = {
     unfold: 'Unfold card',
     foldAll: 'Fold all',
     unfoldAll: 'Unfold all',
+    /** UX-11 item 15 (D-1064): every card one row — his word «فشرده»; the group of the three is named by `density`. */
+    compact: 'Compact',
+    density: 'Card density',
   },
   /** The day's order, beside the filter (UX-10A item 2): the name says the order on screen, the hint what a press does. */
   order: {

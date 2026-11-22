@@ -1,8 +1,17 @@
-/* Two small controls, in the sticky header beside the picker since day 17 §4. */
+/* The day's three densities, in the sticky header beside the picker since day 17 §4 (UX-11 item 15, D-1064). */
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-hairline);
+}
+
+/*
+ * The density in force: the raised ground behind its glyph and the primary ink — a fill as well as the ink, never colour
+ * alone (DS law 1), as the ★'s neighbour shows "on" (`IconButton.module.css`'s `.mark`).
+ */
+.row [aria-pressed='true'] {
+  background: var(--bg-raised);
+  color: var(--text-primary);
 }

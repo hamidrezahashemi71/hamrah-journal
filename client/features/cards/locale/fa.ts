@@ -82,6 +82,8 @@ const fa = {
     unfold: 'باز کردن کارت',
     foldAll: 'جمع کردن همه',
     unfoldAll: 'باز کردن همه',
+    compact: 'فشرده', // FARSI_COPY_REVIEW §141 Q1 — PROPOSED, his own word
+    density: 'نمای کارت‌ها', // §141 Q2 — PROPOSED
   },
   order: {
     newest: 'جدیدترین بالا',

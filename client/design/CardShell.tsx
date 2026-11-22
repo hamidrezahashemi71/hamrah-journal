@@ -101,9 +101,13 @@ export interface ChipDrag {
 /**
  * Whether a row is folded, and what stays when it is. **Built by the list, placed by the kind** — `actions`'
  * threading (D-040) — and the shell still never asks which kind it has.
+ *
+ * `shown` is an explicit variant (rule 12; UX-11 item 15, D-1064): `open` — everything; `folded` — the header and its
+ * `summary`; `compact` — «فشرده», ONE row: the time, the kind and the kind's own one figure (`amount`), with the row's
+ * controls — no meta, no tags, no ★, no summary, no second clock or date, no balance rail.
  */
 export interface CardFold {
-  open: boolean
+  shown: 'open' | 'folded' | 'compact'
   onOpenChange: (open: boolean) => void
   /** Shown only while folded, under the header: the kind's own first line (`CardKindUi.Summary`). */
   summary: ReactNode
@@ -114,6 +118,8 @@ export interface CardFold {
 export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, marks, tone = 'active', children }: CardShellProps) {
   // A row with nothing under its header has nothing to fold, so it offers no chevron (absence over a no-op).
   const folding = fold !== undefined && (Children.toArray(children).length > 0 || media !== undefined) ? fold : null
+  // «فشرده» is the row's whole look, whether or not it has anything to fold (D-1064).
+  const compact = fold?.shown === 'compact'
   const header = useRef<HTMLDivElement>(null)
   const chip = useRef<HTMLSpanElement>(null)
   const slot = useRef<HTMLSpanElement>(null)
@@ -138,13 +144,13 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
         and reaches toward the chip only as far as the chip — what does not fit is in «…» (`cardOverflow.tsx`). So the
         kind chip and the time are never squeezed, at rest or on hover.
       */}
-      <div className={styles.header} ref={header}>
+      <div className={styles.header} ref={header} data-card-header>{/* the specs measure «فشرده»'s one row by it (D-1064) */}
         <span className={styles.lead}>
           {/*
             The kind's name, no «#» (UX-11 item 5, D-1040, superseding "a hashtag, never translated"): Latin in English,
             his Farsi word in Farsi — so `<bdi dir="auto">`, which takes the direction of the name itself.
           */}
-          {marks?.star}
+          {!compact && marks?.star}
           <span
             className={styles.hashtag}
             ref={chip}
@@ -153,8 +159,8 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
           >
             <bdi dir="auto">{kind.name}</bdi>
           </span>
-          {meta !== undefined && <span className={styles.meta}>{meta}</span>}
-          {marks?.chips}
+          {!compact && meta !== undefined && <span className={styles.meta}>{meta}</span>}
+          {!compact && marks?.chips}
         </span>
         {amount !== undefined && <span className={styles.amount}>{amount}</span>}
         <span className={styles.trailing}>
@@ -167,7 +173,7 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
           */}
           {folding !== null ? (
             <Collapsible.Trigger className={styles.fold} aria-label={folding.label} title={folding.label}>
-              <Chevron open={folding.open} />
+              <Chevron open={folding.shown === 'open'} />
             </Collapsible.Trigger>
           ) : (
             <span className={styles.foldPlace} aria-hidden="true" />
@@ -176,7 +182,7 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
       </div>
       {folding !== null ? (
         <>
-          {!folding.open && folding.summary}
+          {folding.shown === 'folded' && folding.summary}
           {/* Unmounted while folded, so a folded card fetches no screenshots; Radix still animates it (D-210). */}
           <Collapsible.Content className={styles.panel}>{body}</Collapsible.Content>
         </>
@@ -191,8 +197,9 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
       // A row with no balance gives the rail's width back to its text (11d, the owner's ruling). Beside
       // TradingView the window is narrow, and an empty ruled column cost most of a note's line length.
       // Decided by the slot, never the kind: whichever card is handed a balance keeps the rail.
-      className={`${styles.row} ${balance === undefined ? styles.noRail : ''} ${tone === 'inactive' ? styles.inactive : ''}`}
+      className={`${styles.row} ${balance === undefined || compact ? styles.noRail : ''} ${tone === 'inactive' ? styles.inactive : ''}`}
       data-tone={tone === 'inactive' ? 'inactive' : undefined}
+      data-density={compact ? 'compact' : undefined}
       // The registry names a token; this resolves it. A guard test proves every kind's accent
       // is really defined in tokens.css, so a new kind cannot ship with an undefined colour. An inactive card's is faint.
       style={{ '--kind-accent': tone === 'inactive' ? 'var(--text-faint)' : `var(--${kind.accent})` } as CSSProperties}
@@ -201,23 +208,23 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
         <time className={`${styles.time} tabular`} dateTime={dateTime}>
           {time}
         </time>
-        {dateNote !== undefined && (
+        {!compact && dateNote !== undefined && (
           <span className={`${styles.dateNote} tabular`} dir="ltr">
             {dateNote}
           </span>
         )}
-        {stamp}
+        {!compact && stamp}
       </div>
 
       {folding !== null ? (
-        <Collapsible.Root open={folding.open} onOpenChange={folding.onOpenChange} asChild>
+        <Collapsible.Root open={folding.shown === 'open'} onOpenChange={folding.onOpenChange} asChild>
           {entry}
         </Collapsible.Root>
       ) : (
         entry
       )}
 
-      {balance !== undefined && <div className={`${styles.rail} tabular`}>{balance}</div>}
+      {balance !== undefined && !compact && <div className={`${styles.rail} tabular`}>{balance}</div>}
     </article>
   )
 }

@@ -14,7 +14,8 @@ import { kindRow, newCardButton } from './kind-row.ts'
  * - **the chevron folds and opens nothing, and the header beside it still opens the card** (§4) — to read it, since
  *   READ-1 — the code already did the right thing through `OWN_CLICK_SELECTOR`, and this is what holds it there;
  * - the chevron is a keyboard control with a correct `aria-expanded` and an `aria-controls` that resolves;
- * - Fold all / Unfold all act now; a day always opens folded, with nothing stored (day 17 §5);
+ * - Fold all / Unfold all act now; a day always opens folded, with nothing stored (day 17 §5) — unless «فشرده», every
+ *   card one row, was the last choice: the one density remembered (UX-11 item 15, D-1064);
  * - the chevron sits at the header's trailing edge in both directions.
  *
  * **Cannot see:** whether the motion *looks* right (the owner's eye); whether a folded card really skips its
@@ -244,6 +245,67 @@ test('a day opens folded, and fold all / unfold all act now', async ({ page }) =
   await expect(kindRow(page, 'NOTE').getByText('First note', { exact: true }), 'and each still says what it is').toBeVisible()
 
   // Nothing about folding is stored at all — not one key per card, and no longer one key for the day.
+  const keys = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('hamrah.cards')))
+  expect(keys).toEqual([])
+})
+
+/**
+ * «فشرده» (UX-11 item 15, D-1064): every card one row — its time, its kind and a #result's net, nothing under its
+ * header — a card pressed open is whole and a row again when closed, and compact is the one density a reload keeps
+ * (`hamrah.dayDensity`, never a `hamrah.cards*` key); fold all takes it away and the day opens folded again.
+ */
+test('compact draws every card as one row, opens one whole, and is the one density a reload keeps', async ({ page }) => {
+  await openADay(page, 'Fold compact', { unfolded: false })
+  const accountId = accountOnPage(page)
+  const { today } = todayAndYesterday()
+  await postCard(page, { ...goldPlan(accountId, today, 439_000, 4), timeframe: 'M5', body: 'Plan reason' })
+  await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 12_550, loss_minor: 0, body: 'Closed at target' })
+  await page.reload()
+  const articles = page.locator('ol > li article')
+  await expect(articles).toHaveCount(2)
+  const group = page.getByRole('group', { name: 'Card density' })
+  const press = (name: string): Locator => group.getByRole('button', { name, exact: true })
+  await expect(press('Fold all'), 'a day opens folded').toHaveAttribute('aria-pressed', 'true')
+
+  await press('Compact').click()
+  await expect(press('Compact')).toHaveAttribute('aria-pressed', 'true')
+  await expect(press('Fold all')).toHaveAttribute('aria-pressed', 'false')
+  for (const article of await articles.all()) {
+    await expect(article).toHaveAttribute('data-density', 'compact')
+    // One row: nothing of the card lies under its header but the row's own padding.
+    const below = await article.evaluate((card) => {
+      const header = card.querySelector('[data-card-header]')
+      if (header === null) return Infinity
+      return card.getBoundingClientRect().bottom - header.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBlockEnd)
+    })
+    expect(below, 'the card is one header high').toBeLessThanOrEqual(1)
+  }
+  const [plan, result] = [kindRow(page, 'PLAN'), kindRow(page, 'RESULT')]
+  await expect(plan.getByText('M5', { exact: true }), 'no meta in a row').toHaveCount(0)
+  await expect(plan.getByText('Plan reason'), 'no summary in a row').toBeHidden()
+  await expect(result.locator('article'), 'a #result carries its one figure').toContainText('125.50')
+
+  // A press opens one card whole; closed again it is a row, never the folded summary.
+  await chevron(result).click()
+  await expect(result.locator('article')).not.toHaveAttribute('data-density')
+  await expect(result.getByText('Closed at target')).toBeVisible()
+  await expect(plan.locator('article')).toHaveAttribute('data-density', 'compact')
+  await chevron(result).click()
+  await expect(result.locator('article')).toHaveAttribute('data-density', 'compact')
+
+  // The one density a reload keeps.
+  await page.reload()
+  await expect(articles).toHaveCount(2)
+  for (const article of await articles.all()) await expect(article, 'the day opens compact').toHaveAttribute('data-density', 'compact')
+  expect(await page.evaluate(() => localStorage.getItem('hamrah.dayDensity'))).toBe('compact')
+
+  // Fold all takes it away: folded now and after a reload, as day 17 §5 always had it.
+  await press('Fold all').click()
+  expect(await page.evaluate(() => localStorage.getItem('hamrah.dayDensity'))).toBeNull()
+  await page.reload()
+  await expect(articles).toHaveCount(2)
+  for (const article of await articles.all()) await expect(article, 'the day opens folded again').not.toHaveAttribute('data-density')
+  await expect(chevron(result)).toHaveAttribute('aria-expanded', 'false')
   const keys = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('hamrah.cards')))
   expect(keys).toEqual([])
 })

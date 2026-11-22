@@ -177,7 +177,10 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   and the tooltip text (D-813).
 - The day's bar (UX-10A item 3, D-1015): `filter` (a funnel), `foldAll` / `unfoldAll` (two chevrons closing on a line,
   opening from it), `sync` (two turning arrows), `newestFirst` / `oldestFirst` (the widest line where the newest card is) —
-  each named by the words its text button had, so a screen reader and a spec find it as before. `back`, an arrow to the
+  each named by the words its text button had, so a screen reader and a spec find it as before. **The day's density is
+  one control of three** (UX-11 item 15, D-1064): a `role="group"` named «نمای کارت‌ها» holding `compact` (four even lines,
+  «فشرده») · `foldAll` · `unfoldAll` — most dense to least, a `--space-hairline` apart — each `aria-pressed` for the
+  density in force, which wears `--bg-raised` and the primary ink (a fill as well as the ink); one press each. `back`, an arrow to the
   start edge, at the head of every bar but the journal's (item 5); `chart`, a price line over its axes, «نمایش روی چارت»
   beside an open plan's ★ (item 9, `aria-pressed`) — on from a plan's first save while Settings → «ژورنال»'s «پلن تازه روی
   چارت نشان داده شود» is on (UX-11 item 28, D-1051).
@@ -302,6 +305,12 @@ Source: `client/design/CardShell.tsx` · Exports: `CardShell`
 - **`tone`**: `active` (absent) or `inactive` — a card that no longer acts, decided by its kind's View, never by the shell
   (UX-8 A6, D-980): `--text-primary` re-pointed to `--text-secondary` for its subtree and the kind's name in `--text-faint`.
   Tokens only — no opacity, no colour of its own (§4 «Inactive plan»).
+- **`fold.shown`** (rule 12; UX-11 item 15, D-1064): `open` — the whole card; `folded` — the header and the kind's
+  summary; `compact` — «فشرده», **one row**: the time, the kind and the kind's own one figure (`amount` — a #result's net,
+  veiled as its header is; a #balance's amount), with the row's controls (actions on hover, «…», the chevron). Not drawn
+  in a row: the meta, the tag chips, the ★ and what sits beside it, the summary, the broker stamp and the date note, the
+  balance rail — `data-density="compact"` on the `<article>`, `data-card-header` on its header (the specs measure the
+  row by it). The chevron opens that card whole; closed again it is a row. A click on its surface still reads it.
 
 ### SelectMenu
 Source: `client/design/SelectMenu.tsx` · Exports: `SelectMenu`, `NO_VALUE`
@@ -826,7 +835,9 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 
 - **Day view**: toolbar → month header → «وضعیت روز» accordion (§4) → day tabs (Gregorian + Jalali, today's rule) →
   cards in `CardShell` rows, single column ≤ `--column-max`, each card followed by the cards drawn under it (§4 «Nested
-  cards»; a #live under its trade, «پیش‌نویس» until he touches it); a click on a card reads it (§4 «Read screen»), its
+  cards»; a #live under its trade, «پیش‌نویس» until he touches it) — folded when the day opens, or one row each when
+  «فشرده» was his last choice, the one density this browser remembers (`hamrah.dayDensity`, UX-11 item 15, D-1064; the
+  day bar's group of three, §3 «IconButton»); a click on a card reads it (§4 «Read screen»), its
   marks shown in the row; on today's tab «آیین پیش‌بازار»'s row (§4 «Pre-market routine») and the mentor's tips of its
   moments under its controls (§4 «Tip»); side column
   beside it when it fits; panels from sticky bars via `BelowBar`; the toolbar's «پنل پلن‌ها», where the browser has

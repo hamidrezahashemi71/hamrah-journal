@@ -202,7 +202,7 @@ function Rows(props: CardListProps) {
                 draft={isUntouchedDraft(card.kind, edits) || (prep?.confirmed_at === null && edits === 0) ? <DraftMark /> : undefined /* a prep card: his until «تأیید پرپ» or an edit (P5) */}
                 ask={mechanical ? undefined : <ContextAsk card={card} />} // Holden's five, on an open trade of his (SMB7-B)
                 fold={{
-                  open: !folded,
+                  shown: folds.shownOf(card.id), // open, folded, or one row — «فشرده» (UX-11 item 15)
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },
                   // A single scenario's «ساخت #plan» on the folded row too: one press from the idea (PLAN-3, S2).
                   summary: <><Summary card={card} />{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? cardOfferButtons(card.id, planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,

@@ -14,6 +14,7 @@ import { drawing as chaseUp } from './drawings/chaseUp.tsx'
 import { drawing as chatBubble } from './drawings/chatBubble.tsx'
 import { drawing as chevron } from './drawings/chevron.tsx'
 import { drawing as clock } from './drawings/clock.tsx'
+import { drawing as compact } from './drawings/compact.tsx'
 import { drawing as copy } from './drawings/copy.tsx'
 import { drawing as copy16 } from './drawings/copy16.tsx'
 import { drawing as del } from './drawings/delete.tsx'
@@ -75,6 +76,7 @@ export const ICONS = {
   filter,
   foldAll,
   unfoldAll,
+  compact,
   sync,
   newestFirst,
   oldestFirst,

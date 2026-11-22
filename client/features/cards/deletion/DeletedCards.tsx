@@ -173,7 +173,7 @@ function DeletedCard({ card, currency, instruments, selected, onSelect, onRestor
         balanceAfterMinor={null}
         currency={currency}
         instruments={instruments}
-        fold={{ open: !folded, onOpenChange: (open) => { setFolded(!open) }, summary: <Summary card={card} />, label: folded ? foldWords.unfold : foldWords.fold }}
+        fold={{ shown: folded ? 'folded' : 'open', onOpenChange: (open) => { setFolded(!open) }, summary: <Summary card={card} />, label: folded ? foldWords.unfold : foldWords.fold }}
         actions={
           <>
             <Button variant="secondary" size="sm" disabled={restoring} onClick={() => void restore()}>
