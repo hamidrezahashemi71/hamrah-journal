@@ -5988,3 +5988,12 @@ journal's own word for "not known" (the news mark, the completion page). Figures
 | `stats.csvNone` | no folder chosen | No folder chosen — nothing was written. | پوشه‌ای انتخاب نشد — چیزی نوشته نشد. |
 | `stats.csvRefused(why)` | refused | Not saved: {why} | ذخیره نشد: {why} |
 | `stats.failed(why)` | the range not read | The shadow signals were not read: {why} | سیگنال‌های سایه خوانده نشد: {why} |
+
+### «ساخت پلن» — item 29's line (`client/features/signals/locale`, `plan`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `plan.reached(time, levels)` | the plan's second line, when the bars reached a level since the signal ("reached", never "filled") | By {time} the price had already reached {E1 · SL} | تا {time} قیمت به {E1 · SL} رسیده بود |
+| `plan.notRead` | a passing note when the bars could not be read — never in the plan | The price since the signal was not read — the plan opened without that line. | قیمت از زمان سیگنال خوانده نشد — پلن بدون آن خط باز شد. |
+
+- **Q3** — the line: «تا 12:14 قیمت به E1 · SL رسیده بود» (proposed), or «قیمت تا 12:14 از E1 · SL گذشته بود»?

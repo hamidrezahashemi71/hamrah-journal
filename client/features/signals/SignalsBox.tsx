@@ -5,10 +5,13 @@ import type { Signal, SignalsDayView } from '../../../shared/schemas/signal.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Icon } from '../../design/icons/index.ts'
 import { useToast } from '../../design/index.ts'
+import { localDateTime } from '../../../shared/time.ts'
 import { usePlanFromCard } from '../live-trade/index.ts'
 import { readBuildInputs } from '../plan-build/index.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
+import { readBarsRange } from './api.ts'
 import { SIGNALS_WORDS } from './locale/index.ts'
+import { planText, reachedSince, sinceWindow } from './reached.ts'
 import { daySummary, newestFirst, readSignalsOpen, signalRowView, summaryText, writeSignalsOpen } from './rows.ts'
 import { SignalRow, type SignalPlanPress } from './SignalRow.tsx'
 import { signalSeed } from './signalSeed.ts'
@@ -44,9 +47,19 @@ export function SignalsBox({ view, accountId, instruments, today }: { view: Sign
     if (onPlan === undefined) return
     setReading(signal.id)
     try {
-      const inputs = await readBuildInputs(accountId)
+      // Item 29's line (D-1077): the bars since the signal, read beside the panel's inputs; a failed read opens the plan anyway.
+      const now = Date.now()
+      const since = sinceWindow(signal, now)
+      const [inputs, range] = await Promise.all([
+        readBuildInputs(accountId),
+        since === null ? Promise.resolve(null) : readBarsRange(accountId, signal.symbol, since.from, since.to).catch(() => null),
+      ])
+      const reached = range === null ? null : reachedSince(signal, range)
       const row = signalRowView(signal)
-      onPlan(signalSeed(signal, { ...inputs, instruments }, words.plan.from(row.time, row.brokerTime, words.plan.structure[signal.context_in_force])))
+      const first = words.plan.from(row.time, row.brokerTime, words.plan.structure[signal.context_in_force])
+      const pressed = localDateTime(new Date(now).toISOString()).slice(11, 16)
+      onPlan(signalSeed(signal, { ...inputs, instruments }, planText(first, reached, (levels) => words.plan.reached(pressed, levels))))
+      if (since !== null && reached === null) say({ key: 'signal-price', tone: 'info', text: words.plan.notRead })
     } catch {
       say({ key: 'signal-plan', tone: 'error', text: words.plan.failed })
     } finally {

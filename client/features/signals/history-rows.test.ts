@@ -45,6 +45,7 @@ describe('the line on top', () => {
   it('today\'s open signals are counted as open; no taken, no «taken» part', () => {
     const open = ids.map((_, at) => line(at, { state: 'OPEN' }))
     expect(html('fa', view(open), true)).toContain('4 سیگنال · 4 باز</p>')
+    expect(html('en', view([line(0, { state: 'OPEN' })], [signals[0] as Signal]), true)).toContain('1 signal · 1 open</p>') // one, not «1 signals»
   })
 })
 

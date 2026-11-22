@@ -11,6 +11,7 @@ import { accountBoundTo } from '../repository/accounts.ts'
 import * as instruments from '../repository/instruments.ts'
 import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import { NO_QUOTES, type QuoteSource } from '../terminal/quote-source.ts'
+import { barsRangeRoutes } from './bars-range.ts'
 import { quoteRoutes } from './quote.ts'
 import { positionRoutes } from './position.ts'
 import { NO_LIVE, type LiveSource } from '../terminal/live-source.ts'
@@ -76,15 +77,8 @@ async function compare(source: TerminalSource, db: Db, instrument: Instrument, s
    * prefix, suffix or near-miss; this refuses a mismatch instead of resolving one.
    */
   if (reading.spec.symbol !== instrument.symbol) {
-    return {
-      instrument,
-      reading: {
-        state: 'unreadable',
-        detail: `asked about ${instrument.symbol} and the connector answered about ${reading.spec.symbol}`,
-      },
-      comparison: null,
-      cards_priced_by_it,
-    }
+    const detail = `asked about ${instrument.symbol} and the connector answered about ${reading.spec.symbol}`
+    return { instrument, reading: { state: 'unreadable', detail }, comparison: null, cards_priced_by_it }
   }
 
   return { instrument, reading, comparison: specComparisonFor(reading.spec, instrument), cards_priced_by_it }
@@ -124,6 +118,7 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
 
     /** MetaTrader's Bid and Ask beside a price typed in the calculator (PLAN-1) — read, judged, written nowhere. */
     .route('/quote', quoteRoutes(quotes, db, now))
+    .route('/range', barsRangeRoutes(bars, db)) // a symbol's M1 high and low between two minutes, for a form's line (D-1077)
 
     /** One open position — its stop now, the volume still open, its swap — for its #trade card's live lines (FIELD-1B). Written nowhere. */
     .route('/position', positionRoutes(live, db))

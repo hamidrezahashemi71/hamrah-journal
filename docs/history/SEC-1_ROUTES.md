@@ -319,4 +319,5 @@ apply: each was born behind the rule.
 | session | method | path | body | changes state | another site |
 |---|---|---|---|---|---|
 | SIG-HIST-1 (D-1076) | GET | `/api/signals/accounts/:id/history` | — | no | refused: another site · a rebound name |
+| SIG-HIST-1 (D-1077) | GET | `/api/terminal/range/:symbol` | — | no (reads MetaTrader's M1 bars, writes nowhere) | refused: another site · a rebound name |
 | SIG-HIST-1 (D-1076) | POST | `/api/signals/accounts/:id/csv` | json (`{}` refused) | a file outside the journal, in a folder he picks | refused: another site · a rebound name |

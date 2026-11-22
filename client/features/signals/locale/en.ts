@@ -13,7 +13,7 @@ const en = {
   emptyPast: 'No shadow signal on this day',
   /** The line on top: the count, each outcome that occurs, and how many he took — zero counts left out. */
   summary: {
-    signals: (n: string): string => `${n} signals`,
+    signals: (n: string): string => `${n} signal${n === '1' ? '' : 's'}`,
     TARGET: (n: string): string => `${n} target`,
     STOP: (n: string): string => `${n} stop`,
     BE: (n: string): string => `${n} breakeven`,
@@ -70,6 +70,10 @@ const en = {
     /** The plan's text: the signal it was made from, on his clock and the broker's, and the structure in force at its minute. */
     from: (time: string, brokerTime: string, structure: string): string => `From the shadow signal of ${time} (signal bar ${brokerTime} broker time) — structure: ${structure}`,
     structure: { UP: 'up', DOWN: 'down', RANGE: 'range', NONE: 'not set' },
+    /** SIG-HIST-1 item 5 (D-1077): the plan's second line when the bars say a level was reached since the signal — §144. */
+    reached: (time: string, levels: readonly string[]): string => `By ${time} the price had already reached ${levels.join(' · ')}`,
+    /** The bars since the signal could not be read: said once, never in the plan — the plan opened as always. */
+    notRead: 'The price since the signal was not read — the plan opened without that line.',
   },
 }
 

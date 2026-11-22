@@ -54,6 +54,9 @@ const words: Words<typeof en> = {
     failed: 'پلن باز نشد — تنظیمات حساب خوانده نشد.',
     from: (time: string, brokerTime: string, structure: string): string => `از سیگنال سایهٔ ${time} (کندل سیگنال ${brokerTime} ساعت بروکر) — ساختار: ${structure}`,
     structure: { UP: 'صعودی', DOWN: 'نزولی', RANGE: 'رنج', NONE: 'تعیین نشده' },
+    // §144 (SIG-HIST-1 item 5), PROPOSED.
+    reached: (time: string, levels: readonly string[]): string => `تا ${time} قیمت به ${levels.join(' · ')} رسیده بود`,
+    notRead: 'قیمت از زمان سیگنال خوانده نشد — پلن بدون آن خط باز شد.',
   },
 }
 

@@ -1,6 +1,8 @@
 import { hc } from 'hono/client'
 
+import type { TerminalAppType } from '../../../server/http/terminal.ts'
 import type { SignalAppType } from '../../../server/signals/routes.ts'
+import type { BarsRangeAnswer } from '../../../shared/schemas/bars-range.ts'
 import type { SignalsDayView, SignalsRangeView } from '../../../shared/schemas/signal.ts'
 import type { CsvAnswer } from '../../../shared/schemas/stats.ts'
 import { useResource, unwrap, type Resource } from '../../app/useResource.ts'
@@ -26,6 +28,13 @@ export async function readSignalRange(accountId: string, from: string, to: strin
 /** «ذخیرهٔ CSV» of the range: written to a folder he picks, outside the journal — the day is unchanged. */
 export async function saveShadowCsv(accountId: string, from: string, to: string): Promise<CsvAnswer> {
   return unwrap<CsvAnswer>(await signals.accounts[':id'].csv.$post({ param: { id: accountId }, json: { from, to } }))
+}
+
+const terminal = hc<TerminalAppType>('/api/terminal')
+
+/** Item 29's line (D-1077): the symbol's M1 high and low over broker minutes `[from, to]` — the core read, written nowhere. */
+export async function readBarsRange(accountId: string, symbol: string, from: number, to: number): Promise<BarsRangeAnswer> {
+  return unwrap<BarsRangeAnswer>(await terminal.range[':symbol'].$get({ param: { symbol }, query: { account: accountId, from: String(from), to: String(to) } }))
 }
 
 export function useSignals(accountId: string, day: string, live: boolean): Resource<SignalsDayView | null> {
