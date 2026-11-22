@@ -122,7 +122,8 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
 
   /** Recordable now: the open plans — **none until the balance loads**, which the trade's risk % is measured on. */
   const canRecord = view.data !== null
-  const recordable = new Set(canRecord ? (openPlans.data ?? []).map((plan) => plan.id) : [])
+  const openPlanIds = openPlans.data === null ? null : new Set(openPlans.data.map((plan) => plan.id)) // «پلن‌های فعال»'s, ungated (D-1070)
+  const recordable = new Set(canRecord ? openPlanIds ?? [] : [])
 
   function startRecording(source: Card): void {
     const target = recordTargetFor(source)
@@ -190,7 +191,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           stickyOffset={stickyOffset}
           currency={currency}
           instruments={instrumentRows}
-          recordable={recordable}
+          recordable={recordable} openPlanIds={openPlanIds}
           deletion={deletion}
           onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }}

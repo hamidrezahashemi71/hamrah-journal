@@ -72,6 +72,15 @@ export function signatureUnder(card: Card, tagIds: readonly string[], filter: Ca
   return signatureOf(card, tagIds, filter.openPlans ? open.has(card.id) : undefined)
 }
 
+/**
+ * Whether the kept rule's baseline may be taken, once the day's own read is here: while «پلن‌های فعال» is asked, only
+ * with the open plans' read too. Taken over an unread set, a plan he then let go of would read unchanged and vanish
+ * (D-1070, the review's finding).
+ */
+export function baselineReady(filter: CardFilter, open: ReadonlySet<string> | null): boolean {
+  return open !== null || !filter.openPlans
+}
+
 export interface FilteredDay {
   /** The cards drawn, in the day's order; `kept` marks one shown only because he changed it in this view. */
   readonly shown: readonly { readonly card: Card; readonly kept: boolean }[]

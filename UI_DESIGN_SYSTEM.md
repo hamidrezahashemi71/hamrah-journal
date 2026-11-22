@@ -191,7 +191,8 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   برچسب», «ستاره‌دار». **Each choice is a box and a name**: the box adds or takes it away and the panel stays; the name
   (aloud «فقط …») keeps that choice alone and closes the panel, the focus back on «فیلتر». Esc wherever the focus is,
   and a press outside, close it (`useDismiss`, a hook of the shelf's: a document press outside the given elements, an
-  Esc nothing nearer took — also the tag form's emoji box).
+  Esc heard on its way down unless it is a modal's, a menu's or a list box's, so a tooltip never costs a second Esc —
+  also the tag form's emoji box); the focus goes back to «فیلتر» only when it was the panel's (`focusIsWithin`).
 - The day's bar (UX-10A item 3, D-1015): `filter` (a funnel), `foldAll` / `unfoldAll` (two chevrons closing on a line,
   opening from it), `sync` (two turning arrows), `newestFirst` / `oldestFirst` (the widest line where the newest card is) —
   each named by the words its text button had, so a screen reader and a spec find it as before. **The day's density is

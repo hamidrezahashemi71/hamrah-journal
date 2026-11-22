@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../../../shared/schemas/card.ts'
-import { EMPTY_FILTER, filterDay, isFilterOn, onlyChoice, signatureOf, signatureUnder, type CardFilter } from './filter.ts'
+import { baselineReady, EMPTY_FILTER, filterDay, isFilterOn, onlyChoice, signatureOf, signatureUnder, type CardFilter } from './filter.ts'
 
 /**
  * **The day's filter, as a truth table** (FIELD-1D, D-598): OR within a group, AND across groups — kind × tag × ★, with
@@ -106,6 +106,16 @@ describe('«پلن‌های فعال»', () => {
     const before = new Map(day.map((one) => [one.id, signatureUnder(one, tags[one.id as keyof typeof tags] ?? [], notes, new Set())]))
     expect(filterDay(day, tags, notes, ACTIVE, before, open).shown.map((one) => [one.card.id, one.kept])).toEqual([['note', false]])
     expect(signatureUnder(second, [], notes, open)).toBe(signatureOf(second, []))
+  })
+})
+
+/** The baseline waits for the open plans' read while «پلن‌های فعال» is asked — and for nothing else (the review's finding). */
+describe('baselineReady', () => {
+  it('waits — only while open plans are asked — for their read', () => {
+    expect(baselineReady(EMPTY_FILTER, null)).toBe(true)
+    expect(baselineReady(f({ kinds: ['NOTE'] }), null)).toBe(true)
+    expect(baselineReady(f({ openPlans: true }), null)).toBe(false)
+    expect(baselineReady(f({ openPlans: true }), new Set())).toBe(true)
   })
 })
 

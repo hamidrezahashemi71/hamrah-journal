@@ -4,7 +4,7 @@ import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { tagLabel, type Tag } from '../../../shared/schemas/tag.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { BelowBar, Button, IconButton, useDismiss, type DismissedBy } from '../../design/index.ts'
+import { BelowBar, Button, focusIsWithin, IconButton, useDismiss, type DismissedBy } from '../../design/index.ts'
 import { useKindName } from '../cards/kinds/index.ts'
 import { EMPTY_FILTER, onlyChoice, type CardFilter, type FilterChoice } from './filter.ts'
 import { FILTER_WORDS } from './locale/index.ts'
@@ -35,8 +35,11 @@ export function FilterControl({ filter, tags }: { filter: DayFilter; tags: reado
     setOpen(false)
     trigger.current?.focus()
   }, [])
-  // Esc hands the focus back to «فیلتر»; a press outside leaves it where he pressed.
-  const dismiss = useCallback((by: DismissedBy): void => { if (by === 'escape') closeToTrigger(); else setOpen(false) }, [closeToTrigger])
+  // Esc hands the focus back to «فیلتر» when it was the panel's; a press outside, or an Esc from another control, leaves it.
+  const dismiss = useCallback((by: DismissedBy): void => {
+    if (by === 'escape' && focusIsWithin(inside)) closeToTrigger()
+    else setOpen(false)
+  }, [closeToTrigger, inside])
   useDismiss(open, inside, dismiss)
 
   const flip = <Item,>(list: readonly Item[], item: Item, ticked: boolean): Item[] => (ticked ? [...list, item] : list.filter((one) => one !== item))

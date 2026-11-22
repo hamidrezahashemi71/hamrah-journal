@@ -39,13 +39,17 @@ export function EmojiField({ id, value, onChange }: { id: string; value: string;
   const close = useCallback((): void => { setOpen(false); setQuery(''); setActive(0); setAnchor('start') }, [])
   const closeToField = useCallback((): void => {
     close()
-    // Marked only when the focus has a way to come back: a field already focused fires no focus to clear the mark.
-    if (document.activeElement !== field.current) {
-      returning.current = true
-      field.current?.focus()
-    }
+    // The mark lives only through the focus call: its focus event (if one fires) reads it; nothing later can.
+    returning.current = true
+    field.current?.focus()
+    returning.current = false
   }, [close])
-  const dismiss = useCallback((by: DismissedBy): void => { if (by === 'escape') closeToField(); else close() }, [close, closeToField])
+  // An Esc from inside the field or its box is `keepEsc`'s — it closes and hands the focus back, and must find the box
+  // still there to do it; one from elsewhere, or a press outside, only closes.
+  const dismiss = useCallback((by: DismissedBy): void => {
+    if (by === 'escape' && wrap.current?.contains(document.activeElement) === true) return
+    close()
+  }, [close])
   useDismiss(open, inside, dismiss)
 
   // A box that would leave the window at the line's end is laid against the field's end instead (a phone's narrow row).
