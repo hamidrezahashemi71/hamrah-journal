@@ -2,7 +2,9 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
+import { DirectionSchema, IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
+import { SignalActionSchema } from '../../shared/schemas/signal-history.ts'
+import { SignalStructureSchema, type SignalTable } from '../../shared/schemas/signal-table.ts'
 import type { Signal, SignalReading, SignalsDayView, SignalsRangeView } from '../../shared/schemas/signal.ts'
 import { StatsRangeSchema, type CsvAnswer } from '../../shared/schemas/stats.ts'
 import { AnalyticsRefused } from '../export/journal-folder.ts'
@@ -14,6 +16,7 @@ import { plansOfSignals } from '../repository/signal-plans.ts'
 import { listSignalsOfDay, listSignalsOfRange } from '../repository/signals.ts'
 import { exportShadowSignals } from './csv.ts'
 import { signalHistoryOf } from './history.ts'
+import { shadowTableOf } from './table.ts'
 
 /**
  * **The shadow signals, read** (SIG-A, D-856; SIG-HIST-1, D-1074 … D-1076). Nothing here writes to the journal, and nothing
@@ -23,6 +26,7 @@ import { signalHistoryOf } from './history.ts'
  *   rule or why there is none, what he did, his trade's own figures), the plans made from them, and `reading` — what the
  *   pass last met reading the bars (`OLD_CONNECTOR` — restart it once), so an empty list is never a quiet market.
  * - `GET /accounts/:id/history?from&to` — the same lines over broker days `[from, to]`, «آمار»'s section.
+ * - `GET /accounts/:id/table?from&to[&side&structure&hour&action]` — the same lines by structure, taken beside not taken (D-1078).
  * - `POST /accounts/:id/csv` — those lines as one CSV in the folder he picks (`exportShadowSignals`): a file outside the
  *   journal, the day unchanged.
  */
@@ -30,6 +34,10 @@ export const SIGNALS_PATH = '/api/signals'
 
 const Params = z.strictObject({ id: IdSchema, day: LocalDaySchema })
 const AccountParams = z.strictObject({ id: IdSchema })
+const TableQuery = z.strictObject({
+  from: LocalDaySchema, to: LocalDaySchema, side: DirectionSchema.optional(), structure: SignalStructureSchema.optional(),
+  hour: z.string().regex(/^\d{1,2}$/).transform(Number).refine((hour) => hour <= 23, 'an hour, 0–23').optional(), action: SignalActionSchema.optional(),
+})
 
 export interface SignalRouteDeps {
   readonly db: Db
@@ -62,6 +70,17 @@ export function signalRoutes({ db, readingOf, withheldOf = () => new Map(), watc
       if (from > to) return c.json({ error: `the range starts after it ends: ${from} … ${to}` } as const, 400)
       const signals = listSignalsOfRange(db, id, from, to)
       return c.json({ from, to, signals, history: linesOf(id)(signals), currency: account.currency } satisfies SignalsRangeView)
+    })
+    .get('/accounts/:id/table', zValidator('param', AccountParams), zValidator('query', TableQuery), (c) => {
+      const { id } = c.req.valid('param')
+      const { from, to, ...filters } = c.req.valid('query')
+      const account = getAccount(db, id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      if (from > to) return c.json({ error: `the range starts after it ends: ${from} … ${to}` } as const, 400)
+      const signals = listSignalsOfRange(db, id, from, to)
+      const lines = new Map(linesOf(id)(signals).map((line) => [line.signal_id, line]))
+      const rows = signals.flatMap((signal) => { const line = lines.get(signal.id); return line === undefined ? [] : [{ signal, line }] })
+      return c.json({ ...shadowTableOf(rows, filters), currency: account.currency } satisfies SignalTable)
     })
     .post('/accounts/:id/csv', zValidator('param', AccountParams), zValidator('json', StatsRangeSchema), async (c) => {
       const { id } = c.req.valid('param')

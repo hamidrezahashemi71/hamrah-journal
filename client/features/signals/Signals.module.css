@@ -90,3 +90,46 @@
   color: var(--danger);
   font-size: var(--text-sm);
 }
+
+/* «آمار»'s table (D-1078), as the page's own tables: a hairline under each row, head cells small and secondary. */
+.table {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.grid {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.grid th,
+.grid td {
+  padding: var(--space-1) var(--space-2);
+  border-block-end: 1px solid var(--border);
+  text-align: start;
+}
+
+.grid thead th {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.caption {
+  padding-block-end: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  text-align: start;
+}

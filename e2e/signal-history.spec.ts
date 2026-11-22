@@ -88,6 +88,11 @@ test('a past day: folded each time, the summary on top, a line per signal, its l
   await page.goto(`/#/stats?account=${accountId}`)
   const section = page.locator('[data-stats-section="shadow-signals"]')
   await expect(section.locator('[data-shadow-signals-summary]')).toHaveText('2 signals · 1 target · 1 not judged')
+  // The table (D-1078): by structure, then all; a filter that leaves nothing says so.
+  await expect(section.locator('[data-shadow-group]')).toHaveCount(2)
+  await expect(section.locator('[data-shadow-group="ALL"] [data-cell="TARGET"]')).toHaveText('1')
+  await section.locator('[data-chips="shadow-action"]').getByRole('button', { name: 'Taken', exact: true }).click()
+  await expect(section.locator('[data-shadow-table-empty]')).toBeVisible()
   await section.locator('[data-shadow-csv]').click()
   await expect(section.locator('[data-shadow-csv-answer]')).toHaveText('No folder chosen — nothing was written.')
 })

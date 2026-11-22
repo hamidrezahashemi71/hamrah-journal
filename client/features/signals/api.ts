@@ -4,6 +4,7 @@ import type { TerminalAppType } from '../../../server/http/terminal.ts'
 import type { SignalAppType } from '../../../server/signals/routes.ts'
 import type { BarsRangeAnswer } from '../../../shared/schemas/bars-range.ts'
 import type { SignalsDayView, SignalsRangeView } from '../../../shared/schemas/signal.ts'
+import type { SignalTable, SignalTableFilters } from '../../../shared/schemas/signal-table.ts'
 import type { CsvAnswer } from '../../../shared/schemas/stats.ts'
 import { useResource, unwrap, type Resource } from '../../app/useResource.ts'
 
@@ -23,6 +24,13 @@ export async function readSignals(accountId: string, day: string, signal: AbortS
 /** «آمار»'s section (D-1076): the range's signals with their lines — a read, re-read when the range or a pass moves. */
 export async function readSignalRange(accountId: string, from: string, to: string, abort: AbortSignal): Promise<SignalsRangeView> {
   return unwrap<SignalsRangeView>(await signals.accounts[':id'].history.$get({ param: { id: accountId }, query: { from, to } }, { init: { signal: abort } }))
+}
+
+/** «آمار»'s table (D-1078): the range by structure under the filters — a read, re-read whenever a filter moves. */
+export async function readSignalTable(accountId: string, from: string, to: string, filters: SignalTableFilters, abort: AbortSignal): Promise<SignalTable> {
+  const { side, structure, hour, action } = filters
+  const query = { from, to, ...(side === undefined ? {} : { side }), ...(structure === undefined ? {} : { structure }), ...(hour === undefined ? {} : { hour: String(hour) }), ...(action === undefined ? {} : { action }) }
+  return unwrap<SignalTable>(await signals.accounts[':id'].table.$get({ param: { id: accountId }, query }, { init: { signal: abort } }))
 }
 
 /** «ذخیرهٔ CSV» of the range: written to a folder he picks, outside the journal — the day is unchanged. */

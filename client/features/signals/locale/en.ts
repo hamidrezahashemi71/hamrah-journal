@@ -49,6 +49,28 @@ const en = {
     csvRefused: (why: string): string => `Not saved: ${why}`,
     failed: (why: string): string => `The shadow signals were not read: ${why}`,
   },
+  /** «آمار»'s table (D-1078): by structure, taken beside not taken, at the rule's own size — §144, PROPOSED. */
+  table: {
+    caption: 'By structure — what the rule’s walk made of each signal, at its own size (1 % of 10 000)',
+    side: 'Side',
+    structure: 'Structure',
+    hour: 'Hour',
+    allHours: 'All hours',
+    hourOf: (hour: string): string => `${hour}:00`,
+    action: 'What you did',
+    region: 'Shadow signals by structure',
+    head: {
+      structure: 'Structure', signals: 'Signals', TARGET: 'Target', STOP: 'Stop', BE: 'Breakeven', TIME: 'Day end', UNFILLED: 'Unfilled',
+      notTaken: 'Not taken', taken: 'Taken', ruleWouldNot: 'Rule would not', notJudged: 'Not judged',
+    },
+    total: 'All',
+    /** A side's n, then its expectancy per filled walk — or nothing to average. */
+    sideN: (n: string): string => `n ${n}`,
+    interval: (low: string, high: string): string => `${low} … ${high}`,
+    small: 'small sample',
+    unknownN: (n: string): string => `not known whether taken: ${n}`,
+    empty: 'No shadow signal with these filters.',
+  },
   /** The row's press, read aloud: it opens the signal's levels under it. */
   details: (time: string): string => `The ${time} signal’s levels`,
   oldConnector: 'Restart the MetaTrader connector once for signals',

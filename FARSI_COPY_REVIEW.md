@@ -5997,3 +5997,19 @@ journal's own word for "not known" (the news mark, the completion page). Figures
 | `plan.notRead` | a passing note when the bars could not be read — never in the plan | The price since the signal was not read — the plan opened without that line. | قیمت از زمان سیگنال خوانده نشد — پلن بدون آن خط باز شد. |
 
 - **Q3** — the line: «تا 12:14 قیمت به E1 · SL رسیده بود» (proposed), or «قیمت تا 12:14 از E1 · SL گذشته بود»?
+
+### «آمار»'s table (`client/features/signals/locale`, `table`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `table.caption` | the table's caption | By structure — what the rule’s walk made of each signal, at its own size (1 % of 10 000) | بر پایهٔ ساختار — آنچه پیمایش قانون از هر سیگنال ساخت، با اندازهٔ خودش (1٪ از 10 000) |
+| `table.side` · `structure` · `hour` · `action` | the filters' names | Side · Structure · Hour · What you did | سمت · ساختار · ساعت · کاری که کردی |
+| `table.allHours` | the hour filter's first choice | All hours | همهٔ ساعت‌ها |
+| `table.region` | the scrolling table, read aloud | Shadow signals by structure | سیگنال‌های سایه بر پایهٔ ساختار |
+| `table.head.*` | the columns | Structure · Signals · Target · Stop · Breakeven · Day end · Unfilled · Not taken · Taken · Rule would not · Not judged | ساختار · سیگنال · تارگت · استاپ · سربه‌سر · پایان روز · پر نشد · گرفته‌نشده · گرفته‌شده · قانون نمی‌گرفت · داوری نشده |
+| `table.total` | the last row | All | همه |
+| `table.small` | a figure under the page's n (§123's words) | small sample | نمونه کم است |
+| `table.unknownN(n)` | beside «not judged» | not known whether taken: {n} | معلوم نیست گرفته شد یا نه: {n} |
+| `table.empty` | filters that leave nothing | No shadow signal with these filters. | با این فیلترها سیگنال سایه‌ای نیست. |
+
+- **Q4** — the filter «کاری که کردی» (proposed, the journal speaking to him), or «اقدام»?
