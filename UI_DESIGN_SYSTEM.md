@@ -417,9 +417,11 @@ Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/
 - `SideBox` (D-636): an `<aside>` with a heading and a fold button, or, folded, a rail button (icon + count) — each with
   `aria-expanded` and a label. Each box remembers its own fold. The column is drawn only when it fits (D-625).
 - Users, in order: the mistakes box (SMB7-A, only when a trade carries a core tag) with the day's useful tips under it,
-  then sessions, wait list, position feed, shadow signals («گفت‌وگو» left for its own button, D-850). The tips, the
-  position feed and the signals are **today's only**: on any other day the column holds no box of them — no heading, no
-  «فقط امروز», no empty box (UX-11 item 30, D-1069). Don't: a box with its own chrome.
+  then sessions, wait list, position feed, shadow signals («گفت‌وگو» left for its own button, D-850). The tips and the
+  position feed are **today's only**: on any other day the column holds no box of them — no heading, no «فقط امروز», no
+  empty box (UX-11 item 30, D-1069). **The shadow signals are on every day** (SIG-HIST-1, D-1075): a past day's box has
+  its own title, **opens folded each time** and remembers no fold; a summary line on top, one line per signal whose time
+  and side are its press (`aria-expanded`), the levels under it, hidden while folded. Don't: a box with its own chrome.
 
 ### Chat panel («گفت‌وگو»)
 Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/ChatPanel.tsx`

@@ -42,7 +42,7 @@ describe('a row', () => {
 })
 
 describe('the list', () => {
-  it('draws each signal as one line, in his words, with nothing to press where no plan can be opened', () => {
+  it('draws each signal as one line, in his words, with no «ساخت پلن» where no plan can be opened', () => {
     const markup = html('fa', view([SIGNAL, { ...SIGNAL, id: 'c9b6a3b7-1f4d-4d62-8b2e-6e8e4d1f0b22', signal_time: SIGNAL.signal_time + 3600, context_in_force: 'RANGE', news_blocked: 1 }]))
     expect(markup).toContain('خرید')
     expect(markup).toContain('E1 4161.815 · SL 4155.245 · TP 4174.954')
@@ -51,7 +51,7 @@ describe('the list', () => {
     expect(markup).toContain('خبر ±15')
     expect(markup).toContain('خبر نامعلوم') // the first row's calendar was not read: said, never shown as clear
     expect(markup).toContain('title="کندل سیگنال 10:51 ساعت بروکر"')
-    expect(markup).not.toContain('<button')
+    expect(markup).not.toMatch(/data-signal-plan(?!ned)/) // each row's own press opens its levels (SIG-HIST-1); no plan press
   })
 
   it('says what to expect when there is none yet, and to restart an old connector', () => {

@@ -7,6 +7,38 @@ const en = {
   close: 'Fold today’s signals',
   rail: 'Signals',
   empty: 'No signal yet today — the detector watches 10:30–15:10 broker time',
+  /** SIG-HIST-1 (D-1075): the box on a day that is not today — `FARSI_COPY_REVIEW.md` §144, PROPOSED (his Q3: Set A). */
+  titlePast: 'This day’s signals (shadow)',
+  closePast: 'Fold this day’s signals',
+  emptyPast: 'No shadow signal on this day',
+  /** The line on top: the count, each outcome that occurs, and how many he took — zero counts left out. */
+  summary: {
+    signals: (n: string): string => `${n} signals`,
+    TARGET: (n: string): string => `${n} target`,
+    STOP: (n: string): string => `${n} stop`,
+    BE: (n: string): string => `${n} breakeven`,
+    TIME: (n: string): string => `${n} day end`,
+    UNFILLED: (n: string): string => `${n} unfilled`,
+    OPEN: (n: string): string => `${n} open`,
+    NOT_JUDGED: (n: string): string => `${n} not judged`,
+    taken: (n: string): string => `taken ${n}`,
+    line: (parts: readonly string[]): string => parts.join(' · '),
+  },
+  /** What the market did, by the declared rule (D-951): the walk's word — TIME is the rule's flat at 23:50 broker. */
+  outcome: { TARGET: 'Target', STOP: 'Stop', BE: 'Breakeven', TIME: 'Day end', UNFILLED: 'Unfilled' },
+  /** Why there is no outcome: the day not over (his Q1 — judged after the close), not judged yet, the bar missing, too far a stop. */
+  verdict: { OPEN: 'Open', NOT_JUDGED: 'Not judged', NO_BAR: 'No bar', NO_SIZE: 'Below min lot' },
+  /** What he did (D-1074), from the records — «not known» until his MetaTrader is known recorded past the signal. */
+  action: { TAKEN: 'Taken', SENT_UNFILLED: 'Sent, unfilled', PLAN_MADE: 'Plan made', LET_PASS: 'Let pass', UNKNOWN: 'Not known' },
+  /** The rule's own day when it would not have taken the signal — apart from what he did (his Q2). */
+  dayRule: { BUSY: 'Busy', CAPPED: 'Capped', DAY_STOP: 'Day stop' },
+  dayRuleTitle: { BUSY: 'The rule’s own trade was still open', CAPPED: 'The rule had taken two already', DAY_STOP: 'The rule had stopped for the day at −2 %' },
+  /** His trade, still open or closed only in part: no figure yet. */
+  realOpen: 'open',
+  /** The detail's money: the rule's walk at its own size, 1 % of a fixed 10 000 (R5: one size, so R is this ÷ 100). */
+  hypothetical: 'At 1 % of 10 000:',
+  /** The row's press, read aloud: it opens the signal's levels under it. */
+  details: (time: string): string => `The ${time} signal’s levels`,
   oldConnector: 'Restart the MetaTrader connector once for signals',
   side: { LONG: 'Buy', SHORT: 'Sell' },
   context: { WITH: 'with the trend', RANGE: 'range', NONE: 'structure not set' },

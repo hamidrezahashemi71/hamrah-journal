@@ -35,3 +35,40 @@
 .quiet {
   color: var(--text-faint);
 }
+
+/* SIG-HIST-1 (D-1075): the day's line on top, the row's press (time and side), and its levels under it. */
+.summary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.press {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.press:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.detail {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  padding-inline-start: var(--space-4);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.detail[hidden] {
+  display: none;
+}

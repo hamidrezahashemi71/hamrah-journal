@@ -4,32 +4,40 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Signal, SignalsDayView } from '../../../shared/schemas/signal.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Icon } from '../../design/icons/index.ts'
-import { Button, useToast } from '../../design/index.ts'
+import { useToast } from '../../design/index.ts'
 import { usePlanFromCard } from '../live-trade/index.ts'
 import { readBuildInputs } from '../plan-build/index.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import { SIGNALS_WORDS } from './locale/index.ts'
-import { newestFirst, readSignalsOpen, signalRowView, writeSignalsOpen } from './rows.ts'
+import { daySummary, newestFirst, readSignalsOpen, signalRowView, writeSignalsOpen } from './rows.ts'
+import { SignalRow, type SignalPlanPress } from './SignalRow.tsx'
 import { signalSeed } from './signalSeed.ts'
 import styles from './Signals.module.css'
 
+export type { SignalPlanPress } from './SignalRow.tsx'
+
 /**
- * **«سیگنال‌های امروز (سایه)» — what the SP2L detector found today, kept and never alerted** (SIG-A, D-856): the fourth
- * box of the side column, folded by default, today only — no colour that calls, no sound (DS S5). The day reads its view
- * (`useSignals`, held by `DaySideColumn` at every width) and re-reads it when the pass keeps a signal, with no reload (S4).
+ * **The day's shadow signals — what the SP2L detector found, what the market did with each by the declared rule, and what
+ * he did** (SIG-A, D-856; SIG-HIST-1, D-1075): the side column's own box, on every day — no colour that calls, no sound
+ * (DS S5), no chart, no card in the feed. Today it is «سیگنال‌های امروز (سایه)», folded or open as he last left it; **a
+ * past day opens folded each time**, its own title, and folding it remembers nothing. The day reads its view
+ * (`useSignals`, held by `DaySideColumn` at every width) and re-reads it when a pass keeps a signal or an outcome (S4).
  *
  * **Newest first, and one press per row** (UX-11 item 29, D-1052): «ساخت پلن» opens the ordinary plan form filled from
- * the signal (`signalSeed`) — the page's one seeded-plan path (`usePlanFromCard`), as «ساخت پلن» on a scenario or a prep
- * level; nothing is written until he saves. The plan keeps the signal (`signal_plans`); the row then reads «پلن ساخته شد»
- * and offers no second. The signal stays a shadow: never sent, never changed (D-388).
+ * the signal (`signalSeed`) — the page's one seeded-plan path (`usePlanFromCard`); nothing is written until he saves. The
+ * plan keeps the signal (`signal_plans`); the row then says what became of it and offers no second. The signal stays a
+ * shadow: never sent, never changed (D-388).
  */
-export function SignalsBox({ view, accountId, instruments }: { view: SignalsDayView | null; accountId: string; instruments: readonly Instrument[] }) {
+export function SignalsBox({ view, accountId, instruments, today }: { view: SignalsDayView | null; accountId: string; instruments: readonly Instrument[]; today: boolean }) {
   const words = useWords(SIGNALS_WORDS)
   const say = useToast()
   const onPlan = usePlanFromCard()
-  const [open, setOpen] = useState(() => readSignalsOpen(() => window.localStorage))
+  const [open, setOpen] = useState(() => today && readSignalsOpen(() => window.localStorage))
   const [reading, setReading] = useState<string | null>(null)
-  const toggle = (next: boolean): void => { writeSignalsOpen(() => window.localStorage, next); setOpen(next) }
+  const toggle = (next: boolean): void => {
+    if (today) writeSignalsOpen(() => window.localStorage, next)
+    setOpen(next)
+  }
   const count = view?.signals.length ?? 0
 
   async function press(signal: Signal): Promise<void> {
@@ -47,46 +55,37 @@ export function SignalsBox({ view, accountId, instruments }: { view: SignalsDayV
   }
 
   return (
-    <SideBox marker="data-signals-box" title={words.title} closeLabel={words.close} railLabel={words.rail} open={open} onToggle={toggle}
+    <SideBox marker="data-signals-box" title={today ? words.title : words.titlePast} closeLabel={today ? words.close : words.closePast} railLabel={words.rail} open={open} onToggle={toggle}
       railCount={count > 0 ? <span className="tabular">{count}</span> : null}
       railIcon={<Icon name="trend" size="glyph" />}>
-      <SignalList view={view} {...(onPlan === undefined ? {} : { plan: { reading, press: (signal: Signal) => { void press(signal) } } })} />
+      <SignalList view={view} today={today} {...(onPlan === undefined ? {} : { plan: { reading, press: (signal: Signal) => { void press(signal) } } })} />
     </SideBox>
   )
 }
 
-/** A row's press: which row is reading, and what a press does — absent where no plan can be opened. */
-export interface SignalPlanPress {
-  readonly reading: string | null
-  readonly press: (signal: Signal) => void
-}
-
 /** The box's body, drawn from the day's view alone — what `signals.test.ts` renders. */
-export function SignalList({ view, plan }: { view: SignalsDayView | null; plan?: SignalPlanPress }) {
+export function SignalList({ view, plan, today = true }: { view: SignalsDayView | null; plan?: SignalPlanPress; today?: boolean }) {
   const words = useWords(SIGNALS_WORDS)
   if (view === null) return null
   const planned = new Set(view.plans.map((link) => link.signal_id))
+  const lines = new Map(view.history.map((line) => [line.signal_id, line]))
+  const summary = daySummary(view.signals, view.history)
   return (
     <div className={styles.body} data-signals-list>
       {view.reading === 'OLD_CONNECTOR' && <p className={styles.note} data-signals-old-connector>{words.oldConnector}</p>}
-      {view.signals.length === 0 && <p className={styles.note} data-signals-empty>{words.empty}</p>}
+      {view.signals.length === 0 && <p className={styles.note} data-signals-empty>{today ? words.empty : words.emptyPast}</p>}
+      {view.signals.length > 0 && view.history.length > 0 && (
+        <p className={styles.summary} data-signals-summary>
+          {words.summary.line([
+            words.summary.signals(String(summary.signals)),
+            ...summary.parts.map(([part, n]) => words.summary[part](String(n))),
+            ...(summary.taken > 0 ? [words.summary.taken(String(summary.taken))] : []),
+          ])}
+        </p>
+      )}
       <ol className={styles.list}>
-        {newestFirst(view.signals).map((signal) => ({ signal, row: signalRowView(signal) })).map(({ signal, row }) => (
-          <li key={row.id} className={styles.row} title={words.brokerTime(row.brokerTime)} data-signal-side={row.side}>
-            <span className="tabular" dir="ltr">{row.time}</span>
-            <span>{words.side[row.side]}</span>
-            <bdi className="tabular" dir="ltr">{words.levels(row.e1, row.sl, row.tp)}</bdi>
-            <span className={styles.quiet}>{words.context[row.context]}</span>
-            {row.news === 'BLOCKED' && <span className={styles.quiet} data-signal-news="BLOCKED">{words.news}</span>}
-            {row.news === 'UNKNOWN' && <span className={styles.quiet} data-signal-news="UNKNOWN">{words.newsUnknown}</span>}
-            {planned.has(row.id) ? (
-              <span className={styles.quiet} data-signal-planned>{words.plan.made}</span>
-            ) : plan !== undefined && (
-              <Button variant="ghost" size="sm" disabled={plan.reading !== null} onClick={() => { plan.press(signal) }} data-signal-plan>
-                {plan.reading === row.id ? words.plan.reading : words.plan.make}
-              </Button>
-            )}
-          </li>
+        {newestFirst(view.signals).map((signal) => (
+          <SignalRow key={signal.id} signal={signal} line={lines.get(signal.id)} planned={planned.has(signal.id)} currency={view.currency} plan={plan} />
         ))}
       </ol>
     </div>

@@ -1,6 +1,7 @@
 import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { formatScaled } from '../../../shared/price.ts'
+import type { SignalHistoryRow, SignalVerdict } from '../../../shared/schemas/signal-history.ts'
 import type { Signal } from '../../../shared/schemas/signal.ts'
 import { localDateTime } from '../../../shared/time.ts'
 
@@ -64,5 +65,45 @@ export function writeSignalsOpen(storage: () => WritableStorage, open: boolean):
     storage().setItem(SIGNALS_STORAGE_KEY, open ? 'open' : 'folded')
   } catch {
     // The browser refused: the box still opens or folds, and is folded again on the next load.
+  }
+}
+
+/** Hundredths of R as the trade card prints them (`signedR`) — `+2.20R`, `−1.00R`, `0.00R`. */
+export const signedR = (hundredths: number): string =>
+  `${hundredths < 0 ? '−' : hundredths > 0 ? '+' : ''}${formatScaled(Math.abs(hundredths), 100)}R`
+
+/** The word a verdict is shown by (SIG-HIST-1, D-1075): the walk's outcome, else why there is none. */
+export type VerdictWord =
+  | { readonly what: 'outcome'; readonly outcome: Extract<SignalVerdict, { state: 'JUDGED' }>['outcome'] }
+  | { readonly what: 'verdict'; readonly verdict: 'OPEN' | 'NOT_JUDGED' | 'NO_BAR' | 'NO_SIZE' }
+
+export function verdictWord(verdict: SignalVerdict): VerdictWord {
+  if (verdict.state === 'JUDGED') return { what: 'outcome', outcome: verdict.outcome }
+  if (verdict.state === 'UNWALKABLE') return { what: 'verdict', verdict: verdict.reason === 'NO_SIZE' ? 'NO_SIZE' : 'NOT_JUDGED' }
+  return { what: 'verdict', verdict: verdict.state }
+}
+
+export type SummaryPart = 'TARGET' | 'STOP' | 'BE' | 'TIME' | 'UNFILLED' | 'OPEN' | 'NOT_JUDGED'
+const SUMMARY_ORDER: readonly SummaryPart[] = ['TARGET', 'STOP', 'BE', 'TIME', 'UNFILLED', 'OPEN', 'NOT_JUDGED']
+
+export interface DaySummary {
+  readonly signals: number
+  /** Each outcome that occurs, in a fixed order, with its count — a zero is left out. */
+  readonly parts: readonly (readonly [SummaryPart, number])[]
+  readonly taken: number
+}
+
+/** **The line on top of the day's list**: «13 سیگنال · 4 تارگت · 5 استاپ · 2 پر نشد · گرفته‌شده 1» (his example). */
+export function daySummary(signals: readonly Signal[], history: readonly SignalHistoryRow[]): DaySummary {
+  const counts = new Map<SummaryPart, number>()
+  for (const row of history) {
+    const word = verdictWord(row.verdict)
+    const part: SummaryPart = word.what === 'outcome' ? word.outcome : word.verdict === 'OPEN' ? 'OPEN' : 'NOT_JUDGED'
+    counts.set(part, (counts.get(part) ?? 0) + 1)
+  }
+  return {
+    signals: signals.length,
+    parts: SUMMARY_ORDER.flatMap((part) => { const n = counts.get(part) ?? 0; return n === 0 ? [] : [[part, n] as const] }),
+    taken: history.filter((row) => row.action === 'TAKEN').length,
   }
 }

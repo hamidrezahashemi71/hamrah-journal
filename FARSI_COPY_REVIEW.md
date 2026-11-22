@@ -5950,3 +5950,30 @@ be a review of their own; the search's placeholder says so.
 | `picker.nothing` | a search that finds none | No emoji by that name. | ایموجی‌ای با این نام نیست. |
 
 - **Q3** — the search's placeholder: «جست‌وجو به انگلیسی» (proposed), or «جست‌وجو (نام انگلیسی)»?
+
+## 144. SIG-HIST-1 — the shadow signals' history: the day's list on every day (D-1075) — **PROPOSED**, for his ruling
+
+English is the source (O4). His plan-mode answer Q3 of 2026-11-22 chose **Set A**, his summary line's own words («13 سیگنال
+· 4 تارگت · 5 استاپ · 2 پر نشد · گرفته‌شده 1»); «پلن ساخته شد» is §139's approved word. One word not in Set A, added by the
+design's review (data-integrity-reviewer: «let pass» is never said while his trade may not be recorded yet): «نامعلوم», the
+journal's own word for "not known" (the news mark, the completion page). Figures are Latin.
+
+### The day's box (`client/features/signals/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `titlePast` | the box's heading on a day that is not today | This day’s signals (shadow) | سیگنال‌های این روز (سایه) |
+| `closePast` | its fold press, read aloud | Fold this day’s signals | جمع کردن سیگنال‌های این روز |
+| `emptyPast` | a past day with none | No shadow signal on this day | در این روز سیگنال سایه‌ای نبود |
+| `summary.*` | the line on top, zero counts left out | {n} signals · {n} target · {n} stop · {n} breakeven · {n} day end · {n} unfilled · {n} open · {n} not judged · taken {n} | {n} سیگنال · {n} تارگت · {n} استاپ · {n} سربه‌سر · {n} پایان روز · {n} پر نشد · {n} باز · {n} داوری نشده · گرفته‌شده {n} |
+| `outcome.*` | what the market did, by the rule (TIME = flat at 23:50 broker) | Target · Stop · Breakeven · Day end · Unfilled | تارگت · استاپ · سربه‌سر · پایان روز · پر نشد |
+| `verdict.*` | why there is no outcome | Open · Not judged · No bar · Below min lot | باز · داوری نشده · بدون کندل · زیر حداقل حجم |
+| `action.*` | what he did | Taken · Sent, unfilled · Plan made · Let pass · Not known | گرفته‌شده · فرستاده شد، پر نشد · پلن ساخته شد · رها شد · نامعلوم |
+| `dayRule.*` | the rule's own day, apart (his Q2) | Busy · Capped · Day stop | مشغول · سقف روز · توقف روز |
+| `dayRuleTitle.*` | their tooltips | The rule’s own trade was still open · The rule had taken two already · The rule had stopped for the day at −2 % | معاملهٔ خود قانون هنوز باز بود · قانون دو معامله‌اش را گرفته بود · قانون در −2٪ روز را بسته بود |
+| `realOpen` | his trade, not closed whole | open | باز |
+| `hypothetical` | the detail's money label | At 1 % of 10 000: | با 1٪ از 10 000: |
+| `details(time)` | the row's press, read aloud | The {time} signal’s levels | سطح‌های سیگنال {time} |
+
+- **Q1** — «نامعلوم» for "not known whether he took it" (proposed), or «هنوز معلوم نیست»?
+- **Q2** — the past day's title: «سیگنال‌های این روز (سایه)» (proposed), or «سیگنال‌های روز (سایه)»?

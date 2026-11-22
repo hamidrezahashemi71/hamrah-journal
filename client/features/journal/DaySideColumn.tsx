@@ -15,7 +15,7 @@ import type { DayView } from './api.ts'
  * **The day's side column and its boxes, in order** (D-636) — beside the day, when the window leaves room: first the
  * day's trades that carry one of Holden's seven mistakes (SMB7-A, R4, D-928 — only when one does) with today's useful
  * tips directly under it (MENTOR-1B, SMB7 item 3, as ruled); then the sessions now (FIELD-3), the waiting list (WAIT-1),
- * today's position events (FIELD-1G, D-624 — today only, UX-11 item 30), and today's shadow signals (SIG-A, D-856 — today only, as its title says).
+ * today's position events (FIELD-1G, D-624 — today only, UX-11 item 30), and the day's shadow signals (SIG-A, D-856; on every day since SIG-HIST-1, D-1075 — folded on a past day).
  * Moved out of `DayPanel.tsx` whole when a fourth box took that file past its ceiling; «گفت‌وگو» left it for its own
  * floating button (UX-7 item 5, D-850).
  */
@@ -29,7 +29,7 @@ export function DaySideColumn({ accountId, day, today, view, instruments, folds,
   filter: DayFilter
 }) {
   // Read here, outside the column, so a drawn column asks for nothing a narrow window does not (SIG-A, D-857).
-  const signals = useSignals(accountId, day, day === today)
+  const signals = useSignals(accountId, day, true) // every day (SIG-HIST-1, D-1075): the day's list, folded on a past day
   const tips = useTips() // today's look, held by the app (MENTOR-1B) — the column reads nothing of its own
   return (
     <SideColumn>
@@ -37,7 +37,7 @@ export function DaySideColumn({ accountId, day, today, view, instruments, folds,
       {day === today && tips !== null && tips.day !== null && <LikedTipsBox tips={tips.tips} />}
       <SessionsBox /><WaitBox accountId={accountId} live={day === today} />
       {day === today && <PositionFeed accountId={accountId} day={day} view={view} instruments={instruments} folds={folds} filter={filter} />}
-      {day === today && <SignalsBox view={signals.data} accountId={accountId} instruments={instruments} />}
+      <SignalsBox key={day} view={signals.data} accountId={accountId} instruments={instruments} today={day === today} />
     </SideColumn>
   )
 }
