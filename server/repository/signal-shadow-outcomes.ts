@@ -25,6 +25,13 @@ export function shadowOutcomeSignalsOf(db: Db, accountId: string): ReadonlySet<s
   return new Set(rows.map((row) => row.signal_id))
 }
 
+/** The outcomes of these signals, by signal (SIG-HIST-1, D-1074) — a signal without a row is not in the map. */
+export function shadowOutcomesOf(db: Db, signalIds: readonly string[]): ReadonlyMap<string, SignalShadowOutcome> {
+  if (signalIds.length === 0) return new Map()
+  const rows = db.prepare(`SELECT ${COLUMNS} FROM signal_shadow_outcomes WHERE signal_id IN (${signalIds.map(() => '?').join(', ')})`).all(...signalIds).map(rowOf)
+  return new Map(rows.map((row) => [row.signal_id, row]))
+}
+
 /** Every outcome as a backup holds it, in the order written. */
 export function listAllShadowOutcomes(db: Db): SignalShadowOutcome[] {
   return db.prepare(`SELECT ${COLUMNS} FROM signal_shadow_outcomes ORDER BY rowid`).all().map(rowOf)

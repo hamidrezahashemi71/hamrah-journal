@@ -39,6 +39,7 @@ const TABLE_MENTION = /\b(?:FROM|JOIN|UPDATE|INTO)\s+cards\b/gi
  */
 const UNFILTERED: Readonly<Record<string, string>> = {
   'server/repository/cards.ts#createCard': 'an INSERT: it reads no row',
+  'server/repository/signal-actions.ts#planSentFacts': 'a plan made from a shadow signal and put in the bin keeps its link and reads «plan made» (D-1052, D-1074): whether it was sent is a fact of the plan wherever it lies',
   'server/repository/mechanical-refusals.ts#refuseOwnerOnTwinCard': 'the account of a card in any state: a restore from the bin of a mechanical card is refused too (SIM-4)',
   'server/db/post-steps.ts#fillAnalysisSymbolsFromAnswers': '0054’s backfill gives a deleted #analysis its answer’s symbol too, so its restore from the bin has it (D-871)',
   'server/repository/cards.ts#updateCard': 'reached only after the filtered getCard, so a deleted card is a 404 first',

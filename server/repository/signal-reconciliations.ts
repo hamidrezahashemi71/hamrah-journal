@@ -46,6 +46,13 @@ export function reconciliationsOfTrades(db: Db, cardIds: readonly string[]): Rea
   return new Map(rows.map(rowOf).map((row) => [row.trade_card_id, row]))
 }
 
+/** These signals' reconciled trades, signal → trade card (SIG-HIST-1, D-1074): the weekly pass's bar-exact match, first. */
+export function reconciledTradesOf(db: Db, signalIds: readonly string[]): ReadonlyMap<string, string> {
+  if (signalIds.length === 0) return new Map()
+  const rows = db.prepare(`SELECT signal_id, trade_card_id FROM signal_reconciliations WHERE signal_id IN (${signalIds.map(() => '?').join(', ')})`).all(...signalIds) as { signal_id: string; trade_card_id: string }[]
+  return new Map(rows.map((row) => [row.signal_id, row.trade_card_id]))
+}
+
 /** Every reconciliation as a backup holds it, in the order written. */
 export function listAllReconciliations(db: Db): SignalReconciliation[] {
   return db.prepare(`SELECT ${COLUMNS} FROM signal_reconciliations ORDER BY rowid`).all().map(rowOf)

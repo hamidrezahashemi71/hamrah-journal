@@ -20,7 +20,7 @@ const SIGNAL: Signal = {
   e1_scaled: 4_161_815, sl_scaled: 4_155_245, tp_scaled: 4_174_954, atr_scaled: 6_570, price_scale: 1000, broker_offset_minutes: 180,
   context_in_force: 'NONE', news_blocked: null, status: 'SHADOW', detected_at: '2026-10-09T11:23:05+03:30',
 }
-const view = (signals: Signal[], reading: SignalsDayView['reading'] = 'OK', plans: SignalsDayView['plans'] = []): SignalsDayView => ({ day: '2026-10-09', signals, reading, plans })
+const view = (signals: Signal[], reading: SignalsDayView['reading'] = 'OK', plans: SignalsDayView['plans'] = []): SignalsDayView => ({ day: '2026-10-09', signals, reading, plans, history: [], currency: 'USD' })
 const html = (language: Language, shown: SignalsDayView | null, plan?: SignalPlanPress): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(SignalList, { view: shown, ...(plan === undefined ? {} : { plan }) })))
 const LATER = { ...SIGNAL, id: 'c9b6a3b7-1f4d-4d62-8b2e-6e8e4d1f0b22', signal_time: SIGNAL.signal_time + 3600 }

@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { brokerDayOfUnix } from '../broker-day.ts'
 import { BrokerSymbolSchema } from './deal.ts'
 import { PriceScaleSchema } from './instrument.ts'
-import { DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, ScaledPriceSchema } from './primitives.ts'
+import { CurrencySchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, ScaledPriceSchema } from './primitives.ts'
+import { SignalHistoryRowSchema } from './signal-history.ts'
 import { SignalPlanLinkSchema } from './signal-plan.ts'
 
 /**
@@ -87,5 +88,9 @@ export const SignalsDayViewSchema = z.strictObject({
   reading: SignalReadingSchema,
   /** The #plans made from these signals (UX-11 item 29, 0080, D-1052): a row so linked offers no second. */
   plans: z.array(SignalPlanLinkSchema),
+  /** Each signal's outcome, what he did, and his trade's own figures — in the signals' order (SIG-HIST-1, D-1074). */
+  history: z.array(SignalHistoryRowSchema),
+  /** The account's currency, for the figures' money. */
+  currency: CurrencySchema,
 })
 export type SignalsDayView = z.infer<typeof SignalsDayViewSchema>
