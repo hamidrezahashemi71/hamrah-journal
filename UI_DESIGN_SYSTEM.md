@@ -901,6 +901,20 @@ Source: `client/features/plan-cancel/CancelBox.tsx`, `client/features/plan-cance
 - Don't: a colour, a glyph or motion of its own (a plan's line, read by scanning — law 1, S5); the box open by default;
   a second editor of the invalidation (the form's «قواعد اجرا» leaves it to the box); a send on an edit.
 
+### An emoji box (UX-11 item 21)
+Source: `client/features/tags/settings/EmojiField.tsx`, `client/features/tags/settings/emojiGrid.ts`
+- Settings → «برچسب‌ها»' «ایموجی (اختیاری)», in the add row and the pencil's edit row: a press on the field or the focus
+  arriving opens a box **in place** under it (never portalled, never a modal) — `--bg-raised` behind a `--border-strong`
+  hairline, as a menu sits, laid against the field's end when its start would leave the window. A search on top (English
+  names only, its placeholder says so), «بدون ایموجی» (a ghost `sm`, empties the field), the grid under them — each emoji
+  a press named by its English name, one tab stop, the arrows by the page's direction, its own scroll inside 12rem.
+- A press fills the field, closes the box and hands the focus back (without opening it again). Esc and a press outside
+  close it and change nothing (`useDismiss`); its Esc never reaches the edit row's own. Enter in the search takes the
+  first match, never the tag form's save. Typing into the field closes it and still works.
+- About 150 emoji with English names in `emoji.json`, read the first time a box opens (its own chunk) — no package, no
+  request outside the journal, the system's emoji font (his answer 4, D-1071).
+- Don't: a Radix menu (its typeahead and hover-focus fight a search field); a fetched emoji set; an image set.
+
 ---
 
 ## 5. Specified, not built

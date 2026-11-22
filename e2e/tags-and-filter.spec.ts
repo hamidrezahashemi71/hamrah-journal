@@ -60,6 +60,67 @@ test('a tag made in Settings goes on a card from its «…» menu, shows folded,
   expect(after.cards.find((card) => card.id === note.id)?.updated_at).toBe(before.cards[0]?.updated_at)
 })
 
+test('the emoji box: a press opens it, a search by name, a press fills the field and gives the focus back; Esc, Enter, «No emoji», a press outside — and nothing leaves the journal (UX-11 item 21)', async ({ page }) => {
+  const accountId = await accountByApi(page, 'Tag emoji', NO_RULES)
+  await tag(page, accountId, 'kept')
+  const outside: string[] = []
+  page.on('request', (request) => { if (!['127.0.0.1', 'localhost'].includes(new URL(request.url()).hostname)) outside.push(request.url()) })
+  await openSettings(page, 'journal', accountId)
+  const section = page.locator('[data-settings="tags"]')
+  const add = section.locator('[data-tag-add]')
+  const field = add.locator('[data-tag-emoji]')
+  const box = add.locator('[data-emoji-box]')
+  await add.locator('[data-tag-name]').fill('bulls')
+
+  await field.click()
+  await expect(box).toBeVisible()
+  await expect(field).toHaveAttribute('aria-expanded', 'true')
+  await box.locator('[data-emoji-search]').fill('bull')
+  await expect(box.locator('[data-emoji]')).toHaveCount(2)
+  await box.getByRole('button', { name: 'ox', exact: true }).click()
+  await expect(box).toHaveCount(0)
+  await expect(field).toHaveValue('🐂')
+  await expect(field).toBeFocused()
+  await expect(box, 'the focus coming back does not open it again').toHaveCount(0)
+
+  // Esc closes it and changes nothing; the focus is the field's again.
+  await field.click()
+  await box.locator('[data-emoji-search]').fill('news')
+  await page.keyboard.press('Escape')
+  await expect(box).toHaveCount(0)
+  await expect(field).toHaveValue('🐂')
+  await expect(field).toBeFocused()
+
+  // Enter in the search takes the first match — and never saves the tag form under it.
+  await field.click()
+  await box.locator('[data-emoji-search]').fill('news')
+  await page.keyboard.press('Enter')
+  await expect(field).toHaveValue('📰')
+  await expect(section.locator('[data-tag-row="bulls"]')).toHaveCount(0)
+
+  // «No emoji» empties the field; a press outside closes the box.
+  await field.click()
+  await box.getByRole('button', { name: 'No emoji', exact: true }).click()
+  await expect(field).toHaveValue('')
+  await field.click()
+  await expect(box).toBeVisible()
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  await expect(box).toHaveCount(0)
+
+  // In the pencil's edit row too — and the box's Esc is the box's: the edit stays open until a second Esc.
+  await section.locator('[data-tag-row="kept"] [data-tag-rename]').click()
+  const edit = section.locator('[data-tag-edit]')
+  await edit.locator('[data-tag-emoji]').click()
+  await expect(edit.locator('[data-emoji-box]')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(edit.locator('[data-emoji-box]')).toHaveCount(0)
+  await expect(edit).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(edit).toHaveCount(0)
+
+  expect(outside, "the emoji are the journal's own: no request leaves it").toEqual([])
+})
+
 test('the filter: kind × tag × ★, «N of M», kept across a reload and a day — and the server still reads every card', async ({ page }) => {
   const { today, yesterday } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Filter', NO_RULES)

@@ -30,6 +30,16 @@ const en = {
   nameTaken: 'There is already a tag with that name (archived ones count too — restore it instead).',
   nameProblem: 'Enter a name of 1 to 20 characters, with no space at either end.',
   emojiProblem: 'An emoji is a few characters at most.',
+  /** The emoji box under the field (UX-11 item 21) — `FARSI_COPY_REVIEW.md` §143, PROPOSED. */
+  picker: {
+    /** The box's name, read aloud. */
+    box: 'Emoji',
+    /** The search's placeholder and name: the emoji are named in English only. */
+    search: 'Search in English',
+    /** Empties the field — the emoji is optional. */
+    none: 'No emoji',
+    nothing: 'No emoji by that name.',
+  },
   error: 'The tag was not saved.',
   loadError: 'The tags could not be read.',
   colours: { jade: 'Green', clay: 'Red', olive: 'Olive', gold: 'Gold', blue: 'Blue', teal: 'Teal', violet: 'Violet', slate: 'Grey' },

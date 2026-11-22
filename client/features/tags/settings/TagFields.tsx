@@ -5,6 +5,7 @@ import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { Button, Field, Select, TextInput } from '../../../design/index.ts'
 import { TAG_WORDS } from '../locale/index.ts'
 import styles from '../Tags.module.css'
+import { EmojiField } from './EmojiField.tsx'
 
 /**
  * **One tag's three fields — name, colour, emoji** — for a new tag and for one being changed (FIELD-1D). Judged here
@@ -67,8 +68,9 @@ export function TagFields({ start, others, saveLabel, onSave, onCancel, dataAttr
           </span>
         )}
       </Field>
+      {/* A box of emoji under it on a press or the focus (UX-11 item 21); typing into it still works. */}
       <Field label={words.emoji}>
-        {({ id }) => <TextInput id={id} value={emoji} maxLength={16} data-tag-emoji onChange={(event) => { setEmoji(event.target.value); setProblem(null) }} />}
+        {({ id }) => <EmojiField id={id} value={emoji} onChange={(next) => { setEmoji(next); setProblem(null) }} />}
       </Field>
       <span className={styles.buttons}>
         <Button variant="secondary" size="sm" type="submit" disabled={saving || name.trim() === ''}>{saving ? words.saving : saveLabel}</Button>

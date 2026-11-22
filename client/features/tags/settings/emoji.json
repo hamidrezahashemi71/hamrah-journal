@@ -1,0 +1,1140 @@
+[
+ {
+  "emoji": "📈",
+  "name": "chart increasing",
+  "keywords": [
+   "up",
+   "bull",
+   "rise",
+   "profit"
+  ]
+ },
+ {
+  "emoji": "📉",
+  "name": "chart decreasing",
+  "keywords": [
+   "down",
+   "bear",
+   "fall",
+   "loss"
+  ]
+ },
+ {
+  "emoji": "📊",
+  "name": "bar chart",
+  "keywords": [
+   "stats",
+   "data"
+  ]
+ },
+ {
+  "emoji": "💰",
+  "name": "money bag",
+  "keywords": [
+   "profit",
+   "money"
+  ]
+ },
+ {
+  "emoji": "💵",
+  "name": "dollar banknote",
+  "keywords": [
+   "usd",
+   "cash"
+  ]
+ },
+ {
+  "emoji": "💶",
+  "name": "euro banknote",
+  "keywords": [
+   "eur"
+  ]
+ },
+ {
+  "emoji": "💷",
+  "name": "pound banknote",
+  "keywords": [
+   "gbp"
+  ]
+ },
+ {
+  "emoji": "💴",
+  "name": "yen banknote",
+  "keywords": [
+   "jpy"
+  ]
+ },
+ {
+  "emoji": "💸",
+  "name": "money with wings",
+  "keywords": [
+   "loss",
+   "spend"
+  ]
+ },
+ {
+  "emoji": "🪙",
+  "name": "coin",
+  "keywords": [
+   "gold",
+   "money"
+  ]
+ },
+ {
+  "emoji": "🏦",
+  "name": "bank",
+  "keywords": [
+   "central",
+   "bank",
+   "broker"
+  ]
+ },
+ {
+  "emoji": "🧾",
+  "name": "receipt",
+  "keywords": [
+   "record",
+   "invoice"
+  ]
+ },
+ {
+  "emoji": "💎",
+  "name": "gem stone",
+  "keywords": [
+   "diamond",
+   "quality"
+  ]
+ },
+ {
+  "emoji": "🥇",
+  "name": "first place medal",
+  "keywords": [
+   "gold",
+   "best"
+  ]
+ },
+ {
+  "emoji": "🏆",
+  "name": "trophy",
+  "keywords": [
+   "win"
+  ]
+ },
+ {
+  "emoji": "🎯",
+  "name": "direct hit",
+  "keywords": [
+   "target",
+   "goal"
+  ]
+ },
+ {
+  "emoji": "🛑",
+  "name": "stop sign",
+  "keywords": [
+   "stop"
+  ]
+ },
+ {
+  "emoji": "⛔",
+  "name": "no entry",
+  "keywords": [
+   "forbidden"
+  ]
+ },
+ {
+  "emoji": "🚫",
+  "name": "prohibited",
+  "keywords": [
+   "no",
+   "not"
+  ]
+ },
+ {
+  "emoji": "⚠️",
+  "name": "warning",
+  "keywords": [
+   "caution"
+  ]
+ },
+ {
+  "emoji": "❗",
+  "name": "exclamation mark",
+  "keywords": [
+   "important"
+  ]
+ },
+ {
+  "emoji": "❓",
+  "name": "question mark",
+  "keywords": [
+   "unsure"
+  ]
+ },
+ {
+  "emoji": "❌",
+  "name": "cross mark",
+  "keywords": [
+   "wrong",
+   "fail"
+  ]
+ },
+ {
+  "emoji": "✅",
+  "name": "check mark button",
+  "keywords": [
+   "done",
+   "ok",
+   "yes"
+  ]
+ },
+ {
+  "emoji": "☑️",
+  "name": "check box with check",
+  "keywords": [
+   "done"
+  ]
+ },
+ {
+  "emoji": "🔴",
+  "name": "red circle",
+  "keywords": [
+   "red"
+  ]
+ },
+ {
+  "emoji": "🟠",
+  "name": "orange circle",
+  "keywords": [
+   "orange"
+  ]
+ },
+ {
+  "emoji": "🟡",
+  "name": "yellow circle",
+  "keywords": [
+   "yellow"
+  ]
+ },
+ {
+  "emoji": "🟢",
+  "name": "green circle",
+  "keywords": [
+   "green"
+  ]
+ },
+ {
+  "emoji": "🔵",
+  "name": "blue circle",
+  "keywords": [
+   "blue"
+  ]
+ },
+ {
+  "emoji": "🟣",
+  "name": "purple circle",
+  "keywords": [
+   "purple"
+  ]
+ },
+ {
+  "emoji": "🟤",
+  "name": "brown circle",
+  "keywords": [
+   "brown"
+  ]
+ },
+ {
+  "emoji": "⚫",
+  "name": "black circle",
+  "keywords": [
+   "black"
+  ]
+ },
+ {
+  "emoji": "⚪",
+  "name": "white circle",
+  "keywords": [
+   "white"
+  ]
+ },
+ {
+  "emoji": "🔺",
+  "name": "red triangle pointed up",
+  "keywords": [
+   "up"
+  ]
+ },
+ {
+  "emoji": "🔻",
+  "name": "red triangle pointed down",
+  "keywords": [
+   "down"
+  ]
+ },
+ {
+  "emoji": "⬆️",
+  "name": "up arrow",
+  "keywords": [
+   "up",
+   "long",
+   "buy"
+  ]
+ },
+ {
+  "emoji": "⬇️",
+  "name": "down arrow",
+  "keywords": [
+   "down",
+   "short",
+   "sell"
+  ]
+ },
+ {
+  "emoji": "↔️",
+  "name": "left-right arrow",
+  "keywords": [
+   "range",
+   "sideways"
+  ]
+ },
+ {
+  "emoji": "🔄",
+  "name": "counterclockwise arrows button",
+  "keywords": [
+   "reversal",
+   "retest"
+  ]
+ },
+ {
+  "emoji": "⏰",
+  "name": "alarm clock",
+  "keywords": [
+   "alarm",
+   "time"
+  ]
+ },
+ {
+  "emoji": "⏱️",
+  "name": "stopwatch",
+  "keywords": [
+   "timer"
+  ]
+ },
+ {
+  "emoji": "⏳",
+  "name": "hourglass not done",
+  "keywords": [
+   "waiting",
+   "patience"
+  ]
+ },
+ {
+  "emoji": "⌛",
+  "name": "hourglass done",
+  "keywords": [
+   "time",
+   "over"
+  ]
+ },
+ {
+  "emoji": "📅",
+  "name": "calendar",
+  "keywords": [
+   "date",
+   "day"
+  ]
+ },
+ {
+  "emoji": "🌅",
+  "name": "sunrise",
+  "keywords": [
+   "morning",
+   "open"
+  ]
+ },
+ {
+  "emoji": "🌙",
+  "name": "crescent moon",
+  "keywords": [
+   "night"
+  ]
+ },
+ {
+  "emoji": "☀️",
+  "name": "sun",
+  "keywords": [
+   "day"
+  ]
+ },
+ {
+  "emoji": "📰",
+  "name": "newspaper",
+  "keywords": [
+   "news"
+  ]
+ },
+ {
+  "emoji": "📢",
+  "name": "loudspeaker",
+  "keywords": [
+   "announcement"
+  ]
+ },
+ {
+  "emoji": "🔔",
+  "name": "bell",
+  "keywords": [
+   "alert"
+  ]
+ },
+ {
+  "emoji": "🔕",
+  "name": "bell with slash",
+  "keywords": [
+   "mute",
+   "quiet"
+  ]
+ },
+ {
+  "emoji": "📌",
+  "name": "pushpin",
+  "keywords": [
+   "pin",
+   "important"
+  ]
+ },
+ {
+  "emoji": "📍",
+  "name": "round pushpin",
+  "keywords": [
+   "level",
+   "place"
+  ]
+ },
+ {
+  "emoji": "🏷️",
+  "name": "label",
+  "keywords": [
+   "tag"
+  ]
+ },
+ {
+  "emoji": "📝",
+  "name": "memo",
+  "keywords": [
+   "note",
+   "write"
+  ]
+ },
+ {
+  "emoji": "✏️",
+  "name": "pencil",
+  "keywords": [
+   "edit"
+  ]
+ },
+ {
+  "emoji": "📒",
+  "name": "ledger",
+  "keywords": [
+   "journal"
+  ]
+ },
+ {
+  "emoji": "📚",
+  "name": "books",
+  "keywords": [
+   "study",
+   "lesson"
+  ]
+ },
+ {
+  "emoji": "🎓",
+  "name": "graduation cap",
+  "keywords": [
+   "learn"
+  ]
+ },
+ {
+  "emoji": "💡",
+  "name": "light bulb",
+  "keywords": [
+   "idea"
+  ]
+ },
+ {
+  "emoji": "🔍",
+  "name": "magnifying glass tilted left",
+  "keywords": [
+   "search",
+   "analysis"
+  ]
+ },
+ {
+  "emoji": "🧠",
+  "name": "brain",
+  "keywords": [
+   "mind",
+   "psychology"
+  ]
+ },
+ {
+  "emoji": "🧭",
+  "name": "compass",
+  "keywords": [
+   "direction",
+   "bias"
+  ]
+ },
+ {
+  "emoji": "🗺️",
+  "name": "world map",
+  "keywords": [
+   "plan",
+   "map"
+  ]
+ },
+ {
+  "emoji": "🧩",
+  "name": "puzzle piece",
+  "keywords": [
+   "setup",
+   "pattern"
+  ]
+ },
+ {
+  "emoji": "🔑",
+  "name": "key",
+  "keywords": [
+   "key",
+   "level"
+  ]
+ },
+ {
+  "emoji": "🔒",
+  "name": "locked",
+  "keywords": [
+   "lock",
+   "breakeven"
+  ]
+ },
+ {
+  "emoji": "🔓",
+  "name": "unlocked",
+  "keywords": [
+   "open"
+  ]
+ },
+ {
+  "emoji": "🛡️",
+  "name": "shield",
+  "keywords": [
+   "protect",
+   "risk"
+  ]
+ },
+ {
+  "emoji": "⚖️",
+  "name": "balance scale",
+  "keywords": [
+   "risk",
+   "reward"
+  ]
+ },
+ {
+  "emoji": "📏",
+  "name": "straight ruler",
+  "keywords": [
+   "measure"
+  ]
+ },
+ {
+  "emoji": "🧮",
+  "name": "abacus",
+  "keywords": [
+   "calculate"
+  ]
+ },
+ {
+  "emoji": "🔧",
+  "name": "wrench",
+  "keywords": [
+   "fix"
+  ]
+ },
+ {
+  "emoji": "⚙️",
+  "name": "gear",
+  "keywords": [
+   "settings",
+   "system"
+  ]
+ },
+ {
+  "emoji": "🤖",
+  "name": "robot",
+  "keywords": [
+   "bot",
+   "auto"
+  ]
+ },
+ {
+  "emoji": "💻",
+  "name": "laptop",
+  "keywords": [
+   "computer"
+  ]
+ },
+ {
+  "emoji": "🖥️",
+  "name": "desktop computer",
+  "keywords": [
+   "terminal",
+   "screen"
+  ]
+ },
+ {
+  "emoji": "📷",
+  "name": "camera",
+  "keywords": [
+   "screenshot",
+   "photo"
+  ]
+ },
+ {
+  "emoji": "😀",
+  "name": "grinning face",
+  "keywords": [
+   "happy"
+  ]
+ },
+ {
+  "emoji": "🙂",
+  "name": "slightly smiling face",
+  "keywords": [
+   "fine"
+  ]
+ },
+ {
+  "emoji": "😐",
+  "name": "neutral face",
+  "keywords": [
+   "flat"
+  ]
+ },
+ {
+  "emoji": "😕",
+  "name": "confused face",
+  "keywords": [
+   "confused"
+  ]
+ },
+ {
+  "emoji": "😟",
+  "name": "worried face",
+  "keywords": [
+   "anxious",
+   "worry"
+  ]
+ },
+ {
+  "emoji": "😰",
+  "name": "anxious face with sweat",
+  "keywords": [
+   "fear"
+  ]
+ },
+ {
+  "emoji": "😱",
+  "name": "face screaming in fear",
+  "keywords": [
+   "panic"
+  ]
+ },
+ {
+  "emoji": "😤",
+  "name": "face with steam from nose",
+  "keywords": [
+   "frustrated"
+  ]
+ },
+ {
+  "emoji": "😡",
+  "name": "enraged face",
+  "keywords": [
+   "angry"
+  ]
+ },
+ {
+  "emoji": "😴",
+  "name": "sleeping face",
+  "keywords": [
+   "tired"
+  ]
+ },
+ {
+  "emoji": "🥱",
+  "name": "yawning face",
+  "keywords": [
+   "bored"
+  ]
+ },
+ {
+  "emoji": "🤔",
+  "name": "thinking face",
+  "keywords": [
+   "unsure",
+   "think"
+  ]
+ },
+ {
+  "emoji": "😎",
+  "name": "smiling face with sunglasses",
+  "keywords": [
+   "confident"
+  ]
+ },
+ {
+  "emoji": "🤑",
+  "name": "money-mouth face",
+  "keywords": [
+   "greedy"
+  ]
+ },
+ {
+  "emoji": "😌",
+  "name": "relieved face",
+  "keywords": [
+   "calm",
+   "relief"
+  ]
+ },
+ {
+  "emoji": "🧘",
+  "name": "person in lotus position",
+  "keywords": [
+   "patience",
+   "calm"
+  ]
+ },
+ {
+  "emoji": "💪",
+  "name": "flexed biceps",
+  "keywords": [
+   "strong",
+   "discipline"
+  ]
+ },
+ {
+  "emoji": "👍",
+  "name": "thumbs up",
+  "keywords": [
+   "good",
+   "yes"
+  ]
+ },
+ {
+  "emoji": "👎",
+  "name": "thumbs down",
+  "keywords": [
+   "bad",
+   "no"
+  ]
+ },
+ {
+  "emoji": "👀",
+  "name": "eyes",
+  "keywords": [
+   "watch",
+   "look"
+  ]
+ },
+ {
+  "emoji": "🙏",
+  "name": "folded hands",
+  "keywords": [
+   "hope",
+   "please"
+  ]
+ },
+ {
+  "emoji": "✋",
+  "name": "raised hand",
+  "keywords": [
+   "stop",
+   "wait"
+  ]
+ },
+ {
+  "emoji": "🤞",
+  "name": "crossed fingers",
+  "keywords": [
+   "luck"
+  ]
+ },
+ {
+  "emoji": "🐂",
+  "name": "ox",
+  "keywords": [
+   "bull"
+  ]
+ },
+ {
+  "emoji": "🐻",
+  "name": "bear",
+  "keywords": [
+   "bear"
+  ]
+ },
+ {
+  "emoji": "🐢",
+  "name": "turtle",
+  "keywords": [
+   "slow"
+  ]
+ },
+ {
+  "emoji": "🐇",
+  "name": "rabbit",
+  "keywords": [
+   "fast"
+  ]
+ },
+ {
+  "emoji": "🦈",
+  "name": "shark",
+  "keywords": [
+   "shark"
+  ]
+ },
+ {
+  "emoji": "🐋",
+  "name": "whale",
+  "keywords": [
+   "big",
+   "money"
+  ]
+ },
+ {
+  "emoji": "🐍",
+  "name": "snake",
+  "keywords": [
+   "trap"
+  ]
+ },
+ {
+  "emoji": "🔥",
+  "name": "fire",
+  "keywords": [
+   "hot",
+   "momentum"
+  ]
+ },
+ {
+  "emoji": "⚡",
+  "name": "high voltage",
+  "keywords": [
+   "fast",
+   "spike"
+  ]
+ },
+ {
+  "emoji": "🌊",
+  "name": "water wave",
+  "keywords": [
+   "trend",
+   "flow"
+  ]
+ },
+ {
+  "emoji": "🌪️",
+  "name": "tornado",
+  "keywords": [
+   "volatile"
+  ]
+ },
+ {
+  "emoji": "❄️",
+  "name": "snowflake",
+  "keywords": [
+   "cold",
+   "frozen"
+  ]
+ },
+ {
+  "emoji": "🧊",
+  "name": "ice",
+  "keywords": [
+   "freeze"
+  ]
+ },
+ {
+  "emoji": "💥",
+  "name": "collision",
+  "keywords": [
+   "breakout",
+   "spike"
+  ]
+ },
+ {
+  "emoji": "✨",
+  "name": "sparkles",
+  "keywords": [
+   "new",
+   "clean"
+  ]
+ },
+ {
+  "emoji": "🌟",
+  "name": "glowing star",
+  "keywords": [
+   "best"
+  ]
+ },
+ {
+  "emoji": "⭐",
+  "name": "star",
+  "keywords": [
+   "star"
+  ]
+ },
+ {
+  "emoji": "☁️",
+  "name": "cloud",
+  "keywords": [
+   "unclear"
+  ]
+ },
+ {
+  "emoji": "🚀",
+  "name": "rocket",
+  "keywords": [
+   "launch",
+   "send"
+  ]
+ },
+ {
+  "emoji": "🏁",
+  "name": "chequered flag",
+  "keywords": [
+   "finish",
+   "close"
+  ]
+ },
+ {
+  "emoji": "🚩",
+  "name": "triangular flag",
+  "keywords": [
+   "red",
+   "flag"
+  ]
+ },
+ {
+  "emoji": "🏳️",
+  "name": "white flag",
+  "keywords": [
+   "give",
+   "up"
+  ]
+ },
+ {
+  "emoji": "🎲",
+  "name": "game die",
+  "keywords": [
+   "gamble"
+  ]
+ },
+ {
+  "emoji": "♟️",
+  "name": "chess pawn",
+  "keywords": [
+   "strategy"
+  ]
+ },
+ {
+  "emoji": "🧪",
+  "name": "test tube",
+  "keywords": [
+   "experiment",
+   "test"
+  ]
+ },
+ {
+  "emoji": "🔬",
+  "name": "microscope",
+  "keywords": [
+   "research"
+  ]
+ },
+ {
+  "emoji": "🧱",
+  "name": "brick",
+  "keywords": [
+   "wall",
+   "level"
+  ]
+ },
+ {
+  "emoji": "🪜",
+  "name": "ladder",
+  "keywords": [
+   "pyramid",
+   "scale"
+  ]
+ },
+ {
+  "emoji": "🪤",
+  "name": "mouse trap",
+  "keywords": [
+   "trap",
+   "fakeout"
+  ]
+ },
+ {
+  "emoji": "🧲",
+  "name": "magnet",
+  "keywords": [
+   "magnet",
+   "level"
+  ]
+ },
+ {
+  "emoji": "🪂",
+  "name": "parachute",
+  "keywords": [
+   "stop",
+   "loss"
+  ]
+ },
+ {
+  "emoji": "🔗",
+  "name": "link",
+  "keywords": [
+   "link"
+  ]
+ },
+ {
+  "emoji": "🇺🇸",
+  "name": "flag: United States",
+  "keywords": [
+   "usa",
+   "usd",
+   "dollar"
+  ]
+ },
+ {
+  "emoji": "🇪🇺",
+  "name": "flag: European Union",
+  "keywords": [
+   "eur",
+   "euro"
+  ]
+ },
+ {
+  "emoji": "🇬🇧",
+  "name": "flag: United Kingdom",
+  "keywords": [
+   "gbp",
+   "pound"
+  ]
+ },
+ {
+  "emoji": "🇯🇵",
+  "name": "flag: Japan",
+  "keywords": [
+   "jpy",
+   "yen"
+  ]
+ },
+ {
+  "emoji": "🇨🇭",
+  "name": "flag: Switzerland",
+  "keywords": [
+   "chf",
+   "franc"
+  ]
+ },
+ {
+  "emoji": "🇨🇦",
+  "name": "flag: Canada",
+  "keywords": [
+   "cad"
+  ]
+ },
+ {
+  "emoji": "🇦🇺",
+  "name": "flag: Australia",
+  "keywords": [
+   "aud"
+  ]
+ },
+ {
+  "emoji": "🇨🇳",
+  "name": "flag: China",
+  "keywords": [
+   "cny"
+  ]
+ },
+ {
+  "emoji": "🇩🇪",
+  "name": "flag: Germany",
+  "keywords": [
+   "dax"
+  ]
+ },
+ {
+  "emoji": "1️⃣",
+  "name": "keycap: 1",
+  "keywords": [
+   "one",
+   "first"
+  ]
+ },
+ {
+  "emoji": "2️⃣",
+  "name": "keycap: 2",
+  "keywords": [
+   "two",
+   "second"
+  ]
+ },
+ {
+  "emoji": "3️⃣",
+  "name": "keycap: 3",
+  "keywords": [
+   "three",
+   "third"
+  ]
+ },
+ {
+  "emoji": "🅰️",
+  "name": "A button (blood type)",
+  "keywords": [
+   "a",
+   "grade"
+  ]
+ },
+ {
+  "emoji": "🅱️",
+  "name": "B button (blood type)",
+  "keywords": [
+   "b",
+   "grade"
+  ]
+ },
+ {
+  "emoji": "🆕",
+  "name": "NEW button",
+  "keywords": [
+   "new"
+  ]
+ },
+ {
+  "emoji": "💯",
+  "name": "hundred points",
+  "keywords": [
+   "perfect"
+  ]
+ }
+]

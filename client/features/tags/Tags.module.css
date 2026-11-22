@@ -91,6 +91,78 @@
   flex: 0 0 7.5rem;
 }
 
+/*
+ * The emoji box (UX-11 item 21, D-1071): under the field, in place, on the raised ground behind a strong hairline — as a
+ * menu sits — over what is below it, never moving it. Laid against the field's end when the start would leave the window
+ * (`data-anchor`). The grid scrolls inside its own height; each emoji is a press the size of a mark, in the system's font.
+ */
+.emojiField {
+  position: relative;
+  display: block;
+}
+
+.emojiBox {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-start: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: 18rem;
+  max-inline-size: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.emojiBox[data-anchor='end'] {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+.emojiTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.emojiTop > input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.emojiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
+  max-block-size: 12rem;
+  overflow-y: auto;
+}
+
+.emoji {
+  display: grid;
+  place-items: center;
+  block-size: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.emoji:hover {
+  background: var(--bg-hover);
+}
+
+.emojiEmpty {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
 .colour {
   display: inline-flex;
   align-items: center;

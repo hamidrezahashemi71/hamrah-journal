@@ -5908,7 +5908,7 @@ English is the source (O4). The three lines are named as the panel's own figures
 - **Q1** — the icon's third state: «بخشی» (proposed) or «نیمه»?
 - **Q2** — the row's first cell: «چارت» (proposed) or «روی چارت»?
 
-## 143. UX-11B5 — the sidebar's tools, «دیده شد» (UX-11 items 24–27, D-1069), «پلن‌های فعال» and the filter's names (items 9 + 10, D-1070) — **PROPOSED**, for his ruling
+## 143. UX-11B5 — the sidebar's tools, «دیده شد» (UX-11 items 24–27, D-1069), «پلن‌های فعال» and the filter's names (items 9 + 10, D-1070), the tag form's emoji box (item 21, D-1071) — **PROPOSED**, for his ruling
 
 English is the source (O4). The four tools and the archive icon are named by their pages' own approved titles
 («متاتریدر», «محاسبهٔ حجم», «پشتیبان», «تنظیمات», «حساب‌های بایگانی‌شده»), as their tooltips and spoken names — no new
@@ -5936,3 +5936,17 @@ words there. The reminders' empty line keeps its approved words (§70, as UX-11B
 | `only(name)` | each choice's name, read aloud: pressing it keeps that choice alone and closes the panel (item 10) | Only {name} | فقط {name} |
 
 - **Q2** — a name's spoken press: «فقط …» (proposed: «فقط یادداشت»), or «فقط همین: …»?
+
+### The tag form's emoji box (`client/features/tags/locale`, `picker`)
+
+The emoji themselves are named in English only (CLDR's short names, read aloud and searched) — 150 Farsi names would
+be a review of their own; the search's placeholder says so.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `picker.box` | the box's name, read aloud | Emoji | ایموجی‌ها |
+| `picker.search` | the search's placeholder and name | Search in English | جست‌وجو به انگلیسی |
+| `picker.none` | the quiet press that empties the field | No emoji | بدون ایموجی |
+| `picker.nothing` | a search that finds none | No emoji by that name. | ایموجی‌ای با این نام نیست. |
+
+- **Q3** — the search's placeholder: «جست‌وجو به انگلیسی» (proposed), or «جست‌وجو (نام انگلیسی)»?
