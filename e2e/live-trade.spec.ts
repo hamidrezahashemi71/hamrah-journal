@@ -241,6 +241,15 @@ test('reads at the interval chosen in Settings, and never faster than 30 s', asy
   expect(terminal.reads.length).toBe(again)
 })
 
+/**
+ * The plan form's own gate preview (PLAN-2, D-765): 300 ms after it opens it asks the executor's gates with a body —
+ * `POST /api/executor/plan-gates`, a read that writes nothing (`executor-routes.ts`). Whether it had left before the
+ * check below depended on the machine's speed — the 2026-11-21 23:03 gate saw exactly it, and only it (FLAKY-5, D-1063).
+ * So the check is blind to that one method and path, and to nothing else: a card's POST, PATCH or DELETE, a send, a
+ * cancel, a replace, an image, a link or a tag still fail it.
+ */
+const GATE_PREVIEW = `POST ${WEB_ORIGIN}/api/executor/plan-gates`
+
 test('«Plan» opens a #plan with the next add’s figures, and nothing is saved by it', async ({ page }) => {
   const { terminal, card } = await liveDay(page, 'Live plan')
   await toggle(card).click()
@@ -250,7 +259,7 @@ test('«Plan» opens a #plan with the next add’s figures, and nothing is saved
   const form = page.getByRole('dialog')
   await expect(form.getByLabel('Entry', { exact: true })).toHaveValue('4155.30')
   await expect(form.getByLabel('Stop', { exact: true })).toHaveValue('4147.30')
-  expect(terminal.sent).toEqual([])
+  expect(terminal.sent.filter((sent) => sent !== GATE_PREVIEW)).toEqual([])
 })
 
 test.describe('in Farsi', () => {

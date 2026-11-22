@@ -11,6 +11,7 @@ import type { MutedToday, TelegramSkip } from '../shared/schemas/telegram-prefs.
 import type { TelegramSend } from '../shared/schemas/telegram-send.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { loss, postCard, todayAndYesterday } from './journal-api.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **The live guard's strip on the day view** (5L-A).
@@ -229,14 +230,29 @@ test('a budget whose risk is not known says why, a locked day says what the stop
  * (`scale_differs`, a subset of `unpriced`). The budget line's reason says the same thing in its own clause.
  * Red-proof, against this file alone: every unpriced symbol said as "not defined" turned the first assertion red.
  */
+/**
+ * The stub's own answer to the page's alerts read — armed before a load, awaited before an assertion, so the assertion's
+ * wait starts once the page holds what it is to draw (FLAKY-5, D-1063; FLAKY-3's `firstRead`, D-1010).
+ */
+const alertsAnswered = (page: Page): Promise<unknown> =>
+  page.waitForResponse((answer) => /^\/api\/live\/accounts\/[^/]+\/alerts$/.test(new URL(answer.url()).pathname))
+
 test('an open symbol the account does not define, and one it defines at another scale, are each said as what they are', async ({ page }) => {
   const { today } = todayAndYesterday()
+  // The page's day is the spec's (FLAKY-5, D-1063). Run 2026-11-21 23:58's shard 4 reached this test at ~23:59:50 and
+  // ran past local midnight: `today` was read here before it, the page's `localDay()` after it, so the strip took the
+  // day for a past one, drew no live status, and the lines never came. Its timers still run: the guard's beat is as before.
+  await page.clock.setFixedTime(new Date(`${today}T12:31:00+03:30`))
   const accountId = await accountByApi(page, 'Guard unpriced', NO_RULES)
   const guard = watching(accountId, today)
   const both = guard.state === 'watching' ? { ...guard, unpriced: ['BTCUSD', 'XAUUSD'], scale_differs: ['XAUUSD'] } : guard
   const unknown: BudgetStatus = { budget_minor: 100_000, halved: false, used: { state: 'unknown', reason: 'unpriced' }, lock: null }
   await answerAlerts(page, [], withBudget(both, unknown))
-  await openDayOf(page, accountId, today)
+  await page.goto(`/#/accounts/${accountId}/${today.slice(0, 7)}?day=${today}`)
+  const first = alertsAnswered(page) // armed after the goto: `openDayOf` reloads, and it is the reloaded page that draws
+  await page.reload()
+  await first
+  await expect(newCardButton(page, 'PLAN')).toBeEnabled()
 
   const status = page.locator('[data-guard="watching"]')
   await expect(status.locator('[data-guard-unpriced]')).toHaveText([
@@ -248,7 +264,9 @@ test('an open symbol the account does not define, and one it defines at another 
   // Only the scale differs: the sentence about defining is not said, because the symbol is defined.
   await page.unroute('**/api/live/accounts/*/alerts*')
   await answerAlerts(page, [], guard.state === 'watching' ? { ...guard, unpriced: ['XAUUSD'], scale_differs: ['XAUUSD'] } : guard)
+  const again = alertsAnswered(page)
   await page.reload()
+  await again
   await expect(status.locator('[data-guard-unpriced]')).toHaveText(['Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales. The guard’s other rules still run.'])
 })
 

@@ -46,71 +46,123 @@ const top = async (page: Page, selector: string): Promise<{ y: number; bottom: n
   return { y: box?.y ?? NaN, bottom: (box?.y ?? NaN) + (box?.height ?? NaN) }
 }
 
+const NO_RELEASE: NewsDay = { state: 'known', events: [] }
+
+/**
+ * **One day header, measured in one state at a time** (FLAKY-5, D-1063). Until then one test walked all five states —
+ * five day loads, five network-idle waits — and ran at 34–37 s of its 30-s limit in a four-shard gate. Each test now
+ * measures the reference («no call, no release») and ONE other state in the same page, so the 0.5-px tolerance is
+ * between two measures of the same run, as before, and every assertion of the five states is still made.
+ */
+interface Header {
+  readonly page: Page
+  readonly today: string
+  readonly width: number
+  /** What the stubbed news read answers — the state being measured (the stub reads it on each request). */
+  news: NewsDay
+}
+
+async function aHeader(page: Page, width: number): Promise<Header> {
+  const { today } = todayAndYesterday()
+  await page.clock.setFixedTime(new Date(`${today}T12:00:00+03:30`))
+  const day: Header = { page, today, width, news: NO_RELEASE }
+  await page.route('**/api/news-days/**', (route: Route) => route.fulfill({ json: { days: { [today]: day.news } } }))
+  return day
+}
+
+/** An account with three calls (the last with a long reason) and four moods (FIELD-1F), the last with a long note. */
+async function calledAccount(day: Header): Promise<string> {
+  const { page, today } = day
+  const called = await accountByApi(page, `Rows called ${String(day.width)}`, NO_RULES)
+  for (const [context, note] of [['DOWN', ''], ['RANGE', ''], ['UP', LONG_REASON]] as const) {
+    const response = await page.request.post(`/api/day-context/accounts/${called}/days/${today}`, { data: { context, note, source: 'OWNER' } })
+    expect(response.ok(), `the call was set: ${await response.text()}`).toBe(true)
+  }
+  // Neither the chip nor the history line may move a row.
+  for (const [mood, note] of [['CALM', ''], ['IMPATIENT', ''], ['ANGRY', ''], ['TIRED', LONG_REASON.slice(0, 80).trim()]] as const) {
+    const response = await page.request.post(`/api/day-mood/accounts/${called}/days/${today}`, { data: { mood, note } })
+    expect(response.ok(), `the mood was set: ${await response.text()}`).toBe(true)
+  }
+  return called
+}
+
+/** Opens the day in one state and checks the header's rows in their order; the calendar's top is its result. */
+async function measure(day: Header, label: string, account: { readonly id: string; readonly calls: 'none' | 'three' }, news: NewsDay): Promise<number> {
+  const { page } = day
+  day.news = news
+  await openDayOf(page, account.id, day.today)
+  await expect(header(page).locator('[data-tile-start]')).toBeVisible()
+  // The calls and the moods are behind their collapsed buttons; the status line holds the call in force only (Q2).
+  await expect(header(page).locator('[data-history-panel]')).toHaveCount(0)
+  if (account.calls === 'three') {
+    await expect(header(page).locator('[data-context-status]')).not.toContainText('نزولی')
+    await expect(header(page).locator('[data-mood-chip]')).toHaveAttribute('data-day-mood', 'TIRED')
+  }
+  if (news.state === 'known' && news.events.length > 0) await expect(header(page).locator('[data-news-plan-toggle]')).toHaveText('و 5 رویداد دیگر')
+  await page.waitForLoadState('networkidle')
+  const calendar = (await top(page, '[role="tablist"]')).y
+
+  // The rows, in their order: the month, the call, the histories' line, the sessions, the tile, the news, the
+  // calendar («پلن‌های باز» between the last two left in UX-6A item 3, D-811).
+  const rows = [
+    await top(page, 'header[data-sticky-bar] h2'),
+    await top(page, '[data-header-row="context"]'),
+    await top(page, '[data-header-row="history"]'),
+    await top(page, '[data-header-row="sessions"]'),
+    await top(page, '[data-balance-tile]'),
+    await top(page, '[data-news-plan]'),
+    await top(page, '[role="tablist"]'),
+  ]
+  for (let index = 1; index < rows.length; index += 1) {
+    expect(rows[index]?.y ?? NaN, `${label}: row ${String(index + 1)} is below row ${String(index)}`).toBeGreaterThanOrEqual((rows[index - 1]?.bottom ?? Infinity) - 0.5)
+  }
+  return calendar
+}
+
+/** The reference every state is held to: an account with no call, on a day with no release — its calendar, and the account. */
+async function reference(day: Header): Promise<{ readonly first: number; readonly plain: string }> {
+  const plain = await accountByApi(day.page, `Rows plain ${String(day.width)}`, NO_RULES)
+  const first = await measure(day, 'no call, no release', { id: plain, calls: 'none' }, NO_RELEASE)
+  await expect(header(day.page).locator('[data-news-plan]')).toHaveText('امروز خبر مهمی نیست')
+  return { first, plain }
+}
+
+const sameHeight = (label: string, y: number, first: number): void => {
+  expect(Math.abs(y - first), `${label}: the calendar at ${String(y)}, not ${String(first)}`).toBeLessThanOrEqual(0.5)
+}
+
 for (const width of [390, 1280]) {
   test.describe(`at ${String(width)} px`, () => {
     test.use({ viewport: { width, height: 900 } })
 
-    test('the calendar sits at one height whatever the day holds, and the toggle never shares the tile’s row', async ({ page }) => {
-      const { today } = todayAndYesterday()
-      await page.clock.setFixedTime(new Date(`${today}T12:00:00+03:30`))
-      let news: NewsDay = { state: 'known', events: [] }
-      await page.route('**/api/news-days/**', (route: Route) => route.fulfill({ json: { days: { [today]: news } } }))
+    test('the calendar sits at one height with six releases, and the toggle never shares the tile’s row', async ({ page }) => {
+      const day = await aHeader(page, width)
+      const { first, plain } = await reference(day)
+      sameHeight('no call, six releases', await measure(day, 'no call, six releases', { id: plain, calls: 'none' }, { state: 'known', events: sixReleases(day.today) }), first)
+    })
 
-      const plain = await accountByApi(page, `Rows plain ${String(width)}`, NO_RULES)
-      const called = await accountByApi(page, `Rows called ${String(width)}`, NO_RULES)
-      for (const [context, note] of [['DOWN', ''], ['RANGE', ''], ['UP', LONG_REASON]] as const) {
-        const response = await page.request.post(`/api/day-context/accounts/${called}/days/${today}`, { data: { context, note, source: 'OWNER' } })
-        expect(response.ok(), `the call was set: ${await response.text()}`).toBe(true)
-      }
-      // And four moods (FIELD-1F), the last with a long note: neither the chip nor the history line may move a row.
-      for (const [mood, note] of [['CALM', ''], ['IMPATIENT', ''], ['ANGRY', ''], ['TIRED', LONG_REASON.slice(0, 80).trim()]] as const) {
-        const response = await page.request.post(`/api/day-mood/accounts/${called}/days/${today}`, { data: { mood, note } })
-        expect(response.ok(), `the mood was set: ${await response.text()}`).toBe(true)
-      }
-
-      const seen: Record<string, number> = {}
-      async function measure(label: string, accountId: string, day: NewsDay): Promise<void> {
-        news = day
-        await openDayOf(page, accountId, today)
-        await expect(header(page).locator('[data-tile-start]')).toBeVisible()
-        // The calls and the moods are behind their collapsed buttons; the status line holds the call in force only (Q2).
-        await expect(header(page).locator('[data-history-panel]')).toHaveCount(0)
-        if (accountId === called) {
-          await expect(header(page).locator('[data-context-status]')).not.toContainText('نزولی')
-          await expect(header(page).locator('[data-mood-chip]')).toHaveAttribute('data-day-mood', 'TIRED')
-        }
-        if (day.state === 'known' && day.events.length > 0) await expect(header(page).locator('[data-news-plan-toggle]')).toHaveText('و 5 رویداد دیگر')
-        await page.waitForLoadState('networkidle')
-        seen[label] = (await top(page, '[role="tablist"]')).y
-
-        // The rows, in their order: the month, the call, the histories' line, the sessions, the tile, the news, the
-        // calendar («پلن‌های باز» between the last two left in UX-6A item 3, D-811).
-        const rows = [
-          await top(page, 'header[data-sticky-bar] h2'),
-          await top(page, '[data-header-row="context"]'),
-          await top(page, '[data-header-row="history"]'),
-          await top(page, '[data-header-row="sessions"]'),
-          await top(page, '[data-balance-tile]'),
-          await top(page, '[data-news-plan]'),
-          await top(page, '[role="tablist"]'),
-        ]
-        for (let index = 1; index < rows.length; index += 1) {
-          expect(rows[index]?.y ?? NaN, `${label}: row ${String(index + 1)} is below row ${String(index)}`).toBeGreaterThanOrEqual((rows[index - 1]?.bottom ?? Infinity) - 0.5)
-        }
-      }
-
-      await measure('no call, no release', plain, { state: 'known', events: [] })
-      await expect(header(page).locator('[data-news-plan]')).toHaveText('امروز خبر مهمی نیست')
-      await measure('no call, six releases', plain, { state: 'known', events: sixReleases(today) })
-      await measure('three calls, no release', called, { state: 'known', events: [] })
+    test('the calendar sits at one height with three calls and four moods, and the toggle never shares the tile’s row', async ({ page }) => {
+      const day = await aHeader(page, width)
+      const { first } = await reference(day)
+      const called = await calledAccount(day)
+      sameHeight('three calls, no release', await measure(day, 'three calls, no release', { id: called, calls: 'three' }, NO_RELEASE), first)
       // The long reason is cut short on screen and whole in the tooltip.
       await expect(header(page).locator('[data-context-status]')).toHaveAttribute('title', new RegExp(LONG_REASON))
-      await measure('three calls, six releases', called, { state: 'known', events: sixReleases(today) })
-      await measure('three calls, calendar unknown', called, { state: 'unknown' })
-      await expect(header(page).locator('[data-news-plan]')).toHaveText('تقویم خبر در دسترس نیست')
+    })
 
-      const first = seen['no call, no release'] ?? NaN
-      for (const [label, y] of Object.entries(seen)) expect(Math.abs(y - first), `${label}: the calendar at ${String(y)}, not ${String(first)}`).toBeLessThanOrEqual(0.5)
+    test('the calendar sits at one height with three calls and six releases, and the toggle never shares the tile’s row', async ({ page }) => {
+      const day = await aHeader(page, width)
+      const { first } = await reference(day)
+      const called = await calledAccount(day)
+      sameHeight('three calls, six releases', await measure(day, 'three calls, six releases', { id: called, calls: 'three' }, { state: 'known', events: sixReleases(day.today) }), first)
+    })
+
+    test('the calendar sits at one height with three calls and an unknown calendar, and the toggle never shares the tile’s row', async ({ page }) => {
+      const day = await aHeader(page, width)
+      const { first } = await reference(day)
+      const called = await calledAccount(day)
+      sameHeight('three calls, calendar unknown', await measure(day, 'three calls, calendar unknown', { id: called, calls: 'three' }, { state: 'unknown' }), first)
+      await expect(header(page).locator('[data-news-plan]')).toHaveText('تقویم خبر در دسترس نیست')
     })
 
     test('choosing a call opens its reason line, and the calendar moves by that line only', async ({ page }) => {

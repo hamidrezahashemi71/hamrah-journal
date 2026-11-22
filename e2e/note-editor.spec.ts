@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { accountByApi } from './account-api.ts'
 import { blur, dialogClosed, discardPrompt, noteValue, openADay, readScreen, unfoldAll } from './helpers.ts'
-import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
+import { postCard, todayAndYesterday } from './journal-api.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **The #note editor, as he uses it** (NOTE-1A, the brief's items 1–3; D-964 … D-967) — the journey against the real
@@ -21,13 +23,18 @@ const editor = (page: Page): Locator => page.getByRole('textbox', { name: 'Note'
 const isWrite = (method: string): boolean => method === 'PUT' || method === 'PATCH' || method === 'POST'
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
-async function aNote(page: Page, name: string, body: string): Promise<{ accountId: string; day: string; id: string }> {
-  await openADay(page, name)
-  const accountId = accountOnPage(page)
+/**
+ * A note on today's page, open, with the autosave on `autosave` seconds — 15, its floor, unless a test says otherwise.
+ * Lightened in FLAKY-5 (D-1063): the account and the card by the API, the interval stored before the page's first
+ * script, one load — where it was the accounts screen's form, a post, a stored interval and a reload.
+ */
+async function aNote(page: Page, name: string, body: string, autosave = '15'): Promise<{ accountId: string; day: string; id: string }> {
+  const accountId = await accountByApi(page, name, { risk_pct_max_bp: null, rr_min_hundredths: null })
   const { today } = todayAndYesterday()
   const { id } = await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, occurred_at: `${today}T10:00:00+03:30`, body })
-  await page.evaluate(() => { localStorage.setItem('hamrah.noteAutosave', '15') })
-  await page.reload()
+  await page.addInitScript((seconds) => { try { localStorage.setItem('hamrah.noteAutosave', seconds) } catch { /* not this origin's page */ } }, autosave)
+  await page.goto(`/#/accounts/${accountId}/${today.slice(0, 7)}?day=${today}`)
+  await expect(newCardButton(page, 'PLAN')).toBeEnabled()
   await unfoldAll(page)
   return { accountId, day: today, id }
 }
@@ -52,7 +59,12 @@ async function openEditor(page: Page, text: string): Promise<void> {
   await expect(editor(page)).toBeVisible()
 }
 
-test('autosaves with no history row, seals once on close, saves and stays on Ctrl+S, and Esc asks only while words are unwritten', async ({ page }) => {
+/*
+ * One journey until FLAKY-5 (D-1063), split at its "and", as FLAKY-3 split its neighbours (D-1010): it ran at 29–30 of
+ * its 30 s in a four-shard gate and failed at 30.5 s in another run. The second half starts from the words the first one
+ * leaves, so every claim is still asserted — and its rows exactly, never a looser count.
+ */
+test('autosaves with no history row, and seals once on close', async ({ page }) => {
   const at = await aNote(page, 'Note editor autosave', 'Part 1')
   await openEditor(page, 'Part 1')
   await editor(page).press('Control+End')
@@ -68,7 +80,11 @@ test('autosaves with no history row, seals once on close, saves and stays on Ctr
   await sealed
   await dialogClosed(page)
   expect((await edits(page, at.id)).map((one) => one.changes)).toEqual([[{ field: 'body', from: 'Part 1', to: 'Part 1 — the range held.' }]])
+})
 
+test('saves and stays on Ctrl+S, and Esc asks only while words are unwritten', async ({ page }) => {
+  // What the seal above leaves; the autosave at its slowest, so no tick writes the words before the first Esc.
+  const at = await aNote(page, 'Note editor save', 'Part 1 — the range held.', '120')
   // Typed and not yet written: Esc asks; a second Esc keeps him writing. Ctrl+S saves, stays open, and is one more row.
   await openEditor(page, 'Part 1 — the range held.')
   await editor(page).press('Control+End')
@@ -81,11 +97,12 @@ test('autosaves with no history row, seals once on close, saves and stays on Ctr
   await page.keyboard.press('Control+s')
   await saved
   await expect(editor(page)).toBeVisible()
-  expect(await edits(page, at.id)).toHaveLength(2)
+  const theSave = [[{ field: 'body', from: 'Part 1 — the range held.', to: 'Part 1 — the range held. Then the signal bar.' }]]
+  expect((await edits(page, at.id)).map((one) => one.changes)).toEqual(theSave)
   // Saved, nothing new: Esc closes with no question and no write.
   await page.keyboard.press('Escape')
   await dialogClosed(page)
-  expect(await edits(page, at.id)).toHaveLength(2)
+  expect((await edits(page, at.id)).map((one) => one.changes)).toEqual(theSave)
   expect((await stored(page, at)).body).toBe('Part 1 — the range held. Then the signal bar.')
 })
 
