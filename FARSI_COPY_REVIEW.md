@@ -5883,7 +5883,7 @@ are §128's, approved; the figure is `Money`'s.
 
 - **Q3** — the figure after the time, as above (proposed), or before it («پر شد با +125.50 USD: معاملهٔ 16:04»)?
 
-## 142. UX-11B4 — a plan's lines on the chart, one by one from «پنل پلن‌ها» (UX-11 item 3, D-1067) — **PROPOSED**, for his ruling
+## 142. UX-11B4 — a plan's lines on the chart, one by one from «پنل پلن‌ها» (UX-11 item 3, D-1067) — **APPROVED by the owner, 2026-11-22** (Q1 «بخشی»; Q2 «چارت»; both as proposed)
 
 English is the source (O4). The three lines are named as the panel's own figures above them name their prices
 (`cards/risk/locale` `position`, approved): «قیمت ورود», «حد ضرر», «حد سود». A failed press says §118's approved line
