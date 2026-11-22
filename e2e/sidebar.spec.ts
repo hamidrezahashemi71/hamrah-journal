@@ -10,11 +10,15 @@ import { todayAndYesterday } from './journal-api.ts'
  *
  * **UX-3:** the backups are a page of their own (`#/backups`, D-437), and the sidebar can be put away — it slides, it
  * does not slide for someone who asked for less motion, and the choice outlives a reload (D-438).
+ *
+ * **UX-11 items 24 and 25 (D-1069):** MetaTrader, the calculator, the backups and Settings are one row of icons under the
+ * names, each named by its tooltip's words; the archived accounts are reached from «حساب‌ها»' bar, not the sidebar.
  */
 
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Journal navigation' })
 const switcher = (page: Page) => page.locator('#account-switcher')
+const tools = (page: Page) => sidebar(page).getByRole('group', { name: 'Tools' })
 
 test('the switcher opens another account’s journal, and offers no archived one', async ({ page }, info) => {
   const tag = info.project.name
@@ -42,25 +46,45 @@ test('each item goes where it says, and marks where you are', async ({ page }) =
   await expect(page).toHaveURL(/#\/accounts$/)
   await expect(sidebar(page).getByRole('link', { name: 'Accounts', exact: true })).toHaveAttribute('aria-current', 'page')
 
-  await sidebar(page).getByRole('link', { name: 'Archived accounts', exact: true }).click()
+  // UX-11 item 25: the archived accounts are «حساب‌ها»' — reached from its bar, marked as it, and their back is «حساب‌ها».
+  await expect(sidebar(page).getByRole('link', { name: 'Archived accounts' })).toHaveCount(0)
+  await page.locator('[data-column]').getByRole('link', { name: 'Archived accounts', exact: true }).click()
   await expect(page).toHaveURL(/#\/archived$/)
-  await expect(sidebar(page).getByRole('link', { name: 'Archived accounts', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(sidebar(page).getByRole('link', { name: 'Accounts', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.locator('[data-back]').click()
+  await expect(page).toHaveURL(/#\/accounts$/)
 
-  await sidebar(page).getByRole('link', { name: 'MetaTrader', exact: true }).click()
+  // UX-11 item 24: the tools, in the row's order — the order Tab takes them in.
+  const names = await tools(page).locator('a, button').evaluateAll((controls) => controls.map((control) => control.getAttribute('aria-label')))
+  expect(names).toEqual(['MetaTrader', 'Position size', 'Backup', 'Settings'])
+  await expect(sidebar(page).getByRole('list').getByRole('link', { name: 'MetaTrader' }), 'no longer a name in the list').toHaveCount(0)
+
+  await tools(page).getByRole('link', { name: 'MetaTrader', exact: true }).click()
   await expect(page).toHaveURL(/#\/terminal$/)
+  await expect(tools(page).getByRole('link', { name: 'MetaTrader', exact: true })).toHaveAttribute('aria-current', 'page')
 
-  /** The calculator sizes against a journal's balance: off a journal it is offered but not pressable. */
-  await expect(sidebar(page).getByRole('button', { name: 'Position size' })).toBeDisabled()
+  /** The calculator sizes against a journal's balance: off a journal it is offered but not pressable — and a keyboard
+   *  still reaches it and is told why (`aria-disabled`; a native `disabled` would take it out of the Tab order). */
+  const calculator = tools(page).getByRole('button', { name: 'Position size' })
+  await expect(calculator).toBeDisabled()
+  await calculator.focus()
+  await expect(calculator).toBeFocused()
+  await expect(page.locator('[data-tooltip]').first()).toContainText("Open an account's journal to size a position against its balance.")
 
   // UX-6B (D-820): the backups are Settings' «پشتیبان»; the sidebar kept its own way in.
-  await sidebar(page).getByRole('link', { name: 'Backup', exact: true }).click()
+  await tools(page).getByRole('link', { name: 'Backup', exact: true }).click()
   await expect(page).toHaveURL(/#\/settings\/backup$/)
-  await expect(sidebar(page).getByRole('link', { name: 'Backup', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(tools(page).getByRole('link', { name: 'Backup', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('[data-backup-panel]')).toHaveAttribute('data-backup-panel', 'open')
+
+  await tools(page).getByRole('link', { name: 'Settings', exact: true }).click()
+  await expect(page).toHaveURL(/#\/settings\/account/)
+  await expect(tools(page).getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute('aria-current', 'page')
 
   await sidebar(page).getByRole('link', { name: 'Journal', exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`#/accounts/${accountId}/`))
-  await sidebar(page).getByRole('button', { name: 'Position size' }).click()
+  await expect(calculator).toBeEnabled()
+  await calculator.click()
   await expect(page.getByRole('dialog', { name: 'Position size' })).toBeVisible()
 })
 
@@ -80,7 +104,8 @@ test('at the minimum width, 640px, nothing scrolls sideways and the column keeps
   const toggle = await page.locator('[data-sidebar-toggle]').boundingBox()
   expect(toggle?.x ?? Number.NaN).toBeGreaterThanOrEqual(nav?.x ?? Number.NaN)
   expect((toggle?.x ?? Number.NaN) + (toggle?.width ?? Number.NaN)).toBeLessThanOrEqual((nav?.x ?? Number.NaN) + 160)
-  const lastItem = await sidebar(page).getByRole('link', { name: 'Backup', exact: true }).boundingBox()
+  // UX-11 item 24: the tools' row is the rail's last control above the reminders; the toggle is under it, never on it.
+  const lastItem = await tools(page).boundingBox()
   expect(toggle?.y ?? Number.NaN, 'and under the last item, not on it').toBeGreaterThan((lastItem?.y ?? Number.NaN) + (lastItem?.height ?? Number.NaN))
 })
 

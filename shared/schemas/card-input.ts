@@ -86,7 +86,7 @@ const SYNC_ONLY_STOPS = { stop_source: true, stop_set_broker_time: true, startup
 /**
  * **A #note's «یادآور», saved with the card** (FIELD-1C, plan dialog Q4, D-590): one request, one transaction — the card
  * and its reminder are written together or not at all. Absent leaves the card's reminder as it is; null ends it
- * («انجام شد», kept); a reminder sets it. Refused on a kind the registry does not offer it for (`offersReminder`).
+ * («دیده شد», kept); a reminder sets it. Refused on a kind the registry does not offer it for (`offersReminder`).
  * Not a column: the route takes it out before the card is written.
  */
 const CARD_REMINDER = { reminder: ReminderInputSchema.nullable().optional() }

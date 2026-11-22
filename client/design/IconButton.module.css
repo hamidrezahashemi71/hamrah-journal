@@ -39,3 +39,17 @@
   cursor: not-allowed;
   color: var(--text-disabled);
 }
+
+/*
+ * **A place as an icon** (UX-11 items 24 and 25, D-1069): an `<a>` wearing the ghost `sm` button's look (its classes are
+ * `Button.module.css`'s), so the sidebar's tools read as one row with the bars' icons. The page on screen is marked as
+ * the sidebar's list marks a name — the surface's ground and the primary ink — never colour alone: a fill as well.
+ */
+.link {
+  text-decoration: none;
+}
+
+.link[aria-current='page'] {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}

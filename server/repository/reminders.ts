@@ -66,7 +66,7 @@ export function setReminderOfCard(db: Db, cardId: string, input: ReminderInput, 
 
 /**
  * **A card's reminder as its save asked** (FIELD-1C, Q4, D-590) — called inside the card's own transaction, so the card
- * and its reminder are written together or not at all. `undefined` leaves it; `null` ends the open one («انجام شد»,
+ * and its reminder are written together or not at all. `undefined` leaves it; `null` ends the open one («دیده شد»,
  * kept); a reminder sets it. A kind the registry does not offer reminders for is refused before anything is written.
  */
 export function applyCardReminder(

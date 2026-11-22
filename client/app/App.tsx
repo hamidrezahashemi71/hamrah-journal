@@ -28,7 +28,7 @@ import { Button, ToastProvider, Toolbar, ToolbarBackContext, ToolbarEndContext }
 import { COMMON_WORDS } from '../design/locale/index.ts'
 import { APP_WORDS } from './locale/index.ts'
 import { useWords } from './locale/useWords.ts'
-import { BACK } from './BackButton.tsx'
+import { BACK, BACK_TO_ACCOUNTS } from './BackButton.tsx'
 import { landingRoute, readLastAccount, writeLastAccount } from './landing.ts'
 import { Preferences } from './Preferences.tsx'
 import { Sidebar } from './sidebar/Sidebar.tsx'
@@ -137,7 +137,7 @@ function Journal() {
     // rather than a width on each page, so a fourth route cannot forget it.
     <ToolbarEndContext value={PREFERENCES}>
       {/* Every page but the journal starts its bar with the back icon (UX-10A item 5): the journal is where it leads. */}
-      <ToolbarBackContext value={route.name === 'month' || route.name === 'played' ? null : BACK}>
+      <ToolbarBackContext value={route.name === 'month' || route.name === 'played' ? null : route.name === 'archived' ? BACK_TO_ACCOUNTS : BACK}>
       <CalculatorRequests value={calculatorRequests}>
       <CardClipboardContext value={cardClipboard}>
       {/* The setups and AI sources, read once for every page that names one (SET-1) — and again after a restore. */}

@@ -10,7 +10,7 @@ import { LESSONS_WORDS } from '../../features/lessons/locale/index.ts'
 import { CALCULATOR_WORDS } from '../../features/calculator/locale/index.ts'
 import { monthOf } from '../../features/journal/month.ts'
 import { TERMINAL_WORDS } from '../../features/terminal/locale/index.ts'
-import { Arrow, Button, SelectMenu } from '../../design/index.ts'
+import { Arrow, Button, IconButton, SelectMenu } from '../../design/index.ts'
 import { readLastAccount } from '../landing.ts'
 import { APP_WORDS } from '../locale/index.ts'
 import { useWords } from '../locale/useWords.ts'
@@ -31,6 +31,11 @@ import styles from './Sidebar.module.css'
  * Plain anchors where an item is a place (the browser's own link behaviour, middle-click included), a button where it
  * is an action — the calculator opens over the journal it sizes against, so it is offered only on a journal.
  * «آمار» (STATS-1A) is the shown account's statistics; on that page the switcher changes the page's account.
+ *
+ * **The places to read stay a list of names; the tools are one row of icons under it** (UX-11 item 24, D-1069): «متاتریدر»,
+ * «محاسبهٔ حجم», «پشتیبان», «تنظیمات» — each named by its tooltip and its spoken name in today's words, the page on screen
+ * marked as the list marks a name. Off a journal the calculator is `aria-disabled`, not `disabled`, so the keyboard still
+ * reaches it and its tooltip says why. «حساب‌های بایگانی‌شده» left the rail (item 25): it is reached from «حساب‌ها»' bar, which is marked while it is open.
  *
  * **It can be put away** (UX-3 item 5, D-438): the rail slides to nothing and the column takes the room. The toggle is
  * outside the `<nav>` — fixed at the window's bottom start corner, where the rail is empty — so it is in the same place
@@ -73,6 +78,7 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator, draw
   const today = localDay()
   const journalHash = shown === null ? null : routeToHash({ name: 'month', accountId: shown.id, month: monthOf(today), day: today })
 
+  const onJournal = route.name === 'month'
   const toggleLabel = open ? words.hide : words.show
   const drawerOpen = drawer.phone && open
   const { onClose } = drawer
@@ -113,23 +119,19 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator, draw
         <Item section="stats" current={section} href={shown === null ? null : routeToHash({ name: 'stats', accountId: shown.id })} label={stats.title} />
         <Item section="lessons" current={section} href={routeToHash({ name: 'lessons' })} label={lessons.title} />
         <Item section="accounts" current={section} href="#/accounts" label={accountsWords.title} />
-        <Item section="archived" current={section} href="#/archived" label={accountsWords.archived.title} />
-        <Item section="terminal" current={section} href="#/terminal" label={terminal.title} />
-        <li>
-          <button
-            type="button"
-            className={styles.item}
-            disabled={route.name !== 'month'}
-            title={route.name === 'month' ? undefined : words.calculatorNeedsAccount}
-            data-sidebar-calculator
-            onClick={() => { onOpenCalculator(); if (drawer.phone) onClose() }}
-          >
-            {calculator.title}
-          </button>
-        </li>
-        <Item section="backups" current={section} href={routeToHash({ name: 'settings', category: 'backup', accountId: null })} label={backup.title} />
-        <Item section="settings" current={section} href={routeToHash({ name: 'settings', category: 'account', accountId: shown?.id ?? null })} label={settings.title} />
       </ul>
+      <div className={styles.tools} role="group" aria-label={words.tools} data-sidebar-tools>
+        <IconButton href="#/terminal" icon="monitor" label={terminal.title} current={section === 'terminal'} />
+        <IconButton
+          icon="calculator"
+          label={calculator.title}
+          {...(onJournal ? {} : { 'aria-disabled': true, hint: words.calculatorNeedsAccount })}
+          data-sidebar-calculator
+          onClick={() => { if (!onJournal) return; onOpenCalculator(); if (drawer.phone) onClose() }}
+        />
+        <IconButton href={routeToHash({ name: 'settings', category: 'backup', accountId: null })} icon="databaseBackup" label={backup.title} current={section === 'backups'} />
+        <IconButton href={routeToHash({ name: 'settings', category: 'account', accountId: shown?.id ?? null })} icon="gear" label={settings.title} current={section === 'settings'} />
+      </div>
       {/* The open account's reminders, soonest first (FIELD-1C; §70 Q3): read once above every page, filtered here. */}
       <SidebarReminders accountId={shown?.id ?? null} />
     </nav>

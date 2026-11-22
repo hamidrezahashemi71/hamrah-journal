@@ -19,10 +19,16 @@ function toJournal(): void {
     .catch(() => { navigate({ name: 'accounts' }) }) // the accounts screen shows the real error, as the landing does
 }
 
-function BackButton() {
+/** The archived accounts are reached from «حساب‌ها» (UX-11 item 25, D-1069): with no step to take back, their back goes there. */
+function toAccounts(): void {
+  navigate({ name: 'accounts' })
+}
+
+function BackButton({ elsewhere }: { elsewhere: () => void }) {
   const words = useWords(APP_WORDS)
-  return <IconButton icon="back" label={words.back} data-back onClick={() => { goBack(toJournal) }} />
+  return <IconButton icon="back" label={words.back} data-back onClick={() => { goBack(elsewhere) }} />
 }
 
 /** Hoisted, as `PREFERENCES` is: one element, not a new one on every render. */
-export const BACK = <BackButton />
+export const BACK = <BackButton elsewhere={toJournal} />
+export const BACK_TO_ACCOUNTS = <BackButton elsewhere={toAccounts} />

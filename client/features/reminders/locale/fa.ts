@@ -32,7 +32,7 @@ const fa: Words<typeof en> = {
   list: 'یادآورها',
   empty: 'یادآوری ندارید. روی یک یادداشت، «یادآور» را بزنید.',
   snooze: '10 دقیقه بعد',
-  done: 'انجام شد',
+  done: 'دیده شد', // UX-11 item 27 — §143, PROPOSED (was «انجام شد»)
   late: 'دیرکرد',
   unsent: 'ارسال نشد',
   bell: (when: string): string => `یادآور ساعت ${when}`,

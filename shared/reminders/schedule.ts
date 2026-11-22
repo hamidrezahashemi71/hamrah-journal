@@ -77,7 +77,7 @@ export function snooze(reminder: Reminder, now: Date): Reminder {
   return { ...reminder, status: 'snoozed', snoozed_until: nowIsoWithOffset(new Date(now.getTime() + SNOOZE_MINUTES * 60_000)), updated_at: at }
 }
 
-/** «انجام شد»: kept, hidden, never rings again. */
+/** «دیده شد» (`done`, the word since UX-11 item 27): kept, hidden, never rings again. */
 export function done(reminder: Reminder, now: Date): Reminder {
   return { ...reminder, status: 'done', snoozed_until: null, updated_at: nowIsoWithOffset(now) }
 }

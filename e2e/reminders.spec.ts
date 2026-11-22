@@ -30,7 +30,7 @@ async function aNote(page: Page, accountId: string, day: string, body: string): 
   return (await postCard(page, { account_id: accountId, kind: 'NOTE', day, body })).id
 }
 
-test('a reminder set in a new note’s form is saved with it: the bell, the sidebar, no snooze before it rings, and done', async ({ page }) => {
+test('a reminder set in a new note’s form is saved with it: the bell, the sidebar, no snooze before it rings, and seen', async ({ page }) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Reminder form', NO_RULES)
   await openDayOf(page, accountId, today)
@@ -38,6 +38,8 @@ test('a reminder set in a new note’s form is saved with it: the bell, the side
   const sidebar = page.locator('[data-sidebar-reminders]')
   const item = sidebar.locator('[data-reminder-item]').filter({ hasText: `Check the NFP plan before 16:30 ${accountId.slice(0, 8)}` })
   await expect(item).toHaveCount(0)
+  // None yet: one small, faint line, a round «!» before it (UX-11 item 26).
+  await expect(sidebar.locator('[data-reminders-empty] svg')).toHaveCount(1)
 
   await page.locator('body').click({ position: { x: 1, y: 1 } })
   await page.keyboard.press('5')
@@ -54,6 +56,7 @@ test('a reminder set in a new note’s form is saved with it: the bell, the side
 
   // Not rung yet: there is nothing to snooze, and its own time stands (the reviewer's finding).
   await expect(item.locator('[data-reminder-snooze]')).toHaveCount(0)
+  await expect(item.locator('[data-reminder-done]'), 'he has seen it — the word, not the stored state (UX-11 item 27)').toHaveText('Seen')
   await item.locator('[data-reminder-done]').click()
   await expect(item).toHaveCount(0)
   await expect(page.locator('[data-reminder-bell]')).toHaveCount(0)
@@ -123,7 +126,7 @@ test('the sidebar lists the open account’s reminders only (§70 Q3)', async ({
   await expect(item).toHaveCount(1)
 })
 
-test('a «انجام شد» the journal refuses is said, and the reminder stays (DS-2 item 00)', async ({ page }) => {
+test('a «دیده شد» the journal refuses is said, and the reminder stays (DS-2 item 00; the word since UX-11 item 27)', async ({ page }) => {
   const { today } = todayAndYesterday()
   const held = await accountByApi(page, 'Reminder refused', NO_RULES)
   const body = `Done refused ${held.slice(0, 8)}`

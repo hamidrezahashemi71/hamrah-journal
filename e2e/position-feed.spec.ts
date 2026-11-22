@@ -99,13 +99,14 @@ test('a line goes to its card — unfolded, in view, flashed once — and throug
   await expect(page.locator(`[data-card-id="${closeId}"]`)).toBeInViewport()
 })
 
-test('on another day it says «Today only» and nothing else', async ({ page }) => {
+test('on another day it is absent — no heading, no «Today only», no empty box (UX-11 item 30)', async ({ page }) => {
   await page.setViewportSize(WIDE)
   const { accountId, yesterday } = await feedDay(page, 'Feed yesterday')
   await openDayOf(page, accountId, yesterday)
-  await expect(feed(page).locator('[data-feed-note="only-today"]')).toHaveText('Today only')
-  await expect(lines(page)).toHaveCount(0)
-  await expect(feed(page).locator('[data-feed-note="guard-off"]')).toHaveCount(0)
+  // The column is drawn beside the day — its sessions box is there — and holds no box of the feed.
+  await expect(page.locator('[data-side-column] [data-sessions-box]')).toBeVisible()
+  await expect(feed(page)).toHaveCount(0)
+  await expect(page.locator('[data-side-column]').getByText('Position events')).toHaveCount(0)
 })
 
 test('drawn only while the window leaves its room past the column’s end edge — with the rail and without — on that side', async ({ page }) => {

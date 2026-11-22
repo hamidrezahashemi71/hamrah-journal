@@ -6,7 +6,8 @@ import { accountByApi } from './account-api.ts'
  * **The backup panel** (UX-1 item 3, D-364) **on its own page** (UX-3 item 4, D-437). `#/backups` arrives unfolded — the
  * page is about nothing else. Folded, the header line stays — the last backup and its counts, and "Back up now"; the
  * list is one press away, and Restore one more. A failed daily backup is never folded away. And the accounts page
- * holds neither the panel nor a link to the archived accounts: both are the sidebar's.
+ * holds no backup panel: it is the sidebar's (its tools row, UX-11 item 24). The archived accounts' link came back to
+ * this page's bar as an icon (item 25) — `archive-account.spec.ts` presses it.
  *
  * The backup state is served, not taken, for `bidi.spec.ts`'s reason: a real backup copies the whole e2e journal.
  */
@@ -75,5 +76,7 @@ test('the accounts page holds neither the backup panel nor a link to the archive
   await expect(column.getByRole('listitem').filter({ hasText: `Accounts only — listed ${info.project.name}` })).toBeVisible()
   await expect(panel(page)).toHaveCount(0)
   await expect(column.getByRole('button', { name: 'Back up now' })).toHaveCount(0)
+  // The archived accounts' way in is an icon here now (UX-11 item 25): named, never a line of text in the page.
   await expect(column.getByText(/Archived accounts/)).toHaveCount(0)
+  await expect(column.getByRole('link', { name: 'Archived accounts', exact: true })).toBeVisible()
 })

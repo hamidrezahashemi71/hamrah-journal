@@ -14,7 +14,7 @@ import { useReminders } from './RemindersProvider.tsx'
 /**
  * **A note's «یادآور», set or changed from the card** (FIELD-1C) — the shared `Dialog`, so Esc and × ask before dropping
  * a change (D-574). Opening it is the choice, so it opens on: an hour from now, or the reminder the note already has.
- * «حذف یادآور» ends it — kept, hidden, as «انجام شد» does. A save that fails stays open and says so in a toast (D-818).
+ * «حذف یادآور» ends it — kept, hidden, as «دیده شد» does. A save that fails stays open and says so in a toast (D-818).
  */
 export function ReminderDialog({ card, onClose }: { card: Card; onClose: () => void }) {
   const words = useWords(REMINDER_WORDS)

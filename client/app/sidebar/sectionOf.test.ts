@@ -15,7 +15,7 @@ describe('sectionOf', () => {
     ['#/settings', 'settings'],
     ['#/settings/journal?account=x', 'settings'],
     ['#/', 'accounts'],
-    ['#/archived', 'archived'],
+    ['#/archived', 'accounts'], // UX-11 item 25: reached from «حساب‌ها», marked as it
     ['#/terminal', 'terminal'],
     ['#/stats?account=x', 'stats'],
     ['#/complete?account=x&from=2026-10-01&to=2026-10-31', 'stats'], // PLAYS-1B: «تکمیل داده‌ها» is reached from «آمار», marked as it

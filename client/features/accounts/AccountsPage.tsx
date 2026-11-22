@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { Account } from '../../../shared/schemas/account.ts'
 import { localDay } from '../../../shared/time.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { routeToHash } from '../../app/routes.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, IconButton, Toolbar } from '../../design/index.ts'
@@ -70,6 +71,12 @@ export function AccountsPage() {
           `accounts.data !== null` meant a failed read left no way to create an account at all,
           only to retry the read — and creating one does not depend on having read the others.
         */}
+        {/*
+          The way to the archived accounts (UX-11 item 25, D-1069) — the sidebar's item until then. Always shown, even
+          with none archived: that page says so and what to do, and a hidden icon would hide the way in exactly when
+          he first looks for it.
+        */}
+        <IconButton href={routeToHash({ name: 'archived' })} icon="archive" label={words.archived.title} data-archived-link />
         {panel.mode === 'none' && listed?.length !== 0 && (
           <Button variant="primary" onClick={() => { setPanel({ mode: 'create' }) }}>
             {words.new}

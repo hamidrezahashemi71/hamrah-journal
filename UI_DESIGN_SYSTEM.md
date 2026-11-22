@@ -173,7 +173,10 @@ Source: `client/design/Button.tsx` · Exports: `Button`
   `sm | md` (rule 12 — never booleans). Primary = `--accent-fill` (bone on ink, ink on paper). An optional `icon` draws one
   of the pack's icons («Icon» below, `aria-hidden`) before the words, which still name it — the rocket beside «متاتریدر»
   (UX-11A2 item 7, D-1035).
-- States: hover (each variant its own step), `:disabled`, `:active` press (1 px, global), focus ring.
+- States: hover (each variant its own step), `:disabled` — and `aria-disabled="true"`, the same look and no hover, for a
+  press that must keep its focus, or stay in the Tab order so its tooltip can say why (the Lightbox's ends; the sidebar's
+  calculator off a journal, D-1069) —
+  `:active` press (1 px, global), focus ring.
 - Keyboard: native. RTL: nothing to mirror. Do: one primary per dialog. Don't: colour a button to mean profit/loss.
 
 ### IconButton
@@ -195,6 +198,13 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   lower half filled, the tooltip naming the lines drawn) while one of the plan's lines is switched off in «پنل پلن‌ها»
   (UX-11 item 3, D-1067) — still the plan's one switch: partly → off keeps his set, on again draws it. The `chart-lines`
   module's, placed by core through its slot (`client/app/chartLinesSlot.ts`).
+- **A place as an icon** (UX-11 items 24 and 25, D-1069): given `href`, it is an `<a>` in the same ghost `sm` look inside the
+  same `Tooltip` — the browser's own link behaviour kept — and `current` marks the page on screen (`aria-current="page"`,
+  the surface's ground and the primary ink, as the sidebar's list marks a name). Users: **the sidebar's tools** — one
+  `role="group"` row «ابزارها» under the list of names, above «یادآورها»: `monitor` «متاتریدر» · `calculator` «محاسبهٔ حجم»
+  (a button; off a journal `aria-disabled`, its reason the tooltip's `hint`) · `databaseBackup` «پشتیبان» · `gear`
+  «تنظیمات», in that order, each named by its page's title; and `archive` «حساب‌های بایگانی‌شده» in «حساب‌ها»' bar,
+  always shown. Put away, the row is `inert` with the rail; at phone width it is in the drawer.
 - `size`: `action` (the default, a `Button` `sm`) or `mark` — the ★'s own 1.25rem box, no padding, for a toggle beside
   it on a card's header, so that header is no taller than any other (UX rule 9); on is a fill behind the glyph as well
   as the ink. Its styles are `IconButton.module.css`.
@@ -221,7 +231,8 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   turned by `SideColumn.module.css`. Everything else is drawn the same in both directions.
 - **Where a new drawing comes from** (his ruling, 2026-11-20): drawn here, or a path copied from **Lucide** (ISC licence,
   permissive — C8) into its own file, with Lucide's notice kept in the pack beside it; never an icon dependency at run
-  time.
+  time. The first six (UX-11 items 24–26, D-1069): `monitor`, `calculator`, `databaseBackup`, `gear`, `archive`,
+  `circleAlert` — lucide-static 0.460.0, unchanged, each file naming its source; the notice is `icons/LUCIDE_LICENSE`.
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -399,8 +410,9 @@ Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/
 - `SideBox` (D-636): an `<aside>` with a heading and a fold button, or, folded, a rail button (icon + count) — each with
   `aria-expanded` and a label. Each box remembers its own fold. The column is drawn only when it fits (D-625).
 - Users, in order: the mistakes box (SMB7-A, only when a trade carries a core tag) with the day's useful tips under it,
-  then sessions, wait list, position feed, shadow signals («گفت‌وگو» left for its own button, D-850). Don't: a box with
-  its own chrome.
+  then sessions, wait list, position feed, shadow signals («گفت‌وگو» left for its own button, D-850). The tips, the
+  position feed and the signals are **today's only**: on any other day the column holds no box of them — no heading, no
+  «فقط امروز», no empty box (UX-11 item 30, D-1069). Don't: a box with its own chrome.
 
 ### Chat panel («گفت‌وگو»)
 Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/ChatPanel.tsx`

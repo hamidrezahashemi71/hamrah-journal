@@ -11,7 +11,7 @@ import { getReminder, listOpenReminders, setReminderOfCard, writeReminder } from
 
 /**
  * **His reminders** (FIELD-1C, owner's brief of 2026-10-18; D-587) — the sidebar's list, the card's «یادآور» dialog,
- * «۱۰ دقیقه بعد» and «انجام شد». A journal read and write only: ringing is the server loop's pass, and the browser's
+ * «۱۰ دقیقه بعد» and «دیده شد» (its `done`; «انجام شد» until UX-11 item 27). A journal read and write only: ringing is the server loop's pass, and the browser's
  * notification the page's own. Every answer is the whole open list, so the sidebar, the bell and the page's one timer
  * re-read nothing.
  */
@@ -38,7 +38,7 @@ export function reminderRoutes({ db, now, newId }: { db: Db; now: () => Date; ne
       writeReminder(db, snooze(reminder, now()), reminder.status)
       return c.json(list())
     })
-    /** «انجام شد»: kept, hidden, never rings again. Pressing it twice is harmless. */
+    /** «دیده شد» (`done`): kept, hidden, never rings again. Pressing it twice is harmless. */
     .post('/reminders/:id/done', (c) => {
       const reminder = getReminder(db, c.req.param('id'))
       if (reminder === null) return c.json(notFound, 404)

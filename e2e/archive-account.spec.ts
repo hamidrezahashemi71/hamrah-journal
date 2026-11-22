@@ -61,9 +61,10 @@ test('archiving asks first, then moves an account to its own page with every car
   await expect(dialog).toHaveCount(0)
   await expect(rowOf(page, kept)).toHaveCount(0)
 
-  // The archived accounts are the sidebar's item; the page itself no longer links to them.
-  await expect(page.locator('[data-column]').getByRole('button', { name: /Archived accounts/ })).toHaveCount(0)
-  await page.getByRole('navigation', { name: 'Journal navigation' }).getByRole('link', { name: 'Archived accounts', exact: true }).click()
+  // The archived accounts are reached from this page's bar, an icon named by its tooltip (UX-11 item 25, D-1069) — no
+  // longer the sidebar's item.
+  await expect(page.getByRole('navigation', { name: 'Journal navigation' }).getByRole('link', { name: 'Archived accounts' })).toHaveCount(0)
+  await page.locator('[data-column]').getByRole('link', { name: 'Archived accounts', exact: true }).click()
   await expect(page).toHaveURL(/#\/archived$/)
   const row = rowOf(page, kept)
   await expect(row).toContainText('Archive — kept')

@@ -5,6 +5,7 @@ import { localDay } from '../../../shared/time.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { Button, useToast } from '../../design/index.ts'
+import { Icon } from '../../design/icons/index.ts'
 import { monthOf } from '../journal/month.ts'
 import { doneReminder, snoozeReminder } from './api.ts'
 import { REMINDER_WORDS } from './locale/index.ts'
@@ -15,8 +16,8 @@ import { whenLabel } from './when.ts'
 
 /**
  * **«یادآورها» in the sidebar** (FIELD-1C): the open account's open reminders (§70 Q3, D-592), soonest first — when, and the note's first line — with
- * «10 دقیقه بعد» on one that has rung and «انجام شد» on every one. A press on the line opens the note's day. Done ones are hidden, kept. Empty, it says
- * where a reminder is set (UX rule 8).
+ * «10 دقیقه بعد» on one that has rung and «دیده شد» on every one (UX-11 item 27: the word; its `done` state unchanged). A press on the line opens
+ * the note's day. Seen ones are hidden, kept. Empty, it says where a reminder is set (UX rule 8) — small and faint, beside a round «!» (item 26).
  */
 export function SidebarReminders({ accountId }: { accountId: string | null }) {
   const words = useWords(REMINDER_WORDS)
@@ -42,7 +43,7 @@ export function SidebarReminders({ accountId }: { accountId: string | null }) {
     // A group inside the sidebar's navigation, not a page region: the day's own regions are the page's landmarks.
     <div role="group" aria-labelledby="sidebar-reminders" data-sidebar-reminders>
       <h2 className={styles.heading} id="sidebar-reminders">{words.list}</h2>
-      {list.length === 0 && <p className={styles.empty} data-reminders-empty>{words.empty}</p>}
+      {list.length === 0 && <p className={styles.empty} data-reminders-empty><Icon name="circleAlert" size="glyph" className={styles.emptyMark} />{words.empty}</p>}
       {list.length > 0 && (
         <ul className={styles.list}>
           {list.map(({ reminder, account_id, day, first_line }) => (

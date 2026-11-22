@@ -1,6 +1,6 @@
 /**
- * The position feed beside the day (FIELD-1G) — `FARSI_COPY_REVIEW.md` §74, **APPROVED** by the owner, 2026-10-19. «فقط امروز», «نگهبان خاموش
- * است — بدون به‌روزرسانی» and «قدیمی‌تر (N)» are the owner's words; the step words («قفل», «گشاد شد», «کمتر شد») are
+ * The position feed beside the day (FIELD-1G) — `FARSI_COPY_REVIEW.md` §74, **APPROVED** by the owner, 2026-10-19. «نگهبان خاموش
+ * است — بدون به‌روزرسانی» and «قدیمی‌تر (N)» are the owner's words («فقط امروز» went with the box off today, UX-11 item 30); the step words («قفل», «گشاد شد», «کمتر شد») are
  * the #trade history's own (§67). Times, #NN, prices and lots stay Latin.
  */
 const en = {
@@ -8,7 +8,6 @@ const en = {
   /** The rail, folded: its button's name and tooltip. */
   open: (count: number): string => `Position events — ${String(count)} today. Press to open.`,
   close: 'Fold the position events',
-  onlyToday: 'Today only',
   guardOff: 'Guard off — not updating',
   empty: 'No MetaTrader event on today’s trades yet.',
   older: (count: number): string => `Older (${String(count)})`,

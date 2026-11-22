@@ -5907,3 +5907,23 @@ English is the source (O4). The three lines are named as the panel's own figures
 
 - **Q1** — the icon's third state: «بخشی» (proposed) or «نیمه»?
 - **Q2** — the row's first cell: «چارت» (proposed) or «روی چارت»?
+
+## 143. UX-11B5 — the sidebar's tools, «دیده شد» (UX-11 items 24–27, D-1069) — **PROPOSED**, for his ruling
+
+English is the source (O4). The four tools and the archive icon are named by their pages' own approved titles
+(«متاتریدر», «محاسبهٔ حجم», «پشتیبان», «تنظیمات», «حساب‌های بایگانی‌شده»), as their tooltips and spoken names — no new
+words there. The reminders' empty line keeps its approved words (§70, as UX-11B item 5 left it).
+
+### The sidebar (`client/app/locale`, `nav`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `nav.tools` | the row of four icons under the names, read aloud only | Tools | ابزارها |
+
+### A reminder (`client/features/reminders/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `done` | each reminder's button in the sidebar — his word (item 27); the stored state stays `done` | Seen | دیده شد |
+
+- **Q1** — the row's spoken name: «ابزارها» (proposed), or «ابزارهای ژورنال»?

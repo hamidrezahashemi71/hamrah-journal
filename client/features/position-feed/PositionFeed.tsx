@@ -26,12 +26,13 @@ import { useGoToCard } from './useGoToCard.ts'
  * **It asks for nothing.** The day read holds the cards and the stored moves; the guard's status — the day's one read
  * (`DayGuardScope`) — says whether anything is watching, and its `moves_at` and `recorded_at` re-read the day when the
  * guard keeps something (D-623). With the guard not watching this account, the box shows what the day knows and says
- * it will not update. On any day but today it says «فقط امروز» and nothing else.
+ * it will not update. **Drawn on today only** (UX-11 item 30, D-1069): on any other day the side column holds no box of
+ * it — no heading, no «فقط امروز», no empty box (`DaySideColumn`).
  */
-export function PositionFeed({ accountId, day, today, view, instruments, folds, filter }: {
+export function PositionFeed({ accountId, day, view, instruments, folds, filter }: {
   accountId: string
+  /** Today — the only day it is drawn on. */
   day: string
-  today: string
   view: DayView | null
   instruments: readonly Instrument[]
   folds: CardFolds
@@ -43,9 +44,8 @@ export function PositionFeed({ accountId, day, today, view, instruments, folds, 
   const guard = useDayGuard()
   const goTo = useGoToCard(folds, filter)
 
-  const isToday = day === today
   const veiled = useBalanceVeil(accountId).veiled(day) // G8 (D-667): today's nets, while the balance is hidden
-  const events = isToday && view !== null && view.day === day
+  const events = view !== null && view.day === day
     ? positionFeed({ cards: view.cards, levelMoves: view.level_moves ?? {}, priceScaleOf: (symbol) => (symbol === null ? null : definitionFor(instruments, symbol)?.price_scale ?? null) })
     : []
   const status = guard?.alerts.data?.guard
@@ -68,21 +68,15 @@ export function PositionFeed({ accountId, day, today, view, instruments, folds, 
       open={open}
       onToggle={toggle}
     >
-      {!isToday ? (
-        <p className={styles.muted} data-feed-note="only-today">{words.onlyToday}</p>
-      ) : (
-        <>
-          {unwatched && <p className={styles.muted} data-feed-note="guard-off">{words.guardOff}</p>}
-          {events.length === 0 && <p className={styles.muted} data-feed-note="empty">{words.empty}</p>}
-          <ol className={styles.list}>
-            {[...shown, ...(older ? folded : [])].map((event) => <FeedLine key={event.key} event={event} onGo={goTo} veiled={veiled} />)}
-          </ol>
-          {folded.length > 0 && (
-            <button type="button" className={styles.older} aria-expanded={older} onClick={() => { setOlder(!older) }} data-feed-older>
-              {older ? words.fewer : words.older(folded.length)}
-            </button>
-          )}
-        </>
+      {unwatched && <p className={styles.muted} data-feed-note="guard-off">{words.guardOff}</p>}
+      {events.length === 0 && <p className={styles.muted} data-feed-note="empty">{words.empty}</p>}
+      <ol className={styles.list}>
+        {[...shown, ...(older ? folded : [])].map((event) => <FeedLine key={event.key} event={event} onGo={goTo} veiled={veiled} />)}
+      </ol>
+      {folded.length > 0 && (
+        <button type="button" className={styles.older} aria-expanded={older} onClick={() => { setOlder(!older) }} data-feed-older>
+          {older ? words.fewer : words.older(folded.length)}
+        </button>
       )}
     </SideBox>
   )

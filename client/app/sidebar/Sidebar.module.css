@@ -101,6 +101,14 @@
   cursor: default;
 }
 
+/* The tools (UX-11 item 24, D-1069): one row of the shelf's icons under the names, each glyph where a name's first letter
+   stands (the icon's own inline padding is the item's), a `--space-1` apart. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 /*
  * **Phone width: a drawer** (WRAP-1 item 6, owner's brief 2026-10-14). The rail leaves the grid and lies over the page
  * from the start edge, on a backdrop; the column takes the whole width. Shown or put away, it slides as on a desktop.

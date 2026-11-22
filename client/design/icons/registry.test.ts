@@ -28,7 +28,7 @@ describe('the icon pack (D-1049)', () => {
   it.each(ICON_NAMES.map((name) => [name]))('%s draws something, in a frame of the pack', (name) => {
     expect(Object.keys(FRAMES)).toContain(ICONS[name].frame)
     const markup = html(createElement(Icon, { name, size: 'glyph' }))
-    expect(markup).toMatch(/^<svg [^>]*aria-hidden="true"[^>]*><(path|circle|rect|g) /)
+    expect(markup).toMatch(/^<svg [^>]*aria-hidden="true"[^>]*><(path|circle|rect|ellipse|line|g) /)
     expect(markup).toContain(`viewBox="${FRAMES[ICONS[name].frame].viewBox}"`)
   })
 

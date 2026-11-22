@@ -10,13 +10,14 @@ import type { Route } from '../routes.ts'
  * داده‌ها» — reached from «آمار» and marked as it, with no item of its own). The threshold for taking the dependency moves
  * to nested routes or loaders.
  */
-export type Section = 'journal' | 'accounts' | 'archived' | 'terminal' | 'stats' | 'lessons' | 'backups' | 'settings' | null
+export type Section = 'journal' | 'accounts' | 'terminal' | 'stats' | 'lessons' | 'backups' | 'settings' | null
 
 const SECTION: Readonly<Record<Exclude<Route['name'], 'settings'>, Section>> = {
   month: 'journal',
   played: 'journal',
   accounts: 'accounts',
-  archived: 'archived',
+  // The archived accounts are reached from «حساب‌ها»' bar, no longer the sidebar's own item (UX-11 item 25, D-1069).
+  archived: 'accounts',
   terminal: 'terminal',
   stats: 'stats',
   complete: 'stats',

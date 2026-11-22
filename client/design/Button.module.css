@@ -21,7 +21,10 @@
     color var(--motion-fast) var(--ease-out);
 }
 
-.button:disabled {
+/* `aria-disabled` is a disabled look too: a control that must keep its focus (the Lightbox's ends) or stay in the Tab order
+   so its tooltip can say why (the sidebar's calculator off a journal, UX-11 item 24) is not given the native `disabled`. */
+.button:disabled,
+.button[aria-disabled='true'] {
   cursor: not-allowed;
   color: var(--text-disabled);
   background: transparent;
@@ -50,7 +53,7 @@
   border-color: var(--accent-fill);
 }
 
-.primary:hover:not(:disabled) {
+.primary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--accent-fill-hover);
   border-color: var(--accent-fill-hover);
 }
@@ -61,7 +64,7 @@
   border-color: var(--border);
 }
 
-.secondary:hover:not(:disabled) {
+.secondary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--bg-raised-hover);
   border-color: var(--border-strong);
 }
@@ -71,7 +74,7 @@
   color: var(--text-secondary);
 }
 
-.ghost:hover:not(:disabled) {
+.ghost:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
@@ -84,7 +87,7 @@
   border-color: var(--border);
 }
 
-.danger:hover:not(:disabled) {
+.danger:hover:not(:disabled, [aria-disabled='true']) {
   background: color-mix(in srgb, var(--danger) 14%, transparent);
   border-color: var(--danger);
 }

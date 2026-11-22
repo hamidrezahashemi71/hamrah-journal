@@ -13,13 +13,15 @@ const en = {
   },
   /**
    * The sidebar (UX-1 item 4, D-367) — `FARSI_COPY_REVIEW.md` §36, **PROPOSED**. Its other items reuse each page's own
-   * approved title (Accounts, Archived accounts, MetaTrader, Position size, Backup), so only these are new.
+   * approved title (Accounts, MetaTrader, Position size, Backup, Settings), so only these are new.
    */
   nav: {
     label: 'Journal navigation',
     account: 'Account',
     journal: 'Journal',
     calculatorNeedsAccount: "Open an account's journal to size a position against its balance.",
+    /** The tools' row of icons under the names, read aloud (UX-11 item 24) — `FARSI_COPY_REVIEW.md` §143, PROPOSED. */
+    tools: 'Tools',
     /** The sidebar's own toggle (UX-3 item 5) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
     hide: 'Hide sidebar',
     show: 'Show sidebar',

@@ -1,4 +1,5 @@
 import type { IconDrawing } from './frames.ts'
+import { drawing as archive } from './drawings/archive.tsx'
 import { drawing as arrowToBar } from './drawings/arrowToBar.tsx'
 import { drawing as back } from './drawings/back.tsx'
 import { drawing as balloon16 } from './drawings/balloon16.tsx'
@@ -8,15 +9,18 @@ import { drawing as bell } from './drawings/bell.tsx'
 import { drawing as bell16 } from './drawings/bell16.tsx'
 import { drawing as book16 } from './drawings/book16.tsx'
 import { drawing as box16 } from './drawings/box16.tsx'
+import { drawing as calculator } from './drawings/calculator.tsx'
 import { drawing as candles } from './drawings/candles.tsx'
 import { drawing as chart } from './drawings/chart.tsx'
 import { drawing as chaseUp } from './drawings/chaseUp.tsx'
 import { drawing as chatBubble } from './drawings/chatBubble.tsx'
 import { drawing as chevron } from './drawings/chevron.tsx'
+import { drawing as circleAlert } from './drawings/circleAlert.tsx'
 import { drawing as clock } from './drawings/clock.tsx'
 import { drawing as compact } from './drawings/compact.tsx'
 import { drawing as copy } from './drawings/copy.tsx'
 import { drawing as copy16 } from './drawings/copy16.tsx'
+import { drawing as databaseBackup } from './drawings/databaseBackup.tsx'
 import { drawing as del } from './drawings/delete.tsx'
 import { drawing as delete16 } from './drawings/delete16.tsx'
 import { drawing as detach } from './drawings/detach.tsx'
@@ -28,6 +32,7 @@ import { drawing as filter } from './drawings/filter.tsx'
 import { drawing as flag } from './drawings/flag.tsx'
 import { drawing as flame } from './drawings/flame.tsx'
 import { drawing as foldAll } from './drawings/foldAll.tsx'
+import { drawing as gear } from './drawings/gear.tsx'
 import { drawing as halfCircle } from './drawings/halfCircle.tsx'
 import { drawing as hide } from './drawings/hide.tsx'
 import { drawing as hideTwin } from './drawings/hideTwin.tsx'
@@ -38,6 +43,7 @@ import { drawing as levelDown } from './drawings/levelDown.tsx'
 import { drawing as like } from './drawings/like.tsx'
 import { drawing as links16 } from './drawings/links16.tsx'
 import { drawing as listLines } from './drawings/listLines.tsx'
+import { drawing as monitor } from './drawings/monitor.tsx'
 import { drawing as moon } from './drawings/moon.tsx'
 import { drawing as newestFirst } from './drawings/newestFirst.tsx'
 import { drawing as oldestFirst } from './drawings/oldestFirst.tsx'
@@ -123,6 +129,14 @@ export const ICONS = {
   info16,
   showTwin,
   hideTwin,
+  // The sidebar's tools, the archive and the reminders' «!» (UX-11 items 24–26, D-1069): paths copied from Lucide (ISC,
+  // `LUCIDE_LICENSE` beside this file), drawn on the standard frame.
+  monitor,
+  calculator,
+  databaseBackup,
+  gear,
+  archive,
+  circleAlert,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS
