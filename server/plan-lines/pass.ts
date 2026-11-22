@@ -1,9 +1,11 @@
 import { emptiedPlanLinesText, planLinesFileName, planLinesText, planRowsOf, type PlanLinesFile } from '../../shared/plan-lines/file.ts'
+import { ALL_LINES } from '../../shared/schemas/plan-chart-lines.ts'
 import type { Db } from '../db/connection.ts'
 import { accountBrokerDay } from '../http/account-broker-day.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
+import { chartLinesOf } from '../repository/plan-chart.ts'
 import type { PlanLinesFiles } from './files.ts'
 
 /**
@@ -42,8 +44,9 @@ export function plansFilesOf(db: Db, now: Date): { readonly files: PlanLinesFile
       continue
     }
     const marked = listOpenPlans(db, account.id).filter((plan) => plan.show_on_chart === 1)
+    const lines = chartLinesOf(db, account.id) // which of each plan's lines (UX-11 item 3, D-1067) — all, with no row
     for (const instrument of listInstruments(db, account.id)) {
-      const rows = marked.filter((plan) => plan.symbol === instrument.symbol).flatMap((plan) => planRowsOf(plan, instrument.price_scale))
+      const rows = marked.filter((plan) => plan.symbol === instrument.symbol).flatMap((plan) => planRowsOf(plan, instrument.price_scale, lines.get(plan.id) ?? ALL_LINES))
       files.push({ login, symbol: instrument.symbol, brokerDay, rows })
     }
   }

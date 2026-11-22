@@ -51,6 +51,28 @@ describe('the file for 0, 1 and 3 marked plans', () => {
   })
 })
 
+/**
+ * **A line he switched off in «پنل پلن‌ها» has no row** (UX-11 item 3, D-1067) — the format unchanged: the indicator draws
+ * each row on its own and takes a row that left the file off the chart (`PlanGone`, its self-test L3). Red-proof, against
+ * this file alone: the switch's check dropped from `planRowsOf` — both cases red.
+ */
+describe('the plan’s line switches', () => {
+  const rowsOf = (lines: { entry: boolean; stop: boolean; target: boolean }, card: PlanLinesCard = plan({})): string =>
+    planLinesText({ login: 96440, symbol: 'XAUUSD', brokerDay: '2026-11-11', rows: planRowsOf(card, 100, lines) })
+
+  it('entry and target only: the two rows, E then T, and #end,2', () => {
+    expect(rowsOf({ entry: true, stop: false, target: true })).toBe(
+      `${HEAD}${ID_A},LONG 10:42,LONG,E,4107.05,field${EOL}${ID_A},LONG 10:42,LONG,T,4121.10,field${EOL}#end,2${EOL}`,
+    )
+  })
+
+  it('the target alone: its one row, and #end,1 — a prep plan’s ≈ lines switched off the same way', () => {
+    expect(rowsOf({ entry: false, stop: false, target: true })).toBe(`${HEAD}${ID_A},LONG 10:42,LONG,T,4121.10,field${EOL}#end,1${EOL}`)
+    const prep = plan({ entry_price_scaled: null, stop_price_scaled: null, target_price_scaled: null, body: 'ورود ≈ 4107.05\nاستاپ ≈ 4111.32' })
+    expect(rowsOf({ entry: false, stop: true, target: true }, prep)).toBe(`${HEAD}${ID_A},LONG 10:42,LONG,S,4111.32,approx${EOL}#end,1${EOL}`)
+  })
+})
+
 describe('what a row says', () => {
   it('the label is the side and the card’s own clock, read off the stored string', () => {
     expect(planRowsOf(plan({ occurred_at: '2026-11-11T23:30:00+03:30' }), 100)[0]?.label).toBe('LONG 23:30')

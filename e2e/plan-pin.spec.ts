@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { DAY_CHANGED } from '../client/app/dayChanged.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
+import type { OpenPlan } from '../shared/schemas/plan-chart-lines.ts'
 import { openADay, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
@@ -74,7 +75,10 @@ test('the panel lists the open plans, copies one number exactly, follows the pag
   const rowOf = (id: string): Locator => panel.locator(`[data-pin-row="${id}"]`)
   await expect(rowsOf(panel)).toHaveCount(3)
   await expect(rowOf(prep.id)).toContainText('Approximate figures — nothing to copy.')
-  await expect(rowOf(prep.id).getByRole('button')).toHaveCount(0)
+  // Nothing to copy; its one ≈ line, the entry, is the one switch of its chart row (UX-11 item 3) — no other button.
+  await expect(rowOf(prep.id).locator('[data-copy-value]')).toHaveCount(0)
+  await expect(rowOf(prep.id).getByRole('button')).toHaveCount(1)
+  await expect(rowOf(prep.id).locator('button[data-pin-line="entry"]')).toHaveCount(1)
   await expect(rowOf(brief.id).locator('[data-copy-value]')).toHaveCount(4)
 
   // One press on a number copies that number alone — the row's, parsed back at its scale.
@@ -104,4 +108,54 @@ test('the panel lists the open plans, copies one number exactly, follows the pag
   // Leaving the day view closes it (his Q2).
   await page.getByRole('button', { name: 'Accounts', exact: true }).click()
   await expect.poll(() => panel.isClosed()).toBe(true)
+})
+
+/**
+ * **A plan's lines switched one by one from the panel** (UX-11 item 3, D-1067, D-1068): under its figures, a switch per
+ * line, pressed while that line is on the chart. One off and the card's icon reads partly; every line off and the plan
+ * is off the chart; the icon then puts it back whole. The panel's switch and the page's icon read the one answer.
+ */
+test('the panel switches a plan’s lines one by one; the card’s icon reads partly, and off when none is left', async ({ page, context }) => {
+  await openADay(page, 'Pin lines')
+  const accountId = accountOnPage(page)
+  const { today } = todayAndYesterday()
+  const plan = await postCard(page, {
+    account_id: accountId, kind: 'PLAN', day: today, symbol: 'XAUUSD', direction: 'LONG',
+    entry_price_scaled: 335_842, stop_price_scaled: 335_210, target_price_scaled: 337_130,
+    volume_lots_hundredths: 150, risk_pct_bp: 100, risk_input_mode: 'PERCENT',
+  })
+  await page.evaluate((event) => { window.dispatchEvent(new Event(event)) }, DAY_CHANGED)
+  const icon = page.locator(`li[data-card-id="${plan.id}"] [data-chart-lines]`)
+  await expect(icon, 'on from its first save (item 28)').toHaveAttribute('data-chart-lines', 'on')
+
+  const [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
+  const switchOf = (line: 'entry' | 'stop' | 'target'): Locator => panel.locator(`[data-pin-lines="${plan.id}"] button[data-pin-line="${line}"]`)
+  const LINES = ['entry', 'stop', 'target'] as const
+  for (const line of LINES) await expect(switchOf(line)).toHaveAttribute('aria-pressed', 'true')
+  await expect(switchOf('stop')).toHaveAccessibleName('Stop line on the chart')
+
+  // The stop off: the plan stays on the chart, partly.
+  await switchOf('stop').click()
+  await expect(switchOf('stop')).toHaveAttribute('aria-pressed', 'false')
+  await expect(icon).toHaveAttribute('data-chart-lines', 'partly')
+  await expect(icon).toHaveAttribute('aria-pressed', 'mixed')
+  const open = (await (await page.request.get(`/api/accounts/${accountId}/open-plans`)).json()) as OpenPlan[]
+  expect(open.find((one) => one.id === plan.id)?.chart_lines).toEqual({ entry: true, stop: false, target: true })
+
+  // The entry and the target off too: nothing of it left drawn — the plan is off the chart.
+  await switchOf('entry').click()
+  await expect(switchOf('entry')).toHaveAttribute('aria-pressed', 'false')
+  await switchOf('target').click()
+  await expect(icon).toHaveAttribute('data-chart-lines', 'off')
+  for (const line of LINES) await expect(switchOf(line)).toHaveAttribute('aria-pressed', 'false')
+
+  // The card's icon puts it back whole: every line drawn again.
+  await icon.click()
+  await expect(icon).toHaveAttribute('data-chart-lines', 'on')
+  for (const line of LINES) await expect(switchOf(line)).toHaveAttribute('aria-pressed', 'true')
+
+  // At about 320 px the row still fits: nothing runs off the window, no switch's word is cut.
+  await panel.setViewportSize({ width: 320, height: 420 })
+  expect(await panel.evaluate(() => document.documentElement.scrollWidth), 'no sideways scroll at 320 px').toBeLessThanOrEqual(320)
+  expect(await panel.evaluate(() => [...document.querySelectorAll('button[data-pin-line]')].filter((one) => one.scrollWidth > one.clientWidth).length), 'every switch whole').toBe(0)
 })

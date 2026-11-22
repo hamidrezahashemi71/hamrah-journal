@@ -76,6 +76,7 @@ describe('migrations', () => {
       'lessons', // 0059
       'mechanical_plays', // 0055
       'news_ignores', // 0032
+      'plan_chart_lines', // 0081
       'plan_closures', // 0015
       'plan_condition_events', // 0053
       'plan_hand_holds', // 0078

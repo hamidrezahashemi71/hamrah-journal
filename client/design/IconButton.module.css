@@ -29,6 +29,12 @@
   color: var(--text-primary);
 }
 
+/* Partly on (UX-11 item 3, D-1067: a plan with some of its lines switched off): half the fill — a shape, not a hue. */
+.mark[aria-pressed='mixed'] {
+  background: linear-gradient(to top, var(--bg-raised) 50%, transparent 50%);
+  color: var(--text-primary);
+}
+
 .mark:disabled {
   cursor: not-allowed;
   color: var(--text-disabled);

@@ -1,5 +1,6 @@
 import { decimalProblem, formatScaled, parsePriceToScaled } from '../price.ts'
 import type { Card } from '../schemas/card.ts'
+import { ALL_LINES, type ChartLine, type ChartLines } from '../schemas/plan-chart-lines.ts'
 import { approxFiguresOf } from './approx.ts'
 
 /**
@@ -19,7 +20,9 @@ import { approxFiguresOf } from './approx.ts'
  *   two different things, and the day is still said.
  * - **The day is in the header**: the indicator draws only a file of the broker's current day, and the writer's
  *   "bytes differ" check re-stamps it at broker midnight with no mechanism of its own.
- * - **One row per price the plan has** — entry E, stop S, target T, in that order; a plan with no stop has no S row.
+ * - **One row per price the plan has** — entry E, stop S, target T, in that order; a plan with no stop has no S row,
+ *   and a line he switched off in «پنل پلن‌ها» has none either (UX-11 item 3, D-1067): the indicator draws each row on
+ *   its own and takes a row that left the file off the chart (`PlanGone`), so the format is unchanged.
  * - **`source`** is `field` (a price he typed), or `approx` — the «≈» entry and stop a prep plan's text gives before its
  *   trigger (UX-8 A1b, D-977), for a box still empty; the indicator draws it dotted, with no change to the format.
  * - **The label** is the side and the card's own clock, `LONG 10:42` (`10:42` alone with no side): ASCII, because chart
@@ -63,8 +66,8 @@ export function isPlanLinesFileName(name: string): boolean {
   return name.startsWith(PLAN_LINES_PREFIX)
 }
 
-const PRICES: readonly (readonly [PlanLineKind, 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled'])[] = [
-  ['E', 'entry_price_scaled'], ['S', 'stop_price_scaled'], ['T', 'target_price_scaled'],
+const PRICES: readonly (readonly [PlanLineKind, 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled', ChartLine])[] = [
+  ['E', 'entry_price_scaled', 'entry'], ['S', 'stop_price_scaled', 'stop'], ['T', 'target_price_scaled', 'target'],
 ]
 
 /** The card's clock as the card shows it — the digits of the stored string, never re-read through `Date` (`clockTime`). */
@@ -85,12 +88,13 @@ function approxScaled(figure: string | null, priceScale: number): number | null 
 /**
  * The rows of one plan at its instrument's scale: one per price it has, E, S, T — a typed field first; with none, the
  * entry and stop a prep plan's text gives as «≈» (UX-8 A1b, `approx.ts`), so its lines stay on the chart before the
- * trigger, drawn dotted.
+ * trigger, drawn dotted. A line switched off (`lines`, the plan's row of `plan_chart_lines`; all on without one) has none.
  */
-export function planRowsOf(card: PlanLinesCard, priceScale: number): PlanLineRow[] {
+export function planRowsOf(card: PlanLinesCard, priceScale: number, lines: ChartLines = ALL_LINES): PlanLineRow[] {
   const label = labelOf(card)
   const approx = approxFiguresOf(card.body)
-  return PRICES.flatMap(([line, column]) => { // a line's kind (E, S, T), not a card's
+  return PRICES.flatMap(([line, column, switched]) => { // a line's kind (E, S, T), not a card's
+    if (!lines[switched]) return []
     const row = (scaled: number, source: PlanLineSource): PlanLineRow[] => [{ plan_id: card.id, label, side: card.direction ?? '', kind: line, price: formatScaled(scaled, priceScale), source }]
     const scaled = card[column]
     if (scaled !== null) return row(scaled, 'field')

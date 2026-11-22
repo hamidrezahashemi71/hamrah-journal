@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { planProposals } from '../../shared/card-kinds/plan-proposal.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
-import { ShowOnChartInputSchema } from '../../shared/plan-lines/input.ts'
+import { ChartLinesInputSchema, drawsNothing, ShowOnChartInputSchema } from '../../shared/plan-lines/input.ts'
+import { ALL_LINES, type OpenPlan } from '../../shared/schemas/plan-chart-lines.ts'
 import { ScenarioInputSchema } from '../../shared/schemas/scenario.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
@@ -16,7 +17,7 @@ import { linkTradeToPlan } from '../repository/card-link.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { closeOwn, reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
-import { setShowOnChart } from '../repository/plan-chart.ts'
+import { chartLinesOf, setChartLines, setShowOnChart } from '../repository/plan-chart.ts'
 import { markMissed, unmarkMissed } from '../repository/plan-missed.ts'
 import { markTriggered, unmarkTriggered } from '../repository/plan-trigger.ts'
 import { listScenarioMembers, setScenario } from '../repository/scenario-groups.ts'
@@ -41,11 +42,14 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
     /**
      * The plans no trade has been recorded from yet and no closure holds — derived by a join, never a status column
      * (Part 2 §9). Account-wide rather than per day: a plan written before the open is still open when the day moves on.
+     * Each with which of its lines the chart draws (UX-11 item 3, D-1067) — in the answer that says which plans are open,
+     * so the panel and the card's icon never read them apart from it (D-1005's reason).
      */
     .get('/accounts/:id/open-plans', (c) => {
       const account = accounts.getAccount(db, c.req.param('id'))
       if (account === null) return c.json(notFound, 404)
-      return c.json(listOpenPlans(db, account.id))
+      const lines = chartLinesOf(db, account.id)
+      return c.json(listOpenPlans(db, account.id).map((plan): OpenPlan => ({ ...plan, chart_lines: lines.get(plan.id) ?? ALL_LINES })))
     })
 
     /**
@@ -118,6 +122,17 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
     .put('/cards/:id/show-on-chart', zValidator('json', ShowOnChartInputSchema), (c) => {
       const card = setShowOnChart(db, c.req.param('id'), c.req.valid('json').show_on_chart)
       return card === null ? c.json(notFound, 404) : c.json({ show_on_chart: card.show_on_chart })
+    })
+
+    /**
+     * «پنل پلن‌ها»'s three switches (UX-11 item 3, D-1067, D-1068): the lines he wants drawn, the whole set — the plan's
+     * switch and its lines written in one transaction; nothing left of the plan drawn is the plan off. Not a card edit.
+     * Answers what is now stored, so the panel and the icon draw the server's state. A card in the bin, another kind or
+     * none: 404.
+     */
+    .put('/cards/:id/chart-lines', zValidator('json', ChartLinesInputSchema), (c) => {
+      const state = setChartLines(db, c.req.param('id'), c.req.valid('json'), drawsNothing, now().toISOString())
+      return state === null ? c.json(notFound, 404) : c.json(state)
     })
 
     /**

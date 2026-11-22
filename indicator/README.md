@@ -90,6 +90,9 @@ five-second pass, then this indicator's five-second timer) the plan is on this c
   Solid = a price you typed; dotted = the «≈» entry or stop a prep plan's text gives while its box is empty (UX-8 A1b).
 - They go when the row goes: untick it, or the plan is withdrawn («این پلن را کنار گذاشتم»), «از دست رفت», closed by
   MetaTrader, or filled — a filled plan's lines are MetaTrader's own order lines. A plan sent and still pending stays.
+- **One line at a time** (UX-11 item 3, journal only — this indicator is unchanged): the journal's «پنل پلن‌ها» switches
+  each plan's entry, stop and target on its own; a line switched off is simply not in the file, so its `HP_PLAN_<id>_<kind>`
+  goes on the next timer, as any row that leaves does (self-test L3).
 - The file the journal writes (one per account and symbol; nothing in it is ever an order):
   ```
   #hamrah-plans v1,<login>,XAUUSD,2026-11-11

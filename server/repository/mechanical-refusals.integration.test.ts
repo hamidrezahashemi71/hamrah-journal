@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
+import { drawsNothing } from '../../shared/plan-lines/input.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { createApp } from '../http/app.ts'
 import { INSTANT, makeAccount, makeCardOfKind, makeImage } from '../test-support/fixtures.ts'
@@ -13,6 +14,7 @@ import { createCard, getCard, updateCard } from './cards.ts'
 import { deleteDayCards } from './day-deletion.ts'
 import { deleteCard, deleteCardPermanently, restoreCard } from './deleted-cards.ts'
 import { MechanicalNotEditable } from './mechanical-refusals.ts'
+import { setChartLines } from './plan-chart.ts'
 import { withdrawPlan } from './plan-closures.ts'
 import { setScenario } from './scenario-groups.ts'
 import { addSimPlayer, playerOf, turnPlayer } from './sim-players.ts'
@@ -52,6 +54,7 @@ describe('every owner write to a mechanical card is refused', () => {
     ['the day\'s delete', () => deleteDayCards(temp.db, twin, '2026-10-06', [plan.id], INSTANT)],
     ['the twin account\'s form', () => updateAccount(temp.db, twin, { name: 'mine' }, INSTANT)],
     ['his star', () => setStarred(temp.db, plan.id, true)],
+    ['his chart lines (UX-11 item 3)', () => setChartLines(temp.db, plan.id, { entry: false, stop: true, target: true }, drawsNothing, '2026-10-06T08:00:00.000Z')],
     ['an either/or with his plan', () => setScenario(temp.db, own.id, plan.id, { newId: () => crypto.randomUUID(), at: INSTANT })],
   ]
   it.each(writes)('%s', (_name, write) => {

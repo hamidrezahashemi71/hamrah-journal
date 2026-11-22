@@ -28,7 +28,7 @@ import { usePlanFromCard } from '../live-trade/planFromCard.ts'
 import { cardOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
 import { ReadLayer, ReadMenuItem, useReading } from '../read-screen/ReadLayer.tsx'
 import { PromoteMenuItem } from '../lessons/Promote.tsx'
-import { ChartLinesToggle } from '../plan-lines/ChartLinesToggle.tsx'
+import { useChartLinesSlot } from '../../app/chartLinesSlot.ts'
 import { RefMenuItem } from '../card-ref/RefMenuItem.tsx'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
@@ -139,6 +139,7 @@ function Rows(props: CardListProps) {
   const reading = useReading()
   const pressToRead = usePressToRead()
   const pairHover = usePairHover(cards) // hovering a #result outlines its #trade, and the reverse (UX-8 B4)
+  const chartLines = useChartLinesSlot() // the chart-lines module's icon, placed through its slot (D-1067)
 
   return (
     <>
@@ -213,8 +214,8 @@ function Rows(props: CardListProps) {
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595); an open
-                // plan's «نمایش روی چارت» beside the ★ (UX-10A item 9), by `recordsAs` — no kind named.
-                marks={mechanical ? undefined : { star: <><StarToggle card={card} /><ChartLinesToggle card={card} open={recordsAs !== null} /></>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card) }}
+                // plan's «نمایش روی چارت» beside the ★ (UX-10A item 9), by `recordsAs` — no kind named; the module's, through its slot.
+                marks={mechanical ? undefined : { star: <><StarToggle card={card} />{chartLines?.cardMark(card, recordsAs !== null)}</>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card) }}
                 // Built here, placed by the kind. The list still names no kind; the View still decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (
                   <RowActions

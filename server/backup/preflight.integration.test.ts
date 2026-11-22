@@ -127,6 +127,8 @@ const COVERED: Record<string, string> = {
   // 0078 (UX-11A2). In `journal.json`, pre-flighted by `executorIssues` (backup-executor.ts).
   uq_executor_orders_replaces: 'one order replaces another at most once, an earlier one of its plan — the ledger loop',
   sqlite_autoindex_plan_hand_holds_1: 'plan_hand_holds.card_id — one hold per plan, the hand-hold loop',
+  // 0081 (UX-11 item 3). In `journal.json` beside the holds, pre-flighted by `executorIssues` (backup-executor.ts).
+  sqlite_autoindex_plan_chart_lines_1: 'plan_chart_lines.card_id — one row of lines per plan, the chart-lines loop',
   // 0047 (WAIT-1). In `journal.json`, pre-flighted by `waitTaskIssues` (backup-wait-tasks.ts); a task's reminder with it.
   sqlite_autoindex_wait_tasks_1: 'wait_tasks.id — the waiting-list loop, one id once',
   uq_wait_task_doing: 'at most one task under way — the waiting-list loop, counting DOING',

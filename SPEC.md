@@ -468,7 +468,10 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > - **What it lists**: the active account's open `#plan`s, drawn from the day page's own reads. Each shows its name,
 >   play, side, and the four numbers of MetaTrader's ticket. One press copies one number, exactly as 14b's icons do, and
 >   the panel says «کپی شد».
-> - **Read and copy only**, under the note above. It has no send, no edit, and no money of any kind.
+> - **Read and copy — and the chart lines only**, under the note above. It has no send, no edit, and no money of any kind.
+>   Its one write, by his UX-11 item 3 (D-1067, amending D-1005): under each plan's figures, a switch per line — entry,
+>   stop, target — saying which of the plan's lines «Hamrah Prep» draws on his chart; nothing left drawn takes the plan
+>   off the chart. The journal's own plans file, not MetaTrader: it is still not MetaTrader integration.
 > - **Not a desktop shell**: it is Chrome's own window around the same client, so D-006 and 13c's line stand.
 > - **Its rulings**:
 >   - The guard's five-second read keeps running while the panel is open, so a fill MetaTrader records leaves it (Q1;

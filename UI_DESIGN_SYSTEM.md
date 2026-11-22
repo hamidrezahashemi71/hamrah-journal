@@ -191,7 +191,10 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   density in force, which wears `--bg-raised` and the primary ink (a fill as well as the ink); one press each. `back`, an arrow to the
   start edge, at the head of every bar but the journal's (item 5); `chart`, a price line over its axes, «نمایش روی چارت»
   beside an open plan's ★ (item 9, `aria-pressed`) — on from a plan's first save while Settings → «ژورنال»'s «پلن تازه روی
-  چارت نشان داده شود» is on (UX-11 item 28, D-1051).
+  چارت نشان داده شود» is on (UX-11 item 28, D-1051); **partly** (`aria-pressed="mixed"`, `data-chart-lines="partly"`, the
+  lower half filled, the tooltip naming the lines drawn) while one of the plan's lines is switched off in «پنل پلن‌ها»
+  (UX-11 item 3, D-1067) — still the plan's one switch: partly → off keeps his set, on again draws it. The `chart-lines`
+  module's, placed by core through its slot (`client/app/chartLinesSlot.ts`).
 - `size`: `action` (the default, a `Button` `sm`) or `mark` — the ★'s own 1.25rem box, no padding, for a toggle beside
   it on a card's header, so that header is no taller than any other (UX rule 9); on is a fill behind the glyph as well
   as the ink. Its styles are `IconButton.module.css`.
@@ -797,7 +800,7 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
   press (it is undoable); the R preview as a float.
 
 ### «پنل پلن‌ها» — the open plans' numbers, always on top (PIN-1)
-Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`
+Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`, `client/features/plan-lines/PanelLines.tsx`, `client/app/chartLinesSlot.ts`
 - **The button** (D-1005) is a `ghost` `sm` `Button` «پنل پلن‌ها» in the day view's toolbar, before «حساب‌ها» («محاسبهٔ حجم»
   left the bar with UX-10A item 4, D-1015: the calculator is the sidebar's entry and the `C` key).
   - It is `aria-pressed` while the window is open, and pressing it again closes the window.
@@ -813,7 +816,14 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
   - Then one dense block per open plan behind a `--border` hairline (UX rule 9):
     - the name · the play;
     - side · symbol (· «در متاتریدر») in `--text-secondary` at `--text-xs`;
-    - one LTR row of four figures in MetaTrader's order (حجم · قیمت ورود · حد ضرر · حد سود), whatever the language.
+    - one LTR row of four figures in MetaTrader's order (حجم · قیمت ورود · حد ضرر · حد سود), whatever the language;
+    - **under it, its lines on the chart** (UX-11 item 3, D-1067; his answer: a row under the figures) — the `chart-lines`
+      module's row through its slot (`client/features/plan-lines/PanelLines.tsx`), in the figures' four columns, LTR:
+      «چارت» under the size, then a switch under the entry, the stop and the target, each named in words, `aria-pressed`
+      while that line is drawn (a `--bg-raised` fill and the primary ink; both states on the control's 3:1 edge), «—» for a
+      line with no price — a prep plan's ≈ entry and stop are switches. A press is the whole set; nothing left drawn is the
+      plan off the chart (the card's icon then reads off). All three disabled while the write is out; a failure is its own
+      `role="alert"` line under the row (the panel's channel).
   - **A figure** is a button on `--bg-raised` with a `--border-control` edge: its caption at `--text-xs`, its number at
     `--text-sm`, `.tabular`, Latin, exactly what a press copies (P1). An empty one is «—» on no ground and is not a
     button.
@@ -826,7 +836,7 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
   - a read that failed → its line, and **no number at all**.
 - **Don't**:
   - money of any kind (balance, P&L, risk);
-  - a send, an edit or any write;
+  - a send, an edit or any write but the chart lines (D-1067 amends D-1005's "no write" to "the chart lines only");
   - a toast for its copy;
   - a read or a timer of its own (it is the page's two reads);
   - a menu or a portal of the app's (they would open in the journal).

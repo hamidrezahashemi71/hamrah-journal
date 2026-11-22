@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { useChartLinesSlot } from '../../app/chartLinesSlot.ts'
 import { writeToClipboard, type ClipboardView, type CopyOutcome } from '../../app/clipboard.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
@@ -39,6 +40,9 @@ const EMPTY = '—'
  * - **A figure is a button only when it has a number**; its caption reads «کپی شد» — or «کپی نشد», with the approved
  *   sentence under the list — while the press is held. The caption's box is fixed, so nothing moves.
  * - No open plan: one line. A failed read: one line and no number at all.
+ * - **Under each plan's figures, its lines on the chart** (UX-11 item 3, D-1067): the `chart-lines` module's switches,
+ *   placed through its slot (`panelLines`) — the panel's one write, "the chart lines only" (amends D-1005). With no
+ *   slot provided, nothing is drawn there.
  */
 export function PlanPanel({ account, read, pressed, onCopy }: {
   readonly account: string
@@ -72,6 +76,7 @@ export function PlanPanel({ account, read, pressed, onCopy }: {
 function Row({ row, pressed, onCopy }: { readonly row: PanelRow; readonly pressed: Pressed | null; readonly onCopy: Parameters<typeof PlanPanel>[0]['onCopy'] }) {
   const words = useWords(PIN_WORDS)
   const risk = useWords(RISK_WORDS)
+  const chartLines = useChartLinesSlot()
   const side = row.side === null ? null : row.side === 'LONG' ? risk.fields.long : risk.fields.short
   const meta: ReactNode[] = [side, row.symbol === null ? null : <bdi key="symbol" dir="ltr">{row.symbol}</bdi>, row.inMt5 ? words.inMt5 : null]
   return (
@@ -90,6 +95,7 @@ function Row({ row, pressed, onCopy }: { readonly row: PanelRow; readonly presse
           ))}
         </div>
       )}
+      {chartLines?.panelLines(row.id)}
     </li>
   )
 }

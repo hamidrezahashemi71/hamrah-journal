@@ -1,5 +1,5 @@
 {
-  "recorded": "MOD-0 (D-1054), 2026-11-21, on bed0a0fe: every edge each rule found that day. Edges are only ever taken out.",
+  "recorded": "MOD-0 (D-1054), 2026-11-21, on bed0a0fe: every edge each rule found that day. Edges are only ever taken out — but one, moved by the owner's ruling of 2026-11-22 (UX-11B4, D-1067): the one core→chart-lines edge, CardList's to ChartLinesToggle.tsx, became MonthPage's to the module's door, its count unchanged.",
   "rules": {
     "feature-past-index": [
       "client/features/accounts/AccountFields.tsx -> client/features/sim/simClock.ts",
@@ -90,7 +90,6 @@
       "client/features/cards/CardList.tsx -> client/features/plan-executor/OrderPrimary.tsx",
       "client/features/cards/CardList.tsx -> client/features/plan-executor/PlanExecutorContext.tsx",
       "client/features/cards/CardList.tsx -> client/features/plan-lapse/HandHold.tsx",
-      "client/features/cards/CardList.tsx -> client/features/plan-lines/ChartLinesToggle.tsx",
       "client/features/cards/CardList.tsx -> client/features/plan-sweep/SweepNote.tsx",
       "client/features/cards/CardList.tsx -> client/features/prep/PrepPanel.tsx",
       "client/features/cards/CardList.tsx -> client/features/read-screen/ReadLayer.tsx",
@@ -814,7 +813,6 @@
       "client/features/cards/CardList.tsx -> client/features/plan-executor/ExecutorLine.tsx",
       "client/features/cards/CardList.tsx -> client/features/plan-executor/OrderPrimary.tsx",
       "client/features/cards/CardList.tsx -> client/features/plan-executor/PlanExecutorContext.tsx",
-      "client/features/cards/CardList.tsx -> client/features/plan-lines/ChartLinesToggle.tsx",
       "client/features/cards/CardList.tsx -> client/features/prep/PrepPanel.tsx",
       "client/features/cards/CardList.tsx -> client/features/sim/dateVeil.ts",
       "client/features/cards/CardList.tsx -> client/features/sim/player/MechanicalBadge.tsx",
@@ -865,6 +863,7 @@
       "client/features/journal/MonthHeader.tsx -> client/features/edge-health/EdgeHealthLine.tsx",
       "client/features/journal/MonthHeader.tsx -> client/features/sim/dateVeil.ts",
       "client/features/journal/MonthHeader.tsx -> client/features/sim/locale/index.ts",
+      "client/features/journal/MonthPage.tsx -> client/features/plan-lines/index.ts",
       "client/features/journal/api.ts -> shared/prep/view.ts",
       "client/features/plan-build/PlanBuildParts.tsx -> client/features/ai-chat/locale/index.ts",
       "client/features/plan-build/PlanOfferButtons.tsx -> client/features/ai-chat/locale/index.ts",

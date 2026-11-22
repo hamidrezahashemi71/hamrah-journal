@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isClosable } from '../card-kinds/link.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
 import { ExecutorOrderSchema, type ExecutorOrder } from './executor-order.ts'
+import { isAllDefault, PlanChartLinesRowSchema, type PlanChartLinesRow } from './plan-chart-lines.ts'
 import { PlanHandHoldSchema, type PlanHandHold } from './plan-hand-hold.ts'
 import { PlanSweepSchema, type PlanSweep } from './plan-sweep.ts'
 
@@ -19,11 +20,16 @@ interface Issue {
  *
  * **And the plans he placed by hand, held open** (0078, UX-11A2, D-1037): optional likewise — a file from before 0078
  * holds none, and its plans restore unheld.
+ *
+ * **And which of a plan's lines the chart draws** (0081, UX-11 item 3, D-1068) — a plan's own side rows, as its hand
+ * hold is, so here beside it: optional likewise — a file from before 0081 holds none, and every plan restores drawing
+ * all its lines, as it did then. Nothing is back-filled.
  */
 export const EXECUTOR_BACKUP_SHAPE = {
   executor_orders: z.array(ExecutorOrderSchema).optional(),
   plan_sweeps: z.array(PlanSweepSchema).optional(),
   plan_hand_holds: z.array(PlanHandHoldSchema).optional(),
+  plan_chart_lines: z.array(PlanChartLinesRowSchema).optional(),
 }
 
 interface HeldCard {
@@ -35,6 +41,7 @@ interface Held {
   readonly executor_orders?: readonly ExecutorOrder[] | undefined
   readonly plan_sweeps?: readonly PlanSweep[] | undefined
   readonly plan_hand_holds?: readonly PlanHandHold[] | undefined
+  readonly plan_chart_lines?: readonly PlanChartLinesRow[] | undefined
 }
 
 /**
@@ -43,7 +50,9 @@ interface Held {
  * (0078, item 11) names one the file holds, of its own account and plan (`executor_replaces_same_plan`); no order is
  * replaced twice (`uq_executor_orders_replaces`) and no chain of them turns back on itself — judged against the whole
  * file, never its order: the restore puts the pairs back once every row is in (data-integrity-reviewer's M1).
- * **A hand hold** is one per plan, of a plan of its account (0078).
+ * **A hand hold** is one per plan, of a plan of its account (0078). **A plan's lines** (0081) are one row per plan, of
+ * a plan the file holds (no account of their own — the card's), and never a row at its defaults: the writer keeps none,
+ * so one would be a file the journal could not have written.
  */
 export function executorIssues(backup: Held, accountIds: ReadonlySet<string>, cards: ReadonlyMap<string, HeldCard>): Issue[] {
   const issues: Issue[] = []
@@ -76,6 +85,16 @@ export function executorIssues(backup: Held, accountIds: ReadonlySet<string>, ca
     if (card?.account_id !== hold.account_id || !isClosable(card.kind)) {
       issues.push({ path: ['plan_hand_holds', index, 'card_id'], message: `a hand hold names ${hold.card_id}, which is not a plan of its account in this backup` })
     }
+  })
+  const lined = new Set<string>()
+  ;(backup.plan_chart_lines ?? []).forEach((row, index) => {
+    if (lined.has(row.card_id)) issues.push({ path: ['plan_chart_lines', index, 'card_id'], message: `the plan ${row.card_id}'s chart lines are listed twice — this backup is damaged` })
+    lined.add(row.card_id)
+    const card = cards.get(row.card_id)
+    if (card === undefined || !isClosable(card.kind)) {
+      issues.push({ path: ['plan_chart_lines', index, 'card_id'], message: `chart lines name ${row.card_id}, which is not a plan in this backup` })
+    }
+    if (isAllDefault(row)) issues.push({ path: ['plan_chart_lines', index], message: `the plan ${row.card_id}'s chart lines are all at their defaults — the journal never keeps such a row; this backup is damaged` })
   })
   return issues
 }

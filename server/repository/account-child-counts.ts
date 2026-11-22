@@ -28,7 +28,8 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * readings of MetaTrader's bars beside a card or a signal already there, written by the weekly pass, not by him — they
  * go with the account by cascade. Nor its days watched (0064, WATCH-1): the pass's note that it was looking, written
  * by the pass and the clock's reads, never by him — they go by cascade too. Nor a plan's link to the shadow signal it
- * was made from (0080, UX-11 item 29): part of a plan already counted — as a hand hold (0078) is.
+ * was made from (0080, UX-11 item 29): part of a plan already counted — as a hand hold (0078) is, and which of a plan's
+ * lines the chart draws (0081, UX-11 item 3).
  * Since 0059 an account's own lessons (MENTOR-1A) — never the journal's, which belong to no account and stay. Never a
  * lesson's impressions: a log of what the journal showed on the account, not something he wrote (as SIG-C's rows).
  * Never PREP-1's runs or their levels (0061): the indicator's readings of the bars, which his MetaTrader folder can give

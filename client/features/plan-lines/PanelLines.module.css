@@ -1,0 +1,62 @@
+/*
+ * A plan's line switches in «پنل پلن‌ها» (UX-11 item 3, D-1067): one row under its figures, in their four columns
+ * (`plan-pin/PlanPanel.module.css` `.figures`: `repeat(4, minmax(0, 1fr))`, the same gap) — «چارت» under the size, a
+ * switch under each price. On is a fill behind the words as well as the ink, never colour alone; both states keep the
+ * control's 3:1 edge. Tokens and logical properties only.
+ */
+.lines {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.caption,
+.none {
+  min-inline-size: 0;
+  overflow: hidden;
+  padding-inline: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line {
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: var(--space-hairline) var(--space-1);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.line[aria-pressed='true'] {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+}
+
+.line:hover:not(:disabled) {
+  background: var(--bg-raised-hover);
+  border-color: var(--border-control-hover);
+}
+
+.line:disabled {
+  cursor: wait;
+}
+
+.failed {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-xs);
+}

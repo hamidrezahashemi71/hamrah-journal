@@ -5882,3 +5882,28 @@ The plan's trade line gains its trade's net once it closed whole: «پر شد: �
 are §128's, approved; the figure is `Money`'s.
 
 - **Q3** — the figure after the time, as above (proposed), or before it («پر شد با +125.50 USD: معاملهٔ 16:04»)?
+
+## 142. UX-11B4 — a plan's lines on the chart, one by one from «پنل پلن‌ها» (UX-11 item 3, D-1067) — **PROPOSED**, for his ruling
+
+English is the source (O4). The three lines are named as the panel's own figures above them name their prices
+(`cards/risk/locale` `position`, approved): «قیمت ورود», «حد ضرر», «حد سود». A failed press says §118's approved line
+«نمایش روی چارت ذخیره نشد.» — no new words there.
+
+### The card's icon (`client/features/plan-lines/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `partly(drawn)` | the tooltip's second line while some of the plan's lines are switched off | Partly: Entry · Target | بخشی: قیمت ورود · حد سود |
+| `nothingDrawn` | the same, when an edit took away the one price left switched on | On, but none of its lines is drawn | روشن، ولی هیچ خطی از آن کشیده نمی‌شود |
+
+### The row under a plan's figures in «پنل پلن‌ها»
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `panel.chart` | the row's first cell, under the size | Chart | چارت |
+| `panel.group` | the row's name, read aloud | Lines on the chart | خط‌های روی چارت |
+| `line.entry` · `line.stop` · `line.target` | each switch's words | Entry · Stop · Target | قیمت ورود · حد ضرر · حد سود |
+| `panel.lineOn.entry` · `.stop` · `.target` | each switch's name, read aloud (`aria-pressed` says whether it is on) | Entry line on the chart · Stop line on the chart · Target line on the chart | خط قیمت ورود روی چارت · خط حد ضرر روی چارت · خط حد سود روی چارت |
+
+- **Q1** — the icon's third state: «بخشی» (proposed) or «نیمه»?
+- **Q2** — the row's first cell: «چارت» (proposed) or «روی چارت»?

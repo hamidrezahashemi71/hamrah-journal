@@ -5,12 +5,13 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
+import { drawsNothing } from '../../shared/plan-lines/input.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { createAccount, deleteAccount, setAccountArchived } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard } from '../repository/cards.ts'
-import { setShowOnChart } from '../repository/plan-chart.ts'
+import { setChartLines, setShowOnChart } from '../repository/plan-chart.ts'
 import { withdrawPlan } from '../repository/plan-closures.ts'
 import { markMissed } from '../repository/plan-missed.ts'
 import { INSTANT, makeAccount, makeCardOfKind, makeTradeCard, testId } from '../test-support/fixtures.ts'
@@ -115,6 +116,23 @@ describe('the files for 0, 1 and 3 marked plans', () => {
       `${second.id},SHORT 11:05,SHORT,E,4400.00,field`,
       `${third.id},LONG 11:20,LONG,S,4389.41,field`, `${third.id},LONG 11:20,LONG,T,4403.54,field`,
     ]))
+  })
+
+  it('a line switched off in «پنل پلن‌ها» leaves the file on the next tick, the rest of the plan stays; back on, it returns (UX-11 item 3)', () => {
+    const one = plan(alpari)
+    const other = plan(alpari, { occurred_at: `${DAY}T11:05:00+03:30` })
+    const { files, writes } = counted()
+    const pass = passOver(files)
+    expect(setChartLines(temp.db, one.id, { entry: true, stop: false, target: true }, drawsNothing, '2026-11-11T08:00:00.000Z')).not.toBeNull()
+    expect(setChartLines(temp.db, other.id, { entry: false, stop: false, target: true }, drawsNothing, '2026-11-11T08:00:00.000Z')).not.toBeNull()
+    pass.tick(NOW)
+    const [e, , t] = full(one.id)
+    expect(read(ALPARI, 'XAUUSD')).toBe(fileOf(ALPARI, 'XAUUSD', [e ?? '', t ?? '', full(other.id, '11:05')[2] ?? '']))
+    const written = writes()
+    expect(setChartLines(temp.db, one.id, { entry: true, stop: true, target: true }, drawsNothing, '2026-11-11T08:01:00.000Z')).not.toBeNull()
+    pass.tick(NOW)
+    expect(writes()).toBe(written + 1)
+    expect(read(ALPARI, 'XAUUSD')).toBe(fileOf(ALPARI, 'XAUUSD', [...full(one.id), full(other.id, '11:05')[2] ?? '']))
   })
 })
 

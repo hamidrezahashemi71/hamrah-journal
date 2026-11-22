@@ -1,9 +1,10 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 
 import { thresholdsOf } from '../../../shared/position-checks.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { localDay } from '../../../shared/time.ts'
+import { ChartLinesSlotContext } from '../../app/chartLinesSlot.ts'
 import { announceDayChanged } from '../../app/dayChanged.ts'
 import { parseRoute } from '../../app/routes.ts'
 import { navigate } from '../../app/useRoute.ts'
@@ -18,6 +19,7 @@ import { useCardFolds } from '../cards/fold/useCardFolds.ts'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { SyncDay } from '../day-sync/SyncDay.tsx'
+import { chartLinesSlot } from '../plan-lines/index.ts'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { JournalToolbar } from './JournalToolbar.tsx'
 import { DayPanel } from './DayPanel.tsx'
@@ -52,6 +54,8 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const data = useMonthData(accountId, month, day)
   const news = useNewsDays(accountId, month) // the month's news days, from the recorder's calendar (WRAP-2)
   const { account, view, dayView, openPlans, instruments } = data
+  // The chart-lines module's two slots — the card's icon, the panel's switches — from this page's open plans (D-1067).
+  const chartLines = useMemo(() => chartLinesSlot(openPlans.data), [openPlans.data])
 
   // The day's fold state, lifted out of `CardList` on day 17 §4 because `DayControls` sits above the list (D-209).
   const folds = useCardFolds()
@@ -129,7 +133,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
 
   return (
     // What the day holds, for the views in the list and for the edit form alike (UX-2, D-382; 5L-B2).
-    <CardFormSupplyContext value={supply}>
+    <CardFormSupplyContext value={supply}><ChartLinesSlotContext value={chartLines}>
     <DayRead day={dayView.data} planLinks={{ proposals: data.planProposals.data, openPlans: openPlans.data, onLinked: announceDayChanged }} scenarios={{ members: data.scenarios.data, suggested: planFrom.suggested }}>
     {/*
       The day's one read of the guard (FIELD-1B, D-580), around the header too since UX-6A (D-809): its strip is inside
@@ -238,6 +242,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
     </NoInstrumentScope>
     </DayGuardScope>
     </DayRead>
-    </CardFormSupplyContext>
+    </ChartLinesSlotContext></CardFormSupplyContext>
   )
 }

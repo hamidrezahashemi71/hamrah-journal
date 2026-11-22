@@ -6,12 +6,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { formatAck, type Ack } from '../../shared/executor/protocol.ts'
+import { drawsNothing } from '../../shared/plan-lines/input.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { getCard, createCard } from '../repository/cards.ts'
 import { insertExecutorOrder } from '../repository/executor-orders.ts'
-import { setShowOnChart } from '../repository/plan-chart.ts'
+import { chartLinesOfCard, setChartLines, setShowOnChart } from '../repository/plan-chart.ts'
 import { makeAccount, makeCardOfKind } from '../test-support/fixtures.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
@@ -110,5 +111,21 @@ describe('the chart follows the order', () => {
     answer('order004', 1, { status: 'EXPIRED' })
     pass().tick()
     expect(mark(one.id)).toBe(1)
+  })
+
+  it('never touches the lines he switched in «پنل پلن‌ها»: placed, on with his set; ended, off with it kept (UX-11 item 3, D-1068)', () => {
+    const one = plan()
+    const set = { entry: true, stop: false, target: true }
+    expect(setChartLines(temp.db, one.id, set, drawsNothing, '2026-11-19T08:20:00.000Z')).toEqual({ show_on_chart: 1, chart_lines: set })
+    setShowOnChart(temp.db, one.id, false)
+    sent(one.id, 'order006')
+    answer('order006', 1, placedAck)
+    pass().tick()
+    expect(mark(one.id)).toBe(1)
+    expect(chartLinesOfCard(temp.db, one.id)).toEqual(set)
+    answer('order006', 2, { status: 'EXPIRED' })
+    pass().tick()
+    expect(mark(one.id)).toBe(0)
+    expect(chartLinesOfCard(temp.db, one.id)).toEqual(set)
   })
 })

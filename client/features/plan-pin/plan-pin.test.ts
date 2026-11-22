@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { SetupInUse } from '../../../shared/schemas/setup.ts'
+import { ChartLinesSlotContext, type ChartLinesSlot } from '../../app/chartLinesSlot.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext, wordsFor } from '../../app/locale/useWords.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
@@ -119,6 +120,29 @@ describe('what the panel can say of the page’s two reads', () => {
 const draw = (read: PanelRead, pressed: Pressed | null = null, language: Language = 'fa'): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language },
     createElement(PlanPanel, { account: 'Alpari demo', read, pressed, onCopy: () => undefined })))
+
+/**
+ * **The `chart-lines` module's switches, through its slot** (UX-11 item 3, D-1067): under each plan's figures — an
+ * approximate plan's too, whose ≈ lines the chart draws — once the page provides the slot; none without it (rule 2).
+ * Red-proof, against this file alone: the slot placed inside the figures' branch — the approximate plan's block red.
+ */
+describe('the plan’s lines on the chart, through the module’s slot', () => {
+  const slot: ChartLinesSlot = { cardMark: () => null, panelLines: (id) => createElement('span', { 'data-slot-lines': id }) }
+  const drawWith = (read: PanelRead): string =>
+    renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(ChartLinesSlotContext, { value: slot },
+      createElement(PlanPanel, { account: 'Alpari demo', read, pressed: null, onCopy: () => undefined }))))
+
+  it('draws the module’s part under every plan’s figures, the approximate plan’s too', () => {
+    const markup = drawWith(ready([GOLD_PLAN, PREP_PLAN]))
+    for (const one of [GOLD_PLAN, PREP_PLAN]) expect(blockOf(markup, one.id)).toContain(`data-slot-lines="${one.id}"`)
+    const gold = blockOf(markup, GOLD_PLAN.id)
+    expect(gold.indexOf('data-pin-figure="target"')).toBeLessThan(gold.indexOf('data-slot-lines'))
+  })
+
+  it('draws nothing of it where no page provides the slot', () => {
+    expect(draw(ready([GOLD_PLAN, PREP_PLAN]))).not.toContain('data-slot-lines')
+  })
+})
 
 /** One plan's `<li>`, so a test reads one block and not its neighbours'. */
 const blockOf = (markup: string, id: string): string => {
