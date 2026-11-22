@@ -27,9 +27,12 @@ import { openADay, tokenColour } from './helpers.ts'
 const paintedPage = async (page: Page): Promise<string> =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor)
 
-/** The mark's hollow bar — the one part of the logo that disappears if its stroke does not follow the theme. */
+/**
+ * The mark's hollow bar — the one part of the logo that disappears if its stroke does not follow the theme. Found by the
+ * mark's own marker: the page's first `<rect>` is an icon's since the sidebar's tools (UX-11 item 24, BATCH 1's gate).
+ */
 const markStroke = async (page: Page): Promise<string> =>
-  page.locator('svg rect').first().evaluate((rect) => getComputedStyle(rect).stroke)
+  page.locator('[data-logo] rect').first().evaluate((rect) => getComputedStyle(rect).stroke)
 
 const themeOf = (page: Page) => page.locator('html')
 
