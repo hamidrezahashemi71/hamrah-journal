@@ -9,7 +9,7 @@ import { usePlanFromCard } from '../live-trade/index.ts'
 import { readBuildInputs } from '../plan-build/index.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import { SIGNALS_WORDS } from './locale/index.ts'
-import { daySummary, newestFirst, readSignalsOpen, signalRowView, writeSignalsOpen } from './rows.ts'
+import { daySummary, newestFirst, readSignalsOpen, signalRowView, summaryText, writeSignalsOpen } from './rows.ts'
 import { SignalRow, type SignalPlanPress } from './SignalRow.tsx'
 import { signalSeed } from './signalSeed.ts'
 import styles from './Signals.module.css'
@@ -76,11 +76,7 @@ export function SignalList({ view, plan, today = true }: { view: SignalsDayView 
       {view.signals.length === 0 && <p className={styles.note} data-signals-empty>{today ? words.empty : words.emptyPast}</p>}
       {view.signals.length > 0 && view.history.length > 0 && (
         <p className={styles.summary} data-signals-summary>
-          {words.summary.line([
-            words.summary.signals(String(summary.signals)),
-            ...summary.parts.map(([part, n]) => words.summary[part](String(n))),
-            ...(summary.taken > 0 ? [words.summary.taken(String(summary.taken))] : []),
-          ])}
+          {summaryText(words.summary, summary)}
         </p>
       )}
       <ol className={styles.list}>

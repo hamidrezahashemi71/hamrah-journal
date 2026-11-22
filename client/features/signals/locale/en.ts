@@ -37,6 +37,18 @@ const en = {
   realOpen: 'open',
   /** The detail's money: the rule's walk at its own size, 1 % of a fixed 10 000 (R5: one size, so R is this ÷ 100). */
   hypothetical: 'At 1 % of 10 000:',
+  /**
+   * «آمار»'s section (SIG-HIST-1, D-1076): its heading, the range's line, and its one CSV — the stats CSV's own words
+   * (§117), so the two presses read alike.
+   */
+  stats: {
+    title: 'Shadow signals',
+    csv: 'Save CSV',
+    csvDone: 'Saved in',
+    csvNone: 'No folder chosen — nothing was written.',
+    csvRefused: (why: string): string => `Not saved: ${why}`,
+    failed: (why: string): string => `The shadow signals were not read: ${why}`,
+  },
   /** The row's press, read aloud: it opens the signal's levels under it. */
   details: (time: string): string => `The ${time} signal’s levels`,
   oldConnector: 'Restart the MetaTrader connector once for signals',

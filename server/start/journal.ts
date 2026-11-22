@@ -96,7 +96,7 @@ export async function composeJournal(deps: JournalDeps): Promise<ArmedJournal> {
   // The recorder's news calendar (5L-D), one reader for the alerts, the news-day marks and the day review (WRAP-2).
   const calendar = createCalendarSource({ files: createNotifyFiles(notifyFolder(env)) })
   const loop = mountLiveGuard({
-    app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops: stopFiles, newId, origin: clientUrl,
+    app, db, mediaRoot, dataRoot, exportRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops: stopFiles, newId, origin: clientUrl,
     afterWrite: () => { dailyBackup.afterWrite() }, ...alertOutputsFor(instance, env), commissionFree: instance === 'SIM', instance, instruments,
     hostNowMs: sim?.hostNowMs ?? (() => Date.now()), extraPasses: sim?.passes, startLoop: deps.startLoop,
   })

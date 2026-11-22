@@ -94,3 +94,13 @@ export const SignalsDayViewSchema = z.strictObject({
   currency: CurrencySchema,
 })
 export type SignalsDayView = z.infer<typeof SignalsDayViewSchema>
+
+/** `GET /api/signals/accounts/:id/history`: an account's signals of broker days `[from, to]` with their lines (SIG-HIST-1, D-1076). */
+export const SignalsRangeViewSchema = z.strictObject({
+  from: LocalDaySchema,
+  to: LocalDaySchema,
+  signals: z.array(SignalSchema),
+  history: z.array(SignalHistoryRowSchema),
+  currency: CurrencySchema,
+})
+export type SignalsRangeView = z.infer<typeof SignalsRangeViewSchema>

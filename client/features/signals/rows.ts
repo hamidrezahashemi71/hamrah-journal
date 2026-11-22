@@ -1,4 +1,6 @@
 import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
+import type { Words } from '../../app/locale/words.ts'
+import type en from './locale/en.ts'
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { SignalHistoryRow, SignalVerdict } from '../../../shared/schemas/signal-history.ts'
@@ -106,4 +108,13 @@ export function daySummary(signals: readonly Signal[], history: readonly SignalH
     parts: SUMMARY_ORDER.flatMap((part) => { const n = counts.get(part) ?? 0; return n === 0 ? [] : [[part, n] as const] }),
     taken: history.filter((row) => row.action === 'TAKEN').length,
   }
+}
+
+/** The summary in his words: «13 سیگنال · 4 تارگت · … · گرفته‌شده 1» — the day's box and «آمار»'s section say it alike. */
+export function summaryText(words: Words<typeof en>['summary'], summary: DaySummary): string {
+  return words.line([
+    words.signals(String(summary.signals)),
+    ...summary.parts.map(([part, n]) => words[part](String(n))),
+    ...(summary.taken > 0 ? [words.taken(String(summary.taken))] : []),
+  ])
 }

@@ -11,6 +11,7 @@ import { useResource } from '../../app/useResource.ts'
 import { Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
 import { listAccounts } from '../accounts/api.ts'
 import { IdentityHeader } from '../routine/IdentityHeader.tsx'
+import { ShadowSignalsSection } from '../signals/index.ts'
 import { ExecutionBlock, EquityBlock, MissedBlock } from './Blocks.tsx'
 import { BreakoutAnticipation, MoveCapture } from './BreakoutBlocks.tsx'
 import { CellTable, MistakeTable, SmallSamples } from './CellTables.tsx'
@@ -69,6 +70,7 @@ function AccountStats({ account }: { account: Account }) {
       {report.error !== null ? <p className={styles.error} role="alert" data-stats-failure={statsFailureOf(report.error) ?? undefined}>{loadErrorText(words, report.error)}</p>
         : report.data === null || report.loading ? <Skeleton variant="sync-rows" label={words.title} />
         : <StatsBody report={report.data} />}
+      {valid && <ShadowSignalsSection accountId={account.id} from={from} to={to} />}{/* the `signals` module's, through its door (D-1076) */}
       {valid && <StatsExports accountId={account.id} from={from} to={to} />}
     </>
   )

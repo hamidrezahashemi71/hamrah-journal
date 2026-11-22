@@ -2,26 +2,34 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import type { SignalReading, SignalsDayView } from '../../shared/schemas/signal.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
+import type { Signal, SignalReading, SignalsDayView, SignalsRangeView } from '../../shared/schemas/signal.ts'
+import { StatsRangeSchema, type CsvAnswer } from '../../shared/schemas/stats.ts'
+import { AnalyticsRefused } from '../export/journal-folder.ts'
 import type { Db } from '../db/connection.ts'
+import type { WithheldWhy } from '../edge-health/outcome-days-pass.ts'
+import type { FolderPicker } from '../export/pick-folder.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { plansOfSignals } from '../repository/signal-plans.ts'
-import { listSignalsOfDay } from '../repository/signals.ts'
-import type { WithheldWhy } from '../edge-health/outcome-days-pass.ts'
+import { listSignalsOfDay, listSignalsOfRange } from '../repository/signals.ts'
+import { exportShadowSignals } from './csv.ts'
 import { signalHistoryOf } from './history.ts'
 
 /**
- * **«سیگنال‌های امروز (سایه)» — one broker day's shadow signals, read** (SIG-A, D-856). GET only: nothing here writes, and
- * nothing a request sends can make a signal — the pass finds them on MetaTrader's bars, and only it writes.
+ * **The shadow signals, read** (SIG-A, D-856; SIG-HIST-1, D-1074 … D-1076). Nothing here writes to the journal, and nothing
+ * a request sends can make a signal or an outcome — the passes find them on MetaTrader's bars, and only they write.
  *
- * `reading` is what the pass last met reading the bars for the account (`OLD_CONNECTOR` — restart it once), so an empty
- * list is never mistaken for a quiet market. Since SIG-HIST-1 (D-1074) every day's signals carry their `history` — the
- * outcome by the declared rule or why there is none, what he did, his trade's own figures — read, never stored.
+ * - `GET /accounts/:id/days/:day` — one broker day's signals, each with its line (`history`: the outcome by the declared
+ *   rule or why there is none, what he did, his trade's own figures), the plans made from them, and `reading` — what the
+ *   pass last met reading the bars (`OLD_CONNECTOR` — restart it once), so an empty list is never a quiet market.
+ * - `GET /accounts/:id/history?from&to` — the same lines over broker days `[from, to]`, «آمار»'s section.
+ * - `POST /accounts/:id/csv` — those lines as one CSV in the folder he picks (`exportShadowSignals`): a file outside the
+ *   journal, the day unchanged.
  */
 export const SIGNALS_PATH = '/api/signals'
 
 const Params = z.strictObject({ id: IdSchema, day: LocalDaySchema })
+const AccountParams = z.strictObject({ id: IdSchema })
 
 export interface SignalRouteDeps {
   readonly db: Db
@@ -31,18 +39,47 @@ export interface SignalRouteDeps {
   /** The guard watches this account now. */
   readonly watching?: (accountId: string) => boolean
   readonly now?: () => Date
+  /** The CSV's door: Windows' folder dialog (none in a test run — `folderPickerFor`), where it starts, and what it refuses. */
+  readonly csv?: { readonly pickFolder: FolderPicker; readonly exportRoot: string; readonly dataRoot: string; readonly newId: () => string }
 }
 
-export function signalRoutes({ db, readingOf, withheldOf = () => new Map(), watching = () => false, now = () => new Date() }: SignalRouteDeps) {
+export function signalRoutes({ db, readingOf, withheldOf = () => new Map(), watching = () => false, now = () => new Date(), csv }: SignalRouteDeps) {
+  const linesOf = (accountId: string) => (signals: readonly Signal[]) => signalHistoryOf(db, accountId, signals, { now: now(), withheld: withheldOf(accountId), watching: watching(accountId) })
   return new Hono()
     .get('/accounts/:id/days/:day', zValidator('param', Params), (c) => {
       const { id, day } = c.req.valid('param')
       const account = getAccount(db, id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
       const signals = listSignalsOfDay(db, id, day)
-      const history = signalHistoryOf(db, id, signals, { now: now(), withheld: withheldOf(id), watching: watching(id) })
-      const view: SignalsDayView = { day, signals, reading: readingOf(id), plans: plansOfSignals(db, id, signals.map((signal) => signal.id)), history, currency: account.currency }
+      const view: SignalsDayView = { day, signals, reading: readingOf(id), plans: plansOfSignals(db, id, signals.map((signal) => signal.id)), history: linesOf(id)(signals), currency: account.currency }
       return c.json(view)
+    })
+    .get('/accounts/:id/history', zValidator('param', AccountParams), zValidator('query', StatsRangeSchema), (c) => {
+      const { id } = c.req.valid('param')
+      const { from, to } = c.req.valid('query')
+      const account = getAccount(db, id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      if (from > to) return c.json({ error: `the range starts after it ends: ${from} … ${to}` } as const, 400)
+      const signals = listSignalsOfRange(db, id, from, to)
+      return c.json({ from, to, signals, history: linesOf(id)(signals), currency: account.currency } satisfies SignalsRangeView)
+    })
+    .post('/accounts/:id/csv', zValidator('param', AccountParams), zValidator('json', StatsRangeSchema), async (c) => {
+      const { id } = c.req.valid('param')
+      const { from, to } = c.req.valid('json')
+      if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
+      if (from > to) return c.json({ error: `the range starts after it ends: ${from} … ${to}` } as const, 400)
+      const picked = csv === undefined ? null : await csv.pickFolder(csv.exportRoot)
+      if (csv === undefined || picked === null) return c.json({ ok: false, picked: false } satisfies CsvAnswer)
+      try {
+        const written = exportShadowSignals({
+          db, accountId: id, from, to, exportRoot: picked, tempName: csv.newId(), protectedRoot: csv.dataRoot,
+          signals: listSignalsOfRange(db, id, from, to), lines: linesOf(id),
+        })
+        return c.json({ ok: true, folder: written.folder, rows: written.rows } satisfies CsvAnswer)
+      } catch (cause: unknown) {
+        if (cause instanceof AnalyticsRefused) return c.json({ ok: false, picked: true, error: cause.message } satisfies CsvAnswer)
+        throw cause
+      }
     })
 }
 

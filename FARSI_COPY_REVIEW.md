@@ -5977,3 +5977,14 @@ journal's own word for "not known" (the news mark, the completion page). Figures
 
 - **Q1** — «نامعلوم» for "not known whether he took it" (proposed), or «هنوز معلوم نیست»?
 - **Q2** — the past day's title: «سیگنال‌های این روز (سایه)» (proposed), or «سیگنال‌های روز (سایه)»?
+
+### «آمار»'s section (`client/features/signals/locale`, `stats`) — the stats CSV's own approved words (§117) for the press
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `stats.title` | the section's heading | Shadow signals | سیگنال‌های سایه |
+| `stats.csv` | its one press | Save CSV | ذخیرهٔ CSV |
+| `stats.csvDone` | written, before the folder | Saved in | ذخیره شد در |
+| `stats.csvNone` | no folder chosen | No folder chosen — nothing was written. | پوشه‌ای انتخاب نشد — چیزی نوشته نشد. |
+| `stats.csvRefused(why)` | refused | Not saved: {why} | ذخیره نشد: {why} |
+| `stats.failed(why)` | the range not read | The shadow signals were not read: {why} | سیگنال‌های سایه خوانده نشد: {why} |

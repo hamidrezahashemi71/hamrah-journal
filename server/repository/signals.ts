@@ -44,6 +44,12 @@ export function listSignalsWithoutOutcome(db: Db, accountId: string, from: strin
   return rows.map(rowOf)
 }
 
+/** An account's signals of broker days `[from, to]`, every symbol, in the order the minutes came — «آمار»'s range (D-1076). */
+export function listSignalsOfRange(db: Db, accountId: string, from: string, to: string): Signal[] {
+  const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM signals WHERE account_id = ? AND broker_day BETWEEN ? AND ? ORDER BY signal_time, symbol`).all(accountId, from, to)
+  return rows.map(rowOf)
+}
+
 /** Every signal as a backup holds it, in the order written — one order for one journal. */
 export function listAllSignals(db: Db): Signal[] {
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM signals ORDER BY rowid`).all()

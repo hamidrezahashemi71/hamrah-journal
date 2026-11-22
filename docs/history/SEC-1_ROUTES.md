@@ -310,3 +310,13 @@ keys, which a page of another site cannot send without a preflight.
 | 205 | POST | `/api/wait-tasks/:id/start` | json | yes | rebinding only (`{}` refused) | refused: another site · a rebound name |
 | 206 | PUT | `/api/wait-tasks/order` | json | yes | rebinding only (always preflighted) | refused: another site · a rebound name |
 | 207 | GET | `/media/*` | — | no | rebinding (reads the answer) | refused: a rebound name; a link from another site opens it |
+
+## 8. Routes added since, each behind the same rule (`ALL /*` first — `routes.integration.test.ts`, C16)
+
+A route a later session adds is listed here with the same columns, by the session that adds it. "Before SEC-1" does not
+apply: each was born behind the rule.
+
+| session | method | path | body | changes state | another site |
+|---|---|---|---|---|---|
+| SIG-HIST-1 (D-1076) | GET | `/api/signals/accounts/:id/history` | — | no | refused: another site · a rebound name |
+| SIG-HIST-1 (D-1076) | POST | `/api/signals/accounts/:id/csv` | json (`{}` refused) | a file outside the journal, in a folder he picks | refused: another site · a rebound name |

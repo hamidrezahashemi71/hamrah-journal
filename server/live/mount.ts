@@ -15,6 +15,7 @@ import { NEWS_DAYS_PATH, newsDayRoutes } from '../http/news-day-routes.ts'
 import { mountLive } from '../http/live-routes.ts'
 import { PRICE_ALERTS_PATH, priceAlertRoutes } from '../http/price-alert-routes.ts'
 import { TELEGRAM_PATH, telegramRoutes } from '../http/telegram-routes.ts'
+import { folderPickerFor } from '../export/pick-folder.ts'
 import { createOhlcBarsSource, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { createLiveSource } from '../terminal/live-source.ts'
@@ -62,6 +63,8 @@ export interface LiveGuardWiring {
   readonly secretsRoot: string
   /** The data root: the language the app last showed is kept in it, for Telegram's «زبان فعلی اپ» (WRAP-2). */
   readonly dataRoot: string
+  /** Where the folder dialog of the shadow signals' CSV starts (SIG-HIST-1, D-1076) — the stats CSV's own. */
+  readonly exportRoot?: string
   readonly env: NodeJS.ProcessEnv
   /** The recorder's calendar, the one reader the news alerts and the news-day marks share (WRAP-2). */
   readonly calendar: CalendarSource
@@ -122,7 +125,7 @@ export interface LoopPass {
  * **BRK-2's** (D-878) after it: each #plan's outcome stamped once its broker day is over — the later of the two is
  * `breakouts_at`, so the day view re-reads with no new field and nothing on the strip.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, tipWindow = TIP_WINDOW_OFF, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs, extraPasses = [], startLoop = startGuardLoop }: LiveGuardWiring): LoopArmed {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, tipWindow = TIP_WINDOW_OFF, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs, extraPasses = [], startLoop = startGuardLoop }: LiveGuardWiring): LoopArmed {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -164,7 +167,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
   const tips = mountTips({ app, db, dataRoot, newId, afterWrite, window: tipWindow, language: () => appLanguage.read(), status: () => (on ? guard.status() : { state: 'off' }) })
   mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), laterOf(signals.changedAt(), outcomeDays.changedAt()), conditions.changedAt(), [breakouts, outcomes, tips, prep, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
-  app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId), withheldOf: (accountId) => outcomeDays.withheldOf(accountId), watching: (accountId) => watched()?.accountId === accountId }))
+  app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId), withheldOf: (accountId) => outcomeDays.withheldOf(accountId), watching: (accountId) => watched()?.accountId === accountId, csv: { pickFolder: folderPickerFor(env), exportRoot, dataRoot, newId } }))
   app.route(EDGE_HEALTH_PATH, edgeHealthRoutes({ db }))
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))

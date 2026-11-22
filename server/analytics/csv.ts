@@ -9,6 +9,11 @@ import type { Dataset } from './datasets.ts'
  * `cell`, so a setup he named `=SP2L` is text here too.
  */
 export function datasetCsv(dataset: Dataset): string {
-  const lines = [dataset.columns.map((column) => column.name), ...dataset.rows.map((row) => row.map((value) => value ?? ''))]
+  return csvOf(dataset.columns.map((column) => column.name), dataset.rows)
+}
+
+/** A header and its rows as CSV, by the same rules — the shadow signals' CSV shares them (SIG-HIST-1, D-1076). */
+export function csvOf(header: readonly string[], rows: readonly (readonly (string | null)[])[]): string {
+  const lines = [header, ...rows.map((row) => row.map((value) => value ?? ''))]
   return lines.map((cells) => cells.map(cell).join(',')).join('\r\n') + '\r\n'
 }

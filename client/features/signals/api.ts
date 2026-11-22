@@ -1,7 +1,8 @@
 import { hc } from 'hono/client'
 
 import type { SignalAppType } from '../../../server/signals/routes.ts'
-import type { SignalsDayView } from '../../../shared/schemas/signal.ts'
+import type { SignalsDayView, SignalsRangeView } from '../../../shared/schemas/signal.ts'
+import type { CsvAnswer } from '../../../shared/schemas/stats.ts'
 import { useResource, unwrap, type Resource } from '../../app/useResource.ts'
 
 /**
@@ -9,12 +10,22 @@ import { useResource, unwrap, type Resource } from '../../app/useResource.ts'
  * every change the day bus announces, which the live status's `signals_at` raises when the pass keeps one (S4).
  *
  * **Read by the day, not by the box**: `DaySideColumn` holds it at every width, so the side column asks for nothing of
- * its own when it is drawn (`position-feed.spec.ts`, "the same requests with the box as without"). Today only.
+ * its own when it is drawn (`position-feed.spec.ts`, "the same requests with the box as without"). Every day since SIG-HIST-1.
  */
 const signals = hc<SignalAppType>('/api/signals')
 
 export async function readSignals(accountId: string, day: string, signal: AbortSignal): Promise<SignalsDayView> {
   return unwrap<SignalsDayView>(await signals.accounts[':id'].days[':day'].$get({ param: { id: accountId, day } }, { init: { signal } }))
+}
+
+/** «آمار»'s section (D-1076): the range's signals with their lines — a read, re-read when the range or a pass moves. */
+export async function readSignalRange(accountId: string, from: string, to: string, abort: AbortSignal): Promise<SignalsRangeView> {
+  return unwrap<SignalsRangeView>(await signals.accounts[':id'].history.$get({ param: { id: accountId }, query: { from, to } }, { init: { signal: abort } }))
+}
+
+/** «ذخیرهٔ CSV» of the range: written to a folder he picks, outside the journal — the day is unchanged. */
+export async function saveShadowCsv(accountId: string, from: string, to: string): Promise<CsvAnswer> {
+  return unwrap<CsvAnswer>(await signals.accounts[':id'].csv.$post({ param: { id: accountId }, json: { from, to } }))
 }
 
 export function useSignals(accountId: string, day: string, live: boolean): Resource<SignalsDayView | null> {

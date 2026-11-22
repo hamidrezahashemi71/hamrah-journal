@@ -893,6 +893,7 @@
       "client/features/settings/registry.ts -> client/features/tips/locale/index.ts",
       "client/features/stats/BreakoutBlocks.tsx -> client/features/breakouts/locale/index.ts",
       "client/features/stats/StatsPage.tsx -> client/features/routine/IdentityHeader.tsx",
+      "client/features/stats/StatsPage.tsx -> client/features/signals/index.ts",
       "client/features/stats/labels.ts -> shared/breakout/buckets.ts",
       "client/features/terminal/checklist/Checklist.tsx -> client/features/plan-executor/api.ts",
       "client/features/terminal/checklist/rows.ts -> client/features/plan-executor/api.ts",

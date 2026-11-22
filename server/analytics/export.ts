@@ -4,9 +4,8 @@ import path from 'node:path'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { Db } from '../db/connection.ts'
-import { realOf, within } from '../db/e2e-root.ts'
-import { DEFAULT_DATA_ROOT, servedJournalRootsHere } from '../db/paths.ts'
 import { folderOf } from '../domain/day-export/names.ts'
+import { AnalyticsRefused, refuseJournalFolder } from '../export/journal-folder.ts'
 import { writeFolderWhole } from '../export/write-package.ts'
 import { countAccountsOfType, countAccountsOtherThan, getAccount, listAccounts } from '../repository/accounts.ts'
 import { datasetCsv } from './csv.ts'
@@ -14,8 +13,7 @@ import type { Derivers } from './datasets.ts'
 import { dataDictionary, SCHEMA_VERSION } from './dictionary.ts'
 import { readAnalyticsOn } from './read.ts'
 
-/** Why an export was not written — said in a sentence, and nothing was written. */
-export class AnalyticsRefused extends Error {}
+export { AnalyticsRefused } from '../export/journal-folder.ts'
 
 export interface AnalyticsRequest {
   /** A connection that only reads — `openDb(file, { readonly: true })` from the CLI. */
@@ -52,12 +50,7 @@ export const SCHEMA_FILE = 'schema_version.txt'
 export function exportAnalytics(request: AnalyticsRequest): AnalyticsWritten {
   const { db, accountId, from, to, today } = request
   const range = rangeOf(from, to)
-  const root = path.resolve(request.exportRoot)
-  const guarded = [request.protectedRoot ?? DEFAULT_DATA_ROOT, ...(request.servedRoots ?? servedJournalRootsHere())].map((folder) => path.resolve(folder))
-  // By the real path too, as `simRefusals` does: a junction, a symlink or an 8.3 name for `data\` is still `data\`.
-  if (guarded.some((folder) => within(root, folder) || within(realOf(root), realOf(folder)))) {
-    throw new AnalyticsRefused(`refused: ${root} is inside the journal's data folder, and an export is never written there`)
-  }
+  const root = refuseJournalFolder(request.exportRoot, request.protectedRoot, request.servedRoots)
 
   const mode = modeOf(db)
   const account = accountId === null ? null : getAccount(db, accountId)

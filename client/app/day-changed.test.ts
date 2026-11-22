@@ -27,6 +27,7 @@ const QUIET: Readonly<Record<string, string | undefined>> = {
   'client/features/settings/telegram/api.ts#reportAppLanguage': 'the language the page shows, for Telegram’s words — nothing the day view reads',
   'client/features/day-review/api.ts#exportForAi': 'writes the AI package folder outside the journal; the day is unchanged',
   'client/features/day-review/api.ts#openExportFolder': 'opens a folder in Explorer',
+  'client/features/signals/api.ts#saveShadowCsv': 'writes the shadow signals’ CSV into the folder he picked, outside the journal (SIG-HIST-1, D-1076); the day is unchanged',
   'client/features/stats/api.ts#saveCsv': 'writes the analytics CSVs into the folder he picked, outside the journal (STATS-1A); the day is unchanged',
   'client/features/stats/api.ts#exportWeek': 'writes the AI package and stats.md outside the journal (STATS-1A); the day is unchanged',
   'client/features/sim-switch/api.ts#post': 'the simulator engine’s transport (start, stop, heartbeat, day): files under the SIM root, nothing of this journal’s day',
