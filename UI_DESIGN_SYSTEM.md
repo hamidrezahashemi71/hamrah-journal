@@ -186,6 +186,12 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   `show` / `hide` eye and `copy` for a secret, D-846; `detach`, a broken link, to take a card out from under another,
   LIVE-1; `like` / `dislike`, one thumb turned over, his two answers to a tip, MENTOR-1B), inside a `Tooltip`. `label` is required: it is the `aria-label`
   and the tooltip text (D-813).
+- **The day's filter** (FIELD-1D; UX-11 items 9 and 10, D-1070): `filter`'s panel under the bar (`BelowBar`) — the
+  kinds and «پلن‌های فعال» (the open plans, one choice of the kinds' group, in the day's order), his tags with «بدون
+  برچسب», «ستاره‌دار». **Each choice is a box and a name**: the box adds or takes it away and the panel stays; the name
+  (aloud «فقط …») keeps that choice alone and closes the panel, the focus back on «فیلتر». Esc wherever the focus is,
+  and a press outside, close it (`useDismiss`, a hook of the shelf's: a document press outside the given elements, an
+  Esc nothing nearer took — also the tag form's emoji box).
 - The day's bar (UX-10A item 3, D-1015): `filter` (a funnel), `foldAll` / `unfoldAll` (two chevrons closing on a line,
   opening from it), `sync` (two turning arrows), `newestFirst` / `oldestFirst` (the widest line where the newest card is) —
   each named by the words its text button had, so a screen reader and a spec find it as before. **The day's density is

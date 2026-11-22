@@ -50,7 +50,23 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* A choice's name is a press of its own (UX-11 item 10): that choice alone, and the panel closes. Drawn as the words it
+   always was — no ground of a button — so the row reads as before; the focus ring is the one ring. */
+.name {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
   cursor: pointer;
+}
+
+.name:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
 }
 
 .hashtag {

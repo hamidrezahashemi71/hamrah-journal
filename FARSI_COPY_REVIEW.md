@@ -5908,7 +5908,7 @@ English is the source (O4). The three lines are named as the panel's own figures
 - **Q1** — the icon's third state: «بخشی» (proposed) or «نیمه»?
 - **Q2** — the row's first cell: «چارت» (proposed) or «روی چارت»?
 
-## 143. UX-11B5 — the sidebar's tools, «دیده شد» (UX-11 items 24–27, D-1069) — **PROPOSED**, for his ruling
+## 143. UX-11B5 — the sidebar's tools, «دیده شد» (UX-11 items 24–27, D-1069), «پلن‌های فعال» and the filter's names (items 9 + 10, D-1070) — **PROPOSED**, for his ruling
 
 English is the source (O4). The four tools and the archive icon are named by their pages' own approved titles
 («متاتریدر», «محاسبهٔ حجم», «پشتیبان», «تنظیمات», «حساب‌های بایگانی‌شده»), as their tooltips and spoken names — no new
@@ -5927,3 +5927,12 @@ words there. The reminders' empty line keeps its approved words (§70, as UX-11B
 | `done` | each reminder's button in the sidebar — his word (item 27); the stored state stays `done` | Seen | دیده شد |
 
 - **Q1** — the row's spoken name: «ابزارها» (proposed), or «ابزارهای ژورنال»?
+
+### The day's filter (`client/features/card-filter/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `openPlans` | one choice of the panel's «نوع کارت» group, after the kinds — his words (item 9) | Open plans | پلن‌های فعال |
+| `only(name)` | each choice's name, read aloud: pressing it keeps that choice alone and closes the panel (item 10) | Only {name} | فقط {name} |
+
+- **Q2** — a name's spoken press: «فقط …» (proposed: «فقط یادداشت»), or «فقط همین: …»?

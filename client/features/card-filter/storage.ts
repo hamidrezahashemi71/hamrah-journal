@@ -7,12 +7,14 @@ import { EMPTY_FILTER, type CardFilter } from './filter.ts'
 /**
  * **The day's filter, remembered per browser** (FIELD-1D, D-598) — one key, each account's filter under its id, as the
  * quote interval is a browser's (D-578): in no journal and no backup. Storage that throws, or holds what is not a
- * filter, reads as no filter and writes as nothing — never as an error.
+ * filter, reads as no filter and writes as nothing — never as an error. «پلن‌های فعال» (UX-11 item 9) came later: a
+ * filter stored before it has no `openPlans`, and reads as it was, with it off.
  */
 export const CARD_FILTER_STORAGE_KEY = 'hamrah.cardFilter'
 
 const FilterSchema = z.strictObject({
   kinds: z.array(CardKindIdSchema),
+  openPlans: z.boolean().default(false),
   tags: z.array(z.string()),
   untagged: z.boolean(),
   starred: z.boolean(),

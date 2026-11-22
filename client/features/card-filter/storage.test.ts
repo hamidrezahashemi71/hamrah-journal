@@ -16,7 +16,7 @@ const refusing = () => { throw new Error('SecurityError: storage is blocked') }
 describe('the stored filter', () => {
   it('reads back what was written, for that account only', () => {
     const store = memory()
-    const mine = { kinds: ['TRADE' as const], tags: ['a'], untagged: true, starred: true }
+    const mine = { kinds: ['TRADE' as const], openPlans: true, tags: ['a'], untagged: true, starred: true }
     expect(writeCardFilter('acc-1', mine, () => store)).toBe(true)
     expect(writeCardFilter('acc-2', { ...EMPTY_FILTER, starred: true }, () => store)).toBe(true)
     expect(readCardFilter('acc-1', () => store)).toEqual(mine)
@@ -33,5 +33,11 @@ describe('the stored filter', () => {
     expect(readCardFilter('acc-1', () => store)).toEqual(EMPTY_FILTER)
     store.setItem(CARD_FILTER_STORAGE_KEY, JSON.stringify({ 'acc-1': { kinds: ['NOT_A_KIND'], tags: [], untagged: false, starred: false } }))
     expect(readCardFilter('acc-1', () => store)).toEqual(EMPTY_FILTER)
+  })
+
+  it('reads a filter stored before «پلن‌های فعال» as it was, with it off (UX-11 item 9)', () => {
+    const store = memory()
+    store.setItem(CARD_FILTER_STORAGE_KEY, JSON.stringify({ 'acc-1': { kinds: ['NOTE'], tags: ['a'], untagged: false, starred: true } }))
+    expect(readCardFilter('acc-1', () => store)).toEqual({ kinds: ['NOTE'], openPlans: false, tags: ['a'], untagged: false, starred: true })
   })
 })

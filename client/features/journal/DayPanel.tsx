@@ -138,7 +138,7 @@ export function DayPanel({
   // A sideways swipe moves one day (WRAP-1 item 7) — the same navigation as ← / →.
   const swipe = useDaySwipe(onStepDay)
   // The day's filter (FIELD-1D, D-598): the account's, across days — a view aid; what is not drawn is still the day's.
-  const filter = useCardFilter(accountId, day, dayView.data)
+  const filter = useCardFilter(accountId, day, dayView.data, recordable)
 
   return (
     // A news day's one mark on the view itself: its top edge (WRAP-2 item 2b) — nothing else recoloured.

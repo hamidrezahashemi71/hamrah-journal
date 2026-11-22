@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { accountByApi, openDayOf } from './account-api.ts'
-import { postCard, todayAndYesterday } from './journal-api.ts'
+import { goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 import { openSettings } from './helpers.ts'
 
 /**
@@ -113,6 +113,52 @@ test('the filter: kind × tag × ★, «N of M», kept across a reload and a day
   await page.locator('[data-filter-clear]').click()
   await expect(page.locator('[data-card-filter]')).toHaveAttribute('data-card-filter', 'off')
   await expect(page.locator('[data-filter-count]')).toHaveCount(0)
+})
+
+test('«Open plans» is one choice of the kinds; a box adds and stays, a name keeps its choice alone and closes; Esc and a press outside close it (UX-11 items 9, 10)', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Filter open plans', NO_RULES)
+  const open = await postCard(page, { ...goldPlan(accountId, today, 439_600, 10), body: 'Still open.' })
+  const aside = await postCard(page, { ...goldPlan(accountId, today, 439_600, 10), body: 'Set aside.' })
+  expect((await page.request.post(`/api/cards/${aside.id}/withdrawal`)).status()).toBe(201)
+  await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: 'A note.' })
+  await openDayOf(page, accountId, today)
+
+  const button = page.locator('[data-card-filter]')
+  const panel = page.locator('[data-filter-panel]')
+  const count = page.locator('[data-filter-count]')
+  await button.click()
+  // A box adds its choice, and the panel stays for another: the plans still open — not the one set aside.
+  await panel.locator('[data-filter-open-plans]').check()
+  await expect(panel).toBeVisible()
+  await expect(count).toHaveText('1 of 3')
+  // A folded plan shows its figures, not its words: found by its id.
+  await expect(page.locator(`[data-card-id="${open.id}"]`)).toHaveCount(1)
+  await expect(page.locator(`[data-card-id="${aside.id}"]`)).toHaveCount(0)
+  // One choice of the kinds' group: OR with a kind.
+  await panel.locator('[data-filter-kind="NOTE"]').check()
+  await expect(count).toHaveText('2 of 3')
+
+  // A press outside closes it; the filter holds.
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  await expect(panel).toHaveCount(0)
+  await expect(count).toHaveText('2 of 3')
+
+  // A name keeps that choice alone and closes the panel, «Filter» focused again.
+  await button.click()
+  await panel.getByRole('button', { name: 'Only Open plans', exact: true }).click()
+  await expect(panel).toHaveCount(0)
+  await expect(button).toBeFocused()
+  await expect(count).toHaveText('1 of 3')
+  await button.click()
+  await expect(panel.locator('[data-filter-open-plans]')).toBeChecked()
+  await expect(panel.locator('[data-filter-kind="NOTE"]')).not.toBeChecked()
+
+  // Esc closes it with the focus anywhere — here on «Filter» itself — and hands the focus back.
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(button).toBeFocused()
 })
 
 test('a card written while the filter would hide it stays on screen, faint, until the filter changes', async ({ page }) => {

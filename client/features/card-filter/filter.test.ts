@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../../../shared/schemas/card.ts'
-import { EMPTY_FILTER, filterDay, isFilterOn, signatureOf, type CardFilter } from './filter.ts'
+import { EMPTY_FILTER, filterDay, isFilterOn, onlyChoice, signatureOf, signatureUnder, type CardFilter } from './filter.ts'
 
 /**
  * **The day's filter, as a truth table** (FIELD-1D, D-598): OR within a group, AND across groups — kind × tag × ★, with
@@ -65,5 +65,57 @@ describe('filterDay', () => {
     expect(restarred.shown.map((one) => [one.card.id, one.kept])).toEqual([['plan', true], ['trade', true], ['result', false]])
     // A card that still matches is just shown.
     expect(filterDay(now, tags, f({ kinds: ['NOTE'] }), ACTIVE, baseline).shown.every((one) => !one.kept)).toBe(true)
+  })
+})
+
+/**
+ * **«پلن‌های فعال»** (UX-11 item 9, D-1070; his answer: one choice): a card is an open plan when its id is in the page's
+ * open-plans read — membership, never a kind test. One choice of the kinds' group, OR with the kinds, AND with the rest,
+ * in the day's order.
+ */
+describe('«پلن‌های فعال»', () => {
+  const second = card('plan-2', 'PLAN')
+  const day = [plan, trade, second, note]
+  const open = new Set(['plan-2', 'elsewhere'])
+  const ids = (filter: CardFilter, openIds: ReadonlySet<string> = open): string[] => filterDay(day, tags, filter, ACTIVE, null, openIds).shown.map((one) => one.card.id)
+
+  it('shows the open plans only — a plan that is not open is not one — and is a filter on', () => {
+    expect(ids(f({ openPlans: true }))).toEqual(['plan-2'])
+    expect(isFilterOn(f({ openPlans: true }))).toBe(true)
+  })
+
+  it('is one choice of the kinds group: OR with a kind, AND with a tag or ★, in the day order', () => {
+    expect(ids(f({ openPlans: true, kinds: ['NOTE'] }))).toEqual(['plan-2', 'note'])
+    expect(ids(f({ openPlans: true, kinds: ['TRADE'] }))).toEqual(['trade', 'plan-2'])
+    expect(ids(f({ openPlans: true, tags: ['news'] }))).toEqual([])
+    expect(filterDay(day, { ...tags, 'plan-2': ['news'] }, f({ openPlans: true, tags: ['news'] }), ACTIVE, null, open).shown.map((one) => one.card.id)).toEqual(['plan-2'])
+  })
+
+  it('shows nothing while the open plans are not read — and asks nothing of them while it is off', () => {
+    expect(ids(f({ openPlans: true }), new Set())).toEqual([])
+    expect(filterDay(day, tags, f({ kinds: ['PLAN'] }), ACTIVE, null).shown.map((one) => one.card.id)).toEqual(['plan', 'plan-2'])
+  })
+
+  it('keeps a plan he just let go of shown, marked — open-ness counted only while it is asked', () => {
+    const asked = f({ openPlans: true })
+    const baseline = new Map(day.map((one) => [one.id, signatureUnder(one, tags[one.id as keyof typeof tags] ?? [], asked, open)]))
+    const later = filterDay(day, tags, asked, ACTIVE, baseline, new Set(['elsewhere']))
+    expect(later.shown.map((one) => [one.card.id, one.kept])).toEqual([['plan-2', true]])
+    // Filtering notes, the open plans arriving (or leaving) changes no card's signature: nothing is kept for it.
+    const notes = f({ kinds: ['NOTE'] })
+    const before = new Map(day.map((one) => [one.id, signatureUnder(one, tags[one.id as keyof typeof tags] ?? [], notes, new Set())]))
+    expect(filterDay(day, tags, notes, ACTIVE, before, open).shown.map((one) => [one.card.id, one.kept])).toEqual([['note', false]])
+    expect(signatureUnder(second, [], notes, open)).toBe(signatureOf(second, []))
+  })
+})
+
+/** A choice's name keeps that choice alone (UX-11 item 10, ruled (c)): every other tick of every group cleared. */
+describe('onlyChoice', () => {
+  it('keeps one choice of each kind of group, and nothing else', () => {
+    expect(onlyChoice({ of: 'kinds', id: 'NOTE' })).toEqual({ ...EMPTY_FILTER, kinds: ['NOTE'] })
+    expect(onlyChoice({ of: 'tags', id: 'news' })).toEqual({ ...EMPTY_FILTER, tags: ['news'] })
+    expect(onlyChoice({ of: 'openPlans' })).toEqual({ ...EMPTY_FILTER, openPlans: true })
+    expect(onlyChoice({ of: 'untagged' })).toEqual({ ...EMPTY_FILTER, untagged: true })
+    expect(onlyChoice({ of: 'starred' })).toEqual({ ...EMPTY_FILTER, starred: true })
   })
 })
