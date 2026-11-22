@@ -45,7 +45,7 @@ import { createOutcomePass } from '../breakouts/outcome-pass.ts'
 import { EDGE_HEALTH_PATH, edgeHealthRoutes } from '../http/edge-health-routes.ts'
 import { createBreakoutPass } from '../breakouts/pass.ts'
 import { createConditionPass } from '../plan-conditions/pass.ts'
-import { createEdgeHealthPass, createSignalPass, SIGNALS_PATH, signalRoutes, watchedOf, type Watched } from '../signals/index.ts'
+import { createEdgeHealthPass, createOutcomeDaysPass, createSignalPass, SIGNALS_PATH, signalRoutes, watchedOf, type Watched } from '../signals/index.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { createPrepFiles, prepFolder } from '../prep/files.ts'
 import { createPrepPass } from '../prep/pass.ts'
@@ -150,7 +150,9 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const breakouts = createBreakoutPass({ db, bars: ohlc, calendar, hostNowMs })
   const outcomes = createOutcomePass({ db, bars: ohlc, hostNowMs })
   // SIG-C (D-888): the declared candidate's weekly run and the taken signals' reconciliation — silent, off in the simulator.
-  const edge = createEdgeHealthPass({ db, bars: ohlc, newId, sim: instance === 'SIM' })
+  const edge = createEdgeHealthPass({ db, bars: ohlc, newId, sim: instance === 'SIM', otherReading: () => outcomeDays.reading() })
+  // SIG-HIST-1 (D-1073): every shadow signal's outcome by the same rule, the day after its day — never beside the weekly read.
+  const outcomeDays = createOutcomeDaysPass({ db, bars: ohlc, sim: instance === 'SIM', otherReading: () => edge.reading() })
   const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged, endsOf: executor.endsOf })
   // PREP-1 (D-939): the indicator's 09:30 files, read on the same tick — the run, its levels and the card, once; off in SIM.
   const prep = createPrepPass({ db, files: createPrepFiles(prepFolder(env)), calendar, status: () => (on ? guard.status() : { state: 'off' as const }), now: () => new Date(), newId, sim: instance === 'SIM' })
@@ -161,7 +163,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
   const tips = mountTips({ app, db, dataRoot, newId, afterWrite, window: tipWindow, language: () => appLanguage.read(), status: () => (on ? guard.status() : { state: 'off' }) })
-  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt(), [breakouts, outcomes, tips, prep, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
+  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), laterOf(signals.changedAt(), outcomeDays.changedAt()), conditions.changedAt(), [breakouts, outcomes, tips, prep, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
   app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId) }))
   app.route(EDGE_HEALTH_PATH, edgeHealthRoutes({ db }))
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
@@ -197,7 +199,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
     ['ai-morning', () => { morning.tick(new Date()) }], ['ai-evening', () => { evening.tick(new Date()) }],
     ['signals', () => { signals.tick(new Date(), watched()) }], ['conditions', () => { conditions.tick(new Date(), watched()) }],
     ['breakouts', () => { breakouts.tick(new Date(), watched()) }], ['outcomes', () => { outcomes.tick(new Date(), watched()) }],
-    ['edge-health', () => { edge.tick(new Date(), watched()) }], ['tips', () => { tips.tick(new Date(), watched()) }], ['prep', () => { prep.tick() }],
+    ['edge-health', () => { edge.tick(new Date(), watched()) }], ['signal-outcomes', () => { outcomeDays.tick(new Date(), watched()) }], ['tips', () => { tips.tick(new Date(), watched()) }], ['prep', () => { prep.tick() }],
     ['plan-lines', () => { planLines.tick(new Date()) }],
     ...extraPasses.map((pass, at) => [`sim-pass-${String(at + 1)}`, () => { pass.tick(new Date(), watched()) }] as const),
   ]

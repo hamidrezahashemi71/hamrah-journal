@@ -1,4 +1,4 @@
-import { brokerDayOfUnix, DAY_SECONDS } from '../../shared/broker-day.ts'
+import { brokerDayOfUnix, brokerMidnight, DAY_SECONDS } from '../../shared/broker-day.ts'
 import { edgeWindow, type EdgeWindow } from '../../shared/edge-health/window.ts'
 import { SIGNAL1_PYRAMID, type Signal1Pyramid } from '../../shared/edge-health/params.ts'
 import type { SignalReading } from '../../shared/schemas/signal.ts'
@@ -34,4 +34,24 @@ export async function readHistory(source: OhlcBarsSource, symbol: string, priceS
     if (window !== null) return { ok: true, window, bars: bars.filter((bar) => brokerDayOfUnix(bar.time) >= window.from) }
   }
   return { ok: false, reason: 'SHORT' }
+}
+
+export type DaysRead =
+  | { readonly ok: true; readonly bars: readonly OhlcBar[] }
+  | { readonly ok: false; readonly reason: Exclude<SignalReading, 'OK' | 'IDLE'> }
+
+/**
+ * **Broker days `fromDay` … the day before `todayStart`, their closed M1 bars** — the daily outcomes pass's read
+ * (SIG-HIST-1, D-1073): the same `GET /bars?ohlc=1` through `readWindow`, a week at a time from `fromDay`'s midnight, each
+ * chunk day-aligned and ending before today. Only finished days are ever asked for (R4); any answer refused is no read at
+ * all, never part of one. The caller bounds `fromDay` to the weekly read's own reach (`MAX_CHUNKS` weeks).
+ */
+export async function readDays(source: OhlcBarsSource, symbol: string, priceScale: number, fromDay: string, todayStart: number): Promise<DaysRead> {
+  const bars: OhlcBar[] = []
+  for (let from = brokerMidnight(fromDay); from < todayStart; from += CHUNK_DAYS * DAY_SECONDS) {
+    const answer = await readWindow(source, symbol, priceScale, from, Math.min(from + CHUNK_DAYS * DAY_SECONDS, todayStart) - M1_SECONDS)
+    if (!answer.ok) return { ok: false, reason: answer.reading }
+    bars.push(...closedOnly(answer.bars, todayStart))
+  }
+  return { ok: true, bars }
 }

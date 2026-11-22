@@ -238,3 +238,20 @@ describe('every shadow signal’s own walk (SIG-C-SHADOW, D-951)', () => {
     expect(listAllShadowOutcomes(temp.db)).toHaveLength(2)
   })
 })
+
+describe('one M1 history read at a time beside the daily outcomes pass (SIG-HIST-1, D-1073)', () => {
+  it('waits while the other pass reads, without spending its hour — and says when it reads', async () => {
+    let other = true
+    let seen = false
+    const { source } = connector()
+    const pass = createEdgeHealthPass({
+      db: temp.db, sim: false, newId: () => crypto.randomUUID(), otherReading: () => other,
+      bars: { readOhlcBars: (...args) => { seen = seen || pass.reading(); return source.readOhlcBars(...args) } },
+    })
+    await pass.look(nowAt(SATURDAY + 3_700), watched)
+    expect(listAllEdgeHealth(temp.db)).toEqual([])
+    other = false
+    await pass.look(nowAt(SATURDAY + 3_760), watched)
+    expect([listAllEdgeHealth(temp.db).length, seen, pass.reading()]).toEqual([1, true, false])
+  })
+})

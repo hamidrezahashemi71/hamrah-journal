@@ -26,6 +26,17 @@ describe('SIGNAL1_PYRAMID is the reference\'s run of pyr_rr2.0_max2', () => {
   it('holds the brief\'s window and sample: 60 days, «نمونه کم» under 8 trend days; the catch-up before 09:30', () => {
     expect([SIGNAL1_PYRAMID.windowDays, SIGNAL1_PYRAMID.fewTrendDays, SIGNAL1_PYRAMID.catchUpBeforeMinute, SIGNAL1_PYRAMID.saturdayFromMinute]).toEqual([60, 8, 9 * 60 + 30, 60])
   })
+
+  // SIG-HIST-1 (D-1073; data-integrity-reviewer on its design): the daily pass and the weekly one write the same
+  // `signal_shadow_outcomes` rows by this one rule, and a row carries no version of it — so the whole of it is pinned
+  // here, a field added or changed alike. Rows written before such a change would silently differ from rows after it.
+  it('is exactly this, every field — the rule both passes write the shadow outcomes by', () => {
+    expect(SIGNAL1_PYRAMID).toStrictEqual({
+      id: 'pyr_rr2.0_max2', rewardR: 2, addFraction: { num: 1, den: 2 }, maxTradesPerDay: 2, riskBp: 100, dayStopBp: 200,
+      startBalanceMinor: 1_000_000, e1WaitBars: 6, dayEndMinute: 23 * 60 + 50, spreadWithoutBars: { num: 3, den: 10 },
+      commissionPerLotMinor: 630, windowDays: 60, catchUpBeforeMinute: 9 * 60 + 30, saturdayFromMinute: 60, fewTrendDays: 8,
+    })
+  })
 })
 
 describe('roundHalfAway', () => {

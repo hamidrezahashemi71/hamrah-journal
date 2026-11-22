@@ -45,6 +45,8 @@ export interface EdgeHealthPassDeps {
   readonly newId: () => string
   readonly sim: boolean
   readonly report?: (cause: unknown) => void
+  /** Another pass is reading MetaTrader's M1 history now — this look waits for the next tick (SIG-HIST-1, D-1073). */
+  readonly otherReading?: () => boolean
 }
 
 export interface EdgeHealthPass {
@@ -53,6 +55,8 @@ export interface EdgeHealthPass {
   /** One look, awaited — what `tick` runs. */
   look(now: Date, watched: Watched | null): Promise<void>
   changedAt(): string | null
+  /** True only while a look awaits MetaTrader's history: one M1 history read at a time with the daily pass (D-1073). */
+  reading(): boolean
 }
 
 const HOUR_SECONDS = 3600
@@ -61,6 +65,7 @@ export function createEdgeHealthPass(deps: EdgeHealthPassDeps): EdgeHealthPass {
   const lastHour = new Map<string, number>()
   let changed: string | null = null
   let busy = false
+  let reading = false
 
   async function look(now: Date, watched: Watched | null): Promise<void> {
     if (deps.sim || watched === null) return
@@ -69,7 +74,7 @@ export function createEdgeHealthPass(deps: EdgeHealthPassDeps): EdgeHealthPass {
     const offset = clockBasis(listOffsetsFor(deps.db, account.id, watched.login), null)?.storedFrom?.offset_minutes
     if (offset === undefined) return
     const brokerNow = brokerNowUnix(now, offset)
-    if (!edgeRunDue(brokerNow)) return
+    if (!edgeRunDue(brokerNow) || deps.otherReading?.() === true) return
     const hour = Math.floor(brokerNow / HOUR_SECONDS)
     if (lastHour.get(account.id) === hour) return
     lastHour.set(account.id, hour)
@@ -81,7 +86,8 @@ export function createEdgeHealthPass(deps: EdgeHealthPassDeps): EdgeHealthPass {
     const ends = weekRowEnds(weekStart)
     if (edgeHealthEndsWithin(deps.db, account.id, symbol, ends.from, ends.to)) return
 
-    const history = await readHistory(deps.bars, symbol, instrument.price_scale, weekStart)
+    reading = true
+    const history = await readHistory(deps.bars, symbol, instrument.price_scale, weekStart).finally(() => { reading = false })
     if (!history.ok) return
     const at = nowIsoWithOffset(now)
     const run = runEdge({ bars: history.bars, instrument })
@@ -127,5 +133,6 @@ export function createEdgeHealthPass(deps: EdgeHealthPassDeps): EdgeHealthPass {
     },
     look,
     changedAt: () => changed,
+    reading: () => reading,
   }
 }

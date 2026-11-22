@@ -1,5 +1,5 @@
 import { SIGNAL1_PYRAMID } from '../../shared/edge-health/params.ts'
-import { shadowOutcomes } from '../../shared/edge-health/shadow.ts'
+import { shadowOutcomes, type WithheldReason } from '../../shared/edge-health/shadow.ts'
 import type { InstrumentSpec } from '../../shared/risk.ts'
 import type { SignalShadowOutcome } from '../../shared/schemas/edge-health.ts'
 import type { OhlcBar } from '../../shared/sp2l/bars.ts'
@@ -32,6 +32,11 @@ export interface ShadowRows {
   readonly days: readonly (readonly SignalShadowOutcome[])[]
   /** Signals of the window at another price scale than the instrument's: never walked, and said by the pass. */
   readonly misScaled: number
+  /**
+   * The rule's own `withheld` for the signals without a row (`shadowOutcomes`, unchanged) — what the daily outcomes pass
+   * says on the day's list (SIG-HIST-1, D-1073); the weekly pass does not read it.
+   */
+  readonly withheld: readonly { readonly signal_id: string; readonly reason: WithheldReason }[]
 }
 
 export function shadowRowsOf({ db, accountId, symbol, instrument, bars, from, to, at }: ShadowRowsInput): ShadowRows {
@@ -39,10 +44,11 @@ export function shadowRowsOf({ db, accountId, symbol, instrument, bars, from, to
   const all = listSignalsOfDays(db, accountId, symbol, from, to)
   const signals = all.filter((signal) => signal.price_scale === instrument.price_scale)
   const misScaled = all.length - signals.length
-  if (signals.every((signal) => done.has(signal.id))) return { days: [], misScaled }
+  if (signals.every((signal) => done.has(signal.id))) return { days: [], misScaled, withheld: [] }
   const dayOf = new Map(signals.map((signal) => [signal.id, signal.broker_day]))
   const days = new Map<string, SignalShadowOutcome[]>()
-  for (const result of shadowOutcomes({ bars, instrument }, signals).results) {
+  const run = shadowOutcomes({ bars, instrument }, signals)
+  for (const result of run.results) {
     if (done.has(result.signal_id)) continue
     const day = dayOf.get(result.signal_id) ?? ''
     days.set(day, [...(days.get(day) ?? []), {
@@ -52,5 +58,5 @@ export function shadowRowsOf({ db, accountId, symbol, instrument, bars, from, to
       bt_net_minor: result.net_minor, bt_r_hundredths: result.r_hundredths, start_balance_minor: SIGNAL1_PYRAMID.startBalanceMinor, computed_at: at,
     }])
   }
-  return { days: [...days.values()], misScaled }
+  return { days: [...days.values()], misScaled, withheld: run.withheld.filter((one) => !done.has(one.signal_id)) }
 }

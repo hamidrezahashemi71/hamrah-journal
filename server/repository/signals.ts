@@ -33,6 +33,17 @@ export function listSignalsOfDays(db: Db, accountId: string, symbol: string, fro
   return rows.map(rowOf)
 }
 
+/**
+ * An account's signals of broker days `[from, before)` with no outcome row yet, in the order the minutes came — the daily
+ * outcomes pass's candidates (SIG-HIST-1, D-1073; 0063's `signal_shadow_outcomes`, insert-only).
+ */
+export function listSignalsWithoutOutcome(db: Db, accountId: string, from: string, before: string): Signal[] {
+  const columns = COLUMNS.split(', ').map((column) => `s.${column}`).join(', ')
+  const rows: unknown[] = db.prepare(`SELECT ${columns} FROM signals s LEFT JOIN signal_shadow_outcomes o ON o.signal_id = s.id
+    WHERE s.account_id = ? AND s.broker_day >= ? AND s.broker_day < ? AND o.signal_id IS NULL ORDER BY s.signal_time, s.symbol`).all(accountId, from, before)
+  return rows.map(rowOf)
+}
+
 /** Every signal as a backup holds it, in the order written — one order for one journal. */
 export function listAllSignals(db: Db): Signal[] {
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM signals ORDER BY rowid`).all()
