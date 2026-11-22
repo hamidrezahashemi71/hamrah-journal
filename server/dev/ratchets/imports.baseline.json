@@ -1,5 +1,5 @@
 {
-  "recorded": "MOD-0 (D-1054), 2026-11-21, on bed0a0fe: every edge each rule found that day. Edges are only ever taken out — but one, moved by the owner's ruling of 2026-11-22 (UX-11B4, D-1067): the one core→chart-lines edge, CardList's to ChartLinesToggle.tsx, became MonthPage's to the module's door, its count unchanged.",
+  "recorded": "MOD-0 (D-1054), 2026-11-21, on bed0a0fe: every edge each rule found that day. Edges are only ever taken out — but one, moved by the owner's ruling of 2026-11-22 (UX-11B4, D-1067): the one core→chart-lines edge, CardList's to ChartLinesToggle.tsx, became MonthPage's to the module's door, its count unchanged. And by his approval of SIG-HIST-1's plan (2026-11-22, D-1072): the `signals` module's two doors — mount.ts's two edges (the shadow pass, the weekly pass) became one to server/signals/index.ts, DaySideColumn's two (the box, its read) one to client/features/signals/index.ts; StatsPage's one to the same client door follows with the «آمار» section.",
   "rules": {
     "feature-past-index": [
       "client/features/accounts/AccountFields.tsx -> client/features/sim/simClock.ts",
@@ -323,8 +323,6 @@
       "client/features/journal/DaySideColumn.tsx -> client/features/position-feed/PositionFeed.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/sessions/SessionsBox.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/side-column/SideColumn.tsx",
-      "client/features/journal/DaySideColumn.tsx -> client/features/signals/SignalsBox.tsx",
-      "client/features/journal/DaySideColumn.tsx -> client/features/signals/api.ts",
       "client/features/journal/DaySideColumn.tsx -> client/features/tips/LikedTips.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/tips/TipsProvider.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/wait/WaitBox.tsx",
@@ -854,8 +852,7 @@
       "client/features/journal/DayPanel.tsx -> client/features/ai-chat/ChatLauncher.tsx",
       "client/features/journal/DayPanel.tsx -> client/features/routine/RoutineRow.tsx",
       "client/features/journal/DayPanel.tsx -> client/features/tips/TipCard.tsx",
-      "client/features/journal/DaySideColumn.tsx -> client/features/signals/SignalsBox.tsx",
-      "client/features/journal/DaySideColumn.tsx -> client/features/signals/api.ts",
+      "client/features/journal/DaySideColumn.tsx -> client/features/signals/index.ts",
       "client/features/journal/DaySideColumn.tsx -> client/features/tips/LikedTips.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/tips/TipsProvider.tsx",
       "client/features/journal/DayTabs.tsx -> client/features/sim/dateVeil.ts",
@@ -977,7 +974,6 @@
       "server/live/mount.ts -> server/ai/morning-pass.ts",
       "server/live/mount.ts -> server/breakouts/outcome-pass.ts",
       "server/live/mount.ts -> server/breakouts/pass.ts",
-      "server/live/mount.ts -> server/edge-health/pass.ts",
       "server/live/mount.ts -> server/executor/mount.ts",
       "server/live/mount.ts -> server/live/telegram-delivery.ts",
       "server/live/mount.ts -> server/live/telegram.ts",
@@ -985,7 +981,7 @@
       "server/live/mount.ts -> server/plan-lines/pass.ts",
       "server/live/mount.ts -> server/prep/files.ts",
       "server/live/mount.ts -> server/prep/pass.ts",
-      "server/live/mount.ts -> server/signals/pass.ts",
+      "server/live/mount.ts -> server/signals/index.ts",
       "server/live/mount.ts -> server/tips/mount.ts",
       "server/live/mount.ts -> server/tips/window.ts",
       "server/live/mount.ts -> shared/ai/wire.ts",

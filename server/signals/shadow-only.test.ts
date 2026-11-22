@@ -23,7 +23,7 @@ import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
  */
 const sourcesOf = (folder: string): string[] => sourceFilesUnder(folder).filter((path) => !path.includes('.test.') && !path.includes('/fixtures/'))
 const ENTRIES = [
-  'server/signals/pass.ts', 'server/signals/rows.ts', 'server/signals/read.ts', 'server/http/signal-routes.ts', ...sourcesOf('shared/sp2l'),
+  ...sourcesOf('server/signals'), ...sourcesOf('shared/sp2l'),
   ...sourcesOf('server/plan-conditions'), 'server/live/last-positions.ts', ...sourcesOf('shared/plan-conditions'),
   // The blind quality call's own code (D-860): a label is stored, never alerted. `server/ai/quality.ts` itself is not
   // walked: its gate is every call's (`judge`), which READS the latest fired alert for the ALERT window — that it writes

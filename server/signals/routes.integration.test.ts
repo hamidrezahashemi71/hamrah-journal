@@ -9,8 +9,8 @@ import { listAllDayContexts } from '../repository/day-contexts.ts'
 import { addSignal } from '../repository/signals.ts'
 import { makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
-import { dayContextRoutes } from './day-context-routes.ts'
-import { signalRoutes } from './signal-routes.ts'
+import { dayContextRoutes } from '../http/day-context-routes.ts'
+import { signalRoutes } from './routes.ts'
 
 /**
  * **SIG-A over http** (D-855, D-856): the shadow list of a day with what the pass last met reading the bars, and the

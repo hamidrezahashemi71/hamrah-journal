@@ -1,6 +1,6 @@
 import { hc } from 'hono/client'
 
-import type { SignalAppType } from '../../../server/http/signal-routes.ts'
+import type { SignalAppType } from '../../../server/signals/routes.ts'
 import type { SignalsDayView } from '../../../shared/schemas/signal.ts'
 import { useResource, unwrap, type Resource } from '../../app/useResource.ts'
 
