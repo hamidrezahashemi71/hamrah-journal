@@ -20,7 +20,7 @@ const en = {
     account: 'Account',
     journal: 'Journal',
     calculatorNeedsAccount: "Open an account's journal to size a position against its balance.",
-    /** The tools' row of icons under the names, read aloud (UX-11 item 24) — `FARSI_COPY_REVIEW.md` §143, PROPOSED. */
+    /** The tools' row of icons under the names, read aloud (UX-11 item 24) — `FARSI_COPY_REVIEW.md` §143, APPROVED 2026-11-22. */
     tools: 'Tools',
     /** The sidebar's own toggle (UX-3 item 5) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
     hide: 'Hide sidebar',

@@ -5,9 +5,9 @@ const en = {
   count: (shown: number, total: number): string => `${String(shown)} of ${String(total)}`,
   hint: 'Show only some of this day’s cards. The review, the export and the sync still see every card.',
   kinds: 'Card type',
-  /** One choice of the kinds' group: the plans still open (UX-11 item 9) — §143, PROPOSED. */
+  /** One choice of the kinds' group: the plans still open (UX-11 item 9) — §143, APPROVED 2026-11-22. */
   openPlans: 'Open plans',
-  /** A choice's name, read aloud: pressing it keeps that choice alone and closes the panel (UX-11 item 10) — §143, PROPOSED. */
+  /** A choice's name, read aloud: pressing it keeps that choice alone and closes the panel (UX-11 item 10) — §143, APPROVED 2026-11-22. */
   only: (name: string): string => `Only ${name}`,
   tags: 'Tag',
   untagged: 'No tag',

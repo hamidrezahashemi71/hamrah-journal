@@ -5908,7 +5908,7 @@ English is the source (O4). The three lines are named as the panel's own figures
 - **Q1** — the icon's third state: «بخشی» (proposed) or «نیمه»?
 - **Q2** — the row's first cell: «چارت» (proposed) or «روی چارت»?
 
-## 143. UX-11B5 — the sidebar's tools, «دیده شد» (UX-11 items 24–27, D-1069), «پلن‌های فعال» and the filter's names (items 9 + 10, D-1070), the tag form's emoji box (item 21, D-1071) — **PROPOSED**, for his ruling
+## 143. UX-11B5 — the sidebar's tools, «دیده شد» (UX-11 items 24–27, D-1069), «پلن‌های فعال» and the filter's names (items 9 + 10, D-1070), the tag form's emoji box (item 21, D-1071) — **APPROVED by the owner, 2026-11-22** (Q1 «ابزارها»; Q2 «فقط …»; Q3 «جست‌وجو به انگلیسی»; all as proposed)
 
 English is the source (O4). The four tools and the archive icon are named by their pages' own approved titles
 («متاتریدر», «محاسبهٔ حجم», «پشتیبان», «تنظیمات», «حساب‌های بایگانی‌شده»), as their tooltips and spoken names — no new

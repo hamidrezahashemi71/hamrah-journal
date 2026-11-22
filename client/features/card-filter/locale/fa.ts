@@ -7,8 +7,8 @@ const fa: Words<typeof en> = {
   count: (shown: number, total: number): string => `${String(shown)} از ${String(total)}`,
   hint: 'فقط بعضی از کارت‌های این روز نشان داده شود. مرور روز، خروجی و همگام‌سازی همچنان همهٔ کارت‌ها را می‌بینند.',
   kinds: 'نوع کارت',
-  openPlans: 'پلن‌های فعال', // UX-11 item 9 — his words; §143, PROPOSED
-  only: (name: string): string => `فقط ${name}`, // UX-11 item 10 — §143, PROPOSED
+  openPlans: 'پلن‌های فعال', // UX-11 item 9 — his words; §143, APPROVED 2026-11-22
+  only: (name: string): string => `فقط ${name}`, // UX-11 item 10 — §143, APPROVED 2026-11-22
   tags: 'برچسب',
   untagged: 'بدون برچسب',
   starred: 'ستاره‌دار',

@@ -28,7 +28,7 @@ const en = {
   list: 'Reminders',
   empty: 'No reminders. On a note, press «Reminder».',
   snooze: '10 min later',
-  /** He has seen it: kept, hidden, never rings again — the stored `status` stays `done` (UX-11 item 27, §143, PROPOSED). */
+  /** He has seen it: kept, hidden, never rings again — the stored `status` stays `done` (UX-11 item 27, §143, APPROVED 2026-11-22). */
   done: 'Seen',
   late: 'late',
   unsent: 'not sent to Telegram',

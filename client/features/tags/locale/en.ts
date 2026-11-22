@@ -30,7 +30,7 @@ const en = {
   nameTaken: 'There is already a tag with that name (archived ones count too — restore it instead).',
   nameProblem: 'Enter a name of 1 to 20 characters, with no space at either end.',
   emojiProblem: 'An emoji is a few characters at most.',
-  /** The emoji box under the field (UX-11 item 21) — `FARSI_COPY_REVIEW.md` §143, PROPOSED. */
+  /** The emoji box under the field (UX-11 item 21) — `FARSI_COPY_REVIEW.md` §143, APPROVED 2026-11-22. */
   picker: {
     /** The box's name, read aloud. */
     box: 'Emoji',
