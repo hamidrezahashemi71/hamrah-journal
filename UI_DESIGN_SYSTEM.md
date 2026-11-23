@@ -929,6 +929,19 @@ Source: `client/features/tags/settings/EmojiField.tsx`, `client/features/tags/se
   request outside the journal, the system's emoji font (his answer 4, D-1071).
 - Don't: a Radix menu (its typeahead and hover-focus fight a search field); a fetched emoji set; an image set.
 
+### «منتظر عکس» — the image box armed for the next picture (SHOT-1 part B)
+Source: `client/features/cards/images/WaitForImage.tsx`, `client/features/cards/images/useWaitForImage.ts`, `client/features/cards/images/waitForImage.ts`
+- In every card form's image box, beside «چسباندن تصویر» and only where it is drawn (a clipboard the page may read): a
+  `ghost` `sm` press with the pack's `hourglass`, `aria-pressed`. Pressed, it reads the clipboard once — the browser's one
+  question, «چسباندن تصویر»'s — and arms: **a `secondary`** (a fill as well as the state) and one status line under the
+  buttons in `--text-faint` at `--text-xs`, «منتظر عکس — هر جا تصویری کپی کنید؛ …» (D-1082).
+- Armed, the window's focus coming back (or the page shown again) reads it once; **a picture that is not the one there at
+  the press** goes down the paste's own path (the same strip, size rule and refusals) and the box is off — one per arming.
+  The same picture, or none, keeps it armed. A refusal at the press is «دسترسی به کلیپ‌بورد داده نشد» and arms nothing.
+- A second press, **Esc anywhere in the card** (taken, so the card stays open — not a menu's, a list box's or a dialog's
+  above), a Ctrl+V of his own, or leaving the card, disarms it. **Off, nothing listens and nothing is read.**
+- Don't: a read while off; an alert or a sound when it lands (the strip shows it); a timer of its own.
+
 ---
 
 ## 5. Specified, not built

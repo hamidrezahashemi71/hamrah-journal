@@ -53,6 +53,13 @@
   white-space: nowrap;
 }
 
+/* «منتظر عکس» armed (SHOT-1 part B, D-1082): one quiet line saying what the box waits for and how to stop it. */
+.waiting {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
 /*
  * A refusal — what was pasted, dropped or picked was not an image.
  *

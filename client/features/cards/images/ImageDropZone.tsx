@@ -5,6 +5,8 @@ import { Button } from '../../../design/index.ts'
 import { carriesFiles, clipboardReader, imageFilesFrom, imageFilesFromList, readClipboardImages, type ImageNotice } from './clipboard.ts'
 import { IMAGES_WORDS } from './locale/index.ts'
 import styles from './ImageDropZone.module.css'
+import { useWaitForImage } from './useWaitForImage.ts'
+import { WaitForImageButton } from './WaitForImage.tsx'
 
 /** A key's name, as printed on the keyboard — the same in both languages, so not a locale word. */
 const CTRL_KEY = 'Ctrl'
@@ -45,6 +47,8 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
   const [zone] = useState(() => ({ focusPicker: () => { addImage.current?.focus() } }))
   // Read once: whether this page may read the clipboard does not change while the form is open (D-577).
   const [clipboard] = useState(() => clipboardReader(window))
+  // «منتظر عکس» (SHOT-1 part B, D-1082): armed by its press, it takes the next new picture when the journal has the focus again.
+  const wait = useWaitForImage(clipboard, onFiles, onReject)
 
   /** «چسباندن تصویر»: what is on the clipboard, down the picker's own path — or the refusal, said in the zone. */
   async function pasteFromClipboard(reader: Pick<Clipboard, 'read'>): Promise<void> {
@@ -110,6 +114,7 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
               {words.drop.paste}
             </Button>
           )}
+          {clipboard !== null && <WaitForImageButton wait={wait} />}
           <Button
             ref={addImage}
             variant="secondary"
@@ -151,6 +156,7 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
       {/* Where the refusal lands, for all three routes in — this is where the images are, so it is
           where their absence has to be explained. `role="alert"` because it answers an action the
           user just took and there is nothing else on screen to show it failed. */}
+      {wait.armed && <p className={styles.waiting} role="status">{words.drop.waiting}</p>}
       {notice !== null && notice !== undefined && (
         <p className={styles.notice} role="alert">
           {words.notice[notice]}

@@ -19,6 +19,9 @@ const en = {
     add: 'Add image',
     /** FIELD-1A (D-577) — §68, **APPROVED 2026-10-18**. */
     paste: 'Paste image',
+    /** SHOT-1 part B (D-1082) — §145, PROPOSED: the press that arms the box, and its status line while armed. */
+    wait: 'Wait for a picture',
+    waiting: 'Waiting for a picture — copy one anywhere; it lands here when you come back to the journal. Esc stops.',
   },
   strip: {
     adding: 'Adding…',

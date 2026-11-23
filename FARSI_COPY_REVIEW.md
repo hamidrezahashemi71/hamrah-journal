@@ -6013,3 +6013,19 @@ journal's own word for "not known" (the news mark, the completion page). Figures
 | `table.empty` | filters that leave nothing | No shadow signal with these filters. | با این فیلترها سیگنال سایه‌ای نیست. |
 
 - **Q4** — the filter «کاری که کردی» (proposed, the journal speaking to him), or «اقدام»?
+
+## 145. SHOT-1 part B — «منتظر عکس»: the image box armed for the next picture (D-1082) — **PROPOSED**, for his ruling
+
+English is the source (O4). The press beside «چسباندن تصویر» (§68, approved) arms the box; while armed, one quiet status
+line under the box's buttons says what it waits for and how to stop it. The sentence speaks to him as the box's hint
+already does («… پیست کنید، یا اینجا رها کنید»): the polite plural.
+
+### The image box (`client/features/cards/images/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `drop.wait` | the press that arms the box (`aria-pressed`) | Wait for a picture | منتظر عکس |
+| `drop.waiting` | the status line while armed | Waiting for a picture — copy one anywhere; it lands here when you come back to the journal. Esc stops. | منتظر عکس — هر جا تصویری کپی کنید؛ با برگشتن به ژورنال اینجا می‌نشیند. Esc لغو می‌کند. |
+
+- **Q1** — the press «منتظر عکس» (his own word, proposed), or «در انتظار عکس»?
+- **Q2** — «اینجا می‌نشیند» (proposed), or «به این کارت اضافه می‌شود»?

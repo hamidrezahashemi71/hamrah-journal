@@ -181,4 +181,6 @@ test('with no clipboard read in this browser, the button is not drawn and the pi
 
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Add image' })).toBeVisible()
   await expect(page.locator('[data-paste-image]')).toHaveCount(0)
+  // «منتظر عکس» reads the clipboard too (SHOT-1 part B, D-1082): not drawn either.
+  await expect(page.locator('[data-wait-image]')).toHaveCount(0)
 })
