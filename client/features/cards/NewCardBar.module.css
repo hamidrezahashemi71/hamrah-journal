@@ -23,7 +23,34 @@
 }
 
 .compact .kind {
+  position: relative;
   padding: var(--space-1) var(--space-2);
+}
+
+/*
+ * **The digits as key tips** (UX-11 item 32, D-1080): in the sticky bar the digit takes no width at rest — out of flow on
+ * the button's top edge at its end, hidden — and shows while the picker holds the focus (after `N`, which sends it here)
+ * or under the pointer. The five boxes were ≈ 120 px of a 566-px bar; without them the bar is one row at 1280. The key
+ * still works and is still spoken in the button's name.
+ */
+.compact .shortcut {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: calc(-1 * var(--space-2));
+  z-index: 1;
+  translate: 0 -50%;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--motion-fast) var(--ease-out),
+    visibility var(--motion-fast);
+}
+
+.compact:focus-within .shortcut,
+.compact .kind:hover:not(:disabled) .shortcut {
+  visibility: visible;
+  opacity: 1;
 }
 
 .label {

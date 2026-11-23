@@ -38,15 +38,13 @@ interface DayControlsProps {
    * bar stays one line tall however tall the preview is, and the cards stay reachable.
    */
   sync?: ReactNode
-  /** "Delete all" for the day (UX-1 item 2) — built by the panel, which holds the day's cards and the deletion. */
-  deleteAll?: ReactNode
   /** "Paste card" (UX-4) — beside the picker, since it too starts a card; shown only while a card is waiting. */
   paste?: ReactNode
   /** «فیلتر» (FIELD-1D) — beside the fold buttons; built by the panel, which holds the day and the filter. Its ticks open below the bar. */
   filter?: ReactNode
 }
 
-export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, sync, deleteAll, paste, filter }: DayControlsProps) {
+export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, sync, paste, filter }: DayControlsProps) {
   const [panels, setPanels] = useState<HTMLDivElement | null>(null)
   const [bar, setBar] = useState<HTMLDivElement | null>(null)
   useScrollPaddingBelow(bar, stickyOffset)
@@ -64,7 +62,6 @@ export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, 
         <FoldControls folds={folds} />
         <BarSlotProvider value={panels}>{filter}</BarSlotProvider>
         <CardOrderToggle />{/* newest first unless he turned it (UX-10A item 2) */}
-        {deleteAll}
         <BarSlotProvider value={panels}>{sync}</BarSlotProvider>
       </div>
       <div ref={setPanels} data-day-panels />

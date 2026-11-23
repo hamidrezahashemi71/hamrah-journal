@@ -105,6 +105,32 @@ test('a card started from the header is still filed at the end of the day', asyn
   ).toBe(Math.max(...cards.map((card) => card.sort_index)))
 })
 
+test('at 1280 the day’s bar is one row; the picker’s digits are key tips, shown after N', async ({ page }) => {
+  /*
+   * UX-11 item 32 (D-1080): the bar is 566 px at 1280 — the picker without its digit boxes, the density group, «Filter»,
+   * the order and the sync side by side. Measured by centres, since a kind button is a little taller than an icon.
+   */
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await aLongDay(page, 'One row')
+  const controls = dayControls(page).locator(':scope > *')
+  const centres = await controls.evaluateAll((elements) =>
+    elements.filter((element) => element.getBoundingClientRect().height > 0).map((element) => {
+      const box = element.getBoundingClientRect()
+      return box.y + box.height / 2
+    }),
+  )
+  expect(centres.length, 'the picker, density, filter, order and sync').toBeGreaterThanOrEqual(5)
+  expect(Math.max(...centres) - Math.min(...centres), 'every control on one row').toBeLessThan(4)
+
+  const tips = dayControls(page).locator('[data-new-card] kbd')
+  await expect(tips.first(), 'a key tip takes no room at rest').toBeHidden()
+  await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+  await page.keyboard.press('n')
+  await expect(page.getByRole('button', { name: 'Analysis, shortcut 1' })).toBeFocused()
+  await expect(tips, 'the digits, after N').toHaveText(['1', '2', '3', '4', '5'])
+  for (const tip of await tips.all()) await expect(tip).toBeVisible()
+})
+
 test('the day tabs are not sticky — they scroll away, as the column’s reading measure requires', async ({ page }) => {
   await aLongDay(page, 'Tabs scroll')
   const tabs = page.getByRole('tablist', { name: 'Days' })

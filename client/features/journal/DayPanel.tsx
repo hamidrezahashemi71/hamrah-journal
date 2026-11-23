@@ -158,11 +158,6 @@ export function DayPanel({
           // Keyed by the place, so what one day's paste said is not still showing on the next (UX-4).
           paste={<PasteCardButton key={`${accountId}/${day}`} accountId={accountId} day={day} onPasted={onClosureChange} />}
           filter={<FilterControl filter={filter} tags={dayView.data?.tag_list ?? []} />}
-          deleteAll={
-            dayView.data !== null && (
-              <DeleteDayCards accountId={accountId} day={day} cards={dayView.data.cards} deletion={deletion} />
-            )
-          }
         />
       )}
       {day !== null && <DayCaption day={day} news={news} watch={dayView.data?.watch} />}{/* the date, and WATCH-1's line under it */}
@@ -214,6 +209,8 @@ export function DayPanel({
       {day !== null && dayView.data !== null && (
         <DayReview key={`review/${accountId}/${day}`} accountId={accountId} day={day} today={today} currency={currency} cardsStamp={dayView.data.cards.map((card) => card.updated_at).join('|')} onCardsChanged={dayView.reload} />
       )}
+      {/* «حذف همه» at the day's foot, above its bin (UX-11 item 32, D-1080): out of the sticky bar, which is one row at 1280. */}
+      {day !== null && dayView.data !== null && <DeleteDayCards accountId={accountId} day={day} cards={dayView.data.cards} deletion={deletion} />}
       {day !== null && (
         <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instruments} onRestored={deletion.restored} onDestroyed={deletion.destroyed} />
       )}

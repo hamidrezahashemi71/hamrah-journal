@@ -70,8 +70,10 @@ export function NewCardBar({ onPick, variant = 'bar', disabled = false, ref }: N
             <bdi dir="auto">{nameOf(definition.id)}</bdi>
             {/*
               The shortcut, shown rather than hidden — this is what makes `N` worth having: it moves
-              focus here, and here is where the digits are. `aria-hidden` because the key is already
-              spoken as part of the button's accessible name above.
+              focus here, and here is where the digits are. In the sticky bar (`compact`) it is a key tip
+              that takes no width, shown while the picker holds the focus or the pointer (UX-11 item 32,
+              D-1080). `aria-hidden` because the key is already spoken as part of the button's accessible
+              name above.
 
               Null past the ninth kind, which has no digit (see `keymap.ts`). The button still
               works; it simply has no hint.

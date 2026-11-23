@@ -40,7 +40,7 @@ test('the delete confirmation states the real image count', async ({ page }) => 
 
   await expect(page.locator('ol li img')).toHaveCount(2)
 
-  // The card's own Delete — since UX-1 the day's bar also has "Delete all", which a bare /delete/ would find first.
+  // The card's own Delete — since UX-1 the day also has "Delete all" (at its foot since D-1080), which a bare /delete/ would find.
   await page.locator('ol li').getByRole('button', { name: 'Delete', exact: true }).first().click()
 
   // The sentence D-048 was built for, with the number it could not produce until today.

@@ -1,3 +1,10 @@
+/* At the day's foot (UX-11 item 32, D-1080): its own line, the button at the line's start — never stretched across the
+   day's column. */
+.foot {
+  display: flex;
+  justify-content: flex-start;
+}
+
 /* Icon-first and quiet: a bin and a short word, the size of the bar's other small controls (UX-1 item 2). */
 .icon {
   inline-size: 0.95rem;

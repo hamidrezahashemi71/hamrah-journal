@@ -5,7 +5,7 @@ import { dialogClosed, openADay } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
- * **"Delete all" for the day** (UX-1 item 2, D-363). Icon-first in the day's bar; a confirmation that states the count;
+ * **"Delete all" for the day** (UX-1 item 2, D-363). Icon-first at the day's foot (UX-11 item 32, D-1080); a confirmation that states the count;
  * then the very same fifteen-second window as a single delete — Undo brings every card back, and at zero every one is
  * gone for good. His one condition is checked on both sides of every step: **the day before, and the same day on
  * another account, are never touched.**
@@ -87,6 +87,12 @@ test('at zero every card of the day is gone for good, and only those', async ({ 
 
 test('"Keep" closes the confirmation and deletes nothing', async ({ page }) => {
   const ids = await aCrowdedDay(page, 'Keep the day')
+  // At the day's foot, out of the sticky bar (UX-11 item 32, D-1080): below the day's last card.
+  await expect(page.locator('[data-day-controls] [data-delete-day]')).toHaveCount(0)
+  const lastCard = await page.locator('article').last().boundingBox()
+  const deleteAll = await page.locator('[data-delete-day]').boundingBox()
+  if (lastCard === null || deleteAll === null) throw new Error('not laid out')
+  expect(deleteAll.y, '«Delete all» below the last card').toBeGreaterThanOrEqual(lastCard.y + lastCard.height)
   await page.getByRole('button', { name: 'Delete all 3 cards of this day…' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Keep/ }).click()
   await dialogClosed(page)

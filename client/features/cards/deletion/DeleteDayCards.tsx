@@ -13,7 +13,8 @@ import { DELETE_WINDOW_MS } from './deletionWindow.ts'
 import styles from './DeleteDayCards.module.css'
 
 /**
- * **"Delete all" for the day** (UX-1 item 2, D-363) — small and icon-first in the day's bar, and a confirmation that
+ * **"Delete all" for the day** (UX-1 item 2, D-363) — small and icon-first at the day's foot, above its bin (out of the
+ * sticky bar since UX-11 item 32, D-1080: the bar is one row at 1280, and a rare press needs no place on every scroll), and a confirmation that
  * states the true counts (CLAUDE.md rule 6): the day's live cards, their images, and the cards on other days that would
  * lose a link — read from the server when it opens. Confirmed, the server marks them in one transaction and the cards join this place's one fifteen-second window —
  * the strip, its countdown and its Undo are the single delete's, unchanged. Never another day, never another account:
@@ -31,13 +32,13 @@ export function DeleteDayCards({ accountId, day, cards, deletion }: DeleteDayCar
   const words = useWords(DELETION_WORDS).wholeDay
   if (cards.length === 0) return null
   return (
-    <>
+    <div className={styles.foot}>
       <Button variant="ghost" size="sm" data-delete-day aria-label={words.openLabel(cards.length)} title={words.openLabel(cards.length)} onClick={deletion.askDay}>
         <TrashIcon />
         <span className={styles.label}>{words.open}</span>
       </Button>
       {deletion.askingDay && <DeleteDayDialog accountId={accountId} day={day} deletion={deletion} />}
-    </>
+    </div>
   )
 }
 

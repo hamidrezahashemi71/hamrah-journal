@@ -198,7 +198,11 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   each named by the words its text button had, so a screen reader and a spec find it as before. **The day's density is
   one control of three** (UX-11 item 15, D-1064): a `role="group"` named «نمای کارت‌ها» holding `compact` (four even lines,
   «فشرده») · `foldAll` · `unfoldAll` — most dense to least, a `--space-hairline` apart — each `aria-pressed` for the
-  density in force, which wears `--bg-raised` and the primary ink (a fill as well as the ink); one press each. `back`, an arrow to the
+  density in force, which wears `--bg-raised` and the primary ink (a fill as well as the ink); one press each. **The bar
+  is one row at 1280** (UX-11 item 32, D-1080): the picker, the density group, `filter`, the order, `sync` — the picker's
+  digits are **key tips** (out of flow on each button's top edge at its end, shown while the picker holds the focus after
+  `N`, or under the pointer; still spoken in each name), and «حذف همه» is at the day's foot, above its bin. It may wrap
+  while «جای‌گذاری کارت» shows, in a window under ≈ 790 px, and at phone width. `back`, an arrow to the
   start edge, at the head of every bar but the journal's (item 5); `chart`, a price line over its axes, «نمایش روی چارت»
   beside an open plan's ★ (item 9, `aria-pressed`) — on from a plan's first save while Settings → «ژورنال»'s «پلن تازه روی
   چارت نشان داده شود» is on (UX-11 item 28, D-1051); **partly** (`aria-pressed="mixed"`, `data-chart-lines="partly"`, the
@@ -933,7 +937,7 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   cards in `CardShell` rows, single column ≤ `--column-max`, each card followed by the cards drawn under it (§4 «Nested
   cards»; a #live under its trade, «پیش‌نویس» until he touches it) — folded when the day opens, or one row each when
   «فشرده» was his last choice, the one density this browser remembers (`hamrah.dayDensity`, UX-11 item 15, D-1064; the
-  day bar's group of three, §3 «IconButton»); a click on a card reads it (§4 «Read screen»), its
+  day bar's group of three, §3 «IconButton»; the bar one row at 1280, «حذف همه» at the day's foot above its bin, D-1080); a click on a card reads it (§4 «Read screen»), its
   marks shown in the row; on today's tab «آیین پیش‌بازار»'s row (§4 «Pre-market routine») and the mentor's tips of its
   moments under its controls (§4 «Tip»); side column
   beside it when it fits; panels from sticky bars via `BelowBar`; the toolbar's «پنل پلن‌ها», where the browser has
