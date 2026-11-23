@@ -74,7 +74,7 @@ describe('whose Esc it is', () => {
 
 describe('the press', () => {
   const press = (armed: boolean): string => {
-    const wait: WaitForImage = { armed, toggle: () => undefined, anchor: { current: null } }
+    const wait: WaitForImage = { armed, toggle: () => undefined, anchor: { current: null }, disarm: () => undefined }
     return renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(WaitForImageButton, { wait })))
   }
 

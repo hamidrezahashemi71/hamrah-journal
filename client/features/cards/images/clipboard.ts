@@ -103,5 +103,7 @@ export async function readClipboardImages(clipboard: Pick<Clipboard, 'read'>): P
  * - **`stillSaving`** — a screenshot arrived while the card was saving. The save has already taken its list, so
  *   the file is refused out loud rather than shown in a strip it would silently not be saved from (D-137).
  * - **`clipboardDenied`** — «چسباندن تصویر» was pressed and the browser would not let the clipboard be read (D-577).
+ * - **`noWindow`** / **`captureFailed`** — «از پنجره» (SHOT-1 part A, D-1083): the browser's chooser closed with no window
+ *   chosen; or a window was chosen and no picture came from it (no frame in 3 s — a minimised one gives none).
  */
-export type ImageNotice = 'notAnImage' | 'stillSaving' | 'clipboardDenied'
+export type ImageNotice = 'notAnImage' | 'stillSaving' | 'clipboardDenied' | 'noWindow' | 'captureFailed'

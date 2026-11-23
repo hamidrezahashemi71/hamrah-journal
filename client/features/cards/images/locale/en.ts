@@ -22,6 +22,11 @@ const en = {
     /** SHOT-1 part B (D-1082) — §145, **APPROVED 2026-11-23**: the press that arms the box, and its status line while armed. */
     wait: 'Wait for a picture',
     waiting: 'Waiting for a picture — copy one anywhere; it lands here when you come back to the journal. Esc stops.',
+    /** SHOT-1 part A (D-1083) — §146, PROPOSED: the press, its tooltip (the limits), the crop's name and its one hint line. */
+    window: 'From a window',
+    windowTip: 'One picture of a window you choose. The browser asks which window every time; a minimised window gives no picture.',
+    cropLabel: 'The window’s picture',
+    crop: 'Drag over the part to keep — Enter keeps it (with no drag, the whole picture). Esc drops it.',
   },
   strip: {
     adding: 'Adding…',
@@ -46,6 +51,9 @@ const en = {
     attach: 'Could not attach that image.',
     /** FIELD-1A (D-577) — §68, **APPROVED 2026-10-18**. */
     clipboardDenied: 'Clipboard access was not given.',
+    /** SHOT-1 part A (D-1083) — §146, PROPOSED. */
+    noWindow: 'No window was chosen, so nothing was added.',
+    captureFailed: 'No picture came from that window — a minimised window gives none. Nothing was added.',
   },
 }
 

@@ -1,0 +1,39 @@
+/*
+ * «از پنجره»'s crop (SHOT-1 part A, D-1083): the window's one frame in the image box, a dashed selection over it, one
+ * hint line. The group is `dir="ltr"` — a picture is not mirrored — so inline-start is the frame's left edge.
+ */
+.crop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The frame sits at the stage's start; the selection is placed in the frame's shown pixels from that corner. */
+.stage {
+  position: relative;
+}
+
+/* Scaled down to the box, never up; its own ratio kept (a replaced element under two max sizes). */
+.frame {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 50vh;
+  background: var(--bg-media);
+  cursor: crosshair;
+  /* A drag draws the selection: no scroll, no text selection, on touch or mouse. */
+  touch-action: none;
+  user-select: none;
+}
+
+/* The part Enter keeps — the one focus ring's ink, which holds 3:1 on every theme's ground. */
+.selection {
+  position: absolute;
+  border: 2px dashed var(--focus-ring);
+  pointer-events: none;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}

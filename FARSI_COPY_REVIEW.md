@@ -6029,3 +6029,25 @@ already does («… پیست کنید، یا اینجا رها کنید»): the 
 
 - **Q1** — the press «منتظر عکس» (his own word, proposed), or «در انتظار عکس»?
 - **Q2** — «اینجا می‌نشیند» (proposed), or «به این کارت اضافه می‌شود»?
+
+## 146. SHOT-1 part A — «از پنجره»: one frame of a window, cropped in the image box (D-1083) — **PROPOSED**, for his ruling
+
+English is the source (O4). The press sits after «منتظر عکس» (§145) in the image box; its tooltip states the limits.
+Pressed, the browser's own chooser opens (its words, not ours); the frame then shows in the box with one hint line under
+it. The two refusals are the box's one notice line, beside «دسترسی به کلیپ‌بورد داده نشد» (§68). The polite plural, as
+the box's hint and §145.
+
+### The image box (`client/features/cards/images/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `drop.window` | the press | From a window | از پنجره |
+| `drop.windowTip` | its tooltip — the limits | One picture of a window you choose. The browser asks which window every time; a minimised window gives no picture. | یک تصویر از پنجره‌ای که انتخاب می‌کنید. مرورگر هر بار می‌پرسد کدام پنجره؛ پنجرهٔ کوچک‌شده تصویری نمی‌دهد. |
+| `drop.cropLabel` | the crop's name, read aloud | The window’s picture | تصویر پنجره |
+| `drop.crop` | the crop's one hint line | Drag over the part to keep — Enter keeps it (with no drag, the whole picture). Esc drops it. | روی بخشی که می‌خواهید نگه دارید بکشید — Enter نگهش می‌دارد (بی‌کشیدن، کل تصویر). Esc لغو می‌کند. |
+| `notice.noWindow` | the chooser closed with no window | No window was chosen, so nothing was added. | پنجره‌ای انتخاب نشد، پس چیزی اضافه نشد. |
+| `notice.captureFailed` | a window gave no picture (no frame in 3 s) | No picture came from that window — a minimised window gives none. Nothing was added. | از آن پنجره تصویری نیامد — پنجرهٔ کوچک‌شده تصویری نمی‌دهد. چیزی اضافه نشد. |
+
+- **Q1** — the press «از پنجره» (the brief's word, proposed), or «عکس از پنجره»?
+- **Q2** — «پنجرهٔ کوچک‌شده» for a minimised window (proposed), or «پنجرهٔ مینیمایزشده»?
+- **Q3** — the hint's «بی‌کشیدن، کل تصویر» (proposed), or «اگر نکشید، کل تصویر»?

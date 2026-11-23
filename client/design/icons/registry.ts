@@ -45,6 +45,7 @@ import { drawing as links16 } from './drawings/links16.tsx'
 import { drawing as listLines } from './drawings/listLines.tsx'
 import { drawing as monitor } from './drawings/monitor.tsx'
 import { drawing as moon } from './drawings/moon.tsx'
+import { drawing as mousePointerClick } from './drawings/mousePointerClick.tsx'
 import { drawing as newestFirst } from './drawings/newestFirst.tsx'
 import { drawing as oldestFirst } from './drawings/oldestFirst.tsx'
 import { drawing as paste16 } from './drawings/paste16.tsx'
@@ -137,6 +138,8 @@ export const ICONS = {
   gear,
   archive,
   circleAlert,
+  // «از پنجره» in a card form's image box (SHOT-1 part A, D-1083): Lucide again, unchanged.
+  mousePointerClick,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS

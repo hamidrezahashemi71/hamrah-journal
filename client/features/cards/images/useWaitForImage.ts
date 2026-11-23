@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { readClipboardImages, type ImageNotice } from './clipboard.ts'
 import { escDisarms, imageSignature, onReturnRead, readsOnReturn, WAIT_OFF, type WaitState } from './waitForImage.ts'
 
-/** What the image box needs of «منتظر عکس»: whether it is armed, its press, and the press's element (for whose Esc it is). */
+/** What the image box needs of «منتظر عکس»: whether it is armed, its press, the press's element (for whose Esc it is), and its off. */
 export interface WaitForImage {
   readonly armed: boolean
   readonly toggle: () => void
   readonly anchor: RefObject<HTMLButtonElement | null>
+  /** Off, whatever it was doing — a press on «از پنجره» (SHOT-1 part A, D-1083), as his own Ctrl+V. */
+  readonly disarm: () => void
 }
 
 /**
@@ -89,6 +91,8 @@ export function useWaitForImage(reader: Pick<Clipboard, 'read'> | null, onFiles:
       if (current.current.phase === 'arming') set({ phase: 'armed', baseline, reading: false })
     })()
   }, [reader, set])
+  // «از پنجره» takes the focus to the browser's chooser; its return must not read the clipboard (D-1083).
+  const disarm = useCallback((): void => { set(WAIT_OFF) }, [set])
 
-  return { armed, toggle, anchor }
+  return { armed, toggle, anchor, disarm }
 }

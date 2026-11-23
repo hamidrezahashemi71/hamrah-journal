@@ -246,6 +246,7 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   permissive — C8) into its own file, with Lucide's notice kept in the pack beside it; never an icon dependency at run
   time. The first six (UX-11 items 24–26, D-1069): `monitor`, `calculator`, `databaseBackup`, `gear`, `archive`,
   `circleAlert` — lucide-static 0.460.0, unchanged, each file naming its source; the notice is `icons/LUCIDE_LICENSE`.
+  The seventh the same way: `mousePointerClick`, «از پنجره» (SHOT-1 part A, D-1083).
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -941,6 +942,23 @@ Source: `client/features/cards/images/WaitForImage.tsx`, `client/features/cards/
 - A second press, **Esc anywhere in the card** (taken, so the card stays open — not a menu's, a list box's or a dialog's
   above), a Ctrl+V of his own, or leaving the card, disarms it. **Off, nothing listens and nothing is read.**
 - Don't: a read while off; an alert or a sound when it lands (the strip shows it); a timer of its own.
+
+### «از پنجره» — one frame of a window, cropped in the box (SHOT-1 part A)
+Source: `client/features/cards/images/WindowShot.tsx`, `client/features/cards/images/CropFrame.tsx`, `client/features/cards/images/windowShot.ts`, `client/features/cards/images/frame.ts`
+- In every card form's image box, after «منتظر عکس»: a `secondary` `sm` press with the pack's `mousePointerClick`, its
+  limits in the shelf's `Tooltip` (the browser asks which window on every press; a minimised window gives no picture).
+  Drawn only on a secure, top-level page with the Screen Capture API — never in the simulator's frame, never over plain
+  http (D-1083).
+- A press disarms «منتظر عکس» (the chooser takes the focus, and its return must not read the clipboard), then opens the
+  browser's own chooser; the chosen window is not brought to the front (Conditional Focus, where the browser has it); the
+  journal takes **one frame** and stops every track at once — a frame, a failure, or no frame in 3 s. A chooser closed with no window, or a window that gave no picture, is the box's one notice line.
+- The frame shows **in the box, under its head — never a modal (P4)**: scaled down to the box (never up, its ratio kept,
+  at most half the window's height), left to right on either page; a drag draws a 2-px dashed selection in
+  `--focus-ring`; one hint line in `--text-faint` at `--text-xs`; **no buttons**. It takes the focus. **Enter keeps** the
+  selection — no drag, or one under 8 px on a side: the whole frame — at the frame's own pixels, as a PNG, down the
+  paste's own path; **Esc drops it**, taken so the card stays open. Either way the focus goes back to the press.
+- Don't: a stream kept past the press; anything recorded but the one frame; a modal or a button in the crop; a frame
+  saved that he did not keep.
 
 ---
 
