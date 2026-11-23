@@ -10,6 +10,7 @@ import type { ContextProposalRow } from '../../../shared/schemas/signal.ts'
 import { ROOT } from '../../../shared/source-files.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import { wordsFor } from '../../app/locale/words.ts'
+import buttonStyles from '../../design/Button.module.css'
 import { OWN_KEYS_ATTRIBUTE } from '../cards/keymap.ts'
 import { PREP_WORDS } from '../prep/locale/index.ts'
 import { accountLineOf, challengeLine, deadlineText, doneText, newsTextOf, planCount } from './lines.ts'
@@ -43,12 +44,27 @@ const PROPOSAL: ContextProposalRow = {
 
 describe('the offer and the frame', () => {
   it('offers the routine as one row — «شروع آیین» and «تا 10:30 بروکر» — with no step drawn behind it', () => {
-    const markup = html(createElement(RoutineOffer, { words: fa, deadline: deadlineText(fa), resumable: false, onStart: noop }))
+    const markup = html(createElement(RoutineOffer, { words: fa, deadline: deadlineText(fa), resumable: false, weight: 'CUE', onStart: noop }))
     expect(markup).toContain('data-routine="offer"')
     expect(markup).toContain('شروع آیین')
     expect(markup).toContain('تا 10:30 بروکر')
     expect(markup).not.toContain('data-routine="flow"')
-    expect(html(createElement(RoutineOffer, { words: fa, deadline: '', resumable: true, onStart: noop }))).toContain('ادامهٔ آیین')
+    expect(html(createElement(RoutineOffer, { words: fa, deadline: '', resumable: true, weight: 'CUE', onStart: noop }))).toContain('ادامهٔ آیین')
+  })
+
+  // UX-11 item 20 (D-1081): before its 10:30 the one cue — a secondary button; after it, the press a ghost in the line's own type.
+  it('weighs the offer: a secondary button before its time, a quiet ghost press in the line’s type after it', () => {
+    const cue = html(createElement(RoutineOffer, { words: fa, deadline: deadlineText(fa), resumable: false, weight: 'CUE', onStart: noop }))
+    const quiet = html(createElement(RoutineOffer, { words: fa, deadline: deadlineText(fa), resumable: false, weight: 'QUIET', onStart: noop }))
+    expect(cue).toContain('data-routine-weight="cue"')
+    expect(quiet).toContain('data-routine-weight="quiet"')
+    for (const name of ['secondary', 'sm', 'ghost', 'line'] as const) expect(buttonStyles[name], name).toMatch(/\w/)
+    const press = (markup: string): string => /<button[^>]*data-routine-start[^>]*>/.exec(markup)?.[0] ?? ''
+    expect(press(cue)).toContain(buttonStyles.secondary)
+    expect(press(cue)).toContain(buttonStyles.sm)
+    expect(press(quiet)).toContain(buttonStyles.ghost)
+    expect(press(quiet)).toContain(buttonStyles.line)
+    for (const markup of [cue, quiet]) expect(markup).toContain('شروع آیین')
   })
 
   it('draws one step per screen, its number and name, and answers its own keys', () => {

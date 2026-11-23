@@ -2,12 +2,14 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { clockBasis } from '../../shared/clock-history.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import { FinishInputSchema, NoTradeInputSchema, type DayRoutineView } from '../../shared/schemas/day-routine.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import type { Db } from '../db/connection.ts'
-import { NO_TRADE_LINE_MISSING, routineRefusal } from '../domain/routine/rules.ts'
+import { NO_TRADE_LINE_MISSING, routineDeadline, routineRefusal } from '../domain/routine/rules.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getDayRoutine } from '../repository/day-routines.ts'
 import { finishRoutine, writeNoTrade } from '../routine/write.ts'
 import { headerCallVerdict } from './account-broker-day.ts'
@@ -37,13 +39,19 @@ export function routineRoutes({ db, now, newId }: { db: Db; now: () => Date; new
     return account === null || account.archived_at !== null ? null : account
   }
   const refusalOf = (account: Account, day: string, instant: Date) => routineRefusal(account, headerCallVerdict(db, account, day, instant))
+  /** The account's last measured broker offset — the one every broker day is read by (D-389); none with no login. */
+  const offsetOf = (account: Account): number | undefined =>
+    account.mt5_account_number === null ? undefined : clockBasis(listOffsetsFor(db, account.id, account.mt5_account_number), null)?.storedFrom?.offset_minutes
 
   return new Hono()
     .get('/accounts/:id/days/:day', zValidator('param', Params), (c) => {
       const { id, day } = c.req.valid('param')
       const account = accountOf(id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
-      const view: DayRoutineView = { day, refused: refusalOf(account, day, now()), row: getDayRoutine(db, account.id, day) }
+      const refused = refusalOf(account, day, now())
+      // The offer's 10:30 as an instant (UX-11 item 20, D-1081): read so it can go quiet once it has passed.
+      const deadline_at = refused === null ? routineDeadline(day, offsetOf(account)) : null
+      const view: DayRoutineView = { day, refused, row: getDayRoutine(db, account.id, day), deadline_at }
       return c.json(view)
     })
     .post('/accounts/:id/days/:day/no-trade', zValidator('param', Params), zValidator('json', NoTradeInputSchema), (c) => {

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { NO_FIGURES, type BreakoutSnapshot } from '../../../shared/schemas/breakout.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { LanguageContext, wordsFor } from '../../app/locale/useWords.ts'
+import buttonStyles from '../../design/Button.module.css'
 import { DayCardsContext } from '../cards/dayCards.ts'
 import { clockTime } from '../cards/time.ts'
 import { AutoLinkLine } from './AutoLinkLine.tsx'
@@ -76,6 +77,11 @@ describe('on the card', () => {
     const auto = inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS, attached_to_card_id: null } }))
     expect(auto).toContain(`پیوند خودکار به تحلیل ساعت ${clockTime(analysis.occurred_at)}`)
     expect(auto).toContain('data-auto-link-undo')
+    // Quiet (UX-11 item 12, D-1081): the same «برداشتن», a ghost press in the line's own type — no box of its own.
+    const undo = /<button[^>]*data-auto-link-undo[^>]*>([^<]*)<\/button>/.exec(auto)
+    expect(undo?.[1]).toBe('برداشتن')
+    for (const name of ['ghost', 'line'] as const) expect(undo?.[0]).toContain(buttonStyles[name])
+    expect(undo?.[0]).not.toContain(buttonStyles.sm)
     expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: null, attached_to_card_id: null } }))).toBe('') // after his undo
     expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: 'b1a2b3c4-0000-4000-8000-000000000001', attached_to_card_id: null } }))).toBe('') // he chose another
     expect(inDay([snapshot({ auto_analysis_card_id: null })], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS, attached_to_card_id: null } }))).toBe('') // his own

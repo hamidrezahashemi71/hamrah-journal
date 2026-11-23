@@ -17,6 +17,9 @@ import styles from './Breakouts.module.css'
  *
  * Once he has drawn the plan under that analysis himself (LIVE-1 AMENDMENT A: his drop sets the link, «دستی»), the link
  * is his, and the line no longer says the journal made it.
+ *
+ * **Quiet** (UX-11 item 12, D-1081): the line in the faint ink, «برداشتن» a ghost press in the line's own type (`line`) —
+ * so neither competes with the plan's own figures. The same button, the same name, the same press.
  */
 export function AutoLinkLine({ card }: { card: Pick<Card, 'id' | 'analysis_card_id' | 'attached_to_card_id'> }) {
   const words = useWords(BREAKOUT_WORDS)
@@ -40,7 +43,7 @@ export function AutoLinkLine({ card }: { card: Pick<Card, 'id' | 'analysis_card_
   return (
     <p className={styles.link} data-auto-link>
       <span dir="auto">{words.link.line(clockTime(analysis.occurred_at))}</span>
-      <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void unlink() }} data-auto-link-undo>{words.link.undo}</Button>
+      <Button size="line" variant="ghost" disabled={busy} onClick={() => { void unlink() }} data-auto-link-undo>{words.link.undo}</Button>
     </p>
   )
 }

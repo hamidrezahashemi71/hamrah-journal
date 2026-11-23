@@ -3,7 +3,7 @@ import type { KeyboardEventHandler, ReactNode, Ref } from 'react'
 import type { Words } from '../../app/locale/words.ts'
 import { Button, Field, TextArea } from '../../design/index.ts'
 import { OWN_KEYS_ATTRIBUTE } from '../cards/keymap.ts'
-import { ROUTINE_STEPS, STEP_COUNT } from './flow.ts'
+import { ROUTINE_STEPS, STEP_COUNT, type RoutineWeight } from './flow.ts'
 import type en from './locale/en.ts'
 import styles from './Routine.module.css'
 
@@ -15,16 +15,22 @@ import styles from './Routine.module.css'
  */
 type RoutineWords = Words<typeof en>
 
-/** **The offer** — one quiet row: what it is, «تا 10:30 بروکر», and «شروع آیین» («ادامهٔ آیین» over a draft). */
-export function RoutineOffer({ words, deadline, resumable, startRef, onStart }: {
-  words: RoutineWords; deadline: string; resumable: boolean; startRef?: Ref<HTMLButtonElement>; onStart: () => void
+/**
+ * **The offer** — one row at the date row's far end (UX-11 item 20, D-1081): what it is, «تا 10:30 بروکر», and
+ * «شروع آیین» («ادامهٔ آیین» over a draft). `weight` (`routineWeight`): `CUE` before its 10:30 — the secondary ink and a
+ * secondary button, the one visible cue; `QUIET` after it, or with no clock to say — the faint ink, the press in its
+ * line's own type.
+ */
+export function RoutineOffer({ words, deadline, resumable, weight, startRef, onStart }: {
+  words: RoutineWords; deadline: string; resumable: boolean; weight: RoutineWeight; startRef?: Ref<HTMLButtonElement>; onStart: () => void
 }) {
+  const quiet = weight === 'QUIET'
   return (
-    <div className={styles.place} role="group" aria-label={words.offer} data-routine="offer" data-own-click>
+    <div className={quiet ? `${styles.place} ${styles.quietPlace}` : styles.place} role="group" aria-label={words.offer} data-routine="offer" data-routine-weight={quiet ? 'quiet' : 'cue'} data-own-click>
       <span className={styles.offerText}>{words.offer}</span>
       <span className={`${styles.offerText} ${styles.faint}`}>{deadline}</span>
       <span className={styles.offerButton}>
-        <Button {...(startRef === undefined ? {} : { ref: startRef })} variant="secondary" size="sm" onClick={onStart} data-routine-start>
+        <Button {...(startRef === undefined ? {} : { ref: startRef })} variant={quiet ? 'ghost' : 'secondary'} size={quiet ? 'line' : 'sm'} onClick={onStart} data-routine-start>
           {resumable ? words.resume : words.start}
         </Button>
       </span>
@@ -32,17 +38,9 @@ export function RoutineOffer({ words, deadline, resumable, startRef, onStart }: 
   )
 }
 
-/**
- * **The routine's place on any other day, or while today's says nothing** (D-638): the offer's row, empty, at its
- * height — so a past day's cards start where today's do. Nothing in it to read or press.
- */
-export function RoutineReserved() {
-  return <div className={styles.place} aria-hidden="true" data-routine-reserved />
-}
-
-/** **A finished routine** — one quiet line, its time and what it passed by. */
+/** **A finished routine** — one quiet line at the date row's far end, its time and what it passed by. */
 export function RoutineDone({ text }: { text: string }) {
-  return <p className={styles.place} data-routine="done">✓ {text}</p>
+  return <p className={`${styles.place} ${styles.quietPlace}`} data-routine="done">✓ {text}</p>
 }
 
 /** One numbered choice: its key, then its words; pressed when it is the answer already given. */

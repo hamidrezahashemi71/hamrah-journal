@@ -6,6 +6,7 @@ import { PrepRunRowSchema } from '../../shared/schemas/prep.ts'
 import { localDay } from '../../shared/time.ts'
 import { exportJournal } from '../backup/export.ts'
 import { createAccount, setAccountArchived } from '../repository/accounts.ts'
+import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { createCard, getCard } from '../repository/cards.ts'
 import { addPrepRun } from '../repository/prep.ts'
 import { INSTANT, makeAccount, makeCardOfKind, testId } from '../test-support/fixtures.ts'
@@ -47,8 +48,18 @@ beforeEach(() => {
 afterEach(() => { temp.cleanup() })
 
 describe('«آیین پیش‌بازار» — one row per day, each column once', () => {
-  it('reads an untouched day as offered, with no row', async () => {
-    expect(await (await send(day())).json()).toEqual({ day: TODAY, refused: null, row: null })
+  it('reads an untouched day as offered, with no row — and, bound to no login, no 10:30 it can name', async () => {
+    expect(await (await send(day())).json()).toEqual({ day: TODAY, refused: null, row: null, deadline_at: null })
+  })
+
+  it('names the broker’s 10:30 as an instant by the measured clock, and none on a refused day (UX-11 item 20)', async () => {
+    const login = 53_238_766
+    const brokerDay = '2026-11-10' // NOW is 08:40 on a +02:00 broker's clock, whatever this machine's own zone
+    const bound = createAccount(temp.db, makeAccount({ id: newId(), name: 'Alpari', mt5_account_number: login })).id
+    recordOffset(temp.db, { account_id: bound, login, broker_day: brokerDay, offset_minutes: 120, measured_at: '2026-11-10T06:00:00Z' })
+    // 10:30 at +02:00 is 08:30 UTC.
+    expect(await (await send(day(bound, brokerDay))).json()).toMatchObject({ refused: null, deadline_at: '2026-11-10T08:30:00.000Z' })
+    expect(await (await send(day(bound, '2026-11-09'))).json()).toMatchObject({ refused: 'NOT_TODAY', deadline_at: null })
   })
 
   it('writes the No-Trade note exactly once — a second press answers the same row and writes no second card', async () => {

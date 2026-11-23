@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
 import {
-  choose, DRAFTS_KEY, finishOf, freshRoutine, minutesText, readDraft, routineDraw, routineKeyOf, settle, silenceLeft, stepBack, stepForward, writeDraft,
+  choose, DRAFTS_KEY, finishOf, freshRoutine, minutesText, readDraft, routineDraw, routineKeyOf, routineWeight, settle, silenceLeft, stepBack, stepForward, writeDraft,
   type RoutineState, type StepFacts,
 } from './flow.ts'
 
@@ -48,6 +48,15 @@ describe('what the day’s top row draws', () => {
     expect(routineDraw({ view: null, busy: false, open: true })).toBe('NOTHING')
     for (const refused of ['NOT_TODAY', 'NO_CLOCK', 'SIM'] as const) expect(routineDraw({ view: { refused, finished: false }, busy: false, open: true })).toBe('NOTHING')
     expect(routineDraw({ view: { refused: null, finished: true }, busy: false, open: true })).toBe('DONE')
+  })
+
+  /** UX-11 item 20 (his ruling 2026-11-19 17:22): one visible cue before the broker's 10:30, quiet from that minute on. */
+  it('weighs the offer by the clock — the cue only before a 10:30 it can name, quiet at it, after it and with no clock', () => {
+    const deadline = '2026-11-10T08:30:00.000Z'
+    expect(routineWeight(deadline, Date.parse('2026-11-10T08:29:00Z'))).toBe('CUE')
+    expect(routineWeight(deadline, Date.parse('2026-11-10T08:30:00Z'))).toBe('QUIET')
+    expect(routineWeight(deadline, Date.parse('2026-11-10T13:43:00Z'))).toBe('QUIET') // his screenshot's 15:43 broker (+02:00)
+    expect(routineWeight(null, Date.parse('2026-11-10T05:00:00Z'))).toBe('QUIET') // no measured clock: nobody knows it is morning
   })
 })
 

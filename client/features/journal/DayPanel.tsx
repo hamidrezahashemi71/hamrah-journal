@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactNode, Ref } from 'react'
+import { useState, type ComponentPropsWithRef, type ReactNode, type Ref } from 'react'
 
 import type { ClockChange } from '../../../shared/clock-history.ts'
 import type { DayLimitCheck } from '../../../shared/day-limit.ts'
@@ -38,7 +38,7 @@ import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
 import styles from './MonthPage.module.css'
 import { TipsAtTop } from '../tips/TipCard.tsx'
-import { RoutineReserved, RoutineRow } from '../routine/RoutineRow.tsx'
+import { RoutineRow } from '../routine/RoutineRow.tsx'
 
 /**
  * **The selected day's tab panel** — everything inside the panel `DayTabs` labels.
@@ -142,6 +142,8 @@ export function DayPanel({
   const swipe = useDaySwipe(onStepDay)
   // The day's filter (FIELD-1D, D-598): the account's, across days — a view aid; what is not drawn is still the day's.
   const filter = useCardFilter(accountId, day, dayView.data, openPlanIds)
+  // The date row's far end, where today's «آیین پیش‌بازار» line stands (UX-11 item 20, D-1081).
+  const [captionEnd, setCaptionEnd] = useState<HTMLDivElement | null>(null)
 
   return (
     // A news day's one mark on the view itself: its top edge (WRAP-2 item 2b) — nothing else recoloured.
@@ -160,11 +162,11 @@ export function DayPanel({
           filter={<FilterControl filter={filter} tags={dayView.data?.tag_list ?? []} />}
         />
       )}
-      {day !== null && <DayCaption day={day} news={news} watch={dayView.data?.watch} />}{/* the date, and WATCH-1's line under it */}
+      {day !== null && <DayCaption day={day} news={news} watch={dayView.data?.watch} endRef={setCaptionEnd} />}{/* the date, and WATCH-1's line under it */}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
-      {day !== null && (day === today ? <RoutineRow key={`routine/${accountId}/${day}`} accountId={accountId} day={day} currency={currency} news={news} prep={dayView.data?.prep} cards={dayView.data?.cards} instruments={instruments} onPlan={onPlan} /> : <RoutineReserved />)}{/* «آیین پیش‌بازار» (SMB7-C): offered, never opened by itself; its place kept on another day (D-638) */}
+      {day !== null && day === today && <RoutineRow key={`routine/${accountId}/${day}`} lineHost={captionEnd} accountId={accountId} day={day} currency={currency} news={news} prep={dayView.data?.prep} cards={dayView.data?.cards} instruments={instruments} onPlan={onPlan} />}{/* «آیین پیش‌بازار» (SMB7-C): its line at the date row's end, its flow here (D-1081) */}
       {day !== null && day === today && <TipsAtTop />}{/* the mentor's tips of the day's moments (MENTOR-1B) */}
       {/* «هشدار قیمت» (5L-D): today's tab only — an alert is about the price from now on; another day keeps its row's place (D-638). */}
       {day !== null && (day === today ? <PriceAlerts key={`price-alerts/${accountId}`} accountId={accountId} instruments={instruments} /> : <PriceAlertsReserved />)}

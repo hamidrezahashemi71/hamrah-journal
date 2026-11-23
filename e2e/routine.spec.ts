@@ -27,13 +27,25 @@ test('offered, never opened by itself; the keys through the fallback flow; writt
   const offer = page.locator('[data-routine="offer"]')
   const flow = page.locator('[data-routine="flow"]')
   const start = offer.locator('[data-routine-start]')
+  const captionEnd = page.locator('[data-caption-end]')
   await expect(offer).toBeVisible()
   await expect(flow).toHaveCount(0)
   expect(sent).toEqual([])
 
+  // UX-11 item 20 (D-1081): the offer at the date row's far end, on the date's own line — and quiet on a test account,
+  // which has no login and so no 10:30 the journal can name.
+  await expect(captionEnd.locator('[data-routine="offer"]')).toHaveCount(1)
+  await expect(offer).toHaveAttribute('data-routine-weight', 'quiet')
+  const date = await page.getByText(/^\d{1,2} [A-Z][a-z]{2} · /).boundingBox()
+  const line = await offer.boundingBox()
+  if (date === null || line === null) throw new Error('not laid out')
+  expect(Math.abs((line.y + line.height / 2) - (date.y + date.height / 2)), 'on the date’s row').toBeLessThan(4)
+  expect(line.x, 'at its far end — the right of an LTR page').toBeGreaterThan(date.x + date.width)
+
   await start.click()
   await expect(flow).toHaveAttribute('data-routine-step', 'BEFORE_CHART')
   await expect(flow).toBeFocused()
+  await expect(captionEnd.locator('[data-routine]'), 'the flow among the top rows, the caption’s end empty').toHaveCount(0)
   // No identity yet: an invitation, and the step goes on.
   await expect(flow.locator('[data-routine-identity="missing"]')).toBeVisible()
   await page.keyboard.press('1')
@@ -59,6 +71,7 @@ test('offered, never opened by itself; the keys through the fallback flow; writt
   await page.keyboard.press('2') // the silence skipped: the finish
   const done = page.locator('[data-routine="done"]')
   await expect(done).toHaveText(/Pre-market routine done — \d\d:\d\d · skipped: morning card, five minutes of silence/)
+  await expect(captionEnd.locator('[data-routine="done"]')).toHaveCount(1)
   await expect(offer).toHaveCount(0)
   const day = `/api/routine/accounts/${accountId}/days/${today}`
   expect(sent).toEqual([`POST /api/day-context/accounts/${accountId}/days/${today}`, `POST ${day}/no-trade`, `POST ${day}/finish`])

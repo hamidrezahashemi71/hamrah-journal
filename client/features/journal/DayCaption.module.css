@@ -1,7 +1,27 @@
+/*
+ * The date's row (UX-11 item 20, D-1081): the date at the start, an end place opposite it — today's «آیین پیش‌بازار»
+ * line. One line at the small button's height on every day, with or without a line at its end, so the cards start at
+ * one height on every day (D-638); the end gives way first on a narrow window, never the date.
+ */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 26px;
+}
+
 /* A label for the day, not a heading: quiet, and the size of the card rows' secondary text. */
 .caption {
+  flex: none;
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+.end {
+  display: flex;
+  justify-content: flex-end;
+  min-inline-size: 0;
 }

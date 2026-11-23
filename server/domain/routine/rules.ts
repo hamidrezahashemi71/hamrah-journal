@@ -1,5 +1,7 @@
+import { brokerMidnight, utcOfBrokerUnix } from '../../../shared/broker-day.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
 import type { DayRoutineRow, RoutineRefusal } from '../../../shared/schemas/day-routine.ts'
+import { SP2L_RULES } from '../../../shared/sp2l/params.ts'
 
 /**
  * **«آیین پیش‌بازار» — the rules its writes are judged by, pure** (SMB7-C, S2, S5). The transaction that applies them
@@ -20,6 +22,16 @@ export type HeaderVerdict = 'OK' | 'NOT_TODAY' | 'NO_CLOCK'
 export function routineRefusal(account: Pick<Account, 'account_type'>, verdict: HeaderVerdict): RoutineRefusal | null {
   if (account.account_type === 'SIM') return 'SIM'
   return verdict === 'OK' ? null : verdict
+}
+
+/**
+ * **When the routine's morning ends** (UX-11 item 20, D-1081): «تا 10:30 بروکر» — the detector's first signal candle
+ * (`SP2L_RULES.windowFromMinute`, the one number the offer's words print) on the broker day `day`, as the instant it is
+ * by the account's measured offset. Null with no offset — an account bound to no login, or a clock never measured: the
+ * journal cannot say whether it has passed. The offer reads it to go quiet; nothing else does (never a gate).
+ */
+export function routineDeadline(day: string, offsetMinutes: number | undefined): string | null {
+  return offsetMinutes === undefined ? null : utcOfBrokerUnix(brokerMidnight(day) + SP2L_RULES.windowFromMinute * 60, offsetMinutes)
 }
 
 export type NoTradeDecision = 'WRITE' | 'ALREADY'

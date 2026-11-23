@@ -4,17 +4,24 @@
  * a hairline, the raised ground, his steps in the body size, choices he can press or type.
  */
 /*
- * **One row's place, on every day** (D-638: the cards start at one height on every day): the offer, the finished line
- * and the empty place another day keeps are the same box — the small button's own height, one line that never wraps.
+ * **The offer and the finished line, at the date row's far end** (UX-11 item 20, D-1081): the small button's own height,
+ * one line that never wraps and gives way to the date on a narrow window. The date row keeps that height on every day
+ * (`DayCaption.module.css`), so the cards start at one height whatever stands here (D-638).
  */
 .place {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-inline-size: 0;
   min-block-size: 26px;
-  margin: 0 0 var(--space-2);
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--text-secondary);
+}
+
+/* Quiet: after its 10:30, with no clock to say, or finished — the faint ink, nothing louder than the date beside it. */
+.quietPlace {
+  color: var(--text-faint);
 }
 
 /* The offer's words give way on a narrow window — the row stays one line and its button whole. */

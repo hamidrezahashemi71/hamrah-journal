@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { DayRoutineRow } from '../../../shared/schemas/day-routine.ts'
-import { finishDecision, noTradeDecision, routineRefusal } from './rules.ts'
+import { finishDecision, noTradeDecision, routineDeadline, routineRefusal } from './rules.ts'
 
 const ROW: DayRoutineRow = {
   account_id: '11111111-1111-4111-8111-111111111111', broker_day: '2026-11-10', prep_confirmed_at: null, strength: null,
@@ -30,5 +30,12 @@ describe('«آیین پیش‌بازار» — the rules of its writes (SMB7-C)'
     expect(finishDecision({ ...ROW, no_trade_card_id: NOTE, finished_at: '2026-11-10T10:14:00+03:30', skipped_steps: [] })).toBe('ALREADY')
     // A note destroyed after the finish leaves the finish standing: the fact was true when it was written.
     expect(finishDecision({ ...ROW, finished_at: '2026-11-10T10:14:00+03:30', skipped_steps: ['SILENCE'] })).toBe('ALREADY')
+  })
+
+  it('names the morning’s end — the broker’s 10:30 that day — by the measured offset, and nothing without one (UX-11 item 20)', () => {
+    expect(routineDeadline('2026-11-10', 120)).toBe('2026-11-10T08:30:00.000Z') // winter, +02:00
+    expect(routineDeadline('2026-10-20', 180)).toBe('2026-10-20T07:30:00.000Z') // summer, +03:00
+    expect(routineDeadline('2026-11-10', 0)).toBe('2026-11-10T10:30:00.000Z')
+    expect(routineDeadline('2026-11-10', undefined)).toBeNull()
   })
 })

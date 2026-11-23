@@ -39,6 +39,17 @@ export function routineDraw(facts: DrawFacts): RoutineDraw {
   return facts.open ? 'FLOW' : 'OFFER'
 }
 
+/**
+ * **How loud the offer is** (UX-11 item 20, his ruling 2026-11-19 17:22): one visible cue — «شروع آیین» a secondary
+ * button, its words in the secondary ink — only while the broker's 10:30 is still ahead; at it and after, quiet (the
+ * faint ink, the press in its line's own type). Quiet too when the journal cannot name that minute (no measured clock):
+ * the cue says "before its time", which then nobody knows. A finished routine is its quiet line, never weighed here.
+ */
+export type RoutineWeight = 'CUE' | 'QUIET'
+
+export const routineWeight = (deadlineAt: string | null, nowMs: number): RoutineWeight =>
+  deadlineAt !== null && nowMs < Date.parse(deadlineAt) ? 'CUE' : 'QUIET'
+
 /** Step 1's three screens: the reading to confirm, the three calls, the trend's strength. */
 export type StructureSub = 'READ' | 'CHANGE' | 'STRENGTH'
 

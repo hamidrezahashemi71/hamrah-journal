@@ -56,6 +56,11 @@ export const DayRoutineViewSchema = z.strictObject({
   day: LocalDaySchema,
   refused: RoutineRefusalSchema.nullable(),
   row: DayRoutineRowSchema.nullable(),
+  /**
+   * The broker's 10:30 that day as an instant, by the account's measured clock (UX-11 item 20, D-1081) — the offer keeps
+   * its one visible cue until then. Null when the day is refused, or no clock is measured (an account with no login).
+   */
+  deadline_at: IsoInstantSchema.nullable(),
 })
 export type DayRoutineView = z.infer<typeof DayRoutineViewSchema>
 

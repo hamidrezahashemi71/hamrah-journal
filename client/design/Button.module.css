@@ -91,3 +91,19 @@
   background: color-mix(in srgb, var(--danger) 14%, transparent);
   border-color: var(--danger);
 }
+
+/*
+ * **`line`** (UX-11 items 12 and 20, D-1081): a press in its line's own type and ink — no height, padding or weight of
+ * its own, its words free to wrap — for a `ghost` inside a sentence. After the variants, so its ink (the line's) wins
+ * over the ghost's at rest; the ghost's hover ground and ink still answer the pointer, and the focus ring is the one.
+ */
+.line {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: var(--weight-regular);
+  color: inherit;
+  white-space: normal;
+  text-align: start;
+  line-height: var(--leading-tight);
+}

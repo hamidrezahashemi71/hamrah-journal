@@ -170,7 +170,9 @@ every export of the shelf is here, and nothing here is missing from the shelf.
 ### Button
 Source: `client/design/Button.tsx` · Exports: `Button`
 - Anatomy: one `<button type="button">`, label as children. Variants `primary | secondary | ghost | danger`, sizes
-  `sm | md` (rule 12 — never booleans). Primary = `--accent-fill` (bone on ink, ink on paper). An optional `icon` draws one
+  `sm | md | line` (rule 12 — never booleans). **`line`** (UX-11 items 12 and 20, D-1081) is a `ghost` inside a sentence:
+  the line's own type and ink, no height, padding or weight of its own — the automatic link's «برداشتن», the routine's
+  quiet «شروع آیین»; the pointer still finds it by the ghost's hover ground, the keyboard by the one focus ring. Primary = `--accent-fill` (bone on ink, ink on paper). An optional `icon` draws one
   of the pack's icons («Icon» below, `aria-hidden`) before the words, which still name it — the rocket beside «متاتریدر»
   (UX-11A2 item 7, D-1035).
 - States: hover (each variant its own step), `:disabled` — and `aria-disabled="true"`, the same look and no hover, for a
@@ -764,18 +766,23 @@ Source: `client/features/after-result/AfterResultHost.tsx`, `client/features/aft
 
 ### Pre-market routine (SMB7-C)
 Source: `client/features/routine/RoutineRow.tsx`, `client/features/routine/RoutineFlow.tsx`, `client/features/routine/RoutineSteps.tsx`, `client/features/routine/flow.ts`, `client/features/routine/IdentityHeader.tsx`
-- **Where**: today's tab only, among the day's top rows (after «یک کار برای فردا», before the tips) — never on another
-  day, never in the simulator. **The offer** is one quiet row in `--text-secondary`: «آیین پیش‌بازار — 5 مرحله», the hint
-  «تا 10:30 بروکر» in `--text-faint` (S4: a hint, never a block) and a secondary `sm` «شروع آیین» («ادامهٔ آیین» over a
-  place he left). It opens only on his press, and **nothing of it is drawn while any dialog of the journal is open** — the
-  plan form a prep level's «ساخت #plan» opens, «ارسال», the calculator (S5) — its place kept, so it comes back unchanged.
+- **Where**: today's tab only — never on another day, never in the simulator. **The offer** is one row **at the date
+  row's far end**, opposite the date (UX-11 item 20, D-1081; `DayCaption`'s end place, which keeps the small button's
+  height on every day, so the cards start at one height): «آیین پیش‌بازار — 5 مرحله», the hint «تا 10:30 بروکر» in
+  `--text-faint` (S4: a hint, never a block) and «شروع آیین» («ادامهٔ آیین» over a place he left). **Its weight is the
+  clock's** (his ruling 2026-11-19 17:22, `routineWeight`): before the broker's 10:30 (`DayRoutineView.deadline_at`, by
+  the measured clock) and unfinished, the one visible cue — the words in `--text-secondary`, a secondary `sm` button;
+  after it, or with no clock to say, quiet — `--text-faint`, the press a `ghost line`; re-read each minute. The open flow
+  is drawn among the day's top rows (after «یک کار برای فردا», before the tips). It opens only on his press, and
+  **nothing of it is drawn while any dialog of the journal is open** — the plan form a prep level's «ساخت #plan» opens,
+  «ارسال», the calculator (S5) — so it comes back unchanged.
 - **One step per screen** (P4), SMB7-B's slide: `--bg-raised` behind a hairline in `--border-strong`, «مرحلهٔ N از 5»,
   the stage's name at `--text-lg` (MARKET_PREP's), its lines at `--text-sm`, numbered choices — key then words, never a
   glyph alone (law 1), the one he gave `aria-pressed` — then the keys line and «بعداً». It holds the focus and answers its
   own keys (`data-own-keys`): 1 / 2 / 3, the arrows by the page's direction, Esc back to the row; a key typed into the
   No-Trade box is the box's, all but Esc. The five minutes are a figure at `--text-xl` in `--text-secondary`: no colour,
   no motion, no sound.
-- **Finished**: one quiet line, «✓ آیین پیش‌بازار انجام شد — 10:14 · رد شده: …».
+- **Finished**: one quiet line in `--text-faint` at the same end, «✓ آیین پیش‌بازار انجام شد — 10:14 · رد شده: …».
 - **Atop «آمار»**: his identity sentence in `--text-primary` (or the one-line invitation in `--text-faint`) and, when on,
   the challenge's one line in `--text-secondary` — the broken days by date, words only.
 - Don't: open it by itself, or alert, remind or colour anything about it — it is recorded, never a gate (SMB7); a dialog;
@@ -938,7 +945,7 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   cards»; a #live under its trade, «پیش‌نویس» until he touches it) — folded when the day opens, or one row each when
   «فشرده» was his last choice, the one density this browser remembers (`hamrah.dayDensity`, UX-11 item 15, D-1064; the
   day bar's group of three, §3 «IconButton»; the bar one row at 1280, «حذف همه» at the day's foot above its bin, D-1080); a click on a card reads it (§4 «Read screen»), its
-  marks shown in the row; on today's tab «آیین پیش‌بازار»'s row (§4 «Pre-market routine») and the mentor's tips of its
+  marks shown in the row; on today's tab «آیین پیش‌بازار»'s line at the date row's far end (§4 «Pre-market routine», D-1081) and the mentor's tips of its
   moments under its controls (§4 «Tip»); side column
   beside it when it fits; panels from sticky bars via `BelowBar`; the toolbar's «پنل پلن‌ها», where the browser has
   Document Picture-in-Picture, opens the open plans' numbers in an always-on-top window (§4, PIN-1). Under the cards, on a
