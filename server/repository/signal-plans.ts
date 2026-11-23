@@ -40,6 +40,12 @@ export function plansOfSignals(db: Db, accountId: string, signalIds: readonly st
   return rows.map((row) => ({ signal_id: row.signal_id, card_id: row.card_id }))
 }
 
+/** Every #plan of the account made from a shadow signal, any day — a trade recorded from one belongs to its signal (D-1074). */
+export function signalPlanCardIds(db: Db, accountId: string): ReadonlySet<string> {
+  const rows = db.prepare('SELECT card_id FROM signal_plans WHERE account_id = ?').all(accountId) as { card_id: string }[]
+  return new Set(rows.map((row) => row.card_id))
+}
+
 /** Every row as a backup holds it, in the order written. */
 export function listAllSignalPlans(db: Db): SignalPlan[] {
   return db.prepare(`SELECT ${COLUMNS} FROM signal_plans ORDER BY rowid`).all().map(rowOf)

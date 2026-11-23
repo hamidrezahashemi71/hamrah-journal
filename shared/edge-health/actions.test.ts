@@ -41,7 +41,12 @@ describe('the order of the records', () => {
   })
 
   it('a stored reconciliation names the trade before the window rule is asked', () => {
-    expect(actions([signal('s', 0)], { reconciled: new Map([['s', 't9']]), trades: [trade('t1', 3)] })).toEqual({ s: ['TAKEN', 't9'] })
+    expect(actions([signal('s', 0)], { reconciled: new Map([['s', 't9']]), trades: [trade('t1', 3), trade('t9', 30)] })).toEqual({ s: ['TAKEN', 't9'] })
+  })
+
+  it('a reconciled trade no longer among his live trades (in the bin, destroyed) names nothing: the window decides', () => {
+    expect(actions([signal('s', 0)], { reconciled: new Map([['s', 't9']]), trades: [trade('t1', 3)] })).toEqual({ s: ['TAKEN', 't1'] })
+    expect(actions([signal('s', 0)], { reconciled: new Map([['s', 't9']]) })).toEqual({ s: ['LET_PASS', null] })
   })
 
   it.each([

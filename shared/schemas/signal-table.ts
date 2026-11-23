@@ -13,8 +13,9 @@ import { CountSchema } from './stats-figures.ts'
  * - `not_taken` | `taken` — what he did, side by side: taken, or not (let pass · plan made · sent, not filled), each with
  *   its n and the hypothetical expectancy of its filled walks — «آمار»'s own `expectancyOf` (money then R, the 95 %
  *   interval; under `EXPECTANCY_MIN_N` the figure stays, marked);
- * - apart, never in a figure: `not_judged` (no outcome yet, or why none), `action_unknown` (whether he took it is not
- *   known yet), `rule_would_not` (the rule's own day was busy, capped or stopped — his Q2).
+ * - apart: `not_judged` (no outcome yet, or why none) and `action_unknown` (whether he took it is not known yet), each
+ *   in no figure; `rule_would_not` (the rule's own day was busy, capped or stopped — his Q2) counted apart, while each
+ *   such signal's walk stays in its side's figure — every signal is walked as if taken (D-951).
  */
 export const SignalStructureSchema = z.enum(['WITH', 'RANGE', 'NONE'])
 export type SignalStructure = z.infer<typeof SignalStructureSchema>

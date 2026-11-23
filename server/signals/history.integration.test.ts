@@ -116,6 +116,18 @@ describe('a past day: every signal\'s line, read from the records', () => {
   })
 })
 
+describe('one trade, one signal, whatever the read', () => {
+  it('a trade recorded from another day’s signal plan is that signal’s — never matched by a window here', async () => {
+    const earlier = signal('2026-11-17', '15:00')
+    const plan = planOf(earlier)
+    const one = signal(DAY, '10:40')
+    tradeAt(DAY, '10:43:30', { from_plan_card_id: plan })
+    noteRead(temp.db, { account_id: accountId, time: minute(DAY, '15:13') })
+    expect(byId(await dayOf(DAY))[one.id]).toMatchObject({ action: 'LET_PASS', trade_card_id: null })
+    expect(byId(await dayOf('2026-11-17'))[earlier.id]).toMatchObject({ action: 'TAKEN', plan_card_id: plan })
+  })
+})
+
 describe('today', () => {
   it('open until the day is over; let pass while the guard records the account, not known when it does not', async () => {
     const one = signal(TODAY, '10:40')

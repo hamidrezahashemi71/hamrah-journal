@@ -15,7 +15,7 @@ import { getDayWatch } from '../repository/day-watch.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { listSettlingCards } from '../repository/settling-cards.ts'
 import { latestBrokerTimeOn, listSignalTrades, planSentFacts } from '../repository/signal-actions.ts'
-import { plansOfSignals } from '../repository/signal-plans.ts'
+import { plansOfSignals, signalPlanCardIds } from '../repository/signal-plans.ts'
 import { reconciledTradesOf } from '../repository/signal-reconciliations.ts'
 import { shadowOutcomesOf } from '../repository/signal-shadow-outcomes.ts'
 
@@ -40,7 +40,12 @@ export function signalHistoryOf(db: Db, accountId: string, signals: readonly Sig
   const sent = new Map(planSentFacts(db, accountId, links.map((link) => link.card_id)).map((plan) => [plan.card_id, plan]))
   const plans = new Map<string, ActionPlan>(links.flatMap((link) => { const plan = sent.get(link.card_id); return plan === undefined ? [] : [[link.signal_id, plan] as const] }))
   const reconciled = reconciledTradesOf(db, ids)
-  const cards = tradesOf(db, accountId, signals, links.map((link) => link.card_id), [...reconciled.values()])
+  // A trade recorded from the plan of a signal this read does not hold is that signal's, never one of these (the
+  // reviewer's MINOR 2: else the day's list and «آمار»'s range could give one trade to two signals).
+  const ownPlans = new Set(links.map((link) => link.card_id))
+  const signalPlans = signalPlanCardIds(db, accountId)
+  const cards = tradesOf(db, accountId, signals, [...ownPlans], [...reconciled.values()])
+    .filter((card) => card.from_plan_card_id === null || ownPlans.has(card.from_plan_card_id) || !signalPlans.has(card.from_plan_card_id))
   const did = actionsOf(signals, { plans, reconciled, trades: cards.flatMap(actionTrade), knownThrough: knownThrough(db, accountId, signals, context) })
   const instrumentOf = memo((symbol: string) => getInstrument(db, accountId, symbol))
   const realOf = realFigures(db, accountId, cards, instrumentOf)
@@ -66,9 +71,12 @@ function verdictOf(signal: Signal, outcomes: ReturnType<typeof shadowOutcomesOf>
 function tradesOf(db: Db, accountId: string, signals: readonly Signal[], planIds: readonly string[], tradeIds: readonly string[]): Card[] {
   const tradeKind = kindFilledFrom('DEAL', 'opening')?.id
   if (tradeKind === undefined) return []
-  const windows = signals.map((signal) => windowOf(signal))
-  const from = brokerStampIso(Math.min(...windows.map((window) => window.window_from)))
-  const to = brokerStampIso(Math.max(...windows.map((window) => window.window_to)))
+  // A reduce, not a spread: a long range of signals never meets the arguments' limit (the reviewer's note).
+  const bounds = signals.map((signal) => windowOf(signal)).reduce(
+    (span, window) => ({ from: Math.min(span.from, window.window_from), to: Math.max(span.to, window.window_to) }),
+    { from: Number.POSITIVE_INFINITY, to: Number.NEGATIVE_INFINITY },
+  )
+  const [from, to] = [brokerStampIso(bounds.from), brokerStampIso(bounds.to)]
   return listSignalTrades(db, accountId, tradeKind, { from, to }, planIds, tradeIds)
 }
 

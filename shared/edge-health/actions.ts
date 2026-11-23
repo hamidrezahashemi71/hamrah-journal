@@ -90,9 +90,12 @@ export function actionsOf(signals: readonly ActionSignal[], facts: ActionFacts, 
     if (trade !== undefined) take(signal, trade.id)
     else if (plan?.filled === true) take(signal, null)
   }
+  // A reconciled trade counts only while it is one of his live trades: one in the bin, or destroyed, names nothing here
+  // and the signal goes on to the window rule (data-integrity-reviewer on the finished code, MINOR 1).
+  const live = new Set(facts.trades.map((trade) => trade.id))
   for (const signal of ordered) {
     const reconciled = facts.reconciled.get(signal.id)
-    if (!did.has(signal.id) && reconciled !== undefined && !claimed.has(reconciled)) take(signal, reconciled)
+    if (!did.has(signal.id) && reconciled !== undefined && live.has(reconciled) && !claimed.has(reconciled)) take(signal, reconciled)
   }
   // 1b. The window rule over what is left: matchTrades, the reconciliation's own.
   const open = ordered.filter((signal) => !did.has(signal.id))
