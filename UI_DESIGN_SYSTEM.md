@@ -967,6 +967,9 @@ Source: `client/features/cards/images/WindowShot.tsx`, `client/features/cards/im
   paste's own path; **Esc drops it**, taken so the card stays open. Either way the focus goes back to the press.
 - Don't: a stream kept past the press; anything recorded but the one frame; a modal or a button in the crop; a frame
   saved that he did not keep.
+- **The box's four presses keep one row while the box can hold them; the hint's words wrap first** (D-1086, the BATCH
+  2 gate): the hint takes what the presses leave, never under 8rem. A press on a second row is a row the #note
+  editor's text pays for at a 600-px window.
 
 ---
 

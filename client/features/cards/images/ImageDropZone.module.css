@@ -29,13 +29,22 @@
   gap: var(--space-3);
 }
 
+/*
+ * The presses keep one row while the box can hold them, and the hint's words wrap first (the defect of bb20886f found
+ * by the BATCH 2 gate, D-1086): with «منتظر عکس» and «از پنجره» beside «چسباندن تصویر» and «افزودن تصویر», the hint took
+ * its whole sentence's width and pushed the last press to a second row — a row the #note editor's text paid for at a
+ * 600-px window. The hint takes what the presses leave (flex 1 1 0), never under 8rem; only then do the presses wrap.
+ */
 .actions {
   display: flex;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .hint {
+  flex: 1 1 0;
+  min-inline-size: 8rem;
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--text-sm);
