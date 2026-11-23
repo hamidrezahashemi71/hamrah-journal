@@ -40,6 +40,8 @@ export interface AccountChildCounts {
   lessons: number
   /** The days of his «آیین پیش‌بازار» (0062, SMB7-C): a press, a No-Trade line or a finished routine — his own (rule 6). */
   routines: number
+  /** The library's lessons that lose one of its tags (0082, TAG-2) — the lessons stay; its own are counted in `lessons`. */
+  tagged_lessons: number
 }
 
 export interface AccountInput {

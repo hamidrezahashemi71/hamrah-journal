@@ -33,6 +33,7 @@ import { listSessionNotes } from '../repository/session-notes.ts'
 import { listAllWaitTasks } from '../repository/wait-tasks.ts'
 import { listAllLessons } from '../repository/lessons.ts'
 import { listAllImpressions } from '../repository/lesson-impressions.ts'
+import { listAllLessonTags } from '../repository/lesson-tags.ts'
 import { listAllAiMessages, listAllAiThreads } from '../repository/ai-threads.ts'
 import { listAllContextProposals } from '../repository/context-proposals.ts'
 import { listAllSignals } from '../repository/signals.ts'
@@ -118,7 +119,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     sim_players: listAllSimPlayers(db), mechanical_plays: listAllMechanicalPlays(db), // 0055 — the simulator's mechanical player
     ...sigcRowsOf(db), // 0056 — SIG-C's runs and reconciliations; 0063 — SIG-C-SHADOW's outcomes; 0064 — WATCH-1's days
     ...executorRowsOf(db), // 0044 — the executor's ledger and the sweeps; 0078 — the plans he holds by hand
-    lessons: listAllLessons(db), lesson_impressions: listAllImpressions(db), // 0059 — MENTOR-1A's library and its log
+    lessons: listAllLessons(db), lesson_impressions: listAllImpressions(db), lesson_tags: listAllLessonTags(db), // 0059 — MENTOR-1A's library and its log; 0082 its tags
   })
 }
 

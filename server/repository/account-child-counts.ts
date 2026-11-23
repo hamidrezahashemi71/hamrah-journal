@@ -2,7 +2,7 @@ import { LIVE_STATUSES } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
 
 /** What an account holds of his own, counted for its delete confirmation (rule 6). */
-export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; executor_orders: number; live_orders: number; wait_tasks: number; ai_days: number; lessons: number; routines: number }
+export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; executor_orders: number; live_orders: number; wait_tasks: number; ai_days: number; lessons: number; routines: number; tagged_lessons: number }
 
 /**
  * What a delete confirmation must be able to state truthfully (SPEC.md §5).
@@ -36,6 +36,11 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * again, beside a card already counted — they go with the account by cascade (D-938).
  * Since 0062 the days of his «آیین پیش‌بازار» (SMB7-C) — each row a day he pressed «تأیید پرپ», wrote his No-Trade line or
  * finished the routine: his own, counted in days. The No-Trade note itself is a card, counted with the cards.
+ * Since 0082 the lessons that lose one of its tags (TAG-2, D-1084): the library is the journal's and stays, but a tag
+ * goes with its account and comes off every lesson that carries it — the one thing the delete does to a lesson that
+ * stays. Counted in lessons (two of its tags on one lesson are one), deleted lessons and archived tags too, as the cards
+ * and the lessons are; never the account's own lessons, already counted in `lessons` (`IS NOT`, so a lesson of no
+ * account is counted).
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
@@ -56,7 +61,9 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
               (SELECT COUNT(*) FROM wait_tasks WHERE account_id = @id) AS wait_tasks,
               (SELECT COUNT(*) FROM ai_threads WHERE account_id = @id) AS ai_days,
               (SELECT COUNT(*) FROM lessons WHERE account_id = @id) AS lessons,
-              (SELECT COUNT(*) FROM day_routines WHERE account_id = @id) AS routines`,
+              (SELECT COUNT(*) FROM day_routines WHERE account_id = @id) AS routines,
+              (SELECT COUNT(DISTINCT lt.lesson_id) FROM lesson_tags lt JOIN tags t ON t.id = lt.tag_id JOIN lessons l ON l.id = lt.lesson_id
+                WHERE t.account_id = @id AND l.account_id IS NOT @id) AS tagged_lessons`,
     )
     .get({ id })
   return counts as AccountChildCounts

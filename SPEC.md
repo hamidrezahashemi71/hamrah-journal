@@ -435,6 +435,18 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   last row, today only; the gap line on the #trade. No alert, no toast, no Telegram, nothing that changes a parameter.
 > - **Still OUT**: SIG-B and any alert; a parameter changed by the job (an owner's ruling with a new backtest folder);
 >   signal-list parity live vs backtest; an analytics view; a weekly page; edge health in the simulator.
+>
+> **TAG-2 (owner's note #N-86QQX items 6 and 5, his rulings of 2026-11-23 14:46 and in plan mode; D-1084, D-1085)** —
+> his tags on a lesson. One migration, 0082 (additive), handed over. FIELD-1D's "a filter on any screen but the day" is
+> lifted **for the lessons page's tag filter only**. Scope-warden: approved, nothing cut.
+> - **IN**: `lesson_tags` — any account's tag on any lesson of the journal's library (his plan-mode answer: every
+>   account's tags; an account switch changes nothing on «درس‌ها»); the cards' own chips and «…» on each lesson row
+>   (a tick writes at once, not a lesson edit) and in the lesson form (saved with the lesson, one transaction); a tag
+>   filter beside «محرک» («همهٔ برچسب‌ها», «بدون برچسب», each tag some lesson carries, by account when more than one).
+>   Backups carry `lesson_tags`; an account's delete says how many lessons lose one of its tags (rule 6).
+> - **Still OUT**: his habits as triggers (reading A: they are tags); a `#word` typed in a text read as a tag; tags in
+>   the lesson import's markdown; the lesson search reading tag names (SEARCH-1); tags on a day review, a wait-list
+>   task, a play or anything else not a card or a lesson.
 
 ### The advisory-only rule — the one home of this rule
 

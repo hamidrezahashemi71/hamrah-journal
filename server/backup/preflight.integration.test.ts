@@ -168,6 +168,8 @@ const COVERED: Record<string, string> = {
   // 0059 (MENTOR-1A). Both tables are in `journal.json`, pre-flighted by `lessonIssues` (backup-lessons.ts).
   sqlite_autoindex_lessons_1: 'lessons.id — the lesson loop, one id once',
   sqlite_autoindex_lesson_impressions_1: 'lesson_impressions.id — the impression loop, one id once',
+  // 0082 (TAG-2). In `journal.json`, pre-flighted by `lessonIssues` (backup-lessons.ts).
+  sqlite_autoindex_lesson_tags_1: 'one tag per (lesson, tag) — the lesson-tag loop',
   // 0060 (SMB7-B). In `journal.json`, pre-flighted by `contextAnswerIssues` (backup-smb7b.ts).
   sqlite_autoindex_trade_context_answers_1: 'trade_context_answers.card_id — one set of answers per trade, the answers loop',
   // 0076 (HOUG-1). In `journal.json`, pre-flighted by `entryTriggerIssues` (backup-houg1.ts).

@@ -2,16 +2,20 @@ import { useEffect, useEffectEvent, useState } from 'react'
 
 import { LESSON_TRIGGER_CODES, TRIGGER_LABELS } from '../../../shared/lessons/triggers.ts'
 import { LESSON_STATUSES, type Lesson, type LessonStatus } from '../../../shared/schemas/lesson.ts'
+import type { LessonTagsView } from '../../../shared/schemas/lesson-tag.ts'
+import { tagLabel, type Tag } from '../../../shared/schemas/tag.ts'
 import { useErrorText, useLanguage, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, ChipGroup, Select, Skeleton, TextInput, Toolbar, useToast } from '../../design/index.ts'
 import { isBareKey, isTypingIn, NEW_CARD_KEY } from '../cards/keymap.ts'
 import type { ImportOutcome } from './api.ts'
-import { listLessons, setLessonStatus } from './api.ts'
+import { listLessons, readLessonTags, setLessonStatus } from './api.ts'
 import { filterLessons, mentorCounts, NO_FILTER, type LessonFilter, type TriggerFilter } from './filter.ts'
 import { ImportDialog, ImportLines, useLessonImport } from './ImportDialog.tsx'
 import { useLessonForm } from './LessonFormHost.tsx'
 import { LessonRow } from './LessonRow.tsx'
+import { filterTagGroups, tagIdsOf, tagsOfIds } from './lessonTags.ts'
+import { LessonTagMenu } from './LessonTagMenu.tsx'
 import { LESSONS_WORDS } from './locale/index.ts'
 import { SEED_COUNT, SEED_FILES } from './seeds.ts'
 import styles from './Lessons.module.css'
@@ -24,13 +28,15 @@ import { TipCountsLine } from '../tips/ReviewTips.tsx'
  * every lesson not deleted, newest first; mentor chips with their counts, words, a trigger and a status, all at once
  * (`filter.ts`). «درس جدید» — and bare `N`, the journal's "new" (UX rule 2; Ctrl+K is the browser's, `keymap.ts`) —
  * opens the one form (`LessonFormHost`). Empty, it says what to do next and brings the suggested lessons in one press.
- * Re-read after every lesson write, wherever it was made (`refetch: 'on-day-change'`, D-845).
+ * Re-read after every lesson write, wherever it was made (`refetch: 'on-day-change'`, D-845). His tags on the lessons
+ * (TAG-2, D-1084): any account's, read beside the library — an account switch changes nothing here.
  */
 export function LessonsPage() {
   const words = useWords(LESSONS_WORDS)
   const forms = useLessonForm()
   const lessons = useResource(listLessons, [], { refetch: 'on-day-change' })
   const counts = useResource(readTipCounts, [], { refetch: 'on-day-change' }) // MENTOR-1B: the week's tips, each row's
+  const tags = useResource(readLessonTags, [], { refetch: 'on-day-change' }) // TAG-2: every account's tags, each lesson's
   const [importing, setImporting] = useState<{ readonly initial: ImportOutcome | null } | null>(null)
   const seeds = useLessonImport()
   const openNew = (): void => { forms?.open({ mode: 'new' }) }
@@ -57,14 +63,14 @@ export function LessonsPage() {
               {seeds.outcome?.result === 'refused' && <ImportLines outcome={seeds.outcome} />}
             </div>
           )
-          : <><TipCountsLine counts={counts.data} /><Library lessons={lessons.data} shown={counts.data?.lessons ?? {}} onEdit={(lesson) => { forms?.open({ mode: 'edit', lesson }) }} /></>}
+          : <><TipCountsLine counts={counts.data} /><Library lessons={lessons.data} tags={tags.data} shown={counts.data?.lessons ?? {}} onEdit={(lesson) => { forms?.open({ mode: 'edit', lesson }) }} /></>}
       </div>
       {importing !== null && <ImportDialog initial={importing.initial} onClose={() => { setImporting(null) }} />}
     </div>
   )
 }
 
-function Library({ lessons, shown: counted, onEdit }: { lessons: readonly Lesson[]; shown: TipCounts['lessons']; onEdit: (lesson: Lesson) => void }) {
+function Library({ lessons, tags, shown: counted, onEdit }: { lessons: readonly Lesson[]; tags: LessonTagsView | null; shown: TipCounts['lessons']; onEdit: (lesson: Lesson) => void }) {
   const words = useWords(LESSONS_WORDS)
   const language = useLanguage()
   const say = useToast()
@@ -72,8 +78,12 @@ function Library({ lessons, shown: counted, onEdit }: { lessons: readonly Lesson
   const [filter, setFilter] = useState<LessonFilter>(NO_FILTER)
   const [busy, setBusy] = useState<string | null>(null)
   const set = (patch: Partial<LessonFilter>): void => { setFilter((was) => ({ ...was, ...patch })) }
-  const shown = filterLessons(lessons, filter)
+  const groups = filterTagGroups(tags)
+  // A tag no lesson carries any more is no choice: the filter lets it go rather than show nothing for it.
+  const tag = filter.tag === 'NONE' || groups.some((group) => group.tags.some((one) => one.id === filter.tag)) ? filter.tag : null
+  const shown = filterLessons(lessons, { ...filter, tag }, (id) => tagIdsOf(tags, id))
   const chips = mentorCounts(lessons, filter.status)
+  const option = (one: Tag) => <option key={one.id} value={one.id}>{tagLabel(one)}</option>
 
   async function status(lesson: Lesson, next: Extract<LessonStatus, 'ACTIVE' | 'ARCHIVED'>): Promise<void> {
     setBusy(lesson.id)
@@ -104,6 +114,13 @@ function Library({ lessons, shown: counted, onEdit }: { lessons: readonly Lesson
             <option value="NONE">{words.filters.noTrigger}</option>
             {LESSON_TRIGGER_CODES.map((code) => <option key={code} value={code}>{TRIGGER_LABELS[code][language]}</option>)}
           </Select>
+          {groups.length > 0 && (
+            <Select aria-label={words.filters.tag} value={tag ?? ''} data-lesson-tag-filter onChange={(event) => { set({ tag: event.target.value === '' ? null : event.target.value }) }}>
+              <option value="">{words.filters.anyTag}</option>
+              <option value="NONE">{words.filters.noTag}</option>
+              {groups.length === 1 ? groups[0]?.tags.map(option) : groups.map((group) => <optgroup key={group.key} label={group.name}>{group.tags.map(option)}</optgroup>)}
+            </Select>
+          )}
           <ChipGroup name="lesson-status" label={words.filters.status} value={filter.status}
             chips={LESSON_STATUSES.map((value) => ({ value, label: words.statuses[value] }))} onChange={(value) => { set({ status: value }) }} />
           <span className={`${styles.count} tabular`} data-lesson-count>{words.shown(shown.length, lessons.length)}</span>
@@ -112,7 +129,8 @@ function Library({ lessons, shown: counted, onEdit }: { lessons: readonly Lesson
       {shown.length === 0 ? <p className={styles.muted}>{words.noneMatch}</p> : (
         <ul className={styles.list} data-lesson-list>
           {shown.map((lesson) => (
-            <LessonRow key={lesson.id} lesson={lesson} busy={busy === lesson.id} shown={counted[lesson.id]} onEdit={() => { onEdit(lesson) }} onStatus={(next) => { void status(lesson, next) }} />
+            <LessonRow key={lesson.id} lesson={lesson} tags={tagsOfIds(tags, tagIdsOf(tags, lesson.id))} tagMenu={<LessonTagMenu lessonId={lesson.id} view={tags} />}
+              busy={busy === lesson.id} shown={counted[lesson.id]} onEdit={() => { onEdit(lesson) }} onStatus={(next) => { void status(lesson, next) }} />
           ))}
         </ul>
       )}

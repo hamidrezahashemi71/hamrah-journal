@@ -8,9 +8,11 @@ import { useResource } from '../../app/useResource.ts'
 import { Button, ChipGroup, Dialog, Field, Select, TextArea, TextInput, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { isSaveChord } from '../cards/keymap.ts'
-import { createLesson, editLesson, listLessons } from './api.ts'
+import { TAG_WORDS, TagChipList, TagPicker } from '../tags/index.ts'
+import { createLesson, editLesson, listLessons, readLessonTags } from './api.ts'
 import type { LessonFormRequest } from './LessonFormHost.tsx'
-import { charactersLeft, draftOf, editOf, newDraft, oneLine, sameDraft, withTrigger, type LessonDraft } from './lessonDraft.ts'
+import { charactersLeft, draftOf, editOf, newDraft, oneLine, sameDraft, tagIdsToSend, withTrigger, type LessonDraft } from './lessonDraft.ts'
+import { sectionsFor, tagIdsOf, tagsOfIds } from './lessonTags.ts'
 import { LESSONS_WORDS } from './locale/index.ts'
 import styles from './Lessons.module.css'
 
@@ -19,7 +21,9 @@ import styles from './Lessons.module.css'
  * (D-574) and Ctrl+Enter saves. The text is one line with a live counter of its 280; the save stays off until the boxes
  * make a lesson — a strength or a weakness is his to say, never a default. A promoted card or answer opens it with its
  * text, «خودم» and his journal as the source, and keeps that card or day as the lesson's own. A failed save keeps the
- * form open and says so in a toast (D-818).
+ * form open and says so in a toast (D-818). His tags (TAG-2, D-1084): the cards' chips and «…», any account's, held in
+ * the draft and saved with the lesson as its whole set, in one transaction — read by the form itself as it opens, and
+ * sent only when he changed them (`tagIdsToSend`), so an edit of the words never touches them.
  */
 export function LessonForm({ request, onClose }: { request: LessonFormRequest; onClose: () => void }) {
   const words = useWords(LESSONS_WORDS)
@@ -31,6 +35,12 @@ export function LessonForm({ request, onClose }: { request: LessonFormRequest; o
   const [draft, setDraft] = useState(baseline)
   const [busy, setBusy] = useState(false)
   const library = useResource(listLessons, [])
+  const tags = useResource(readLessonTags, [])
+  const tagWords = useWords(TAG_WORDS)
+  // What the lesson carries: none for a new one; an edited one's by the form's own read — unknown (null) until it lands.
+  const stored = request.mode !== 'edit' ? [] : tags.data === null ? null : tagIdsOf(tags.data, request.lesson.id)
+  const shownTags = draft.tagIds ?? stored ?? []
+  const tagIds = tagIdsToSend(draft.tagIds, stored)
   const mentorList = useId()
   const set = (patch: Partial<LessonDraft>): void => { setDraft((was) => ({ ...was, ...patch })) }
   const left = charactersLeft(draft.text)
@@ -40,10 +50,11 @@ export function LessonForm({ request, onClose }: { request: LessonFormRequest; o
     if (edit === null || busy) return
     setBusy(true)
     try {
-      if (request.mode === 'edit') await editLesson(request.lesson.id, edit)
+      const tagsSent = tagIds === undefined ? {} : { tag_ids: tagIds }
+      if (request.mode === 'edit') await editLesson(request.lesson.id, { ...edit, ...tagsSent })
       else {
         const from = request.mode === 'promote' ? request.from : null
-        await createLesson({ ...edit, from_card_id: from !== null && 'card' in from ? from.card : null, from_day_review: from !== null && 'day' in from ? from.day : null })
+        await createLesson({ ...edit, from_card_id: from !== null && 'card' in from ? from.card : null, from_day_review: from !== null && 'day' in from ? from.day : null, ...tagsSent })
       }
       say({ key: 'lesson-save', tone: 'success', text: words.form.saved })
       onClose()
@@ -59,7 +70,7 @@ export function LessonForm({ request, onClose }: { request: LessonFormRequest; o
       open
       title={title}
       onClose={onClose}
-      dirty={() => !sameDraft(draft, baseline)}
+      dirty={() => !sameDraft(draft, baseline) || tagIds !== undefined}
       onKeyDown={(event) => { if (isSaveChord(event)) void save() }}
       footer={
         <>
@@ -111,6 +122,14 @@ export function LessonForm({ request, onClose }: { request: LessonFormRequest; o
             </label>
           ))}
         </fieldset>
+        <Field label={words.form.tags}>
+          {() => (tags.data === null ? (tags.error === null ? null : <p className={styles.muted} role="alert">{tagWords.loadError}</p>) : (
+            <div className={styles.tagField} data-lesson-form-tags>
+              <TagChipList tags={tagsOfIds(tags.data, shownTags)} of="lesson" />
+              <TagPicker label={words.form.tags} sections={sectionsFor(tags.data, shownTags, tagWords.menuTags)} carried={shownTags} onChange={(next) => { set({ tagIds: next }) }} />
+            </div>
+          ))}
+        </Field>
         <Field label={words.form.polarity} note={draft.polarity === null ? words.form.polarityMissing : undefined}>
           {() => (
             <ChipGroup name="lesson-polarity" label={words.form.polarity} value={draft.polarity}

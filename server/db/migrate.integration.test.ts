@@ -73,6 +73,7 @@ describe('migrations', () => {
       'instrument_confirmation_history', // 0015
       'instruments',
       'lesson_impressions', // 0059
+      'lesson_tags', // 0082
       'lessons', // 0059
       'mechanical_plays', // 0055
       'news_ignores', // 0032
@@ -159,6 +160,7 @@ describe('migrations', () => {
       'idx_images_card',
       'idx_lesson_impressions_account_day', // 0059
       'idx_lesson_impressions_lesson', // 0059
+      'idx_lesson_tags_tag', // 0082
       'idx_lessons_from_card', // 0059
       'idx_level_moves_position', // 0034
       'idx_mechanical_plays_day', // 0055

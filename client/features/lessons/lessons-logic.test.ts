@@ -57,7 +57,7 @@ describe('the lesson form', () => {
 
   it('starts a promoted text as his own active lesson, made one line, with no polarity chosen', () => {
     expect(newDraft('اول موفقیت‌ها.\nبعد اشتباه‌ها.  ')).toEqual({
-      text: 'اول موفقیت‌ها. بعد اشتباه‌ها.', detail: '', mentor: 'خودم', sourceKind: 'OWN_JOURNAL', sourceRef: '', triggers: [], polarity: null, status: 'ACTIVE', pinned: false,
+      text: 'اول موفقیت‌ها. بعد اشتباه‌ها.', detail: '', mentor: 'خودم', sourceKind: 'OWN_JOURNAL', sourceRef: '', triggers: [], polarity: null, status: 'ACTIVE', pinned: false, tagIds: null,
     })
   })
 

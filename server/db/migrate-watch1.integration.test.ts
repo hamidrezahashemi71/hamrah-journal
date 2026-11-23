@@ -119,6 +119,7 @@ describe('it goes with its account', () => {
 
   it('the account takes it, and nothing is left behind', () => {
     insert(watchRow())
+    migrateDeliberately(journal) // the delete counts what every later migration holds (0082's lesson_tags, D-1084)
     expect(deleteAccount(journal, temp.mediaRoot, accountId)).not.toBeNull()
     expect(journal.prepare('SELECT COUNT(*) AS n FROM day_watch').get()).toEqual({ n: 0 })
     expect(journal.pragma('foreign_key_check')).toEqual([])

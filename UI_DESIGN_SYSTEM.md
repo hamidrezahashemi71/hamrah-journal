@@ -384,6 +384,8 @@ Source: `client/design/StepperInput.tsx` · Exports: `StepperInput`
 Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuAction`, `HeaderMenuCheck`, `HeaderMenuFold`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuNote`, `HeaderMenuSeparator`
 - A card's «…» (Radix DropdownMenu, portalled above the sticky bar): tag ticks, one link out, overflowed actions, and a command (`HeaderMenuAction`: «خواندن», READ-1).
 - A list folded under one item (`HeaderMenuFold`, UX-10A item 1): one press opens or folds it, the menu stays open, `aria-expanded` says which, the chevron turned by the page's direction — «زیر کارتی قدیمی‌تر»'s cards, folded by default.
+- **Inside a modal** (TAG-2, D-1085): the menu is drawn inside the `<dialog>` its trigger sits in (`portalTargetOf`), for a modal's page is inert — the lesson form's tags; anywhere else on `body`, as every card's. Esc closes the menu, never the modal under it (Radix takes it first, D-149).
+- **His tags, one component** (TAG-2, D-1084): `TagPicker` (sections — one «برچسب‌ها», or one per account by its name — ticks that keep the menu open, «مدیریت برچسب‌ها») and `TagChipList` (`of` `card` | `lesson`) live in `client/features/tags` behind its `index.ts`; a card's header and a lesson's row and form use them. Don't: a second tag picker or chip.
 
 ### RecentChanges
 Source: `client/design/RecentChanges.tsx` · Exports: `RecentChanges`, `DisclosureButton`
@@ -505,7 +507,7 @@ Source: `client/features/note-editor/NoteEditor.tsx`, `client/features/cards/kin
   bar of marks of its own (READ-1's is the one); a history row per autosave.
 
 ### Lesson library («درس‌ها»)
-Source: `client/features/lessons/LessonsPage.tsx`, `client/features/lessons/LessonRow.tsx`, `client/features/lessons/LessonForm.tsx`, `client/features/lessons/LessonFormHost.tsx`, `client/features/lessons/ImportDialog.tsx`
+Source: `client/features/lessons/LessonsPage.tsx`, `client/features/lessons/LessonRow.tsx`, `client/features/lessons/LessonForm.tsx`, `client/features/lessons/LessonFormHost.tsx`, `client/features/lessons/ImportDialog.tsx`, `client/features/lessons/LessonTagMenu.tsx`
 - MENTOR-1A (D-918): a page of the rail, `#/lessons`, the journal's one library. Filters on one block above the list:
   the mentors as a `ChipGroup` («name · N», counted in the status shown, before the words), a search box (the fold of
   `client/app/locale/fold.ts` — «ی»/«ي», «ک»/«ك», ZWNJ never decide), a native `Select` of the triggers («همهٔ
@@ -515,6 +517,12 @@ Source: `client/features/lessons/LessonsPage.tsx`, `client/features/lessons/Less
   only when it is a web address), «از کارت» / «از مرور روز …». Every state a word (law 1); no colour of its own.
 - A DRAFT takes «فعال کردن» and «بایگانی», one press each (S2: "reject a draft in one press"); every row its edit
   `IconButton`. **No delete** until MENTOR-1C's «discard» brings it with P5's undo.
+- **His tags** (TAG-2, D-1084) — **any account's** (his ruling: an account switch changes nothing here): on a row, the
+  cards' chips after the triggers and the cards' «…» («برچسب‌های این درس») before the edit, a tick written at once
+  (not a lesson edit); in the form, a «برچسب‌ها» field of the same chips and «…», held in the draft and saved with
+  the lesson. The menu's headings are the accounts' names only when more than one offers a tag. A native `Select`
+  beside the triggers' — «همهٔ برچسب‌ها», «بدون برچسب», each tag some lesson carries (an `<optgroup>` per account when
+  more than one) — shown once a lesson carries a tag.
 - **One form for the app** (`LessonFormHost`, above every page): the page's «درس جدید» (and bare `N` on the page), the
   edit, a card's «…» «تبدیل به درس» and a review answer's. A `Dialog` with the dirty question and Ctrl+Enter; the text
   one line with the day review's counter («N مانده»); triggers a `fieldset` of checkboxes (the card filter's — a

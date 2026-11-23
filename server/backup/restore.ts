@@ -184,7 +184,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
   // The broker clock's history cascades with the accounts the transaction deletes. Read it first, so a restore keeps
   // every measurement of an account it puts back — even from a backup taken before the history existed (D-351).
   const measurements = listAllOffsets(db)
-  const lessonLinks = lessonLinksOf(db) // each lesson's card: the wipe SET NULLs it, and a file from before 0059 holds none (D-917)
+  const lessonLinks = lessonLinksOf(db) // each lesson's card and tags: the wipe SET NULLs the one and takes the other, and a file from before 0059 holds neither (D-917, D-1084)
   const newPaths = mediaPathsOf(journal.card_images)
 
   // ── 2. Snapshot what is about to be destroyed ─────────────────────────────────────────────

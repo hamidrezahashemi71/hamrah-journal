@@ -6051,3 +6051,30 @@ the box's hint and §145.
 - **Q1** — the press «از پنجره» (the brief's word, proposed), or «عکس از پنجره»?
 - **Q2** — «پنجرهٔ کوچک‌شده» for a minimised window (proposed), or «پنجرهٔ مینیمایزشده»?
 - **Q3** — the hint's «بی‌کشیدن، کل تصویر» (proposed), or «اگر نکشید، کل تصویر»?
+
+## 147. TAG-2 — his tags on a lesson (D-1084) — **PROPOSED**, for his ruling
+
+English is the source (O4). The tags themselves are his words (Settings → «برچسب‌ها», §71); the menu's heading, its
+«بایگانی‌شده», «هنوز برچسبی نیست…» and «مدیریت برچسب‌ها…» are the cards' own (§71), unchanged. When more than one account
+offers a tag, the menu's headings are the accounts' names — his data, not copy. The polite plural, as §71 and §111.
+
+### The lessons page and form (`client/features/lessons/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `filters.tag` | the tag filter's name, read aloud (beside «محرک») | Tag | برچسب |
+| `filters.anyTag` | its first choice | Any tag | همهٔ برچسب‌ها |
+| `filters.noTag` | a lesson with no tag (as the day's filter's «بدون برچسب», §71) | No tag | بدون برچسب |
+| `row.tags` | a lesson row's «…», read aloud and its tooltip | Tags of this lesson | برچسب‌های این درس |
+| `form.tags` | the form's field, and its «…»'s name | Tags | برچسب‌ها |
+
+### The account's delete (`client/features/accounts/locale`, rule 6)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `delete.taggedLessons` | after «… N برچسب را هم حذف می‌کند», when a lesson carries one of them | Its tags also come off **N lessons** of the library; the lessons stay. | برچسب‌هایش از **N درسِ** کتابخانه هم برداشته می‌شود؛ خود درس‌ها می‌مانند. |
+
+- **Q1** — the filter's first choice «همهٔ برچسب‌ها» (proposed, as «همهٔ محرک‌ها» beside it), or «هر برچسب»?
+- **Q2** — the row's «…» «برچسب‌های این درس» (proposed), or the card's own «بیشتر»?
+- **Q3** — the delete's line «برچسب‌هایش از N درسِ کتابخانه هم برداشته می‌شود؛ خود درس‌ها می‌مانند.» (proposed), or
+  «N درسِ کتابخانه برچسب‌های این حساب را از دست می‌دهند؛ خود درس‌ها می‌مانند.»?

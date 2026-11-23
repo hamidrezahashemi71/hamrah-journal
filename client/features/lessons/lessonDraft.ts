@@ -21,17 +21,23 @@ export interface LessonDraft {
   readonly polarity: LessonPolarity | null
   readonly status: LessonStatus
   readonly pinned: boolean
+  /**
+   * His tags as he ticked them in this form (TAG-2) — **null until he ticks one**: untouched, nothing about the lesson's
+   * tags is sent and they stay as they are (data-integrity-reviewer's MAJOR: a form that started from a read not yet
+   * landed must never send an empty set over the lesson's tags).
+   */
+  readonly tagIds: readonly string[] | null
 }
 
 /** A lesson he starts on the page, or from a card or a review answer: his own, active, until he says otherwise. */
 export function newDraft(text = ''): LessonDraft {
-  return { text: oneLine(text).trim(), detail: '', mentor: OWN_MENTOR, sourceKind: 'OWN_JOURNAL', sourceRef: '', triggers: [], polarity: null, status: 'ACTIVE', pinned: false }
+  return { text: oneLine(text).trim(), detail: '', mentor: OWN_MENTOR, sourceKind: 'OWN_JOURNAL', sourceRef: '', triggers: [], polarity: null, status: 'ACTIVE', pinned: false, tagIds: null }
 }
 
 export function draftOf(lesson: Lesson): LessonDraft {
   return {
     text: lesson.text_fa, detail: lesson.detail_fa ?? '', mentor: lesson.mentor, sourceKind: lesson.source_kind, sourceRef: lesson.source_ref ?? '',
-    triggers: lesson.triggers, polarity: lesson.polarity, status: lesson.status, pinned: lesson.pinned,
+    triggers: lesson.triggers, polarity: lesson.polarity, status: lesson.status, pinned: lesson.pinned, tagIds: null,
   }
 }
 
@@ -69,6 +75,18 @@ export function editOf(draft: LessonDraft): LessonEdit | null {
   return edit.success ? edit.data : null
 }
 
+/** The same boxes, his tags aside — whether they changed is `tagIdsToSend`'s to say, against what the lesson carries. */
 export function sameDraft(a: LessonDraft, b: LessonDraft): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
+  return JSON.stringify({ ...a, tagIds: null }) === JSON.stringify({ ...b, tagIds: null })
+}
+
+/**
+ * **What the save sends of his tags** (TAG-2): the set he ticked — only when he ticked, and only when it differs from
+ * what the lesson carries (`stored`; a new lesson carries none). Never while `stored` is not known (its read not
+ * landed, or refused): then the field offers no ticks and the lesson's tags stay as they are. Undefined = send none.
+ */
+export function tagIdsToSend(ticked: readonly string[] | null, stored: readonly string[] | null): string[] | undefined {
+  if (ticked === null || stored === null) return undefined
+  const same = ticked.length === stored.length && ticked.every((id) => stored.includes(id))
+  return same ? undefined : [...ticked]
 }

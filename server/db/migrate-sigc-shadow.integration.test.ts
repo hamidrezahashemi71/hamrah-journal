@@ -143,6 +143,7 @@ describe('it goes with what it is about', () => {
 
   it('the account takes it, and nothing is left behind', () => {
     insert('signal_shadow_outcomes', outcomeRow())
+    migrateDeliberately(journal) // the delete counts what every later migration holds (0082's lesson_tags, D-1084)
     expect(deleteAccount(journal, temp.mediaRoot, accountId)).not.toBeNull()
     expect(journal.prepare('SELECT COUNT(*) AS n FROM signal_shadow_outcomes').get()).toEqual({ n: 0 })
     expect(journal.pragma('foreign_key_check')).toEqual([])

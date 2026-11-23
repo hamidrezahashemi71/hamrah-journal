@@ -199,6 +199,7 @@ describe('what a row goes with', () => {
   })
 
   it('the account’s delete takes it, and counts it (rule 6)', () => {
+    migrateDeliberately(journal) // the delete counts what every later migration holds (0082's lesson_tags, D-1084)
     const counts = deleteAccount(journal, temp.mediaRoot, accountId)
     expect(counts).toMatchObject({ routines: 1 })
     expect(count('day_routines')).toEqual({ n: 0 })

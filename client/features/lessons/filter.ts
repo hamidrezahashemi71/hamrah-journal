@@ -4,20 +4,25 @@ import type { Lesson, LessonStatus } from '../../../shared/schemas/lesson.ts'
 import { foldForSearch } from '../../app/locale/fold.ts'
 
 /**
- * **What the library shows** (MENTOR-1A, spec §5 "Lessons page"; D-918) — pure, so the page only draws it. Four filters,
+ * **What the library shows** (MENTOR-1A, spec §5 "Lessons page"; D-918) — pure, so the page only draws it. Five filters,
  * all at once (AND): a status (none = all three), a mentor (none = all), a trigger (none = any; `NONE` = a lesson tied to
- * no trigger), and words. A view aid only: nothing is stored, nothing is left out of a backup or an import.
+ * no trigger), one of his tags (TAG-2: none = any; `NONE` = a lesson with no tag), and words. A view aid only: nothing
+ * is stored, nothing is left out of a backup or an import.
  */
 export type TriggerFilter = LessonTrigger | 'NONE'
+
+/** A tag's id, or `NONE` (TAG-2) — an id is a UUID, so the two never meet. */
+export type TagFilter = string
 
 export interface LessonFilter {
   readonly status: LessonStatus | null
   readonly mentor: string | null
   readonly trigger: TriggerFilter | null
+  readonly tag: TagFilter | null
   readonly search: string
 }
 
-export const NO_FILTER: LessonFilter = { status: null, mentor: null, trigger: null, search: '' }
+export const NO_FILTER: LessonFilter = { status: null, mentor: null, trigger: null, tag: null, search: '' }
 
 const inStatus = (lesson: Lesson, status: LessonStatus | null): boolean => status === null || lesson.status === status
 
@@ -33,9 +38,16 @@ function hasWords(lesson: Lesson, search: string): boolean {
   return [lesson.text_fa, lesson.detail_fa ?? '', lesson.mentor, lesson.source_ref ?? ''].some((text) => foldForSearch(text).includes(wanted))
 }
 
-export function filterLessons(lessons: readonly Lesson[], filter: LessonFilter): Lesson[] {
+function hasTag(tags: readonly string[], tag: TagFilter | null): boolean {
+  if (tag === null) return true
+  return tag === 'NONE' ? tags.length === 0 : tags.includes(tag)
+}
+
+/** `tagsOf` — each lesson's tag ids (TAG-2); none until the tags are read. */
+export function filterLessons(lessons: readonly Lesson[], filter: LessonFilter, tagsOf: (id: string) => readonly string[] = () => []): Lesson[] {
   return lessons.filter((lesson) =>
-    inStatus(lesson, filter.status) && (filter.mentor === null || lesson.mentor === filter.mentor) && hasTrigger(lesson, filter.trigger) && hasWords(lesson, filter.search))
+    inStatus(lesson, filter.status) && (filter.mentor === null || lesson.mentor === filter.mentor) && hasTrigger(lesson, filter.trigger)
+    && hasTag(tagsOf(lesson.id), filter.tag) && hasWords(lesson, filter.search))
 }
 
 /**

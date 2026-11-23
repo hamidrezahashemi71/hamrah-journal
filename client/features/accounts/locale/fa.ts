@@ -95,6 +95,8 @@ const fa = {
     reminders: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} یادآور`), ' را هم حذف می‌کند.'),
     // PROPOSED (FARSI_COPY_REVIEW §71).
     tags: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} برچسب`), ' را هم حذف می‌کند.'),
+    // PROPOSED — FARSI_COPY_REVIEW §147 (TAG-2).
+    taggedLessons: (count: number): ReactNode => sentence('برچسب‌هایش از ', strong(`${String(count)} درسِ`), ' کتابخانه هم برداشته می‌شود؛ خود درس‌ها می‌مانند.'),
     // APPROVED (FARSI_COPY_REVIEW §72 Q4, 2026-10-18): «تغییر».
     revisions: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} تغییر`), ' ثبت‌شده در تاریخچهٔ کارت‌ها را هم حذف می‌کند.'),
     // PROPOSED (FARSI_COPY_REVIEW §73).

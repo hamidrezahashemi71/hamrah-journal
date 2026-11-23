@@ -71,3 +71,61 @@ test('the library: the suggested lessons as drafts, a mentor’s chip, a draft m
     from_card_id: note.id, mentor: 'خودم', source_kind: 'OWN_JOURNAL', polarity: 'STRENGTH', status: 'ACTIVE',
   })
 })
+
+/**
+ * **His tags on a lesson** (TAG-2, D-1084, D-1085): a tag of the account, ticked on from a row's «…» — the cards' own
+ * menu — shows as the cards' chip and is on the server; the tag filter beside «محرک» narrows to it and «No tag» leaves
+ * it out; in the edit form the same «…» opens INSIDE the dialog (a modal's page is inert), in the window, Esc closes the
+ * menu and never the form; unticked there and saved, the lesson carries it no more.
+ */
+test('a lesson’s tags: the row’s «…», the chip, the filter, and the form’s «…» inside its dialog', async ({ page }, info) => {
+  await openADay(page, 'Lesson tags')
+  const accountId = accountOnPage(page)
+  const name = `L${String(Date.now()).slice(-6)}${info.project.name.slice(0, 3)}`
+  const tag = (await (await page.request.post(`/api/accounts/${accountId}/tags`, { data: { name, colour: 'teal', emoji: null } })).json()) as { id: string }
+  const text = `Tagged lesson ${info.project.name} ${String(Date.now())}`
+  const made = await page.request.post('/api/lessons', { data: {
+    text_fa: text, detail_fa: null, source_kind: 'OWN_JOURNAL', mentor: 'خودم', source_ref: null, triggers: [], polarity: 'STRENGTH', pinned: false,
+    status: 'ACTIVE', from_card_id: null, from_day_review: null,
+  } })
+  const lesson = (await made.json()) as Lesson
+  const carried = async (): Promise<string[]> => ((await (await page.request.get('/api/lesson-tags')).json()) as { by_lesson: Record<string, string[]> }).by_lesson[lesson.id] ?? []
+
+  await sidebar(page).getByRole('link', { name: 'Lessons', exact: true }).click()
+  const row = page.locator(`[data-lesson-id="${lesson.id}"]`)
+  await row.locator('[data-card-menu]').click()
+  await page.locator(`[data-card-menu-content] [data-tag-option="${name}"]`).click()
+  await page.keyboard.press('Escape')
+  await expect(row.locator(`[data-lesson-tags] [data-tag="${name}"]`)).toBeVisible()
+  await expect.poll(carried).toEqual([tag.id])
+
+  // The filter beside «Trigger»: the tag narrows to its lessons; «No tag» leaves this one out.
+  await page.locator('[data-lesson-tag-filter]').selectOption(tag.id)
+  await expect(row).toBeVisible()
+  for (const chips of await page.locator('[data-lesson-list] > li').all()) await expect(chips.locator(`[data-tag="${name}"]`)).toBeVisible()
+  await page.locator('[data-lesson-tag-filter]').selectOption('NONE')
+  await expect(row).toHaveCount(0)
+  await page.locator('[data-lesson-tag-filter]').selectOption('')
+
+  // The form: the same «…», drawn inside the modal and in the window; Esc closes the menu, the form stays.
+  await row.locator('[data-lesson-edit]').click()
+  const form = page.locator('[data-lesson-form="edit"]')
+  await expect(form.locator(`[data-lesson-tags] [data-tag="${name}"]`)).toBeVisible()
+  await form.locator('[data-lesson-form-tags] [data-card-menu]').click()
+  const menu = page.locator('dialog [data-card-menu-content]')
+  await expect(menu).toBeVisible()
+  const box = await menu.boundingBox()
+  const viewport = page.viewportSize()
+  if (box === null || viewport === null) throw new Error('the menu and the window have a size')
+  expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(form).toBeVisible()
+  await form.locator('[data-lesson-form-tags] [data-card-menu]').click()
+  await page.locator(`dialog [data-card-menu-content] [data-tag-option="${name}"]`).click()
+  await page.keyboard.press('Escape')
+  await expect(form.locator('[data-lesson-tags]')).toHaveCount(0)
+  await page.locator('[data-lesson-save]').click()
+  await dialogClosed(page)
+  await expect.poll(carried).toEqual([])
+})

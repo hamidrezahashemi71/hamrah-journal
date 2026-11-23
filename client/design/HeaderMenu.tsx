@@ -1,9 +1,10 @@
 import { useDirection } from '@radix-ui/react-direction'
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { useCardOverflow } from './cardOverflow.tsx'
 import styles from './HeaderMenu.module.css'
+import { portalTargetOf } from './portalTarget.ts'
 
 /**
  * **A card header's «…» menu, on `@radix-ui/react-dropdown-menu`** (FIELD-1D, D-595 — the owner's plan-dialog ruling).
@@ -18,16 +19,18 @@ import styles from './HeaderMenu.module.css'
  * does not fit beside the kind chip is offered here, first, and the menu presses its real, hidden button.
  *
  * Rendered through a portal, unlike `SelectMenu`: a card is never inside a modal `<dialog>`, and in the page's own
- * stacking the menu must sit above the sticky day bar.
+ * stacking the menu must sit above the sticky day bar. **Inside a modal** — the lesson form's tags (TAG-2, D-1085) — the
+ * portal is that dialog itself (`portalTargetOf`), for the page under a modal is inert.
  */
 export function HeaderMenu({ label, children }: { label: string; children: ReactNode }) {
   const overflow = useCardOverflow()
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
   return (
     <Menu.Root modal={false}>
-      <Menu.Trigger className={styles.trigger} aria-label={label} title={label} data-card-menu>
+      <Menu.Trigger ref={setTrigger} className={styles.trigger} aria-label={label} title={label} data-card-menu>
         <span aria-hidden="true">⋯</span>
       </Menu.Trigger>
-      <Menu.Portal>
+      <Menu.Portal container={portalTargetOf(trigger)}>
         {/* React bubbles a portal's clicks up the component tree: `data-own-click` keeps a tick from opening the card (cardClick.ts). */}
         <Menu.Content className={styles.content} align="end" sideOffset={4} collisionPadding={8} data-card-menu-content data-own-click>
           {overflow.map((entry) => (

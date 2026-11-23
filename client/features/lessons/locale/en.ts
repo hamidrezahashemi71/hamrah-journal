@@ -31,6 +31,10 @@ const en = {
     trigger: 'Trigger',
     anyTrigger: 'Any trigger',
     noTrigger: 'No trigger',
+    /** TAG-2 — `FARSI_COPY_REVIEW.md` §147, PROPOSED: his tags, any account's (D-1084). */
+    tag: 'Tag',
+    anyTag: 'Any tag',
+    noTag: 'No tag',
     status: 'Status',
   },
   statuses: { ACTIVE: 'Active', DRAFT: 'Draft', ARCHIVED: 'Archived' },
@@ -43,6 +47,8 @@ const en = {
     activate: 'Make active',
     archive: 'Archive',
     edit: 'Edit the lesson',
+    /** TAG-2 (§147): the row's «…», its tags ticked on and off. */
+    tags: 'Tags of this lesson',
   },
   form: {
     titleNew: 'New lesson',
@@ -60,6 +66,8 @@ const en = {
     polarityMissing: 'Say whether it is a strength or a weakness.',
     status: 'Status',
     pinned: 'Pinned — in the start-of-day rotation',
+    /** TAG-2 (§147): the field, its chips and the same «…». */
+    tags: 'Tags',
     fromCard: 'From a card — it stays its source.',
     fromReview: (day: string): ReactNode => sentence('From the review of ', ltr(day), ' — it stays its source.'),
     save: 'Save',

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { LessonSlotSchema, LessonTriggerSchema, TipReasonSchema } from '../lessons/triggers.ts'
+import { LessonTagIdsSchema } from './lesson-tag.ts'
 import { IdSchema, IsoInstantSchema, LocalDaySchema } from './primitives.ts'
 
 /**
@@ -98,6 +99,17 @@ export const LessonInputSchema = LessonEditSchema.extend({
   from_day_review: LocalDaySchema.nullable(),
 }).refine(oneSourceAtMost, ONE_SOURCE)
 
+/**
+ * **The form's save, with the lesson's tags** (TAG-2, D-1084): `tag_ids` is the lesson's whole set, written in the same
+ * transaction as the lesson — a refused tag writes no lesson. Left out of an edit, the tags stay as they are.
+ */
+export const LessonCreateRequestSchema = LessonEditSchema.extend({
+  from_card_id: IdSchema.nullable(),
+  from_day_review: LocalDaySchema.nullable(),
+  tag_ids: LessonTagIdsSchema.optional(),
+}).refine(oneSourceAtMost, ONE_SOURCE)
+export const LessonEditRequestSchema = LessonEditSchema.extend({ tag_ids: LessonTagIdsSchema.optional() })
+
 /** «فعال کردن» and «بایگانی» on a draft's row: its status alone. */
 export const LessonStatusInputSchema = z.strictObject({ status: LessonStatusSchema })
 
@@ -159,6 +171,8 @@ export type LessonStatus = z.infer<typeof LessonStatusSchema>
 export type Lesson = z.infer<typeof LessonSchema>
 export type LessonEdit = z.infer<typeof LessonEditSchema>
 export type LessonInput = z.infer<typeof LessonInputSchema>
+export type LessonCreateRequest = z.infer<typeof LessonCreateRequestSchema>
+export type LessonEditRequest = z.infer<typeof LessonEditRequestSchema>
 export type LessonImpression = z.infer<typeof LessonImpressionSchema>
 export type LessonImport = z.infer<typeof LessonImportSchema>
 export type LessonImportError = z.infer<typeof LessonImportErrorSchema>

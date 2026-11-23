@@ -1,7 +1,8 @@
 import { hc } from 'hono/client'
 
 import type { LessonsAppType } from '../../../server/http/lesson-routes.ts'
-import type { Lesson, LessonEdit, LessonImportAnswer, LessonImportError, LessonInput, LessonStatus } from '../../../shared/schemas/lesson.ts'
+import type { Lesson, LessonCreateRequest, LessonEditRequest, LessonImportAnswer, LessonImportError, LessonStatus } from '../../../shared/schemas/lesson.ts'
+import type { LessonTagsView } from '../../../shared/schemas/lesson-tag.ts'
 import { announced } from '../../app/dayChanged.ts'
 import { unwrap } from '../../app/useResource.ts'
 
@@ -16,12 +17,23 @@ export async function listLessons(signal: AbortSignal): Promise<Lesson[]> {
   return (await unwrap<{ lessons: Lesson[] }>(await lessons.lessons.$get(undefined, { init: { signal } }))).lessons
 }
 
-export async function createLesson(input: LessonInput): Promise<Lesson> {
+/** The form's save — with the lesson's whole set of tags, written in the same transaction (TAG-2). */
+export async function createLesson(input: LessonCreateRequest): Promise<Lesson> {
   return announced(unwrap<Lesson>(await lessons.lessons.$post({ json: input })))
 }
 
-export async function editLesson(id: string, edit: LessonEdit): Promise<Lesson> {
+export async function editLesson(id: string, edit: LessonEditRequest): Promise<Lesson> {
   return announced(unwrap<Lesson>(await lessons.lessons[':id'].$patch({ param: { id }, json: edit })))
+}
+
+/** Every account's tags and each live lesson's (TAG-2, D-1084). */
+export async function readLessonTags(signal: AbortSignal): Promise<LessonTagsView> {
+  return unwrap<LessonTagsView>(await lessons['lesson-tags'].$get(undefined, { init: { signal } }))
+}
+
+/** The row's «…»: the lesson's whole set — not a lesson edit; the page re-reads (`announced`). */
+export async function setLessonTags(id: string, tagIds: readonly string[]): Promise<void> {
+  await announced(unwrap<{ tag_ids: string[] }>(await lessons.lessons[':id'].tags.$put({ param: { id }, json: { tag_ids: [...tagIds] } })))
 }
 
 /** «فعال کردن» and «بایگانی» on a draft's row. */

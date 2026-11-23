@@ -156,6 +156,15 @@ a.ref {
   font-size: var(--text-sm);
 }
 
+/* His tags in the form (TAG-2): the cards' chips, then the same «…» that ticks them. */
+.tagField {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--space-6);
+}
+
 /* The import dialog */
 .import {
   display: grid;
