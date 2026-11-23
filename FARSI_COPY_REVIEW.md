@@ -6014,7 +6014,7 @@ journal's own word for "not known" (the news mark, the completion page). Figures
 
 - **Q4** — the filter «کاری که کردی» (proposed, the journal speaking to him), or «اقدام»?
 
-## 145. SHOT-1 part B — «منتظر عکس»: the image box armed for the next picture (D-1082) — **PROPOSED**, for his ruling
+## 145. SHOT-1 part B — «منتظر عکس»: the image box armed for the next picture (D-1082) — **APPROVED AS PROPOSED by Claude for the owner, 2026-11-23** (BATCH 2 session 2's brief: Q1 «منتظر عکس», Q2 «اینجا می‌نشیند»)
 
 English is the source (O4). The press beside «چسباندن تصویر» (§68, approved) arms the box; while armed, one quiet status
 line under the box's buttons says what it waits for and how to stop it. The sentence speaks to him as the box's hint
