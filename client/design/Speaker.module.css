@@ -1,0 +1,29 @@
+/*
+ * **A voice: the speaker** (DESK-NOTIFY-1, D-1096). The 14-px glyph in a 24-px box, no border, no fill: on wears
+ * `--text-faint` (his "the same faint speaker icon"), off `--voice-off` — one step fainter, still ≥ 3:1 on every ground
+ * it sits on (`contrast.test.ts`). Pointed at, the secondary ink. The one focus ring (`tokens.css`).
+ * Semantic tokens and logical properties only (`palette-use.test.ts`, `logical-properties.test.ts`).
+ */
+.speaker {
+  flex: none;
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--space-6);
+  min-block-size: var(--space-6);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--voice-off);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.speaker[aria-pressed='true'] {
+  color: var(--text-faint);
+}
+
+.speaker:hover {
+  color: var(--text-secondary);
+}

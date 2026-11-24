@@ -109,3 +109,37 @@ describe('every ink on a filled plan’s ground', () => {
     expect(Object.fromEntries(tinted.filter((pair) => pair.ratio < 4.5).map((pair) => [pair.key, Math.round(pair.ratio * 100) / 100]))).toEqual({})
   })
 })
+
+/**
+ * **A voice that is off is read at 3:1** (DESK-NOTIFY-1, D-1096; his ruling "off a little fainter"): the `Speaker`'s off
+ * ink is an indicator — a glyph whose state he reads, never a word — so WCAG 1.4.11's 3:1, on every ground a speaker sits
+ * on (an alert line, the side column's box head, a Settings row, a dialog), every theme. Its on ink is `--text-faint`, in
+ * the matrix above at 4.5:1. Red-proof, this file alone: the speaker's off ink pointed at `--text-disabled` — red (dark
+ * 2.66 on raised, light 2.996 on surface, «طلوع» 2.93).
+ */
+const VOICE_OFF = '--voice-off'
+const VOICE_GROUNDS = ['--bg-page', '--bg-rail', '--bg-surface', '--bg-raised'] as const
+
+describe('a voice that is off', () => {
+  const voices = THEMES.flatMap((theme) => {
+    const palette = paletteOf(sheet, theme)
+    return VOICE_GROUNDS.map((ground) => {
+      const [inkHex, groundHex] = [resolveColour(palette, VOICE_OFF), resolveColour(palette, ground)]
+      return { key: `${theme} ${ground}`, ratio: inkHex === null || groundHex === null ? 0 : contrastRatio(inkHex, groundHex) }
+    })
+  })
+
+  it('clears 3:1 on every ground a speaker sits on, every theme', () => {
+    expect(voices).toHaveLength(THEMES.length * VOICE_GROUNDS.length)
+    expect(Object.fromEntries(voices.filter((pair) => pair.ratio < 3).map((pair) => [pair.key, Math.round(pair.ratio * 100) / 100]))).toEqual({})
+  })
+
+  it('is fainter than the on ink — one step under `--text-faint` on the raised ground, every theme', () => {
+    for (const theme of THEMES) {
+      const palette = paletteOf(sheet, theme)
+      const raised = resolveColour(palette, '--bg-raised') ?? ''
+      const [off, on] = [resolveColour(palette, VOICE_OFF) ?? '', resolveColour(palette, '--text-faint') ?? '']
+      expect(contrastRatio(off, raised), theme).toBeLessThan(contrastRatio(on, raised))
+    }
+  })
+})

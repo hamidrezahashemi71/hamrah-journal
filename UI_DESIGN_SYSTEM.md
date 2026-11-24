@@ -77,6 +77,7 @@ and the blocks equal; every token a theme must say is said by its own block (`to
 | `--text-secondary` | secondary text | `#a59b91` | `#6f6656` | 88 sheets |
 | `--text-faint` | recessive but readable text | `#968c7c` | `#716759` | 18 sheets |
 | `--text-disabled` | an inactive control only (WCAG-exempt) | `#6e665b` | `#938a7b` | 7 sheets |
+| `--voice-off` | a voice switched off — the `Speaker`'s off ink, one step under faint, ≥ 3:1 on page, rail, surface and raised (DESK-NOTIFY-1, D-1096; never `--text-disabled`, which fails 3:1) | `#7a7266` (`--ink-375`) | `#8a8172` (`--paper-550`) | Speaker |
 | `--profit` / `--loss` | money up / down — with a sign, always; only in the money sheets (`money-colour.test.ts`) | `#5fbfa0` / `#da886c` | `#1e765b` / `#b6421f` | Money, day tabs, month header, the context chips |
 | `--danger` | what says no: an error, a refusal, a ✖ row, the danger button, a failed piece, the mood gate, a widened stop (THEME-1, D-1022) | = `--loss` | = `--loss` | 44 sheets |
 | `--link` | a text link — declared only by a theme that colours its links («طلوع»); elsewhere each link keeps its own tone (`var(--link, …)`) | — | — | 4 links |
@@ -117,6 +118,7 @@ planning place the chart's other colours. Measured on its six grounds, the weake
 | `--bg-page` · `-rail` · `-surface` · `-raised` = `-hover` · `-raised-hover` | `#06061e` · `#09092a` · `#0d0d33` · `#15153f` · `#1c1c45` | background `6,6,30`, lifted in its own hue |
 | `--border` · `-strong` · `-control` · `-control-hover` | `#25254f` · `#3a3a6a` · `#6a6e9c` · `#acaec2` | navy steps — his black grid is invisible on navy |
 | `--text-primary` · `-secondary` · `-faint` · `-disabled` | `#ffffff` · `#acaec2` · `#9496ad` · `#5d618a` | foreground white |
+| `--voice-off` | `#6a6e9c` (`--navy-450`) | the control border's step (3.57:1 on raised) |
 | `--profit` / `--loss` | `#26a69a` / `#ffd700` | rising teal / falling Gold |
 | `--danger` | `#ef5350` | the ask line and stop levels |
 | `--accent-fill` (+ `-hover` `#b9cdf5`) · `--focus-ring` · `--link` · `--star` | `#9cbaf0` | the last-price line |
@@ -246,7 +248,8 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   permissive — C8) into its own file, with Lucide's notice kept in the pack beside it; never an icon dependency at run
   time. The first six (UX-11 items 24–26, D-1069): `monitor`, `calculator`, `databaseBackup`, `gear`, `archive`,
   `circleAlert` — lucide-static 0.460.0, unchanged, each file naming its source; the notice is `icons/LUCIDE_LICENSE`.
-  The seventh the same way: `mousePointerClick`, «از پنجره» (SHOT-1 part A, D-1083).
+  The seventh the same way: `mousePointerClick`, «از پنجره» (SHOT-1 part A, D-1083). The eighth and ninth: `volume2` /
+  `volumeX`, a voice on and off — the `Speaker`'s two faces (DESK-NOTIFY-1, D-1096).
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -258,6 +261,21 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   context questions') stay emoji.
 - Don't: an `<svg>` in a feature; an import of `design/icons/<file>`; a drawing changed in passing — a change of drawing
   is its own diff.
+
+### Speaker
+Source: `client/design/Speaker.tsx` · Exports: `Speaker`
+- **A voice: one face for every switch that turns a notice or a sound on or off** (DESK-NOTIFY-1, his rulings of
+  2026-11-23 15:23 and 2026-11-24; D-1096): "the same faint speaker icon, on and off (off a little fainter)". Anatomy:
+  a 14-px (`glyph`) icon in a 24-px (`--space-6`) box, no border, **no fill behind it** — `volume2` in `--text-faint` while
+  the voice is on, `volumeX` in `--voice-off` (one step fainter, ≥ 3:1) while it is off; pointed at, `--text-secondary`;
+  the one focus ring. The glyph alone says the state; the ink only quietens it.
+- **Icon only.** `label` — what it voices, the same in both states — is the accessible name and the tooltip's first line;
+  `hint` — the state and what a press does — the tooltip's second line. **`aria-pressed="true"` means the voice is on**,
+  for every speaker. `voice` is its `data-voice` marker. One press flips it; what the press writes is the caller's.
+- A thin composition of `Tooltip` and `Icon`, as `IconButton`'s `mark` is — not a variant of it (`mark` fills behind the
+  glyph when pressed; a voice does not). Styles: `Speaker.module.css`.
+- Do: every voice's switch is this (§4 «A voice: the speaker»). Don't: a word button or a checkbox for a voice; the bell
+  for a voice (the bell is reminders and price alerts); `--text-disabled` for "off" (an inactive control, not a state).
 
 ### InfoHint
 Source: `client/design/InfoHint.tsx` · Exports: `InfoHint`
@@ -738,6 +756,23 @@ Source: `client/features/live-guard/AlertRow.tsx`, `client/features/live-guard/a
   pinned while the list is folded; for R29, the mood gate's banner is not drawn for the rest of that broker day. The rule
   still holds (S6): silence quiets the voice, never the gate.
 - Don't: removing the line; a strikethrough; hiding the gate's row on the send dialog.
+
+### A voice: the speaker (DESK-NOTIFY-1)
+Source: `client/design/Speaker.tsx`
+- **One meaning: "this makes a notice or a sound"** (D-1096). Wherever he turns a voice of the journal on or off, it is a
+  `Speaker` (§3) — never a word button, a checkbox or the bell (the bell stays the bell: reminders and price alerts, and
+  NOTIF-1's centre later). Where it stands alone — a line, a box's head — its words are only in its tooltip and name.
+  **In Settings a switch keeps its name as the row's text**, the speaker at the row's end (scope-warden's cut 1):
+  ```
+  اعلان‌ها
+    صدای پر شدن پلن                        [volume-2]
+  ```
+  the name 13 px `--text-secondary`; applied as pressed (`instant`), outside the category's «ذخیره».
+- **No switch is the desktop door's** (D-1095): each voice checks its own before it speaks. EXEC-CANCEL-1's refused-cancel
+  window has none, by his ruling — it is about a live order.
+- Its users are listed here as they are built: DESK-NOTIFY-1A — none yet beyond the shelf; DESK-NOTIFY-1B converts the
+  guard's «ساکت تا پایان روز», the tips' «desktop» and «صدای شرط‌های پلن», and adds the signals box's.
+- Don't: a voice switch with visible words outside Settings; "off" drawn by colour alone; a second off ink.
 
 ### Mistake suggestion and the mistakes box (SMB7-A)
 Source: `client/features/cards/kinds/trade/review/MistakeSuggestion.tsx`, `client/features/mistakes-box/MistakesBox.tsx`

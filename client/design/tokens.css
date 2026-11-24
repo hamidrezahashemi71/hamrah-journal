@@ -52,6 +52,9 @@
      +3.9% L by DS-2 (D-824) to reach the raised ground too (5.64:1 on --bg-page, 4.54:1 on --bg-raised).
      See --text-faint below. */
   --ink-350: #968c7c;
+  /* Added by DESK-NOTIFY-1 (D-1096) for `--voice-off`: one step under faint that still clears the 3:1 an indicator needs
+     on every ground a speaker sits on — 3.94 on --bg-page, 3.17 on --bg-raised. (--ink-450 reaches only 3.01 there.) */
+  --ink-375: #7a7266;
   /* Lifted +3.7% L by DS-2 (D-824): secondary text reads 4.51:1 on a secondary button pointed at. */
   --ink-300: #a59b91;
   --ink-100: #ede7dd;
@@ -156,6 +159,11 @@
    */
   --text-disabled: var(--ink-400);
   --text-faint: var(--ink-350);
+  /* **A voice that is off** (DESK-NOTIFY-1, D-1096; his ruling: "off a little fainter"): the `Speaker`'s off ink, one step
+     under `--text-faint` (its on ink). Not `--text-disabled`: a switched-off voice is a state he reads, not an inactive
+     control, and the disabled grey fails 3:1 on the raised ground (2.66). ≥ 3:1 on page, rail, surface and raised in every
+     theme, `contrast.test.ts`. */
+  --voice-off: var(--ink-375);
 
   --profit: var(--jade);
   --loss: var(--clay);
@@ -429,6 +437,8 @@
   --text-disabled: var(--paper-525);
   /* −1.0% L by DS-2 (D-824): 4.54:1 on --bg-hover, the darkest ground it sits on. */
   --text-faint: var(--paper-600);
+  /* The `Speaker`'s off ink (D-1096): the control border's paper step — 3.38:1 on --bg-surface, its weakest ground. */
+  --voice-off: var(--paper-550);
 
   --profit: var(--jade-deep);
   --loss: var(--clay-deep);
@@ -542,6 +552,8 @@
   --text-secondary: var(--navy-300);
   --text-disabled: var(--navy-400);
   --text-faint: var(--navy-350);
+  /* The `Speaker`'s off ink (D-1096): the control border's navy step — 3.57:1 on --bg-raised, its weakest ground. */
+  --voice-off: var(--navy-450);
 
   /* The meaning colours of this theme: the candle's teal up, its gold down, and the red of a stop for what says no. The
      red is his exact value; it reads 4.63 on the raised hover ground, the weakest pair of the matrix. */

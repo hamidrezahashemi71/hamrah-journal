@@ -63,6 +63,8 @@ import { drawing as target } from './drawings/target.tsx'
 import { drawing as tick16 } from './drawings/tick16.tsx'
 import { drawing as trend } from './drawings/trend.tsx'
 import { drawing as unfoldAll } from './drawings/unfoldAll.tsx'
+import { drawing as volume2 } from './drawings/volume2.tsx'
+import { drawing as volumeX } from './drawings/volumeX.tsx'
 import { drawing as warning } from './drawings/warning.tsx'
 
 /**
@@ -140,6 +142,9 @@ export const ICONS = {
   circleAlert,
   // «از پنجره» in a card form's image box (SHOT-1 part A, D-1083): Lucide again, unchanged.
   mousePointerClick,
+  // A voice on and off — the `Speaker`'s two faces, every notice's and sound's switch (DESK-NOTIFY-1, D-1096): Lucide, unchanged.
+  volume2,
+  volumeX,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS
