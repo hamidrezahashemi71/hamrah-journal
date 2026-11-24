@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 import type { AfterResultFact, AfterResultQuestion } from '../../../shared/schemas/after-result.ts'
 import { MoodSchema } from '../../../shared/schemas/day-mood.ts'
@@ -45,6 +45,16 @@ export function AfterResultDialog({ accountId, queue, written, onWritten, onFini
   const screen = screenOf(seen, queue, written, split)
   const finished = screen === null
   useEffect(() => { if (finished) onFinished() }, [finished, onFinished])
+  // **A digit answers every screen, not only the first** (BATCH 3 gate, D-1099): a press disables, then the next screen
+  // unmounts, the button the focus was on — the focus falls to the page's body, where the dialog's keys never hear a digit.
+  // So each new screen, the end of a write and the way back from the warning put it on the first answer. Here, not in the
+  // screen: this effect runs after `Dialog`'s `showModal()`, so the first screen's focus is the first answer too — never
+  // «جدا پاسخ می‌دهم», where Enter would split.
+  const firstAnswer = useRef<HTMLButtonElement>(null)
+  const at = screen === null ? null : `${String(screen.result)}|${String(screen.step)}|${screen.question}|${screen.unit.key}`
+  useEffect(() => {
+    if (at !== null && !saving && !warning) firstAnswer.current?.focus()
+  }, [at, saving, warning])
   if (screen === null) return null
 
   const answer = async (value: string): Promise<void> => {
@@ -90,7 +100,7 @@ export function AfterResultDialog({ accountId, queue, written, onWritten, onFini
       {warning
         ? <WarningScreen words={words} unanswered={unansweredOf(seen, queue, written, split)} />
         : <QuestionScreen words={words} moodWords={moodWords} screen={screen} saving={saving} onAnswer={(value) => { void answer(value) }}
-            group={groupOf(screen)} onSplit={() => { setSplit(new Set([...split, screen.unit.key])) }} />}
+            group={groupOf(screen)} onSplit={() => { setSplit(new Set([...split, screen.unit.key])) }} firstAnswer={firstAnswer} />}
     </Dialog>
   )
 }

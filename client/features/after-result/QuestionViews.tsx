@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 import type { AfterResultFact, AfterResultQuestion } from '../../../shared/schemas/after-result.ts'
 import type { Mood } from '../../../shared/schemas/day-mood.ts'
@@ -45,9 +45,11 @@ export type GroupLine = readonly { readonly time: string; readonly lots: string 
  * screen for two or more trades (UX-12 item 8, D-1094) names them under the counters — «2 معامله · 13:09:06 0.08 ·
  * 13:09:11 0.09», Latin tabular — with one quiet «جدا پاسخ می‌دهم» to ask each on its own.
  */
-export function QuestionScreen({ words, moodWords, screen, saving, onAnswer, group = null, onSplit }: {
+export function QuestionScreen({ words, moodWords, screen, saving, onAnswer, group = null, onSplit, firstAnswer }: {
   words: AfterWords; moodWords: MoodWords; screen: Screen; saving: boolean; onAnswer: (value: string) => void
   group?: GroupLine | null; onSplit?: (() => void) | undefined
+  /** The first answer's button — where the dialog puts the focus on each screen, so a digit is always heard (D-1099). */
+  firstAnswer?: Ref<HTMLButtonElement> | undefined
 }) {
   const choices = choicesOf(screen.question, words, moodWords)
   return (
@@ -67,7 +69,7 @@ export function QuestionScreen({ words, moodWords, screen, saving, onAnswer, gro
       <p className={styles.question}>{questionText(screen.question, words, moodWords)}</p>
       <div className={styles.answers} role="group" aria-label={questionText(screen.question, words, moodWords)}>
         {choices.map((choice, index) => (
-          <button key={choice.value} type="button" className={styles.answer} disabled={saving} onClick={() => { onAnswer(choice.value) }}
+          <button key={choice.value} ref={index === 0 ? firstAnswer : undefined} type="button" className={styles.answer} disabled={saving} onClick={() => { onAnswer(choice.value) }}
             data-after-result-choice={choice.value}>
             <span className={styles.key} aria-hidden="true">{index + 1}</span>
             <span>{choice.label}</span>

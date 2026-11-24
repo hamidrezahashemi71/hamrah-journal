@@ -1,6 +1,6 @@
 /**
  * **A plan's fill, in the desktop window's words** (DESK-NOTIFY-1 part B, D-1098) — `FARSI_COPY_REVIEW.md` §150 rows 17
- * and 18, PROPOSED (row 18 = §148 row 4, approved). English is the source (O4). The side is the plans' own words. No money,
+ * and 18, APPROVED 2026-11-24 (row 18 = §148 row 4). English is the source (O4). The side is the plans' own words. No money,
  * no price: a fill is a fact about his own order.
  */
 export interface FillWords {

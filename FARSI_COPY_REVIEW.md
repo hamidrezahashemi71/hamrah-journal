@@ -6113,7 +6113,7 @@ the terminal's retcodes (§82, D-761), now `shared/executor/refusal-words.ts`.
 - **Q-a** — the line's «بی‌پاسخ» or «پاسخی نیامد» (2)? → **RULED: «پاسخی نیامد»**.
 - **Q-b** — «جواب نداد» or «پاسخ نداد» (7)? → **RULED: «پاسخ نداد»**.
 
-## 149. UX-12A item 8 — trades that closed together, answered once in the dialog after a result (D-1094) — **PROPOSED**, for his ruling
+## 149. UX-12A item 8 — trades that closed together, answered once in the dialog after a result (D-1094) — **APPROVED AS PROPOSED by the owner 2026-11-24 ~17:15** (Q1 «2 معامله»)
 
 English is the source (O4). `{n}` is the count of trades the screen answers (2 or more); the trades themselves follow the
 count as «HH:MM:SS lots», Latin tabular digits in a left-to-right isolate — no word. The counters («نتیجهٔ 1 از 2 · سؤال 1
@@ -6125,9 +6125,9 @@ count as «HH:MM:SS lots», Latin tabular digits in a left-to-right isolate — 
 | 2 | `group.split` | the quiet ghost press at that line's end: ask each trade on its own | Answer each separately | جدا پاسخ می‌دهم *(his word, the week note ruled 2026-11-23 14:51)* |
 
 - **Q1** — the count: «2 معامله» (as the week note wrote it) or «2 ترید»? → proposed **«2 معامله»** (the after-result
-  dialog's own noun, «پس از نتیجه»; «معامله» is the #trade kind's Farsi name).
+  dialog's own noun, «پس از نتیجه»; «معامله» is the #trade kind's Farsi name). → **RULED: «2 معامله»**.
 
-## 150. DESK-NOTIFY-1 — the desktop speaks: a plan's fill heard, a new shadow signal on the desktop, one speaker for every voice (D-1095 …) — **PROPOSED**, for his ruling
+## 150. DESK-NOTIFY-1 — the desktop speaks: a plan's fill heard, a new shadow signal on the desktop, one speaker for every voice (D-1095 …) — **APPROVED AS PROPOSED by the owner 2026-11-24 ~17:15** (rows 1–18; Q1 «پر شد», Q2 «اعلان‌ها») — row 19, found missing when the approval was recorded, **PROPOSED**
 
 English is the source (O4). Every string of the plan's §7, at once, so he rules once: **1A** (built 2026-11-24, BATCH 3)
 uses rows 1, 5–7, 16–18; **1B** (BATCH 4) the rest — written here now so the words are ruled before its code. `{time}` is
@@ -6146,6 +6146,7 @@ window's × «بستن» (§112), «صدای شرط‌های پلن» and the ti
 | 5 | `voices.fill.label` | the row's text and the speaker's name | Sound when a plan fills | صدای پر شدن پلن |
 | 6 | `voices.fill.on` | its tooltip, on | On — a short sound and a note in the screen's corner when a plan's order fills. | روشن — وقتی سفارش یک پلن پر شود، صدایی کوتاه و یادداشتی در گوشهٔ صفحه. |
 | 7 | `voices.fill.off` | its tooltip, off | Off — a fill is only written on its card. | خاموش — پر شدن فقط روی کارتش نوشته می‌شود. |
+| 19 | `voices.saveError` | the error toast when a press is not saved — **PROPOSED** (in the code since D-1097, left out of this list by mistake; not covered by the approval of rows 1–18) | The switch was not saved — it is as it was. | کلید ذخیره نشد — همان‌طور که بود ماند. |
 
 ### The fill's desktop window (`server/live/fill-words.ts`) — 1A
 
@@ -6183,5 +6184,5 @@ window's × «بستن» (§112), «صدای شرط‌های پلن» and the ti
 
 Leaving with 1B (their meaning moves to 8–10): `muteToday.mute`, `.muted`, `.hint`, `.undoHint`.
 
-- **Q1** — the fill's word: «پر شد» (his own, the week note's item 16) or «اجرا شد»? → proposed **«پر شد»**.
-- **Q2** — the block's title «اعلان‌ها» (Settings → the account) — the name NOTIF-1's centre will also want; proposed as is.
+- **Q1** — the fill's word: «پر شد» (his own, the week note's item 16) or «اجرا شد»? → proposed **«پر شد»**. → **RULED: «پر شد»**.
+- **Q2** — the block's title «اعلان‌ها» (Settings → the account) — the name NOTIF-1's centre will also want; proposed as is. → **RULED: «اعلان‌ها»**.

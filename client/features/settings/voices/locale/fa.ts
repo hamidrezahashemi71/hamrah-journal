@@ -2,8 +2,8 @@ import type { Words } from '../../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * Settings → the account → «اعلان‌ها» (DESK-NOTIFY-1, D-1097) — `FARSI_COPY_REVIEW.md` §150 rows 1, 5–7, **PROPOSED**. The
- * load error is the Settings blocks' own (approved); the save error is new and rides with §150.
+ * Settings → the account → «اعلان‌ها» (DESK-NOTIFY-1, D-1097) — `FARSI_COPY_REVIEW.md` §150 rows 1, 5–7, **APPROVED 2026-11-24**. The
+ * load error is the Settings blocks' own (approved); the save error is §150 row 19, PROPOSED.
  */
 const fa: Words<typeof en> = {
   title: 'اعلان‌ها',

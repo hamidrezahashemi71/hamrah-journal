@@ -819,7 +819,9 @@ Source: `client/features/after-result/AfterResultHost.tsx`, `client/features/aft
   `--text-secondary` at `--text-xs`, tabular; the question at `--text-lg`; the answers as bordered buttons
   (`--border-control`) — key, words and, for a mood, its icon (law 1); the keys line. «حالت الان؟» (8), «طبق پلن؟» (3),
   «چه چیزی مرا وارد کرد؟» (6) — only what is missing, the trigger only where asked. A press writes at once; a failure is
-  an error toast and the screen stays.
+  an error toast and the screen stays. **The focus is on the first answer on every screen** — at the open, after each
+  answer, after a failed write, on the way back from the warning — so a digit is heard on every question, not only the
+  first (D-1099).
 - **Trades that closed together are one screen** (UX-12 item 8, D-1094): a pyramid's legs, and the results of one plan
   in the queue together. Under the counters, one quiet line in `--text-secondary` at `--text-xs` names them — «2 معامله ·
   14:39:06 0.08 · 14:39:11 0.09», each trade's close on his clock to the second and its lots, Latin tabular in a

@@ -25,7 +25,7 @@ const words: Words<typeof en> = {
     CLEAR_SETUP: 'ستاپ واضح',
   },
   keys: (count: number): string => `1–${String(count)} پاسخ · Esc بستن`,
-  // §149 PROPOSED (UX-12 item 8): «جدا پاسخ می‌دهم» is his word (the week note, ruled 14:51); Q1 the count's noun.
+  // §149 APPROVED 2026-11-24 (UX-12 item 8): «جدا پاسخ می‌دهم» is his word (the week note, ruled 14:51); Q1 the count's noun.
   group: {
     count: (trades: number): string => `${String(trades)} معامله`,
     split: 'جدا پاسخ می‌دهم',

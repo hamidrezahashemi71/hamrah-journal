@@ -11,7 +11,7 @@ export const TIP_ANSWER_WORDS = {
 /**
  * **A notice window's one press** (DESK-NOTIFY-1, D-1095) — it opens this journal on the notice's day, nothing else (a new
  * shadow signal's window, DESK-NOTIFY-1B). English is the source (O4); the Farsi is `FARSI_COPY_REVIEW.md` §150 row 16,
- * PROPOSED.
+ * APPROVED 2026-11-24.
  */
 export const DESK_OPEN_WORDS = {
   fa: 'باز کردن ژورنال',
