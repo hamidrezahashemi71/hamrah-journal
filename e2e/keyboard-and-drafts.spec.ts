@@ -120,6 +120,35 @@ test.describe('the keyboard map', () => {
   })
 
   /**
+   * **Ctrl+Enter with the focus outside the form, still in its dialog** (UX-12 item 1, D-1091). A click on the dialog's
+   * title leaves the focus on the page's body — the chord on the form never heard it, and the page's own keymap stands
+   * aside while a dialog is open, so it did nothing. The window's listener saves it now; a refused save keeps the dialog
+   * and what he typed, exactly as a click on Save would.
+   */
+  test('Ctrl+Enter saves after a click on the dialog’s title, and a refused save stays open', async ({ page }) => {
+    await openADay(page, 'Keyboard save outside the form')
+
+    await blur(page)
+    await page.keyboard.press('1')
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Entry').fill('Range held above the open')
+
+    // A time that is no time: the chord is refused as the button is, and the dialog keeps his words.
+    await dialog.getByLabel('Time', { exact: true }).fill('99:99')
+    await dialog.getByRole('heading').first().click()
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('form')))).toBe(false)
+    await page.keyboard.press('ControlOrMeta+Enter')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByLabel('Entry')).toHaveValue('Range held above the open')
+
+    await dialog.getByLabel('Time', { exact: true }).fill('10:15')
+    await dialog.getByRole('heading').first().click()
+    await page.keyboard.press('ControlOrMeta+Enter')
+    await dialogClosed(page)
+    await expect(page.getByText('Range held above the open')).toBeVisible()
+  })
+
+  /**
    * **Two chords during one save write one card** — `data-integrity-reviewer`, 11d second pass, a
    * MODERATE that predates the session. The Save button is disabled while saving, but `requestSubmit()`
    * from the chord ignores that, and a create that has not answered yet leaves nothing to say a card

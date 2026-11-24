@@ -123,13 +123,26 @@ export function isBareKey(event: KeyChord): boolean {
 }
 
 /**
- * `Ctrl+Enter` / `Cmd+Enter` — save (UX rule 2).
+ * **The save chord, as data** (UX rule 2; DS S3; UX-12 item 1, D-1091): `Enter` with `Ctrl`, or with `Cmd` on a Mac.
  *
  * Both accelerators, because this is the one chord in the app a person arrives with muscle memory
  * for, and it is the same gesture under either name.
  */
+export const SAVE_CHORD = { key: 'Enter', held: ['ctrlKey', 'metaKey'] } as const satisfies { key: string; held: readonly (keyof KeyChord)[] }
+
+/** `Ctrl+Enter` / `Cmd+Enter` — save. */
 export function isSaveChord(event: KeyChord): boolean {
-  return event.key === 'Enter' && (event.ctrlKey || event.metaKey)
+  return event.key === SAVE_CHORD.key && SAVE_CHORD.held.some((modifier) => event[modifier])
+}
+
+/**
+ * **Whether a save chord that reached the window saves the card form** (UX-12 item 1, D-1091). The form answers the chord
+ * itself while the caret is inside it (`taken`: it already did); this is the chord pressed with the focus elsewhere in
+ * the form's dialog — after a click on its ground or its header, the focus sits on the page's body. A held key repeating
+ * is one save (D-135), and a dialog stacked over the form's — the discard question, a picture — keeps its own keys.
+ */
+export function chordSaves(press: { readonly chord: KeyChord; readonly taken: boolean; readonly repeat: boolean; readonly ownIsTopmost: boolean }): boolean {
+  return isSaveChord(press.chord) && !press.taken && !press.repeat && press.ownIsTopmost
 }
 
 /**

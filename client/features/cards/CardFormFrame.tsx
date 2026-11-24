@@ -1,5 +1,4 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { flushSync } from 'react-dom'
 
 import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
@@ -17,10 +16,10 @@ import { ImageStrip } from './images/ImageStrip.tsx'
 import { useStagedImages } from './images/useStagedImages.ts'
 import { useKindLabel } from './kindLabel.ts'
 import type { AttachImages, CardPayload, CardWriteInput } from './kinds/types.ts'
-import { isSaveChord } from './keymap.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import { normaliseTimeInput } from './time.ts'
 import { useCardDraft } from './useCardDraft.ts'
+import { useSaveChord } from './useSaveChord.ts'
 import { useWhenFields, whenBaseline } from './useWhenFields.ts'
 import styles from './CardFormFrame.module.css'
 
@@ -132,6 +131,7 @@ export function CardFormFrame({
   const [imageNotice, setImageNotice] = useState<ImageNotice | null>(null)
 
   const media = useStagedImages(images)
+  const chord = useSaveChord()
 
   /**
    * **A draft holds text and field values. It cannot hold screenshots** — they are `File` objects,
@@ -234,47 +234,10 @@ export function CardFormFrame({
       // A kind that writes in the editor fills the dialog, and only its text scrolls (UX-9 item 3) — the registry's field.
       data-layout={definition.writing}
       onSubmit={(event) => void handleSubmit(event)}
-      /**
-       * **`Ctrl`/`Cmd`+`Enter` saves** (UX rule 2), and it is on the form for exactly D-053's
-       * reason: the caret is in the body textarea, because he types the note and then saves, and
-       * keydown bubbles *up*. A handler on the submit button would only fire when the button
-       * already had focus — which is precisely when the chord is not needed.
-       *
-       * `requestSubmit()` rather than calling `handleSubmit` directly: it runs native constraint
-       * validation first, so a `required` field that is empty is reported by the browser exactly
-       * as it is when the button is clicked. Calling the handler would skip that and send an
-       * invalid payload to the server to be refused there instead.
-       *
-       * Bare `Enter` deliberately does nothing — it is a newline in the body, and he writes
-       * multi-line entries (see `isSaveChord`).
-       */
-      onKeyDown={(event) => {
-        if (!isSaveChord(event)) return
-        event.preventDefault()
-        // A held chord repeats; one press is one save (D-135).
-        if (event.repeat) return
-        const form = event.currentTarget
-
-        /**
-         * **Leave the box first, exactly as a click on the Save button does** (11d).
-         *
-         * A click moves focus off the field, so every `onBlur` has run and committed before the save
-         * reads the form. The chord never leaves the box. `data-integrity-reviewer` found what that cost:
-         * money typed into Risk amount settles on leaving it (`settleMoneyRequest`), so `159.99` saved by
-         * the chord stored 1.60% beside the 0.15 lot sized from the typed amount — a size that does not
-         * hold the percentage recorded next to it — while a click saved 0.16.
-         *
-         * `flushSync` commits whatever the blur changed before `requestSubmit` reads it; React reads the
-         * form's current handlers at dispatch, so the save sees the settled form. Focus goes back
-         * afterwards, so a refused save leaves the caret where he left it.
-         */
-        const active = document.activeElement
-        if (active instanceof HTMLElement && form.contains(active)) {
-          flushSync(() => { active.blur() })
-        }
-        form.requestSubmit()
-        if (active instanceof HTMLElement && active.isConnected) active.focus()
-      }}
+      // **`Ctrl`/`Cmd`+`Enter` saves** (UX rule 2) — on the form and, with the focus elsewhere in its dialog, on the
+      // window (`useSaveChord`, UX-12 item 1, D-1091); either way the box is left first, as a click on Save leaves it (11d).
+      ref={chord.form}
+      onKeyDown={chord.onKeyDown}
       /**
        * **The paste listener belongs on the form, not on the image box.**
        *

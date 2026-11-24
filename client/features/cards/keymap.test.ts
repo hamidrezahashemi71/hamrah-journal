@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CARD_KIND_LIST, WRITABLE_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import {
   CALCULATOR_KEY,
+  chordSaves,
   digitForKind,
   isBareKey,
   isSaveChord,
@@ -12,6 +13,7 @@ import {
   NEW_CARD_KEY,
   OWN_KEYS_ATTRIBUTE,
   ownsKeys,
+  SAVE_CHORD,
   type KeyChord,
 } from './keymap.ts'
 
@@ -177,5 +179,44 @@ describe('isSaveChord', () => {
 
   it('rejects Ctrl with any other key', () => {
     expect(isSaveChord({ ...bare, key: 's', ctrlKey: true })).toBe(false)
+  })
+
+  /** UX-12 item 1: the chord is data — one key, two accelerators — and the predicate reads it. */
+  it('is the save chord the map holds as data', () => {
+    expect(SAVE_CHORD).toEqual({ key: 'Enter', held: ['ctrlKey', 'metaKey'] })
+    expect(isSaveChord({ ...bare, key: 'Enter', altKey: true })).toBe(false)
+    expect(isSaveChord({ ...bare, key: 'Enter', shiftKey: true })).toBe(false)
+  })
+})
+
+/**
+ * **The save chord with the focus outside the form, in its dialog** (UX-12 item 1, D-1091) — after a click on the form's
+ * ground or the dialog's title the focus sits on the body, and the chord used to do nothing. Each case is one of the ways
+ * it must NOT save as well as the one way it must.
+ */
+describe('chordSaves', () => {
+  const ctrlEnter: KeyChord = { ...bare, key: 'Enter', ctrlKey: true }
+  const reaching = { chord: ctrlEnter, taken: false, repeat: false, ownIsTopmost: true }
+
+  it('saves the chord that reached the window with the form’s dialog on top', () => {
+    expect(chordSaves(reaching)).toBe(true)
+    expect(chordSaves({ ...reaching, chord: { ...bare, key: 'Enter', metaKey: true } })).toBe(true)
+  })
+
+  it('leaves a chord the form already answered — one press, one save', () => {
+    expect(chordSaves({ ...reaching, taken: true })).toBe(false)
+  })
+
+  it('leaves a held key repeating (D-135)', () => {
+    expect(chordSaves({ ...reaching, repeat: true })).toBe(false)
+  })
+
+  it('leaves the keys of a dialog stacked over the form’s — the discard question, a picture', () => {
+    expect(chordSaves({ ...reaching, ownIsTopmost: false })).toBe(false)
+  })
+
+  it('is never a bare Enter, nor Ctrl with another key', () => {
+    expect(chordSaves({ ...reaching, chord: { ...bare, key: 'Enter' } })).toBe(false)
+    expect(chordSaves({ ...reaching, chord: { ...bare, key: 's', ctrlKey: true } })).toBe(false)
   })
 })

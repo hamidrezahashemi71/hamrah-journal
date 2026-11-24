@@ -1117,7 +1117,10 @@ idea→send e2e types no figure (`sim.spec.ts`).
 Ctrl+Enter → «ارسال». Don't: a confirm that confirms nothing. Held: the e2e's press count is a constant.
 
 **S3 · Keyboard first.** Ctrl+Enter saves or sends, Esc closes, Tab runs in decision order, a numeric stepper steps by
-the symbol's tick. Don't: a focusable thing between two prices. Held: the full keyboard path in a spec.
+the symbol's tick. In a card's dialog Ctrl+Enter saves wherever the focus is — in a field, on the form's ground, on the
+dialog's title — never from under a dialog stacked over it (UX-12 item 1, D-1091). Don't: a focusable thing between two
+prices; a chord that works only while the caret is in a field. Held: the full keyboard path in a spec;
+`keymap.test.ts`'s `chordSaves`.
 
 **S4 · No reload and no silent wait.** Every write re-reads (§4 «Refetch after a write»), every press says what it did
 (a toast), every MetaTrader read shows its skeleton. Don't: a reload to see a write; a press that says nothing. Held:

@@ -64,8 +64,9 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off. UX-6B: a failed save
   // became a toast (D-818), and its line under the form went — seven more. NOTE-1A: the editor's Ctrl+S and autosave
   // needed two props and a branch; the draft's content went onto one line, and four more were paid off. UX-11 item 23:
-  // the actions became the shared ActionRow, the refusal its `message` — five more.
-  'client/features/cards/CardFormFrame.tsx': 368,
+  // the actions became the shared ActionRow, the refusal its `message` — five more. UX-12 item 1: the save chord moved
+  // to `useSaveChord.ts` with its window listener (D-1091) — thirty-seven more.
+  'client/features/cards/CardFormFrame.tsx': 331,
   // Day 22: the inert price box (D-305) and a third notice would have grown this, so the three sentences a
   // form says instead of boxes moved to `RiskNotices.tsx`. Eleven lines paid off. PLAN-2: «اصلاح» opens on a box, so
   // four boxes take `autoFocus`; their props moved onto one line each, and seven more lines paid off.
