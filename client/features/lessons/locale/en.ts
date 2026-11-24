@@ -31,7 +31,7 @@ const en = {
     trigger: 'Trigger',
     anyTrigger: 'Any trigger',
     noTrigger: 'No trigger',
-    /** TAG-2 — `FARSI_COPY_REVIEW.md` §147, PROPOSED: his tags, any account's (D-1084). */
+    /** TAG-2 — `FARSI_COPY_REVIEW.md` §147, **APPROVED 2026-11-23**: his tags, any account's (D-1084). */
     tag: 'Tag',
     anyTag: 'Any tag',
     noTag: 'No tag',

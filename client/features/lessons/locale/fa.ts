@@ -26,7 +26,7 @@ const fa: Words<typeof en> = {
     trigger: 'محرک',
     anyTrigger: 'همهٔ محرک‌ها',
     noTrigger: 'بدون محرک',
-    // PROPOSED — FARSI_COPY_REVIEW §147 (TAG-2).
+    // APPROVED 2026-11-23 — FARSI_COPY_REVIEW §147 (TAG-2).
     tag: 'برچسب',
     anyTag: 'همهٔ برچسب‌ها',
     noTag: 'بدون برچسب',
@@ -42,7 +42,7 @@ const fa: Words<typeof en> = {
     activate: 'فعال کردن',
     archive: 'بایگانی',
     edit: 'ویرایش درس',
-    tags: 'برچسب‌های این درس', // PROPOSED — §147
+    tags: 'برچسب‌های این درس', // APPROVED 2026-11-23 — §147
   },
   form: {
     titleNew: 'درس جدید',
@@ -60,7 +60,7 @@ const fa: Words<typeof en> = {
     polarityMissing: 'بگویید نقطهٔ قوت است یا ضعف.',
     status: 'وضعیت',
     pinned: 'سنجاق — در چرخش شروع روز',
-    tags: 'برچسب‌ها', // PROPOSED — §147
+    tags: 'برچسب‌ها', // APPROVED 2026-11-23 — §147
     fromCard: 'از کارت — منبعش می‌ماند.',
     fromReview: (day: string): ReactNode => sentence('از مرور روز ', ltr(day), ' — منبعش می‌ماند.'),
     save: 'ذخیره',
