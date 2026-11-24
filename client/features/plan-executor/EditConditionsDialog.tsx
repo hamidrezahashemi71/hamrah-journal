@@ -4,6 +4,7 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { formatMinor } from '../../../shared/money.ts'
+import { refusalWordsOf } from '../../../shared/executor/refusal-words.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Dialog, useToast } from '../../design/index.ts'
@@ -32,7 +33,7 @@ function outcomeText(answer: Exclude<ReplaceAnswer, { outcome: 'sent' } | { outc
   if (answer.outcome === 'no-answer') return words.edit.noAnswer
   if (answer.outcome === 'no-read') return words.edit.noRead
   if (answer.outcome === 'not-live') return words.edit.notLive
-  if (answer.outcome === 'cancel-refused') return words.edit.cancelRefused(words.refusals[answer.code as keyof typeof words.refusals] ?? answer.code)
+  if (answer.outcome === 'cancel-refused') return words.edit.cancelRefused(refusalWordsOf(answer.code, answer.retcode, words))
   return words.edit.notSent
 }
 

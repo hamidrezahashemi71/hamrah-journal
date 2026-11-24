@@ -67,7 +67,7 @@ function order(planId: string, status: ExecutorOrder['status'], updated: string,
   insertExecutorOrder(temp.db, {
     id: `order${String(100 + n)}`, account_id: accountId, plan_card_id: planId, login: LOGIN, status, refusal: null, retcode: null,
     risk_minor: 5_000, expires_broker: '2026-11-19T11:00:00', order_ticket: `ORDER:${String(356_967_000 + n)}`, position_ticket: null,
-    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null,
+    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null,
     ended_broker: status === 'EXPIRED' || status === 'REMOVED' ? '2026-11-19T11:00:00' : null, ended_cause: null, expires_at: null, replaces: null,
     last_ack_n: 1, created_at: '2026-11-19T08:05:00.000Z', updated_at: updated, ...extra,
   })

@@ -18,7 +18,8 @@ import { PlanExecutorContext, type PlanExecutorView } from './PlanExecutorContex
  */
 const PLAN = { id: '11111111-1111-4111-8111-000000000001', trigger_required: null, triggered_at: null } as unknown as Card
 const RECORD = createElement('button', { 'data-record': '' }, 'Record the trade')
-const order = (status: ExecutorStatus, cancelId: string | null = null) => ({ id: 'k3f9x2ab', plan_card_id: PLAN.id, status, cancel_id: cancelId }) as unknown as ExecutorOrder
+const order = (status: ExecutorStatus, cancelId: string | null = null, refusal: 'SEND_FAILED' | null = null) =>
+  ({ id: 'k3f9x2ab', plan_card_id: PLAN.id, status, cancel_id: cancelId, cancel_at: cancelId === null ? null : '2026-11-23T08:56:14.441Z', cancel_refusal: refusal }) as unknown as ExecutorOrder
 const view = (enabled: boolean, orders: readonly ExecutorOrder[] = []): PlanExecutorView => ({
   accountId: 'a', enabled, currency: 'USD', ordersOf: () => orders, sweepOf: () => null, handHoldOf: () => null, changed: () => undefined,
 })
@@ -49,6 +50,12 @@ describe('the primary', () => {
     expect(primary(view(true, [order('SENT')]))).toMatch(/data-executor-cancel-state="waiting"[^>]*>لغو سفارش</)
     expect(primary(view(true, [order('SENT')]))).toContain('disabled')
     expect(primary(view(true, [order('PLACED', 'c0ffee01')]))).toMatch(/data-executor-cancel-state="cancelling"[^>]*>در حال لغو</)
+  })
+
+  it('a refused cancel: «لغو سفارش» again, pressable — the same words as a placed order’s (EXEC-CANCEL-1)', () => {
+    const refused = primary(view(true, [order('PLACED', 'dis3h3h1', 'SEND_FAILED')]))
+    expect(refused).toMatch(/<button[^>]*data-executor-cancel="true"[^>]*data-executor-cancel-state="retry"[^>]*>لغو سفارش<\/button>/)
+    expect(refused).not.toContain('disabled')
   })
 
   it('an ended order: «متاتریدر» again; a filled one: nothing', () => {

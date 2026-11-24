@@ -108,8 +108,9 @@ export function statusText(order: ExecutorOrder, words: Words, replaced = false)
   // A cancel a change of his conditions made (UX-11A2 item 11): OWNER on the wire, «تغییر شرط‌ها» here — a later order
   // names it (`replaces`, 0078), never a guess from timing.
   const why = replaced ? words.replacedReason : words.reasons[order.cancel_reason]
-  // The cancel's own moment where the ledger kept it (0073, UX-9); before 0073 it was never kept.
-  const cancel = order.cancel_refusal !== null ? words.cancelRefused(words.refusals[order.cancel_refusal])
+  // The cancel's own moment where the ledger kept it (0073, UX-9); before 0073 it was never kept. A refusal says
+  // MetaTrader's code where the ledger kept it (0083, D-1088): 10031 is no connection to the broker, not the broker.
+  const cancel = order.cancel_refusal !== null ? words.cancelRefused(refusalWordsOf(order.cancel_refusal, order.cancel_retcode, words))
     : order.cancel_at !== null ? words.cancelledAt(localClock(order.cancel_at), why) : words.cancelled(why)
   return order.status === 'REMOVED' ? cancel : `${status} · ${cancel}`
 }

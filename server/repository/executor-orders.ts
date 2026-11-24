@@ -1,5 +1,4 @@
-import type { Ack, CancelReason, CancelRefusalCode } from '../../shared/executor/protocol.ts'
-import { CANCEL_REFUSAL_CODES } from '../../shared/executor/protocol.ts'
+import type { Ack } from '../../shared/executor/protocol.ts'
 import { END_GRACE_MS, ExecutorOrderSchema, LIVE_FOR_MS, LIVE_STATUSES, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
@@ -12,8 +11,8 @@ import { visible } from './card-visibility.ts'
  *
  * - **Written with its file**: the send inserts the row and writes the request inside one transaction, and a write
  *   that throws rolls the row back — never a row whose file was not written. Nothing here deletes a row.
- * - **A cancel is marked after its file is in place** (scope-warden's condition 7): `markCancelled` runs once the
- *   CANCEL file is renamed in, and only onto a row with no cancel yet — the once-per-order rule.
+ * - **A cancel's SQL is `executor-cancels.ts`'s** (EXEC-CANCEL-1, D-1087): marked after its file is in place, a refusal
+ *   kept with its code, his second cancel swapped in only onto a spent one.
  * - **Answers in order**: `applyAck` writes answer `n` only onto a row whose last is `n − 1`.
  * - Instants arrive as arguments — this layer has no clock.
  *
@@ -24,6 +23,7 @@ const COLUMN_LIST = [
   'order_ticket', 'position_ticket', 'cancel_id', 'cancel_reason', 'cancel_refusal', 'cancel_at',
   'cancel_price', 'cancel_when', 'expiry_kind', 'ended_broker', 'ended_cause', // 0074, UX-10C
   'expires_at', 'replaces', // 0078, UX-11A2
+  'cancel_retcode', // 0083, EXEC-CANCEL-1
   'last_ack_n', 'created_at', 'updated_at',
 ] as const
 const COLUMNS = COLUMN_LIST.join(', ')
@@ -127,16 +127,6 @@ export function endsMarkOf(db: Db, accountId: string): { readonly count: number;
   return { count: row.n, latestMs: row.at === null ? null : Math.round(row.at * 1000) }
 }
 
-/**
- * **The cancel, marked once its file is in place** — onto the rows named, each only if it has no cancel yet. Returns
- * the ids it marked: a row already cancelled is left as it is, which is the once-per-order rule (E-6).
- */
-export function markCancelled(db: Db, ids: readonly string[], cancelId: string, reason: CancelReason, at: string): string[] {
-  // The cancel's moment is kept with it (0073, UX-9): a plan sent again lists each send and each cancel (his Q3).
-  const update = db.prepare('UPDATE executor_orders SET cancel_id = ?, cancel_reason = ?, cancel_at = ?, updated_at = ? WHERE id = ? AND cancel_id IS NULL')
-  return db.transaction(() => ids.filter((id) => update.run(cancelId, reason, at, at, id).changes === 1))()
-}
-
 /** Whether `n` is the next answer for this row — the reader applies none out of order and none twice. */
 export function nextAckOf(order: ExecutorOrder): number {
   return order.last_ack_n + 1
@@ -174,12 +164,6 @@ export function applyAck(db: Db, id: string, n: number, ack: Ack, at: string): b
       position_ticket: ack.status === 'FILLED' && ack.position !== null ? `POSITION:${ack.position}` : null,
     })
   return info.changes === 1
-}
-
-/** A cancel the EA refused — kept, so the card can say so and the pass does not write it again. */
-export function markCancelRefused(db: Db, cancelId: string, code: CancelRefusalCode, at: string): void {
-  if (!(CANCEL_REFUSAL_CODES as readonly string[]).includes(code)) throw new Error(`not a cancel refusal: ${code}`)
-  db.prepare('UPDATE executor_orders SET cancel_refusal = ?, updated_at = ? WHERE cancel_id = ? AND cancel_refusal IS NULL').run(code, at, cancelId)
 }
 
 /**

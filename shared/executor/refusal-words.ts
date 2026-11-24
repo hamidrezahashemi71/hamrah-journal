@@ -3,7 +3,7 @@ import type { RefusalCode } from './protocol.ts'
 /**
  * **What an EA refusal says, for the page and the server's desktop window alike** (EXEC-CANCEL-1) — one table, as
  * `TIP_ANSWER_WORDS` is the tip card's and the rotation window's (MENTOR-1B), so the card's line and the window never name
- * a refusal differently. Moved unchanged from the plan executor's two locale files, which reference it: the refusal codes
+ * a refusal differently (D-1088). Moved unchanged from the plan executor's two locale files, which reference it: the refusal codes
  * of spec §4.2 (`FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan), the terminal's own retcodes (WRAP-3-LIVE item 1,
  * D-761) and the code's suffix. Pure: no clock, no language read — the caller hands the table of the language it speaks.
  */
@@ -15,9 +15,11 @@ export interface RefusalWords {
 
 /**
  * The retcodes the terminal itself answers with (WRAP-3-LIVE item 1, D-761) — said as what they are, never as «بروکر
- * نپذیرفت»: 10027 is the «Algo Trading» button, seen live on 2026-10-27. Every other retcode is the broker's.
+ * نپذیرفت»: 10027 is the «Algo Trading» button, seen live on 2026-10-27; **10031 is no connection to the broker's server**
+ * (TRADE_RETCODE_CONNECTION) — his refused cancel of 2026-11-23 12:26 (EXEC-CANCEL-1, D-1088). Every other retcode is the
+ * broker's.
  */
-export const TERMINAL_RETCODES = [10_017, 10_018, 10_019, 10_025, 10_027] as const
+export const TERMINAL_RETCODES = [10_017, 10_018, 10_019, 10_025, 10_027, 10_031] as const
 export type TerminalRetcode = (typeof TERMINAL_RETCODES)[number]
 const isTerminal = (code: number): code is TerminalRetcode => (TERMINAL_RETCODES as readonly number[]).includes(code)
 
@@ -34,6 +36,8 @@ export const REFUSAL_WORDS: { readonly en: RefusalWords; readonly fa: RefusalWor
     terminalRefusals: {
       10017: 'Trading is disabled on this account in MetaTrader', 10018: 'The market is closed', 10019: 'Not enough margin',
       10025: 'There was nothing to change', 10027: 'Algo Trading is off in MetaTrader (Ctrl+E)',
+      // §148 (EXEC-CANCEL-1, D-1088), APPROVED with the plan 2026-11-23.
+      10031: 'MetaTrader had no connection to the broker’s server',
     },
     retcode: (code: number) => ` (code ${String(code)})`,
   },
@@ -49,6 +53,8 @@ export const REFUSAL_WORDS: { readonly en: RefusalWords; readonly fa: RefusalWor
     terminalRefusals: {
       10017: 'معامله روی این حساب در متاتریدر غیرفعال است', 10018: 'بازار بسته است', 10019: 'مارجین کافی نیست',
       10025: 'تغییری برای ثبت نبود', 10027: 'الگو تریدینگ در متاتریدر خاموش است (Ctrl+E)',
+      // §148 (EXEC-CANCEL-1, D-1088), APPROVED with the plan 2026-11-23.
+      10031: 'متاتریدر به سرور بروکر وصل نبود',
     },
     retcode: (code: number) => ` (کد ${String(code)})`,
   },

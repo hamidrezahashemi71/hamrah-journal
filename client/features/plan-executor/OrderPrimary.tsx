@@ -27,7 +27,9 @@ export function OrderPrimary({ plan, record }: { readonly plan: Card; readonly r
   const trigger = useTriggerPress(plan)
   const say = useToast()
   const [busy, setBusy] = useState(false)
-  const face = primaryFaceOf({ enabled, plan, newest: ordersOf(plan.id)[0] ?? null })
+  // A refused cancel opens the face at once (EXEC-CANCEL-1, D-1087). The bound of an unanswered one is judged by the
+  // watch's own timer (commit 3); until then no time is taken to have passed.
+  const face = primaryFaceOf({ enabled, plan, newest: ordersOf(plan.id)[0] ?? null, nowMs: Number.NEGATIVE_INFINITY })
 
   const cancel = async (orderId: string): Promise<void> => {
     setBusy(true)
@@ -49,7 +51,7 @@ export function OrderPrimary({ plan, record }: { readonly plan: Card; readonly r
     button = (
       <Button
         size="sm" variant="secondary" data-executor-cancel data-executor-cancel-state={face.state}
-        disabled={busy || face.state !== 'ready'} onClick={() => { void cancel(face.order) }}
+        disabled={busy || (face.state !== 'ready' && face.state !== 'retry')} onClick={() => { void cancel(face.order) }}
       >
         {face.state === 'cancelling' ? words.cancelling : words.cancelOrder}
       </Button>

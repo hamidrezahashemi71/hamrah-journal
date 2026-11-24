@@ -23,7 +23,7 @@ const NOON = Date.UTC(2026, 10, 17, 12, 0, 0) / 1000
 const gold = (scaled: number): string => formatScaled(scaled, 100) // gold at two decimals, by the app's one price formatter
 const ORDER: ExecutorOrder = {
   id: 'k3f9x2ab', account_id: 'a', plan_card_id: 'p', login: 96_440, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_200,
-  expires_broker: '2026-11-17T12:52:00', order_ticket: 'ORDER:1', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
+  expires_broker: '2026-11-17T12:52:00', order_ticket: 'ORDER:1', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null,
   cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 1,
   created_at: '2026-11-17T08:52:00.000Z', updated_at: '2026-11-17T08:52:01.000Z',
 }

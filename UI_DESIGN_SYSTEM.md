@@ -693,7 +693,9 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   the plan has no live order; «لغو سفارش» while it has one, one press. A secondary `sm` either way.
 - **Its states** (`primaryFaceOf`): the switch off — «ثبت معامله» stays the primary (his answer); a prep-born plan before
   its stamp — «تریگر زد»; an order written and not yet answered — «لغو سفارش» shut (a cancel could overtake its PLACE); a
-  cancel written and not yet answered — «در حال لغو» shut; an ended order — «متاتریدر» again; a filled one — nothing.
+  cancel written and not yet answered — «در حال لغو» shut, for at most `CANCEL_ANSWER_MS` (15 s); **a cancel refused, or
+  unanswered past that bound — `retry`: «لغو سفارش» open again, the same words and look as a placed order's** (EXEC-CANCEL-1,
+  D-1087; his press writes a new cancel); an ended order — «متاتریدر» again; a filled one — nothing.
 - **The status line under the body** keeps the order's time and conditions and no button of its own; each change of its
   status re-reads the day, so the face follows.
 - **«تغییر شرط‌های لغو»** (item 11, his ruling of 13:20, D-1036): on a placed order with no cancel written, the line that says

@@ -76,7 +76,7 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
 
     .get('/plans/:id/orders', id, (c) => c.json(listOrdersOfPlan(deps.db, c.req.valid('param').id)))
 
-    /** «لغو سفارش»: one CANCEL for one live order, reason OWNER. */
+    /** «لغو سفارش»: one CANCEL for one live order, reason OWNER — again, a new one, once its cancel is spent (D-1087). */
     .post('/orders/:id/cancel', orderId, (c) => {
       const order = getExecutorOrder(deps.db, c.req.valid('param').id)
       if (order === null) return c.json(notFound, 404)

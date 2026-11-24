@@ -8,7 +8,8 @@ import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { dealtOfJudged } from './day-facts.ts'
 import type { BadLevel } from './send-conditions.ts'
-import { cancelByOwner, preflight, send, type ExecutorDeps, type Refused } from './service.ts'
+import { cancelByOwner } from './cancel.ts'
+import { preflight, send, type ExecutorDeps, type Refused } from './service.ts'
 
 /**
  * **A live order's cancel conditions changed — one press that cancels it and sends the same plan again** (UX-11 item
@@ -46,13 +47,16 @@ export type ReplaceOutcome =
   | { readonly outcome: 'sent'; readonly order: ExecutorOrder }
   | { readonly outcome: 'second-refused'; readonly verdict: SendVerdict; readonly conditions: ConditionVerdict }
   | { readonly outcome: 'filled' }
-  | { readonly outcome: 'cancel-refused'; readonly code: string }
+  | { readonly outcome: 'cancel-refused'; readonly code: NonNullable<ExecutorOrder['cancel_refusal']>; readonly retcode: number | null }
   | { readonly outcome: 'no-answer' }
   | { readonly outcome: 'no-read' }
   /** The cancel was written, then something went wrong before a second send — nothing was sent. */
   | { readonly outcome: 'not-sent' }
 
-/** The order a change applies to: placed, no cancel written, its plan's newest — anything else is no live order of his. */
+/**
+ * The order a change applies to: placed, no cancel written, its plan's newest — anything else is no live order of his. A
+ * spent cancel is still a cancel here (EXEC-CANCEL-1): «تغییر شرط‌های لغو» stays hidden; he cancels again from the face.
+ */
 function replaceable(deps: ExecutorDeps, orderId: string): { readonly order: ExecutorOrder; readonly planId: string } | Refused {
   const order = getExecutorOrder(deps.db, orderId)
   if (order === null) return { refused: 'not-found' }
@@ -89,8 +93,10 @@ export async function replaceOrder(
   }
   const cancelled = cancelByOwner(deps, order)
   if (!Array.isArray(cancelled)) return cancelled
+  // Its own cancel, read in the same synchronous step: the wait stops once the row holds another — his second press (D-1087).
+  const cancelId = getExecutorOrder(deps.db, order.id)?.cancel_id ?? null
   try {
-    return await afterCancel(deps, order, planId, input, bidOf, wait, { expiry, when: conditions.cancel?.when ?? null })
+    return await afterCancel(deps, order, planId, input, bidOf, wait, { expiry, when: conditions.cancel?.when ?? null, cancelId })
   } catch (cause: unknown) {
     // The cancel is written: whatever failed after it, nothing was sent, and the answer says so (the reviewer's m2).
     console.error(cause)
@@ -100,20 +106,20 @@ export async function replaceOrder(
 
 async function afterCancel(
   deps: ExecutorDeps, order: ExecutorOrder, planId: string, input: SendConditions, bidOf: () => Promise<PresentQuote | null>, wait: ReplaceWait,
-  judged: { readonly expiry: number; readonly when: CancelWhen | null },
+  judged: { readonly expiry: number; readonly when: CancelWhen | null; readonly cancelId: string | null },
 ): Promise<ReplaceOutcome> {
   let waited: 'no-answer' | 'no-read' = 'no-answer'
   for (let look = 0; look * wait.pollMs < wait.maxMs; look += 1) {
     await sleep(wait.pollMs)
     const now = getExecutorOrder(deps.db, order.id)
     if (now === null) return { outcome: 'not-sent' }
-    const step = replaceStepOf(now, dealtOfJudged(deps.judgedOf(now.account_id)))
+    const step = replaceStepOf(now, dealtOfJudged(deps.judgedOf(now.account_id)), judged.cancelId)
     if (step.step === 'wait' || step.step === 'wait-read') {
       waited = step.step === 'wait' ? 'no-answer' : 'no-read'
       continue
     }
     if (step.step === 'filled') return { outcome: 'filled' }
-    if (step.step === 'cancel-refused') return { outcome: 'cancel-refused', code: step.code }
+    if (step.step === 'cancel-refused') return { outcome: 'cancel-refused', code: step.code, retcode: step.retcode }
     if (step.step === 'stop') return { outcome: 'not-sent' }
     const again = send(deps, planId, input.cancel_price === undefined ? {} : { cancel_price: input.cancel_price }, input.cancel_price === undefined ? null : await bidOf(), {
       time: { by: 'at', broker_unix: judged.expiry }, expectWhen: judged.when, replaces: order.id,

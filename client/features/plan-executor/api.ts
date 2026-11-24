@@ -4,7 +4,7 @@ import type { ConditionVerdict } from '../../../shared/executor/cancel-condition
 import type { PlanGateAnswer } from '../../../shared/executor/plan-gates.ts'
 import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
 import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
-import type { Heartbeat } from '../../../shared/executor/protocol.ts'
+import type { CancelRefusalCode, Heartbeat } from '../../../shared/executor/protocol.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanDraft } from '../../../shared/schemas/plan-draft.ts'
 import type { ExecutorAppType } from '../../../server/http/executor-routes.ts'
@@ -79,7 +79,8 @@ export type ReplaceAnswer =
   | { readonly outcome: 'filled' } | { readonly outcome: 'no-answer' } | { readonly outcome: 'no-read' } | { readonly outcome: 'not-sent' }
   /** The order was no longer live at the press — ended, filled or cancelled meanwhile; nothing was written. */
   | { readonly outcome: 'not-live' }
-  | { readonly outcome: 'cancel-refused'; readonly code: string }
+  /** The EA refused the replace's cancel — with MetaTrader's code when it explains a SEND_FAILED (0083). */
+  | { readonly outcome: 'cancel-refused'; readonly code: CancelRefusalCode; readonly retcode: number | null }
   | { readonly outcome: 'refused'; readonly refusal: Refusal | null }
 
 /** The dialog's read: every gate and condition of the send that would replace this live order — its preflight's shape. */

@@ -23,6 +23,7 @@ import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
+import { cancelByOwner } from './cancel.ts'
 import { createExecutorPass } from './pass.ts'
 import type { ReplaceOutcome } from './replace.ts'
 import type { ExecutorDeps } from './service.ts'
@@ -39,7 +40,7 @@ import { createExecutorTokenStore } from './token-store.ts'
  * - never after a fill; nothing sent when the cancel is not answered in time; the second half refused says so.
  *
  * Red-proofed against this file alone: the second half sent with no `replaces`; the order not set aside at step 1 (S7
- * refuses every change).
+ * refuses every change); the wait not stopped by his second cancel (R14, EXEC-CANCEL-1).
  */
 const LOGIN = 96_440
 const TOKEN = 'h4mr4h-t0ken-0123456789'
@@ -192,6 +193,33 @@ describe('a change of a live order’s conditions', () => {
     expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_reason: 'OWNER' })
     expect(requests()).toHaveLength(2)
   }, 10_000)
+
+  it('R14 — his second «لغو سفارش» while the change waits (EXEC-CANCEL-1, the reviewer’s MAJOR 3): the order his cancel removed is never sent again', async () => {
+    const order = await placed()
+    const { status, body } = await press(order, { until: '15:00' }, (first) => {
+      // MetaTrader silent on the change's cancel: 15 s on, the face is open again and he presses — a new cancel.
+      now = new Date(NOW.getTime() + 15_000)
+      expect(cancelByOwner(deps(), getExecutorOrder(temp.db, order.id) ?? order)).toEqual([order.id])
+      expect(getExecutorOrder(temp.db, order.id)?.cancel_id).not.toBe(first)
+      // His cancel removes the order, and a deals read after its end names none of it — what a change would send on.
+      answer(order.id, 2, { status: 'REMOVED', order: '385816903' })
+      tick()
+      now = new Date(NOW.getTime() + 17_000)
+      judged = judgedOf(facts(), now.getTime())
+    })
+    expect([status, body.outcome]).toEqual([200, 'not-sent'])
+    expect(requests().map((name) => parseRequest(fs.readFileSync(path.join(folder, name), 'utf8'))?.op).sort()).toEqual(['CANCEL', 'CANCEL', 'PLACE'])
+    expect(listOrdersOfPlan(temp.db, order.plan_card_id ?? '').map((one) => one.status)).toEqual(['REMOVED'])
+  })
+
+  it('its own cancel refused with MetaTrader’s code: the answer carries it (0083)', async () => {
+    const order = await placed()
+    const { body } = await press(order, { until: '15:00' }, (first) => {
+      answer(first, 1, { status: 'REFUSED', reason: 'SEND_FAILED', code: 10_031 })
+      tick()
+    })
+    expect(body).toEqual({ outcome: 'cancel-refused', code: 'SEND_FAILED', retcode: 10_031 })
+  })
 
   it('removed, but no read of the deals after its end comes (the simulator paused): nothing is sent, and it says which wait ended', async () => {
     const order = await placed()

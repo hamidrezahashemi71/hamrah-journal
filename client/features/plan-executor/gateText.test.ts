@@ -16,7 +16,7 @@ const mood = (name: string): string => name
 const ORDER: ExecutorOrder = {
   id: 'k3f9x2ab', account_id: 'a', plan_card_id: 'p', login: 96_440, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_200,
   expires_broker: '2026-10-22T12:52:00', order_ticket: 'ORDER:1', position_ticket: null, cancel_id: null, cancel_reason: null,
-  cancel_refusal: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 1, created_at: '2026-10-22T08:52:00.000Z', updated_at: '2026-10-22T08:52:01.000Z',
+  cancel_refusal: null, cancel_retcode: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 1, created_at: '2026-10-22T08:52:00.000Z', updated_at: '2026-10-22T08:52:01.000Z',
 }
 
 describe('a gate row', () => {
@@ -52,6 +52,17 @@ describe('a sent order’s line', () => {
     expect(statusText({ ...ORDER, status: 'REMOVED', cancel_id: 'c0ffee00', cancel_reason: 'GATE_R29' }, fa)).toBe('لغو شد: قانون Q1')
     expect(statusText({ ...ORDER, cancel_id: 'c0ffee00', cancel_reason: 'OWNER' }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو شد: به دستور شما')
     expect(statusText({ ...ORDER, cancel_id: 'c0ffee00', cancel_reason: 'OWNER', cancel_refusal: 'BAD_TOKEN' }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: توکن نادرست')
+  })
+
+  it('a cancel refused with 10031 says MetaTrader had no connection — never «بروکر نپذیرفت» (EXEC-CANCEL-1, his 2026-11-23 12:26)', () => {
+    const refused = { ...ORDER, cancel_id: 'dis3h3h1', cancel_reason: 'OWNER' as const, cancel_refusal: 'SEND_FAILED' as const, cancel_retcode: 10_031 }
+    expect(statusText(refused, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: متاتریدر به سرور بروکر وصل نبود (کد 10031)')
+    expect(statusText(refused, en)).toBe('Waiting to fill · until 12:52 broker time · The cancel was refused: MetaTrader had no connection to the broker’s server (code 10031)')
+    // Any other code is the broker's, with its number; a refusal read before 0083 kept none.
+    expect(statusText({ ...refused, cancel_retcode: 10_016 }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: بروکر نپذیرفت (کد 10016)')
+    expect(statusText({ ...refused, cancel_retcode: null }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: بروکر نپذیرفت')
+    // A send refused with 10031, the same words.
+    expect(statusText({ ...ORDER, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031 }, fa)).toBe('رد شد: متاتریدر به سرور بروکر وصل نبود (کد 10031)')
   })
 })
 

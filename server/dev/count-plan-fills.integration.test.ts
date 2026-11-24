@@ -28,7 +28,7 @@ const count = (file: string | undefined = temp.dbFile): number => runCount(file,
 const order = (planId: string, id: string, more: Partial<ExecutorOrder>): ExecutorOrder => insertExecutorOrder(temp.db, {
   id, account_id: accountId, plan_card_id: planId, login: 53_196_379, status: 'FILLED', refusal: null, retcode: 10_009, risk_minor: 1_000,
   expires_broker: '2026-10-06T11:30:00', order_ticket: 'ORDER:900000001', position_ticket: POSITION, cancel_id: null, cancel_reason: null,
-  cancel_refusal: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 2, created_at: '2026-10-06T06:30:00.000Z', updated_at: '2026-10-06T08:00:00.000Z', ...more,
+  cancel_refusal: null, cancel_retcode: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 2, created_at: '2026-10-06T06:30:00.000Z', updated_at: '2026-10-06T08:00:00.000Z', ...more,
 })
 const trade = (account: string, more: Partial<Card> = {}): Card => createCard(temp.db, makeCardOfKind(account, CARD_KINDS.TRADE, {
   day: '2026-10-06', occurred_at: '2026-10-06T11:30:00+03:30', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 414_000,

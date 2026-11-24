@@ -6078,3 +6078,37 @@ offers a tag, the menu's headings are the accounts' names — his data, not copy
 - **Q2** — the row's «…» «برچسب‌های این درس» (proposed), or the card's own «بیشتر»?
 - **Q3** — the delete's line «برچسب‌هایش از N درسِ کتابخانه هم برداشته می‌شود؛ خود درس‌ها می‌مانند.» (proposed), or
   «N درسِ کتابخانه برچسب‌های این حساب را از دست می‌دهند؛ خود درس‌ها می‌مانند.»?
+
+## 148. EXEC-CANCEL-1 — a cancel that is refused or never answered: the true reason, the press open again, the toast and the desktop window (D-1087 … D-1090) — **APPROVED with the plan by the owner, 2026-11-23 18:10** ("I agree"; Q-a «پاسخی نیامد», Q-b «پاسخ نداد»)
+
+English is the source (O4). `{order}` = «{symbol} {side} {lots}», e.g. «XAUUSD فروش 0.16» / "XAUUSD sell 0.16" — a
+CANCEL_ALL's orders joined with «، » / ", ". `{seconds}` is `CANCEL_ANSWER_MS / 1000` (15), never a literal in the copy.
+The ✖ before 3 and 5 is not in the string: the page's error toast draws its own glyph, and the desktop window its mark in
+`--danger`. The window's × keeps `TIP_ANSWER_WORDS.close` («بستن»). Moved, not changed (no review): the refusal codes and
+the terminal's retcodes (§82, D-761), now `shared/executor/refusal-words.ts`.
+
+### The refusal's words (`shared/executor/refusal-words.ts`)
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `terminalRefusals[10031]` | retcode 10031 — a send's refusal or a cancel's (0083 keeps a cancel's code) | MetaTrader had no connection to the broker’s server | متاتریدر به سرور بروکر وصل نبود |
+
+### The card's line and the page's toasts (`client/features/plan-executor/locale`)
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 2 | `cancelUnanswered` | the line: a cancel past the bound with no answer | Cancel sent {time} — no answer | لغو {time} — پاسخی نیامد |
+| 5 | `notice.noAnswer` | toast: his cancel with no answer | The cancel of {order} got no answer in {seconds} seconds — {why}. The order may still be in MetaTrader: press «Cancel order» again, or remove it there. | لغو سفارش {order} تا {seconds} ثانیه پاسخی نگرفت — {why}. ممکن است سفارش هنوز در متاتریدر باشد: دوباره «لغو سفارش» را بزنید یا آن را در متاتریدر بردارید. |
+| 6 | `notice.whyOff` | why — no heartbeat, or one older than 30 s | the executor is not running in MetaTrader | اجراکننده در متاتریدر روشن نیست *(= `settings.heartbeatNone`, approved)* |
+| 7 | `notice.whySilent` | why — a fresh heartbeat | MetaTrader did not reply | متاتریدر پاسخ نداد |
+
+### The refused cancel's sentence — the page's toast and the desktop window alike (`shared/executor/cancel-notice.ts`)
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 3 | `refused` | toast and desktop window: a refused cancel | MetaTrader refused to cancel {order}: {why} — the order is still in MetaTrader. | متاتریدر لغو سفارش {order} را نپذیرفت: {why} — سفارش هنوز در متاتریدر است. |
+| 4 | `brokerTime` | the desktop window's quiet line | {time} broker time | {time} بروکر |
+| 8 | `side.LONG` / `side.SHORT` | the order's side in its name | buy / sell | خرید / فروش *(the plan's own words, approved)* |
+
+- **Q-a** — the line's «بی‌پاسخ» or «پاسخی نیامد» (2)? → **RULED: «پاسخی نیامد»**.
+- **Q-b** — «جواب نداد» or «پاسخ نداد» (7)? → **RULED: «پاسخ نداد»**.

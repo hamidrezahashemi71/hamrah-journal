@@ -9,10 +9,12 @@ import { headerCallDay } from '../http/account-broker-day.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { getCard } from '../repository/cards.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
-import { applyAck, listAwaitingAnswers, listOrdersOfPlan, markCancelRefused } from '../repository/executor-orders.ts'
+import { markCancelRefused } from '../repository/executor-cancels.ts'
+import { applyAck, listAwaitingAnswers, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { setShowOnChart } from '../repository/plan-chart.ts'
 import { getClosure } from '../repository/plan-closures.ts'
-import { writeCancel, type ExecutorDeps } from './service.ts'
+import { writeCancel } from './cancel.ts'
+import type { ExecutorDeps } from './service.ts'
 
 /**
  * **The executor's pass** (EXEC-1 items 5 and 6) — run by the server's one loop on every tick, at the recorder files'
@@ -75,7 +77,8 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
     const text = deps.files.read(ackFileOf(order.login, order.cancel_id, 1))
     const ack = text === null ? null : parseAck(text)
     if (ack?.id !== order.cancel_id || ack.status !== 'REFUSED' || ack.reason === null) return
-    if ((CANCEL_REFUSAL_CODES as readonly string[]).includes(ack.reason)) markCancelRefused(deps.db, order.cancel_id, ack.reason as CancelRefusalCode, at)
+    // MetaTrader's code is kept with a SEND_FAILED (0083) — 10031 is no connection to the broker, not the broker refusing.
+    if ((CANCEL_REFUSAL_CODES as readonly string[]).includes(ack.reason)) markCancelRefused(deps.db, order.cancel_id, ack.reason as CancelRefusalCode, ack.code, at)
   }
 
   function planClosed(order: ExecutorOrder): boolean {

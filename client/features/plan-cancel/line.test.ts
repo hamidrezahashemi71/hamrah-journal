@@ -24,7 +24,7 @@ const en = wordsFor(PLAN_CANCEL_WORDS, 'en')
 const PLAN = { structural_cancel_price_scaled: 356_000, plan_expiry_broker_minute: 780, updated_at: '2026-11-20T09:25:00.000Z' }
 const ORDER = {
   id: 'k3f9x2ab', account_id: 'a', plan_card_id: 'p', login: 96_440, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_200,
-  expires_broker: '2026-11-20T13:00:00', order_ticket: 'ORDER:1', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
+  expires_broker: '2026-11-20T13:00:00', order_ticket: 'ORDER:1', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null,
   cancel_at: null, cancel_price: '3560.00', cancel_when: 'LE', expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 1,
   created_at: '2026-11-20T09:04:00.000Z', updated_at: '2026-11-20T09:04:01.000Z',
 } satisfies ExecutorOrder

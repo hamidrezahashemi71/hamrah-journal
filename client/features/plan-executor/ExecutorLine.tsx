@@ -16,8 +16,11 @@ import styles from './PlanExecutor.module.css'
 /** How often a live order's line asks for its answers — the server's own pass reads the EA's files at 5 s. */
 const LIVE_REFRESH_MS = 5_000
 
-/** What the header's face reads of the newest order (`primaryFaceOf`): a change in any of it re-reads the day. */
-const faceKey = (order: ExecutorOrder | null): string => (order === null ? '' : `${order.id} ${order.status} ${order.cancel_id ?? ''}`)
+/**
+ * What the header's face reads of the newest order (`primaryFaceOf`): a change in any of it re-reads the day — a cancel's
+ * refusal too, which opens the face at once (EXEC-CANCEL-1).
+ */
+const faceKey = (order: ExecutorOrder | null): string => (order === null ? '' : `${order.id} ${order.status} ${order.cancel_id ?? ''} ${order.cancel_refusal ?? ''}`)
 
 /**
  * **A sent plan's status line** (EXEC-1 item 6, spec §5) — the newest request's status: «در انتظار پر شدن · تا 12:52»,

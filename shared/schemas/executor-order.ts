@@ -43,6 +43,31 @@ export const isLiveAt = (order: Pick<ExecutorOrder, 'status' | 'created_at' | 'e
   isLive(order.status) && liveUntilMs(order) > nowMs
 
 /**
+ * **How long a written cancel waits for MetaTrader's answer before he may write it again** (EXEC-CANCEL-1, D-1087; his
+ * ruling of 2026-11-23 14:34: "seconds, not minutes"). A healthy answer is in the ledger within ~7 s at worst — the EA's
+ * 1-s timer, its three tries ~0.5 s apart, the journal's 5-s tick; his six answered cancels took 0.4–5.1 s — so 15 s is
+ * about twice the worst healthy case. Shorter than the EA's 30-s STALE on purpose: a second cancel cannot act twice (it
+ * names its order; one already gone is answered REMOVED on its own id), so nothing waits for the first to be dead.
+ */
+export const CANCEL_ANSWER_MS = 15_000
+
+/**
+ * **Where a row's cancel stands, for his press** (D-1087) — `none`: no cancel; `open`: written and unanswered inside
+ * `CANCEL_ANSWER_MS` (one open cancel per order: his press is shut); `refused`: the EA refused it; `unanswered`: no answer
+ * by the bound, or written before 0073 with no moment. The last two are **spent** — he may press again. Read only where he
+ * presses (the face, the second press's admission, the line's words): **what the journal believes of the order never
+ * reads it** — S7, E-6, the live count and the replace read the status and `cancel_id` (R8). Its SQL twin, in whole
+ * milliseconds, is `executor-cancels.ts`'s `SPENT`.
+ */
+export type CancelState = 'none' | 'open' | 'refused' | 'unanswered'
+export function cancelStateOf(order: Pick<ExecutorOrder, 'cancel_id' | 'cancel_at' | 'cancel_refusal'>, nowMs: number): CancelState {
+  if (order.cancel_id === null) return 'none'
+  if (order.cancel_refusal !== null) return 'refused'
+  return order.cancel_at === null || nowMs >= Date.parse(order.cancel_at) + CANCEL_ANSWER_MS ? 'unanswered' : 'open'
+}
+export const isSpent = (state: CancelState): boolean => state === 'refused' || state === 'unanswered'
+
+/**
  * `executor_expires_at_within_a_day` and `executor_expires_at_is_its_broker_time` (0078): an order's end is after its
  * writing and within a day of it, and is its `expires_broker` less a whole-minute offset within ±14 hours — whole
  * seconds, as the table's `unixepoch` reads them.
@@ -96,6 +121,12 @@ export const ExecutorOrderSchema = z
     expires_at: UtcInstantSchema.nullable().default(null),
     /** The order this one put a change of his conditions in place of (0078, item 11) — another of the same plan. */
     replaces: ExecIdSchema.nullable().default(null),
+    /**
+     * MetaTrader's retcode with a SEND_FAILED refusal of the row's cancel (0083, EXEC-CANCEL-1, D-1088) — so the card says
+     * why («متاتریدر به سرور بروکر وصل نبود (کد 10031)»), never «بروکر نپذیرفت» for the terminal's own. Defaults to null:
+     * a backup from before 0083 restores as it was, and a refusal read before it keeps no code.
+     */
+    cancel_retcode: z.int().min(1).max(2_147_483_647).nullable().default(null),
     last_ack_n: z.int().nonnegative(),
     created_at: UtcInstantSchema,
     updated_at: UtcInstantSchema,
@@ -104,6 +135,8 @@ export const ExecutorOrderSchema = z
   .refine((row) => (row.cancel_id === null) === (row.cancel_reason === null), { message: 'a cancel has both its id and its reason', path: ['cancel_reason'] })
   .refine((row) => row.cancel_refusal === null || row.cancel_id !== null, { message: 'a cancel refusal needs a cancel', path: ['cancel_refusal'] })
   .refine((row) => row.cancel_at === null || row.cancel_id !== null, { message: 'a cancel’s moment needs a cancel', path: ['cancel_at'] })
+  // `executor_cancel_retcode_explains_a_send_failure` (0083).
+  .refine((row) => row.cancel_retcode === null || row.cancel_refusal === 'SEND_FAILED', { message: 'a cancel’s code goes with its SEND_FAILED', path: ['cancel_retcode'] })
   .refine((row) => (row.cancel_price === null) === (row.cancel_when === null), { message: 'a price cancel has both its level and its side', path: ['cancel_when'] })
   .refine((row) => row.ended_broker === null || !isLive(row.status), { message: 'an end’s moment is never on a live order', path: ['ended_broker'] })
   .refine((row) => row.ended_cause === null || (row.status === 'REMOVED' && row.cancel_price !== null && row.ended_broker !== null), {

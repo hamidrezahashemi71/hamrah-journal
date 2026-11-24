@@ -1,28 +1,25 @@
 import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { brokerNowUnix, utcOfBrokerUnix } from '../../shared/broker-day.ts'
-import { clockBasis } from '../../shared/clock-history.ts'
 import type { CancelTimeChoice, ConditionVerdict } from '../../shared/executor/cancel-conditions.ts'
-import {
-  execIdOf, formatRequest, lotsTextOf, priceTextOf, requestFileOf, type CancelReason, type CancelWhen, type ExecRequest, type PlaceRequest,
-} from '../../shared/executor/protocol.ts'
+import { formatRequest, lotsTextOf, priceTextOf, requestFileOf, type CancelWhen, type PlaceRequest } from '../../shared/executor/protocol.ts'
 import { sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
 import type { SendConditions } from '../../shared/schemas/exec-send.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
-import { isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getCard } from '../repository/cards.ts'
 import { getInstrument } from '../repository/instruments.ts'
-import { execIdTaken, insertExecutorOrder, listOrdersOfPlan, listUnendedOrders, markCancelled, markUnsent } from '../repository/executor-orders.ts'
+import { insertExecutorOrder, listOrdersOfPlan, listUnendedOrders, markUnsent } from '../repository/executor-orders.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { awaitsTrigger } from '../../shared/plan-trigger.ts'
+import { freshId } from './cancel.ts'
 import { getSetupInUse } from '../repository/setups.ts'
 import { dayFactsOf, freshJudged, ownOrdersOfJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
@@ -34,7 +31,7 @@ import type { ExecutorTokenStore } from './token-store.ts'
  * **A plan sent to MetaTrader, and its order taken back** (EXEC-1 items 3–5; spec §2, §4). The journal's side only:
  * it judges S1–S9, writes ONE request file, and keeps the ledger row. It never places, changes or removes an order —
  * the EA does that, from the file, after its own checks (§4.2). Nothing here runs without his press, except the
- * pass's cancels (`pass.ts`), which only ever remove (E-3).
+ * pass's cancels (`pass.ts`), which only ever remove (E-3). The cancel half is `cancel.ts` (EXEC-CANCEL-1).
  */
 export interface ExecutorDeps {
   readonly db: Db
@@ -53,6 +50,8 @@ export interface ExecutorDeps {
 }
 
 export type { SendPreview } from './send-preview.ts'
+/** The cancel half (EXEC-CANCEL-1): its own file, reached through this one — the routes' one door into the executor. */
+export { cancelByOwner, writeCancel } from './cancel.ts'
 
 export type Refused =
   | { readonly refused: 'not-found' } | { readonly refused: 'not-live' } | { readonly refused: 'bad-input'; readonly detail: string }
@@ -139,14 +138,6 @@ export function preflight(
   return { verdict, conditions, preview: previewOf(context, scaleOf(deps, context), dayStart, verdict, conditions) }
 }
 
-/** A new id, taken nowhere — not in the ledger, not as a file already in the folder (spec §3: never reused). */
-function freshId(deps: ExecutorDeps, login: number): string {
-  for (;;) {
-    const id = execIdOf(deps.randomBytes(8))
-    if (!execIdTaken(deps.db, id) && !deps.files.has(requestFileOf(login, id))) return id
-  }
-}
-
 /**
  * **His press, confirmed**: the gates judged again at this instant — a ✖ writes nothing — then the ledger row, committed,
  * and only then the request file (data-integrity-reviewer, M3). A file can therefore never exist without its row: a
@@ -194,7 +185,7 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions =
     expires_broker: request.expires_broker, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
     cancel_at: null, cancel_price: request.cancel?.price ?? null, cancel_when: request.cancel?.when ?? null, expiry_kind: conditions.expiry_kind,
     // Its own end, from the same instant as `expires_broker` and the offset the send was judged with (0078, D-1033).
-    ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: options.replaces ?? null, last_ack_n: 0, created_at: utc, updated_at: utc,
+    ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: options.replaces ?? null, cancel_retcode: null, last_ack_n: 0, created_at: utc, updated_at: utc,
   }))()
   try {
     deps.files.writeRequest(requestFileOf(login, order.id), formatRequest(request))
@@ -203,46 +194,4 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions =
     throw cause
   }
   return order
-}
-
-/**
- * **A cancel, written, then marked** (scope-warden's condition 7): the file first, and only once it is in place are
- * the rows marked — so a write that fails leaves the orders unmarked and the next tick tries again, never an order
- * still live in MetaTrader that the journal thinks it already asked to remove. One CANCEL names its order; a
- * CANCEL_ALL removes every order of the EA's own magic and `H#` tag. Returns the ids it marked.
- *
- * **Only a PLACED order is cancelled** (data-integrity-reviewer, M2): the EA may take its files in any order, so a cancel
- * written while the order is still SENT could be handled before its PLACE and the order then placed after it — live
- * under a red gate, shown as removed. A SENT order is left for the tick after its PLACED answer, which cancels it then.
- */
-export function writeCancel(
-  deps: ExecutorDeps, login: number, orders: readonly ExecutorOrder[], reason: CancelReason, target: 'one' | 'all', windowed: 'windowed' | 'any-age' = 'windowed',
-): string[] {
-  const instant = deps.now()
-  // His own cancel and a closed plan's reach an order of any age (UX-10C, M7): one whose end never came may still be in
-  // MetaTrader, and a cancel for one already gone is answered REMOVED on its own id — harmless. E-6 keeps the window.
-  const pending = orders.filter((order) => order.status === 'PLACED' && order.cancel_id === null && (windowed === 'any-age' || isLiveAt(order, instant.getTime())))
-  if (pending.length === 0) return []
-  const token = deps.token.read()
-  if (token === null) throw new Error('[executor] no token is set: the cancel was not written')
-  // The account's measured clock, not the guard's last judging: «لغو سفارش» must work while the guard is not reading.
-  const offset = clockBasis(listOffsetsFor(deps.db, pending[0]?.account_id ?? '', login), null)?.storedFrom?.offset_minutes
-  if (offset === undefined) throw new Error('[executor] the broker’s clock is not known: the cancel was not written')
-  const created = brokerStampIso(brokerNowUnix(instant, offset))
-  const id = freshId(deps, login)
-  const first = pending[0]
-  const request: ExecRequest = target === 'one' && first !== undefined
-    ? { op: 'CANCEL', id, target: first.id, login, created_broker: created, token, reason }
-    : { op: 'CANCEL_ALL', id, login, created_broker: created, token, reason }
-  deps.files.writeRequest(requestFileOf(login, id), formatRequest(request))
-  return markCancelled(deps.db, target === 'one' && first !== undefined ? [first.id] : pending.map((order) => order.id), id, reason, instant.toISOString())
-}
-
-/**
- * «لغو سفارش»: his own cancel of a placed order. Refused when it is not placed (a SENT order may not be in MetaTrader
- * yet — M2; the button appears with its PLACED answer), or a cancel was already written.
- */
-export function cancelByOwner(deps: ExecutorDeps, order: ExecutorOrder): string[] | Refused {
-  if (order.status !== 'PLACED' || order.cancel_id !== null) return { refused: 'not-live' }
-  return writeCancel(deps, order.login, [order], 'OWNER', 'one', 'any-age')
 }

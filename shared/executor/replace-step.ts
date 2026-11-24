@@ -20,21 +20,28 @@ import type { ExecutorOrder } from '../schemas/executor-order.ts'
  *   (`deals-cache.ts`), so a part fill closed at exactly zero net — balance and positions unchanged — is in the read
  *   this waits for. S7's resend and the lapse rule compare the same instant, strictly.
  * - Any other answer after PLACED is not one the EA gives; it is not read as an end — nothing is sent.
+ * - **His second «لغو سفارش» stops it** (EXEC-CANCEL-1, data-integrity-reviewer's MAJOR 3): the face opens again 15 s
+ *   after an unanswered cancel, while this waits up to 30 s; once the row holds a cancel that is not the one the replace
+ *   wrote, the order's end is his cancel's, not the change's — nothing is sent again (`stop`).
  */
 export type ReplaceStep =
   | { readonly step: 'wait' }
   | { readonly step: 'wait-read' }
   | { readonly step: 'send' }
   | { readonly step: 'filled' }
-  | { readonly step: 'cancel-refused'; readonly code: NonNullable<ExecutorOrder['cancel_refusal']> }
+  | { readonly step: 'cancel-refused'; readonly code: NonNullable<ExecutorOrder['cancel_refusal']>; readonly retcode: number | null }
   | { readonly step: 'stop' }
 
-type Watched = Pick<ExecutorOrder, 'status' | 'cancel_refusal' | 'order_ticket' | 'updated_at'>
+type Watched = Pick<ExecutorOrder, 'status' | 'cancel_id' | 'cancel_refusal' | 'cancel_retcode' | 'order_ticket' | 'updated_at'>
 
-export function replaceStepOf(order: Watched, dealt: Dealt | null): ReplaceStep {
+/** `cancelId` — the cancel the replace wrote; the row holding another is his second press. */
+export function replaceStepOf(order: Watched, dealt: Dealt | null, cancelId: string | null): ReplaceStep {
   const named = order.order_ticket !== null && dealt?.tickets.has(order.order_ticket) === true
   if (order.status === 'FILLED' || named) return { step: 'filled' }
-  if (order.status === 'PLACED') return order.cancel_refusal === null ? { step: 'wait' } : { step: 'cancel-refused', code: order.cancel_refusal }
+  if (order.cancel_id !== cancelId) return { step: 'stop' }
+  if (order.status === 'PLACED') {
+    return order.cancel_refusal === null ? { step: 'wait' } : { step: 'cancel-refused', code: order.cancel_refusal, retcode: order.cancel_retcode }
+  }
   // Ended — whatever became of the cancel (the reviewer's m4: an EXPIRED with a refused cancel is gone, not standing).
   if (order.status !== 'REMOVED' && order.status !== 'EXPIRED') return { step: 'stop' }
   // Its end is on the row since `updated_at`: a deals read from before it cannot speak for a part fill (M1).
