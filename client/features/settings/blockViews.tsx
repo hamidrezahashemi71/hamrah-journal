@@ -28,6 +28,7 @@ import type { BlockId } from './registry.ts'
 import { SetupsSection } from './setups/SetupsSection.tsx'
 import { TelegramSection } from './telegram/TelegramSection.tsx'
 import { TelegramRulesSection } from './telegram-rules/TelegramRulesSection.tsx'
+import { VoicesBlock } from './voices/VoicesBlock.tsx'
 import { TipSettingsBlock } from '../tips/TipSettingsBlock.tsx'
 import { NewPlanChartBlock } from '../plan-chart/index.ts'
 import { IdentityBlock } from '../routine/settings/IdentityBlock.tsx'
@@ -44,6 +45,7 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   'exec-rules': { View: ExecRulesBlock, perAccount: true },
   'plan-build-rules': { View: PlanBuildRulesBlock, perAccount: true },
   identity: { View: IdentityBlock, perAccount: true },
+  voices: { View: VoicesBlock, perAccount: true },
   telegram: { View: TelegramSection, perAccount: false },
   'ai-key': { View: AiKeyBlock, perAccount: false },
   'executor-token': { View: ExecutorTokenBlock, perAccount: true },

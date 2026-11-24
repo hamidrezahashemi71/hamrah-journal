@@ -8,6 +8,7 @@ import { TelegramSettingsInputSchema } from '../../../shared/schemas/telegram-se
 import { SimSettingsSchema } from '../../../shared/sim/engine.ts'
 import { TipSettingsSchema } from '../../../shared/schemas/tip-settings.ts'
 import { PlanChartSettingsSchema } from '../../../shared/schemas/plan-chart-settings.ts'
+import { VoiceSettingsSchema } from '../../../shared/schemas/voice-settings.ts'
 import { CATEGORY_IDS } from './categories.ts'
 import { BLOCK_IDS, BLOCKS, blocksOf } from './registry.ts'
 
@@ -25,6 +26,12 @@ const WITHOUT_A_SCHEMA = [
   'list.setups', 'list.ai_sources', 'list.tags', 'list.session_notes', 'list.backups', 'list.sim_packs',
 ]
 
+/**
+ * **Kept outside Settings, by his ruling** (DESK-NOTIFY-1, 2026-11-23 15:23; D-1097): the signals' desktop notice is the
+ * signals box's speaker alone — no Settings row for it (the plan's scope-warden cut 1). The one named exception.
+ */
+const KEPT_OUTSIDE_SETTINGS = ['voices.signal_notice']
+
 const EXISTING = [
   ...keysOf('guard', GuardSettingsSchema.shape),
   ...keysOf('account', UpdateAccountInputSchema.shape),
@@ -34,6 +41,7 @@ const EXISTING = [
   ...keysOf('sim', SimSettingsSchema.shape),
   ...keysOf('tips', TipSettingsSchema.shape),
   ...keysOf('plan-chart', PlanChartSettingsSchema.shape),
+  ...keysOf('voices', VoiceSettingsSchema.shape).filter((setting) => !KEPT_OUTSIDE_SETTINGS.includes(setting)),
   ...WITHOUT_A_SCHEMA,
 ]
 
@@ -43,6 +51,12 @@ describe('the settings registry (UX-6B, D-819)', () => {
   it('every existing setting is in a block — no orphan', () => {
     const named = new Set(placed.map((one) => one.setting))
     expect(EXISTING.filter((setting) => !named.has(setting))).toEqual([])
+  })
+
+  it('keeps exactly the signals’ notice outside every block — the box’s switch, by his ruling', () => {
+    expect(KEPT_OUTSIDE_SETTINGS.filter((setting) => !keysOf('voices', VoiceSettingsSchema.shape).includes(setting))).toEqual([])
+    expect(placed.filter((one) => KEPT_OUTSIDE_SETTINGS.includes(one.setting))).toEqual([])
+    expect(BLOCKS.voices).toMatchObject({ category: 'account', save: 'instant', settings: ['voices.fill_sound'] })
   })
 
   it('no setting is in two blocks', () => {

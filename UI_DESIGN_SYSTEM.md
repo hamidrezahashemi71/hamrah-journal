@@ -597,7 +597,8 @@ Source: `client/features/settings/SettingsCategories.tsx`, `client/features/sett
   colour alone. `#/settings/<category>?account=<id>`.
 - **Registry**: every setting is in exactly one block of one category (`registry.ts`); `registry.test.ts` reads the
   schemas that store them, so an orphan or a duplicate is red. A block saves through the category (`category`), on its
-  own (`secret` — a token or a key, never in another write), by its rows (`rows`), or as pressed (`instant`) — or holds
+  own (`secret` — a token or a key, never in another write), by its rows (`rows`), or as pressed (`instant` — the theme,
+  the language, and «حساب»'s «اعلان‌ها»: a speaker per voice, the row named; DESK-NOTIFY-1, D-1097) — or holds
   nothing to save (`none`): «افزونه‌ها» (MOD-1, D-1058), the eighth category, before «شبیه‌ساز» (which stays last), its
   icon the pack's `listLines`. Its one block is a compact table from the module registry, one row per area — Part ·
   Contacts · Needs · Version seen — every cell in words (never blank, never a guessed version), hosts and versions left
@@ -758,7 +759,7 @@ Source: `client/features/live-guard/AlertRow.tsx`, `client/features/live-guard/a
 - Don't: removing the line; a strikethrough; hiding the gate's row on the send dialog.
 
 ### A voice: the speaker (DESK-NOTIFY-1)
-Source: `client/design/Speaker.tsx`
+Source: `client/design/Speaker.tsx`, `client/features/settings/voices/VoicesBlock.tsx`
 - **One meaning: "this makes a notice or a sound"** (D-1096). Wherever he turns a voice of the journal on or off, it is a
   `Speaker` (§3) — never a word button, a checkbox or the bell (the bell stays the bell: reminders and price alerts, and
   NOTIF-1's centre later). Where it stands alone — a line, a box's head — its words are only in its tooltip and name.
@@ -770,8 +771,9 @@ Source: `client/design/Speaker.tsx`
   the name 13 px `--text-secondary`; applied as pressed (`instant`), outside the category's «ذخیره».
 - **No switch is the desktop door's** (D-1095): each voice checks its own before it speaks. EXEC-CANCEL-1's refused-cancel
   window has none, by his ruling — it is about a live order.
-- Its users are listed here as they are built: DESK-NOTIFY-1A — none yet beyond the shelf; DESK-NOTIFY-1B converts the
-  guard's «ساکت تا پایان روز», the tips' «desktop» and «صدای شرط‌های پلن», and adds the signals box's.
+- Its users are listed here as they are built: **Settings → the account → «اعلان‌ها»** (D-1097) — one row, «صدای پر شدن
+  پلن», on by default, the account's on the server (0084); DESK-NOTIFY-1B converts the guard's «ساکت تا پایان روز», the
+  tips' «desktop» and «صدای شرط‌های پلن», and adds the signals box's (its switch is in the box only, no Settings row).
 - Don't: a voice switch with visible words outside Settings; "off" drawn by colour alone; a second off ink.
 
 ### Mistake suggestion and the mistakes box (SMB7-A)

@@ -25,6 +25,7 @@ import type { CategoryId } from './categories.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
 import { TELEGRAM_WORDS } from './telegram/locale/index.ts'
 import { TELEGRAM_RULES_WORDS } from './telegram-rules/locale/index.ts'
+import { VOICES_WORDS } from './voices/locale/index.ts'
 
 /**
  * **Every setting, in exactly one category** (UX-6B, D-819) — the registry the page draws from and searches, and that
@@ -40,7 +41,7 @@ import { TELEGRAM_RULES_WORDS } from './telegram-rules/locale/index.ts'
  * `labels` are the words the block shows, for the search box — the same locale entries it renders.
  */
 export const BLOCK_IDS = [
-  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'exec-rules', 'plan-build-rules', 'identity',
+  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'exec-rules', 'plan-build-rules', 'identity', 'voices',
   'telegram', 'ai-key', 'executor-token',
   'ai-rules',
   'telegram-rules', 'condition-sound',
@@ -131,6 +132,9 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
     settings: prefixed('guard', ['identity_text', 'setup_challenge_from']),
     labels: from(ROUTINE_WORDS, ({ settings: w }) => [w.title, w.identity, w.challenge]),
   },
+  // DESK-NOTIFY-1 (0084, D-1097): the fill's sound, the account's own and on the server — applied as pressed, like the theme.
+  // The signals' notice (`voices.signal_notice`) is the signals box's switch alone, by his ruling — in no block here.
+  voices: { category: 'account', save: 'instant', settings: ['voices.fill_sound'], labels: from(VOICES_WORDS, (w) => [w.title, w.fill.label]) },
   'ai-rules': {
     category: 'chat', save: 'category',
     settings: prefixed('guard', ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates']),

@@ -19,6 +19,7 @@ import {
   type GuardThresholds,
   type PropRules,
 } from '../../shared/schemas/guard-settings.ts'
+import { VOICE_COLUMNS, VOICE_DEFAULTS, VoiceSettingsSchema, VoiceSwitchSchema, type VoiceColumn, type VoiceSettings } from '../../shared/schemas/voice-settings.ts'
 import type { Db } from '../db/connection.ts'
 
 /**
@@ -60,10 +61,13 @@ const AI_RULE_COLUMNS = ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates'] 
 const PLAN_BUILD_RULE_COLUMNS = ['stop_atr_sp2l_hundredths', 'stop_atr_blsh_hundredths', 'stop_atr_trend_hundredths', 'entry_far_atr_hundredths'] as const
 /** 0062 (SMB7-C): his identity sentence and the 30-day one-setup challenge's start. */
 const IDENTITY_COLUMNS = ['identity_text', 'setup_challenge_from'] as const
-const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS, ...AI_RULE_COLUMNS, ...PLAN_BUILD_RULE_COLUMNS, ...IDENTITY_COLUMNS]
+const ALL_COLUMNS: readonly string[] = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS, ...AI_RULE_COLUMNS, ...PLAN_BUILD_RULE_COLUMNS, ...IDENTITY_COLUMNS]
 const SETTINGS = ALL_COLUMNS.join(', ')
-/** A backup's row: every setting, and the retired columns beside them. */
-const STORED = [...ALL_COLUMNS, ...RETIRED_COLUMNS]
+/**
+ * A backup's row: every setting, the retired columns, and the two voices (0084, DESK-NOTIFY-1) — which are not in
+ * `ALL_COLUMNS`: no form's read or save names them, so a form's «ذخیره» can never write a voice back (`saveVoice`).
+ */
+const STORED = [...ALL_COLUMNS, ...RETIRED_COLUMNS, ...VOICE_COLUMNS]
 const COLUMNS = `account_id, ${STORED.join(', ')}, updated_at`
 
 /** The columns held as JSON text in the table and as arrays above it. */
@@ -94,8 +98,10 @@ export function getGuardSettings(db: Db, accountId: string): GuardSettings {
  */
 function upsert(db: Db, accountId: string, columns: readonly string[], values: Record<string, unknown>, updatedAt: string): void {
   const defaults = toTable({ account_id: accountId, ...DEFAULT_GUARD_SETTINGS, updated_at: updatedAt })
-  // A retired column is named only by a restore, which hands it; a form's first save leaves it to the table's DEFAULT.
-  const inserted = [...ALL_COLUMNS, ...RETIRED_COLUMNS.filter((column) => columns.includes(column))]
+  // A column outside the forms' set — a retired one, a voice — is inserted only by the write that names it (a restore, a
+  // voice's press); a form's first save leaves it to the table's DEFAULT. Named in the update alone, a restore of a fresh
+  // row would land the DEFAULT, not the backup's value (data-integrity-reviewer's MAJOR on 0084's design).
+  const inserted = [...ALL_COLUMNS, ...columns.filter((column) => !ALL_COLUMNS.includes(column))]
   db.prepare(
     `INSERT INTO account_guard_settings (account_id, ${inserted.join(', ')}, updated_at)
      VALUES (@account_id, ${inserted.map((column) => `@${column}`).join(', ')}, @updated_at)
@@ -152,6 +158,24 @@ export function saveGuardSettings(db: Db, accountId: string, settings: GuardSett
   // Every setting, named — a retired column is a restore's alone, and stays as the table holds it.
   upsert(db, accountId, ALL_COLUMNS, GuardSettingsSchema.parse(settings), updatedAt)
   return getGuardSettings(db, accountId)
+}
+
+/** The account's two voices (0084, DESK-NOTIFY-1): its row's, or `VOICE_DEFAULTS` when it has none. Read at each decision. */
+export function getVoices(db: Db, accountId: string): VoiceSettings {
+  const row = db.prepare(`SELECT ${VOICE_COLUMNS.join(', ')} FROM account_guard_settings WHERE account_id = ?`).get(accountId) as Record<string, unknown> | undefined
+  return row === undefined ? VOICE_DEFAULTS : VoiceSettingsSchema.parse(row)
+}
+
+/**
+ * **One voice switched — its own column, and only it** (D-1097). `upsert`'s shape with the voice named in both halves: a
+ * first press on an account with no row creates it with every form default and the other voice at the table's DEFAULT;
+ * a later press changes that one column (and `updated_at`). No form's save names a voice, so neither undoes the other.
+ * The name is checked against `VOICE_COLUMNS` before it reaches the SQL text.
+ */
+export function saveVoice(db: Db, accountId: string, voice: VoiceColumn, on: boolean, updatedAt: string): VoiceSettings {
+  const column = VoiceSwitchSchema.shape.voice.parse(voice)
+  upsert(db, accountId, [column], { [column]: on ? 1 : 0 }, updatedAt)
+  return getVoices(db, accountId)
 }
 
 /** Every stored row, for a backup — ordered so two backups of one journal are byte-equal. */

@@ -15,7 +15,8 @@ import { listPushesOfDay } from '../repository/alert-pushes.ts'
 import { ignoreNews, listIgnoredNews, unignoreNews } from '../repository/news-ignores.ts'
 import { listTelegramSendsOfDay } from '../repository/telegram-sends.ts'
 import { listMutedTodayOfDay, listTelegramSkipsOfDay, muteToday, unmuteToday } from '../repository/telegram-skips.ts'
-import { getGuardSettings, saveAiRules, saveDayRules, saveExecRules, saveGuardThresholds, saveIdentity, savePlanBuildRules, savePropRules } from '../repository/guard-settings.ts'
+import { getGuardSettings, getVoices, saveAiRules, saveDayRules, saveExecRules, saveGuardThresholds, saveIdentity, savePlanBuildRules, savePropRules, saveVoice } from '../repository/guard-settings.ts'
+import { VoiceSwitchSchema } from '../../shared/schemas/voice-settings.ts'
 import { listPlanConditionsOfDay } from '../repository/plan-condition-events.ts'
 
 /**
@@ -128,6 +129,19 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
       const id = c.req.param('id')
       if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
       return c.json(saveIdentity(db, id, c.req.valid('json'), nowIsoWithOffset(now())))
+    })
+    /** The account's two voices (DESK-NOTIFY-1, 0084) — the fill's sound and the signals' desktop notice, as stored. */
+    .get('/accounts/:id/voices', (c) => {
+      const id = c.req.param('id')
+      if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
+      return c.json(getVoices(db, id))
+    })
+    /** A speaker pressed (D-1097): one voice on or off — its own column only, never a form's; applied as pressed. */
+    .put('/accounts/:id/voices', zValidator('json', VoiceSwitchSchema), (c) => {
+      const id = c.req.param('id')
+      if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
+      const { voice, on } = c.req.valid('json')
+      return c.json(saveVoice(db, id, voice, on, nowIsoWithOffset(now())))
     })
 }
 

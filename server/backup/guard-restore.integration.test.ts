@@ -7,11 +7,12 @@ import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { BackupSchema } from '../../shared/schemas/backup.ts'
 import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS, IDENTITY_DEFAULTS, PLAN_BUILD_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
 import type { ProfitLockDay, PyramidLegRow } from '../../shared/schemas/pyramid-facts.ts'
+import { VOICE_DEFAULTS } from '../../shared/schemas/voice-settings.ts'
 import { createAccount, deleteAccount } from '../repository/accounts.ts'
 import type { AlertPush } from '../../shared/schemas/alert-push.ts'
 import { listAllAlerts, recordAlert } from '../repository/alert-events.ts'
 import { listAllPushes, markLineSent, markLineUnsent, openPush, queuePushes } from '../repository/alert-pushes.ts'
-import { getGuardSettings, listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
+import { getGuardSettings, getVoices, listAllGuardSettings, saveGuardSettings, saveVoice } from '../repository/guard-settings.ts'
 import { listAllLegs, listAllLockDays, recordLeg, seeLockDay } from '../repository/pyramid-facts.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -23,6 +24,10 @@ import { restoreBackup } from './restore.ts'
  * warden's rule: coverage ships with its writer). A restore replaces every account, and both tables cascade with
  * them — left out of `journal.json`, one restore would quietly put his thresholds back to the defaults and erase the
  * record of every alert, which is what the compliance statistics will read.
+ *
+ * **And the two voices** (0084, DESK-NOTIFY-1, D-1097): both away from their defaults in this journal (the signals' notice
+ * on, the fill's sound off), so a backup or a restore that dropped one shows. Red-proofed against this file alone:
+ * `upsert`'s insert list without the voices (data-integrity-reviewer's MAJOR on the design) — a restore landed 0 / 1.
  */
 
 let temp: TempDb
@@ -34,6 +39,8 @@ afterEach(() => {
 })
 
 const NOW = new Date('2026-10-27T10:00:00+03:30')
+/** His two voices, both away from their defaults (0084): the signals' notice on, the fill's sound off. */
+const VOICES = { signal_notice: 1, fill_sound: 0 } as const
 const AT = '2026-10-12T12:16:38+03:30'
 const MINE = {
   no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
@@ -73,6 +80,8 @@ function journal() {
   const account = createAccount(temp.db, makeAccount())
   const untouched = createAccount(temp.db, makeAccount())
   saveGuardSettings(temp.db, account.id, MINE, AT)
+  saveVoice(temp.db, account.id, 'signal_notice', true, AT)
+  saveVoice(temp.db, account.id, 'fill_sound', false, AT)
   const alerts = [
     alertOf(account.id, '5b7f0c1e-9a3d-4f61-8e2a-0c4d6b1e7f20'),
     alertOf(account.id, '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', { rule: 'R1', subject: '', step: 50, level: 1, measured: { day_pnl_minor: -10_000 } }),
@@ -92,7 +101,7 @@ describe('the live guard across a restore', () => {
     const { account, alerts } = journal()
     const backup = exportJournal(temp.db, NOW)
     // `stale_plans`, retired (D-1030), rides in the row at the table's DEFAULT — no form writes it any more.
-    expect(backup.account_guard_settings).toEqual([{ account_id: account.id, ...MINE, stale_plans: 'ASK', updated_at: AT }])
+    expect(backup.account_guard_settings).toEqual([{ account_id: account.id, ...MINE, stale_plans: 'ASK', ...VOICES, updated_at: AT }])
     expect(backup.alert_events).toEqual(alerts)
     expect(backup.alert_pushes).toEqual([PUSH])
   })
@@ -117,12 +126,18 @@ describe('the live guard across a restore', () => {
     const { account, untouched, alerts, backUp, restore } = journal()
     const name = backUp()
     saveGuardSettings(temp.db, account.id, { ...MINE, no_stop_seconds: 5 }, AT)
+    saveVoice(temp.db, account.id, 'fill_sound', true, AT)
+    saveVoice(temp.db, account.id, 'signal_notice', false, AT)
     saveGuardSettings(temp.db, untouched.id, MINE, AT)
+    saveVoice(temp.db, untouched.id, 'signal_notice', true, AT)
     recordAlert(temp.db, alertOf(account.id, '9d2e3f40-5b6c-4d7e-8f90-a1b2c3d4e5f6', { step: 7 }))
 
     restore(name)
 
     expect(getGuardSettings(temp.db, account.id)).toEqual(MINE)
+    // The voices as the backup held them — not the table's DEFAULTs, not what was pressed since (0084).
+    expect(getVoices(temp.db, account.id)).toEqual(VOICES)
+    expect(getVoices(temp.db, untouched.id)).toEqual(VOICE_DEFAULTS)
     // It had no row when the backup was taken, so it is back on his current rules.
     expect(getGuardSettings(temp.db, untouched.id)).toEqual(DEFAULT_GUARD_SETTINGS)
     expect(listAllGuardSettings(temp.db)).toHaveLength(1)
@@ -155,6 +170,23 @@ describe('the live guard across a restore', () => {
     restore(stored.name)
 
     expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, ...AI_DEFAULTS })
+  })
+
+  it('restores a settings row from before 0084 with the voices’ defaults — the fill’s sound on, the notice off', () => {
+    const { account, restore } = journal()
+    const stored = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+    const file = path.join(stored.directory, 'journal.json')
+    const backup = JSON.parse(fs.readFileSync(file, 'utf8')) as { account_guard_settings: Record<string, unknown>[] }
+    const rows = backup.account_guard_settings.map(({ signal_notice, fill_sound, ...row }) => {
+      expect([signal_notice, fill_sound]).toEqual([1, 0])
+      return row
+    })
+    fs.writeFileSync(file, JSON.stringify({ ...backup, account_guard_settings: rows }))
+
+    restore(stored.name)
+
+    expect(getGuardSettings(temp.db, account.id)).toEqual(MINE)
+    expect(getVoices(temp.db, account.id)).toEqual(VOICE_DEFAULTS)
   })
 
   it('restores a settings row from before 0051 with «قواعد پلن»’s defaults, as the migration would have left it', () => {

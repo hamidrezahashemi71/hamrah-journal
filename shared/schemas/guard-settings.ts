@@ -8,6 +8,7 @@ import { EXEC_DEFAULTS, execRuleFields, execRuleRowFields, retiredExecRowFields 
 import { IDENTITY_DEFAULTS, identityFields, identityRowFields } from './identity-settings.ts'
 import { PLAN_BUILD_DEFAULTS, planBuildRuleFields, planBuildRuleRowFields } from './plan-build-settings.ts'
 import { PROP_BOUNDS, PROP_DEFAULTS, propRuleFields, propRuleRowFields } from './prop-rules.ts'
+import { voiceRowFields } from './voice-settings.ts'
 
 export { AI_DEFAULTS, AiRulesSchema, type AiRules } from './ai-settings.ts'
 export { EXEC_DEFAULTS, ExecRulesSchema, type ExecRules, type StalePlanMode } from './exec-settings.ts'
@@ -196,6 +197,7 @@ export const GuardSettingsRowSchema = z
     ...aiRuleRowFields,
     ...planBuildRuleRowFields,
     ...identityRowFields,
+    ...voiceRowFields, // 0084 (DESK-NOTIFY-1): the two voices — kept by a backup, never in the forms' set
     end_moods: dayRuleFields.end_moods.default([...DAY_RULE_DEFAULTS.end_moods]),
     balance_intraday: dayRuleFields.balance_intraday.default(DAY_RULE_DEFAULTS.balance_intraday),
     first_touch_warning: dayRuleFields.first_touch_warning.default(DAY_RULE_DEFAULTS.first_touch_warning),

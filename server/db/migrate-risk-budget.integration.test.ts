@@ -119,8 +119,8 @@ describe('the budget’s four columns', () => {
     expect(saveGuardSettings(temp.db, account.id, mine, INSTANT)).toEqual(mine)
     const off = { ...mine, budget_bp: null, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: null }
     expect(saveGuardSettings(temp.db, account.id, off, INSTANT)).toEqual(off)
-    // The backup's row also carries the retired `stale_plans` (D-1030), at its default.
-    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...off, stale_plans: 'ASK', updated_at: INSTANT }])
+    // The backup's row also carries the retired `stale_plans` (D-1030), and the two voices (0084), at their defaults.
+    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...off, stale_plans: 'ASK', signal_notice: 0, fill_sound: 1, updated_at: INSTANT }])
   })
 
   it('takes midnight as the end of the broker’s day: minute 0 is a time, not "off"', () => {
@@ -189,7 +189,8 @@ describe('the budget’s four columns', () => {
       executor_enabled: 0, plan_lapse_minutes: 60, stale_plans: 'ASK', // 0077: the lapse minutes, and the retired column a backup carries
       ai_model: 'claude-sonnet-5-5', ai_daily_budget_tokens: 50_000, ai_time_gates: 1,
       stop_atr_sp2l_hundredths: 100, stop_atr_blsh_hundredths: 100, stop_atr_trend_hundredths: 100, entry_far_atr_hundredths: 50,
-      identity_text: null, setup_challenge_from: null })
+      identity_text: null, setup_challenge_from: null,
+      signal_notice: 0, fill_sound: 1 }) // 0084 (DESK-NOTIFY-1): the voices' defaults — the notice off, the fill's sound on
     const partial = Object.fromEntries(Object.entries(DEFAULT_GUARD_SETTINGS).filter(([key]) => key !== 'budget_bp'))
     expect(GuardSettingsSchema.safeParse(partial).success).toBe(false)
   })

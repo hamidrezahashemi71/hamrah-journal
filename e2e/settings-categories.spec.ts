@@ -121,6 +121,31 @@ test('a «حساب» save sends that category’s routes, in the pane’s order,
   expect(await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json()).toMatchObject({ no_stop_seconds: 45, max_trades_per_day: 3 })
 })
 
+/**
+ * DESK-NOTIFY-1 (0084, D-1097): «اعلان‌ها» — the fill's sound is on for a new account; one press writes that one voice, as
+ * pressed, outside the category's save (nothing left to save, no leave question); it is the server's, so a reload keeps it.
+ */
+test('«اعلان‌ها»: the fill’s speaker is on, a press writes that voice alone, and a reload keeps it off', async ({ page }, testInfo) => {
+  const name = `Voices (${testInfo.project.name})`
+  const accountId = await accountByApi(page, name, NO_RULES)
+  await openSettings(page, 'account', accountId)
+  const speaker = page.locator('[data-voices] [data-voice="fill_sound"]')
+  await expect(speaker).toHaveAttribute('aria-pressed', 'true')
+  await expect(speaker).toHaveAttribute('data-icon', 'volume2')
+  const writes: string[] = []
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && request.url().includes('/api/')) writes.push(`${request.method()} ${new URL(request.url()).pathname}`)
+  })
+  await speaker.click()
+  await expect(speaker).toHaveAttribute('aria-pressed', 'false')
+  await expect(speaker).toHaveAttribute('data-icon', 'volumeX')
+  expect(writes).toEqual([`PUT /api/live/accounts/${accountId}/voices`])
+  await expect(page.locator('[data-settings-save]')).toBeDisabled()
+  expect(await (await page.request.get(`/api/live/accounts/${accountId}/voices`)).json()).toEqual({ signal_notice: 0, fill_sound: 0 })
+  await page.reload()
+  await expect(page.locator('[data-voices] [data-voice="fill_sound"]')).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('leaving a category with an edit asks first — the nav, the sidebar and the back button alike', async ({ page }) => {
   await openSettings(page, 'journal')
   const clock = page.locator('[data-local-clock]')
