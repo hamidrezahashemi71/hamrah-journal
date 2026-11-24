@@ -3,6 +3,10 @@
 # variables, never in the command (D-397). Writes USEFUL or NOT_NOW on stdout when one is pressed, nothing when it
 # times out or is closed.
 #
+# - A notice of the journal (EXEC-CANCEL-1, D-1090: a refused cancel) is the same window: its lines in HAMRAH_TIP_LINES,
+#   one per line, each in its own direction (HAMRAH_TIP_LINE_DIRS), in place of a tip's text; a mark before the first in
+#   HAMRAH_TIP_MARK's colour; no answer row when both answer words are empty; no countdown at 0 seconds - it stays until x.
+#
 # - Never takes the focus: shown with ShowActivated off and WS_EX_NOACTIVATE, so a key typed into MetaTrader lands there.
 # - Calm: a 200 ms fade and a small rise in, the same fade out (--motion); none when Windows' animations are off. It
 #   stays HAMRAH_TIP_SECONDS, and the clock stops while the pointer is over it.
@@ -47,10 +51,12 @@ Add-Type -Namespace HamrahTip -Name Native -MemberDefinition @'
     <StackPanel>
       <DockPanel>
         <Button x:Name="Close" DockPanel.Dock="Right" BorderThickness="0" Padding="6,0,6,2" Margin="8,0,0,0" VerticalAlignment="Top" Content="&#x2715;"/>
-        <TextBlock x:Name="Words" TextWrapping="Wrap" FontSize="15" LineHeight="25"/>
+        <StackPanel x:Name="Body">
+          <TextBlock x:Name="Words" TextWrapping="Wrap" FontSize="15" LineHeight="25"/>
+        </StackPanel>
       </DockPanel>
       <DockPanel Margin="0,10,0,0">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <StackPanel x:Name="Answers" DockPanel.Dock="Right" Orientation="Horizontal">
           <Button x:Name="Useful" Padding="8,2,8,3"/>
           <Button x:Name="NotNow" Padding="8,2,8,3" Margin="6,0,0,0"/>
         </StackPanel>
@@ -82,11 +88,38 @@ $mentor.Text = $env:HAMRAH_TIP_MENTOR
 $mentor.FlowDirection = Direction $env:HAMRAH_TIP_MENTOR_DIR
 $mentor.HorizontalAlignment = 'Left'
 $mentor.Foreground = Brush $env:HAMRAH_TIP_QUIET
+# A notice: each line its own text block in its own direction, in place of the tip's words; the mark before the first.
+if (-not [string]::IsNullOrEmpty($env:HAMRAH_TIP_LINES)) {
+  $lines = @($env:HAMRAH_TIP_LINES -split "`n")
+  $dirs = @([string]$env:HAMRAH_TIP_LINE_DIRS -split "`n")
+  $words.Visibility = 'Collapsed'
+  $body = Part 'Body'
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    $line = New-Object System.Windows.Controls.TextBlock
+    $line.TextWrapping = 'Wrap'
+    $line.FontSize = 15
+    $line.LineHeight = 25
+    $line.Foreground = Brush $env:HAMRAH_TIP_INK
+    $line.FlowDirection = Direction $(if ($i -lt $dirs.Count) { $dirs[$i] } else { '' })
+    if ($i -gt 0) { $line.Margin = New-Object System.Windows.Thickness (0, 4, 0, 0) }
+    if ($i -eq 0 -and -not [string]::IsNullOrEmpty($env:HAMRAH_TIP_MARK)) {
+      $mark = New-Object System.Windows.Documents.Run
+      $mark.Text = [string][char]0x2716 + ' '
+      $mark.Foreground = Brush $env:HAMRAH_TIP_MARK
+      [void]$line.Inlines.Add($mark)
+    }
+    $run = New-Object System.Windows.Documents.Run
+    $run.Text = $lines[$i]
+    [void]$line.Inlines.Add($run)
+    [void]$body.Children.Add($line)
+  }
+}
+if ([string]::IsNullOrEmpty($env:HAMRAH_TIP_USEFUL) -and [string]::IsNullOrEmpty($env:HAMRAH_TIP_NOT_NOW)) { (Part 'Answers').Visibility = 'Collapsed' }
 foreach ($pair in @(@('Useful', $env:HAMRAH_TIP_USEFUL), @('NotNow', $env:HAMRAH_TIP_NOT_NOW), @('Close', $env:HAMRAH_TIP_CLOSE))) {
   $button = Part $pair[0]
   if ($pair[0] -ne 'Close') { $button.Content = $pair[1] }
   $button.ToolTip = $pair[1]
-  [System.Windows.Automation.AutomationProperties]::SetName($button, $pair[1])
+  [System.Windows.Automation.AutomationProperties]::SetName($button, [string]$pair[1])
   $button.Foreground = Brush $env:HAMRAH_TIP_INK
   $button.BorderBrush = Brush $env:HAMRAH_TIP_EDGE
   $button.Tag = Brush $env:HAMRAH_TIP_HOVER
@@ -140,7 +173,8 @@ $window.Add_ContentRendered({
   $window.Left = if ($rtl) { $area.Left + 16 } else { $area.Right - $window.ActualWidth - 16 }
   $window.Top = $area.Bottom - $window.ActualHeight - 16
   Fade 1 $null
-  $timer.Start()
+  # A notice stays until x: no countdown at 0 seconds (and the server gave its child no kill timer).
+  if ($seconds -gt 0) { $timer.Start() }
 })
 $window.Add_Closed({ [System.Windows.Threading.Dispatcher]::CurrentDispatcher.InvokeShutdown() })
 $window.Show()

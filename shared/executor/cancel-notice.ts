@@ -1,4 +1,5 @@
-import { lotsTextOf } from './protocol.ts'
+import { lotsTextOf, type RefusalCode } from './protocol.ts'
+import { refusalWordsOf, type RefusalWords } from './refusal-words.ts'
 
 /**
  * **A refused cancel, said** (EXEC-CANCEL-1, D-1089, D-1090) — one sentence for the page's toast and the server's desktop
@@ -48,4 +49,22 @@ export function orderNameOf(order: NamedOrder, words: NoticeWords): string {
   const parts = [order.symbol, side, lots].filter((part): part is string => part !== null)
   if (parts.length > 0) return parts.join(' ')
   return order.ticket === null ? '' : `#${order.ticket.replace(/^ORDER:/u, '')}`
+}
+
+/** A refused cancel as the desktop window says it: which orders, why, and MetaTrader's moment of it. */
+export interface RefusedCancelFacts {
+  readonly orders: readonly NamedOrder[]
+  readonly code: RefusalCode
+  readonly retcode: number | null
+  /** The answer's `at_broker` — the broker's wall clock, `YYYY-MM-DDTHH:MM:SS`. */
+  readonly atBroker: string
+}
+
+/**
+ * **The desktop window's notice of a refused cancel** (D-1090): one line — the page toast's own sentence, a CANCEL_ALL's
+ * orders named together — and the quiet line where a tip's mentor sits: «10:56 بروکر».
+ */
+export function cancelNoticeOf(facts: RefusedCancelFacts, words: NoticeWords, refusal: RefusalWords): { readonly lines: readonly string[]; readonly quiet: string } {
+  const names = facts.orders.map((order) => orderNameOf(order, words)).join(words.join)
+  return { lines: [words.refused(names, refusalWordsOf(facts.code, facts.retcode, refusal))], quiet: words.brokerTime(facts.atBroker.slice(11, 16)) }
 }

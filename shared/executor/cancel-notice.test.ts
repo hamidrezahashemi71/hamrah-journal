@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CANCEL_NOTICE_WORDS, orderNameOf } from './cancel-notice.ts'
+import { CANCEL_NOTICE_WORDS, cancelNoticeOf, orderNameOf } from './cancel-notice.ts'
 import { REFUSAL_WORDS, refusalWordsOf } from './refusal-words.ts'
 
 /**
@@ -28,5 +28,24 @@ describe('the refusal’s sentence', () => {
       .toBe('متاتریدر لغو سفارش XAUUSD فروش 0.16 را نپذیرفت: متاتریدر به سرور بروکر وصل نبود (کد 10031) — سفارش هنوز در متاتریدر است.')
     expect(CANCEL_NOTICE_WORDS.en.refused(orderNameOf(HIS, CANCEL_NOTICE_WORDS.en), refusalWordsOf('DISABLED', null, REFUSAL_WORDS.en)))
       .toBe('MetaTrader refused to cancel XAUUSD sell 0.16: the executor is switched off — the order is still in MetaTrader.')
+  })
+})
+
+describe('the desktop window’s notice (D-1090)', () => {
+  it('one line — the toast’s sentence — and the quiet line, MetaTrader’s moment on the broker’s clock', () => {
+    expect(cancelNoticeOf({ orders: [HIS], code: 'SEND_FAILED', retcode: 10_031, atBroker: '2026-11-23T10:56:16' }, CANCEL_NOTICE_WORDS.fa, REFUSAL_WORDS.fa)).toEqual({
+      lines: ['متاتریدر لغو سفارش XAUUSD فروش 0.16 را نپذیرفت: متاتریدر به سرور بروکر وصل نبود (کد 10031) — سفارش هنوز در متاتریدر است.'],
+      quiet: '10:56 بروکر',
+    })
+  })
+
+  it('a CANCEL_ALL’s orders named together, in either language', () => {
+    const two = [HIS, { ...HIS, symbol: 'US30', direction: 'LONG', lots_hundredths: 10 } as const]
+    expect(cancelNoticeOf({ orders: two, code: 'DISABLED', retcode: null, atBroker: '2026-11-23T10:56:16' }, CANCEL_NOTICE_WORDS.en, REFUSAL_WORDS.en)).toEqual({
+      lines: ['MetaTrader refused to cancel XAUUSD sell 0.16, US30 buy 0.10: the executor is switched off — the order is still in MetaTrader.'],
+      quiet: '10:56 broker time',
+    })
+    expect(cancelNoticeOf({ orders: two, code: 'DISABLED', retcode: null, atBroker: '2026-11-23T10:56:16' }, CANCEL_NOTICE_WORDS.fa, REFUSAL_WORDS.fa).lines[0])
+      .toContain('XAUUSD فروش 0.16، US30 خرید 0.10')
   })
 })

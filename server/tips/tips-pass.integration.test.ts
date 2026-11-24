@@ -12,7 +12,7 @@ import { lesson, T10_SOURCE, watching } from '../test-support/tips.ts'
 import { QUIET_AFTER_MS } from '../domain/tips/hold.ts'
 import { createTipMemory, type TipMemory } from './memory.ts'
 import { createTipPass } from './pass.ts'
-import type { TipWindowRequest } from './window.ts'
+import type { TipWindow } from './window.ts'
 
 /**
  * **The rotation's window, on the loop** (MENTOR-1B; SMB7 item 2): it speaks for the watched account only after his
@@ -29,14 +29,14 @@ let now: Date
 let status: GuardStatus
 let memory: TipMemory
 let accountId: string
-let opened: { request: TipWindowRequest; answer: (response: TipResponse) => void }[]
+let opened: { request: Parameters<TipWindow>[0]; answer: (response: TipResponse) => void }[]
 
 function pass(desktop = true) {
   return createTipPass({
     db: temp.db, now: () => now, newId: () => crypto.randomUUID(), status: () => status, memory,
     settings: () => ({ max_per_day: 5, repeat_gap_days: 7, window_seconds: 30, desktop }),
     window: (request, answer) => { opened.push({ request, answer }) }, language: () => 'fa', afterWrite: () => undefined,
-    palette: () => ({ ground: '#2a2620', edge: '#554e44', ink: '#ede7dd', quiet: '#a59b91', hover: '#3a342c' }),
+    palette: () => ({ ground: '#2a2620', edge: '#554e44', ink: '#ede7dd', quiet: '#a59b91', hover: '#3a342c', mark: '#da886c' }),
   })
 }
 const tick = (rotation: ReturnType<typeof pass>, at: number): void => { now = new Date(at); rotation.tick(now, { accountId, login: 96_938 }) }
@@ -95,7 +95,7 @@ describe('the rotation’s window', () => {
     tick(rotation, fill)
     expect(opened).toEqual([])
     tick(rotation, fill + QUIET_AFTER_MS)
-    expect(opened.map((one) => one.request.text)).toEqual(['درس 10'])
+    expect(opened.map((one) => ('text' in one.request ? one.request.text : null))).toEqual(['درس 10'])
   })
 
   it('writes his press in the window as the impression’s answer, once', () => {

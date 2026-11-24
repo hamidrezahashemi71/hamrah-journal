@@ -9,11 +9,12 @@ import { headerCallDay } from '../http/account-broker-day.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { getCard } from '../repository/cards.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
-import { markCancelRefused } from '../repository/executor-cancels.ts'
+import { keptRetcodeOf, markCancelRefused } from '../repository/executor-cancels.ts'
 import { applyAck, listAwaitingAnswers, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { setShowOnChart } from '../repository/plan-chart.ts'
 import { getClosure } from '../repository/plan-closures.ts'
 import { writeCancel } from './cancel.ts'
+import { announceRefusals, type RefusedCancel } from './refused-notice.ts'
 import type { ExecutorDeps } from './service.ts'
 
 /**
@@ -35,6 +36,10 @@ import type { ExecutorDeps } from './service.ts'
  *
  * A failure is reported and the rest of the tick goes on; the next tick tries again (a cancel is marked only once its
  * file is in place, `writeCancel`).
+ *
+ * **A refused cancel is said on the desktop, once** (EXEC-CANCEL-1, D-1090; his rulings of 2026-11-23 14:34 and 14:38): any
+ * cancel's — his, a closed plan's, E-6's — each leaves an order the journal meant to remove; one window per refusal this
+ * tick wrote, naming its orders still placed (`announceRefusals`). E-6's removals themselves stay silent.
  */
 export interface ExecutorPass {
   tick(): void
@@ -72,13 +77,17 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
     }
   }
 
-  function readCancelAnswer(order: ExecutorOrder, at: string): void {
-    if (order.cancel_id === null || order.cancel_refusal !== null) return
+  /** A cancel's refusal, kept — and handed on for its window only when this read wrote it (once per refusal, D-1090). */
+  function readCancelAnswer(order: ExecutorOrder, at: string): RefusedCancel | null {
+    if (order.cancel_id === null || order.cancel_refusal !== null) return null
     const text = deps.files.read(ackFileOf(order.login, order.cancel_id, 1))
     const ack = text === null ? null : parseAck(text)
-    if (ack?.id !== order.cancel_id || ack.status !== 'REFUSED' || ack.reason === null) return
+    if (ack?.id !== order.cancel_id || ack.status !== 'REFUSED' || ack.reason === null) return null
+    if (!(CANCEL_REFUSAL_CODES as readonly string[]).includes(ack.reason)) return null
+    const code = ack.reason as CancelRefusalCode
     // MetaTrader's code is kept with a SEND_FAILED (0083) — 10031 is no connection to the broker, not the broker refusing.
-    if ((CANCEL_REFUSAL_CODES as readonly string[]).includes(ack.reason)) markCancelRefused(deps.db, order.cancel_id, ack.reason as CancelRefusalCode, ack.code, at)
+    if (markCancelRefused(deps.db, order.cancel_id, code, ack.code, at) === 0) return null
+    return { cancelId: order.cancel_id, code, retcode: keptRetcodeOf(code, ack.code), atBroker: ack.at_broker }
   }
 
   function planClosed(order: ExecutorOrder): boolean {
@@ -102,14 +111,18 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
     tick() {
       const instant = deps.now()
       const at = instant.toISOString()
+      const refused: RefusedCancel[] = []
       for (const order of listAwaitingAnswers(deps.db)) {
         try {
           readAnswers(order, at)
-          readCancelAnswer(order, at)
+          const refusal = readCancelAnswer(order, at)
+          if (refusal !== null) refused.push(refusal)
         } catch (cause: unknown) {
           report(cause)
         }
       }
+      // Once every live order's answers of the tick are read: an order a CANCEL_ALL removed meanwhile is not named (R11).
+      announceRefusals(deps, refused, report)
       // Not yet cancelled, at any age (UX-10C, M7: an order whose end never came may still be in MetaTrader). A SENT one is
       // skipped by `writeCancel` until its PLACED answer (M2).
       const unended = listAwaitingAnswers(deps.db).filter((order) => order.cancel_id === null)

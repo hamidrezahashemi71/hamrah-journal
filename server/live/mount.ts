@@ -36,7 +36,7 @@ import { rememberingPositions } from './last-positions.ts'
 import { createGuard, type Guard } from './tick.ts'
 import type { Toast } from './toast.ts'
 import { mountTips } from '../tips/mount.ts'
-import { TIP_WINDOW_OFF, type TipWindow } from '../tips/window.ts'
+import { DESK_DOOR_OFF, TIP_WINDOW_OFF, type DeskDoor, type TipWindow } from '../tips/window.ts'
 import { createReminderPass } from '../reminders/pass.ts'
 import { mountExecutor } from '../executor/mount.ts'
 import { mountPlanLapse } from '../plan-lapse/mount.ts'
@@ -142,8 +142,10 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   // The recorder's calendar (R22/R23) and his price alerts against MetaTrader's quote (R24), 5L-D.
   const news = createNewsPass({ db, calendar })
   const prices = createPricePass({ db, quotes })
+  // The journal's one desktop door (EXEC-CANCEL-1, D-1090): late-bound — the executor is mounted before the tips that build it.
+  let door: DeskDoor = DESK_DOOR_OFF
   // The plan executor (EXEC-1): request files into MetaTrader's Common folder on his press; the guard's judgings feed its gates.
-  const executor = mountExecutor({ app, db, env, secretsRoot, quotes, instance, calendar, commissionFree })
+  const executor = mountExecutor({ app, db, env, secretsRoot, quotes, instance, calendar, commissionFree, notice: { say: (request) => { door.say(request) }, language: () => appLanguage.read() } })
   // SIG-A (D-852, D-856): M1 bars with their open and close, read by the shadow pass (off in the simulator) and the
   // condition engine (D-860, on in it), which takes the open positions from the guard's own read.
   const ohlc = createOhlcBarsSource(connectorUrl)
@@ -165,7 +167,8 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   app.route(PREP_PATH, prepRoutes({ db, now: () => new Date() }))
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
-  const tips = mountTips({ app, db, dataRoot, newId, afterWrite, window: tipWindow, language: () => appLanguage.read(), status: () => (on ? guard.status() : { state: 'off' }) })
+  const { pass: tips, door: tipsDoor } = mountTips({ app, db, dataRoot, newId, afterWrite, window: tipWindow, language: () => appLanguage.read(), status: () => (on ? guard.status() : { state: 'off' }) })
+  door = tipsDoor
   mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), laterOf(signals.changedAt(), outcomeDays.changedAt()), conditions.changedAt(), [breakouts, outcomes, tips, prep, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
   app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId), withheldOf: (accountId) => outcomeDays.withheldOf(accountId), watching: (accountId) => watched()?.accountId === accountId, csv: { pickFolder: folderPickerFor(env), exportRoot, dataRoot, newId } }))
   app.route(EDGE_HEALTH_PATH, edgeHealthRoutes({ db }))

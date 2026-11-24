@@ -13,6 +13,7 @@ import { endsMarkOf } from '../repository/executor-orders.ts'
 import { answering, dealtOfJudged } from './day-facts.ts'
 import { createExecFiles, execFolder } from './exec-files.ts'
 import { createExecutorPass, type ExecutorPass } from './pass.ts'
+import type { CancelNoticeDoor } from './refused-notice.ts'
 import { createExecutorTokenStore } from './token-store.ts'
 
 /**
@@ -54,8 +55,10 @@ export function executorJudgings(db: Db): ExecutorJudgings {
   }
 }
 
-export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, calendar, commissionFree = false }: {
+export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, calendar, commissionFree = false, notice }: {
   app: Hono; db: Db; env: NodeJS.ProcessEnv; secretsRoot: string; quotes: QuoteSource; instance: JournalInstance; calendar: CalendarSource; commissionFree?: boolean | undefined
+  /** The desktop door, for a refused cancel's window (EXEC-CANCEL-1, D-1090); none in a test that mounts no tips. */
+  notice?: CancelNoticeDoor | undefined
 }): ExecutorWiring {
   const judgings = executorJudgings(db)
   const deps = {
@@ -72,6 +75,8 @@ export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, cal
     instance,
     // The news windows an order's life may cross, said in the send dialog (UX-11A2 item 6) — the guard's own calendar.
     calendar,
+    // A refused cancel's desktop window (EXEC-CANCEL-1): the journal's one door, handed in — never imported.
+    notice,
   }
   app.route(EXECUTOR_PATH, executorRoutes(deps))
   return { pass: createExecutorPass(deps), ...judgings }

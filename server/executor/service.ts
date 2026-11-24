@@ -25,6 +25,7 @@ import { dayFactsOf, freshJudged, ownOrdersOfJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
 import { conditionVerdictOf, heartbeatOf, lifeFactsOf, type BadLevel } from './send-conditions.ts'
 import { previewOf, type SendPreview } from './send-preview.ts'
+import type { CancelNoticeDoor } from './refused-notice.ts'
 import type { ExecutorTokenStore } from './token-store.ts'
 
 /**
@@ -47,6 +48,8 @@ export interface ExecutorDeps {
   readonly instance?: JournalInstance
   /** The recorder's calendar — the news windows an order's life may cross (UX-11A2 item 6). Absent: none said. */
   readonly calendar?: CalendarSource
+  /** The desktop door, for a refused cancel's window (EXEC-CANCEL-1, D-1090). Absent: none is drawn. */
+  readonly notice?: CancelNoticeDoor | undefined
 }
 
 export type { SendPreview } from './send-preview.ts'

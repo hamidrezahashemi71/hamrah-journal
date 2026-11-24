@@ -3,9 +3,9 @@ import type { Theme } from '../../shared/theme.ts'
 /**
  * **The tip window's colours, read from the app's own token sheet** (MENTOR-1B, the owner's ruling R1: "the app's
  * colours") — `client/design/tokens.css` stays the one place a colour is written (`palette-use.test.ts`); the window is
- * handed the resolved values of five semantic tokens for the theme the page last reported — any of `shared/theme.ts`'s:
+ * handed the resolved values of six semantic tokens for the theme the page last reported — any of `shared/theme.ts`'s:
  * dark is `:root`, every other its own `:root[data-theme='…']` block over it, as the cascade lays them (D-1021). Pure: the
- * sheet's text in, five hex colours out, or null when one does not resolve to a plain hex (the window is then not shown,
+ * sheet's text in, six hex colours out, or null when one does not resolve to a plain hex (the window is then not shown,
  * and said).
  */
 export interface TipPalette {
@@ -19,10 +19,12 @@ export interface TipPalette {
   readonly quiet: string
   /** `--bg-raised-hover`: a button pointed at. */
   readonly hover: string
+  /** `--danger`: a notice's ✖ — a refused cancel (EXEC-CANCEL-1, scope-warden's cut 9: exactly the page's error toast). */
+  readonly mark: string
 }
 
 const TOKENS: Readonly<Record<keyof TipPalette, string>> = {
-  ground: '--bg-raised', edge: '--border-strong', ink: '--text-primary', quiet: '--text-secondary', hover: '--bg-raised-hover',
+  ground: '--bg-raised', edge: '--border-strong', ink: '--text-primary', quiet: '--text-secondary', hover: '--bg-raised-hover', mark: '--danger',
 }
 
 /** The custom properties declared in the first block opened by `selector`. */

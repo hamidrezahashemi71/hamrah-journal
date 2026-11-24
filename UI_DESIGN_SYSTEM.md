@@ -546,6 +546,10 @@ Source: `client/features/tips/TipCard.tsx`, `client/features/tips/TipsProvider.t
   direction; it never takes the focus, fades and rises in over `--motion` and out the same (none when Windows' animations
   are off), stays the set seconds (default 30) and pauses while pointed at; «به‌دردبخور بود» · «الان نه» · ×. Never
   while a dialog of the journal is open, nor a minute after; never in the simulator or a test journal.
+- **The same window says a refused cancel** (EXEC-CANCEL-1, D-1090 — the journal's one desktop door): the page toast's own
+  sentence, a ✖ before it in `--danger`, the broker moment «10:56 بروکر» in the mentor's place, no answer row, **no
+  countdown — it stays until ×**; once per refusal, with the page closed too; no switch of its own. Never Telegram, never the
+  Windows toast.
 - **The day's useful tips** (SMB7 item 3): a `SideBox` beside the day's cards, today only — his liked tips, quiet —
   directly under the mistakes box (SMB7-A, R4).
 - Don't: a tip in the sticky foot (it would lie over the cards — S5); a tip that pulses, counts down or colours itself;

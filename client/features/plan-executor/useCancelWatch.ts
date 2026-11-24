@@ -59,6 +59,8 @@ export function useCancelWatch(plan: Card, newest: ExecutorOrder | null): number
     const quiet = mountedAt >= deadline
     let gone = false
     const read = async (): Promise<void> => {
+      // The bound is reached: the face is judged now, whatever the read does — a read that never settles cannot hold it shut.
+      setNowMs(Date.now())
       const orders = await readPlanOrders(planId).catch(() => null)
       if (gone) return
       const at = Date.now()
