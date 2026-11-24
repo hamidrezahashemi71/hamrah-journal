@@ -10,6 +10,7 @@ import { getAccount } from '../repository/accounts.ts'
 import { listCardsByDay } from '../repository/cards.ts'
 import { answerImpression, listImpressionsOfDay } from '../repository/lesson-impressions.ts'
 import { showTips, tipPosition, type TipDeps } from './look.ts'
+import { openCountOf } from './memory.ts'
 import type { TipPalette } from './palette.ts'
 import type { TipWindow } from './window.ts'
 
@@ -46,8 +47,7 @@ export function createTipPass(deps: TipPassDeps): LoopPass {
       if (day === null) return
       const status = deps.status()
       const nowMs = now.getTime()
-      const count = status.state === 'watching' && status.account_id === account.id ? (status.open_positions ?? null) : null
-      const positionsChangedAtMs = deps.memory.positions(account.id, count, nowMs)
+      const positionsChangedAtMs = deps.memory.positions(account.id, openCountOf(status, account.id), nowMs)
       const rotations = listImpressionsOfDay(deps.db, account.id, day).filter((row) => row.trigger_code === ROTATION)
       const last = rotations.at(-1)
       const due = rotationDueAtMs({

@@ -167,7 +167,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   app.route(PREP_PATH, prepRoutes({ db, now: () => new Date() }))
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
-  const { pass: tips, door: tipsDoor } = mountTips({ app, db, dataRoot, newId, afterWrite, window: tipWindow, language: () => appLanguage.read(), status: () => (on ? guard.status() : { state: 'off' }) })
+  const { pass: tips, door: tipsDoor } = mountTips({ app, db, dataRoot, newId, afterWrite, window: tipWindow, language: () => appLanguage.read(), status: () => (on ? guard.status() : { state: 'off' }), origin })
   door = tipsDoor
   mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), laterOf(signals.changedAt(), outcomeDays.changedAt()), conditions.changedAt(), [breakouts, outcomes, tips, prep, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
   app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId), withheldOf: (accountId) => outcomeDays.withheldOf(accountId), watching: (accountId) => watched()?.accountId === accountId, csv: { pickFolder: folderPickerFor(env), exportRoot, dataRoot, newId } }))

@@ -6126,3 +6126,62 @@ count as «HH:MM:SS lots», Latin tabular digits in a left-to-right isolate — 
 
 - **Q1** — the count: «2 معامله» (as the week note wrote it) or «2 ترید»? → proposed **«2 معامله»** (the after-result
   dialog's own noun, «پس از نتیجه»; «معامله» is the #trade kind's Farsi name).
+
+## 150. DESK-NOTIFY-1 — the desktop speaks: a plan's fill heard, a new shadow signal on the desktop, one speaker for every voice (D-1095 …) — **PROPOSED**, for his ruling
+
+English is the source (O4). Every string of the plan's §7, at once, so he rules once: **1A** (built 2026-11-24, BATCH 3)
+uses rows 1, 5–7, 16–18; **1B** (BATCH 4) the rest — written here now so the words are ruled before its code. `{time}` is
+HH:MM of his clock (the deal's or the signal's own minute, the box's rule), the quiet line's `{time}` the broker's. `{side}`
+is the plans' own «خرید» / «فروش» (approved). `{lots}` the trade's own volume (`0.08`), `{ref}` the plan's reference id
+(`P-…`) — left out with its «·» when a plan from before 0067 has none, never "null". Latin digits throughout. No money and
+no price on a fill's line. The speaker has no visible words: rows 2–12 are its accessible name (the first line of its
+tooltip) and the tooltip's second line, which says the state and what a press does. Kept, not reviewed again: the
+window's × «بستن» (§112), «صدای شرط‌های پلن» and the tips' «desktop» label (their own sections), the side words.
+
+### Settings → the account (`client/features/settings/voices`) — 1A
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `voices.title` | the block's title | Notices | اعلان‌ها |
+| 5 | `voices.fill.label` | the row's text and the speaker's name | Sound when a plan fills | صدای پر شدن پلن |
+| 6 | `voices.fill.on` | its tooltip, on | On — a short sound and a note in the screen's corner when a plan's order fills. | روشن — وقتی سفارش یک پلن پر شود، صدایی کوتاه و یادداشتی در گوشهٔ صفحه. |
+| 7 | `voices.fill.off` | its tooltip, off | Off — a fill is only written on its card. | خاموش — پر شدن فقط روی کارتش نوشته می‌شود. |
+
+### The fill's desktop window (`server/live/fill-words.ts`) — 1A
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 17 | `line` | one line per fill (two plans in one tick: two lines, one chime) | {time} · filled · {symbol} {side} {lots} · {ref} | {time} · پر شد · {symbol} {side} {lots} · {ref} |
+| 18 | `brokerTime` | the quiet line | {time} broker time | {time} بروکر *(= §148 row 4, approved)* |
+
+### A notice window's one press (`shared/tips/words.ts` `DESK_OPEN_WORDS`) — built in 1A, first pressed in 1B
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 16 | `DESK_OPEN_WORDS` | the signal window's press: the journal on that day | Open the journal | باز کردن ژورنال |
+
+### The signals box's speaker and the signal's window — 1B
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 2 | `notice.label` | the box head's speaker, its name | Desktop notice for new signals | اعلان سیگنال‌های تازه روی دسکتاپ |
+| 3 | `notice.on` | its tooltip, on | On — each new signal of today shows in the screen's corner. Press to turn it off. | روشن — هر سیگنال تازهٔ امروز در گوشهٔ صفحه نشان داده می‌شود. برای خاموش کردن بزنید. |
+| 4 | `notice.off` | its tooltip, off | Off — new signals stay in this box. Press to be told on the desktop. | خاموش — سیگنال‌های تازه فقط در همین جعبه می‌مانند. برای اعلان روی دسکتاپ بزنید. |
+| 13 | `window.line` | the signal window, line 1 | {time} · {symbol} {side} · shadow | {time} · {symbol} {side} · سایه |
+| 14 | `window.prices` | line 2 | E1 {e1} · SL {sl} · TP {tp} | E1 {e1} · SL {sl} · TP {tp} *(§102's marks, Latin in both)* |
+| 15 | `window.quiet` | the quiet line | Today's signals (shadow) · candle {time} broker | سیگنال‌های امروز (سایه) · کندل {time} بروکر |
+
+### The conversions to the speaker — 1B
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 8 | `muteToday.label` | an alert line's speaker, its name | This alert's voice | صدای این هشدار |
+| 9 | `muteToday.on` | its tooltip, on | On — press to silence it everywhere until the broker day ends; its rule still holds. | روشن — بزنید تا تا پایان روز بروکر همه‌جا ساکت شود؛ قانونش همچنان اجرا می‌شود. |
+| 10 | `muteToday.off` | its tooltip, off | Silent until the broker day ends — press to hear it again. | ساکت تا پایان روز بروکر — برای شنیدن دوباره بزنید. |
+| 11 | `tips.desktopOn` / `desktopOff` | the tips' «desktop» speaker, on / off | On — the mentor's window comes at its times. Press to turn it off. / Off — no window. Press to turn it on. | روشن — پنجرهٔ منتور در زمان‌هایش می‌آید. برای خاموش کردن بزنید. / خاموش — پنجره‌ای نمی‌آید. برای روشن کردن بزنید. |
+| 12 | `sound.on` / `off` | «صدای شرط‌های پلن»'s speaker, on / off | On — a short tone when a plan's rule fires. Press to turn it off. / Off. Press to turn it on. | روشن — وقتی قاعدهٔ یک پلن بزند، صدایی کوتاه. برای خاموش کردن بزنید. / خاموش. برای روشن کردن بزنید. |
+
+Leaving with 1B (their meaning moves to 8–10): `muteToday.mute`, `.muted`, `.hint`, `.undoHint`.
+
+- **Q1** — the fill's word: «پر شد» (his own, the week note's item 16) or «اجرا شد»? → proposed **«پر شد»**.
+- **Q2** — the block's title «اعلان‌ها» (Settings → the account) — the name NOTIF-1's centre will also want; proposed as is.

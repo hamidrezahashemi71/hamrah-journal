@@ -1,5 +1,10 @@
+import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import type { Theme } from '../../shared/theme.ts'
 import { busyUntilAfter } from '../domain/tips/hold.ts'
+
+/** The open positions the guard read for this account — null when it watches another, or none. */
+export const openCountOf = (status: GuardStatus, accountId: string): number | null =>
+  status.state === 'watching' && status.account_id === accountId ? (status.open_positions ?? null) : null
 
 /**
  * **What the tips keep in memory, never in the journal** (MENTOR-1B) — three facts of this run of the server:
