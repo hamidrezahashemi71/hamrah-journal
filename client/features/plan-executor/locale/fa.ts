@@ -1,3 +1,4 @@
+import { REFUSAL_WORDS } from '../../../../shared/executor/refusal-words.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
@@ -121,18 +122,9 @@ const fa: Words<typeof en> = {
     OWNER: 'به دستور شما', PLAN_CLOSED: 'پلن بسته شد', GATE_R1: 'حد ضرر روزانه', GATE_R6: 'سقف معاملات روز',
     GATE_R29: 'قانون Q1', GATE_R9: 'بودجهٔ روز', DAY_END: 'پایان روز',
   },
-  refusals: {
-    BAD_FILE: 'فایل درخواست خراب بود', BAD_TOKEN: 'توکن نادرست', WRONG_LOGIN: 'حساب دیگری در متاتریدر باز است',
-    STALE: 'درخواست دیر رسید', DUPLICATE_ID: 'شناسهٔ تکراری', UNKNOWN_SYMBOL: 'نماد در متاتریدر نیست',
-    NO_SL: 'حد ضرر ندارد', NO_TP: 'حد سود ندارد', SL_WRONG_SIDE: 'حد ضرر سمت اشتباه', TP_WRONG_SIDE: 'حد سود سمت اشتباه',
-    TOO_CLOSE: 'نزدیک‌تر از حد مجاز به قیمت', LOTS_INVALID: 'حجم نامعتبر', LOTS_ABOVE_MAX: 'حجم بیش از سقف اجراکننده',
-    RISK_ABOVE_MAX: 'ریسک بیش از سقف اجراکننده', MAX_PENDINGS: 'سفارش‌های معلق به سقف رسیده', EXPIRY_INVALID: 'زمان انقضا نامعتبر',
-    DISABLED: 'اجراکننده خاموش است', SEND_FAILED: 'بروکر نپذیرفت',
-  },
-  terminalRefusals: {
-    10017: 'معامله روی این حساب در متاتریدر غیرفعال است', 10018: 'بازار بسته است', 10019: 'مارجین کافی نیست',
-    10025: 'تغییری برای ثبت نبود', 10027: 'الگو تریدینگ در متاتریدر خاموش است (Ctrl+E)',
-  },
+  // The EA's refusals and the terminal's own retcodes — one table with the desktop window's (`shared/executor/refusal-words.ts`), §82.
+  refusals: REFUSAL_WORDS.fa.refusals,
+  terminalRefusals: REFUSAL_WORDS.fa.terminalRefusals,
   // §130 (UX-10C, D-1016) — APPROVED 2026-11-20 (Q1 one sentence for both refusals, Q2 «زیر نظر»): his cancel conditions in the send dialog, and on the card.
   conditions: {
     title: 'شرط‌های لغو',
@@ -192,7 +184,7 @@ const fa: Words<typeof en> = {
     warnOnly: 'اینجا ✖ فقط هشدار است — پلن ذخیره می‌شود، ارسال نه.',
     lotsAtCap: (lots: string) => `با ${lots} لات زیر سقف می‌ماند.`,
   },
-  retcode: (code: number) => ` (کد ${String(code)})`,
+  retcode: REFUSAL_WORDS.fa.retcode,
   settings: {
     title: 'اجرای پلن',
     intro: 'یک پلن ذخیره‌شده با فشار شما به‌صورت یک سفارش معلق به متاتریدر فرستاده می‌شود. ژورنال فقط فایل درخواست می‌نویسد؛ HamrahExecutor در متاتریدر آن را می‌گذارد — اول آزمایشی (DRY_RUN).',

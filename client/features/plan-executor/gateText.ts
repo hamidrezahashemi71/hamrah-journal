@@ -1,4 +1,5 @@
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
+import { refusalWordsOf } from '../../../shared/executor/refusal-words.ts'
 import type { GateReason, PlanField } from '../../../shared/executor/send-gates.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { formatScaled } from '../../../shared/price.ts'
@@ -75,19 +76,8 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
   }
 }
 
-/**
- * The retcodes the terminal itself answers with (WRAP-3-LIVE item 1, D-761) — said as what they are, never as «بروکر
- * نپذیرفت»: 10027 is the «Algo Trading» button, seen live on 2026-10-27. Every other retcode is the broker's.
- */
-export const TERMINAL_RETCODES = [10_017, 10_018, 10_019, 10_025, 10_027] as const
-type TerminalRetcode = (typeof TERMINAL_RETCODES)[number]
-const isTerminal = (code: number): code is TerminalRetcode => (TERMINAL_RETCODES as readonly number[]).includes(code)
-
 function refusalText(order: ExecutorOrder, words: Words): string {
-  if (order.refusal === null) return ''
-  if (order.refusal !== 'SEND_FAILED' || order.retcode === null) return words.refusals[order.refusal]
-  const said = isTerminal(order.retcode) ? words.terminalRefusals[order.retcode] : words.refusals.SEND_FAILED
-  return `${said}${words.retcode(order.retcode)}`
+  return order.refusal === null ? '' : refusalWordsOf(order.refusal, order.retcode, words)
 }
 
 /**

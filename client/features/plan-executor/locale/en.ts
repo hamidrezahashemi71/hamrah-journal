@@ -1,3 +1,5 @@
+import { REFUSAL_WORDS } from '../../../../shared/executor/refusal-words.ts'
+
 /**
  * The plan executor on the journal's side (EXEC-1) — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23); its Q1 («برداشته شد») is open. The button and dialog on a
  * #plan, every gate S1–S9, every status of a sent order and every refusal code the EA can answer, the Settings section.
@@ -117,18 +119,9 @@ const words = {
     OWNER: 'by you', PLAN_CLOSED: 'the plan closed', GATE_R1: 'daily loss limit', GATE_R6: 'the day’s trade limit',
     GATE_R29: 'rule Q1', GATE_R9: 'the day’s budget', DAY_END: 'end of day',
   },
-  refusals: {
-    BAD_FILE: 'the request file was damaged', BAD_TOKEN: 'wrong token', WRONG_LOGIN: 'another account is open in MetaTrader',
-    STALE: 'the request arrived too late', DUPLICATE_ID: 'a repeated id', UNKNOWN_SYMBOL: 'the symbol is not in MetaTrader',
-    NO_SL: 'no stop', NO_TP: 'no target', SL_WRONG_SIDE: 'stop on the wrong side', TP_WRONG_SIDE: 'target on the wrong side',
-    TOO_CLOSE: 'closer to the price than allowed', LOTS_INVALID: 'invalid lots', LOTS_ABOVE_MAX: 'lots above the executor’s cap',
-    RISK_ABOVE_MAX: 'risk above the executor’s cap', MAX_PENDINGS: 'pending orders at their limit', EXPIRY_INVALID: 'invalid expiry',
-    DISABLED: 'the executor is switched off', SEND_FAILED: 'the broker refused it',
-  },
-  terminalRefusals: {
-    10017: 'Trading is disabled on this account in MetaTrader', 10018: 'The market is closed', 10019: 'Not enough margin',
-    10025: 'There was nothing to change', 10027: 'Algo Trading is off in MetaTrader (Ctrl+E)',
-  },
+  /** The EA's refusals and the terminal's own retcodes — one table with the desktop window's (`shared/executor/refusal-words.ts`). */
+  refusals: REFUSAL_WORDS.en.refusals,
+  terminalRefusals: REFUSAL_WORDS.en.terminalRefusals,
   /** UX-10C (§130, APPROVED 2026-11-20): his cancel conditions in the send dialog — a time always, a Bid level optionally. */
   conditions: {
     title: 'Cancel conditions',
@@ -190,7 +183,7 @@ const words = {
     warnOnly: '✖ only warns here: the plan saves; sending stays shut until the row is ✓.',
     lotsAtCap: (lots: string) => `${lots} lot keeps within the cap.`,
   },
-  retcode: (code: number) => ` (code ${String(code)})`,
+  retcode: REFUSAL_WORDS.en.retcode,
   settings: {
     title: 'Plan execution',
     intro: 'A saved plan can be sent to MetaTrader as one pending order, on your press. The journal only writes a request file; HamrahExecutor in MetaTrader places it — DRY_RUN first.',
