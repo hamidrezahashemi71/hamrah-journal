@@ -8,7 +8,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { Button, IconButton, useToast } from '../../design/index.ts'
 import { adoptRecheck, readRecheck, setDayContext } from './api.ts'
 import { DAY_CONTEXT_WORDS } from './locale/index.ts'
-import { proposalShown } from './proposal.ts'
+import { newerReadingThan, proposalShown } from './proposal.ts'
 import { ProposalLine } from './ProposalLine.tsx'
 import { RecheckRow, type RecheckState } from './RecheckRow.tsx'
 import { useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
@@ -46,7 +46,11 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
   const current = currentContext(rows)
   const editable = calls.data !== null && calls.data.refused === null
 
-  const proposal = proposalShown(calls.data?.proposal ?? null, current?.context ?? null, editable)
+  // The 09:30 proposal is a press only while it is the newest reading (UX-12 item 3, D-1093): a re-check adopted after it,
+  // or one measured on screen now with its own «پذیرفتن», leaves it the day's reference line.
+  const recheckOnScreen = recheck.phase === 'shown' && recheck.answer.ok && recheck.answer.label !== null
+  const superseded = newerReadingThan(calls.data?.proposal ?? null, rows, recheckOnScreen)
+  const proposal = proposalShown(calls.data?.proposal ?? null, current?.context ?? null, editable, superseded)
 
   async function save(context: DayContextValue): Promise<void> {
     await submit({ context, note: note.trim(), source: 'OWNER' })

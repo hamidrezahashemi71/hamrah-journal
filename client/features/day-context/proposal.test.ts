@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { ContextProposalRow } from '../../../shared/schemas/signal.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
-import { moveText, proposalShown, ratioText } from './proposal.ts'
+import { moveText, newerReadingThan, proposalShown, ratioText } from './proposal.ts'
 import { ProposalLine } from './ProposalLine.tsx'
 
 /**
@@ -39,6 +39,48 @@ describe('the one-click accept — a normal call, offered only when it changes s
     expect(proposalShown(ROW, null, false)).toMatchObject({ accept: null })
     expect(proposalShown(UNKNOWN, null, true)).toEqual({ state: 'unknown' })
     expect(proposalShown(null, null, true)).toBeNull()
+  })
+})
+
+/**
+ * **A structure offer is withdrawn once a newer reading exists** (UX-12 item 3, his note #N-86QQX item 3, screenshot 2;
+ * D-1093). His day: the 09:30 proposal read «ترند صعودی», the 11:40 re-check read «رنج» and he adopted it — and the
+ * morning's «پذیرفتن» was still offered, because the call in force («رنج») differed from the proposal. Every instant is
+ * written here with its own offset; none is read from a clock.
+ */
+describe('the press only for the newest reading', () => {
+  const MORNING = { computed_at: '2026-11-23T10:00:04+03:30' } // the morning proposal's moment, with his offset
+  const recheck = (measured: string) => ({ source: 'RECHECK' as const, measured_at: measured })
+  const owner = { source: 'OWNER' as const, measured_at: null }
+
+  it('sees the re-check he adopted after the proposal as the newer reading', () => {
+    expect(newerReadingThan(MORNING, [owner, recheck('2026-11-23T11:40:12+03:30')], false)).toBe(true)
+  })
+
+  it('compares instants, not strings — the same moment written at another offset is not newer', () => {
+    expect(newerReadingThan(MORNING, [recheck('2026-11-23T06:30:04+00:00')], false)).toBe(false)
+    expect(newerReadingThan(MORNING, [recheck('2026-11-23T06:30:05+00:00')], false)).toBe(true)
+  })
+
+  it('sees a re-check measured on screen now as newer, adopted or not', () => {
+    expect(newerReadingThan(MORNING, [], true)).toBe(true)
+  })
+
+  it('leaves the proposal newest when only his own calls followed it, or nothing did', () => {
+    expect(newerReadingThan(MORNING, [owner], false)).toBe(false)
+    expect(newerReadingThan(MORNING, [], false)).toBe(false)
+    expect(newerReadingThan(null, [recheck('2026-11-23T11:40:12+03:30')], true)).toBe(false)
+  })
+
+  it('draws the morning’s line with no «پذیرفتن» after the 11:40 re-check made the day «رنج» — the line itself stays', () => {
+    expect(proposalShown(ROW, 'RANGE', true, true)).toMatchObject({ state: 'proposed', label: 'UP', accept: null })
+    const markup = html('fa', ROW, 'RANGE', true, true)
+    expect(markup).toContain('پیشنهاد: ترند صعودی')
+    expect(markup).not.toContain('<button')
+  })
+
+  it('still offers it while it is the newest reading and differs from the call in force', () => {
+    expect(proposalShown(ROW, 'RANGE', true, false)).toMatchObject({ accept: { context: 'UP', note: '', source: 'PROPOSAL' } })
   })
 })
 
