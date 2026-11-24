@@ -64,6 +64,8 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   // NOTE-1B (0067, D-975): a reference id is unique in the journal, so one in the bin is still taken and still gets its own.
   'server/db/post-steps.ts#fillCardRefs': '0067’s backfill gives every card its ref, deleted ones too — one restored from the bin keeps its id',
   'server/repository/card-ref.ts#refTaken': 'a ref held by a card in the bin is taken: unique per journal, and the card comes back with it',
+  // DESK-NOTIFY-1 (D-1098): the trade side carries `visible('live', 't')`; the plan side is read in every state.
+  'server/repository/plan-fills.ts#listFreshPlanTrades': 'a plan’s fill is his position whatever became of its plan: a binned plan still names the trade it filled',
 }
 
 interface CardsQuery {

@@ -23,7 +23,10 @@ import { createQuoteSource } from '../terminal/quote-source.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
 import type { CalendarSource } from './calendar-source.ts'
 import { createDelivery } from './deliver.ts'
-import { guardEnabled, startGuardLoop } from './loop.ts'
+import { createFillVoice } from './fill-voice.ts'
+import { guardEnabled, loopTick, startGuardLoop } from './loop.ts'
+import { getVoices } from '../repository/guard-settings.ts'
+import { listFreshPlanTrades } from '../repository/plan-fills.ts'
 import { createNewsPass } from './news.ts'
 import { createNotifyFiles, notifyFolder } from './notify-files.ts'
 import { createPricePass } from './prices.ts'
@@ -115,7 +118,8 @@ export interface LoopPass {
  * place; off under `HAMRAH_PLAN_LAPSE=off`), and reads the plan
  * executor's answers and writes its cancels (EXEC-1) — each whether or not a guard runs — then, when it is on, the
  * guard, whose judgings feed the executor's gates. Still one timer (`loop.ts`), still no tick over another; a pass that
- * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files.
+ * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files. After
+ * the guard, whatever its tick did, a plan's fill is heard (`fill-voice.ts`, DESK-NOTIFY-1, D-1098) — a reader, never a writer.
  *
  * **SIG-A's shadow pass** (D-856) rides the same tick on the account the guard watches: the SP2L signals and the 09:30
  * proposal, written and never alerted — its `changedAt` joins the status as `signals_at`, so the day view re-reads (S4).
@@ -209,18 +213,9 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
     ['plan-lines', () => { planLines.tick(new Date()) }],
     ...extraPasses.map((pass, at) => [`sim-pass-${String(at + 1)}`, () => { pass.tick(new Date(), watched()) }] as const),
   ]
-  startLoop({
-    tick: async () => {
-      for (const [, pass] of passes) {
-        try {
-          pass()
-        } catch (cause: unknown) {
-          console.error(cause)
-        }
-      }
-      if (on) await guard.tick()
-    },
-  })
+  // DESK-NOTIFY-1 part B (D-1098): a #trade the tick wrote from a plan's fill is heard — read after the guard, whatever it did.
+  const fills = createFillVoice({ freshPlanTrades: (sinceMs) => listFreshPlanTrades(db, sinceMs), soundOn: (accountId) => getVoices(db, accountId).fill_sound === 1, door: { say: (request) => { door.say(request) } }, language: () => appLanguage.read(), startedAtMs: hostNowMs() })
+  startLoop({ tick: loopTick({ passes, guard, on, after: [() => { fills.afterGuard(new Date()) }], report: console.error }) })
   return { guard: on, passes: [...passes.map(([name]) => name), ...(on ? ['guard'] : [])] }
 }
 

@@ -568,6 +568,12 @@ Source: `client/features/tips/TipCard.tsx`, `client/features/tips/TipsProvider.t
   sentence, a ✖ before it in `--danger`, the broker moment «10:56 بروکر» in the mentor's place, no answer row, **no
   countdown — it stays until ×**; once per refusal, with the page closed too; no switch of its own. Never Telegram, never the
   Windows toast.
+- **And a plan's fill** (DESK-NOTIFY-1 part B, D-1098): the journal's own chime, once, as the window appears, and one line
+  per fill — «14:22 · پر شد · XAUUSD فروش 0.08 · P-HGXW1» (his minute, the plan's order and its id; never a price, never
+  money) — the deal's broker minute «12:52 بروکر» in the mentor's place, no mark, no answer row, **staying until ×** (his
+  ruling, 2026-11-24 06:55); two fills of one tick are one window, two lines, one chime. Its switch is Settings → the
+  account → «اعلان‌ها» (on by default); it sounds on a stopped day and with a position open; a trade with no plan makes no
+  sound. No stacking rule yet: a day of fills can lie in the corner, the latest on top (NOTIF-1's).
 - **The day's useful tips** (SMB7 item 3): a `SideBox` beside the day's cards, today only — his liked tips, quiet —
   directly under the mistakes box (SMB7-A, R4).
 - Don't: a tip in the sticky foot (it would lie over the cards — S5); a tip that pulses, counts down or colours itself;

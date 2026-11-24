@@ -30,6 +30,43 @@ export function startGuardLoop(guard: Pick<Guard, 'tick'>, intervalMs: number = 
   }
 }
 
+/**
+ * **One tick of the one loop** (FIELD-1C, D-588; EXEC-1, D-709 — moved here from `mount.ts` by DESK-NOTIFY-1, D-1098, so a
+ * test can drive it): each pass in its own try, then the guard when it is on — its call unchanged — and **then, whatever the
+ * guard's tick did, the listeners after it**, each in its own try, in a `finally`. A listener sees only what the tick
+ * committed, adds only its own milliseconds after it, and cannot fail it; a guard that throws after recording still has
+ * its rejection reported by `startGuardLoop` — and its listeners still run (data-integrity-reviewer's MAJOR 2 on the plan:
+ * after the `await`, a throw that repeats every tick would silence them for good).
+ */
+export function loopTick({ passes, guard, on, after, report }: {
+  readonly passes: readonly (readonly [string, () => void])[]
+  readonly guard: Pick<Guard, 'tick'>
+  readonly on: boolean
+  readonly after: readonly (() => void)[]
+  readonly report: (cause: unknown) => void
+}): () => Promise<void> {
+  return async () => {
+    for (const [, pass] of passes) {
+      try {
+        pass()
+      } catch (cause: unknown) {
+        report(cause)
+      }
+    }
+    try {
+      if (on) await guard.tick()
+    } finally {
+      for (const listener of after) {
+        try {
+          listener()
+        } catch (cause: unknown) {
+          report(cause)
+        }
+      }
+    }
+  }
+}
+
 /** `HAMRAH_LIVE_GUARD=off` is how a test run, or he, says no guard: anything else — unset included — is on. */
 export function guardEnabled(env: NodeJS.ProcessEnv): boolean {
   return env.HAMRAH_LIVE_GUARD?.trim().toLowerCase() !== 'off'
