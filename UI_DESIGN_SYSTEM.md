@@ -777,6 +777,11 @@ Source: `client/features/after-result/AfterResultHost.tsx`, `client/features/aft
   (`--border-control`) — key, words and, for a mood, its icon (law 1); the keys line. «حالت الان؟» (8), «طبق پلن؟» (3),
   «چه چیزی مرا وارد کرد؟» (6) — only what is missing, the trigger only where asked. A press writes at once; a failure is
   an error toast and the screen stays.
+- **Trades that closed together are one screen** (UX-12 item 8, D-1094): a pyramid's legs, and the results of one plan
+  in the queue together. Under the counters, one quiet line in `--text-secondary` at `--text-xs` names them — «2 معامله ·
+  14:39:06 0.08 · 14:39:11 0.09», each trade's close on his clock to the second and its lots, Latin tabular in a
+  left-to-right isolate — and ends with a ghost `sm` «جدا پاسخ می‌دهم», which gives each trade a screen of its own. Each
+  answer goes to every trade of the screen still waiting for it, in one write — all or none. The counters count screens.
 - **Esc and × turn it to the warning**, inside the same dialog: «بی‌پاسخ می‌ماند:» and the questions named, «و N نتیجهٔ
   دیگر», when they come back; «ادامهٔ پاسخ» the primary, «بستن بدون پاسخ» focused so Enter closes; no × on the warning
   (the discard prompt's rule), Esc back to the questions.

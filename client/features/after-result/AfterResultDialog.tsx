@@ -6,13 +6,14 @@ import { EntryTriggerSchema } from '../../../shared/schemas/entry-trigger.ts'
 import { PlanAdherenceSchema } from '../../../shared/schemas/trade-review.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Dialog, useToast } from '../../design/index.ts'
-import { clockTime } from '../cards/time.ts'
+import { formatScaled } from '../../../shared/price.ts'
+import { clockTime, clockTimeSeconds } from '../cards/time.ts'
 import { setDayMood } from '../day-mood/api.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
 import { answerAdherence, recordEntryTrigger } from './api.ts'
 import { choiceOfKey, screenOf, unansweredOf, withArrivals, type Screen, type Written } from './flow.ts'
 import { AFTER_RESULT_WORDS } from './locale/index.ts'
-import { choicesOf, QuestionScreen, WarningScreen } from './QuestionViews.tsx'
+import { choicesOf, QuestionScreen, WarningScreen, type GroupLine } from './QuestionViews.tsx'
 
 /**
  * **The dialog after a result** (HOUG-1 items 1 + 6 as amended; the owner's Q1 and Q2 of 2026-11-19, D-1024) — a standard
@@ -27,7 +28,7 @@ import { choicesOf, QuestionScreen, WarningScreen } from './QuestionViews.tsx'
  * to the questions, and no × is drawn (a × beside «بستن» would read as "yes, close" — the discard prompt's rule, D-574).
  */
 export function AfterResultDialog({ accountId, queue, written, onWritten, onFinished, onSetAside }: {
-  accountId: string; queue: readonly AfterResultFact[]; written: Written; onWritten: (resultId: string, question: AfterResultQuestion) => void
+  accountId: string; queue: readonly AfterResultFact[]; written: Written; onWritten: (tradeIds: readonly string[], question: AfterResultQuestion) => void
   onFinished: () => void; onSetAside: (resultIds: readonly string[]) => void
 }) {
   const words = useWords(AFTER_RESULT_WORDS)
@@ -36,10 +37,12 @@ export function AfterResultDialog({ accountId, queue, written, onWritten, onFini
   const [seen, setSeen] = useState<readonly AfterResultFact[]>(queue)
   const [warning, setWarning] = useState(false)
   const [saving, setSaving] = useState(false)
+  // «جدا پاسخ می‌دهم» (UX-12 item 8): the units he split into their trades — the dialog's alone, never stored.
+  const [split, setSplit] = useState<ReadonlySet<string>>(new Set())
   // A result that arrived while open joins the end — state adjusted while rendering, React's own pattern for it.
   const arrivals = withArrivals(seen, queue)
   if (arrivals.length !== seen.length) setSeen(arrivals)
-  const screen = screenOf(seen, queue, written)
+  const screen = screenOf(seen, queue, written, split)
   const finished = screen === null
   useEffect(() => { if (finished) onFinished() }, [finished, onFinished])
   if (screen === null) return null
@@ -49,7 +52,7 @@ export function AfterResultDialog({ accountId, queue, written, onWritten, onFini
     setSaving(true)
     try {
       await writeAnswer(accountId, screen, value)
-      onWritten(screen.fact.result_card_id, screen.question)
+      onWritten(screen.question === 'mood' ? screen.unit.trades.map((trade) => trade.leg.trade_card_id) : screen.targets, screen.question)
     } catch {
       say({ key: 'after-result', tone: 'error', text: words.saveError })
     } finally {
@@ -85,16 +88,38 @@ export function AfterResultDialog({ accountId, queue, written, onWritten, onFini
       ) : undefined}
     >
       {warning
-        ? <WarningScreen words={words} unanswered={unansweredOf(seen, queue, written)} />
-        : <QuestionScreen words={words} moodWords={moodWords} screen={screen} saving={saving} onAnswer={(value) => { void answer(value) }} />}
+        ? <WarningScreen words={words} unanswered={unansweredOf(seen, queue, written, split)} />
+        : <QuestionScreen words={words} moodWords={moodWords} screen={screen} saving={saving} onAnswer={(value) => { void answer(value) }}
+            group={groupOf(screen)} onSplit={() => { setSplit(new Set([...split, screen.unit.key])) }} />}
     </Dialog>
   )
 }
 
-/** One answer, written where it is kept. The value is one of the screen's own choices, parsed so its type is the column's. */
+/** Lots are kept in hundredths: `8` is 0.08. */
+const LOT_SCALE = 100
+
+/**
+ * **The trades a unit of two or more names on its screen** (UX-12 item 8): each one's own close, on his clock to the
+ * second (the title's clock), and its lots — a netting leg settled with leg 1 takes the result's moment. Null for one.
+ */
+function groupOf(screen: Screen): GroupLine | null {
+  const { trades } = screen.unit
+  if (trades.length < 2) return null
+  return trades.map((trade) => ({
+    time: clockTimeSeconds(trade.leg.closed_at ?? trade.fact.closed_at),
+    lots: trade.leg.volume_lots_hundredths === null ? null : formatScaled(trade.leg.volume_lots_hundredths, LOT_SCALE),
+  }))
+}
+
+/**
+ * One answer, written where it is kept — to every trade of the unit still waiting for it, in one request (UX-12 item 8):
+ * the server judges them all and writes all or none. The value is one of the screen's own choices, parsed so its type is
+ * the column's. The mood is the day's, once.
+ */
 async function writeAnswer(accountId: string, screen: Screen, value: string): Promise<void> {
-  const { fact, question } = screen
+  const { fact, question, request } = screen
+  const [first = fact.trade_card_id, ...together] = request
   if (question === 'mood') await setDayMood(accountId, fact.day, { mood: MoodSchema.parse(value), note: '', from: 'result' })
-  else if (question === 'adherence') await answerAdherence(fact.trade_card_id, PlanAdherenceSchema.parse(value))
-  else await recordEntryTrigger(fact.trade_card_id, EntryTriggerSchema.parse(value))
+  else if (question === 'adherence') await answerAdherence(first, PlanAdherenceSchema.parse(value), together)
+  else await recordEntryTrigger(first, EntryTriggerSchema.parse(value), together)
 }

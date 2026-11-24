@@ -25,9 +25,9 @@ export type ClosingCard = Pick<Card, 'id' | 'occurred_at' | 'settles_card_id' | 
 /** The position a trade belongs to: its pyramid's id, else its own ticket — which leg 1 shares — else the card. */
 const positionKey = (trade: ClosingTrade): string => trade.pyramid_id ?? trade.mt5_ticket ?? trade.id
 
-/** Its first leg: the lowest `leg_index` (a trade outside a pyramid counts as leg 1), then by id. */
-const firstLeg = <T extends ClosingTrade>(legs: readonly T[]): T | undefined =>
-  [...legs].sort((a, b) => (a.leg_index ?? 1) - (b.leg_index ?? 1) || a.id.localeCompare(b.id))[0]
+/** Its legs in order, the first leg first: the lowest `leg_index` (a trade outside a pyramid counts as leg 1), then by id. */
+const inLegOrder = <T extends ClosingTrade>(legs: readonly T[]): T[] =>
+  [...legs].sort((a, b) => (a.leg_index ?? 1) - (b.leg_index ?? 1) || a.id.localeCompare(b.id))
 
 const inTimeOrder = (a: ClosingCard, b: ClosingCard): number => Date.parse(a.occurred_at) - Date.parse(b.occurred_at) || a.id.localeCompare(b.id)
 
@@ -46,21 +46,41 @@ function closingOf(legs: readonly ClosingTrade[], settling: readonly ClosingCard
   return null
 }
 
-/** **Every closing result among the given cards**, keyed by the result's id, naming its position's first leg. */
-export function closingResults(trades: readonly ClosingTrade[], settling: readonly ClosingCard[]): ReadonlyMap<string, string> {
-  const positions = new Map<string, ClosingTrade[]>()
+/**
+ * **Every closing result among the given cards, with every leg of its position** — keyed by the result's id, the legs in
+ * leg order, the first leg first (UX-12 item 8, D-1094: each leg takes the answer, so the dialog must know them all).
+ */
+export function closingPositions<T extends ClosingTrade>(trades: readonly T[], settling: readonly ClosingCard[]): ReadonlyMap<string, readonly T[]> {
+  const positions = new Map<string, T[]>()
   for (const trade of trades) {
     const key = positionKey(trade)
     positions.set(key, [...(positions.get(key) ?? []), trade])
   }
-  const found = new Map<string, string>()
+  const found = new Map<string, readonly T[]>()
   for (const legs of positions.values()) {
-    const first = firstLeg(legs)
+    const ordered = inLegOrder(legs)
+    const first = ordered[0]
     if (first === undefined || (first.mt5_ticket === null && first.mt5_position_ticket === null)) continue
     const close = closingOf(legs, settling)
-    if (close !== null) found.set(close.id, first.id)
+    if (close !== null) found.set(close.id, ordered)
   }
   return found
+}
+
+/** **Every closing result among the given cards**, keyed by the result's id, naming its position's first leg. */
+export function closingResults(trades: readonly ClosingTrade[], settling: readonly ClosingCard[]): ReadonlyMap<string, string> {
+  const found = new Map<string, string>()
+  for (const [resultId, legs] of closingPositions(trades, settling)) {
+    const first = legs[0]
+    if (first !== undefined) found.set(resultId, first.id)
+  }
+  return found
+}
+
+/** **When a leg closed**: the latest of the given closes that settles it, or null — a netting close settles leg 1 only. */
+export function legClosedAt(leg: Pick<ClosingTrade, 'id'>, settling: readonly ClosingCard[]): string | null {
+  const closes = settling.filter((card) => card.settles_card_id === leg.id).sort(inTimeOrder)
+  return closes.at(-1)?.occurred_at ?? null
 }
 
 /**

@@ -22,18 +22,22 @@ export async function readPending(accountId: string, signal: AbortSignal): Promi
 /** `ALREADY`: the trade held an answer (the form, another tab) — his first stands, and the question is answered all the same. */
 export type AnswerOutcome = 'ANSWERED' | 'ALREADY'
 
-export async function answerAdherence(tradeCardId: string, value: PlanAdherence): Promise<AnswerOutcome> {
+/**
+ * `together`: the other trades the answer is for — every leg of the trades that closed together (UX-12 item 8, D-1094);
+ * the server judges them all first and writes them in one transaction, all or none.
+ */
+export async function answerAdherence(tradeCardId: string, value: PlanAdherence, together: readonly string[] = []): Promise<AnswerOutcome> {
   return announced((async (): Promise<AnswerOutcome> => {
-    const response = await api.cards[':id'].adherence.$post({ param: { id: tradeCardId }, json: { plan_adherence: value } })
+    const response = await api.cards[':id'].adherence.$post({ param: { id: tradeCardId }, json: { plan_adherence: value, together: [...together] } })
     if (response.status === 409) return 'ALREADY'
     await unwrap(response)
     return 'ANSWERED'
   })())
 }
 
-export async function recordEntryTrigger(tradeCardId: string, value: EntryTrigger): Promise<AnswerOutcome> {
+export async function recordEntryTrigger(tradeCardId: string, value: EntryTrigger, together: readonly string[] = []): Promise<AnswerOutcome> {
   return announced((async (): Promise<AnswerOutcome> => {
-    const response = await api.cards[':id']['entry-trigger'].$post({ param: { id: tradeCardId }, json: { entry_trigger: value } })
+    const response = await api.cards[':id']['entry-trigger'].$post({ param: { id: tradeCardId }, json: { entry_trigger: value, together: [...together] } })
     if (response.status === 409) return 'ALREADY'
     await unwrap(response)
     return 'ANSWERED'

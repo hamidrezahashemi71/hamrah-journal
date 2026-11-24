@@ -50,7 +50,8 @@ function Host({ accountId, children }: { accountId: string; children: ReactNode 
   const openOver = useCallback((ids: readonly string[]) => { setAsk({ mode: 'over', ids }) }, [])
   const value = useMemo<AfterResultHostValue>(() => ({ pending, openOver }), [pending, openOver])
   const finish = useCallback(() => { setAsk(null) }, [])
-  const onWritten = useCallback((resultId: string, question: AfterResultQuestion) => { setWritten((now) => withWritten(now, resultId, question)) }, [])
+  // By trade (UX-12 item 8): one answer reaches every trade of its screen, so each is marked answered.
+  const onWritten = useCallback((tradeIds: readonly string[], question: AfterResultQuestion) => { setWritten((now) => withWritten(now, tradeIds, question)) }, [])
   const putAside = useCallback((ids: readonly string[]) => {
     if (day !== null) writeSetAside(() => window.localStorage, accountId, day, ids)
     reread((count) => count + 1)

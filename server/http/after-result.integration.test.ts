@@ -123,11 +123,152 @@ describe('a pyramid opened days before its closes (data-integrity-reviewer’s M
     expect(asked(await pending(accountId))).toEqual([])
   })
 
-  it('refuses an answer on a later leg while its leg 1 is held — the position is answered on leg 1', async () => {
+  /** UX-12 item 8 (D-1094) replaced HOUG-1's "answered on leg 1": a later leg takes its own answer — «جدا پاسخ می‌دهم». */
+  it('takes an answer on a later leg alone, leaving leg 1 blank', async () => {
     const accountId = await account()
-    const [, leg2] = legs(accountId)
-    expect((await send('POST', `/api/cards/${leg2.id}/adherence`, { plan_adherence: 'NO' })).status).toBe(400)
-    expect((await send('POST', `/api/cards/${leg2.id}/entry-trigger`, { entry_trigger: 'BOREDOM' })).status).toBe(400)
+    const [leg1, leg2] = legs(accountId)
+    expect((await send('POST', `/api/cards/${leg2.id}/adherence`, { plan_adherence: 'NO' })).status).toBe(200)
+    expect((await send('POST', `/api/cards/${leg2.id}/entry-trigger`, { entry_trigger: 'BOREDOM' })).status).toBe(201)
+    expect([getCard(temp.db, leg1.id)?.plan_adherence, getCard(temp.db, leg2.id)?.plan_adherence]).toEqual([null, 'NO'])
+  })
+})
+
+/**
+ * **Trades that close together are answered once — and every one of them gets the answer** (UX-12 item 8, his note
+ * #N-86QQX item 12, screenshot 8; D-1094). His 2026-11-23: one plan's two targets, legs 1 (0.08) and 2 (0.09) of one
+ * pyramid, closed five seconds apart; the dialog asked once and wrote leg 1 alone, so leg 2 read «طبق پلن؟ —» — never
+ * asked and never written. Red-proofs, each against this file alone: `together` ignored by the write (leg 2 blank); the
+ * group judged after the first write (a refused card left leg 1 written); `missingOf` reading leg 1 only (leg 2's blank
+ * never asked).
+ */
+describe('trades that closed together (UX-12 item 8)', () => {
+  function twoTargets(accountId: string): { plan: Card; leg1: Card; leg2: Card; last: Card } {
+    const plan = synced(makeCard(accountId, { kind: 'PLAN', day: DAY }))
+    const leg1 = trade(accountId, { mt5_ticket: 'DEAL:7301', pyramid_id: 'DEAL:7301', leg_index: 1, volume_lots_hundredths: 8, from_plan_card_id: plan.id })
+    const leg2 = trade(accountId, { mt5_ticket: 'DEAL:7302', pyramid_id: 'DEAL:7301', leg_index: 2, volume_lots_hundredths: 9, from_plan_card_id: plan.id })
+    close(accountId, leg1.id, '13:09', 8)
+    const last = close(accountId, leg2.id, '13:10', 9)
+    return { plan, leg1, leg2, last }
+  }
+  const adherenceOf = (...cards: Card[]): (string | null | undefined)[] => cards.map((card) => getCard(temp.db, card.id)?.plan_adherence)
+  const triggers = (): unknown[] => temp.db.prepare('SELECT card_id, entry_trigger FROM entry_triggers ORDER BY card_id').all()
+
+  it('reads one result naming both legs — their lots, each one’s own close — and the plan they came from', async () => {
+    const accountId = await account()
+    const { plan, leg1, leg2, last } = twoTargets(accountId)
+    const read = await pending(accountId)
+    expect(asked(read)).toEqual([[last.id, leg1.id]])
+    expect(read.results[0]).toMatchObject({
+      plan_card_id: plan.id,
+      legs: [
+        { trade_card_id: leg1.id, volume_lots_hundredths: 8, closed_at: `${DAY}T13:09:00+03:30`, adherence: null, trigger: null },
+        { trade_card_id: leg2.id, volume_lots_hundredths: 9, closed_at: `${DAY}T13:10:00+03:30`, adherence: null, trigger: null },
+      ],
+    })
+  })
+
+  it('writes each answer to both legs at once — one revision each — and then asks nothing', async () => {
+    const accountId = await account()
+    const { leg1, leg2 } = twoTargets(accountId)
+    const counted = (): number[] => [listRevisions(temp.db, leg1.id).length, listRevisions(temp.db, leg2.id).length]
+    const [before1 = 0, before2 = 0] = counted()
+    addDayMood(temp.db, { id: '00000000-0000-4000-8000-0000000000ab', account_id: accountId, broker_day: DAY, at: '2026-11-19T09:45:00.000Z', mood: 'CALM', note: null })
+
+    expect((await send('POST', `/api/cards/${leg1.id}/adherence`, { plan_adherence: 'YES', together: [leg2.id] })).status).toBe(200)
+    expect(adherenceOf(leg1, leg2)).toEqual(['YES', 'YES'])
+    expect(counted()).toEqual([before1 + 1, before2 + 1])
+
+    expect((await send('POST', `/api/cards/${leg1.id}/entry-trigger`, { entry_trigger: 'CLEAR_SETUP', together: [leg2.id] })).status).toBe(201)
+    expect(triggers()).toEqual([leg1.id, leg2.id].sort().map((card_id) => ({ card_id, entry_trigger: 'CLEAR_SETUP' })))
+    expect(asked(await pending(accountId))).toEqual([])
+  })
+
+  it('asks again while one leg is still blank — the form answered leg 1 only — and fills the blank alone', async () => {
+    const accountId = await account()
+    const { leg1, leg2, last } = twoTargets(accountId)
+    // Everything else answered, so only leg 2's blank «طبق پلن؟» can keep the result asked.
+    addDayMood(temp.db, { id: '00000000-0000-4000-8000-0000000000ac', account_id: accountId, broker_day: DAY, at: '2026-11-19T09:45:00.000Z', mood: 'CALM', note: null })
+    expect((await send('POST', `/api/cards/${leg1.id}/entry-trigger`, { entry_trigger: 'CLEAR_SETUP', together: [leg2.id] })).status).toBe(201)
+    temp.db.prepare('UPDATE cards SET plan_adherence = ? WHERE id = ?').run('PARTLY', leg1.id)
+    const read = await pending(accountId)
+    expect(asked(read)).toEqual([[last.id, leg1.id]])
+    expect(read.results[0]?.adherence).toBe('PARTLY') // the line under the result still says leg 1's answer
+
+    expect((await send('POST', `/api/cards/${leg1.id}/adherence`, { plan_adherence: 'YES', together: [leg2.id] })).status).toBe(200)
+    expect(adherenceOf(leg1, leg2)).toEqual(['PARTLY', 'YES'])
+    expect((await send('POST', `/api/cards/${leg1.id}/adherence`, { plan_adherence: 'NO', together: [leg2.id] })).status).toBe(409)
+    expect(adherenceOf(leg1, leg2)).toEqual(['PARTLY', 'YES'])
+  })
+
+  it('writes nothing at all when any one of them is refused — a typed trade, another account’s, one not in the journal', async () => {
+    const accountId = await account()
+    const { leg1, leg2 } = twoTargets(accountId)
+    const typed = trade(accountId, { mt5_ticket: null, mt5_position_ticket: null })
+    const elsewhere = trade(createAccount(temp.db, makeAccount({ name: 'Another account' })).id, { mt5_ticket: 'DEAL:7399' })
+    const revisions = listRevisions(temp.db, leg1.id).length
+    for (const third of [typed.id, elsewhere.id, '00000000-0000-4000-8000-999999999998']) {
+      expect((await send('POST', `/api/cards/${leg1.id}/adherence`, { plan_adherence: 'YES', together: [leg2.id, third] })).status).toBe(400)
+      expect((await send('POST', `/api/cards/${leg1.id}/entry-trigger`, { entry_trigger: 'BOREDOM', together: [leg2.id, third] })).status).toBe(400)
+    }
+    expect(adherenceOf(leg1, leg2)).toEqual([null, null])
+    expect(listRevisions(temp.db, leg1.id)).toHaveLength(revisions)
+    expect(triggers()).toEqual([])
+  })
+
+  it('takes twenty in all — nineteen beside the path’s card — refuses a twentieth other, and the path’s card missing is a 404', async () => {
+    const accountId = await account()
+    const { leg1 } = twoTargets(accountId)
+    const others = (count: number): string[] => Array.from({ length: count }, (_, index) => `00000000-0000-4000-8000-${String(900_000_000_000 + index)}`)
+    // Nineteen pass the body, and are judged: none is in the journal. Twenty never pass the body.
+    const nineteen = await send('POST', `/api/cards/${leg1.id}/adherence`, { plan_adherence: 'YES', together: others(19) })
+    expect([nineteen.status, await nineteen.json()]).toEqual([400, { error: 'a trade answered together is not in the journal' }])
+    const twenty = await send('POST', `/api/cards/${leg1.id}/adherence`, { plan_adherence: 'YES', together: others(20) })
+    expect(twenty.status).toBe(400)
+    expect(await twenty.text()).not.toContain('not in the journal')
+    expect((await send('POST', '/api/cards/00000000-0000-4000-8000-999999999997/adherence', { plan_adherence: 'YES', together: [leg1.id] })).status).toBe(404)
+    expect(adherenceOf(leg1)).toEqual([null])
+  })
+
+  it('refuses a trade of another plan and another position — never trusted to the page — writing nothing', async () => {
+    const accountId = await account()
+    const { leg1, leg2 } = twoTargets(accountId)
+    const stranger = trade(accountId, { mt5_ticket: 'DEAL:7398' })
+    for (const [url, body] of [[`/api/cards/${leg1.id}/adherence`, { plan_adherence: 'YES', together: [leg2.id, stranger.id] }], [`/api/cards/${leg1.id}/entry-trigger`, { entry_trigger: 'BOREDOM', together: [leg2.id, stranger.id] }]] as const) {
+      const refused = await send('POST', url, body)
+      expect([refused.status, await refused.json()]).toEqual([400, { error: 'trades answered together are one pyramid or one plan' }])
+    }
+    expect(adherenceOf(leg1, leg2, stranger)).toEqual([null, null, null])
+    expect(triggers()).toEqual([])
+  })
+
+  /**
+   * The page names the whole unit, leg 1 first, and the blanks are filled: a later leg from another plan and a second
+   * result of leg 1's plan are joined through leg 1 — answered or not (data-integrity-reviewer's note, second round).
+   */
+  it('takes a whole unit — a pyramid whose later leg came from another plan, and another result of leg 1’s plan', async () => {
+    const accountId = await account()
+    const { plan, leg1, leg2 } = twoTargets(accountId)
+    const otherPlan = synced(makeCard(accountId, { kind: 'PLAN', day: DAY }))
+    temp.db.prepare('UPDATE cards SET from_plan_card_id = ?, plan_adherence = NULL WHERE id = ?').run(otherPlan.id, leg2.id)
+    temp.db.prepare('UPDATE cards SET plan_adherence = ? WHERE id = ?').run('PARTLY', leg1.id)
+    const second = trade(accountId, { mt5_ticket: 'DEAL:7310', from_plan_card_id: plan.id })
+    // Without leg 1 the two are joined by neither: the server refuses, which is why the page names the whole unit.
+    expect((await send('POST', `/api/cards/${leg2.id}/adherence`, { plan_adherence: 'YES', together: [second.id] })).status).toBe(400)
+    expect((await send('POST', `/api/cards/${leg1.id}/adherence`, { plan_adherence: 'YES', together: [leg2.id, second.id] })).status).toBe(200)
+    expect(adherenceOf(leg1, leg2, second)).toEqual(['PARTLY', 'YES', 'YES'])
+  })
+
+  it('replies with what the path’s card holds — its own earlier answer when only another leg’s blank was filled', async () => {
+    const accountId = await account()
+    const { leg1, leg2 } = twoTargets(accountId)
+    temp.db.prepare('UPDATE cards SET plan_adherence = ? WHERE id = ?').run('PARTLY', leg1.id)
+    const reply = await send('POST', `/api/cards/${leg1.id}/adherence`, { plan_adherence: 'YES', together: [leg2.id] })
+    expect([reply.status, await reply.json()]).toEqual([200, { card_id: leg1.id, plan_adherence: 'PARTLY' }])
+
+    expect((await send('POST', `/api/cards/${leg1.id}/entry-trigger`, { entry_trigger: 'LONG_WAIT' })).status).toBe(201)
+    const second = await send('POST', `/api/cards/${leg1.id}/entry-trigger`, { entry_trigger: 'BOREDOM', together: [leg2.id] })
+    expect([second.status, await second.json()]).toEqual([201, { card_id: leg1.id, account_id: accountId, entry_trigger: 'LONG_WAIT', answered_at: `${DAY}T10:15:00+03:30` }])
+    expect(triggers()).toEqual([{ card_id: leg1.id, entry_trigger: 'LONG_WAIT' }, { card_id: leg2.id, entry_trigger: 'BOREDOM' }].sort((a, b) => a.card_id.localeCompare(b.card_id)))
   })
 })
 

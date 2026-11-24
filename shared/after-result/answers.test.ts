@@ -59,6 +59,40 @@ describe('what is still unanswered, and what today asks', () => {
     expect(pendingOf([open], DAY)).toEqual([open])
     expect(pendingOf([open], '2026-11-20')).toEqual([])
     expect(pendingOf([open], null)).toEqual([])
-    expect(pendingOf([{ ...open, mood: 'CALM', adherence: 'YES', trigger: 'CLEAR_SETUP' }], DAY)).toEqual([])
+    const answered = { ...open, mood: 'CALM' as const, adherence: 'YES' as const, trigger: 'CLEAR_SETUP' as const }
+    expect(pendingOf([{ ...answered, legs: open.legs.map((leg) => ({ ...leg, adherence: 'YES' as const, trigger: 'CLEAR_SETUP' as const })) }], DAY)).toEqual([])
+  })
+})
+
+/**
+ * **Every leg of the position, each with its own answers** (UX-12 item 8, his note #N-86QQX item 12; D-1094) — his
+ * 2026-11-23: one plan's two targets, legs 1 (0.08) and 2 (0.09) of one pyramid, closed five seconds apart. Asked once,
+ * at the closing result; «طبق پلن؟» stays asked while ANY leg is blank — HOUG-1 read leg 1 alone, so leg 2 never was.
+ */
+describe('a pyramid’s legs', () => {
+  const legs = [
+    trade('t1', { pyramid_id: 'DEAL:t1', leg_index: 1, volume_lots_hundredths: 8, from_plan_card_id: 'plan-1' }),
+    trade('t2', { pyramid_id: 'DEAL:t1', leg_index: 2, volume_lots_hundredths: 9, from_plan_card_id: 'plan-1' }),
+  ]
+  const closes = [result('r1', 't1', '2026-11-19T14:39:06+03:30', { closed_volume_lots_hundredths: 8 }), result('r2', 't2', '2026-11-19T14:39:11+03:30', { closed_volume_lots_hundredths: 9 })]
+
+  it('names both, in leg order, each with its own close and lots, and the plan they came from — at the closing result', () => {
+    const facts = afterResultsOf(input({ trades: [...legs].reverse(), settling: closes }))
+    expect(facts.map((fact) => fact.result_card_id)).toEqual(['r2'])
+    expect(facts[0]).toMatchObject({
+      trade_card_id: 't1', plan_card_id: 'plan-1',
+      legs: [
+        { trade_card_id: 't1', volume_lots_hundredths: 8, closed_at: '2026-11-19T14:39:06+03:30', adherence: null, trigger: null },
+        { trade_card_id: 't2', volume_lots_hundredths: 9, closed_at: '2026-11-19T14:39:11+03:30', adherence: null, trigger: null },
+      ],
+    })
+  })
+
+  it('asks «طبق پلن؟» and the trigger while one leg is still blank — the line still says leg 1’s answer', () => {
+    const [fact] = afterResultsOf(input({
+      trades: [{ ...legs[0]!, plan_adherence: 'YES' }, legs[1]!], settling: closes, moods: [mood('2026-11-19T11:15:00.000Z')], triggers: new Map([['t1', 'CLEAR_SETUP']]),
+    }))
+    expect(fact).toMatchObject({ adherence: 'YES', trigger: 'CLEAR_SETUP' })
+    expect(fact === undefined ? null : missingOf(fact)).toEqual(['adherence', 'trigger'])
   })
 })

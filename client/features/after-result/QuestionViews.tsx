@@ -37,14 +37,33 @@ export function choicesOf(question: AfterResultQuestion, words: AfterWords, mood
 const questionText = (question: AfterResultQuestion, words: AfterWords, moodWords: MoodWords): string =>
   question === 'mood' ? moodWords.afterResult : words.questions[question]
 
-/** **One question on its screen** (P4) — both counters, the question at the large size, the answers with their keys. */
-export function QuestionScreen({ words, moodWords, screen, saving, onAnswer }: {
+/** The trades one screen answers, as he reads them: each one's close (HH:MM:SS) and its lots, or null without them. */
+export type GroupLine = readonly { readonly time: string; readonly lots: string | null }[]
+
+/**
+ * **One question on its screen** (P4) — both counters, the question at the large size, the answers with their keys. A
+ * screen for two or more trades (UX-12 item 8, D-1094) names them under the counters — «2 معامله · 13:09:06 0.08 ·
+ * 13:09:11 0.09», Latin tabular — with one quiet «جدا پاسخ می‌دهم» to ask each on its own.
+ */
+export function QuestionScreen({ words, moodWords, screen, saving, onAnswer, group = null, onSplit }: {
   words: AfterWords; moodWords: MoodWords; screen: Screen; saving: boolean; onAnswer: (value: string) => void
+  group?: GroupLine | null; onSplit?: (() => void) | undefined
 }) {
   const choices = choicesOf(screen.question, words, moodWords)
   return (
     <div className={styles.screen} data-after-result="asking" data-after-result-question={screen.question}>
       <p className={styles.progress}>{words.progress(screen.result, screen.results, screen.step, screen.steps)}</p>
+      {group !== null && (
+        <p className={styles.group} data-after-result-group={group.length}>
+          <span>{words.group.count(group.length)}</span>
+          {group.map((trade, index) => (
+            <span key={index}>{' · '}<bdi dir="ltr" className="tabular">{trade.lots === null ? trade.time : `${trade.time} ${trade.lots}`}</bdi></span>
+          ))}
+          {onSplit !== undefined && (
+            <Button size="sm" variant="ghost" disabled={saving} onClick={onSplit} data-after-result-split>{words.group.split}</Button>
+          )}
+        </p>
+      )}
       <p className={styles.question}>{questionText(screen.question, words, moodWords)}</p>
       <div className={styles.answers} role="group" aria-label={questionText(screen.question, words, moodWords)}>
         {choices.map((choice, index) => (

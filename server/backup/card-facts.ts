@@ -21,7 +21,8 @@ import { putBackBreakouts } from './restore-breakouts.ts'
  * **And the day's routine rows** (0062, SMB7-C): after the cards, since a row may name its No-Trade note. His «تأیید پرپ»
  * lives there since 0062; a pre-0062 file's run still saying it is refused by the pre-flight, never put back half.
  *
- * **And what brought him in** (0076, HOUG-1, D-1024): one row per position's first leg, written once — 0060's way.
+ * **And what brought him in** (0076, HOUG-1, D-1024): one row per trade, written once — 0060's way; since UX-12 item 8
+ * (D-1094) on every leg the dialog answered together, before it on a position's first leg.
  */
 export function cardFactsOf(db: Db): Pick<Backup, 'breakout_snapshots' | 'trade_context_answers' | 'entry_triggers' | 'prep_runs' | 'prep_levels' | 'day_routines'> {
   return {

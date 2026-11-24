@@ -15,10 +15,18 @@ export const ENTRY_TRIGGERS = ['BOREDOM', 'RECOVER_LOSS', 'MISSED_MOVE', 'FEAR_G
 export const EntryTriggerSchema = z.enum(ENTRY_TRIGGERS)
 export type EntryTrigger = z.infer<typeof EntryTriggerSchema>
 
-/** What the dialog sends: the one answer, nothing else. */
-export const EntryTriggerInputSchema = z.strictObject({ entry_trigger: EntryTriggerSchema })
+/**
+ * **The other trades one answer is for** (UX-12 item 8, D-1094) — every leg of the trades that closed together beside the
+ * path's card: 19 others, so 20 in all with it (`server/domain/after-result/refusal.ts`'s `GROUP_MAX`); none with «جدا
+ * پاسخ می‌دهم». Both answer routes' bodies take it — the trigger's here, «طبق پلن؟»'s beside its route.
+ */
+export const TOGETHER_MAX = 19
+export const TogetherSchema = z.array(IdSchema).max(TOGETHER_MAX).default([])
 
-/** **A row of `entry_triggers`** (0076) — the answer on the position's first leg, written once, with its moment. */
+/** What the dialog sends: the one answer, and the other trades it is for. */
+export const EntryTriggerInputSchema = z.strictObject({ entry_trigger: EntryTriggerSchema, together: TogetherSchema })
+
+/** **A row of `entry_triggers`** (0076) — one trade's answer (every leg's since UX-12 item 8), written once, with its moment. */
 export const EntryTriggerRowSchema = z.strictObject({
   card_id: IdSchema,
   account_id: IdSchema,

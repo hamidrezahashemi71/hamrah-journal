@@ -3,7 +3,8 @@ import type { Db } from '../db/connection.ts'
 import { refuseOwnerOnTwinCard } from './mechanical-refusals.ts'
 
 /**
- * **What brought him in — «چه چیزی مرا وارد کرد؟»** (migration 0076, HOUG-1, D-1024), on a position's first leg.
+ * **What brought him in — «چه چیزی مرا وارد کرد؟»** (migration 0076, HOUG-1, D-1024), on each trade the dialog answers —
+ * every leg of the trades that closed together since UX-12 item 8 (D-1094), a position's first leg before it.
  *
  * - **Written once.** `recordEntryTrigger` inserts and never overwrites (`ON CONFLICT DO NOTHING`): a second press
  *   changes nothing and says so, and the route answers it 409. The table's trigger refuses every UPDATE besides — the
@@ -22,11 +23,25 @@ const rowOf = (row: unknown): EntryTriggerRow => EntryTriggerRowSchema.parse(row
 /** `RECORDED` when this was the position's first answer; `ALREADY` when it had one — and then nothing was written. */
 export type TriggerRecord = 'RECORDED' | 'ALREADY'
 
-/** **The one write.** The route has already held the card (in the journal, a kind that is asked, MetaTrader's). */
+/**
+ * **The one write — for the trades answered together, in one transaction** (UX-12 item 8, D-1094). The route has already
+ * held every card (in the journal, a kind that is asked, MetaTrader's, one account: `groupRefusal`). Each card without an
+ * answer takes the row; one that had one keeps it. A refusal of any card (the mechanical player's) or any throw rolls
+ * back every row written in it: all or none.
+ */
+export function recordEntryTriggers(db: Db, rows: readonly EntryTriggerRow[]): TriggerRecord {
+  const insert = db.prepare(`INSERT INTO entry_triggers (${COLUMNS}) VALUES (${VALUES}) ON CONFLICT (card_id) DO NOTHING`)
+  return db.transaction((): TriggerRecord => {
+    for (const row of rows) refuseOwnerOnTwinCard(db, row.card_id, 'owner')
+    let recorded = 0
+    for (const row of new Map(rows.map((one) => [one.card_id, one])).values()) recorded += insert.run(rowOf(row)).changes
+    return recorded > 0 ? 'RECORDED' : 'ALREADY'
+  })()
+}
+
+/** One card's answer — the list's write with one row. */
 export function recordEntryTrigger(db: Db, row: EntryTriggerRow): TriggerRecord {
-  refuseOwnerOnTwinCard(db, row.card_id, 'owner')
-  const changes = db.prepare(`INSERT INTO entry_triggers (${COLUMNS}) VALUES (${VALUES}) ON CONFLICT (card_id) DO NOTHING`).run(rowOf(row)).changes
-  return changes === 1 ? 'RECORDED' : 'ALREADY'
+  return recordEntryTriggers(db, [row])
 }
 
 /** The answers of the given cards, by card id — what the day read and the dialog's read draw. A card never answered has none. */
@@ -34,6 +49,12 @@ export function entryTriggersOfCards(db: Db, cardIds: readonly string[]): Readon
   if (cardIds.length === 0) return new Map()
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM entry_triggers WHERE card_id IN (${cardIds.map(() => '?').join(', ')}) ORDER BY rowid`).all(...cardIds)
   return new Map(rows.map(rowOf).map((row) => [row.card_id, row.entry_trigger]))
+}
+
+/** One card's row as it is held — the answer route's reply, which names what is stored, not what was sent. */
+export function entryTriggerRowOf(db: Db, cardId: string): EntryTriggerRow | null {
+  const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM entry_triggers WHERE card_id = ?`).get(cardId)
+  return row === undefined ? null : rowOf(row)
 }
 
 /** Every row as a backup holds it, in the order written. */

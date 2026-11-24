@@ -30,6 +30,11 @@ const en = {
     CLEAR_SETUP: 'A clear setup',
   } satisfies Record<EntryTrigger, string>,
   keys: (count: number): string => `1–${String(count)} answer · Esc close`,
+  /** UX-12 item 8 (§149): the trades one screen answers — every answer goes to each — and the press to ask each alone. */
+  group: {
+    count: (trades: number): string => `${String(trades)} trades`,
+    split: 'Answer each separately',
+  },
   /** The warning, inside the same dialog (P4): what closing now leaves unanswered. */
   warning: {
     title: 'Left unanswered:',

@@ -29,12 +29,26 @@ const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 const closing = (day: string): AfterResultFact => ({
   result_card_id: '00000000-0000-4000-8000-0000000c1051', trade_card_id: '00000000-0000-4000-8000-0000000c7a0e', day,
   closed_at: `${day}T10:00:00+03:30`, symbol: 'XAUUSD', direction: 'LONG', setup_id: null,
-  mood: null, adherence: null, trigger: null, trigger_asked: true,
+  mood: null, adherence: null, trigger: null, trigger_asked: true, plan_card_id: null,
+  legs: [{ trade_card_id: '00000000-0000-4000-8000-0000000c7a0e', volume_lots_hundredths: 10, closed_at: `${day}T10:00:00+03:30`, adherence: null, trigger: null }],
+})
+
+/**
+ * **His 2026-11-23** (UX-12 item 8, D-1094): one plan's two targets, legs 1 (0.08) and 2 (0.09) of one pyramid, closed
+ * five seconds apart — one result naming both legs.
+ */
+const LEG_2 = '00000000-0000-4000-8000-0000000c7a0f'
+const twoTargets = (day: string): AfterResultFact => ({
+  ...closing(day), closed_at: `${day}T14:39:11+03:30`, plan_card_id: '00000000-0000-4000-8000-0000000c9a00',
+  legs: [
+    { trade_card_id: '00000000-0000-4000-8000-0000000c7a0e', volume_lots_hundredths: 8, closed_at: `${day}T14:39:06+03:30`, adherence: null, trigger: null },
+    { trade_card_id: LEG_2, volume_lots_hundredths: 9, closed_at: `${day}T14:39:11+03:30`, adherence: null, trigger: null },
+  ],
 })
 
 /** Today's pending, as the server would answer once the sync wrote a closing result. */
-async function answerPending(page: Page, accountId: string, day: string): Promise<void> {
-  await page.route(`**/api/after-result/accounts/${accountId}/pending`, (route: Route) => route.fulfill({ json: { day, results: [closing(day)] } }))
+async function answerPending(page: Page, accountId: string, day: string, fact: (day: string) => AfterResultFact = closing): Promise<void> {
+  await page.route(`**/api/after-result/accounts/${accountId}/pending`, (route: Route) => route.fulfill({ json: { day, results: [fact(day)] } }))
 }
 
 const dialog = (page: Page) => page.locator('dialog[open]', { has: page.locator('[data-after-result]') })
@@ -78,4 +92,40 @@ test('at 390 px the dialog fits — nothing scrolls sideways', async ({ page }, 
   const box = await dialog(page).boundingBox()
   expect(box === null ? null : box.x >= 0 && box.x + box.width <= 390, 'the dialog inside the window').toBe(true)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll').toBe(true)
+})
+
+/**
+ * **Trades that close together are answered once — the answer sent for every one of them** (UX-12 item 8, his note
+ * #N-86QQX item 12; D-1094). The screen names both trades, each with its close and its lots; one press of «طبق پلن؟»
+ * sends ONE request naming both legs (the server writes them all or none — `after-result.integration.test.ts`); «Answer
+ * each separately» asks the next question of each leg on its own. The writes are answered by the spec: these trades
+ * exist only in the pending read it answers.
+ */
+test('two legs closed together: one screen names both, one answer goes to both, and «Answer each separately» splits them', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `After a result, two legs (${testInfo.project.name})`, NO_RULES)
+  await answerPending(page, accountId, today, twoTargets)
+  const sent: unknown[] = []
+  await page.route('**/api/cards/*/adherence', async (route: Route) => {
+    sent.push({ url: new URL(route.request().url()).pathname, body: route.request().postDataJSON() as unknown })
+    await route.fulfill({ json: { card_id: '00000000-0000-4000-8000-0000000c7a0e', plan_adherence: 'YES' } })
+  })
+  await openDayOf(page, accountId, today)
+
+  await expect(dialog(page)).toContainText('Result 1 of 1 · Question 1 of 3')
+  const group = dialog(page).locator('[data-after-result-group]')
+  await expect(group).toHaveAttribute('data-after-result-group', '2')
+  await expect(group).toContainText('2 trades')
+  await expect(group).toContainText('14:39:06 0.08')
+  await expect(group).toContainText('14:39:11 0.09')
+  await page.keyboard.press('1') // the mood — the day's, once
+
+  await expect(dialog(page).locator('[data-after-result-question="adherence"]')).toBeVisible()
+  await page.keyboard.press('1') // «As planned?» — Yes
+  await expect(dialog(page).locator('[data-after-result-question="trigger"]')).toBeVisible()
+  expect(sent).toEqual([{ url: '/api/cards/00000000-0000-4000-8000-0000000c7a0e/adherence', body: { plan_adherence: 'YES', together: [LEG_2] } }])
+
+  await dialog(page).locator('[data-after-result-split]').click()
+  await expect(dialog(page)).toContainText('Result 1 of 2')
+  await expect(dialog(page).locator('[data-after-result-group]')).toHaveCount(0)
 })

@@ -2,7 +2,7 @@ import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import type { AfterResultFact } from '../../../shared/schemas/after-result.ts'
+import type { AfterResultFact, AfterResultLeg } from '../../../shared/schemas/after-result.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import { wordsFor } from '../../app/locale/words.ts'
@@ -24,11 +24,18 @@ const fa = wordsFor(AFTER_RESULT_WORDS, 'fa')
 const moodFa = wordsFor(DAY_MOOD_WORDS, 'fa')
 const noop = (): void => undefined
 
+/** A fact's one leg, carrying the fact's own answers — a lone trade, as every case before UX-12 item 8. */
+const leg = (id: string, over: Partial<AfterResultFact> = {}): AfterResultLeg => ({
+  trade_card_id: id, volume_lots_hundredths: 10, closed_at: null, adherence: over.adherence ?? null, trigger: over.trigger ?? null,
+})
 const fact = (id: string, over: Partial<AfterResultFact> = {}): AfterResultFact => ({
   result_card_id: id, trade_card_id: `t-${id}`, day: '2026-11-19', closed_at: '2026-11-19T10:00:00+03:30',
-  symbol: 'XAUUSD', direction: 'LONG', setup_id: null, mood: null, adherence: null, trigger: null, trigger_asked: true, ...over,
+  symbol: 'XAUUSD', direction: 'LONG', setup_id: null, mood: null, adherence: null, trigger: null, trigger_asked: true,
+  plan_card_id: null, legs: [leg(`t-${id}`, over)], ...over,
 })
-const screen = (question: Screen['question']): Screen => ({ fact: fact('r1'), question, result: 1, results: 2, step: 1, steps: 3 })
+const screen = (question: Screen['question']): Screen => ({
+  unit: { key: 'result:r1', facts: [fact('r1')], trades: [] }, fact: fact('r1'), question, targets: ['t-r1'], request: ['t-r1'], result: 1, results: 2, step: 1, steps: 3,
+})
 const hosted = (pending: AfterResultFact[], element: ReactElement): ReactElement =>
   createElement(AfterResultHostContext, { value: { pending, openOver: noop } }, element)
 
@@ -49,6 +56,30 @@ describe('a question on its screen', () => {
     const trigger = html(createElement(QuestionScreen, { words: fa, moodWords: moodFa, screen: screen('trigger'), saving: false, onAnswer: noop }))
     expect(trigger).toContain('چه چیزی مرا وارد کرد؟')
     for (const answer of ['کسالت', 'جبران ضرر', 'حرکت از دست‌رفته', 'ترس از پس دادن سود', 'انتظار طولانی', 'ستاپ واضح']) expect(trigger).toContain(answer)
+  })
+})
+
+/** UX-12 item 8 (D-1094, §149): a screen for two trades names them, Latin tabular, with one quiet press to ask each alone. */
+describe('a screen for trades that closed together', () => {
+  const group = [{ time: '14:39:06', lots: '0.08' }, { time: '14:39:11', lots: '0.09' }]
+
+  it('names both — «2 معامله · 14:39:06 0.08 · 14:39:11 0.09» — and offers «جدا پاسخ می‌دهم»', () => {
+    const markup = html(createElement(QuestionScreen, { words: fa, moodWords: moodFa, screen: screen('adherence'), saving: false, onAnswer: noop, group, onSplit: noop }))
+    expect(markup).toContain('data-after-result-group="2"')
+    expect(markup).toContain('<span>2 معامله</span>')
+    expect(markup).toContain('<bdi dir="ltr" class="tabular">14:39:06 0.08</bdi>')
+    expect(markup).toContain('<bdi dir="ltr" class="tabular">14:39:11 0.09</bdi>')
+    expect(markup).toContain('جدا پاسخ می‌دهم')
+    expect(markup).toContain('data-after-result-split')
+  })
+
+  it('says it in English too, and draws nothing of it for one trade', () => {
+    const en = wordsFor(AFTER_RESULT_WORDS, 'en')
+    const moodEn = wordsFor(DAY_MOOD_WORDS, 'en')
+    const markup = html(createElement(QuestionScreen, { words: en, moodWords: moodEn, screen: screen('adherence'), saving: false, onAnswer: noop, group, onSplit: noop }), 'en')
+    expect(markup).toContain('2 trades')
+    expect(markup).toContain('Answer each separately')
+    expect(html(createElement(QuestionScreen, { words: fa, moodWords: moodFa, screen: screen('adherence'), saving: false, onAnswer: noop }))).not.toContain('data-after-result-group')
   })
 })
 

@@ -19,28 +19,41 @@ import { getCard } from './cards.ts'
  */
 const ANSWERS_ADHERENCE = CARD_KIND_LIST.filter((kind) => Object.hasOwn(kind.schema.shape, 'plan_adherence')).map((kind) => `'${kind.id}'`).join(', ')
 
-/** `ANSWERED` when the blank was filled; `ALREADY` when the card held an answer, or is not one this writes — nothing written. */
+/** `ANSWERED` when a blank was filled; `ALREADY` when every card held an answer, or is not one this writes — nothing written. */
 export type AdherenceRecord = 'ANSWERED' | 'ALREADY'
 
 export interface AdherenceInput {
-  readonly cardId: string
+  /**
+   * **The trades answered together** (UX-12 item 8, D-1094): every leg of the trades that closed together, or one with
+   * «جدا پاسخ می‌دهم». The route has judged the whole list first (`groupRefusal`); here each blank among them is filled.
+   */
+  readonly cardIds: readonly string[]
   readonly adherence: PlanAdherence
   readonly at: string
   readonly written: WrittenBy
 }
 
+/**
+ * **One transaction for the whole list** — every blank filled with its revision, or nothing: a throw anywhere (a revision
+ * that cannot be written) rolls back every card already written in it. A card that held an answer keeps it (first answer
+ * stands, per card) and is not a failure.
+ */
 export function answerAdherence(db: Db, input: AdherenceInput): AdherenceRecord {
   const write = db.prepare(
     `UPDATE cards SET plan_adherence = @adherence, updated_at = @at
       WHERE id = @id AND plan_adherence IS NULL AND kind IN (${ANSWERS_ADHERENCE}) AND ${visible('live', 'cards')}`,
   )
   return db.transaction((): AdherenceRecord => {
-    const before = getCard(db, input.cardId)
-    if (before === null || write.run({ id: input.cardId, adherence: input.adherence, at: input.at }).changes !== 1) return 'ALREADY'
-    const after = getCard(db, input.cardId)
-    // Unreachable after a written UPDATE — said, so "every change keeps its history row" holds without a condition.
-    if (after === null) throw new Error(`card ${input.cardId} was written and then could not be read`)
-    appendRevision(db, { card: after, written: input.written, at: input.at, before })
-    return 'ANSWERED'
+    let answered = 0
+    for (const cardId of new Set(input.cardIds)) {
+      const before = getCard(db, cardId)
+      if (before === null || write.run({ id: cardId, adherence: input.adherence, at: input.at }).changes !== 1) continue
+      const after = getCard(db, cardId)
+      // Unreachable after a written UPDATE — said, so "every change keeps its history row" holds without a condition.
+      if (after === null) throw new Error(`card ${cardId} was written and then could not be read`)
+      appendRevision(db, { card: after, written: input.written, at: input.at, before })
+      answered += 1
+    }
+    return answered > 0 ? 'ANSWERED' : 'ALREADY'
   })()
 }

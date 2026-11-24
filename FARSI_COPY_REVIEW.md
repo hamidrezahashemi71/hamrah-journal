@@ -6112,3 +6112,17 @@ the terminal's retcodes (§82, D-761), now `shared/executor/refusal-words.ts`.
 
 - **Q-a** — the line's «بی‌پاسخ» or «پاسخی نیامد» (2)? → **RULED: «پاسخی نیامد»**.
 - **Q-b** — «جواب نداد» or «پاسخ نداد» (7)? → **RULED: «پاسخ نداد»**.
+
+## 149. UX-12A item 8 — trades that closed together, answered once in the dialog after a result (D-1094) — **PROPOSED**, for his ruling
+
+English is the source (O4). `{n}` is the count of trades the screen answers (2 or more); the trades themselves follow the
+count as «HH:MM:SS lots», Latin tabular digits in a left-to-right isolate — no word. The counters («نتیجهٔ 1 از 2 · سؤال 1
+از 3», §133) are unchanged: they now count the screens' units.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `group.count` | the dialog after a result: under the counters, a screen for two or more trades | {n} trades | {n} معامله |
+| 2 | `group.split` | the quiet ghost press at that line's end: ask each trade on its own | Answer each separately | جدا پاسخ می‌دهم *(his word, the week note ruled 2026-11-23 14:51)* |
+
+- **Q1** — the count: «2 معامله» (as the week note wrote it) or «2 ترید»? → proposed **«2 معامله»** (the after-result
+  dialog's own noun, «پس از نتیجه»; «معامله» is the #trade kind's Farsi name).

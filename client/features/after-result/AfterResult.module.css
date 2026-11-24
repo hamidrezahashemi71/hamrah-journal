@@ -16,6 +16,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The trades one screen answers (UX-12 item 8): as quiet as the counters, the split press a ghost `sm` at its end. */
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
 .question {
   margin: 0;
   font-size: var(--text-lg);
