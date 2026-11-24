@@ -90,4 +90,14 @@ describe('S7 — a plan sent again (UX-9 item 1, §128)', () => {
     expect(sendLine({ ...ORDER, status: 'EXPIRED' }, fa)).toBe('ارسال 12:22 · منقضی شد')
     expect(sendLine({ ...ORDER, status: 'EXPIRED' }, en)).toBe('Sent 12:22 · Expired')
   })
+
+  it('a cancel past CANCEL_ANSWER_MS with no answer says so, judged at the line’s last read — and only then (EXEC-CANCEL-1, §148)', () => {
+    const waiting = { ...ORDER, cancel_id: 'dis3h3h1', cancel_reason: 'OWNER' as const, cancel_at: '2026-10-22T08:56:14.441Z' }
+    const at = Date.parse('2026-10-22T08:56:14.441Z')
+    expect(statusText(waiting, fa, false, at + 14_999)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو 12:26: به دستور شما')
+    expect(statusText(waiting, fa, false, at + 15_000)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو 12:26 — پاسخی نیامد')
+    expect(statusText(waiting, en, false, at + 15_000)).toBe('Waiting to fill · until 12:52 broker time · Cancel sent 12:26 — no answer')
+    expect(statusText(waiting, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو 12:26: به دستور شما') // no moment given: never
+    expect(statusText({ ...waiting, status: 'REMOVED' }, fa, false, at + 60_000)).toBe('لغو 12:26: به دستور شما') // ended: its end speaks
+  })
 })

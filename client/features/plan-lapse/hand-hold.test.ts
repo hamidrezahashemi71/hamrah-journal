@@ -16,7 +16,7 @@ import fa from './locale/fa.ts'
  */
 const PLAN = { id: '11111111-1111-4111-8111-000000000001', mt5_ticket: null } as unknown as Card
 const view = (hold: PlanHandHold | null): PlanExecutorView => ({
-  accountId: 'a', enabled: true, currency: 'USD', ordersOf: () => [], sweepOf: () => null, handHoldOf: () => hold, changed: () => undefined,
+  accountId: 'a', enabled: true, currency: 'USD', ordersOf: () => [], sweepOf: () => null, handHoldOf: () => hold, changed: () => undefined, replacing: new Set<string>(), setReplacing: () => undefined,
 })
 const html = (plan: Card, hold: PlanHandHold | null): string => renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' },
   createElement(PlanExecutorContext.Provider, { value: view(hold) }, createElement(HandHold, { plan }))))

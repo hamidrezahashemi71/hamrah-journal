@@ -54,7 +54,7 @@ export function EditConditionsDialog({ plan, order, initial, onClose }: {
 }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const moods = useWords(DAY_MOOD_WORDS).names
-  const { currency } = usePlanExecutor()
+  const { currency, setReplacing } = usePlanExecutor()
   const supply = useCardFormSupply()
   const say = useToast()
   const [draft, setDraft] = useState<ConditionsDraft>(() => initial ?? draftOfOrder(order))
@@ -81,6 +81,13 @@ export function EditConditionsDialog({ plan, order, initial, onClose }: {
     first.current = false
     return () => { window.clearTimeout(timer); abort.abort() }
   }, [order.id, asked, askable, outcome])
+
+  // While the server cancels and sends again, this dialog speaks for the order's cancel; the primary's watch is quiet (EXEC-CANCEL-1).
+  useEffect(() => {
+    if (!busy) return undefined
+    setReplacing(order.id, true)
+    return () => { setReplacing(order.id, false) }
+  }, [busy, order.id, setReplacing])
 
   const press = async (): Promise<void> => {
     setBusy(true)

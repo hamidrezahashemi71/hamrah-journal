@@ -1,3 +1,4 @@
+import { CANCEL_NOTICE_WORDS } from '../../../../shared/executor/cancel-notice.ts'
 import { REFUSAL_WORDS } from '../../../../shared/executor/refusal-words.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
@@ -101,6 +102,15 @@ const fa: Words<typeof en> = {
   sentAt: (time: string) => `ارسال ${time}`,
   cancelRefused: (why: string) => `لغو رد شد: ${why}`,
   cancelOrder: 'لغو سفارش',
+  // §148 (EXEC-CANCEL-1, D-1089) — APPROVED with the plan 2026-11-23 (Q-a «پاسخی نیامد», Q-b «پاسخ نداد»).
+  cancelUnanswered: (time: string) => `لغو ${time} — پاسخی نیامد`,
+  notice: {
+    ...CANCEL_NOTICE_WORDS.fa,
+    noAnswer: (order: string, seconds: string, why: string) =>
+      `لغو سفارش ${order} تا ${seconds} ثانیه پاسخی نگرفت — ${why}. ممکن است سفارش هنوز در متاتریدر باشد: دوباره «لغو سفارش» را بزنید یا آن را در متاتریدر بردارید.`,
+    whyOff: 'اجراکننده در متاتریدر روشن نیست',
+    whySilent: 'متاتریدر پاسخ نداد',
+  },
   /** §136 (UX-11A2 item 11, D-1036): the reason of a cancel a change of conditions made — the journal's, OWNER on the wire. */
   replacedReason: 'تغییر شرط‌ها',
   /** §136 (UX-11A2 item 11): a live order's conditions changed by one press that cancels it and sends the plan again. */

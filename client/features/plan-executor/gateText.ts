@@ -1,7 +1,7 @@
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { refusalWordsOf } from '../../../shared/executor/refusal-words.ts'
 import type { GateReason, PlanField } from '../../../shared/executor/send-gates.ts'
-import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
+import { cancelStateOf, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { localDateTime } from '../../../shared/time.ts'
 import { ruleText } from './conditionText.ts'
@@ -83,9 +83,11 @@ function refusalText(order: ExecutorOrder, words: Words): string {
 /**
  * The plan's line for its newest request: its status, and the cancel written for it when there was one. UX-10C: a
  * live order says its price cancel («… · لغو اگر Bid ≥ X»); an end says its cause and its moment on the broker's clock,
- * as the EA reported it — a removal for his price before any cancel, since it is what the EA did.
+ * as the EA reported it — a removal for his price before any cancel, since it is what the EA did. Judged at `nowMs`, a
+ * placed order's cancel past `CANCEL_ANSWER_MS` with no answer says so («لغو 12:26 — پاسخی نیامد», EXEC-CANCEL-1); with no
+ * moment given, never.
  */
-export function statusText(order: ExecutorOrder, words: Words, replaced = false): string {
+export function statusText(order: ExecutorOrder, words: Words, replaced = false, nowMs: number | null = null): string {
   const refused = refusalText(order, words)
   const at = order.ended_broker === null ? '' : words.card.endedAt(brokerClock(order.ended_broker))
   const level = order.cancel_price === null || order.cancel_when === null ? '' : words.card.priceCancel(ruleText(order.cancel_when, order.cancel_price, words))
@@ -110,8 +112,10 @@ export function statusText(order: ExecutorOrder, words: Words, replaced = false)
   const why = replaced ? words.replacedReason : words.reasons[order.cancel_reason]
   // The cancel's own moment where the ledger kept it (0073, UX-9); before 0073 it was never kept. A refusal says
   // MetaTrader's code where the ledger kept it (0083, D-1088): 10031 is no connection to the broker, not the broker.
+  const unanswered = nowMs !== null && order.status === 'PLACED' && cancelStateOf(order, nowMs) === 'unanswered'
   const cancel = order.cancel_refusal !== null ? words.cancelRefused(refusalWordsOf(order.cancel_refusal, order.cancel_retcode, words))
-    : order.cancel_at !== null ? words.cancelledAt(localClock(order.cancel_at), why) : words.cancelled(why)
+    : order.cancel_at === null ? words.cancelled(why)
+      : unanswered ? words.cancelUnanswered(localClock(order.cancel_at)) : words.cancelledAt(localClock(order.cancel_at), why)
   return order.status === 'REMOVED' ? cancel : `${status} · ${cancel}`
 }
 

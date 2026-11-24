@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanHandHold } from '../../../shared/schemas/plan-hand-hold.ts'
@@ -20,9 +20,18 @@ export interface PlanExecutorView {
   /** His «دستی گذاشتم» on a plan (UX-11A2, 0078) — held or released; null when he never held it. */
   readonly handHoldOf: (cardId: string) => PlanHandHold | null
   readonly changed: () => void
+  /**
+   * The orders «تغییر شرط‌های لغو» is cancelling and sending again right now (EXEC-CANCEL-1): the dialog speaks for their
+   * cancel, so the primary's watch says nothing of it meanwhile (D-818).
+   */
+  readonly replacing: ReadonlySet<string>
+  readonly setReplacing: (orderId: string, on: boolean) => void
 }
 
-const NONE: PlanExecutorView = { accountId: '', enabled: false, currency: '', ordersOf: () => [], sweepOf: () => null, handHoldOf: () => null, changed: () => undefined }
+const NONE: PlanExecutorView = {
+  accountId: '', enabled: false, currency: '', ordersOf: () => [], sweepOf: () => null, handHoldOf: () => null, changed: () => undefined,
+  replacing: new Set(), setReplacing: () => undefined,
+}
 
 export const PlanExecutorContext = createContext<PlanExecutorView>(NONE)
 
@@ -49,8 +58,17 @@ export function PlanExecutorScope({ accountId, currency, orders, sweeps, holds, 
     readExecutorAccount(accountId, abort.signal).then((view) => { setEnabled(view.executor_enabled === 1) }, () => { setEnabled(false) })
     return () => { abort.abort() }
   }, [accountId])
+  const [replacing, setReplacingSet] = useState<ReadonlySet<string>>(() => new Set())
+  const setReplacing = useCallback((orderId: string, on: boolean) => {
+    setReplacingSet((current) => {
+      const next = new Set(current)
+      if (on) next.add(orderId)
+      else next.delete(orderId)
+      return next
+    })
+  }, [])
   const value: PlanExecutorView = {
-    accountId, enabled, currency, changed,
+    accountId, enabled, currency, changed, replacing, setReplacing,
     ordersOf: (planId) => (orders ?? []).filter((order) => order.plan_card_id === planId),
     sweepOf: (cardId) => (sweeps ?? []).find((sweep) => sweep.card_id === cardId) ?? null,
     handHoldOf: (cardId) => (holds ?? []).find((hold) => hold.card_id === cardId) ?? null,

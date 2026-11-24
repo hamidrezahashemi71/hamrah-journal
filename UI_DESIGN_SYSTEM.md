@@ -697,7 +697,13 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   unanswered past that bound — `retry`: «لغو سفارش» open again, the same words and look as a placed order's** (EXEC-CANCEL-1,
   D-1087; his press writes a new cancel); an ended order — «متاتریدر» again; a filled one — nothing.
 - **The status line under the body** keeps the order's time and conditions and no button of its own; each change of its
-  status re-reads the day, so the face follows.
+  status re-reads the day, so the face follows. A cancel past the bound with no answer reads «لغو 12:26 — پاسخی نیامد»; a
+  refused one «لغو رد شد: …» with MetaTrader's own reason and code (D-1088).
+- **While a cancel waits, the primary watches it itself** (EXEC-CANCEL-1, D-1089) — in every density, folded too: one read
+  at the bound, no poll. Two `error` toasts, each once per cancel and never on a reload: «متاتریدر لغو سفارش … را نپذیرفت: …
+  — سفارش هنوز در متاتریدر است.» (any cancel's refusal; the desktop window says the same, §4 «Tip») and, for his own cancel
+  only, «لغو سفارش … تا 15 ثانیه پاسخی نگرفت — …» — never a claim that the order is gone. Quiet while «تغییر شرط‌های لغو»
+  is busy: its dialog speaks for its cancel.
 - **«تغییر شرط‌های لغو»** (item 11, his ruling of 13:20, D-1036): on a placed order with no cancel written, the line that says
   how its time is kept is a ghost `sm` button — its own words, the pencil before them, named «تغییر شرط‌های لغو: …» and
   tipped so — the line's quiet type kept (`.kindPress`). It opens a `Dialog` `standard`: one line in `--text-secondary`

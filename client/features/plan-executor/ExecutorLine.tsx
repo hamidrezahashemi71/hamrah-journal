@@ -6,6 +6,7 @@ import { isLive, type ExecutorOrder } from '../../../shared/schemas/executor-ord
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Tooltip } from '../../design/index.ts'
 import { readExecutorAccount, readPlanOrders, type ExecutorAccountView } from './api.ts'
+import { faceKeyOf as faceKey } from './cancelWatch.ts'
 import { kindText, priceWatchOf, watchText } from './conditionText.ts'
 import { EditConditionsDialog } from './EditConditionsDialog.tsx'
 import { sendLine, statusText } from './gateText.ts'
@@ -16,11 +17,6 @@ import styles from './PlanExecutor.module.css'
 /** How often a live order's line asks for its answers — the server's own pass reads the EA's files at 5 s. */
 const LIVE_REFRESH_MS = 5_000
 
-/**
- * What the header's face reads of the newest order (`primaryFaceOf`): a change in any of it re-reads the day — a cancel's
- * refusal too, which opens the face at once (EXEC-CANCEL-1).
- */
-const faceKey = (order: ExecutorOrder | null): string => (order === null ? '' : `${order.id} ${order.status} ${order.cancel_id ?? ''} ${order.cancel_refusal ?? ''}`)
 
 /**
  * **A sent plan's status line** (EXEC-1 item 6, spec §5) — the newest request's status: «در انتظار پر شدن · تا 12:52»,
@@ -47,6 +43,8 @@ export function ExecutorLine({ plan }: { plan: Card }) {
   const seen = useRef(faceKey(fromDay))
   // The EA's heartbeat, read only while an order sent with a price is placed (UX-10C, M3); undefined until the first read.
   const [beat, setBeat] = useState<ExecutorAccountView['heartbeat'] | undefined>(undefined)
+  // The moment of the line's last read — what it judges a cancel's wait at («… — پاسخی نیامد», EXEC-CANCEL-1).
+  const [polledAt, setPolledAt] = useState(() => Date.now())
 
   useEffect(() => {
     setOrder(fromDay)
@@ -70,6 +68,7 @@ export function ExecutorLine({ plan }: { plan: Card }) {
       void readPlanOrders(planId).then((orders) => {
         const newest = orders[0] ?? null
         setOrder(newest)
+        setPolledAt(Date.now())
         const key = faceKey(newest)
         if (key !== seen.current) {
           seen.current = key
@@ -87,7 +86,7 @@ export function ExecutorLine({ plan }: { plan: Card }) {
   return (
     <>
       <p className={styles.line} data-executor-status={order.status} data-executor-cancel-reason={order.cancel_reason ?? undefined} data-executor-ended-cause={order.ended_cause ?? undefined}>
-        <span>{statusText(order, words)}</span>
+        <span>{statusText(order, words, false, polledAt)}</span>
       </p>
       {/* How its time is kept, while it may be in MetaTrader (his Q2) — and a price nobody is watching (M3). */}
       {isLive(order.status) && (

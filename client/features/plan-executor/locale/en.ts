@@ -1,3 +1,4 @@
+import { CANCEL_NOTICE_WORDS } from '../../../../shared/executor/cancel-notice.ts'
 import { REFUSAL_WORDS } from '../../../../shared/executor/refusal-words.ts'
 
 /**
@@ -98,6 +99,19 @@ const words = {
   sentAt: (time: string) => `Sent ${time}`,
   cancelRefused: (why: string) => `The cancel was refused: ${why}`,
   cancelOrder: 'Cancel order',
+  /** §148 (EXEC-CANCEL-1, D-1089), APPROVED with the plan 2026-11-23 (Q-a): the line, a cancel past the bound with no answer. */
+  cancelUnanswered: (time: string) => `Cancel sent ${time} — no answer`,
+  /**
+   * §148: the page's two toasts of a cancel that ended without removing the order — the refusal's sentence is the desktop
+   * window's too (`shared/executor/cancel-notice.ts`); no answer, his own cancel's, with why as far as the heartbeat says.
+   */
+  notice: {
+    ...CANCEL_NOTICE_WORDS.en,
+    noAnswer: (order: string, seconds: string, why: string) =>
+      `The cancel of ${order} got no answer in ${seconds} seconds — ${why}. The order may still be in MetaTrader: press «Cancel order» again, or remove it there.`,
+    whyOff: 'the executor is not running in MetaTrader',
+    whySilent: 'MetaTrader did not reply',
+  },
   /** §136 (UX-11A2 item 11, D-1036): the reason of a cancel a change of conditions made — the journal's, OWNER on the wire. */
   replacedReason: 'conditions changed',
   /** §136 (UX-11A2 item 11): a live order's conditions changed by one press that cancels it and sends the plan again. */
