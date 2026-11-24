@@ -48,6 +48,44 @@ export function textsFor(draft: RiskDraft, scale: number | null, balance: Balanc
 }
 
 /**
+ * **What the boxes show after one edit — a box is written again only when its own value moved** (UX-12 item 2, D-1092;
+ * DS §9 P7: a box he is typing in is never rewritten).
+ *
+ * The edited box keeps his text, as before. Every OTHER box used to be re-derived from the new draft, whatever moved —
+ * and the plan form's 1R target is itself an edit (`useOneRTarget` writes the target box after each keystroke in the
+ * stop): so the stop he was typing in was rewritten to the symbol's decimals under his caret — `3611.3` to `3611.30`,
+ * the caret thrown to the end; `3` to `3.00`; and a padded text plus his next key read as no price, which the next 1R step
+ * then blanked. Now a box whose value the edit did not move keeps exactly what it shows; one whose value moved (the
+ * volume a new stop re-sizes, the prices an entry carries along) shows the new value. The Risk amount box is the
+ * request in money, so it moves with the percentage.
+ */
+export function textsAfterEdit({ shown, before, after, field, text, scale, balance }: {
+  /** What the boxes show now (`shownTextsOf`). */
+  readonly shown: RiskTexts
+  readonly before: RiskDraft
+  readonly after: RiskDraft
+  /** The box he edited, and what it now holds. */
+  readonly field: keyof RiskTexts
+  readonly text: string
+  readonly scale: number | null
+  readonly balance: Balance | null
+}): RiskTexts {
+  const derived = textsFor(after, scale, balance)
+  const moved: Readonly<Record<keyof RiskTexts, boolean>> = {
+    entry: before.entryScaled !== after.entryScaled,
+    stop: before.stopScaled !== after.stopScaled,
+    target: before.targetScaled !== after.targetScaled,
+    volume: before.volumeLotsHundredths !== after.volumeLotsHundredths,
+    riskPct: before.riskPctBp !== after.riskPctBp,
+    riskMoney: before.riskPctBp !== after.riskPctBp,
+  }
+  const box = (name: keyof RiskTexts): string => (name === field ? text : moved[name] ? derived[name] : shown[name])
+  return {
+    entry: box('entry'), stop: box('stop'), target: box('target'), volume: box('volume'), riskPct: box('riskPct'), riskMoney: box('riskMoney'),
+  }
+}
+
+/**
  * **Whose text each box shows** — an explicit variant rather than two booleans that could disagree.
  *
  * - `NONE` — nothing typed or restored yet: every box is the draft, at this render's scale.

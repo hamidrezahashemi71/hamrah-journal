@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import type { InstrumentSpec } from '../../../../shared/risk.ts'
+import { oneRTextOf, openingOneR, stepOneR, type OneRState } from '../../plan-build/oneRTarget.ts'
 import { applyEdit, derive, initialDraft, settleMoneyRequest, type RiskContext } from './recompute.ts'
 import { draftFromTexts } from './draftFrom.ts'
-import { shownTextsOf, textsFor } from './texts.ts'
+import { editFor } from './editFor.ts'
+import { shownTextsOf, textsAfterEdit, textsFor } from './texts.ts'
+import type { RiskDraft } from './types.ts'
+import type { RiskFieldName, RiskTexts } from './useRiskDraft.ts'
 
 /**
  * **The boxes hold what he asked for; the read-out is the only place reality is reported.** 11d, A4.
@@ -122,5 +126,85 @@ describe('a balance with no instrument', () => {
   /** `display-vs-record.spec.ts`, day 22: the box was blank beside a row holding the request. */
   it('still shows the request in money — 1.00% of 10,000.00 is 100.00 — with the prices empty', () => {
     expect(textsFor(initialDraft('LONG'), null, { balanceMinor: 1_000_000 })).toMatchObject({ riskMoney: '100.00', entry: '' })
+  })
+})
+
+/**
+ * **The caret stays where he types** (UX-12 item 2, his note #N-86QQX item 2; D-1092; DS §9 P7) — the plan form as React
+ * runs it, through the real steps: each keystroke is `useRiskDraft`'s edit (`applyEdit` → `textsAfterEdit`), and after it
+ * `useOneRTarget`'s effect (`oneRTextOf` → `stepOneR`), whose 1R price is itself an edit of the target box. A box whose
+ * text is not what he typed was rewritten under his caret — the browser then throws the caret to the end.
+ *
+ * Before D-1092 every box but the edited one was re-derived, so the 1R step rewrote the STOP he was typing in: a SELL from
+ * 3600.00 read `3611` → `3611.00`, `3611.0` → `3611.00`; a BUY from 3620.00 read `3` → `3.00`, and `3.00` + `6` is no
+ * price, so the next step blanked the box.
+ */
+describe('typing a stop with the 1R target following', () => {
+  interface Form { draft: RiskDraft; texts: RiskTexts; oneR: OneRState }
+
+  function edit(form: Form, field: RiskFieldName, text: string): Form {
+    const after = applyEdit(form.draft, editFor(field, text, XAUUSD.price_scale), AT_10_000)
+    return { ...form, draft: after, texts: textsAfterEdit({ shown: form.texts, before: form.draft, after, field, text, scale: XAUUSD.price_scale, balance: AT_10_000 }) }
+  }
+  /** `useOneRTarget`'s effect, run until it rests, as React re-runs it after each render. */
+  function settle(form: Form): Form {
+    let now = form
+    for (let pass = 0; pass < 4; pass += 1) {
+      const autoText = oneRTextOf(now.draft.direction, now.draft.entryScaled, now.draft.stopScaled, XAUUSD.price_scale)
+      const step = stepOneR(now.oneR, { target: now.texts.target, autoText })
+      now = { ...now, oneR: { follows: step.follows, lastAuto: step.lastAuto, prevAuto: step.prevAuto } }
+      if (step.set === null) return now
+      now = edit(now, 'target', step.set)
+    }
+    return now
+  }
+  function opened(direction: 'LONG' | 'SHORT', entry: string): Form {
+    const draft = initialDraft(direction)
+    const blank: Form = { draft, texts: textsFor(draft, XAUUSD.price_scale, AT_10_000), oneR: openingOneR(null, '', '', false) }
+    return settle(edit(blank, 'entry', entry))
+  }
+  /** One key at the end of the box, as he types it; the box after the 1R step must hold exactly what he typed. */
+  function typeIntoStop(start: Form, keys: string): { form: Form; shown: string[]; typed: string[] } {
+    let form = start
+    const shown: string[] = []
+    const typed: string[] = []
+    for (const key of keys) {
+      const value = form.texts.stop + key
+      form = settle(edit(form, 'stop', value))
+      typed.push(value)
+      shown.push(form.texts.stop)
+    }
+    return { form, shown, typed }
+  }
+
+  it('keeps every key of a SELL stop typed from 3600.00 — and the target follows to 3588.37', () => {
+    const { form, shown, typed } = typeIntoStop(opened('SHORT', '3600.00'), '3611.63')
+    expect(shown).toEqual(typed)
+    expect(shown.at(-1)).toBe('3611.63')
+    expect(form.texts.target).toBe('3588.37')
+    expect(form.oneR.follows).toBe(true)
+  })
+
+  it('keeps every key of a BUY stop typed from 3620.00 — where the first key alone already made a 1R price', () => {
+    const { form, shown, typed } = typeIntoStop(opened('LONG', '3620.00'), '3611.63')
+    expect(shown).toEqual(typed)
+    expect(form.texts.target).toBe('3628.37')
+  })
+
+  it('keeps a digit edited in the middle of the decimals — 3611.63 → 3611.3 → 3611.53', () => {
+    let form = typeIntoStop(opened('SHORT', '3600.00'), '3611.63').form
+    for (const value of ['3611.3', '3611.53']) {
+      form = settle(edit(form, 'stop', value))
+      expect(form.texts.stop).toBe(value)
+    }
+    expect(form.texts.target).toBe('3588.47')
+  })
+
+  it('still writes the boxes whose value moved: the target by 1R, the volume re-sized, the prices an entry carries', () => {
+    const typed = typeIntoStop(opened('SHORT', '3600.00'), '3611.63').form
+    // 1.00% of 10,000.00 = 100.00 at 11.63 a lot-unit: floor(10,000 / (1,163 × 10,000 / 100)) → 0.08 lot.
+    expect(typed.texts.volume).toBe('0.08')
+    const moved = settle(edit(typed, 'entry', '3601.00'))
+    expect(moved.texts).toMatchObject({ entry: '3601.00', stop: '3612.63', target: '3589.37' })
   })
 })

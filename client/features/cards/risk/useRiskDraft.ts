@@ -8,7 +8,7 @@ import { editFor, replayOf } from './editFor.ts'
 import { applyEdit, derive, initialDraft, settleMoneyRequest } from './recompute.ts'
 import { placeEntryKeepingStop } from './quoteEntry.ts'
 import { draftFromTexts, openingDraft, pricesFromTexts } from './draftFrom.ts'
-import { shownTextsOf, textsFor, type TextOwnership } from './texts.ts'
+import { shownTextsOf, textsAfterEdit, textsFor, type TextOwnership } from './texts.ts'
 import { applyUnpriced } from './unpriced.ts'
 import type { Direction, RiskContext, RiskDerived, RiskDraft } from './types.ts'
 
@@ -183,8 +183,8 @@ export function useRiskDraft({ instrument, balanceMinor, card, weightOf }: UseRi
 
     const next = applyEdit(draft, editFor(field, text, context.instrument.price_scale), context)
     setDraft(next)
-    // Every box re-derived from the new draft, except the one holding the caret.
-    setTexts({ ...textsFor(next, context.instrument.price_scale, context), [field]: text })
+    // Only the boxes whose value moved are written again — never the one holding the caret (UX-12 item 2, DS P7).
+    setTexts(textsAfterEdit({ shown: shownTexts, before: draft, after: next, field, text, scale: context.instrument.price_scale, balance: context }))
   }
 
   return {

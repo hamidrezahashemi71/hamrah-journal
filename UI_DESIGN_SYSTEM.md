@@ -1152,3 +1152,12 @@ as MetaTrader's record, not as a draft.
 **P6 · Tested as it is used.** Geometry, the full keyboard path, every figure in the pack, and an e2e pinning the click
 count of idea → send.
 
+**P7 · A box he is typing in is never rewritten** (UX-12 item 2, his note #N-86QQX item 2; D-1092). While a field has
+the focus its text is his: nothing derived, formatted, padded to the symbol's decimals or normalised replaces it — a
+browser throws the caret to the end of a rewritten box, mid-price, in the trading moment. A box shows a new value only
+when its own value moved by another box's edit (the volume a new stop re-sizes, the prices an entry carries along, the
+1R target); a value that did not move keeps exactly the text on screen. Formatting is for a box he is not in (P1 holds
+there). Do: every numeric field of the plan form, the trade form and the calculator. Don't: a "tidy" re-derivation of
+every box on each edit; a controlled value re-formatted on each key. Held: `texts.test.ts` (every key of a stop typed with
+the 1R target following), `keyboard-and-drafts.spec.ts` (the caret after each key, and a digit edited in the middle).
+

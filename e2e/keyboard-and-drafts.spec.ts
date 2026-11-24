@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { pick } from './form-cases.ts'
 import { blur, dialogClosed, discardPrompt, noteValue, openADay } from './helpers.ts'
 
 /**
@@ -375,4 +376,44 @@ test('pasting something that is not an image says so instead of doing nothing', 
 
   await expect(page.getByText(/That was not an image/)).toBeVisible()
   await expect(page.locator('form img')).toHaveCount(0)
+})
+
+/**
+ * **The caret stays where he types** (UX-12 item 2, his note #N-86QQX item 2; D-1092; DS §9 P7). With entry set and the
+ * target following 1R, each key typed into the stop is followed by the journal writing the target — and that write used
+ * to rewrite the stop he was typing in to the symbol's decimals: `3611` became `3611.00` with the caret thrown to the
+ * end, and `3611.3` became `3611.30`. `texts.test.ts` holds the arithmetic of every key; this holds the caret, which only
+ * a browser has.
+ */
+test('a stop typed key by key with the 1R target following keeps every key and the caret where it was', async ({ page }) => {
+  await openADay(page, 'Caret in the stop')
+  await blur(page)
+  await page.keyboard.press('2')
+  const dialog = page.getByRole('dialog')
+  await pick(page, 'Symbol', 'XAUUSD')
+  await pick(page, 'Direction', 'SHORT')
+  await dialog.getByLabel('Entry', { exact: true }).fill('3600.00')
+  const stop = dialog.getByLabel('Stop', { exact: true })
+  const target = dialog.getByLabel('Target', { exact: true })
+  const caret = (): Promise<number | null> => stop.evaluate((box) => (box as HTMLInputElement).selectionStart)
+
+  await stop.click()
+  let typed = ''
+  for (const key of '3611.63') {
+    typed += key
+    await page.keyboard.type(key)
+    await expect(stop).toHaveValue(typed)
+    expect(await caret(), `the caret after «${typed}»`).toBe(typed.length)
+  }
+  await expect(target).toHaveValue('3588.37')
+
+  // A digit edited in the middle: the caret after «3611.6», Backspace, then «5».
+  await stop.evaluate((box) => { (box as HTMLInputElement).setSelectionRange(6, 6) })
+  await page.keyboard.press('Backspace')
+  await expect(stop).toHaveValue('3611.3')
+  expect(await caret()).toBe(5)
+  await page.keyboard.type('5')
+  await expect(stop).toHaveValue('3611.53')
+  expect(await caret()).toBe(6)
+  await expect(target).toHaveValue('3588.47')
 })
