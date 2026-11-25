@@ -68,6 +68,13 @@ export function cancelStateOf(order: Pick<ExecutorOrder, 'cancel_id' | 'cancel_a
 export const isSpent = (state: CancelState): boolean => state === 'refused' || state === 'unanswered'
 
 /**
+ * **The journal's tries in all to remove one order** (0085, EXEC-CANCEL-2, D-1100) — the ceiling of `cancel_try`, here as
+ * the table holds it: core imports no module (C13), so the rule's own `CANCEL_TRIES` (`shared/executor/cancel-retry.ts`) is
+ * held equal to this and to 0085's CHECK by that module's unit guard.
+ */
+export const CANCEL_TRY_CEILING = 4
+
+/**
  * `executor_expires_at_within_a_day` and `executor_expires_at_is_its_broker_time` (0078): an order's end is after its
  * writing and within a day of it, and is its `expires_broker` less a whole-minute offset within ±14 hours — whole
  * seconds, as the table's `unixepoch` reads them.
@@ -127,6 +134,12 @@ export const ExecutorOrderSchema = z
      * a backup from before 0083 restores as it was, and a refusal read before it keeps no code.
      */
     cancel_retcode: z.int().min(1).max(2_147_483_647).nullable().default(null),
+    /**
+     * Which of the journal's own tries the row's cancel is, from the second on (0085, EXEC-CANCEL-2, D-1100): 2 to
+     * `CANCEL_TRY_CEILING`. Null for a first cancel — his, or the journal's — and for every cancel written before 0085;
+     * defaults to null, so a backup from before 0085 restores as it was.
+     */
+    cancel_try: z.int().min(2).max(CANCEL_TRY_CEILING).nullable().default(null),
     last_ack_n: z.int().nonnegative(),
     created_at: UtcInstantSchema,
     updated_at: UtcInstantSchema,
@@ -137,6 +150,10 @@ export const ExecutorOrderSchema = z
   .refine((row) => row.cancel_at === null || row.cancel_id !== null, { message: 'a cancel’s moment needs a cancel', path: ['cancel_at'] })
   // `executor_cancel_retcode_explains_a_send_failure` (0083).
   .refine((row) => row.cancel_retcode === null || row.cancel_refusal === 'SEND_FAILED', { message: 'a cancel’s code goes with its SEND_FAILED', path: ['cancel_retcode'] })
+  // `executor_cancel_try_is_the_journals_retry` (0085) — every clause: a cancel, its moment, its reason, never his own.
+  .refine((row) => row.cancel_try === null || (row.cancel_id !== null && row.cancel_at !== null && row.cancel_reason !== null && row.cancel_reason !== 'OWNER'), {
+    message: 'a cancel’s try is the journal’s own, with its cancel and its moment', path: ['cancel_try'],
+  })
   .refine((row) => (row.cancel_price === null) === (row.cancel_when === null), { message: 'a price cancel has both its level and its side', path: ['cancel_when'] })
   .refine((row) => row.ended_broker === null || !isLive(row.status), { message: 'an end’s moment is never on a live order', path: ['ended_broker'] })
   .refine((row) => row.ended_cause === null || (row.status === 'REMOVED' && row.cancel_price !== null && row.ended_broker !== null), {

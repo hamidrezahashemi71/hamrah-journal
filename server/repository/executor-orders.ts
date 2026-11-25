@@ -24,6 +24,7 @@ const COLUMN_LIST = [
   'cancel_price', 'cancel_when', 'expiry_kind', 'ended_broker', 'ended_cause', // 0074, UX-10C
   'expires_at', 'replaces', // 0078, UX-11A2
   'cancel_retcode', // 0083, EXEC-CANCEL-1
+  'cancel_try', // 0085, EXEC-CANCEL-2 — a backup carries it, so a restore never resets a chain's count
   'last_ack_n', 'created_at', 'updated_at',
 ] as const
 const COLUMNS = COLUMN_LIST.join(', ')

@@ -188,7 +188,7 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions =
     expires_broker: request.expires_broker, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
     cancel_at: null, cancel_price: request.cancel?.price ?? null, cancel_when: request.cancel?.when ?? null, expiry_kind: conditions.expiry_kind,
     // Its own end, from the same instant as `expires_broker` and the offset the send was judged with (0078, D-1033).
-    ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: options.replaces ?? null, cancel_retcode: null, last_ack_n: 0, created_at: utc, updated_at: utc,
+    ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: options.replaces ?? null, cancel_retcode: null, cancel_try: null, last_ack_n: 0, created_at: utc, updated_at: utc,
   }))()
   try {
     deps.files.writeRequest(requestFileOf(login, order.id), formatRequest(request))

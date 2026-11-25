@@ -38,7 +38,7 @@ function journal() {
   const first: ExecutorOrder = {
     id: 'r0000001', account_id: account.id, plan_card_id: plan.id, login: 96_440, status: 'REMOVED', refusal: null, retcode: 10_009,
     risk_minor: 5_200, expires_broker: '2026-11-19T15:00:00', order_ticket: 'ORDER:385816903', position_ticket: null,
-    cancel_id: 'c0ffee01', cancel_reason: 'OWNER', cancel_refusal: null, cancel_retcode: null, cancel_at: '2026-11-19T10:20:00.000Z', cancel_price: null, cancel_when: null,
+    cancel_id: 'c0ffee01', cancel_reason: 'OWNER', cancel_refusal: null, cancel_retcode: null, cancel_try: null, cancel_at: '2026-11-19T10:20:00.000Z', cancel_price: null, cancel_when: null,
     expiry_kind: 'SPECIFIED', ended_broker: '2026-11-19T12:20:03', ended_cause: null, expires_at: '2026-11-19T13:00:00.000Z', replaces: null,
     last_ack_n: 2, created_at: '2026-11-19T10:00:00.000Z', updated_at: '2026-11-19T10:20:04.000Z',
   }

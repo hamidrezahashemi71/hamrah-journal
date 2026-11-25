@@ -33,7 +33,7 @@ function journal() {
   const order: ExecutorOrder = {
     id: 'k3f9x2ab', account_id: account.id, plan_card_id: plan.id, login: 96_440, status: 'FILLED', refusal: null, retcode: 10_009,
     risk_minor: 5_200, expires_broker: '2026-10-22T12:52:00', order_ticket: 'ORDER:385816903', position_ticket: 'POSITION:385816903',
-    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
+    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
   }
   insertExecutorOrder(temp.db, order)
   putBackPlanSweep(temp.db, { card_id: old.id, account_id: account.id, broker_day: '2026-10-22', choice: 'MISSED', actor: 'system', at: '2026-10-21T21:00:05.000Z' })
@@ -123,6 +123,30 @@ describe('0044 across a restore', () => {
     fs.writeFileSync(file, JSON.stringify(parsed))
     restore(stored.name)
     expect(listAllExecutorOrders(temp.db).find((row) => row.id === refused.id)).toEqual({ ...refused, cancel_retcode: null })
+  })
+
+  /**
+   * 0085 (EXEC-CANCEL-2, D-1100): a journal chain at its third try comes back at its third — a restore that reset it to
+   * NULL would allow up to three more files and a second "gave up" window (data-integrity-reviewer's minor 2 on 0085); a
+   * file from before 0085, which has no key, restores the try as NULL.
+   */
+  it('brings the journal’s try back with its row, and restores a file from before 0085 with none', () => {
+    const { order, backUp, restore } = journal()
+    const trying = {
+      ...order, id: 'c0000003', status: 'PLACED' as const, retcode: null, position_ticket: null, cancel_id: 'pc000003', cancel_reason: 'PLAN_CLOSED' as const,
+      cancel_at: '2026-10-22T08:30:45.441Z', cancel_refusal: 'SEND_FAILED' as const, cancel_retcode: 10_031, cancel_try: 3,
+    }
+    insertExecutorOrder(temp.db, trying)
+    const stored = backUp()
+    restore(stored.name)
+    expect(listAllExecutorOrders(temp.db).find((row) => row.id === trying.id)).toEqual(trying)
+
+    const file = path.join(stored.directory, 'journal.json')
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { executor_orders: Record<string, unknown>[] }
+    parsed.executor_orders = parsed.executor_orders.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'cancel_try')))
+    fs.writeFileSync(file, JSON.stringify(parsed))
+    restore(stored.name)
+    expect(listAllExecutorOrders(temp.db).find((row) => row.id === trying.id)).toEqual({ ...trying, cancel_try: null })
   })
 
   /**

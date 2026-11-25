@@ -1,4 +1,4 @@
-import { CANCEL_ANSWER_MS, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { CANCEL_ANSWER_MS, CANCEL_TRY_CEILING, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
 
 /**
@@ -9,7 +9,9 @@ import type { Db } from '../db/connection.ts'
  * - **Marked after the file is in place** (scope-warden's condition 7) and only onto a row with no cancel yet.
  * - **A refusal written once**, with MetaTrader's code when it explains a SEND_FAILED (0083); never over another refusal.
  * - **At most one open cancel per order**: a second (his press, after a spent one) takes the row only while the spent
- *   one is still there and still spent — a conditional swap.
+ *   one is still there and still spent — a conditional swap. The journal's own next try (EXEC-CANCEL-2, D-1100) is the
+ *   same swap, onto a refused cancel of its own only; its rules are the executor's (`cancel-retry.ts`), handed in as plain
+ *   arguments — this file imports none of them.
  * - Instants arrive as arguments — this layer has no clock.
  */
 type CancelReason = NonNullable<ExecutorOrder['cancel_reason']>
@@ -52,7 +54,8 @@ export function listPlacedOfCancel(db: Db, cancelId: string): string[] {
  * unanswered `CANCEL_ANSWER_MS` after its moment. `ROUND`, not a bare cast: `unixepoch`'s seconds are a float, and ×1000
  * may land a hair under the millisecond the text holds. Bound `@atMs`.
  */
-const SPENT = `(cancel_refusal IS NOT NULL OR cancel_at IS NULL OR CAST(ROUND(unixepoch(cancel_at, 'subsec') * 1000) AS INTEGER) + ${String(CANCEL_ANSWER_MS)} <= @atMs)`
+const CANCEL_AT_MS = "CAST(ROUND(unixepoch(cancel_at, 'subsec') * 1000) AS INTEGER)"
+const SPENT = `(cancel_refusal IS NOT NULL OR cancel_at IS NULL OR ${CANCEL_AT_MS} + ${String(CANCEL_ANSWER_MS)} <= @atMs)`
 const HOLDS = `id = @orderId AND status = 'PLACED' AND cancel_id = @spentId AND ${SPENT}`
 
 interface Spent {
@@ -69,11 +72,53 @@ export function spentCancelHolds(db: Db, spent: Spent): boolean {
 
 /**
  * **His second cancel takes the spent one's place** (D-1087) — only while the row is PLACED and still holds exactly that
- * spent cancel: its id, reason, moment, refusal and code are the new cancel's, the refusal and its code cleared. The
+ * spent cancel: its id, reason, moment, refusal and code are the new cancel's, the refusal and its code cleared, and the
+ * journal's try with them (0085: his cancel holds none — without it the table refuses his press on a journal try). The
  * ledger no longer names the spent id; its request file in the exec folder keeps it from reuse (`freshId`).
  */
 export function replaceSpentCancel(db: Db, swap: Spent & { readonly newId: string; readonly at: string }): boolean {
   return db
-    .prepare(`UPDATE executor_orders SET cancel_id = @newId, cancel_reason = 'OWNER', cancel_at = @at, cancel_refusal = NULL, cancel_retcode = NULL, updated_at = @at WHERE ${HOLDS}`)
+    .prepare(`UPDATE executor_orders SET cancel_id = @newId, cancel_reason = 'OWNER', cancel_at = @at, cancel_refusal = NULL, cancel_retcode = NULL, cancel_try = NULL, updated_at = @at WHERE ${HOLDS}`)
     .run(swap).changes === 1
+}
+
+/**
+ * **The journal's own refused cancel, admitted for its next try** (EXEC-CANCEL-2, D-1100; 0085) — one WHERE for the read
+ * and the swap, as `HOLDS`: the row PLACED and still holding exactly that refused cancel of the journal's — its id, its
+ * reason and try as they were read (`IS`: a first cancel's try is NULL, D-1088's lesson), its moment — whose wait has passed,
+ * in whole milliseconds by `SPENT`'s own fragment. And the new side, judged before any file is written (data-integrity-
+ * reviewer's minor 1 on 0085): the next try's number, inside 0085's ceiling, never his reason. Bound `@atMs`.
+ */
+const JOURNAL_HOLDS = `id = @orderId AND status = 'PLACED' AND cancel_id = @spentId AND cancel_refusal IS NOT NULL AND cancel_at IS NOT NULL
+  AND cancel_reason IS @spentReason AND cancel_reason <> 'OWNER' AND cancel_try IS @spentTry
+  AND ${CANCEL_AT_MS} + @afterMs <= @atMs
+  AND @tryNo = COALESCE(cancel_try, 1) + 1 AND @tryNo BETWEEN 2 AND ${String(CANCEL_TRY_CEILING)} AND @reason <> 'OWNER'`
+
+/** A journal try as the executor judged it: the spent cancel it follows, the wait after it, and what it writes. */
+export interface JournalTake {
+  readonly orderId: string
+  readonly spentId: string
+  readonly spentReason: CancelReason
+  readonly spentTry: number | null
+  readonly afterMs: number
+  readonly atMs: number
+  readonly tryNo: number
+  /** The reason that holds now — it may differ from the spent one's (Q2 = A). */
+  readonly reason: CancelReason
+}
+
+/** Whether the journal's try would take the row now — asked before its file is written. */
+export function journalTakeHolds(db: Db, take: JournalTake): boolean {
+  return db.prepare(`SELECT 1 FROM executor_orders WHERE ${JOURNAL_HOLDS}`).get(take) !== undefined
+}
+
+/**
+ * **The journal's try takes the refused cancel's place** — a new id, the reason that holds now, its moment, the refusal and
+ * its code cleared, and its number kept, so the count survives a restart and the card can say it. The ledger forgets the
+ * refused id, as for his second press; the exec folder keeps it from reuse. `at` and `atMs` are one instant.
+ */
+export function takeForJournal(db: Db, take: JournalTake & { readonly newId: string; readonly at: string }): boolean {
+  return db
+    .prepare(`UPDATE executor_orders SET cancel_id = @newId, cancel_reason = @reason, cancel_at = @at, cancel_refusal = NULL, cancel_retcode = NULL, cancel_try = @tryNo, updated_at = @at WHERE ${JOURNAL_HOLDS}`)
+    .run(take).changes === 1
 }

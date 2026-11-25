@@ -24,7 +24,7 @@ import { PlanExecutorContext, type PlanExecutorView } from './PlanExecutorContex
 const PLAN = { id: '11111111-1111-4111-8111-000000000001', symbol: 'XAUUSD' } as unknown as Card
 const PLACED: ExecutorOrder = {
   id: 'k3f9x2ab', account_id: 'a', plan_card_id: PLAN.id, login: 96_440, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_200,
-  expires_broker: '2026-11-19T13:00:00', order_ticket: 'ORDER:1', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null,
+  expires_broker: '2026-11-19T13:00:00', order_ticket: 'ORDER:1', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
   cancel_at: null, cancel_price: '4160.00', cancel_when: 'GE', expiry_kind: 'SPECIFIED', ended_broker: null, ended_cause: null,
   expires_at: '2026-11-19T11:00:00.000Z', replaces: null, last_ack_n: 1, created_at: '2026-11-19T09:00:00.000Z', updated_at: '2026-11-19T09:00:01.000Z',
 }
