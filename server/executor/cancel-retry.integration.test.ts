@@ -158,7 +158,7 @@ describe('R1 — a refused cancel, and his second press', () => {
     expect([keptRetcodeOf('SEND_FAILED', 0), keptRetcodeOf('SEND_FAILED', 1.5), keptRetcodeOf('STALE', 10_031), keptRetcodeOf('SEND_FAILED', null)]).toEqual([null, null, null, null])
   })
 
-  it('the journal’s own refused cancels — a closed plan’s, E-6’s — are not written again by the pass', async () => {
+  it('the journal’s own cancels refused with a final code — a closed plan’s, E-6’s — are not written again by the pass (EXEC-CANCEL-2: a retryable one is, journal-retry.integration.test.ts)', async () => {
     const order = await placed()
     temp.db.prepare('UPDATE cards SET missed_at = ? WHERE id = ?').run(now.toISOString(), order.plan_card_id)
     tick()

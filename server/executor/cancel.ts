@@ -2,10 +2,11 @@ import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { brokerNowUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { ackFileOf, execIdOf, formatRequest, requestFileOf, type CancelReason, type ExecRequest } from '../../shared/executor/protocol.ts'
+import type { JournalReason } from '../../shared/executor/cancel-retry.ts'
 import { cancelStateOf, isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
-import { markCancelled, replaceSpentCancel, spentCancelHolds } from '../repository/executor-cancels.ts'
+import { journalTakeHolds, markCancelled, replaceSpentCancel, spentCancelHolds, takeForJournal } from '../repository/executor-cancels.ts'
 import { execIdTaken } from '../repository/executor-orders.ts'
 import type { ExecFiles } from './exec-files.ts'
 import type { ExecutorTokenStore } from './token-store.ts'
@@ -70,8 +71,8 @@ function writeCancelFile(deps: CancelDeps, accountId: string, login: number, tar
  * **Only a PLACED order is cancelled** (data-integrity-reviewer, M2): the EA may take its files in any order, so a cancel
  * written while the order is still SENT could be handled before its PLACE and the order then placed after it — live
  * under a red gate, shown as removed. A SENT order is left for the tick after its PLACED answer, which cancels it then.
- * **An order holding any cancel is skipped** — the journal's own cancels are written once per order, a refused or
- * unanswered one included (EXEC-CANCEL-1 leaves that to his press; the journal trying again is EXEC-CANCEL-2's).
+ * **An order holding any cancel is skipped** — the journal's own first cancel is written once per order. A refused one
+ * of its own is tried again only by `retryJournalCancel` (EXEC-CANCEL-2, D-1100), never by this; an unanswered one never.
  */
 export function writeCancel(
   deps: CancelDeps, login: number, orders: readonly ExecutorOrder[], reason: CancelReason, target: 'one' | 'all', windowed: 'windowed' | 'any-age' = 'windowed',
@@ -111,4 +112,26 @@ export function cancelByOwner(deps: CancelDeps, order: ExecutorOrder): string[] 
   const report = deps.report ?? console.error
   report(new Error(`[executor] the second cancel ${id} of ${order.id} was written, but its row was not swapped`))
   return { refused: 'not-live' }
+}
+
+/**
+ * **The journal's own refused cancel, tried again** (EXEC-CANCEL-2, D-1100) — the shape of his second press (D-1087), one
+ * synchronous step, nothing awaited, so the routes and the pass cannot interleave: the swap's own predicate first, as a read
+ * (`journalTakeHolds` — the spent id, reason, try and moment, the wait passed, the next try's number); only if it holds,
+ * the file — a new CANCEL with a fresh id **naming the one order**, also when the refused one was a CANCEL_ALL; then the
+ * conditional swap. `reason` is the one that holds now (Q2 = A), which may differ from the spent one's. A swap that changes
+ * nothing is reported; its file can only remove its own order. Returns whether the row took the try.
+ */
+export function retryJournalCancel(deps: CancelDeps, order: ExecutorOrder, due: { readonly tryNo: number; readonly afterMs: number }, reason: JournalReason): boolean {
+  if (order.status !== 'PLACED' || order.cancel_id === null || order.cancel_reason === null || order.cancel_reason === 'OWNER') return false
+  const instant = deps.now()
+  const at = instant.toISOString()
+  // One instant for the judging and the writing (the reviewer's note 1 on 0085): the next wait is measured from `at`.
+  const take = { orderId: order.id, spentId: order.cancel_id, spentReason: order.cancel_reason, spentTry: order.cancel_try, afterMs: due.afterMs, atMs: Date.parse(at), tryNo: due.tryNo, reason }
+  if (!journalTakeHolds(deps.db, take)) return false
+  const id = writeCancelFile(deps, order.account_id, order.login, order.id, reason, instant)
+  if (takeForJournal(deps.db, { ...take, newId: id, at })) return true
+  const report = deps.report ?? console.error
+  report(new Error(`[executor] the journal's try ${String(due.tryNo)} ${id} of ${order.id} was written, but its row was not swapped`))
+  return false
 }

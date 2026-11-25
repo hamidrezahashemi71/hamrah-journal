@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CANCEL_TRY_CEILING } from '../schemas/executor-order.ts'
 import {
-  CANCEL_RETRY_AFTER_MS, CANCEL_TRIES, FINAL_REFUSALS, FINAL_RETCODES, gaveUp, isLastRefusal, journalRetryOf, retryVerdictOf, type RetryRow,
+  CANCEL_RETRY_AFTER_MS, CANCEL_TRIES, FINAL_REFUSALS, FINAL_RETCODES, gaveUp, isLastRefusal, journalRetryOf, retryVerdictOf, triesSaidOf, type RetryRow,
 } from './cancel-retry.ts'
 import { CANCEL_REFUSAL_CODES } from './protocol.ts'
 
@@ -91,6 +91,11 @@ describe('which written refusal is said', () => {
     expect(gaveUp(row({ cancel_try: 4, cancel_retcode: 10_027 }))).toBe(false)
     expect(gaveUp(row({ cancel_reason: 'OWNER' }))).toBe(false)
     expect(gaveUp(row({ cancel_try: 3 }))).toBe(false)
+  })
+
+  it('the sentence names CANCEL_TRIES only when the journal gave up — else today’s', () => {
+    expect(triesSaidOf(row({ cancel_try: 4 }))).toBe(CANCEL_TRIES)
+    for (const over of [{ cancel_try: 3 }, { cancel_try: 4, cancel_retcode: 10_027 }, { cancel_reason: 'OWNER' as const }]) expect(triesSaidOf(row(over))).toBeNull()
   })
 })
 

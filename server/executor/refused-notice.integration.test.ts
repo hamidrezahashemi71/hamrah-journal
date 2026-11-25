@@ -36,6 +36,10 @@ import { createExecutorTokenStore } from './token-store.ts'
  * - **R1** his refused cancel: one notice, in the page's last language, its broker moment; a second tick says nothing;
  * - any cancel's refusal — a closed plan's, E-6's — one notice each; E-6's removals themselves stay silent;
  * - **R11** a CANCEL_ALL refused while it removed one of its two orders in the same tick: one notice, naming the one left;
+ *
+ * Since EXEC-CANCEL-2 (D-1100) a journal cancel refused with a code worth another try is tried again and said only at its
+ * last try (`journal-retry.integration.test.ts`, J1/J2/J13): the journal's cases here are refused with a **final** code —
+ * 10027, «Algo Trading» off — so "one notice, at once, naming it" keeps its full strength (the plan's §7.3);
  * - **R13** an order that expired in the tick its cancel was refused: the refusal kept, no notice;
  * - a door that throws: reported; the refusal stays written; nothing retried.
  *
@@ -122,6 +126,8 @@ async function placed(more: Partial<Card> = {}, ticket = '405048097'): Promise<E
 }
 
 const HIS_WORDS = 'متاتریدر لغو سفارش XAUUSD خرید 0.05 را نپذیرفت: متاتریدر به سرور بروکر وصل نبود (کد 10031) — سفارش هنوز در متاتریدر است.'
+/** A code no try can change (EXEC-CANCEL-2): the journal's own refusal is then said at once, in today's sentence. */
+const FINAL_WORDS = 'متاتریدر لغو سفارش XAUUSD خرید 0.05 را نپذیرفت: الگو تریدینگ در متاتریدر خاموش است (Ctrl+E) (کد 10027) — سفارش هنوز در متاتریدر است.'
 
 describe('R1 — his refused cancel on the desktop, once', () => {
   it('one notice: the true reason with its code, the broker moment, the ✖ in danger, until closed; a second tick says nothing', async () => {
@@ -153,9 +159,9 @@ describe('any cancel’s refusal — each leaves an order the journal meant to r
     tick()
     expect(row(order.id).cancel_reason).toBe('PLAN_CLOSED')
     expect(said).toEqual([]) // the cancel itself is silent
-    answer(row(order.id).cancel_id ?? '', 1, { status: 'REFUSED', reason: 'SEND_FAILED', code: 10_031 })
+    answer(row(order.id).cancel_id ?? '', 1, { status: 'REFUSED', reason: 'SEND_FAILED', code: 10_027 })
     tick()
-    expect(said.map((one) => one.lines[0])).toEqual([HIS_WORDS])
+    expect(said.map((one) => one.lines[0])).toEqual([FINAL_WORDS])
   })
 
   it('E-6’s: its removal silent (2026-10-23), its refusal one notice', async () => {
@@ -164,10 +170,10 @@ describe('any cancel’s refusal — each leaves an order the journal meant to r
     tick()
     expect(row(order.id).cancel_reason).toBe('GATE_R29')
     expect(said).toEqual([])
-    answer(row(order.id).cancel_id ?? '', 1, { status: 'REFUSED', reason: 'SEND_FAILED', code: 10_031 })
+    answer(row(order.id).cancel_id ?? '', 1, { status: 'REFUSED', reason: 'SEND_FAILED', code: 10_027 })
     tick()
     tick()
-    expect(said.map((one) => one.lines[0])).toEqual([HIS_WORDS])
+    expect(said.map((one) => one.lines[0])).toEqual([FINAL_WORDS])
   })
 })
 
@@ -181,11 +187,11 @@ describe('R11 — a CANCEL_ALL refused, one of its orders removed in the same ti
     expect(row(gone.id).cancel_id).toBe(cancelAll)
     // The EA removed the later order, could not remove the first, and refused the CANCEL_ALL (RemoveAllOwn).
     answer(gone.id, 2, { status: 'REMOVED', order: '405048098' })
-    answer(cancelAll, 1, { status: 'REFUSED', reason: 'SEND_FAILED', code: 10_031 })
+    answer(cancelAll, 1, { status: 'REFUSED', reason: 'SEND_FAILED', code: 10_027 })
     tick()
     expect(row(gone.id)).toMatchObject({ status: 'REMOVED', cancel_refusal: 'SEND_FAILED' })
-    expect(row(left.id)).toMatchObject({ status: 'PLACED', cancel_refusal: 'SEND_FAILED', cancel_retcode: 10_031 })
-    expect(said.map((one) => one.lines[0])).toEqual([HIS_WORDS])
+    expect(row(left.id)).toMatchObject({ status: 'PLACED', cancel_refusal: 'SEND_FAILED', cancel_retcode: 10_027 })
+    expect(said.map((one) => one.lines[0])).toEqual([FINAL_WORDS])
     tick()
     expect(said).toHaveLength(1)
   })

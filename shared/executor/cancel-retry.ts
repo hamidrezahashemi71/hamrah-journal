@@ -1,5 +1,5 @@
 import type { ExecutorOrder } from '../schemas/executor-order.ts'
-import type { CancelRefusalCode } from './protocol.ts'
+import type { CancelReason, CancelRefusalCode } from './protocol.ts'
 
 /**
  * **The journal tries its own refused cancel again — a few times, spaced; it says so once, when it gives up** (EXEC-CANCEL-2,
@@ -14,6 +14,9 @@ import type { CancelRefusalCode } from './protocol.ts'
  *   that is the journal's own defect. A new CANCEL names one order and can remove only that order — one already gone is
  *   answered REMOVED on its own id — so another try is harmless, and the budget bounds it.
  */
+
+/** A reason the journal itself removes an order for — a closed plan's, or E-6's; never his (OWNER). */
+export type JournalReason = Exclude<CancelReason, 'OWNER'>
 
 /** The journal's tries in all to remove one order: its first cancel and three more (Q1 = A). Migration 0085's ceiling. */
 export const CANCEL_TRIES = 4
@@ -96,3 +99,6 @@ export const isLastRefusal = (order: RetryRow): boolean => order.cancel_refusal 
 
 /** The journal gave up: its last try refused with a code worth another — the window's sentence says its tries (string 2). */
 export const gaveUp = (order: RetryRow): boolean => order.cancel_refusal !== null && chainEndOf(order) === 'exhausted'
+
+/** The tries a refusal's sentence names — `CANCEL_TRIES` when the journal gave up; null: today's sentence (`refusedSentenceOf`). */
+export const triesSaidOf = (order: RetryRow): number | null => (gaveUp(order) ? CANCEL_TRIES : null)

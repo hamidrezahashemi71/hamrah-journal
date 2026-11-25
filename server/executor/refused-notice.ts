@@ -25,28 +25,55 @@ export interface RefusedCancel {
   readonly retcode: number | null
   /** The answer's `at_broker`, the broker's wall clock. */
   readonly atBroker: string
+  /**
+   * Whether it is said (EXEC-CANCEL-2, D-1100): `isLastRefusal` of the row as written — his own, a code no try can change,
+   * the journal's last try — or no token, so no try can be written.
+   */
+  readonly last: boolean
+  /** The journal's tries when it gave up (`triesSaidOf`): the sentence says them. */
+  readonly tries: number | null
+}
+
+/** The orders of one moment said together: one account, one code, one retcode, one sentence. */
+interface Said {
+  readonly refusal: RefusedCancel
+  readonly orders: NamedOrder[]
+  atBroker: string
 }
 
 /**
- * **One desktop window per refused cancel, naming the orders it leaves in MetaTrader** (his rulings of 2026-11-23 14:34 and
+ * **One desktop window per moment, naming the orders a refusal leaves in MetaTrader** (his rulings of 2026-11-23 14:34 and
  * 14:38) — run by the pass once every live order's answers of the tick are read, so an order a CANCEL_ALL removed in the
  * same tick is not named (data-integrity-reviewer's MAJOR 2, R11), and a refusal whose orders all ended is recorded and not
  * announced (R13). Once per refusal: the pass hands only refusals it wrote (`markCancelRefused` > 0) — a second tick, a
- * restart or a re-read hands none. A door that throws is reported; the refusal stays written; nothing is retried.
+ * restart or a re-read hands none. **Only the last of a chain is said** (EXEC-CANCEL-2, D-1100): a journal cancel refused
+ * with a try to come is said by the card's line alone. The tick's last refusals of one account, code, retcode and sentence
+ * are one window naming their orders together — the two orders of one CANCEL_ALL, tried apart and given up in the same
+ * tick, raise one (the reviewer's minor 14 on the plan); its quiet line is the latest answer's minute. A door that throws
+ * is reported; the refusal stays written; nothing is retried.
  */
 export function announceRefusals(deps: { readonly db: Db; readonly notice?: CancelNoticeDoor | undefined }, refusals: readonly RefusedCancel[], report: (cause: unknown) => void): void {
   const door = deps.notice
   if (door === undefined) return
-  for (const refusal of refusals) {
+  const moments = new Map<string, Said>()
+  for (const refusal of refusals.filter((one) => one.last)) {
     try {
-      const placed = listPlacedOfCancel(deps.db, refusal.cancelId).map((id) => getExecutorOrder(deps.db, id)).filter((order) => order !== null)
-      if (placed.length === 0) continue
-      const named = placed.map((order): NamedOrder => {
+      for (const order of listPlacedOfCancel(deps.db, refusal.cancelId).map((id) => getExecutorOrder(deps.db, id)).filter((one) => one !== null)) {
+        const key = [order.account_id, refusal.code, String(refusal.retcode), String(refusal.tries)].join('|')
         const plan = order.plan_card_id === null ? null : getCard(deps.db, order.plan_card_id)
-        return { symbol: plan?.symbol ?? null, direction: plan?.direction ?? null, lots_hundredths: plan?.volume_lots_hundredths ?? null, ticket: order.order_ticket }
-      })
+        const said = moments.get(key) ?? { refusal, orders: [], atBroker: refusal.atBroker }
+        said.orders.push({ symbol: plan?.symbol ?? null, direction: plan?.direction ?? null, lots_hundredths: plan?.volume_lots_hundredths ?? null, ticket: order.order_ticket })
+        if (refusal.atBroker > said.atBroker) said.atBroker = refusal.atBroker
+        moments.set(key, said)
+      }
+    } catch (cause: unknown) {
+      report(cause)
+    }
+  }
+  for (const { refusal, orders, atBroker } of moments.values()) {
+    try {
       const language = door.language()
-      const { lines, quiet } = cancelNoticeOf({ orders: named, ...refusal }, CANCEL_NOTICE_WORDS[language], REFUSAL_WORDS[language])
+      const { lines, quiet } = cancelNoticeOf({ ...refusal, orders, atBroker }, CANCEL_NOTICE_WORDS[language], REFUSAL_WORDS[language])
       door.say({ lines, quiet, mark: 'danger', stay: 'until-closed' })
     } catch (cause: unknown) {
       report(cause)

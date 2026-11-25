@@ -1,3 +1,4 @@
+import { isLastRefusal, triesSaidOf, type JournalReason } from '../../shared/executor/cancel-retry.ts'
 import { redDayGate } from '../../shared/executor/day-gates.ts'
 import {
   ackFileOf, CANCEL_REFUSAL_CODES, type CancelRefusalCode,
@@ -15,6 +16,7 @@ import { setShowOnChart } from '../repository/plan-chart.ts'
 import { getClosure } from '../repository/plan-closures.ts'
 import { writeCancel } from './cancel.ts'
 import { announceRefusals, type RefusedCancel } from './refused-notice.ts'
+import { retryRefused } from './retry-pass.ts'
 import type { ExecutorDeps } from './service.ts'
 
 /**
@@ -38,8 +40,14 @@ import type { ExecutorDeps } from './service.ts'
  * file is in place, `writeCancel`).
  *
  * **A refused cancel is said on the desktop, once** (EXEC-CANCEL-1, D-1090; his rulings of 2026-11-23 14:34 and 14:38): any
- * cancel's — his, a closed plan's, E-6's — each leaves an order the journal meant to remove; one window per refusal this
- * tick wrote, naming its orders still placed (`announceRefusals`). E-6's removals themselves stay silent.
+ * cancel's — his, a closed plan's, E-6's — each leaves an order the journal meant to remove; one window per moment, naming
+ * its orders still placed (`announceRefusals`). E-6's removals themselves stay silent.
+ *
+ * 4. **The journal's own refused cancel is tried again** (EXEC-CANCEL-2, D-1100; his answers of 2026-11-24 15:10): four tries
+ *    in all, at about +15, +45 and +105 s, each a new CANCEL naming its one order (`retry-pass.ts`, `retryJournalCancel`) —
+ *    only while the journal still has a reason now (a plan still closed, a day still stopped by a fresh judging; Q2 = A),
+ *    never on silence, never his. Its window comes only with the last refusal of the chain, or at once for a code no try can
+ *    change (`isLastRefusal`). No timer of its own: the tries are this tick's.
  */
 export interface ExecutorPass {
   tick(): void
@@ -77,8 +85,11 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
     }
   }
 
-  /** A cancel's refusal, kept — and handed on for its window only when this read wrote it (once per refusal, D-1090). */
-  function readCancelAnswer(order: ExecutorOrder, at: string): RefusedCancel | null {
+  /**
+   * A cancel's refusal, kept — and handed on only when this read wrote it (once per refusal, D-1090), saying whether it is
+   * the last of its chain (D-1100). With no token no try can be written: the refusal is said now, as if it were the last.
+   */
+  function readCancelAnswer(order: ExecutorOrder, at: string, tokenSet: boolean): RefusedCancel | null {
     if (order.cancel_id === null || order.cancel_refusal !== null) return null
     const text = deps.files.read(ackFileOf(order.login, order.cancel_id, 1))
     const ack = text === null ? null : parseAck(text)
@@ -87,7 +98,8 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
     const code = ack.reason as CancelRefusalCode
     // MetaTrader's code is kept with a SEND_FAILED (0083) — 10031 is no connection to the broker, not the broker refusing.
     if (markCancelRefused(deps.db, order.cancel_id, code, ack.code, at) === 0) return null
-    return { cancelId: order.cancel_id, code, retcode: keptRetcodeOf(code, ack.code), atBroker: ack.at_broker }
+    const written = { ...order, cancel_refusal: code, cancel_retcode: keptRetcodeOf(code, ack.code) }
+    return { cancelId: order.cancel_id, code, retcode: written.cancel_retcode, atBroker: ack.at_broker, last: isLastRefusal(written) || !tokenSet, tries: triesSaidOf(written) }
   }
 
   function planClosed(order: ExecutorOrder): boolean {
@@ -96,26 +108,51 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
     return plan === null || plan.deleted_at !== null || plan.missed_at !== null || getClosure(deps.db, plan.id) !== null
   }
 
-  function dayGate(accountId: string, login: number, orders: readonly ExecutorOrder[], instant: Date): void {
+  /** E-6's reading of the day for these orders: the first red gate by a fresh judging, or his «پایان روز» — or none. */
+  function dayReasonOf(accountId: string, orders: readonly ExecutorOrder[], instant: Date): JournalReason | null {
     const account = getAccount(deps.db, accountId)
-    if (account === null) return
+    if (account === null) return null
     const today = headerCallDay(deps.db, account, instant)
     const dayEnded = today !== null && getDayEnd(deps.db, accountId, today) !== null
     const judged = deps.judgedOf(accountId)
     const fresh = judged !== null && judged.accountId === accountId && instant.getTime() - judged.atMs <= JUDGED_FRESH_MS
     const reason = fresh ? redDayGate(judged, dayEnded, orders.map((order) => order.risk_minor)) : dayEnded ? 'DAY_END' : null
+    return reason === 'OWNER' ? null : reason
+  }
+
+  function dayGate(accountId: string, login: number, orders: readonly ExecutorOrder[], instant: Date): void {
+    const reason = dayReasonOf(accountId, orders, instant)
     if (reason !== null) writeCancel(deps, login, orders, reason, 'all')
   }
+
+  /**
+   * The reason the journal has NOW to remove this order (Q2 = A), judged as its first cancels are — its plan closed, or the
+   * day stopped as E-6 reads it: R9's room against the account's live orders with this one (commit B reviewer's minor 2).
+   */
+  function reasonNowOf(order: ExecutorOrder, instant: Date): JournalReason | null {
+    if (planClosed(order)) return 'PLAN_CLOSED'
+    const others = listAwaitingAnswers(deps.db).filter((one) => one.account_id === order.account_id && one.id !== order.id && isLiveAt(one, instant.getTime()))
+    return dayReasonOf(order.account_id, [order, ...others], instant)
+  }
+
 
   return {
     tick() {
       const instant = deps.now()
       const at = instant.toISOString()
       const refused: RefusedCancel[] = []
+      // Read once a tick, before the answers: a cancel that cannot be written is neither tried nor thrown every tick (the
+      // reviewer's minor 2) — and a read that throws counts as none, reported, so the answers are still read.
+      let tokenSet = false
+      try {
+        tokenSet = deps.token.read() !== null
+      } catch (cause: unknown) {
+        report(cause)
+      }
       for (const order of listAwaitingAnswers(deps.db)) {
         try {
           readAnswers(order, at)
-          const refusal = readCancelAnswer(order, at)
+          const refusal = readCancelAnswer(order, at, tokenSet)
           if (refusal !== null) refused.push(refusal)
         } catch (cause: unknown) {
           report(cause)
@@ -123,12 +160,13 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
       }
       // Once every live order's answers of the tick are read: an order a CANCEL_ALL removed meanwhile is not named (R11).
       announceRefusals(deps, refused, report)
+      // The journal's own refused cancels whose next try is due — after the answers, before any first cancel (D-1100).
+      if (tokenSet) retryRefused(deps, (order) => reasonNowOf(order, instant), instant, report)
       // Not yet cancelled, at any age (UX-10C, M7: an order whose end never came may still be in MetaTrader). A SENT one is
       // skipped by `writeCancel` until its PLACED answer (M2).
       const unended = listAwaitingAnswers(deps.db).filter((order) => order.cancel_id === null)
       // Past the window only with a token: an old row whose cancel cannot be written is not thrown again every tick
       // (data-integrity-reviewer's minor 2) — inside it, a missing token is reported as before.
-      const tokenSet = deps.token.read() !== null
       for (const order of unended) {
         try {
           if (planClosed(order) && (tokenSet || isLiveAt(order, instant.getTime()))) writeCancel(deps, order.login, [order], 'PLAN_CLOSED', 'one', 'any-age')
