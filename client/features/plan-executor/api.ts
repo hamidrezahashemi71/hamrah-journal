@@ -67,9 +67,20 @@ export async function readPlanOrders(planId: string): Promise<ExecutorOrder[]> {
   return unwrap<ExecutorOrder[]>(await executor.plans[':id'].orders.$get({ param: { id: planId } }))
 }
 
-export async function cancelOrder(orderId: string): Promise<void> {
-  await unwrap<unknown>(await executor.orders[':id'].cancel.$post({ param: { id: orderId } }))
+/**
+ * «لغو سفارش» — `not-now` when the server refused it (409): a cancel already open (a journal try in flight, EXEC-CANCEL-2)
+ * or the order no longer live — a folded card's face can lag the ledger (D-1089). The day is read again either way, so the
+ * face shows «در حال لغو» or the order's end at once.
+ */
+export async function cancelOrder(orderId: string): Promise<'cancelled' | 'not-now'> {
+  const response = await executor.orders[':id'].cancel.$post({ param: { id: orderId } })
+  if (response.status === 409) {
+    announceDayChanged()
+    return 'not-now'
+  }
+  await unwrap<unknown>(response)
   announceDayChanged()
+  return 'cancelled'
 }
 
 /** What the server answers his change of a live order's conditions (UX-11 item 11, `replace.ts`). */

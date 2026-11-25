@@ -727,12 +727,17 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   D-1087; his press writes a new cancel); an ended order — «متاتریدر» again; a filled one — nothing.
 - **The status line under the body** keeps the order's time and conditions and no button of its own; each change of its
   status re-reads the day, so the face follows. A cancel past the bound with no answer reads «لغو 12:26 — پاسخی نیامد»; a
-  refused one «لغو رد شد: …» with MetaTrader's own reason and code (D-1088).
+  refused one «لغو رد شد: …» with MetaTrader's own reason and code (D-1088). **A journal cancel says which of its tries it
+  is** (EXEC-CANCEL-2, D-1100): « · تلاش 2 از 4» after it — open, refused or carried out; its first only when refused with a
+  try to come; never on his own. It states the try, never a promise of the next.
 - **While a cancel waits, the primary watches it itself** (EXEC-CANCEL-1, D-1089) — in every density, folded too: one read
   at the bound, no poll. Two `error` toasts, each once per cancel and never on a reload: «متاتریدر لغو سفارش … را نپذیرفت: …
-  — سفارش هنوز در متاتریدر است.» (any cancel's refusal; the desktop window says the same, §4 «Tip») and, for his own cancel
-  only, «لغو سفارش … تا 15 ثانیه پاسخی نگرفت — …» — never a claim that the order is gone. Quiet while «تغییر شرط‌های لغو»
-  is busy: its dialog speaks for its cancel.
+  — سفارش هنوز در متاتریدر است.» (his refusal, or the journal's last — a code no try can change; at its last try «ژورنال 4
+  بار کوشید و …» — the desktop window says the same, §4 «Tip»; a journal refusal with a try to come is said by the line
+  alone) and, for his own cancel only, «لغو سفارش … تا 15 ثانیه پاسخی نگرفت — …» — never a claim that the order is gone.
+  Quiet while «تغییر شرط‌های لغو» is busy: its dialog speaks for its cancel. **His press refused** (409 — a journal try in
+  flight, or the order no longer live; a folded card's face can lag): one `error` toast «این سفارش همین حالا لغو نمی‌شود — …»
+  and the day read again, so the face shows «در حال لغو» or the order's end.
 - **«تغییر شرط‌های لغو»** (item 11, his ruling of 13:20, D-1036): on a placed order with no cancel written, the line that says
   how its time is kept is a ghost `sm` button — its own words, the pencil before them, named «تغییر شرط‌های لغو: …» and
   tipped so — the line's quiet type kept (`.kindPress`). It opens a `Dialog` `standard`: one line in `--text-secondary`

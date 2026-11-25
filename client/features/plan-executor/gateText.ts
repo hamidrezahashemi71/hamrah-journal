@@ -1,4 +1,5 @@
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
+import { CANCEL_TRIES, trySaidOf } from '../../../shared/executor/cancel-retry.ts'
 import { refusalWordsOf } from '../../../shared/executor/refusal-words.ts'
 import type { GateReason, PlanField } from '../../../shared/executor/send-gates.ts'
 import { cancelStateOf, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
@@ -85,7 +86,7 @@ function refusalText(order: ExecutorOrder, words: Words): string {
  * live order says its price cancel («… · لغو اگر Bid ≥ X»); an end says its cause and its moment on the broker's clock,
  * as the EA reported it — a removal for his price before any cancel, since it is what the EA did. Judged at `nowMs`, a
  * placed order's cancel past `CANCEL_ANSWER_MS` with no answer says so («لغو 12:26 — پاسخی نیامد», EXEC-CANCEL-1); with no
- * moment given, never.
+ * moment given, never. A journal cancel says which of its tries it is (EXEC-CANCEL-2, `trySaidOf`): « · تلاش 2 از 4».
  */
 export function statusText(order: ExecutorOrder, words: Words, replaced = false, nowMs: number | null = null): string {
   const refused = refusalText(order, words)
@@ -116,7 +117,9 @@ export function statusText(order: ExecutorOrder, words: Words, replaced = false,
   const cancel = order.cancel_refusal !== null ? words.cancelRefused(refusalWordsOf(order.cancel_refusal, order.cancel_retcode, words))
     : order.cancel_at === null ? words.cancelled(why)
       : unanswered ? words.cancelUnanswered(localClock(order.cancel_at)) : words.cancelledAt(localClock(order.cancel_at), why)
-  return order.status === 'REMOVED' ? cancel : `${status} · ${cancel}`
+  const tried = trySaidOf(order)
+  const said = tried === null ? cancel : `${cancel}${words.cancelTry(String(tried), String(CANCEL_TRIES))}`
+  return order.status === 'REMOVED' ? said : `${status} · ${said}`
 }
 
 /**

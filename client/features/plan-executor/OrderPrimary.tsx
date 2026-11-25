@@ -37,7 +37,7 @@ export function OrderPrimary({ plan, record }: { readonly plan: Card; readonly r
   const cancel = async (orderId: string): Promise<void> => {
     setBusy(true)
     try {
-      await cancelOrder(orderId)
+      if ((await cancelOrder(orderId)) === 'not-now') say({ key: `executor-cancel-${plan.id}`, tone: 'error', text: words.cancelNotNow })
     } catch (cause) {
       say({ key: `executor-cancel-${plan.id}`, tone: 'error', text: cause instanceof Error ? cause.message : String(cause) })
     } finally {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { orderNameOf } from '../../../shared/executor/cancel-notice.ts'
+import { orderNameOf, refusedSentenceOf } from '../../../shared/executor/cancel-notice.ts'
+import { triesSaidOf } from '../../../shared/executor/cancel-retry.ts'
 import { refusalWordsOf } from '../../../shared/executor/refusal-words.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { CANCEL_ANSWER_MS, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
@@ -22,8 +23,9 @@ const PAST_MS = 50
  * - **One timer**, at an open cancel's deadline: one read of the plan's orders; anything moved re-reads the day (`changed`),
  *   and the face judges the bound at the read's moment — «لغو سفارش» open again if MetaTrader never answered.
  * - **Two toasts, each once, keyed by the cancel** (`executor-cancel-<id>`: the queue keeps one per key, so a no-answer later
- *   refused becomes the refusal): a refusal the moment this mount sees it — any cancel's, his or the journal's; no answer,
- *   at the deadline's read, his own only, with why as far as the heartbeat says.
+ *   refused becomes the refusal): a refusal the moment this mount sees it — his, or the journal's last (EXEC-CANCEL-2), in
+ *   the desktop window's own sentence (`refusedSentenceOf`); no answer, at the deadline's read, his own only, with why as far
+ *   as the heartbeat says.
  * - Nothing while SENT, nothing polled: a refusal reaches the face through the day's re-reads — at once on an open card (its
  *   line's poll), within `CANCEL_ANSWER_MS` on a folded one (this read). The desktop window is the server's, at once (D-1090).
  */
@@ -48,7 +50,7 @@ export function useCancelWatch(plan: Card, newest: ExecutorOrder | null): number
     seen.current = current
     if (newest?.cancel_refusal == null || !refusedNow(previous, current, replacing)) return
     const why = refusalWordsOf(newest.cancel_refusal, newest.cancel_retcode, words)
-    say({ key: `executor-cancel-${newest.cancel_id ?? ''}`, tone: 'error', text: words.notice.refused(name(newest), why) })
+    say({ key: `executor-cancel-${newest.cancel_id ?? ''}`, tone: 'error', text: refusedSentenceOf(name(newest), why, triesSaidOf(newest), words.notice) })
   })
 
   const deadline = deadlineOf(newest)

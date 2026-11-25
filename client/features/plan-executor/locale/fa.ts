@@ -104,6 +104,9 @@ const fa: Words<typeof en> = {
   cancelOrder: 'لغو سفارش',
   // §148 (EXEC-CANCEL-1, D-1089) — APPROVED with the plan 2026-11-23 (Q-a «پاسخی نیامد», Q-b «پاسخ نداد»).
   cancelUnanswered: (time: string) => `لغو ${time} — پاسخی نیامد`,
+  // §151 (EXEC-CANCEL-2, D-1100) — PROPOSED: which of the journal's tries the row's cancel is; his press refused (409).
+  cancelTry: (n: string, max: string) => ` · تلاش ${n} از ${max}`,
+  cancelNotNow: 'این سفارش همین حالا لغو نمی‌شود — لغوی برایش در راه است یا دیگر زنده نیست. خط پلن دوباره خوانده شد.',
   notice: {
     ...CANCEL_NOTICE_WORDS.fa,
     noAnswer: (order: string, seconds: string, why: string) =>

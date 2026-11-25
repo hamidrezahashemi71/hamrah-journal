@@ -1,3 +1,4 @@
+import { isLastRefusal } from '../../../shared/executor/cancel-retry.ts'
 import { HEARTBEAT_FRESH_MS } from '../../../shared/executor/send-gates.ts'
 import { CANCEL_ANSWER_MS, cancelStateOf, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 
@@ -10,6 +11,8 @@ import { CANCEL_ANSWER_MS, cancelStateOf, type ExecutorOrder } from '../../../sh
  *   at no other time (scope-warden's cut 4: no poll of its own, nothing while SENT).
  * - **A refusal is said once**, when the same mount sees the newest order's cancel go from unanswered to refused; a mount, a
  *   reload or a day switch takes what it finds as its baseline — never a toast on a re-read (law 2: the line says it).
+ *   **Only the last of a chain** (EXEC-CANCEL-2, D-1100): `isLastRefusal`, the server window's own rule — his, a code no try
+ *   can change, the journal's last try; a journal refusal with a try to come is said by the line alone.
  * - **No answer is said once**, at the deadline's read, for **his own** cancel only (E-6's removals stay silent, his ruling
  *   of 2026-10-23 — their face simply opens), and only when the mount was there at the deadline.
  * - **Never for an order the replace dialog is waiting on** — its own line speaks for its cancel (D-818).
@@ -19,6 +22,8 @@ export interface WatchedCancel {
   readonly status: ExecutorOrder['status']
   readonly cancelId: string | null
   readonly refused: boolean
+  /** Its refusal is the last of its chain (`isLastRefusal`) — the one the window and the toast say. */
+  readonly last: boolean
 }
 
 /**
@@ -29,7 +34,7 @@ export const faceKeyOf = (order: ExecutorOrder | null): string =>
   (order === null ? '' : `${order.id} ${order.status} ${order.cancel_id ?? ''} ${order.cancel_refusal ?? ''}`)
 
 export const watchedOf = (order: ExecutorOrder | null): WatchedCancel | null =>
-  order === null ? null : { orderId: order.id, status: order.status, cancelId: order.cancel_id, refused: order.cancel_refusal !== null }
+  order === null ? null : { orderId: order.id, status: order.status, cancelId: order.cancel_id, refused: order.cancel_refusal !== null, last: isLastRefusal(order) }
 
 /** When an open cancel stops being open — null for anything else (no cancel, refused, a pre-0073 one, not placed). */
 export function deadlineOf(order: ExecutorOrder | null): number | null {
@@ -38,11 +43,11 @@ export function deadlineOf(order: ExecutorOrder | null): number | null {
 }
 
 /**
- * Whether this render is the moment a refusal of the newest order's cancel became known: placed, refused now, and not
- * refused at the render before — `undefined` before means this is the mount, the baseline.
+ * Whether this render is the moment a refusal of the newest order's cancel became known: placed, refused now — the last
+ * of its chain — and not refused at the render before; `undefined` before means this is the mount, the baseline.
  */
 export function refusedNow(previous: WatchedCancel | null | undefined, current: WatchedCancel | null, replacing: ReadonlySet<string>): boolean {
-  if (previous === undefined || current === null || current.cancelId === null || !current.refused || current.status !== 'PLACED') return false
+  if (previous === undefined || current === null || current.cancelId === null || !current.refused || !current.last || current.status !== 'PLACED') return false
   if (replacing.has(current.orderId)) return false
   return !(previous !== null && previous.cancelId === current.cancelId && previous.refused)
 }

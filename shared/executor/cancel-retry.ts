@@ -100,5 +100,17 @@ export const isLastRefusal = (order: RetryRow): boolean => order.cancel_refusal 
 /** The journal gave up: its last try refused with a code worth another — the window's sentence says its tries (string 2). */
 export const gaveUp = (order: RetryRow): boolean => order.cancel_refusal !== null && chainEndOf(order) === 'exhausted'
 
+/**
+ * **Which of the journal's tries the card's line names** (FARSI §151 string 1, « · تلاش {n} از {max}») — the row's own try
+ * from the second on, open, refused or carried out; its first only when refused with a try to come — a first cancel says
+ * no try otherwise (today's words); his own never. The line states the try, never a promise: under Q2 = A the next may never
+ * come.
+ */
+export function trySaidOf(order: RetryRow): number | null {
+  if (order.cancel_reason === null || order.cancel_reason === 'OWNER') return null
+  if (order.cancel_try !== null) return order.cancel_try
+  return order.cancel_refusal !== null && !isLastRefusal(order) ? 1 : null
+}
+
 /** The tries a refusal's sentence names — `CANCEL_TRIES` when the journal gave up; null: today's sentence (`refusedSentenceOf`). */
 export const triesSaidOf = (order: RetryRow): number | null => (gaveUp(order) ? CANCEL_TRIES : null)

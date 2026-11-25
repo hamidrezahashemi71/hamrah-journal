@@ -101,6 +101,9 @@ const words = {
   cancelOrder: 'Cancel order',
   /** §148 (EXEC-CANCEL-1, D-1089), APPROVED with the plan 2026-11-23 (Q-a): the line, a cancel past the bound with no answer. */
   cancelUnanswered: (time: string) => `Cancel sent ${time} — no answer`,
+  // §151 (EXEC-CANCEL-2, D-1100) — PROPOSED: which of the journal's tries the row's cancel is; his press refused (409).
+  cancelTry: (n: string, max: string) => ` · try ${n} of ${max}`,
+  cancelNotNow: 'This order cannot be cancelled right now — a cancel is already on its way, or it is no longer live. The plan’s line was read again.',
   /**
    * §148: the page's two toasts of a cancel that ended without removing the order — the refusal's sentence is the desktop
    * window's too (`shared/executor/cancel-notice.ts`); no answer, his own cancel's, with why as far as the heartbeat says.

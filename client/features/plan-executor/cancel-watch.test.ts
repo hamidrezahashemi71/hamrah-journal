@@ -90,3 +90,23 @@ describe('what re-reads the day', () => {
     expect(faceKeyOf(null)).toBe('')
   })
 })
+
+// Red-proofed against this file alone: `refusedNow` ignoring `last` (a journal refusal with a try to come toasted).
+describe('only the last refusal of a chain is said (EXEC-CANCEL-2, D-1100: the window’s own rule)', () => {
+  const journal = (over: Partial<ExecutorOrder> = {}) => order({ cancel_reason: 'PLAN_CLOSED', ...over })
+
+  it('a journal refusal with a try to come: nothing; its last try, or a code no try can change: once', () => {
+    expect(refusedNow(watchedOf(journal()), watchedOf(journal({ cancel_refusal: 'SEND_FAILED', cancel_retcode: 10_031 })), NONE)).toBe(false)
+    expect(refusedNow(watchedOf(journal({ cancel_id: 'pc000004', cancel_try: 4 })), watchedOf(journal({ cancel_id: 'pc000004', cancel_try: 4, cancel_refusal: 'SEND_FAILED', cancel_retcode: 10_031 })), NONE)).toBe(true)
+    expect(refusedNow(watchedOf(journal()), watchedOf(journal({ cancel_refusal: 'SEND_FAILED', cancel_retcode: 10_027 })), NONE)).toBe(true)
+  })
+
+  it('his own: unchanged — said at once, whatever the code', () => {
+    expect(refusedNow(watchedOf(order()), watchedOf(refused), NONE)).toBe(true)
+  })
+
+  it('a refused try on an order since ended is not «still in MetaTrader»', () => {
+    const last = { cancel_id: 'pc000004', cancel_try: 4, cancel_refusal: 'SEND_FAILED' as const, cancel_retcode: 10_031 }
+    expect(refusedNow(watchedOf(journal({ cancel_id: 'pc000004', cancel_try: 4 })), watchedOf(journal({ ...last, status: 'FILLED' })), NONE)).toBe(false)
+  })
+})

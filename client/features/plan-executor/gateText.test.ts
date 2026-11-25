@@ -101,3 +101,28 @@ describe('S7 — a plan sent again (UX-9 item 1, §128)', () => {
     expect(statusText({ ...waiting, status: 'REMOVED' }, fa, false, at + 60_000)).toBe('لغو 12:26: به دستور شما') // ended: its end speaks
   })
 })
+
+// Red-proofed against this file alone: the line without its try; try 1 said without the last-refusal rule (a final code got
+// a try); both of `trySaidOf`'s guards dropped (his refused cancel got one). Its OWNER guard alone is masked: his refusal is
+// always a last one, so `isLastRefusal` keeps the try off his line by itself.
+describe('which of the journal’s tries the row’s cancel is (EXEC-CANCEL-2, §151 string 1)', () => {
+  const journal = { ...ORDER, cancel_id: 'pc000001', cancel_reason: 'PLAN_CLOSED' as const, cancel_at: '2026-10-22T08:58:00.000Z' }
+  const refused = { ...journal, cancel_refusal: 'SEND_FAILED' as const, cancel_retcode: 10_031 }
+
+  it('a journal cancel refused 10031 at its first try says try 1 of 4; at its fourth, 4 of 4', () => {
+    expect(statusText(refused, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: متاتریدر به سرور بروکر وصل نبود (کد 10031) · تلاش 1 از 4')
+    expect(statusText({ ...refused, cancel_try: 4 }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: متاتریدر به سرور بروکر وصل نبود (کد 10031) · تلاش 4 از 4')
+    expect(statusText(refused, en)).toBe('Waiting to fill · until 12:52 broker time · The cancel was refused: MetaTrader had no connection to the broker’s server (code 10031) · try 1 of 4')
+  })
+
+  it('an open try 2, and a REMOVED after it, carry try 2 of 4', () => {
+    expect(statusText({ ...journal, cancel_try: 2 }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو 12:28: پلن بسته شد · تلاش 2 از 4')
+    expect(statusText({ ...journal, cancel_reason: 'GATE_R1', cancel_try: 2, status: 'REMOVED' }, fa)).toBe('لغو 12:28: حد ضرر روزانه · تلاش 2 از 4')
+  })
+
+  it('his refused cancel, a first journal cancel carried out, and one refused with a final code: no try — today’s words', () => {
+    expect(statusText({ ...refused, cancel_reason: 'OWNER' }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: متاتریدر به سرور بروکر وصل نبود (کد 10031)')
+    expect(statusText({ ...journal, status: 'REMOVED' }, fa)).toBe('لغو 12:28: پلن بسته شد')
+    expect(statusText({ ...refused, cancel_retcode: 10_027 }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: الگو تریدینگ در متاتریدر خاموش است (Ctrl+E) (کد 10027)')
+  })
+})
