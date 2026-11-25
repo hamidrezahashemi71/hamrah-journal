@@ -6127,7 +6127,7 @@ count as «HH:MM:SS lots», Latin tabular digits in a left-to-right isolate — 
 - **Q1** — the count: «2 معامله» (as the week note wrote it) or «2 ترید»? → proposed **«2 معامله»** (the after-result
   dialog's own noun, «پس از نتیجه»; «معامله» is the #trade kind's Farsi name). → **RULED: «2 معامله»**.
 
-## 150. DESK-NOTIFY-1 — the desktop speaks: a plan's fill heard, a new shadow signal on the desktop, one speaker for every voice (D-1095 …) — **APPROVED AS PROPOSED by the owner 2026-11-24 ~17:15** (rows 1–18; Q1 «پر شد», Q2 «اعلان‌ها») — row 19, found missing when the approval was recorded, **PROPOSED**
+## 150. DESK-NOTIFY-1 — the desktop speaks: a plan's fill heard, a new shadow signal on the desktop, one speaker for every voice (D-1095 …) — **APPROVED by the owner** — rows 1–18 as proposed 2026-11-24 ~17:15 (Q1 «پر شد», Q2 «اعلان‌ها»); row 19, found missing when that approval was recorded, **in his words 2026-11-25** («تنظیم ذخیره نشد …»)
 
 English is the source (O4). Every string of the plan's §7, at once, so he rules once: **1A** (built 2026-11-24, BATCH 3)
 uses rows 1, 5–7, 16–18; **1B** (BATCH 4) the rest — written here now so the words are ruled before its code. `{time}` is
@@ -6146,7 +6146,7 @@ window's × «بستن» (§112), «صدای شرط‌های پلن» and the ti
 | 5 | `voices.fill.label` | the row's text and the speaker's name | Sound when a plan fills | صدای پر شدن پلن |
 | 6 | `voices.fill.on` | its tooltip, on | On — a short sound and a note in the screen's corner when a plan's order fills. | روشن — وقتی سفارش یک پلن پر شود، صدایی کوتاه و یادداشتی در گوشهٔ صفحه. |
 | 7 | `voices.fill.off` | its tooltip, off | Off — a fill is only written on its card. | خاموش — پر شدن فقط روی کارتش نوشته می‌شود. |
-| 19 | `voices.saveError` | the error toast when a press is not saved — **PROPOSED** (in the code since D-1097, left out of this list by mistake; not covered by the approval of rows 1–18) | The switch was not saved — it is as it was. | کلید ذخیره نشد — همان‌طور که بود ماند. |
+| 19 | `voices.saveError` | the error toast when a press is not saved (in the code since D-1097, left out of this list by mistake) — **RULED 2026-11-25: «تنظیم», not «کلید»** (the English follows his noun) | The setting was not saved — it is as it was. | تنظیم ذخیره نشد — همان‌طور که بود ماند. *(proposed «کلید ذخیره نشد …»)* |
 
 ### The fill's desktop window (`server/live/fill-words.ts`) — 1A
 
