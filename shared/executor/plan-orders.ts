@@ -21,10 +21,13 @@ import type { ExecutorOrder, ExecutorStatus } from '../schemas/executor-order.ts
  *   `ORDER:<n>` of every deal the guard's last read holds.
  * - **Known limit (D-1013):** a TIMEOUT on one attempt followed by a definite refusal on the next is reported as the
  *   refusal — only an EA change (report the worst code) closes that.
+ * - **A settled doubt is not unknown** (EXEC-SENT-1, D-1102): found, it is what MetaTrader showed — its status, read as
+ *   any row's; settled not placed, it is an end of its own (`resend`, `NOT_PLACED`) — which `ownOrdersOfJudged` frees
+ *   only on a read after the decision without its mark (`settle-read` until then).
  */
 export type OwnOrdersReason =
   | { readonly key: 'no-live' }
-  | { readonly key: 'resend'; readonly last: EndedStatus }
+  | { readonly key: 'resend'; readonly last: ResendLast }
   | { readonly key: 'plan-waiting' }
   | { readonly key: 'plan-live'; readonly expires_broker: string }
   | { readonly key: 'plan-cancelling' }
@@ -32,8 +35,12 @@ export type OwnOrdersReason =
   | { readonly key: 'plan-filled' }
   /** Ended in MetaTrader, and no deals read made after that end yet — said at the send, never here (DEALS-1, D-1048). */
   | { readonly key: 'no-facts' }
+  /** Settled not placed, and no read since that may free it (EXEC-SENT-1) — said at the send by `ownOrdersOfJudged`. */
+  | { readonly key: 'settle-read' }
 
 export type EndedStatus = Extract<ExecutorStatus, 'REMOVED' | 'EXPIRED' | 'REFUSED' | 'WOULD_PLACE' | 'UNSENT'>
+/** How the newest order ended, as the resend says it — a REFUSED settled not placed is said as such (EXEC-SENT-1). */
+export type ResendLast = EndedStatus | 'NOT_PLACED'
 
 export interface OwnOrders {
   readonly pass: boolean
@@ -54,12 +61,18 @@ export const DEFINITE_REFUSALS: readonly number[] = [
   10_030, 10_032, 10_033, 10_034, 10_035,
 ]
 
-type Judged = Pick<ExecutorOrder, 'status' | 'refusal' | 'retcode' | 'cancel_id' | 'expires_broker' | 'created_at' | 'order_ticket'>
+type Judged = Pick<ExecutorOrder, 'status' | 'refusal' | 'retcode' | 'cancel_id' | 'expires_broker' | 'created_at' | 'order_ticket' | 'doubt' | 'settled_by'>
 
-/** A REFUSED that cannot rule out a placed order — the same rule the owner's count reads (`unlinked-fills.ts`). */
-export const outcomeUnknown = (order: Pick<ExecutorOrder, 'status' | 'refusal' | 'retcode'>): boolean =>
-  order.status === 'REFUSED' &&
+/**
+ * A REFUSED that cannot rule out a placed order, and that nobody has settled (EXEC-SENT-1) — the same rule the owner's
+ * count reads (`unlinked-fills.ts`, its SQL twin: the two are held equal by `unlinked-fills.integration.test.ts`).
+ */
+export const outcomeUnknown = (order: Pick<ExecutorOrder, 'status' | 'refusal' | 'retcode' | 'settled_by'>): boolean =>
+  order.status === 'REFUSED' && order.settled_by === null &&
   (order.refusal === 'DUPLICATE_ID' || (order.refusal === 'SEND_FAILED' && (order.retcode === null || !DEFINITE_REFUSALS.includes(order.retcode))))
+
+/** Settled not placed (EXEC-SENT-1): still REFUSED, with the doubt it came from. Found rows carry their found status. */
+export const isNotPlaced = (order: Pick<ExecutorOrder, 'status' | 'doubt'>): boolean => order.status === 'REFUSED' && order.doubt !== null
 
 export function ownOrdersOf(orders: readonly Judged[], dealtOrders: ReadonlySet<string> = new Set()): OwnOrders {
   const dealt = (order: Judged): boolean => order.order_ticket !== null && dealtOrders.has(order.order_ticket)
@@ -74,7 +87,7 @@ export function ownOrdersOf(orders: readonly Judged[], dealtOrders: ReadonlySet<
   if (newest === undefined) return NO_ORDERS
   // Every row is an end by now: FILLED, PLACED and SENT are taken above.
   if (!isEnded(newest.status)) throw new Error(`an order still ${newest.status} reached the resend`)
-  return { pass: true, reason: { key: 'resend', last: newest.status } }
+  return { pass: true, reason: { key: 'resend', last: isNotPlaced(newest) ? 'NOT_PLACED' : newest.status } }
 }
 
 const ENDED: readonly ExecutorStatus[] = ['REMOVED', 'EXPIRED', 'REFUSED', 'WOULD_PLACE', 'UNSENT']

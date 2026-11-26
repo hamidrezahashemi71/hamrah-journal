@@ -45,7 +45,11 @@ export function listUnlinkedFills(db: Db, tradeKind: string): UnlinkedFill[] {
     .all(tradeKind) as UnlinkedFill[]
 }
 
-/** The same "cannot rule out an order" rule S7 reads (`outcomeUnknown`), so this line and the send dialog agree (M6). */
+/**
+ * The same "cannot rule out an order" rule S7 reads (`outcomeUnknown`), so this line and the send dialog agree (M6) — and,
+ * since EXEC-SENT-1 (D-1102), only while nobody has settled the row: settled, it is found (its status) or not placed.
+ * `unlinked-fills.integration.test.ts` holds the two equal row by row.
+ */
 const DEFINITE = DEFINITE_REFUSALS.map((code) => String(code)).join(', ')
 
 export function listUnnamedOrders(db: Db): UnnamedOrders[] {
@@ -55,7 +59,7 @@ export function listUnnamedOrders(db: Db): UnnamedOrders[] {
          FROM executor_orders AS o JOIN accounts AS a ON a.id = o.account_id
         WHERE o.plan_card_id IS NOT NULL
           AND (o.status IN ('SENT', 'PLACED') OR (o.status = 'FILLED' AND o.position_ticket IS NULL)
-               OR (o.status = 'REFUSED' AND (o.refusal = 'DUPLICATE_ID'
+               OR (o.status = 'REFUSED' AND o.settled_by IS NULL AND (o.refusal = 'DUPLICATE_ID'
                    OR (o.refusal = 'SEND_FAILED' AND (o.retcode IS NULL OR o.retcode NOT IN (${DEFINITE}))))))
         GROUP BY a.name, o.status, o.refusal
         ORDER BY a.name, o.status`,

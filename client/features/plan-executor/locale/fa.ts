@@ -67,12 +67,15 @@ const fa: Words<typeof en> = {
     noLive: '✓ این پلن سفارش زنده ندارد',
     // §128 (UX-9 item 1, D-1013) — APPROVED 2026-11-20 (Q3 the shorter `planUnknown`): sent again after an unfilled end; never beside a live order or after a fill.
     resend: (how: string) => `✓ سفارش قبلی این پلن ${how} — ارسال دوباره`,
-    ended: { REMOVED: 'برداشته شد', EXPIRED: 'منقضی شد', REFUSED: 'رد شد', WOULD_PLACE: 'آزمایشی بود', UNSENT: 'فرستاده نشد' },
+    // NOT_PLACED: §152 (EXEC-SENT-1) — «گذاشته نشد», his word of 2026-11-25 15:48.
+    ended: { REMOVED: 'برداشته شد', EXPIRED: 'منقضی شد', REFUSED: 'رد شد', WOULD_PLACE: 'آزمایشی بود', UNSENT: 'فرستاده نشد', NOT_PLACED: 'گذاشته نشد' },
     planWaiting: '✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود',
     planLive: (until: string) => `✖ سفارش این پلن در متاتریدر است (تا ${until} بروکر) — اول «لغو سفارش»`,
     planCancelling: '✖ لغو سفارش فرستاده شد — منتظر برداشته شدن',
     planUnknown: '✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید',
     planFilled: '✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود',
+    // §152, PROPOSED (EXEC-SENT-1).
+    settleRead: '✖ ژورنال پیش از ارسال دوبارهٔ این پلن یک بار دیگر متاتریدر را می‌خواند — چند ثانیه',
     siblingLive: '✖ گزینهٔ دیگر این سناریو سفارش زنده دارد',
     healthy: (mode: string, version: string) => `✓ اجراکننده روشن است (${mode}، ${version})`,
     guardStale: '✖ نگهبان این حساب را نمی‌خواند',

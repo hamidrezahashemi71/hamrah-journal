@@ -25,9 +25,10 @@ const COLUMN_LIST = [
   'expires_at', 'replaces', // 0078, UX-11A2
   'cancel_retcode', // 0083, EXEC-CANCEL-1
   'cancel_try', // 0085, EXEC-CANCEL-2 — a backup carries it, so a restore never resets a chain's count
+  'doubt', 'settled_by', 'settled_at', // 0086, EXEC-SENT-1 — a settlement's SQL is `executor-settles.ts`'s
   'last_ack_n', 'created_at', 'updated_at',
 ] as const
-const COLUMNS = COLUMN_LIST.join(', ')
+export const COLUMNS = COLUMN_LIST.join(', ')
 const VALUES = COLUMN_LIST.map((column) => `@${column}`).join(', ')
 const LIVE = LIVE_STATUSES.map((status) => `'${status}'`).join(', ')
 /**
@@ -36,7 +37,7 @@ const LIVE = LIVE_STATUSES.map((status) => `'${status}'`).join(', ')
  */
 const LIVE_NOW = `status IN (${LIVE}) AND COALESCE(unixepoch(expires_at, 'subsec') + ${String(END_GRACE_MS / 1000)}, unixepoch(created_at, 'subsec') + ${String(LIVE_FOR_MS / 1000)}) > unixepoch(@now, 'subsec')`
 
-const rowOf = (row: unknown): ExecutorOrder => ExecutorOrderSchema.parse(row)
+export const rowOf = (row: unknown): ExecutorOrder => ExecutorOrderSchema.parse(row)
 
 export function insertExecutorOrder(db: Db, order: ExecutorOrder): ExecutorOrder {
   const row = ExecutorOrderSchema.parse(order)

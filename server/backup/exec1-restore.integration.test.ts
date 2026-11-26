@@ -9,6 +9,8 @@ import { createAccount } from '../repository/accounts.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard } from '../repository/cards.ts'
 import { insertExecutorOrder, listAllExecutorOrders } from '../repository/executor-orders.ts'
+import { listAllSettlements, settleFound, settleNotPlaced } from '../repository/executor-settles.ts'
+import { DEFINITE_REFUSALS } from '../../shared/executor/plan-orders.ts'
 import { listAllPlanSweeps, putBackPlanSweep } from '../repository/plan-sweeps.ts'
 import { makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -33,7 +35,7 @@ function journal() {
   const order: ExecutorOrder = {
     id: 'k3f9x2ab', account_id: account.id, plan_card_id: plan.id, login: 96_440, status: 'FILLED', refusal: null, retcode: 10_009,
     risk_minor: 5_200, expires_broker: '2026-10-22T12:52:00', order_ticket: 'ORDER:385816903', position_ticket: 'POSITION:385816903',
-    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
+    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
   }
   insertExecutorOrder(temp.db, order)
   putBackPlanSweep(temp.db, { card_id: old.id, account_id: account.id, broker_day: '2026-10-22', choice: 'MISSED', actor: 'system', at: '2026-10-21T21:00:05.000Z' })
@@ -173,6 +175,54 @@ describe('0044 across a restore', () => {
     expect(listAllExecutorOrders(temp.db).find((row) => row.id === removed.id)).toEqual({
       ...removed, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null,
     })
+  })
+
+  /**
+   * 0086 (EXEC-SENT-1, D-1102): a settled doubt's three columns and every decision come back with their order; a file from
+   * before 0086, which has neither, restores the order unsettled and no decision; a decision naming an order the file
+   * does not hold as a doubt, or listed twice, is refused before anything is touched.
+   */
+  it('brings a settled doubt and its decisions back, restores a file from before 0086 with none, and refuses a stray decision', () => {
+    const { order, backUp, restore } = journal()
+    const doubt = { ...order, id: 'wrns80gb', status: 'REFUSED' as const, refusal: 'SEND_FAILED' as const, retcode: 10_031, order_ticket: null, position_ticket: null }
+    insertExecutorOrder(temp.db, doubt)
+    insertExecutorOrder(temp.db, { ...doubt, id: 'umb3jene' })
+    const common = { n: doubt.last_ack_n, from: 'SEND_FAILED', definite: DEFINITE_REFUSALS } as const
+    settleNotPlaced(temp.db, { ...common, id: 'umb3jene', at: '2026-10-26T08:00:00.000Z', readAt: null, by: 'OWNER' })
+    settleFound(temp.db, { ...common, id: 'wrns80gb', at: '2026-10-26T08:00:00.000Z', readAt: '2026-10-26T07:59:58.000Z', by: 'JOURNAL', status: 'EXPIRED', ticket: 'ORDER:405771851', position: null, endedBroker: '2026-10-22T13:57:00' })
+    const settled = listAllExecutorOrders(temp.db)
+    const decisions = listAllSettlements(temp.db)
+    expect(decisions).toHaveLength(2)
+    const stored = backUp()
+    restore(stored.name)
+    expect(listAllExecutorOrders(temp.db)).toEqual(settled)
+    expect(listAllSettlements(temp.db)).toEqual(decisions)
+
+    const file = path.join(stored.directory, 'journal.json')
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown> & { executor_orders: Record<string, unknown>[] }
+    const SINCE_0086 = ['doubt', 'settled_by', 'settled_at']
+    // A file from before 0086 could not hold a found row: it held the EA's refusal, which is what it restores.
+    const unsettled = parsed.executor_orders
+      .map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !SINCE_0086.includes(key))))
+      .map((row) => (row.id === 'wrns80gb' ? { ...row, status: 'REFUSED', refusal: 'SEND_FAILED', order_ticket: null, ended_broker: '2026-10-22T13:06:21' } : row))
+    const before0086: Record<string, unknown> = { ...parsed, executor_orders: unsettled }
+    delete before0086['executor_settlements']
+    fs.writeFileSync(file, JSON.stringify(before0086))
+    restore(stored.name)
+    expect(listAllExecutorOrders(temp.db).filter((row) => row.doubt !== null || row.settled_by !== null)).toEqual([])
+    expect(listAllSettlements(temp.db)).toEqual([])
+
+    const backup = exportJournal(temp.db, NOW)
+    const [decision] = decisions
+    if (decision === undefined) throw new Error('two decisions above')
+    expect(BackupSchema.safeParse({ ...backup, executor_settlements: [decision] }).success).toBe(false) // its order holds no doubt now
+    settleNotPlaced(temp.db, { ...common, id: 'umb3jene', at: '2026-10-26T08:00:00.000Z', readAt: null, by: 'OWNER' })
+    const again = exportJournal(temp.db, NOW)
+    const [mine] = again.executor_settlements ?? []
+    if (mine === undefined) throw new Error('the decision above')
+    expect(BackupSchema.safeParse(again).success).toBe(true)
+    expect(BackupSchema.safeParse({ ...again, executor_settlements: [mine, mine] }).success).toBe(false)
+    expect(BackupSchema.safeParse({ ...again, executor_settlements: [{ ...mine, order_id: 'ghost001' }] }).success).toBe(false)
   })
 
   it('refuses an order twice, an order of a plan of another account, a sweep twice, or a sweep of an account it does not hold', () => {

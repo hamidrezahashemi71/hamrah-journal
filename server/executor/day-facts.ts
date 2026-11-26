@@ -1,5 +1,6 @@
-import { ownOrdersOf, type OwnOrders } from '../../shared/executor/plan-orders.ts'
+import { isNotPlaced, ownOrdersOf, type OwnOrders } from '../../shared/executor/plan-orders.ts'
 import { JUDGED_FRESH_MS, type SendFacts } from '../../shared/executor/send-gates.ts'
+import { markFreeAfter, type SettleRead } from '../../shared/executor/settle.ts'
 import type { Dealt } from '../../shared/plan-lapse.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
@@ -34,8 +35,13 @@ export function dealtOfJudged(judged: Pick<JudgedDay, 'deals' | 'dealsAtMs'> | n
   return { tickets: new Set(judged.deals.map((deal) => `ORDER:${String(deal.order)}`)), dealsAtMs: judged.dealsAtMs }
 }
 
-/** What S7 reads of each order: `ownOrdersOf`'s fields, and when its row last moved — its end, once it ended. */
-type OwnOrder = Parameters<typeof ownOrdersOf>[0][number] & Pick<ExecutorOrder, 'updated_at'>
+/** What S7 reads of each order: `ownOrdersOf`'s fields, when its row last moved — its end, once it ended — and its decision. */
+type OwnOrder = Parameters<typeof ownOrdersOf>[0][number] & Pick<ExecutorOrder, 'updated_at' | 'id' | 'settled_at'>
+
+/** The judging's deals read as the settle rules take it (EXEC-SENT-1): its moment, its orders (none handed on yet), its deals. */
+function settleReadOf(judged: Pick<JudgedDay, 'deals' | 'dealsAtMs' | 'ordersRead'> | null): SettleRead | null {
+  return judged === null || judged.dealsAtMs === null ? null : { atMs: judged.dealsAtMs, orders: judged.ordersRead ?? null, deals: judged.deals }
+}
 
 /**
  * **S7's own orders at a send** (UX-9, D-1013) — `ownOrdersOf` over the deals of the guard's read, and then **an end
@@ -44,12 +50,20 @@ type OwnOrder = Parameters<typeof ownOrdersOf>[0][number] & Pick<ExecutorOrder, 
  * fill made while it was off (D-718). Until such a read, or with none, S7 says the day is not read (`no-facts`, S3–S6's
  * own words) — never a resend on deals read before the end. An order MetaTrader held is one with a ticket: once
  * `ownOrdersOf` frees the plan, every such row is REMOVED or EXPIRED.
+ *
+ * **And a doubt settled not placed frees its plan only on a read after the decision without its mark** (EXEC-SENT-1,
+ * D-1102; data-integrity-reviewer B1, Q2 = A) — `markFreeAfter`, pure on that read itself, never on whether a pass has
+ * seen it: the passes run before the guard's read each tick, so a read holding the mark may be up to 5 s old before any
+ * pass turns the row over. Until then S7 says `settle-read`.
  */
-export function ownOrdersOfJudged(orders: readonly OwnOrder[], judged: Pick<JudgedDay, 'deals' | 'dealsAtMs'> | null): OwnOrders {
+export function ownOrdersOfJudged(orders: readonly OwnOrder[], judged: Pick<JudgedDay, 'deals' | 'dealsAtMs' | 'ordersRead'> | null): OwnOrders {
   const dealt = dealtOfJudged(judged)
   const own = ownOrdersOf(orders, dealt?.tickets ?? new Set())
+  if (!own.pass) return own
   const unread = (order: OwnOrder): boolean => order.order_ticket !== null && (dealt === null || dealt.dealsAtMs <= Date.parse(order.updated_at))
-  return own.pass && orders.some(unread) ? { pass: false, reason: { key: 'no-facts' } } : own
+  if (orders.some(unread)) return { pass: false, reason: { key: 'no-facts' } }
+  const read = settleReadOf(judged)
+  return orders.some((order) => isNotPlaced(order) && !markFreeAfter(order, read)) ? { pass: false, reason: { key: 'settle-read' } } : own
 }
 
 /**

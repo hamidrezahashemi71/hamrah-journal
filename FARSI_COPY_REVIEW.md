@@ -6208,3 +6208,23 @@ an open try «… · لغو 12:28: پلن بسته شد · تلاش 2 از 4»; 
   already string 1's noun on the same card, so the window does not read as the line repeated). → **RULED: «تلاش کرد»**
   (his word, 2026-11-26 ~10:30: the plain word he would say himself; written with EXEC-SENT-1's item 00 — a commit after
   EXEC-CANCEL-2's gate would have voided it). The English is unchanged.
+
+## 152. EXEC-SENT-1 — a send MetaTrader answered unclearly, settled: by the journal reading MetaTrader, or by his word (D-1101 …) — **PROPOSED** (three strings from session 1; the plan's §9 rows join with session 3)
+
+English is the source (O4). His words of 2026-11-25 15:48 stand and are not asked again: «گذاشته نشد» (the plan's Q-a) and
+«تکلیفش را روشن کرد» (Q-b, string 10 — session 3). Session 1 puts only these three in the code: the two S7 words its new
+reasons need (nothing can show them yet — no row is settled before session 2) and the account delete's count of the new
+table (rule 6). The plan's other rows (1–4, 6–11, 13) are written here when session 3 builds the page.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 5 | `gates.settleRead` (`client/features/plan-executor/locale`) | the send dialog's S7 ✖ row after a «not placed» — his or the journal's — until a read after it shows no trace of the order (≈ 5–10 s) | ✖ The journal reads MetaTrader once more before this plan is sent again — a few seconds | ✖ ژورنال پیش از ارسال دوبارهٔ این پلن یک بار دیگر متاتریدر را می‌خواند — چند ثانیه |
+| 12 | `gates.ended.NOT_PLACED` (same) | the word inside S7's ✓ resend row: «✓ سفارش قبلی این پلن {word} — ارسال دوباره» | was not placed | گذاشته نشد |
+| 14 | `delete.settlements` (`client/features/accounts/locale`) | the account's delete confirm, under the line of its sent orders, when any decision exists | And {n} decision(s) on orders MetaTrader answered unclearly — whether each was placed. | و {n} تصمیم دربارهٔ سفارش‌هایی که متاتریدر جواب روشنی برایشان نداد — گذاشته شد یا نه. |
+
+- **String 5 departs from the plan's draft** («پس از گفتهٔ شما ژورنال یک بار دیگر …»): the same ✖ row stands after the
+  journal's OWN «not placed» too (its read a minute after the doubt), where "after your word" would be untrue. Proposed:
+  one sentence true for both. If he prefers two, the row can carry who decided — his to say.
+- String 12 is his word (Q-a), placed in the approved §128 sentence «✓ سفارش قبلی این پلن … — ارسال دوباره».
+- String 14 is new (not in the plan's §9): the table is deleted with the account by cascade, and his own «هست / نیست» are
+  among its rows, so the confirm names them (rule 6) — shown only when there is one.

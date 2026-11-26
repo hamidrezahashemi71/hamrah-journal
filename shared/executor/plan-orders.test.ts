@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ExecutorOrder } from '../schemas/executor-order.ts'
-import { ownOrdersOf } from './plan-orders.ts'
+import { isNotPlaced, outcomeUnknown, ownOrdersOf } from './plan-orders.ts'
 
 /**
  * **May this plan be sent again?** (UX-9 item 1, his ruling; D-1013) — one case per row of the send dialog's S7 table.
@@ -9,9 +9,9 @@ import { ownOrdersOf } from './plan-orders.ts'
  * never. Red-proofs, this file alone: the SENT row's block taken out — the waiting case went red; DUPLICATE_ID taken as
  * an end — the unknown case went red. (HEAD's "ever" rule put back turns `executor.integration.test.ts`'s resends red.)
  */
-type Row = Pick<ExecutorOrder, 'status' | 'refusal' | 'retcode' | 'cancel_id' | 'expires_broker' | 'created_at' | 'order_ticket'>
+type Row = Pick<ExecutorOrder, 'status' | 'refusal' | 'retcode' | 'cancel_id' | 'expires_broker' | 'created_at' | 'order_ticket' | 'doubt' | 'settled_by'>
 const order = (status: Row['status'], more: Partial<Row> = {}): Row => ({
-  status, refusal: null, retcode: null, cancel_id: null, expires_broker: '2026-10-12T13:00:00', created_at: '2026-10-12T09:00:00.000Z', order_ticket: null, ...more,
+  status, refusal: null, retcode: null, cancel_id: null, expires_broker: '2026-10-12T13:00:00', created_at: '2026-10-12T09:00:00.000Z', order_ticket: null, doubt: null, settled_by: null, ...more,
 })
 const refused = (refusal: NonNullable<Row['refusal']>, retcode: number | null = null): Row => order('REFUSED', { refusal, retcode })
 const LONG_AGO = '2026-10-11T09:00:00.000Z' // a day before: far past `LIVE_FOR_MS`
@@ -55,6 +55,26 @@ describe('a plan’s own orders', () => {
     const removed = order('REMOVED', { order_ticket: 'ORDER:385816903' })
     expect(ownOrdersOf([removed], new Set(['ORDER:385816903']))).toEqual({ pass: false, reason: { key: 'plan-filled' } })
     expect(ownOrdersOf([removed], new Set(['ORDER:1'])).pass).toBe(true)
+  })
+
+  /**
+   * **A settled doubt** (EXEC-SENT-1, D-1102): found, it is its status; settled not placed, an end of its own. Red-proof,
+   * this file alone (the plan's §7.3, 14): `outcomeUnknown` without its `settled_by` — this case went red.
+   */
+  it('a settled doubt is not unknown: not placed is an end said as such, found reads as its status', () => {
+    const doubt = refused('SEND_FAILED', 10_031)
+    const decided = { ...doubt, doubt: 'SEND_FAILED', settled_by: 'OWNER' } as const
+    expect(outcomeUnknown(doubt)).toBe(true)
+    expect(outcomeUnknown(decided)).toBe(false)
+    expect([isNotPlaced(decided), isNotPlaced(doubt)]).toEqual([true, false])
+    expect(ownOrdersOf([order('EXPIRED'), { ...decided, created_at: '2026-10-12T10:00:00.000Z' }])).toEqual({ pass: true, reason: { key: 'resend', last: 'NOT_PLACED' } })
+    // An older not-placed row under a newer end is that end's resend; a DUPLICATE_ID settled is the same end.
+    expect(ownOrdersOf([{ ...decided, created_at: '2026-10-12T08:00:00.000Z' }, order('REMOVED')]).reason).toEqual({ key: 'resend', last: 'REMOVED' })
+    expect(ownOrdersOf([{ ...refused('DUPLICATE_ID'), doubt: 'DUPLICATE_ID', settled_by: 'JOURNAL' }]).reason).toEqual({ key: 'resend', last: 'NOT_PLACED' })
+    const found = { doubt: 'SEND_FAILED', settled_by: 'JOURNAL', order_ticket: 'ORDER:405771851' } as const
+    expect(ownOrdersOf([order('PLACED', found)]).reason).toEqual({ key: 'plan-live', expires_broker: '2026-10-12T13:00:00' })
+    expect(ownOrdersOf([order('FILLED', found)]).reason).toEqual({ key: 'plan-filled' })
+    expect(ownOrdersOf([order('EXPIRED', found)]).reason).toEqual({ key: 'resend', last: 'EXPIRED' })
   })
 
   it('a fill, ever: ✖ — whatever ended after it', () => {

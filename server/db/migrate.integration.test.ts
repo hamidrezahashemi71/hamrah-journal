@@ -70,6 +70,7 @@ describe('migrations', () => {
       'edge_health', // 0056
       'entry_triggers', // 0076
       'executor_orders', // 0044
+      'executor_settlements', // 0086
       'instrument_confirmation_history', // 0015
       'instruments',
       'lesson_impressions', // 0059

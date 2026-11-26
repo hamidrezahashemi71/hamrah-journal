@@ -117,6 +117,8 @@ const en = {
     dayEnds: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'ended day')), '.'),
     /** EXEC-1 — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23): the orders he sent from a plan, and the live ones by themselves (rule 6). */
     executorOrders: (count: number): ReactNode => sentence('It also deletes the record of ', createElement('strong', null, describe(count, 'order sent from a plan')), '.'),
+    /** EXEC-SENT-1 — `FARSI_COPY_REVIEW.md` §152, PROPOSED: the decisions on orders MetaTrader answered unclearly (rule 6, 0086). */
+    settlements: (count: number): ReactNode => sentence('And ', createElement('strong', null, describe(count, 'decision')), ' on orders MetaTrader answered unclearly — whether each was placed.'),
     liveOrders: (count: number): ReactNode => sentence(createElement('strong', null, describe(count, 'pending order')), ' sent from a plan may still be waiting in MetaTrader. The account is not deleted while it is — press «Cancel order» on its plan first.'),
     /** WAIT-1 — `FARSI_COPY_REVIEW.md` §90, PROPOSED: the account's own waiting-list tasks (rule 6). */
     waitTasks: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'waiting-list task')), ' of its own.'),

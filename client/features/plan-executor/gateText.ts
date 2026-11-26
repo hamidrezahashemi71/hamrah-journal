@@ -74,6 +74,7 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'no-token': return gates.noToken
     case 'no-login': return gates.noLogin
     case 'no-facts': return gates.noFacts
+    case 'settle-read': return gates.settleRead
   }
 }
 

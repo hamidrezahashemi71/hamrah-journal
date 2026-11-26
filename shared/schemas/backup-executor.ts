@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { isClosable } from '../card-kinds/link.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
 import { ExecutorOrderSchema, type ExecutorOrder } from './executor-order.ts'
+import { ExecutorSettlementSchema, type ExecutorSettlement } from './executor-settlement.ts'
 import { isAllDefault, PlanChartLinesRowSchema, type PlanChartLinesRow } from './plan-chart-lines.ts'
 import { PlanHandHoldSchema, type PlanHandHold } from './plan-hand-hold.ts'
 import { PlanSweepSchema, type PlanSweep } from './plan-sweep.ts'
@@ -24,12 +25,16 @@ interface Issue {
  * **And which of a plan's lines the chart draws** (0081, UX-11 item 3, D-1068) — a plan's own side rows, as its hand
  * hold is, so here beside it: optional likewise — a file from before 0081 holds none, and every plan restores drawing
  * all its lines, as it did then. Nothing is back-filled.
+ *
+ * **And every decision about a doubt** (0086, EXEC-SENT-1, D-1102) — optional likewise: a file from before 0086 holds
+ * none, and its orders restore unsettled, as they were then.
  */
 export const EXECUTOR_BACKUP_SHAPE = {
   executor_orders: z.array(ExecutorOrderSchema).optional(),
   plan_sweeps: z.array(PlanSweepSchema).optional(),
   plan_hand_holds: z.array(PlanHandHoldSchema).optional(),
   plan_chart_lines: z.array(PlanChartLinesRowSchema).optional(),
+  executor_settlements: z.array(ExecutorSettlementSchema).optional(),
 }
 
 interface HeldCard {
@@ -42,6 +47,7 @@ interface Held {
   readonly plan_sweeps?: readonly PlanSweep[] | undefined
   readonly plan_hand_holds?: readonly PlanHandHold[] | undefined
   readonly plan_chart_lines?: readonly PlanChartLinesRow[] | undefined
+  readonly executor_settlements?: readonly ExecutorSettlement[] | undefined
 }
 
 /**
@@ -52,7 +58,8 @@ interface Held {
  * file, never its order: the restore puts the pairs back once every row is in (data-integrity-reviewer's M1).
  * **A hand hold** is one per plan, of a plan of its account (0078). **A plan's lines** (0081) are one row per plan, of
  * a plan the file holds (no account of their own — the card's), and never a row at its defaults: the writer keeps none,
- * so one would be a file the journal could not have written.
+ * so one would be a file the journal could not have written. **A decision** (0086) names an order the file holds, once
+ * per number (the table's key), and only an order that carries a doubt — the journal writes no other.
  */
 export function executorIssues(backup: Held, accountIds: ReadonlySet<string>, cards: ReadonlyMap<string, HeldCard>): Issue[] {
   const issues: Issue[] = []
@@ -67,6 +74,14 @@ export function executorIssues(backup: Held, accountIds: ReadonlySet<string>, ca
     }
   })
   issues.push(...replacementIssues(orders, ids))
+  const numbered = new Set<string>()
+  ;(backup.executor_settlements ?? []).forEach((row, index) => {
+    const key = `${row.order_id} ${String(row.seq)}`
+    if (numbered.has(key)) issues.push({ path: ['executor_settlements', index, 'seq'], message: `the decision ${String(row.seq)} of order ${row.order_id} is listed twice — this backup is damaged` })
+    numbered.add(key)
+    const order = ids.get(row.order_id)
+    if (order === undefined || order.doubt === null) issues.push({ path: ['executor_settlements', index, 'order_id'], message: `a decision names order ${row.order_id}, which is not an order with a doubt in this backup` })
+  })
   const decided = new Set<string>()
   ;(backup.plan_sweeps ?? []).forEach((sweep, index) => {
     const key = `${sweep.card_id} ${sweep.broker_day}`

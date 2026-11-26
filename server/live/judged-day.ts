@@ -1,5 +1,6 @@
 import type { Evaluation } from '../../shared/live-guard/evaluate.ts'
 import type { GuardFacts } from '../../shared/live-guard/facts.ts'
+import type { OrdersRead } from '../../shared/schemas/day-order.ts'
 import type { Deal } from '../../shared/schemas/deal.ts'
 
 /**
@@ -24,6 +25,12 @@ export interface JudgedDay {
   readonly dealsAtMs: number | null
   /** The executor's ended orders the read followed (`endsKeyOf`); always set by the guard, null with no read. */
   readonly dealsEnds?: string | null
+  /**
+   * **The same read's orders and their wholeness** (EXEC-SENT-1, D-1102) — what the executor judges its own mark on. Not
+   * handed on yet (EXEC-SENT-1's session 2 wires it from `tick.ts`): absent, the rules read "no mark fields" and S7 keeps
+   * DEALS-1's rule for a decision (N4).
+   */
+  readonly ordersRead?: OrdersRead | null
   /** The judging's own moment — how fresh the day's figures are (`JUDGED_FRESH_MS`), never how fresh its deals are. */
   readonly atMs: number
 }

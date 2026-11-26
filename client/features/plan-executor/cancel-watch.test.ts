@@ -15,7 +15,7 @@ const NONE: ReadonlySet<string> = new Set()
 const order = (over: Partial<ExecutorOrder> = {}): ExecutorOrder => ({
   id: 'cceprjhf', account_id: 'a', plan_card_id: 'p', login: 53_270_668, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_200,
   expires_broker: '2026-11-23T11:53:56', order_ticket: 'ORDER:405048097', position_ticket: null, cancel_id: 'dis3h3h1', cancel_reason: 'OWNER',
-  cancel_refusal: null, cancel_retcode: null, cancel_try: null, cancel_at: CANCEL_AT, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null,
+  cancel_refusal: null, cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null, cancel_at: CANCEL_AT, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null,
   expires_at: null, replaces: null, last_ack_n: 1, created_at: '2026-11-23T08:53:57.000Z', updated_at: '2026-11-23T08:56:14.441Z', ...over,
 })
 const refused = order({ cancel_refusal: 'SEND_FAILED', cancel_retcode: 10_031 })

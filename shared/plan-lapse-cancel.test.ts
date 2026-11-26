@@ -28,6 +28,7 @@ function order(status: ExecutorOrder['status'], updated: string) {
   return {
     status, refusal: status === 'REFUSED' ? ('TOO_CLOSE' as const) : null, retcode: null, cancel_id: null, expires_broker: '2026-11-20T12:00:00',
     created_at: '2026-11-20T08:10:00.000Z', order_ticket: status === 'REFUSED' ? null : 'ORDER:356967001', updated_at: updated,
+    doubt: null, settled_by: null,
   }
 }
 

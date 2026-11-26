@@ -65,12 +65,15 @@ const words = {
     noLive: '✓ No live order for this plan',
     // UX-9 item 1 (D-1013): sent again after an unfilled end; never beside a live order, never after a fill.
     resend: (how: string) => `✓ This plan’s last order ${how} — it can be sent again`,
-    ended: { REMOVED: 'was removed', EXPIRED: 'expired', REFUSED: 'was refused', WOULD_PLACE: 'was a dry run', UNSENT: 'was not sent' },
+    // NOT_PLACED: FARSI_COPY_REVIEW §152 (EXEC-SENT-1, D-1102), PROPOSED — a doubt settled not placed.
+    ended: { REMOVED: 'was removed', EXPIRED: 'expired', REFUSED: 'was refused', WOULD_PLACE: 'was a dry run', UNSENT: 'was not sent', NOT_PLACED: 'was not placed' },
     planWaiting: '✖ The last order still awaits the executor’s answer — not sent again until it comes',
     planLive: (until: string) => `✖ This plan’s order is in MetaTrader (until ${until} broker time) — cancel it first`,
     planCancelling: '✖ Its cancel was sent — waiting for the order to be removed',
     planUnknown: '✖ Whether the last order was placed is not known — look in MetaTrader',
     planFilled: '✖ This plan’s order filled — a filled plan is not sent again',
+    // §152, PROPOSED: after a «not placed», until a read after it shows no trace of the order (EXEC-SENT-1).
+    settleRead: '✖ The journal reads MetaTrader once more before this plan is sent again — a few seconds',
     siblingLive: '✖ The other alternative of this scenario has a live order',
     healthy: (mode: string, version: string) => `✓ The executor is running (${mode}, ${version})`,
     guardStale: '✖ The guard is not reading this account',

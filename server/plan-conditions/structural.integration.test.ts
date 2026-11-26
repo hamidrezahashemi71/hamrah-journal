@@ -104,7 +104,7 @@ describe('a structural cancel touched', () => {
     const card = plan()
     insertExecutorOrder(temp.db, {
       id: 'order001', account_id: accountId, plan_card_id: card.id, login: LOGIN, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_000,
-      expires_broker: `${DAY}T12:00:00`, order_ticket: 'ORDER:356967001', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+      expires_broker: `${DAY}T12:00:00`, order_ticket: 'ORDER:356967001', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null,
       cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null,
       last_ack_n: 1, created_at: instantAt(at(10, 59)), updated_at: instantAt(at(10, 59)),
     })
@@ -112,7 +112,7 @@ describe('a structural cancel touched', () => {
     const ended = plan()
     insertExecutorOrder(temp.db, {
       id: 'order002', account_id: accountId, plan_card_id: ended.id, login: LOGIN, status: 'EXPIRED', refusal: null, retcode: null, risk_minor: 5_000,
-      expires_broker: `${DAY}T11:00:00`, order_ticket: 'ORDER:356967002', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+      expires_broker: `${DAY}T11:00:00`, order_ticket: 'ORDER:356967002', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null,
       cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: `${DAY}T11:00:00`, ended_cause: null, expires_at: null, replaces: null,
       last_ack_n: 2, created_at: instantAt(at(10, 59)), updated_at: instantAt(at(11, 0)),
     })

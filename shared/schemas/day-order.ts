@@ -70,6 +70,17 @@ export const DayOrderRefusalSchema = z.strictObject({
   detail: z.string(),
 })
 
+/**
+ * **A deals read's orders, as the executor judges the mark on them** (EXEC-SENT-1, D-1102): the orders, how many the
+ * connector refused, and `connected` — null when the connector did not say (one before D-1101). Handed on by the guard
+ * beside the deals (`JudgedDay.ordersRead`) from EXEC-SENT-1's session 2; core holds the shape, the module judges it.
+ */
+export interface OrdersRead {
+  readonly orders: readonly DayOrder[]
+  readonly refused: number
+  readonly connected: boolean | null
+}
+
 export type PlacedType = z.infer<typeof PlacedTypeSchema>
 export type OrderState = z.infer<typeof OrderStateSchema>
 export type DayOrder = z.infer<typeof DayOrderSchema>

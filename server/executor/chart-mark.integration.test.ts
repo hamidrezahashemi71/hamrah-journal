@@ -59,7 +59,7 @@ function plan(): Card {
 function sent(planId: string, id: string): ExecutorOrder {
   return insertExecutorOrder(temp.db, {
     id, account_id: accountId, plan_card_id: planId, login: LOGIN, status: 'SENT', refusal: null, retcode: null, risk_minor: 5_000,
-    expires_broker: '2026-11-19T11:00:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+    expires_broker: '2026-11-19T11:00:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null,
     cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 0,
     created_at: '2026-11-19T08:30:00.000Z', updated_at: '2026-11-19T08:30:00.000Z',
   })

@@ -75,6 +75,18 @@ export const isSpent = (state: CancelState): boolean => state === 'refused' || s
 export const CANCEL_TRY_CEILING = 4
 
 /**
+ * **A doubt, and its settlement** (0086, EXEC-SENT-1, D-1102): the EA's unclear answer a settlement starts from — a
+ * SEND_FAILED whose code cannot rule out a placed order, or a DUPLICATE_ID — who decided (`JOURNAL`, its read of
+ * MetaTrader; `OWNER`, his press), and what a found row becomes: what MetaTrader shows of its order. Each decision is
+ * also a row of `executor_settlements` (`executor-settlement.ts`).
+ */
+export const DOUBT_REFUSALS = ['SEND_FAILED', 'DUPLICATE_ID'] as const
+export const SETTLERS = ['JOURNAL', 'OWNER'] as const
+export const FOUND_STATUSES = ['PLACED', 'FILLED', 'EXPIRED', 'REMOVED'] as const
+export type FoundStatus = (typeof FOUND_STATUSES)[number]
+const isFound = (status: ExecutorStatus): status is FoundStatus => (FOUND_STATUSES as readonly ExecutorStatus[]).includes(status)
+
+/**
  * `executor_expires_at_within_a_day` and `executor_expires_at_is_its_broker_time` (0078): an order's end is after its
  * writing and within a day of it, and is its `expires_broker` less a whole-minute offset within ±14 hours — whole
  * seconds, as the table's `unixepoch` reads them.
@@ -86,8 +98,8 @@ function expiresAtFits(expiresAt: string, createdAt: string, expiresBroker: stri
   return end > written && end <= written + 86_400_000 && Math.abs(offset) <= 14 * 3600 && offset % 60 === 0
 }
 
-const ExecIdSchema = z.string().regex(/^[0-9a-z]{8}$/, 'expected eight base-36 characters')
-const BrokerWallTimeSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, 'expected the broker wall clock, YYYY-MM-DDTHH:MM:SS')
+export const ExecIdSchema = z.string().regex(/^[0-9a-z]{8}$/, 'expected eight base-36 characters')
+export const BrokerWallTimeSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, 'expected the broker wall clock, YYYY-MM-DDTHH:MM:SS')
 
 export const ExecutorOrderSchema = z
   .strictObject({
@@ -140,6 +152,14 @@ export const ExecutorOrderSchema = z
      * defaults to null, so a backup from before 0085 restores as it was.
      */
     cancel_try: z.int().min(2).max(CANCEL_TRY_CEILING).nullable().default(null),
+    /**
+     * The settlement of a doubt (0086, EXEC-SENT-1, D-1102): the EA's unclear answer it started from (set once, never
+     * changed — a trigger), who made the latest decision, and when (UTC) — what S7's "a read after the decision"
+     * compares. All three default to null: no row is settled before 0086, and a backup from before it restores as it was.
+     */
+    doubt: z.enum(DOUBT_REFUSALS).nullable().default(null),
+    settled_by: z.enum(SETTLERS).nullable().default(null),
+    settled_at: UtcInstantSchema.nullable().default(null),
     last_ack_n: z.int().nonnegative(),
     created_at: UtcInstantSchema,
     updated_at: UtcInstantSchema,
@@ -153,6 +173,15 @@ export const ExecutorOrderSchema = z
   // `executor_cancel_try_is_the_journals_retry` (0085) — every clause: a cancel, its moment, its reason, never his own.
   .refine((row) => row.cancel_try === null || (row.cancel_id !== null && row.cancel_at !== null && row.cancel_reason !== null && row.cancel_reason !== 'OWNER'), {
     message: 'a cancel’s try is the journal’s own, with its cancel and its moment', path: ['cancel_try'],
+  })
+  // `executor_doubt_is_an_unclear_answer` (0086): settled not placed keeps its refusal; found is what MetaTrader showed, with its order.
+  .refine((row) => row.doubt === null || (row.status === 'REFUSED' ? row.refusal === row.doubt : isFound(row.status) && row.refusal === null && row.order_ticket !== null), {
+    message: 'a doubt is the row’s own unclear refusal, or a found order with its ticket', path: ['doubt'],
+  })
+  // `executor_settled_by_goes_with_a_doubt`, `executor_settled_at_is_utc_with_its_decision` (0086).
+  .refine((row) => (row.settled_by === null) === (row.doubt === null), { message: 'a doubt is settled by someone, and only a doubt', path: ['settled_by'] })
+  .refine((row) => (row.settled_at === null) === (row.settled_by === null) && (row.settled_at === null || Date.parse(row.settled_at) >= Date.parse(row.created_at)), {
+    message: 'a decision has its moment, never before the order was written', path: ['settled_at'],
   })
   .refine((row) => (row.cancel_price === null) === (row.cancel_when === null), { message: 'a price cancel has both its level and its side', path: ['cancel_when'] })
   .refine((row) => row.ended_broker === null || !isLive(row.status), { message: 'an end’s moment is never on a live order', path: ['ended_broker'] })
