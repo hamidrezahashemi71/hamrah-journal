@@ -733,7 +733,7 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
 - **While a cancel waits, the primary watches it itself** (EXEC-CANCEL-1, D-1089) — in every density, folded too: one read
   at the bound, no poll. Two `error` toasts, each once per cancel and never on a reload: «متاتریدر لغو سفارش … را نپذیرفت: …
   — سفارش هنوز در متاتریدر است.» (his refusal, or the journal's last — a code no try can change; at its last try «ژورنال 4
-  بار کوشید و …» — the desktop window says the same, §4 «Tip»; a journal refusal with a try to come is said by the line
+  بار تلاش کرد و …» — the desktop window says the same, §4 «Tip»; a journal refusal with a try to come is said by the line
   alone) and, for his own cancel only, «لغو سفارش … تا 15 ثانیه پاسخی نگرفت — …» — never a claim that the order is gone.
   Quiet while «تغییر شرط‌های لغو» is busy: its dialog speaks for its cancel. **His press refused** (409 — a journal try in
   flight, or the order no longer live; a folded card's face can lag): one `error` toast «این سفارش همین حالا لغو نمی‌شود — …»

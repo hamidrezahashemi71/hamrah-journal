@@ -6187,7 +6187,7 @@ Leaving with 1B (their meaning moves to 8–10): `muteToday.mute`, `.muted`, `.h
 - **Q1** — the fill's word: «پر شد» (his own, the week note's item 16) or «اجرا شد»? → proposed **«پر شد»**. → **RULED: «پر شد»**.
 - **Q2** — the block's title «اعلان‌ها» (Settings → the account) — the name NOTIF-1's centre will also want; proposed as is. → **RULED: «اعلان‌ها»**.
 
-## 151. EXEC-CANCEL-2 — the journal tries its own refused cancel again, and says so once when it gives up (D-1100) — **PROPOSED** (three strings, one question)
+## 151. EXEC-CANCEL-2 — the journal tries its own refused cancel again, and says so once when it gives up (D-1100) — **APPROVED by the owner 2026-11-26 ~10:30** — strings 1 and 3 as proposed, string 2 with his verb (Q-c «تلاش کرد»)
 
 English is the source (O4). `{order}` = «{symbol} {side} {lots}» (`orderNameOf`, §148, approved), the orders of one
 moment joined with «، » / ", "; `{why}` = the refusal's own words (`refusalWordsOf`, §82 / §148, approved); `{n}` the row's
@@ -6198,11 +6198,13 @@ refusal keep §148's approved sentence unchanged; the window's × keeps «بست
 | # | key | where | English | Farsi |
 |---|---|---|---|---|
 | 1 | `cancelTry` (`client/features/plan-executor/locale`) | the plan's line, after its cancel: which of the journal's tries the row's cancel is — open, refused or carried out; its first only when refused with a try to come; never on his cancel. States the try, never a promise of the next | · try {n} of {max} | · تلاش {n} از {max} |
-| 2 | `gaveUp` (`shared/executor/cancel-notice.ts`) | the desktop window and the page's toast, once: the journal's own cancel refused at its last try | The journal tried {max} times and MetaTrader refused to cancel {order}: {why} — the order is still in MetaTrader. | ژورنال {max} بار کوشید و متاتریدر لغو سفارش {order} را نپذیرفت: {why} — سفارش هنوز در متاتریدر است. |
+| 2 | `gaveUp` (`shared/executor/cancel-notice.ts`) | the desktop window and the page's toast, once: the journal's own cancel refused at its last try | The journal tried {max} times and MetaTrader refused to cancel {order}: {why} — the order is still in MetaTrader. | ژورنال {max} بار تلاش کرد و متاتریدر لغو سفارش {order} را نپذیرفت: {why} — سفارش هنوز در متاتریدر است. |
 | 3 | `cancelNotNow` (`client/features/plan-executor/locale`) | the error toast when his «لغو سفارش» is refused (409): a cancel already open — a journal try in flight — or the order no longer live; the plan's line is then read again | This order cannot be cancelled right now — a cancel is already on its way, or it is no longer live. The plan’s line was read again. | این سفارش همین حالا لغو نمی‌شود — لغوی برایش در راه است یا دیگر زنده نیست. خط پلن دوباره خوانده شد. |
 
 Examples on the line: «در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: متاتریدر به سرور بروکر وصل نبود (کد 10031) · تلاش 1 از 4»;
 an open try «… · لغو 12:28: پلن بسته شد · تلاش 2 از 4»; removed after a try «لغو 12:28: حد ضرر روزانه · تلاش 2 از 4».
 
 - **Q-c** — string 2's verb: «کوشید» or «تلاش کرد» («ژورنال 4 بار تلاش کرد و …»)? → proposed **«کوشید»** (short; «تلاش» is
-  already string 1's noun on the same card, so the window does not read as the line repeated).
+  already string 1's noun on the same card, so the window does not read as the line repeated). → **RULED: «تلاش کرد»**
+  (his word, 2026-11-26 ~10:30: the plain word he would say himself; written with EXEC-SENT-1's item 00 — a commit after
+  EXEC-CANCEL-2's gate would have voided it). The English is unchanged.

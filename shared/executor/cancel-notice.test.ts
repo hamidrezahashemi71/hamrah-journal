@@ -57,7 +57,7 @@ describe('the journal gave up (EXEC-CANCEL-2, string 2)', () => {
 
   it('says its tries — the constant, never a literal — then today’s sentence, in either language', () => {
     expect(refusedSentenceOf('XAUUSD فروش 0.16', why('fa'), CANCEL_TRIES, CANCEL_NOTICE_WORDS.fa))
-      .toBe('ژورنال 4 بار کوشید و متاتریدر لغو سفارش XAUUSD فروش 0.16 را نپذیرفت: متاتریدر به سرور بروکر وصل نبود (کد 10031) — سفارش هنوز در متاتریدر است.')
+      .toBe('ژورنال 4 بار تلاش کرد و متاتریدر لغو سفارش XAUUSD فروش 0.16 را نپذیرفت: متاتریدر به سرور بروکر وصل نبود (کد 10031) — سفارش هنوز در متاتریدر است.')
     expect(refusedSentenceOf('XAUUSD sell 0.16', why('en'), CANCEL_TRIES, CANCEL_NOTICE_WORDS.en))
       .toBe('The journal tried 4 times and MetaTrader refused to cancel XAUUSD sell 0.16: MetaTrader had no connection to the broker’s server (code 10031) — the order is still in MetaTrader.')
     expect(refusedSentenceOf('XAUUSD sell 0.16', why('en'), 3, CANCEL_NOTICE_WORDS.en)).toContain('tried 3 times')
@@ -71,7 +71,7 @@ describe('the journal gave up (EXEC-CANCEL-2, string 2)', () => {
     const two = [HIS, { ...HIS, lots_hundredths: 3 } as const]
     const notice = cancelNoticeOf({ orders: two, code: 'SEND_FAILED', retcode: 10_031, atBroker: '2026-11-23T10:58:01', tries: CANCEL_TRIES }, CANCEL_NOTICE_WORDS.fa, REFUSAL_WORDS.fa)
     expect(notice).toEqual({
-      lines: ['ژورنال 4 بار کوشید و متاتریدر لغو سفارش XAUUSD فروش 0.16، XAUUSD فروش 0.03 را نپذیرفت: متاتریدر به سرور بروکر وصل نبود (کد 10031) — سفارش هنوز در متاتریدر است.'],
+      lines: ['ژورنال 4 بار تلاش کرد و متاتریدر لغو سفارش XAUUSD فروش 0.16، XAUUSD فروش 0.03 را نپذیرفت: متاتریدر به سرور بروکر وصل نبود (کد 10031) — سفارش هنوز در متاتریدر است.'],
       quiet: '10:58 بروکر',
     })
     expect(notice.lines[0]).not.toMatch(/\$|سود|زیان|P&L/u)

@@ -183,7 +183,7 @@ const takeAfter = (spent: ExecutorOrder): JournalTake => ({
 })
 const swap = (take: JournalTake, newId = 'zzzzzzz1'): boolean => takeForJournal(temp.db, { ...take, newId, at: new Date(take.atMs).toISOString() })
 
-const GAVE_UP = (name: string): string => `ژورنال ${String(CANCEL_TRIES)} بار کوشید و متاتریدر لغو سفارش ${name} را نپذیرفت: متاتریدر به سرور بروکر وصل نبود (کد 10031) — سفارش هنوز در متاتریدر است.`
+const GAVE_UP = (name: string): string => `ژورنال ${String(CANCEL_TRIES)} بار تلاش کرد و متاتریدر لغو سفارش ${name} را نپذیرفت: متاتریدر به سرور بروکر وصل نبود (کد 10031) — سفارش هنوز در متاتریدر است.`
 
 describe('J1 — a closed plan’s cancel refused 10031 is tried again at +15 s', () => {
   it('no window; no file before +15 s; at it one new CANCEL naming the order — the row its new id, try 2, the refusal cleared', async () => {

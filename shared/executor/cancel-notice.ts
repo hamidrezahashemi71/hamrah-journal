@@ -31,7 +31,7 @@ export const CANCEL_NOTICE_WORDS: { readonly en: NoticeWords; readonly fa: Notic
   },
   fa: {
     refused: (order: string, why: string) => `متاتریدر لغو سفارش ${order} را نپذیرفت: ${why} — سفارش هنوز در متاتریدر است.`,
-    gaveUp: (tries: string, order: string, why: string) => `ژورنال ${tries} بار کوشید و متاتریدر لغو سفارش ${order} را نپذیرفت: ${why} — سفارش هنوز در متاتریدر است.`,
+    gaveUp: (tries: string, order: string, why: string) => `ژورنال ${tries} بار تلاش کرد و متاتریدر لغو سفارش ${order} را نپذیرفت: ${why} — سفارش هنوز در متاتریدر است.`,
     brokerTime: (time: string) => `${time} بروکر`,
     side: { LONG: 'خرید', SHORT: 'فروش' },
     join: '، ',
