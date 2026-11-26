@@ -23,6 +23,25 @@ const asLastAnsweredBy = (exchanges: readonly Exchange[], asked: Exchange): Exch
   .filter((one) => one.path === asked.path && one.query === asked.query && one.clock_unix === asked.clock_unix)
   .at(-1) ?? asked
 
+/**
+ * **The keys the real connector has added to its answers since a recording was taken** — each named with its D-row (the
+ * owner's ruling of 2026-11-26 on EXEC-SENT-1's commit 1). A recording is what that day's connector said and is never
+ * edited; a key it could not hold is set aside, on the replay's side only and only when the recorded answer lacks it —
+ * every other key is compared exactly, and each added key is held by its own exact assertion below.
+ */
+const ADDED_SINCE: Readonly<Record<string, readonly string[]>> = {
+  '/deals': ['connected'], // D-1101: whether the terminal held its broker when it read the orders
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The replay's answer as the recording can judge it: without a key added since, when the recorded answer lacks it. */
+function asRecordable(path: string, replayed: unknown, recorded: unknown): unknown {
+  const added = ADDED_SINCE[path] ?? []
+  if (!isRecord(replayed) || !isRecord(recorded)) return replayed
+  return Object.fromEntries(Object.entries(replayed).filter(([key]) => !added.includes(key) || key in recorded))
+}
+
 const FIXTURES = join(ROOT, 'server', 'sim', 'fixtures')
 const recordings = readdirSync(FIXTURES).filter((name) => name.endsWith('.jsonl'))
 
@@ -61,7 +80,29 @@ describe.each(recordings)('%s', (name) => {
       // SIM-K5: the connector's last answer to this request by this clock — itself, or a later one in the same second.
       const expected = asLastAnsweredBy(exchanges, exchange)
       expect(response.status, label).toBe(expected.status)
-      expect(normalised(exchange.path, await response.text()), label).toEqual(normalised(exchange.path, expected.body))
+      const recorded = normalised(exchange.path, expected.body)
+      expect(asRecordable(exchange.path, normalised(exchange.path, await response.text()), recorded), label).toEqual(recorded)
+    }
+  })
+
+  /**
+   * **`connected` on every /deals answer, exactly as the terminal is** (EXEC-SENT-1, D-1101) — the key SIM-C10 sets aside
+   * for a recording taken before it: the tape's terminal is the recording's /snapshot, so the replay must say what that
+   * snapshot says. Red-proof, this file alone: the connector's `connected` hard-coded false — this case went red.
+   */
+  it('the replay says on every /deals answer whether its terminal held its broker, as the recording’s terminal did (D-1101)', async () => {
+    const snapshot = exchanges.find((exchange) => exchange.path === '/snapshot' && exchange.status === 200)
+    if (snapshot === undefined) throw new Error('the recording has no /snapshot')
+    const terminal: unknown = (JSON.parse(snapshot.body) as { terminal?: unknown }).terminal
+    const connected = isRecord(terminal) ? terminal.connected : undefined
+    expect(typeof connected).toBe('boolean')
+    const deals = exchanges.filter((exchange) => exchange.path === '/deals' && exchange.status === 200)
+    expect(deals.length).toBeGreaterThan(0)
+    for (const exchange of deals) {
+      await replay.setClock(exchange.clock_unix ?? 0)
+      const response = await fetch(`${replay.url}${exchange.path}${exchange.query}`, { method: 'GET', redirect: 'error' })
+      const answer: unknown = JSON.parse(await response.text())
+      expect(isRecord(answer) ? answer.connected : undefined, `#${String(exchange.seq)} ${exchange.path}${exchange.query}`).toBe(connected)
     }
   })
 

@@ -33,6 +33,24 @@ describe('a deal, from a connector before `reason` and from one after', () => {
 })
 
 /**
+ * **Whether the terminal was connected, from a connector before it and from one after** (EXEC-SENT-1, D-1101) —
+ * reported on the snapshot, never a refusal; absent from an older connector, and then absent after the parse too.
+ * Red-proof, this file alone: `connected` made required — the first case went red.
+ */
+describe('a deals snapshot’s `connected`', () => {
+  it('is absent from an older connector, and stays absent', () => {
+    expect('connected' in DEALS).toBe(false)
+    expect('connected' in DealsSnapshotSchema.parse(DEALS)).toBe(false)
+  })
+
+  it('is a boolean when the connector says it, and nothing else', () => {
+    expect(DealsSnapshotSchema.parse({ ...DEALS, connected: true }).connected).toBe(true)
+    expect(DealsSnapshotSchema.parse({ ...DEALS, connected: false }).connected).toBe(false)
+    for (const connected of [1, 'yes', null]) expect(DealsSnapshotSchema.safeParse({ ...DEALS, connected }).success, String(connected)).toBe(false)
+  })
+})
+
+/**
  * **The classifier: which side of a position a deal stands for** (day 23B-1c). Its own entry, nothing else.
  */
 describe('sideOfDeal', () => {

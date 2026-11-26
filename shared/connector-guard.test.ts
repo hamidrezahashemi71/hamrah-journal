@@ -200,6 +200,25 @@ describe('R2 — the allow-list', () => {
     expect(rulesIn(attributes)).toEqual([])
     expect(rulesIn(wireKeys)).toEqual([])
   })
+
+  /**
+   * **The executor's mark on an order, and whether the terminal was connected** (EXEC-SENT-1, D-1101; guard first —
+   * measured before `day_orders.py` or `mt5_client.py` gained a line). His ruling of 2026-11-25 15:48 widened the nine
+   * order fields to eleven: `magic` and `comment` were measured as attributes on 21C (above); what is new is their wire
+   * keys, and `connected` — `terminal.connected`, the attribute `_read` already reads — reported on the deals answer.
+   * `terminal_info` is already on the allow-list: no call is added.
+   */
+  it('lets the order’s mark and the terminal’s connection through, by attribute and as wire keys', () => {
+    const attributes = 'x = (raw["magic"], raw["comment"], terminal.connected)'
+    const wireKeys = [
+      'row = {"magic": 26102201, "comment": "H#umb3jene"}',
+      'answer = {"connected": True}',
+      'MAX_EXACT_MAGIC = 2**53 - 1',
+    ].join('\n')
+
+    expect(rulesIn(attributes)).toEqual([])
+    expect(rulesIn(wireKeys)).toEqual([])
+  })
 })
 
 describe('R3 — one import, one alias, one file', () => {

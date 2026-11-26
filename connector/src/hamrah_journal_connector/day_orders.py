@@ -7,9 +7,12 @@ this project allows.
 **What it reads is the owner's ruling of 2026-10-08, and nothing past it**:
 `state`, `type`, `time_setup`, `time_done`, `position_id`, `volume_initial`,
 `price_open`, `sl`, `tp` - plus `ticket` and `symbol`, which every row is named
-by. The guard allows calls, not fields (D-237), so that list is a discipline of
-this file; `connector-guard.test.ts` measured each wire key and word below
-before a line here was written.
+by - **and, by his ruling of 2026-11-25 15:48 (EXEC-SENT-1, Q1 = A; D-1101,
+amending D-316), `magic` and `comment`**: the executor writes its magic and
+`H#<id>` on every order it places, so the journal can recognise its own order
+in MetaTrader. Eleven fields. The guard allows calls, not fields (D-237), so
+that list is a discipline of this file; `connector-guard.test.ts` measured each
+wire key and word below before a line here was written.
 
 **Two things it deliberately does not do.**
 
@@ -46,6 +49,14 @@ PLACED_TYPES: dict[int, tuple[str, str | None]] = {
 }
 STOP_LIMIT_TYPES = {6, 7}
 
+# The largest whole number JSON carries to the journal exactly (2**53 - 1). An order's magic is
+# MetaTrader's 64-bit `ulong`: another EA may use any value, and one above this would reach the
+# journal rounded - a number that must never be compared - so it is reported as null instead (never
+# the executor's: its heartbeat's magic is at most ten digits). The row is kept either way.
+MAX_EXACT_MAGIC = 2**53 - 1
+# MetaTrader keeps 31 characters of a comment; the wire never carries more than this.
+COMMENT_LIMIT = 64
+
 # MetaTrader's ENUM_ORDER_STATE, as words.
 STATES: dict[int, str] = {
     0: "STARTED",
@@ -73,7 +84,7 @@ def normalize_day_order(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
     entry = None if raw["type"] in STOP_LIMIT_TYPES else optional_price_scaled(raw["price_open"], digits)
     done = int(raw["time_done"])
     position = int(raw["position_id"])
-    return {
+    row = {
         "ticket": f"ORDER:{ticket}",
         "symbol": str(raw["symbol"]),
         "placed_type": placed_type,
@@ -90,6 +101,19 @@ def normalize_day_order(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
         "stop_scaled": optional_price_scaled(raw["sl"], digits),
         "target_scaled": optional_price_scaled(raw["tp"], digits),
     }
+    # The executor's mark (EXEC-SENT-1, D-1101): read, never judged here - which order is whose is the journal's. Only
+    # where the terminal's row holds it: MetaTrader's package always does; the simulator's terminal models only what its
+    # EA's double needs (`sim/replay`), and so sends none - absent, as from a connector before D-1101, never a guess.
+    if "magic" in raw:
+        row["magic"] = _exact_magic(raw["magic"])
+    if "comment" in raw:
+        row["comment"] = str(raw["comment"])[:COMMENT_LIMIT]
+    return row
+
+
+def _exact_magic(value: Any) -> int | None:
+    magic = int(value)
+    return magic if 0 <= magic <= MAX_EXACT_MAGIC else None
 
 
 def day_orders(

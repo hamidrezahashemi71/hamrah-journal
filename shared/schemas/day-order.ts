@@ -7,9 +7,9 @@ import { DirectionSchema, ScaledPriceSchema, TicketSchema, VolumeLotsSchema } fr
  * **Every order of the read window, as the day sync reads it** (day 23A, HAMRAH_DAY_SYNC_SPEC §3).
  *
  * The fields are the nine the owner ruled in on 2026-10-08 (`state`, `type`, `time_setup`, `time_done`,
- * `position_id`, `volume_initial`, `price_open`, `sl`, `tp`) under the names `connector-guard.test.ts`
- * measured before the connector wrote them — `placed_type` rather than `order_type`, because R5 refuses
- * a string holding `order_`.
+ * `position_id`, `volume_initial`, `price_open`, `sl`, `tp`) — eleven since his ruling of 2026-11-25 (`magic`,
+ * `comment`, D-1101) — under the names `connector-guard.test.ts` measured before the connector wrote them —
+ * `placed_type` rather than `order_type`, because R5 refuses a string holding `order_`.
  *
  * **What it does not say is who decides what.** Which local day an order belongs to is the journal's,
  * from the clock it measured (D-279), so the stamps cross as the broker's own whole seconds. What an
@@ -48,6 +48,14 @@ export const DayOrderSchema = z.strictObject({
   entry_scaled: ScaledPriceSchema.nullable(),
   stop_scaled: ScaledPriceSchema.nullable(),
   target_scaled: ScaledPriceSchema.nullable(),
+  /**
+   * **The executor's mark** — two more fields by his ruling of 2026-11-25 15:48 (EXEC-SENT-1, Q1 = A; D-1101, amending
+   * D-316): the EA writes its magic and `H#<id>` on every order it places. **Absent, not empty, from a connector before
+   * it** (and the simulator's terminal): then nothing may be judged by the mark. A magic is null when it is above
+   * 2^53 − 1, which JSON cannot carry exactly — never the executor's. Read by nothing yet.
+   */
+  magic: z.int().nonnegative().nullable().optional(),
+  comment: z.string().max(64).optional(),
 })
 
 /**

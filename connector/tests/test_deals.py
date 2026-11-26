@@ -252,9 +252,10 @@ class TestDealsRead:
         fresh_fake.deals_result = HIS_DAY
         reading_client().deals(*DAY)
         names = {call[0] if isinstance(call, tuple) else call for call in fresh_fake.calls}
+        # `terminal_info` since EXEC-SENT-1 (D-1101): `connected`, reported. Already on the allow-list (`_read` reads it).
         assert names <= {
             "initialize", "account_info", "history_deals_get", "history_orders_get", "symbol_info",
-            "orders_get",
+            "orders_get", "terminal_info",
         }
 
     def test_one_symbol_info_per_symbol_plus_the_recheck(self, fresh_fake):
@@ -500,6 +501,8 @@ class TestDayOrders:
             "setup_unix": 1791299873, "done_unix": 1791304436, "position_id": None,
             "volume_lots_hundredths": 20, "price_scale": 100, "entry_scaled": 419597,
             "stop_scaled": None, "target_scaled": None,
+            # His hand order: no EA's magic, no comment (EXEC-SENT-1, D-1101 - the two fields his ruling added).
+            "magic": 0, "comment": "",
         }
 
     def test_an_active_order_is_read_too_and_has_no_done_stamp(self, fresh_fake):

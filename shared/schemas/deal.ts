@@ -209,6 +209,9 @@ export const DealsSnapshotSchema = z.strictObject({
   /** Every order of the window and every active one, for the day sync (23A, `day-order.ts`). */
   orders: z.array(DayOrderSchema),
   orders_refused: z.array(DayOrderRefusalSchema),
+  /** Whether the terminal held its broker when it read `orders`, asked after them (EXEC-SENT-1, D-1101): reported, never
+   * a refusal. Absent from a connector before it — then the orders' absence proves nothing. Read by nothing yet. */
+  connected: z.boolean().optional(),
   /**
    * The broker stamps of the balance rows left out — his ten deposits, on the day this was built.
    * Reported rather than silently dropped: a deposit is not a candidate for a trade, and a list that is

@@ -29,8 +29,10 @@ this machine's own name is refused with 403 before anything is read (SEC-1).
                  with no price is null; 400 without a name; the same 503 and 502
   GET /deals?from=<unix>&to=<unix>[&clock_symbol=<symbol>]
                  200 with the executed deals in that window, the account they
-                 were read beside, how many balance rows were left out, and the
-                 samples the journal measures the broker clock from; 400 unless
+                 were read beside, how many balance rows were left out, the
+                 samples the journal measures the broker clock from, and whether
+                 the terminal held its broker when it read the orders
+                 (`connected`, reported - never a refusal); 400 unless
                  both bounds are whole seconds and from < to; the same 503 and
                  502 as above
   GET /bars?symbol=XAUUSD&from=<unix>&to=<unix>[&ohlc=1]

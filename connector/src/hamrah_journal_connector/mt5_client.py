@@ -412,6 +412,11 @@ class Mt5Client:
         history = mt5.history_orders_get(unix_from, unix_to)
         if history is None or active is None:
             raise Mt5Error(f"the order history could not be read: {mt5.last_error()!r}")
+        # Whether the terminal held its broker while it read those orders (EXEC-SENT-1, D-1101): asked AFTER them, so a
+        # terminal that reconnected in between cannot vouch for a list it read disconnected. **Reported, never refused**:
+        # unlike `_read`, a refusal here would fail the guard's whole deals read for a minute (scope-warden's cut (a)).
+        terminal = mt5.terminal_info()
+        connected = terminal is not None and bool(terminal.connected)
         history_rows = [item._asdict() for item in history]
         finished = {int(row["ticket"]) for row in history_rows}
         still_active = [item._asdict() for item in active if int(item.ticket) not in finished]
@@ -425,6 +430,7 @@ class Mt5Client:
             "opening_orders": self._opening_orders(history_rows, kept, digits),
             "orders": orders,
             "orders_refused": orders_refused,
+            "connected": connected,
             "balance_deals": balance_deals,
             # Addendum B's stamps, unchanged on the wire: derived from the rows above, never read twice.
             "balance_deal_times": [row["broker_time_unix"] for row in balance_deals],
