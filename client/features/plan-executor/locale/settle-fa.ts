@@ -1,7 +1,7 @@
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './settle-en.ts'
 
-/** `settle-en.ts` in Farsi — `FARSI_COPY_REVIEW.md` §152, PROPOSED; «گذاشته نشد» and «تکلیفش را روشن کرد» are his words of 2026-11-25 15:48. */
+/** `settle-en.ts` in Farsi — `FARSI_COPY_REVIEW.md` §152, APPROVED 2026-11-30; «گذاشته نشد» and «تکلیفش را روشن کرد» are his words of 2026-11-25 15:48. */
 const settle: Words<typeof en> = {
   ask: 'اگر در متاتریدر هست یا نیست، بگویید:',
   there: 'در متاتریدر هست',

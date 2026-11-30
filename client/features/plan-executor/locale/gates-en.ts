@@ -44,16 +44,16 @@ const gates = {
   noLive: '✓ No live order for this plan',
   // UX-9 item 1 (D-1013): sent again after an unfilled end; never beside a live order, never after a fill.
   resend: (how: string) => `✓ This plan’s last order ${how} — it can be sent again`,
-  // NOT_PLACED: FARSI_COPY_REVIEW §152 (EXEC-SENT-1, D-1102), PROPOSED — a doubt settled not placed.
+  // NOT_PLACED: FARSI_COPY_REVIEW §152 (EXEC-SENT-1, D-1102), APPROVED — a doubt settled not placed.
   ended: { REMOVED: 'was removed', EXPIRED: 'expired', REFUSED: 'was refused', WOULD_PLACE: 'was a dry run', UNSENT: 'was not sent', NOT_PLACED: 'was not placed' },
-  // §152 string 6 (EXEC-SENT-1), PROPOSED — in place of §128's approved one.
+  // §152 string 6 (EXEC-SENT-1), APPROVED 2026-11-30 — in place of §128's.
   planWaiting: (time: string) => `✖ The executor has not answered since ${time} — if MetaTrader is closed, open it: its answer comes when it starts`,
   planLive: (until: string) => `✖ This plan’s order is in MetaTrader (until ${until} broker time) — cancel it first`,
   planCancelling: '✖ Its cancel was sent — waiting for the order to be removed',
-  // §152 string 1 (EXEC-SENT-1), PROPOSED — in place of §128's approved one; his two presses are under it.
+  // §152 string 1 (EXEC-SENT-1), APPROVED 2026-11-30 — in place of §128's; his two presses are under it.
   planUnknown: (why: string, read: string) => `✖ MetaTrader gave no clear answer (${why}) — the order may have been placed. The journal is looking for it (${read}).`,
   planFilled: '✖ This plan’s order filled — a filled plan is not sent again',
-  // §152, PROPOSED: after a «not placed», until a read after it shows no trace of the order (EXEC-SENT-1).
+  // §152, APPROVED: after a «not placed», until a read after it shows no trace of the order (EXEC-SENT-1).
   settleRead: '✖ The journal reads MetaTrader once more before this plan is sent again — a few seconds',
   siblingLive: '✖ The other alternative of this scenario has a live order',
   healthy: (mode: string, version: string) => `✓ The executor is running (${mode}, ${version})`,

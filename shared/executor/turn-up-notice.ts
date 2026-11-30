@@ -1,6 +1,6 @@
 /**
  * **An order that turned up after it was recorded as not placed — said on the desktop** (EXEC-SENT-1, D-1104;
- * `FARSI_COPY_REVIEW.md` §152 strings 8 and 8b, PROPOSED). One sentence naming the order and its plan, and a second when
+ * `FARSI_COPY_REVIEW.md` §152 strings 8 and 8b, APPROVED). One sentence naming the order and its plan, and a second when
  * the plan holds another live order: two orders of one plan may be in MetaTrader, and only he can remove one (the EA
  * accepts no reason for that — the plan's §2.9). Pure: the caller hands the language's table. No money, no P&L.
  */

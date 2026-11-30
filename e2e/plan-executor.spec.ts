@@ -1,11 +1,17 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { openDb } from '../server/db/connection.ts'
+import { dataPathsOf } from '../server/db/paths.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
+import { insertExecutorOrder } from '../server/repository/executor-orders.ts'
+import { brokerStampIso } from '../shared/broker-clock.ts'
+import type { GateRow } from '../shared/executor/send-gates.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
 import { openSettings, saveSettings, toastOf, unfoldAll } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
+import { shardJournalRoot } from './seed-definitions.ts'
 
 /**
  * **EXEC-1 on screen** (D-695…). The rules are the shared code's and the server's, held by their tests (S1–S9, the
@@ -18,6 +24,7 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
  *   the time's box and row, the price's box, how the time is kept, a price it cannot read as its box's own error.
  * - Settings → «Account»: the switch, the minutes a plan never sent stays open (UX-11 item 14, which retired the morning
  *   sweep and its dialog, D-1030), and the token — its last four only, once saved.
+ * - A send MetaTrader answered unclearly (EXEC-SENT-1): what the card and S7 say of it, his two presses, and his «not there».
  *
  * Red-proofs, each against this file alone: the button drawn with the switch off; «Send» enabled over a ✖.
  */
@@ -153,4 +160,112 @@ test('a plan’s structural cancel and expiry: on the card, and in the send dial
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   const day = await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json() as { cards: { id: string; structural_cancel_price_scaled: number | null }[] }
   expect(day.cards.find((one) => one.id === plan.id)?.structural_cancel_price_scaled).toBe(416_000)
+})
+
+/** His 2026-11-24, on the plan given: sent a minute and a half ago, answered SEND_FAILED 10031 — written as the executor's pass leaves it. */
+function seedDoubt(accountId: string, planId: string): { readonly id: string; readonly endedAt: string } {
+  const now = Math.floor(Date.now() / 1000)
+  const [sentAt, answeredAt, expiresAt] = [now - 90, now - 30, now + 50 * 60]
+  const utc = (unix: number): string => new Date(unix * 1000).toISOString()
+  const broker = (unix: number): string => brokerStampIso(unix + 2 * 3600)
+  const id = crypto.randomUUID().replaceAll('-', '').slice(0, 8)
+  const db = openDb(dataPathsOf(shardJournalRoot()).dbFile)
+  try {
+    insertExecutorOrder(db, {
+      id, account_id: accountId, plan_card_id: planId, login: 53_270_668, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031, risk_minor: 5_000,
+      expires_broker: broker(expiresAt), order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+      doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: 'SPECIFIED', ended_broker: broker(answeredAt), ended_cause: null,
+      expires_at: utc(expiresAt), replaces: null, last_ack_n: 1, created_at: utc(sentAt), updated_at: utc(answeredAt),
+    })
+  } finally {
+    db.close()
+  }
+  return { id, endedAt: broker(answeredAt).slice(11, 16) }
+}
+
+/** Every piece wholly inside the dialog, at its start and its end — whichever way the page runs. */
+async function insideTheDialog(dialog: Locator, pieces: readonly Locator[]): Promise<void> {
+  const frame = await dialog.boundingBox()
+  if (frame === null) throw new Error('no dialog on the page')
+  for (const piece of pieces) {
+    const box = await piece.boundingBox()
+    if (box === null) throw new Error('a piece of the row is not drawn')
+    expect(box.x).toBeGreaterThanOrEqual(frame.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width)
+  }
+}
+
+/**
+ * **A send MetaTrader answered unclearly, and his word on it** (EXEC-SENT-1, D-1106; the plan's §8). **What is real and what is
+ * stubbed, said plainly:** a test run has no EA and no guard (D-386), so the doubt is put into this shard's own journal as the
+ * executor's pass leaves one (`signal-history.spec.ts`' way). The presses, the route, the ledger, the card's line and S7's ✖
+ * before and after are the real server's. Only the read that frees the plan cannot be made here: from his word on, the dialog's
+ * next answer is given S7's ✓ in the browser — that a read without the mark gives it, and one with it never does, is
+ * `settle-owner.integration.test.ts`'s and `settle-reads.integration.test.ts`'s.
+ */
+test('a doubt: S7 says what is known and carries his two presses, inside the dialog at 1280 and at 390; «not there» is recorded, and the line says by whom', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Doubt (${testInfo.project.name})`, NO_RULES)
+  const plan = await postCard(page, { account_id: accountId, day: today, occurred_at: `${today}T10:28:00+03:30`, ...PLAN })
+  const { endedAt } = seedDoubt(accountId, plan.id)
+  await switchOn(page, accountId)
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  const card = page.locator(`[data-card-id="${plan.id}"]`)
+  await expect(card.locator('[data-executor-status="REFUSED"]')).toHaveText(
+    `Refused: MetaTrader had no connection to the broker’s server (code 10031) · ${endedAt} broker time — it may have been placed · the journal is looking for it (the deals are not read since)`)
+  await expect(card.locator('[data-doubt-answer] button')).toHaveText(['It is in MetaTrader', 'It is not in MetaTrader'])
+
+  await card.locator('[data-executor-send]').click()
+  const dialog = page.getByRole('dialog')
+  const s7 = dialog.locator('[data-send-gate="S7"]')
+  await expect(s7).toHaveText('✖ MetaTrader gave no clear answer (MetaTrader had no connection to the broker’s server (code 10031)) — the order may have been placed. The journal is looking for it (the deals are not read since).')
+  const answer = dialog.locator('[data-doubt-answer]')
+  const [there, notThere] = [answer.locator('[data-doubt-there]'), answer.locator('[data-doubt-not-there]')]
+  await expect(answer).toContainText('If it is in MetaTrader, or is not, say so:')
+
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await insideTheDialog(dialog, [s7, there, notThere])
+    // Under the sentence, never beside it.
+    const [sentence, press] = [await s7.boundingBox(), await there.boundingBox()]
+    expect(press?.y ?? 0).toBeGreaterThanOrEqual((sentence?.y ?? 0) + (sentence?.height ?? 0))
+
+    // «It is in MetaTrader» opens the number in place: digits only; Esc closes the field and leaves the dialog.
+    await there.click()
+    const number = answer.getByLabel('Order number in MetaTrader')
+    await expect(number).toBeFocused()
+    await expect(answer.locator('[data-doubt-record]')).toBeDisabled()
+    await number.fill('#405 771 851')
+    await expect(number).toHaveValue('405771851')
+    await insideTheDialog(dialog, [number, answer.locator('[data-doubt-record]'), answer.locator('[data-doubt-cancel]')])
+    if (width === 1280) {
+      await number.press('Enter') // no read of MetaTrader in a test run: no order is this plan's
+      await expect(answer.getByRole('alert')).toContainText('That order is not in the journal’s last deals read as this plan’s')
+    }
+    await number.press('Escape')
+    await expect(answer.locator('[data-doubt-ticket]')).toHaveCount(0)
+    await expect(there).toBeFocused()
+    await expect(dialog).toBeVisible()
+  }
+  await page.setViewportSize({ width: 1280, height: 900 })
+
+  await notThere.click()
+  await expect(s7).toHaveText('✖ The journal reads MetaTrader once more before this plan is sent again — a few seconds')
+  await expect(answer).toHaveCount(0)
+
+  // The read that frees the plan: stubbed (above); the dialog asks for its rows again by itself.
+  await page.route(`**/api/executor/plans/${plan.id}/preflight*`, async (route) => {
+    const response = await route.fetch()
+    const body = (await response.json()) as { verdict: { rows: GateRow[] } }
+    const rows = body.verdict.rows.map((row): GateRow => (row.gate === 'S7' ? { gate: 'S7', pass: true, reason: { key: 'resend', last: 'NOT_PLACED' } } : row))
+    await route.fulfill({ response, json: { ...body, verdict: { ...body.verdict, rows } } })
+  })
+  await expect(s7).toHaveText('✓ This plan’s last order was not placed — it can be sent again')
+
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(card.locator('[data-executor-status="REFUSED"]')).toHaveText(/^Not placed — by your word \d{2}:\d{2}$/)
+  await expect(card.locator('[data-doubt-answer]')).toHaveCount(0)
 })

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { TURN_UP_WORDS, turnUpNoticeOf } from './turn-up-notice.ts'
 
-/** **The window of an order that turned up** (EXEC-SENT-1, D-1104; `FARSI_COPY_REVIEW.md` §152 strings 8 and 8b, PROPOSED). */
+/** **The window of an order that turned up** (EXEC-SENT-1, D-1104; `FARSI_COPY_REVIEW.md` §152 strings 8 and 8b, APPROVED). */
 const FACTS = { ticket: 'ORDER:405771851', plan: 'P-VY1FE', anotherLive: false, atBroker: '2026-11-24T13:07:41' } as const
 
 describe('an order recorded as not placed that is in MetaTrader after all', () => {

@@ -62,6 +62,7 @@ describe('the card’s line — a doubt', () => {
     expect(markup).toMatch(THERE)
     expect(markup).toMatch(NOT_THERE)
     expect(markup).not.toContain('data-doubt-ticket') // the number's field opens on his press
+    expect(markup).toMatch(/<div[^>]*data-doubt-answer="wrns80gb" data-own-click="true"/) // a press that misses opens no card
     expect(markup).not.toContain('اگر در متاتریدر هست یا نیست، بگویید:') // the dialog's question: the line's presses say it
   })
 

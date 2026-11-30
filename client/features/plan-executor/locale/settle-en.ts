@@ -1,5 +1,5 @@
 /**
- * **A send MetaTrader answered unclearly, in words** (EXEC-SENT-1, D-1106) — `FARSI_COPY_REVIEW.md` §152, PROPOSED: the doubt
+ * **A send MetaTrader answered unclearly, in words** (EXEC-SENT-1, D-1106) — `FARSI_COPY_REVIEW.md` §152, APPROVED 2026-11-30: the doubt
  * on the card's line and under the send dialog's S7 row, his two presses and the order's number, what a settlement says of
  * itself, and what the executor does not keep for an adopted order. Its file beside `en.ts`, in `plan-executor`'s table as
  * `settle`. A moment named here is the read of MetaTrader's DEALS (kept until something happens) — never the account's 5-second

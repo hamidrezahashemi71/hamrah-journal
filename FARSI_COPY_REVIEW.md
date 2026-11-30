@@ -6209,13 +6209,13 @@ an open try «… · لغو 12:28: پلن بسته شد · تلاش 2 از 4»; 
   (his word, 2026-11-26 ~10:30: the plain word he would say himself; written with EXEC-SENT-1's item 00 — a commit after
   EXEC-CANCEL-2's gate would have voided it). The English is unchanged.
 
-## 152. EXEC-SENT-1 — a send MetaTrader answered unclearly, settled: by the journal reading MetaTrader, or by his word (D-1101 …) — **PROPOSED** (all of it: session 3 wrote the page; strings 8 and 8b are already the desktop window's since session 2, strings 5, 12 and 14 since session 1)
+## 152. EXEC-SENT-1 — a send MetaTrader answered unclearly, settled: by the journal reading MetaTrader, or by his word (D-1101 …) — **APPROVED by the owner 2026-11-30 14:00, all of it as proposed** (asked once, the whole table shown in EXEC-SENT-1's session 3; the two §128 strings it replaces named to him; strings 8 and 8b had been the desktop window's since session 2)
 
 English is the source (O4). His words of 2026-11-25 15:48 stand and are not asked again: «گذاشته نشد» (strings 7b, 12) and
 «تکلیفش را روشن کرد» (string 10). `{why}` is the refusal's own words (`refusalWordsOf`, §82 / §148, approved); `{time}` is his own
 clock; `{order}` MetaTrader's own number, `{card}` / `{plan}` the card's reference. Latin digits.
 
-**Two APPROVED strings of §128 change: 1 (`planUnknown`, his Q3 of 2026-11-20) and 6 (`planWaiting`).**
+**Two APPROVED strings of §128 change — approved by him with the rest: 1 (`planUnknown`, his Q3 of 2026-11-20) and 6 (`planWaiting`).**
 
 | # | key (`client/features/plan-executor/locale` unless named) | where | English | Farsi |
 |---|---|---|---|---|
@@ -6249,8 +6249,8 @@ clock; `{order}` MetaTrader's own number, `{card}` / `{plan}` the card's referen
 - **7c is named as the DEALS read** (his note with the brief; GUARD-BOX-1's ask): the journal reads the deals when something
   happens; GUARD-BOX-1's «آخرین خواندن از متاتریدر» will be the account's 5-second read — never two moments under one name.
 - **String 5 departs from the plan's draft** («پس از گفتهٔ شما ژورنال یک بار دیگر …»): the same ✖ row stands after the
-  journal's OWN «not placed» too (its read a minute after the doubt), where "after your word" would be untrue. Proposed:
-  one sentence true for both. If he prefers two, the row can carry who decided — his to say.
+  journal's OWN «not placed» too (its read a minute after the doubt), where "after your word" would be untrue: one
+  sentence true for both, approved so.
 - **String 8's {order} is MetaTrader's own number** (405771851) and {plan} the card's reference (P-VY1FE): the two he can look
   up. A plan destroyed for good leaves «از پلن …» out. The quiet line is the approved «13:07 بروکر» (§148).
 - **No window and no toast when the order had already ended unfilled** by the time it turned up: «در متاتریدر هست» would be untrue.

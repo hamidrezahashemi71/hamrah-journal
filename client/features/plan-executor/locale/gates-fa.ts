@@ -44,14 +44,14 @@ const gates: Words<typeof en> = {
   resend: (how: string) => `✓ سفارش قبلی این پلن ${how} — ارسال دوباره`,
   // NOT_PLACED: §152 (EXEC-SENT-1) — «گذاشته نشد», his word of 2026-11-25 15:48.
   ended: { REMOVED: 'برداشته شد', EXPIRED: 'منقضی شد', REFUSED: 'رد شد', WOULD_PLACE: 'آزمایشی بود', UNSENT: 'فرستاده نشد', NOT_PLACED: 'گذاشته نشد' },
-  // §152 string 6 (EXEC-SENT-1), PROPOSED — in place of §128's approved one.
+  // §152 string 6 (EXEC-SENT-1), APPROVED 2026-11-30 — in place of §128's.
   planWaiting: (time: string) => `✖ اجراکننده از ${time} جواب نداده — اگر متاتریدر بسته است بازش کنید؛ با روشن شدنش جواب می‌آید`,
   planLive: (until: string) => `✖ سفارش این پلن در متاتریدر است (تا ${until} بروکر) — اول «لغو سفارش»`,
   planCancelling: '✖ لغو سفارش فرستاده شد — منتظر برداشته شدن',
-  // §152 string 1 (EXEC-SENT-1), PROPOSED — in place of §128's approved one; his two presses are under it.
+  // §152 string 1 (EXEC-SENT-1), APPROVED 2026-11-30 — in place of §128's; his two presses are under it.
   planUnknown: (why: string, read: string) => `✖ متاتریدر جواب روشنی نداد (${why}) — شاید سفارش گذاشته شده باشد. ژورنال دنبالش می‌گردد (${read}).`,
   planFilled: '✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود',
-  // §152, PROPOSED (EXEC-SENT-1).
+  // §152, APPROVED (EXEC-SENT-1).
   settleRead: '✖ ژورنال پیش از ارسال دوبارهٔ این پلن یک بار دیگر متاتریدر را می‌خواند — چند ثانیه',
   siblingLive: '✖ گزینهٔ دیگر این سناریو سفارش زنده دارد',
   healthy: (mode: string, version: string) => `✓ اجراکننده روشن است (${mode}، ${version})`,

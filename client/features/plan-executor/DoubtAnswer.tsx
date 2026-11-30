@@ -61,7 +61,8 @@ export function DoubtAnswer({ order, look, place, onSaid }: { readonly order: st
   const kind = place === 'row' ? `${styles.doubt} ${styles.doubtRow}` : styles.doubt
   if (look?.held != null) return <p className={kind} data-doubt-held>{words.settle.held(look.held.order, look.held.card)}</p>
   return (
-    <div className={kind} data-doubt-answer={order}>
+    // `data-own-click`: a press that misses, between the two, is not a click on the card — it opens nothing (`cardClick.ts`).
+    <div className={kind} data-doubt-answer={order} data-own-click>
       {place === 'row' && <span className={styles.doubtAsk}>{words.settle.ask}</span>}
       <Button ref={there} size="line" variant="ghost" disabled={busy} aria-expanded={typing} data-doubt-there onClick={() => { setTyping(true) }}>{words.settle.there}</Button>
       <Button size="line" variant="ghost" disabled={busy} data-doubt-not-there onClick={() => { void tell({ said: 'NOT_PLACED' }) }}>{words.settle.notThere}</Button>
