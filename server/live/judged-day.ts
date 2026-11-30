@@ -26,9 +26,9 @@ export interface JudgedDay {
   /** The executor's ended orders the read followed (`endsKeyOf`); always set by the guard, null with no read. */
   readonly dealsEnds?: string | null
   /**
-   * **The same read's orders and their wholeness** (EXEC-SENT-1, D-1102) — what the executor judges its own mark on. Not
-   * handed on yet (EXEC-SENT-1's session 2 wires it from `tick.ts`): absent, the rules read "no mark fields" and S7 keeps
-   * DEALS-1's rule for a decision (N4).
+   * **The same read's orders, whose they are, and their wholeness** (EXEC-SENT-1, D-1102, D-1104) — what the executor judges
+   * its own mark on. Null when `deals` is no read. Always set by the guard; absent only from a judging made by hand (a
+   * test's), where the rules read "no mark fields" and S7 keeps DEALS-1's rule for a decision (N4).
    */
   readonly ordersRead?: OrdersRead | null
   /** The judging's own moment — how fresh the day's figures are (`JUDGED_FRESH_MS`), never how fresh its deals are. */
@@ -36,13 +36,20 @@ export interface JudgedDay {
 }
 
 /**
- * **An account's ended executor orders, as the ledger holds them** (DEALS-1, D-1048): how many, and when the latest
- * ended (ms; null with none). A deals read is asked again after each new end, and records which it followed — on any
- * clock, a count orders what a standing clock's stamps cannot. Lent by the executor (`endsMarkOf`); core names no module.
+ * **An account's ended executor orders, as the ledger holds them** (DEALS-1, D-1048): a count that rises by every end —
+ * and, since EXEC-SENT-1, by every decision about a doubt, so it never falls — and when the latest ended (ms; null with
+ * none). A deals read is asked again after each, and records which it followed — on any clock, a count orders what a
+ * standing clock's stamps cannot. Lent by the executor (`executorJudgings`); core names no module.
  */
 export interface EndsMark {
   readonly count: number
   readonly latestMs: number | null
+  /**
+   * How many moments have come at which a read is needed though nothing changed (EXEC-SENT-1, D-1104) — a count that only
+   * rises: the deals are read again when it has risen, once. No end (`endsKeyOf` leaves it out): the read kept before it
+   * still answers for every end it followed, so S7, the lapse rule and a change of conditions read on.
+   */
+  readonly due?: number
 }
 
 export const endsKeyOf = (mark: EndsMark | null): string => (mark === null ? '' : `${String(mark.count)}|${String(mark.latestMs)}`)

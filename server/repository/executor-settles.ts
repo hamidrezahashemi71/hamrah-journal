@@ -1,13 +1,14 @@
 import { END_GRACE_MS, LIVE_FOR_MS, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { ExecutorSettlementSchema, type ExecutorSettlement } from '../../shared/schemas/executor-settlement.ts'
 import type { Db } from '../db/connection.ts'
+import { visible } from './card-visibility.ts'
 import { COLUMNS, rowOf } from './executor-orders.ts'
 
 /**
  * **The ledger's settlements — all their SQL** (`executor_settlements` and the three columns of 0086; EXEC-SENT-1, D-1102),
  * beside `executor-orders.ts` (which gained only its `COLUMN_LIST`) and `executor-cancels.ts`. It imports nothing of the
  * executor's own folder: the definite refusals and every rule arrive as plain arguments (scope-warden's condition 4).
- * **Nothing calls these yet** — the journal's settle pass is EXEC-SENT-1's session 2, his word its session 3.
+ * The journal's writes are called by its settle pass (`server/executor/settle-pass.ts`, D-1104); his word is session 3's.
  *
  * - **Each write is one synchronous transaction** (scope-warden's condition 1): the row's state read, its swap
  *   `UPDATE … WHERE <exact prior state>`, and — if and only if that changed one row — one plain `INSERT` of the decision
@@ -145,6 +146,17 @@ export function listSettleRows(db: Db, accountId: string, definite: readonly num
   return rows.map(rowOf)
 }
 
+/**
+ * **The reference of another live card of the account that holds this order as its own ticket** — a #plan a day sync made
+ * of it (V7; data-integrity-reviewer's M5): that card is settled first, never two claimants. `but` is the order's own plan.
+ */
+export function cardHolding(db: Db, held: { readonly accountId: string; readonly ticket: string; readonly but: string | null }): string | null {
+  const row = db
+    .prepare(`SELECT COALESCE(ref, id) AS ref FROM cards WHERE account_id = @accountId AND mt5_ticket = @ticket AND id IS NOT @but AND ${visible('live')} ORDER BY id LIMIT 1`)
+    .get(held) as { ref: string } | undefined
+  return row?.ref ?? null
+}
+
 /** An unsettled doubt inside the window its order could be live at all — `LIVE_NOW`'s window, for REFUSED rows. Bound `now`. */
 const DOUBT_IN_LIFE = `status = 'REFUSED' AND settled_by IS NULL AND ${UNCLEAR}
   AND COALESCE(unixepoch(expires_at, 'subsec') + ${String(END_GRACE_MS / 1000)}, unixepoch(created_at, 'subsec') + ${String(LIVE_FOR_MS / 1000)}) > unixepoch(@now, 'subsec')`
@@ -159,6 +171,11 @@ export function countDoubtsInLife(db: Db, accountId: string, now: string, defini
 export function listDoubtsInLife(db: Db, now: string, definite: readonly number[]): string[] {
   const rows = db.prepare(`SELECT id FROM executor_orders WHERE ${DOUBT_IN_LIFE} ORDER BY id`).all({ now, definite: JSON.stringify(definite) }) as { id: string }[]
   return rows.map((row) => row.id)
+}
+
+/** How many decisions the account's doubts have had — append-only, so it never falls while the account stands (`endsOf`). */
+export function countDecisions(db: Db, accountId: string): number {
+  return (db.prepare('SELECT COUNT(*) AS n FROM executor_settlements AS s JOIN executor_orders AS o ON o.id = s.order_id WHERE o.account_id = ?').get(accountId) as { n: number }).n
 }
 
 /** Every decision as a backup holds it — ordered so two backups of one journal are byte-equal. */

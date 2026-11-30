@@ -568,6 +568,9 @@ Source: `client/features/tips/TipCard.tsx`, `client/features/tips/TipsProvider.t
   sentence, a ✖ before it in `--danger`, the broker moment «10:56 بروکر» in the mentor's place, no answer row, **no
   countdown — it stays until ×**; once per refusal, with the page closed too; no switch of its own. Never Telegram, never the
   Windows toast.
+- **And an order that turned up after it was recorded as not placed** (EXEC-SENT-1, D-1104; `FARSI_COPY_REVIEW.md` §152,
+  PROPOSED): a refused cancel's window exactly — ✖, the broker's minute, until ×, once, no switch — with a second line when
+  the plan holds another live order. Only while the order is in MetaTrader: waiting, or filled.
 - **And a plan's fill** (DESK-NOTIFY-1 part B, D-1098): the journal's own chime, once, as the window appears, and one line
   per fill — «14:22 · پر شد · XAUUSD فروش 0.08 · P-HGXW1» (his minute, the plan's order and its id; never a price, never
   money) — the deal's broker minute «12:52 بروکر» in the mentor's place, no mark, no answer row, **staying until ×** (his

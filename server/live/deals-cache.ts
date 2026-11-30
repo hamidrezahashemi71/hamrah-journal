@@ -25,6 +25,11 @@ import { endsKeyOf, type EndsMark } from './judged-day.ts'
  * and a new end is one read, whatever the clock does. Each read is handed on with the ends it followed and the moment it
  * was asked for — never earlier than just after the latest of those ends: on a clock that stands (the simulator's whole
  * minute) an end and the read it forced share a stamp, and the read is known to have come after.
+ *
+ * **And once for each due moment** (EXEC-SENT-1, D-1104): the executor's count of moments that need a read though nothing
+ * changed (`EndsMark.due` — a resting order moves neither the balance nor the positions). Beside the ends, never among
+ * them: a read kept while one is still to be made answers for every end it followed. One that fails keeps the old count,
+ * as it keeps the old ends, and is tried again a minute on.
  */
 
 /** How long a failed deals read is left alone before it is tried again. */
@@ -34,6 +39,8 @@ interface DealsCache {
   readonly key: string
   /** The ended orders the read followed (`endsKeyOf`) — another end since, and it is asked again. */
   readonly ends: string
+  /** The due moments the read followed (`EndsMark.due`) — another since, and it is asked again. */
+  readonly due: number
   /** The last read that landed for this key; null when none did. */
   readonly read: DealsSnapshot | null
   /** When `read` was asked for, never before just after the ends it followed; with no read landed, unused. */
@@ -57,7 +64,7 @@ export const cacheKey = (snapshot: LiveSnapshot): string =>
 
 export function createDealsCache(deps: {
   readonly db: Db; readonly terminal: Pick<TerminalSource, 'readHistory'>; readonly instruments?: InstrumentAuto | undefined
-  /** The account's ended executor orders (`endsMarkOf`) — lent by the wiring; core names no module. */
+  /** The account’s ended executor orders and its due moments (`EndsMark`) — lent by the wiring; core names no module. */
   readonly endsOf?: ((accountId: string) => EndsMark | null) | undefined
 }) {
   let cache: DealsCache | null = null
@@ -74,9 +81,10 @@ export function createDealsCache(deps: {
     // DEALS-1: an executor order ended since the read was asked — it may miss a zero-net fill: read again, once.
     const mark = deps.endsOf?.(account.id) ?? null
     const ends = endsKeyOf(mark)
-    if (kept !== null && kept.read !== null && kept.ends === ends) return standing
+    const due = mark?.due ?? 0
+    if (kept !== null && kept.read !== null && kept.ends === ends && kept.due === due) return standing
     if (kept !== null && kept.failedAtMs !== null && nowMs - kept.failedAtMs < RETRY_FAILED_READ_MS) return standing
-    const failed = (): DealsRead => ((cache = { key, ends: kept?.ends ?? ends, read: standing.read, atMs: kept?.atMs ?? nowMs, failedAtMs: nowMs }), standing)
+    const failed = (): DealsRead => ((cache = { key, ends: kept?.ends ?? ends, due: kept?.due ?? due, read: standing.read, atMs: kept?.atMs ?? nowMs, failedAtMs: nowMs }), standing)
 
     const window = historyWindowFor(account.opened_on, now)
     // With no deal yet, the clock is sampled from the newest card's symbol, so a fresh account is judged (D-764).
@@ -99,7 +107,7 @@ export function createDealsCache(deps: {
     disagreed = { key: '', count: 0 }
     // Asked for after every end the ledger held: never stamped at or before the latest of them (a clock that stands).
     const atMs = Math.max(nowMs, (mark?.latestMs ?? -Infinity) + 1)
-    cache = { key, ends, read: reading.snapshot, atMs, failedAtMs: null }
+    cache = { key, ends, due, read: reading.snapshot, atMs, failedAtMs: null }
     // TERM-1 (D-831): the account's instruments confirmed by themselves, from this read — no trade, no press. One that is
     // confirmed is the clock's symbol from now on (`clock-symbol.ts`), so the next tick reads again and measures it.
     if (deps.instruments !== undefined && (await deps.instruments.look({ account, snapshot: reading.snapshot, now })).confirmed.length > 0) cache = null

@@ -18,6 +18,7 @@ import { writeCancel } from './cancel.ts'
 import { announceRefusals, type RefusedCancel } from './refused-notice.ts'
 import { retryRefused } from './retry-pass.ts'
 import type { ExecutorDeps } from './service.ts'
+import { createSettlePass } from './settle-pass.ts'
 
 /**
  * **The executor's pass** (EXEC-1 items 5 and 6) — run by the server's one loop on every tick, at the recorder files'
@@ -48,6 +49,10 @@ import type { ExecutorDeps } from './service.ts'
  *    only while the journal still has a reason now (a plan still closed, a day still stopped by a fresh judging; Q2 = A),
  *    never on silence, never his. Its window comes only with the last refusal of the chain, or at once for a code no try can
  *    change (`isLastRefusal`). No timer of its own: the tries are this tick's.
+ *
+ * 5. **A send MetaTrader answered unclearly is settled** (EXEC-SENT-1, D-1104; `settle-pass.ts`) — once the tick's answers are
+ *    read, so an answer always wins, and before every cancel below, so an order found waiting is this very tick's to remove
+ *    when its plan is closed or its day stopped.
  */
 export interface ExecutorPass {
   tick(): void
@@ -55,6 +60,7 @@ export interface ExecutorPass {
 
 export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cause: unknown) => void }): ExecutorPass {
   const report = deps.report ?? console.error
+  const settle = createSettlePass({ ...deps, report, follow: followChart })
 
   function readAnswers(order: ExecutorOrder, at: string): void {
     for (let n = order.last_ack_n + 1; ; n += 1) {
@@ -160,6 +166,7 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
       }
       // Once every live order's answers of the tick are read: an order a CANCEL_ALL removed meanwhile is not named (R11).
       announceRefusals(deps, refused, report)
+      settle(instant)
       // The journal's own refused cancels whose next try is due — after the answers, before any first cancel (D-1100).
       if (tokenSet) retryRefused(deps, (order) => reasonNowOf(order, instant), instant, report)
       // Not yet cancelled, at any age (UX-10C, M7: an order whose end never came may still be in MetaTrader). A SENT one is

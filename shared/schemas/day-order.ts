@@ -52,7 +52,7 @@ export const DayOrderSchema = z.strictObject({
    * **The executor's mark** — two more fields by his ruling of 2026-11-25 15:48 (EXEC-SENT-1, Q1 = A; D-1101, amending
    * D-316): the EA writes its magic and `H#<id>` on every order it places. **Absent, not empty, from a connector before
    * it** (and the simulator's terminal): then nothing may be judged by the mark. A magic is null when it is above
-   * 2^53 − 1, which JSON cannot carry exactly — never the executor's. Read by nothing yet.
+   * 2^53 − 1, which JSON cannot carry exactly — never the executor's. Read by the settle rules (`shared/executor/settle.ts`).
    */
   magic: z.int().nonnegative().nullable().optional(),
   comment: z.string().max(64).optional(),

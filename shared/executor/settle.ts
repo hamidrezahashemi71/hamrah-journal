@@ -1,14 +1,14 @@
 import { brokerStampIso } from '../broker-clock.ts'
 import type { DayOrder, OrdersRead } from '../schemas/day-order.ts'
 import { sideOfDeal, type Deal, type DealType } from '../schemas/deal.ts'
-import type { ExecutorOrder, FoundStatus } from '../schemas/executor-order.ts'
+import type { ExecutorOrder } from '../schemas/executor-order.ts'
 import { outcomeUnknown } from './plan-orders.ts'
 
 /**
  * **A send MetaTrader answered unclearly, settled from its own orders** (EXEC-SENT-1, D-1102; his ruling of 2026-11-25
  * 14:37, his answers of 15:48: Q1 = A — by the executor's mark — and Q2 = A). Pure: no clock, no file, no SQL — the read,
- * the request's numbers and the heartbeat's magic are handed in (scope-warden's condition 3). Nothing calls
- * `settleVerdictOf` yet: the settle pass is EXEC-SENT-1's session 2. `markFreeAfter` is S7's (`ownOrdersOfJudged`,
+ * the request's numbers and the heartbeat's magic are handed in (scope-warden's condition 3). `settleVerdictOf` and
+ * `followedEndOf` are the settle pass's (`server/executor/settle-pass.ts`); `markFreeAfter` is S7's (`ownOrdersOfJudged`,
  * `mayBeInMetaTrader`). **A read of another login's judges nothing** (D-1103): an account can be bound to another number,
  * and that account's orders say nothing of this one's — an absence in them least of all.
  *
@@ -26,7 +26,7 @@ export const BELT_LEAD_SECONDS = 5
 /** One deals read as the settle rules judge it: when it was asked, its orders and their wholeness, and its deals. */
 export interface SettleRead {
   readonly atMs: number
-  /** Null when the read handed on no orders at all (before EXEC-SENT-1's session 2 wires them, or a failed read). */
+  /** Null when the judging handed on no orders at all (one made by hand: the guard always does, D-1104). */
   readonly orders: OrdersRead | null
   readonly deals: readonly Deal[]
 }
@@ -48,13 +48,23 @@ export interface SettleFacts {
   readonly heldElsewhere: ReadonlyMap<string, string>
 }
 
+/**
+ * What MetaTrader showed of the order, in the shapes a decision may hold (`executor_settlement_shape`): a fill names its
+ * position and its moment, an expiry or a removal its moment, a placed order neither.
+ */
+export type FoundShape =
+  | { readonly status: 'PLACED'; readonly position: null; readonly endedBroker: null }
+  | { readonly status: 'FILLED'; readonly position: string; readonly endedBroker: string }
+  | { readonly status: 'EXPIRED' | 'REMOVED'; readonly position: null; readonly endedBroker: string }
+export type FoundEnd = Exclude<FoundShape, { readonly status: 'PLACED' }>
+
 export type SettleVerdict =
   /** V1 `unread` (no read, or one asked before the doubt), V2 `unmarked` (an older connector), V8 / V10 `looking`. */
   | { readonly verdict: 'none'; readonly why: 'unread' | 'unmarked' | 'looking' }
   /** V7: the marked order is another live card's own ticket — that card is settled first (data-integrity-reviewer M5). */
   | { readonly verdict: 'held'; readonly ticket: string; readonly card: string }
   /** V3–V6: the row becomes what MetaTrader shows, with its ticket — and its position and end moment when it has them. */
-  | { readonly verdict: 'found'; readonly status: FoundStatus; readonly ticket: string; readonly position: string | null; readonly endedBroker: string | null }
+  | ({ readonly verdict: 'found'; readonly ticket: string } & FoundShape)
   /** V9: whole, connected, a minute after the doubt, no mark, no fill of its numbers. */
   | { readonly verdict: 'not-placed' }
 
@@ -81,23 +91,22 @@ const wholeAndConnected = (orders: OrdersRead): boolean => orders.refused === 0 
 /** MetaTrader's states of an order still active with nothing filled (PARTIAL is a fill: D-718). */
 const ACTIVE: readonly DayOrder['state'][] = ['STARTED', 'PLACED', 'REQUEST_ADD', 'REQUEST_MODIFY', 'REQUEST_CANCEL']
 
-/** The broker time of the order's first deal in the read — "FILLED at its first deal" (D-718, the EA's `Filled`). */
-function firstDealAt(order: Pick<DayOrder, 'ticket'>, deals: readonly Deal[]): number | null {
-  const times = deals.filter((deal) => `ORDER:${String(deal.order)}` === order.ticket).map((deal) => deal.broker_time_unix)
-  return times.length === 0 ? null : Math.min(...times)
+/** The order's first deal in the read — "FILLED at its first deal" (D-718, the EA's `Filled`). */
+function firstDealOf(ticket: string, deals: readonly Deal[]): Deal | null {
+  const own = deals.filter((deal) => `ORDER:${String(deal.order)}` === ticket)
+  return own.reduce<Deal | null>((first, deal) => (first === null || deal.broker_time_unix < first.broker_time_unix ? deal : first), null)
 }
 
-/** V3–V6 for the one marked order, or null (V10) when the read cannot say what it became. */
-function foundOf(order: DayOrder, deals: readonly Deal[]): SettleVerdict | null {
-  const found = (status: FoundStatus, position: string | null, endedBroker: string | null): SettleVerdict => ({ verdict: 'found', status, ticket: order.ticket, position, endedBroker })
+/** V3–V6 for one order of the read, or null (V10) when the read cannot say what it became. */
+function foundOf(order: DayOrder, deals: readonly Deal[]): FoundShape | null {
   if (order.position_id !== null) {
-    const at = firstDealAt(order, deals)
-    return at === null ? null : found('FILLED', `POSITION:${String(order.position_id)}`, brokerStampIso(at))
+    const first = firstDealOf(order.ticket, deals)
+    return first === null ? null : { status: 'FILLED', position: `POSITION:${String(order.position_id)}`, endedBroker: brokerStampIso(first.broker_time_unix) }
   }
-  if (ACTIVE.includes(order.state)) return found('PLACED', null, null)
+  if (ACTIVE.includes(order.state)) return { status: 'PLACED', position: null, endedBroker: null }
   if (order.done_unix === null) return null
-  if (order.state === 'EXPIRED') return found('EXPIRED', null, brokerStampIso(order.done_unix))
-  if (order.state === 'CANCELED' || order.state === 'REJECTED') return found('REMOVED', null, brokerStampIso(order.done_unix))
+  if (order.state === 'EXPIRED') return { status: 'EXPIRED', position: null, endedBroker: brokerStampIso(order.done_unix) }
+  if (order.state === 'CANCELED' || order.state === 'REJECTED') return { status: 'REMOVED', position: null, endedBroker: brokerStampIso(order.done_unix) }
   return null
 }
 
@@ -128,7 +137,25 @@ export function settleVerdictOf(row: Row, read: SettleRead | null, facts: Settle
   }
   const card = facts.heldElsewhere.get(marked.ticket)
   if (card !== undefined) return { verdict: 'held', ticket: marked.ticket, card } // V7
-  return foundOf(marked, read.deals) ?? NONE('looking') // V3–V6, else V10
+  const found = foundOf(marked, read.deals)
+  return found === null ? NONE('looking') : { verdict: 'found', ticket: marked.ticket, ...found } // V3–V6, else V10
+}
+
+/**
+ * **An adopted order's end, by its ticket** (§2.4 item 3) — the EA does not track an order it was not told was placed, so
+ * the journal follows it: a deal naming it, or its position, is a fill at its first deal; EXPIRED, CANCELED and REJECTED
+ * are MetaTrader's own words at its own moment. Still waiting, or not in the read at all, ends nothing — an absence is
+ * never judged here. Only from a read asked after the row last moved, of its own login; it needs neither the mark nor a
+ * whole read: the ticket is the order's own, and what is said of it is said.
+ */
+export function followedEndOf(row: Pick<ExecutorOrder, 'login' | 'order_ticket' | 'updated_at'>, read: SettleRead | null): FoundEnd | null {
+  const ticket = row.order_ticket
+  if (ticket === null || read === null || read.orders === null || read.orders.login !== row.login || read.atMs <= Date.parse(row.updated_at)) return null
+  const first = firstDealOf(ticket, read.deals)
+  if (first !== null) return { status: 'FILLED', position: `POSITION:${String(first.position_id)}`, endedBroker: brokerStampIso(first.broker_time_unix) }
+  const order = read.orders.orders.find((one) => one.ticket === ticket)
+  const found = order === undefined ? null : foundOf(order, read.deals)
+  return found === null || found.status === 'PLACED' ? null : found
 }
 
 /**

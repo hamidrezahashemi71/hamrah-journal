@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { deal } from '../live-guard/test-facts.ts'
 import type { DayOrder, OrdersRead } from '../schemas/day-order.ts'
 import type { Deal } from '../schemas/deal.ts'
-import { isDoubt, markFreeAfter, markOf, SETTLE_ABSENT_AFTER_MS, settleVerdictOf, type SettleFacts, type SettleRead } from './settle.ts'
+import { followedEndOf, isDoubt, markFreeAfter, markOf, SETTLE_ABSENT_AFTER_MS, settleVerdictOf, type SettleFacts, type SettleRead } from './settle.ts'
 
 /**
  * **The verdict table, row by row at its edges** (EXEC-SENT-1, the plan's §2.3 and §7.1; D-1102) — pure, so every row is
@@ -154,6 +154,54 @@ describe('V9, V10 — "not placed", the one verdict that frees a send', () => {
     expect(at(30, { deal_type: 'SELL' })).toEqual(NOT_PLACED)
     expect(at(30, { symbol: 'US30' })).toEqual(NOT_PLACED)
     expect(at(30, { entry: 'OUT' })).toEqual(NOT_PLACED) // a closing deal opens nothing
+  })
+})
+
+/**
+ * Red-proofs, this file alone (D-1104): the login, the moment and the ticket each taken out of `followedEndOf`; a deal of
+ * the order not read before its row; the latest deal for the first; an active order read as an end.
+ */
+describe('followedEndOf — an adopted order’s end, by its ticket (§2.4 item 3)', () => {
+  const ADOPTED = { login: LOGIN, order_ticket: 'ORDER:405771851', updated_at: REFUSED_AT } as const
+  const bare = (more: Partial<DayOrder>): DayOrder => Object.fromEntries(Object.entries(order(more)).filter(([key]) => key !== 'magic' && key !== 'comment')) as DayOrder
+  const after = (list: readonly DayOrder[], more: Parameters<typeof read>[2] = {}): SettleRead => read(5_000, list, more)
+  const done = brokerUnix('2026-11-24T13:57:00')
+  const first = fill({ order: 405_771_851, position_id: 405_771_851, broker_time_unix: brokerUnix('2026-11-24T13:19:59') })
+  const FILLED = { status: 'FILLED', position: 'POSITION:405771851', endedBroker: '2026-11-24T13:19:59' }
+
+  it('EXPIRED, CANCELED and REJECTED at MetaTrader’s own moment — with no mark fields and on a partial read too', () => {
+    expect(followedEndOf(ADOPTED, after([handOrder, order({ state: 'EXPIRED', done_unix: done })]))).toEqual({ status: 'EXPIRED', position: null, endedBroker: '2026-11-24T13:57:00' })
+    for (const state of ['CANCELED', 'REJECTED'] as const) {
+      expect(followedEndOf(ADOPTED, after([order({ state, done_unix: done })]))).toEqual({ status: 'REMOVED', position: null, endedBroker: '2026-11-24T13:57:00' })
+    }
+    expect(followedEndOf(ADOPTED, after([bare({ state: 'EXPIRED', done_unix: done })], { ordersMore: { refused: 1, connected: false } }))).toMatchObject({ status: 'EXPIRED' })
+  })
+
+  it('a deal naming it is a fill at its first deal — while its row still waits, after it expired in part, and with no row at all', () => {
+    const later = fill({ order: 405_771_851, position_id: 405_771_851, broker_time_unix: brokerUnix('2026-11-24T13:20:07') })
+    for (const list of [[order()], [order({ state: 'EXPIRED', done_unix: done })], [handOrder]]) expect(followedEndOf(ADOPTED, after(list, { deals: [later, first] }))).toEqual(FILLED)
+    expect(followedEndOf(ADOPTED, after([order()], { deals: [fill({ order: 405_770_001 })] }))).toBeNull() // another order's deal
+  })
+
+  it('a position with no deal of it in the read names no moment: nothing yet', () => {
+    expect(followedEndOf(ADOPTED, after([order({ state: 'FILLED', position_id: 405_771_851, done_unix: done })]))).toBeNull()
+  })
+
+  it('still waiting in any of its states, another order, or not in the read: an absence ends nothing', () => {
+    for (const state of ['STARTED', 'PLACED', 'REQUEST_ADD', 'REQUEST_MODIFY', 'REQUEST_CANCEL'] as const) expect(followedEndOf(ADOPTED, after([order({ state })]))).toBeNull()
+    expect(followedEndOf(ADOPTED, after([]))).toBeNull()
+    expect(followedEndOf(ADOPTED, after([order({ ticket: 'ORDER:405771852', state: 'EXPIRED', done_unix: done })]))).toBeNull()
+    expect(followedEndOf(ADOPTED, after([order({ state: 'EXPIRED' })]))).toBeNull() // an end with no moment
+  })
+
+  it('only from a read asked after the row last moved, of its own login, with its orders handed on', () => {
+    const ended = [order({ state: 'EXPIRED', done_unix: done })]
+    expect(followedEndOf(ADOPTED, read(0, ended))).toBeNull()
+    expect(followedEndOf(ADOPTED, read(1, ended))).not.toBeNull()
+    expect(followedEndOf(ADOPTED, null)).toBeNull()
+    expect(followedEndOf(ADOPTED, after(ended, { ordersMore: { login: LOGIN + 1 } }))).toBeNull()
+    expect(followedEndOf(ADOPTED, { atMs: doubtMs + 5_000, orders: null, deals: [first] })).toBeNull()
+    expect(followedEndOf({ ...ADOPTED, order_ticket: null }, after(ended))).toBeNull()
   })
 })
 

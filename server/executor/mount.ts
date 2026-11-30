@@ -10,7 +10,9 @@ import { EXECUTOR_PATH, executorRoutes } from '../http/executor-routes.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import type { EndsMark, JudgedDay } from '../live/judged-day.ts'
 import { endsMarkOf } from '../repository/executor-orders.ts'
+import { countDecisions } from '../repository/executor-settles.ts'
 import { answering, dealtOfJudged } from './day-facts.ts'
+import { createDueReads, type DueReads } from './due-reads.ts'
 import { createExecFiles, execFolder } from './exec-files.ts'
 import { createExecutorPass, type ExecutorPass } from './pass.ts'
 import type { CancelNoticeDoor } from './refused-notice.ts'
@@ -40,18 +42,29 @@ export interface ExecutorJudgings {
    * one read before an order's end (DEALS-1).
    */
   readonly dealtOf: (accountId: string) => Dealt | null
-  /** The account's ended orders (`endsMarkOf`) — lent to the guard, whose deals read is asked again after each (DEALS-1). */
+  /**
+   * The account’s ended orders and its decisions, counted — lent to the guard, whose deals read is asked again after each —
+   * and the due moments that have come (EXEC-SENT-1): one more read for each. A due moment is no end: `judgedOf` reads on.
+   */
   readonly endsOf: (accountId: string) => EndsMark
 }
 
-export function executorJudgings(db: Db): ExecutorJudgings {
+export function executorJudgings(db: Db, due: Pick<DueReads, 'of'> | null = null): ExecutorJudgings {
   const judged = new Map<string, JudgedDay>()
-  const judgedOf = (accountId: string): JudgedDay | null => answering(judged.get(accountId) ?? null, endsMarkOf(db, accountId))
+  // An adoption takes a row OUT of the ended ones (REFUSED → PLACED), so their number alone could come back to an earlier
+  // key with the end after it, on a clock stepped back (data-integrity-reviewer's m1). Each decision counts two beside them:
+  // whatever a decision does to the row — out, in, neither — the count rises, by every end and every decision, until a
+  // restore replaces the rows whole.
+  const ends = (accountId: string): EndsMark => {
+    const mark = endsMarkOf(db, accountId)
+    return { ...mark, count: mark.count + 2 * countDecisions(db, accountId) }
+  }
+  const judgedOf = (accountId: string): JudgedDay | null => answering(judged.get(accountId) ?? null, ends(accountId))
   return {
     onJudged: (day) => judged.set(day.accountId, day),
     judgedOf,
     dealtOf: (accountId) => dealtOfJudged(judgedOf(accountId)),
-    endsOf: (accountId) => endsMarkOf(db, accountId),
+    endsOf: (accountId) => ({ ...ends(accountId), due: due?.of(accountId) ?? 0 }),
   }
 }
 
@@ -60,7 +73,8 @@ export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, cal
   /** The desktop door, for a refused cancel's window (EXEC-CANCEL-1, D-1090); none in a test that mounts no tips. */
   notice?: CancelNoticeDoor | undefined
 }): ExecutorWiring {
-  const judgings = executorJudgings(db)
+  const due = createDueReads() // in memory: a restart reads at its first tick anyway
+  const judgings = executorJudgings(db, due)
   const deps = {
     db,
     files: createExecFiles(execFolder(env)),
@@ -77,6 +91,8 @@ export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, cal
     calendar,
     // A refused cancel's desktop window (EXEC-CANCEL-1): the journal's one door, handed in — never imported.
     notice,
+    // The settle pass counts its due moments here; the guard reads the count through `endsOf` (EXEC-SENT-1).
+    due,
   }
   app.route(EXECUTOR_PATH, executorRoutes(deps))
   return { pass: createExecutorPass(deps), ...judgings }

@@ -25,6 +25,7 @@ import { freshId } from './cancel.ts'
 import { getSetupInUse } from '../repository/setups.ts'
 import { dayFactsOf, freshJudged, mayBeInMetaTrader, ownOrdersOfJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
+import type { DueReads } from './due-reads.ts'
 import { conditionVerdictOf, heartbeatOf, lifeFactsOf, type BadLevel } from './send-conditions.ts'
 import { previewOf, type SendPreview } from './send-preview.ts'
 import type { CancelNoticeDoor } from './refused-notice.ts'
@@ -52,6 +53,8 @@ export interface ExecutorDeps {
   readonly calendar?: CalendarSource
   /** The desktop door, for a refused cancel's window (EXEC-CANCEL-1, D-1090). Absent: none is drawn. */
   readonly notice?: CancelNoticeDoor | undefined
+  /** The moments a settlement needs a read at, counted (EXEC-SENT-1) — the one the guard is lent. Absent: the pass's own. */
+  readonly due?: DueReads | undefined
 }
 
 export type { SendPreview } from './send-preview.ts'
