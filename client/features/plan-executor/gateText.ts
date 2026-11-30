@@ -1,10 +1,13 @@
+import type { ReactNode } from 'react'
+
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { CANCEL_TRIES, trySaidOf } from '../../../shared/executor/cancel-retry.ts'
+import { isNotPlaced, outcomeUnknown, type DoubtLook } from '../../../shared/executor/plan-orders.ts'
 import { refusalWordsOf } from '../../../shared/executor/refusal-words.ts'
 import type { GateReason, PlanField } from '../../../shared/executor/send-gates.ts'
 import { cancelStateOf, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { formatScaled } from '../../../shared/price.ts'
-import { localDateTime } from '../../../shared/time.ts'
+import { localDateTime, nowIsoWithOffset } from '../../../shared/time.ts'
 import { ruleText } from './conditionText.ts'
 import type en from './locale/en.ts'
 
@@ -21,7 +24,12 @@ const brokerClockOfUnix = (unix: number): string => brokerClock(brokerStampIso(u
 /** A ledger instant (UTC) on his own clock, `HH:MM` — as every card's time is said. */
 const localClock = (utc: string): string => localDateTime(utc).slice(11)
 
-export function gateText(reason: GateReason, words: Words, money: (minor: number) => string, moodName: (mood: string) => string): string {
+/** The moment of the journal's latest read of MetaTrader's deals, to the second, on his own clock — named as the deals read. */
+export function readText(look: DoubtLook | null, words: Words): string {
+  return look?.read_at == null ? words.settle.noRead : words.settle.lastRead(nowIsoWithOffset(new Date(look.read_at)).slice(11, 19))
+}
+
+export function gateText(reason: GateReason, words: Words, money: (minor: number) => string, moodName: (mood: string) => string): ReactNode {
   const gates = words.gates
   switch (reason.key) {
     case 'complete': return gates.complete
@@ -57,10 +65,10 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'near-rollover': return gates.nearRollover
     case 'no-live': return gates.noLive
     case 'resend': return gates.resend(gates.ended[reason.last])
-    case 'plan-waiting': return gates.planWaiting
+    case 'plan-waiting': return gates.planWaiting(localClock(reason.since))
     case 'plan-live': return gates.planLive(brokerClock(reason.expires_broker))
     case 'plan-cancelling': return gates.planCancelling
-    case 'plan-unknown': return gates.planUnknown
+    case 'plan-unknown': return gates.planUnknown(refusalWordsOf(reason.refusal, reason.retcode, words), readText(reason.look, words))
     case 'plan-filled': return gates.planFilled
     case 'sibling-live': return gates.siblingLive
     case 'healthy': return gates.healthy(reason.mode, reason.version)
@@ -88,8 +96,28 @@ function refusalText(order: ExecutorOrder, words: Words): string {
  * as the EA reported it — a removal for his price before any cancel, since it is what the EA did. Judged at `nowMs`, a
  * placed order's cancel past `CANCEL_ANSWER_MS` with no answer says so («لغو 12:26 — پاسخی نیامد», EXEC-CANCEL-1); with no
  * moment given, never. A journal cancel says which of its tries it is (EXEC-CANCEL-2, `trySaidOf`): « · تلاش 2 از 4».
+ *
+ * **What settled it is said with it** (EXEC-SENT-1, D-1106): found in MetaTrader after an unclear answer — by the journal, or by
+ * his word — and when (the latest decision's); a refusal that may have been placed says so; one settled not placed says that.
  */
 export function statusText(order: ExecutorOrder, words: Words, replaced = false, nowMs: number | null = null): string {
+  return `${orderText(order, words, replaced, nowMs)}${foundText(order, words)}`
+}
+
+function foundText(order: ExecutorOrder, words: Words): string {
+  if (order.doubt === null || order.settled_at === null || isNotPlaced(order)) return ''
+  const time = localClock(order.settled_at)
+  if (order.settled_by === 'OWNER') return words.settle.foundByYou(time)
+  // Ended: the row keeps its latest decision alone, and an order he found may have been followed to its end by the journal.
+  return order.status === 'PLACED' ? words.settle.foundByJournal(time) : words.settle.seenByJournal(time)
+}
+
+function notPlacedText(order: ExecutorOrder, words: Words): string {
+  const time = localClock(order.settled_at ?? order.updated_at)
+  return order.settled_by === 'OWNER' ? words.settle.notPlacedByYou(time) : words.settle.notPlacedByJournal(time)
+}
+
+function orderText(order: ExecutorOrder, words: Words, replaced: boolean, nowMs: number | null): string {
   const refused = refusalText(order, words)
   const at = order.ended_broker === null ? '' : words.card.endedAt(brokerClock(order.ended_broker))
   const level = order.cancel_price === null || order.cancel_when === null ? '' : words.card.priceCancel(ruleText(order.cancel_when, order.cancel_price, words))
@@ -102,7 +130,7 @@ export function statusText(order: ExecutorOrder, words: Words, replaced = false,
       case 'UNSENT': return words.status.UNSENT
       case 'WOULD_PLACE': return words.status.WOULD_PLACE
       case 'PLACED': return `${words.status.PLACED(brokerClock(order.expires_broker))}${level}`
-      case 'REFUSED': return `${words.status.REFUSED(refused)}${at}`
+      case 'REFUSED': return isNotPlaced(order) ? notPlacedText(order, words) : `${words.status.REFUSED(refused)}${at}${outcomeUnknown(order) ? words.settle.maybe : ''}`
       case 'REMOVED': return `${words.status.REMOVED}${at}`
       case 'EXPIRED': return `${words.status.EXPIRED}${at}`
       case 'FILLED': return `${words.status.FILLED}${at}`

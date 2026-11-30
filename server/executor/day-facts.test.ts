@@ -104,6 +104,6 @@ describe('S7 after a doubt settled not placed', () => {
 
   it('changes nothing for a row nobody settled: what S7 said before, it says still', () => {
     expect(ownOrdersOfJudged([order('REFUSED', { refusal: 'NO_SL', order_ticket: null })], read(decided - 1, [], ordersRead([mine])))).toEqual({ pass: true, reason: { key: 'resend', last: 'REFUSED' } })
-    expect(ownOrdersOfJudged([order('REFUSED', { refusal: 'SEND_FAILED', retcode: 10_031, order_ticket: null })], null)).toEqual({ pass: false, reason: { key: 'plan-unknown' } })
+    expect(ownOrdersOfJudged([order('REFUSED', { refusal: 'SEND_FAILED', retcode: 10_031, order_ticket: null })], null)).toEqual({ pass: false, reason: { key: 'plan-unknown', order: 'ord00001', refusal: 'SEND_FAILED', retcode: 10_031, look: null } })
   })
 })

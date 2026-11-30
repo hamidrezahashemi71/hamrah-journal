@@ -27,7 +27,7 @@ let n = 0
 function order(status: ExecutorOrder['status'], updated: string, extra: Partial<ExecutorOrder> = {}) {
   n += 1
   return {
-    status, refusal: status === 'REFUSED' ? ('TOO_CLOSE' as const) : null, retcode: null, cancel_id: null, expires_broker: '2026-11-19T12:00:00',
+    id: `ord${String(n).padStart(5, '0')}`, status, refusal: status === 'REFUSED' ? ('TOO_CLOSE' as const) : null, retcode: null, cancel_id: null, expires_broker: '2026-11-19T12:00:00',
     created_at: `2026-11-19T08:${String(10 + n).padStart(2, '0')}:00.000Z`, order_ticket: status === 'REFUSED' ? null : `ORDER:${String(356_967_000 + n)}`,
     updated_at: updated, doubt: null, settled_by: null, ...extra,
   }

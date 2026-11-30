@@ -1,8 +1,10 @@
 import { CANCEL_NOTICE_WORDS } from '../../../../shared/executor/cancel-notice.ts'
 import { REFUSAL_WORDS } from '../../../../shared/executor/refusal-words.ts'
+import { TURN_UP_WORDS } from '../../../../shared/executor/turn-up-notice.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 import gates from './gates-fa.ts'
+import settle from './settle-fa.ts'
 
 /**
  * `FARSI_COPY_REVIEW.md` §82 — APPROVED with the EXEC-1 plan (2026-10-23); Q1, «برداشته شد» for REMOVED, is still his. «ارسال به متاتریدر», «لغو سفارش», «در انتظار پر
@@ -32,6 +34,9 @@ const fa: Words<typeof en> = {
   unknown: 'نامعلوم',
   fields: { symbol: 'نماد', side: 'جهت', entry: 'ورود', stop: 'حد ضرر', target: 'حد سود', lots: 'حجم' },
   gates,
+  settle,
+  // §152 strings 8 and 8b (EXEC-SENT-1): an order that turned up — the desktop window's own sentences, the page's toast and line.
+  turnUp: TURN_UP_WORDS.fa,
   status: {
     SENT: 'فرستاده شد — منتظر اجراکننده',
     UNSENT: 'فرستاده نشد — فایل درخواست نوشته نشد',

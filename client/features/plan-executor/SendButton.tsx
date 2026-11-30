@@ -12,19 +12,17 @@ import { CardFormBody } from '../cards/CardFormBody.tsx'
 import { useCardFormSupply } from '../cards/CardFormSupply.ts'
 import type { FieldFocus } from '../cards/kinds/types.ts'
 import { useCardWrite } from '../cards/useCardWrite.ts'
-import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
 import { ExecutionRulesBlock } from '../plan-build/PlanBuildParts.tsx'
 import { useLapseHold } from '../plan-lapse/useLapseHold.ts'
 import { isSim } from '../sim/simClock.ts'
-import { GateLine } from '../sizing/GateLine.tsx'
 import { readPreflight, sendPlan, type Preflight, type Refusal } from './api.ts'
 import { CancelConditions } from './CancelConditions.tsx'
 import { conditionsOf, draftOfPlan, draftProblems, type ConditionsDraft } from './conditions.ts'
-import { fixFieldOf } from './fixField.ts'
-import { gateText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
 import styles from './PlanExecutor.module.css'
+import { SendGateRows } from './PlanGateRows.tsx'
+import { SETTLE_REFRESH_MS } from './useSettleWatch.ts'
 
 /** How long after his last key the dialog reads his conditions again (UX-10C). */
 const CONDITIONS_READ_MS = 300
@@ -63,10 +61,12 @@ export function SendButton({ plan }: { plan: Card }) {
  * holds an edit, `Esc` and × ask first (UX rule 2) and take him back to the rows, not out.
  *
  * A send that fails keeps the dialog open and says why in a toast (D-818); rows that could not be read say so here.
+ *
+ * **While S7 waits on a settlement** — a doubt the journal is looking for, or a read after a «not placed» — the rows are read
+ * again by themselves every five seconds (EXEC-SENT-1, D-1106): what he waits for here is the server's, not a press of his.
  */
 function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
-  const moods = useWords(DAY_MOOD_WORDS).names
   const { currency, changed } = usePlanExecutor()
   const supply = useCardFormSupply()
   const [card, setCard] = useState(plan)
@@ -108,6 +108,14 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
     }, reads === 0 && asked === JSON.stringify(conditionsOf(planned)) ? 0 : CONDITIONS_READ_MS)
     return () => { window.clearTimeout(timer); abort.abort() }
   }, [card.id, reads, asked, askable])
+
+  const s7 = preflight?.verdict.rows.find((row) => row.gate === 'S7')?.reason.key
+  const settling = fixing === null && (s7 === 'plan-unknown' || s7 === 'settle-read')
+  useEffect(() => {
+    if (!settling) return undefined
+    const timer = window.setInterval(() => { setReads((n) => n + 1) }, SETTLE_REFRESH_MS)
+    return () => { window.clearInterval(timer) }
+  }, [settling])
 
   const redraw = (refusal: Refusal | null): void => { if (refusal !== null && preflight !== null) setPreflight({ ...preflight, ...refusal }) }
   const send = async (): Promise<void> => {
@@ -170,17 +178,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
           )}
           {/* What he wrote to do once it fills (PLAN-3, D-838) — read-only here; SIG-A evaluates it. */}
           <ExecutionRulesBlock card={card} priceScale={priceScale} />
-          {preflight?.verdict.rows.map((row) => {
-            const field = fixFieldOf(row)
-            return (
-              <div key={row.gate} className={styles.gateRow}>
-                <GateLine mark={row.pass ? 'pass' : 'shut'} gate={{ attribute: 'data-send-gate', value: row.gate }}>
-                  {gateText(row.reason, words, money, (mood) => moods[mood as keyof typeof moods])}
-                </GateLine>
-                {field !== null && <Button size="sm" variant="ghost" data-executor-fix={row.gate} onClick={() => { fix(field) }}>{words.fix}</Button>}
-              </div>
-            )
-          })}
+          {preflight !== null && <SendGateRows rows={preflight.verdict.rows} currency={currency} onFix={fix} onSaid={() => { setReads((n) => n + 1) }} />}
           {preflight !== null && !preflight.verdict.sendable && <p className={styles.muted} data-executor-blocked>{words.blocked}</p>}
         </>
       )}

@@ -1,12 +1,16 @@
 import type { PlanGateAnswer } from '../../../shared/executor/plan-gates.ts'
+import type { GateRow } from '../../../shared/executor/send-gates.ts'
 import type { EntryFar } from '../../../shared/plan-build/entry-far.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { Button } from '../../design/index.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
 import { PLAN_BUILD_WORDS } from '../plan-build/locale/index.ts'
 import { entryFarText } from '../plan-build/sourceText.ts'
 import { GateLine } from '../sizing/GateLine.tsx'
 import { SURVIVE_WORDS } from '../survive/locale/index.ts'
+import { DoubtAnswer } from './DoubtAnswer.tsx'
+import { fixFieldOf } from './fixField.ts'
 import { gateText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import styles from './PlanExecutor.module.css'
@@ -50,4 +54,33 @@ export function PlanGateRows({ answer, currency, entryFar = null }: { answer: Pl
       {(outside || entryFar !== null || shown.some((row) => !row.pass)) && <p className={styles.muted} data-plan-gates-warn-only>{words.planGates.warnOnly}</p>}
     </div>
   )
+}
+
+/**
+ * **The send dialog's nine rows, S1–S9, ✓ or ✖** (EXEC-1, spec §4.1) — and what a row offers beside or under it: «اصلاح» on a ✖
+ * a box of the plan can change (PLAN-2, D-767), and under S7's ✖ of a send MetaTrader answered unclearly his two presses
+ * (EXEC-SENT-1, D-1106). Composed in the row, never in `GateLine`: the sizing panel's and the plan form's rows are the same
+ * line and know nothing of it. Out of `SendButton.tsx`, which keeps the reading and the sending.
+ */
+export function SendGateRows({ rows, currency, onFix, onSaid }: {
+  readonly rows: readonly GateRow[]
+  readonly currency: string
+  readonly onFix: (field: NonNullable<ReturnType<typeof fixFieldOf>>) => void
+  readonly onSaid: () => void
+}) {
+  const words = useWords(PLAN_EXECUTOR_WORDS)
+  const moods = useWords(DAY_MOOD_WORDS).names
+  const money = (minor: number): string => `${formatMinor(minor)} ${currency}`
+  return rows.map((row) => {
+    const field = fixFieldOf(row)
+    return (
+      <div key={row.gate} className={styles.gateRow}>
+        <GateLine mark={row.pass ? 'pass' : 'shut'} gate={{ attribute: 'data-send-gate', value: row.gate }}>
+          {gateText(row.reason, words, money, (mood) => moods[mood as keyof typeof moods])}
+        </GateLine>
+        {field !== null && <Button size="sm" variant="ghost" data-executor-fix={row.gate} onClick={() => { onFix(field) }}>{words.fix}</Button>}
+        {row.reason.key === 'plan-unknown' && <DoubtAnswer key={row.reason.order} order={row.reason.order} look={row.reason.look} place="row" onSaid={onSaid} />}
+      </div>
+    )
+  })
 }

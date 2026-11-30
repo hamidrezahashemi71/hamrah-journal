@@ -1,6 +1,8 @@
 import { CANCEL_NOTICE_WORDS } from '../../../../shared/executor/cancel-notice.ts'
 import { REFUSAL_WORDS } from '../../../../shared/executor/refusal-words.ts'
+import { TURN_UP_WORDS } from '../../../../shared/executor/turn-up-notice.ts'
 import gates from './gates-en.ts'
+import settle from './settle-en.ts'
 
 /**
  * The plan executor on the journal's side (EXEC-1) — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23); its Q1 («برداشته شد») is open. The button and dialog on a
@@ -30,6 +32,9 @@ const words = {
   unknown: '—',
   fields: { symbol: 'symbol', side: 'side', entry: 'entry', stop: 'stop', target: 'target', lots: 'lots' },
   gates,
+  settle,
+  // §152 strings 8 and 8b (EXEC-SENT-1): an order that turned up — the desktop window's own sentences, the page's toast and line.
+  turnUp: TURN_UP_WORDS.en,
   status: {
     SENT: 'Sent — waiting for the executor',
     UNSENT: 'Not sent — the request file could not be written',

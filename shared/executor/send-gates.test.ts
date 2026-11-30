@@ -146,7 +146,7 @@ describe('S6 — the day’s rules', () => {
 
 describe('S7 — one live order', () => {
   const orders = (...statuses: ('PLACED' | 'EXPIRED' | 'FILLED')[]) => ownOrdersOf(statuses.map((status) => ({
-    status, refusal: null, retcode: null, cancel_id: null, expires_broker: '2026-10-12T13:00:00', created_at: '2026-10-12T09:00:00.000Z', order_ticket: null,
+    id: 'ord00001', status, refusal: null, retcode: null, cancel_id: null, expires_broker: '2026-10-12T13:00:00', created_at: '2026-10-12T09:00:00.000Z', order_ticket: null,
     doubt: null, settled_by: null,
   })))
   it('says the plan’s own orders (UX-9: sent again after an unfilled end, never beside a live one or after a fill)', () => {

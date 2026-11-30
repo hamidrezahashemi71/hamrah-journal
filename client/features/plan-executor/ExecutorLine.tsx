@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { outcomeUnknown } from '../../../shared/executor/plan-orders.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { isLive, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Tooltip } from '../../design/index.ts'
 import { readExecutorAccount, readPlanOrders, type ExecutorAccountView } from './api.ts'
-import { faceKeyOf as faceKey } from './cancelWatch.ts'
 import { kindText, priceWatchOf, watchText } from './conditionText.ts'
+import { DoubtAnswer } from './DoubtAnswer.tsx'
 import { EditConditionsDialog } from './EditConditionsDialog.tsx'
-import { sendLine, statusText } from './gateText.ts'
+import { readText, sendLine, statusText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
 import styles from './PlanExecutor.module.css'
+import { lineKeyOf, twoLive, unwatchedOf, watchedAt } from './settleWatch.ts'
+import { useDoubtLook, useTurnUp } from './useSettleWatch.ts'
 
 /** How often a live order's line asks for its answers — the server's own pass reads the EA's files at 5 s. */
 const LIVE_REFRESH_MS = 5_000
-
 
 /**
  * **A sent plan's status line** (EXEC-1 item 6, spec §5) — the newest request's status: «در انتظار پر شدن · تا 12:52»,
@@ -31,6 +33,11 @@ const LIVE_REFRESH_MS = 5_000
  * its own words and the pencil, «تغییر شرط‌های لغو» — a dialog that changes the cancel time and price by one press that
  * cancels the order and sends the plan again (`EditConditionsDialog`). The send list names a cancel a change made
  * «تغییر شرط‌ها» — read from the later order's `replaces` (0078), never guessed.
+ *
+ * **A send MetaTrader answered unclearly** (EXEC-SENT-1, D-1106): the line says it may have been placed and when the journal last
+ * read the deals for it, and holds the doubt's two presses (`DoubtAnswer`) — or the card that holds its order. An adopted order
+ * says what the executor does not watch for it; two of the plan's orders live at once is a line of its own; a not-placed one
+ * that turns up, a toast (`useTurnUp`). It asks for the plan's orders itself while any of this may still move (`watchedAt`).
  */
 export function ExecutorLine({ plan }: { plan: Card }) {
   const planId = plan.id
@@ -40,7 +47,8 @@ export function ExecutorLine({ plan }: { plan: Card }) {
   const sends = ordersOf(planId)
   const fromDay = sends[0] ?? null
   const [order, setOrder] = useState<ExecutorOrder | null>(fromDay)
-  const seen = useRef(faceKey(fromDay))
+  const dayKey = lineKeyOf(sends)
+  const seen = useRef(dayKey)
   // The EA's heartbeat, read only while an order sent with a price is placed (UX-10C, M3); undefined until the first read.
   const [beat, setBeat] = useState<ExecutorAccountView['heartbeat'] | undefined>(undefined)
   // The moment of the line's last read — what it judges a cancel's wait at («… — پاسخی نیامد», EXEC-CANCEL-1).
@@ -48,8 +56,11 @@ export function ExecutorLine({ plan }: { plan: Card }) {
 
   useEffect(() => {
     setOrder(fromDay)
-    seen.current = faceKey(fromDay)
-  }, [fromDay])
+    seen.current = dayKey
+  }, [fromDay, dayKey])
+  useTurnUp(plan, sends)
+  const doubt = order !== null && outcomeUnknown(order)
+  const look = useDoubtLook(planId, doubt ? order.id : null)
 
   const priced = order?.status === 'PLACED' && order.cancel_price !== null
   useEffect(() => {
@@ -60,16 +71,16 @@ export function ExecutorLine({ plan }: { plan: Card }) {
     return () => { window.clearInterval(timer) }
   }, [priced, accountId])
 
-  const live = order !== null && isLive(order.status)
+  const watched = order !== null && watchedAt([order, ...sends], polledAt)
   useEffect(() => {
-    if (!live) return
+    if (!watched) return
     // The one timer here is the browser's, as the day rules' minute is (D-670): nothing on the server waits on it.
     const timer = window.setInterval(() => {
       void readPlanOrders(planId).then((orders) => {
         const newest = orders[0] ?? null
         setOrder(newest)
         setPolledAt(Date.now())
-        const key = faceKey(newest)
+        const key = lineKeyOf(orders)
         if (key !== seen.current) {
           seen.current = key
           changed()
@@ -77,17 +88,20 @@ export function ExecutorLine({ plan }: { plan: Card }) {
       }, () => null)
     }, LIVE_REFRESH_MS)
     return () => { window.clearInterval(timer) }
-  }, [live, planId, changed])
+  }, [watched, planId, changed])
 
   if (order === null) return null
   // A plan sent again (UX-9 item 1, his Q3): every earlier send, newest first, under the newest's line — the ledger's rows.
   const earlier = sends.filter((one) => one.id !== order.id)
   const watch = beat === undefined ? null : priceWatchOf(order, beat)
+  const unwatched = unwatchedOf(order)
   return (
     <>
       <p className={styles.line} data-executor-status={order.status} data-executor-cancel-reason={order.cancel_reason ?? undefined} data-executor-ended-cause={order.ended_cause ?? undefined}>
-        <span>{statusText(order, words, false, polledAt)}</span>
+        <span>{statusText(order, words, false, polledAt)}{doubt && words.settle.looking(readText(look, words))}</span>
       </p>
+      {doubt && <DoubtAnswer key={order.id} order={order.id} look={look} place="line" onSaid={changed} />}
+      {twoLive(sends) && <p className={styles.line} role="status" data-executor-two>{words.turnUp.two}</p>}
       {/* How its time is kept, while it may be in MetaTrader (his Q2) — and a price nobody is watching (M3). */}
       {isLive(order.status) && (
         <p className={styles.line} data-executor-kind={order.expiry_kind ?? 'unknown'}>
@@ -103,6 +117,7 @@ export function ExecutorLine({ plan }: { plan: Card }) {
         </p>
       )}
       {editing && createPortal(<EditConditionsDialog plan={plan} order={order} onClose={() => { setEditing(false) }} />, document.body)}
+      {unwatched !== 'nothing' && <p className={styles.line} data-executor-unwatched={unwatched}>{words.settle.unwatched}{unwatched === 'time' && words.settle.unwatchedPast}</p>}
       {watch !== null && <p className={styles.line} role="status" data-executor-watch={watch.state}>{watchText(watch, words)}</p>}
       {earlier.length > 0 && (
         <ol className={styles.sends} data-executor-sends>

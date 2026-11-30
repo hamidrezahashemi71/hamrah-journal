@@ -1,6 +1,11 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
+
 /**
  * **The send dialog's nine rows, S1–S9** (EXEC-1) — one half of `en.ts` and its own file since EXEC-SENT-1 (its session 3's
- * pay-off: the pair stood at 231 / 228 lines), in `plan-executor`'s table as `gates`. Figures arrive formatted.
+ * pay-off: the pair stood at 231 / 228 lines), in `plan-executor`'s table as `gates`. Figures arrive formatted;
+ * money and R:R are isolated left to right (`ltr`, GUARD-BOX-1's ask): in a Farsi sentence «52.00 USD» read «USD 52.00».
  */
 const gates = {
   complete: '✓ The plan is complete',
@@ -10,23 +15,23 @@ const gates = {
   notToday: (day: string) => `✖ This plan is from ${day}, not today`,
   notOpen: '✖ This plan is not open',
   awaitingTrigger: '✖ Waiting for the trigger — press «Triggered» first',
-  rrOk: (rr: string, min: string, source: string) => `✓ R:R ${rr} — the ${source}’s minimum is ${min}`,
-  rrBelow: (rr: string, min: string, source: string) => `✖ R:R ${rr} is below the ${source}’s minimum ${min}`,
-  rrUnset: (rr: string | null) => (rr === null ? '✓ No minimum R:R is set' : `✓ R:R ${rr} — no minimum is set`),
+  rrOk: (rr: string, min: string, source: string): ReactNode => sentence('✓ ', ltr(`R:R ${rr}`), ` — the ${source}’s minimum is `, ltr(min)),
+  rrBelow: (rr: string, min: string, source: string): ReactNode => sentence('✖ ', ltr(`R:R ${rr}`), ` is below the ${source}’s minimum `, ltr(min)),
+  rrUnset: (rr: string | null): ReactNode => (rr === null ? '✓ No minimum R:R is set' : sentence('✓ ', ltr(`R:R ${rr}`), ' — no minimum is set')),
   source: { setup: 'play', account: 'account' },
-  riskOk: (risk: string, cap: string) => `✓ Risk ${risk} within the per-trade cap ${cap}`,
-  riskAbove: (risk: string, cap: string) => `✖ Risk ${risk} is above the per-trade cap ${cap}`,
-  riskUnset: (risk: string) => `✓ Risk ${risk} — no per-trade cap is set`,
+  riskOk: (risk: string, cap: string): ReactNode => sentence('✓ Risk ', ltr(risk), ' within the per-trade cap ', ltr(cap)),
+  riskAbove: (risk: string, cap: string): ReactNode => sentence('✖ Risk ', ltr(risk), ' is above the per-trade cap ', ltr(cap)),
+  riskUnset: (risk: string): ReactNode => sentence('✓ Risk ', ltr(risk), ' — no per-trade cap is set'),
   unpriced: '✖ This symbol has no price definition here',
   exitCostUnknown: '✖ The exit cost is not known — no commission to size from yet',
-  budgetOk: (room: string, risk: string) => `✓ The day’s budget has ${room} for ${risk}`,
-  budgetLow: (room: string, risk: string) => `✖ The day’s budget has ${room}, less than the plan’s ${risk}`,
+  budgetOk: (room: string, risk: string): ReactNode => sentence('✓ The day’s budget has ', ltr(room), ' for ', ltr(risk)),
+  budgetLow: (room: string, risk: string): ReactNode => sentence('✖ The day’s budget has ', ltr(room), ', less than the plan’s ', ltr(risk)),
   budgetUnset: '✓ No daily budget is set',
   budgetUnknown: '✖ The day’s budget is not known',
   dailyLimit: '✖ The daily loss limit is reached',
   propOk: '✓ The prop firm’s limits have room',
   propUnset: '✓ No prop firm limit is set',
-  propLow: (which: string, room: string, risk: string) => `✖ ${which}: ${room} of room, less than the plan’s ${risk}`,
+  propLow: (which: string, room: string, risk: string): ReactNode => sentence(`✖ ${which}: `, ltr(room), ' of room, less than the plan’s ', ltr(risk)),
   propUnknown: (which: string) => `✖ ${which}: room not known`,
   prop: { 'open-risk': 'Prop open risk', daily: 'Prop daily drawdown', total: 'Prop total drawdown' },
   dayOk: '✓ The day’s rules allow it',
@@ -41,10 +46,12 @@ const gates = {
   resend: (how: string) => `✓ This plan’s last order ${how} — it can be sent again`,
   // NOT_PLACED: FARSI_COPY_REVIEW §152 (EXEC-SENT-1, D-1102), PROPOSED — a doubt settled not placed.
   ended: { REMOVED: 'was removed', EXPIRED: 'expired', REFUSED: 'was refused', WOULD_PLACE: 'was a dry run', UNSENT: 'was not sent', NOT_PLACED: 'was not placed' },
-  planWaiting: '✖ The last order still awaits the executor’s answer — not sent again until it comes',
+  // §152 string 6 (EXEC-SENT-1), PROPOSED — in place of §128's approved one.
+  planWaiting: (time: string) => `✖ The executor has not answered since ${time} — if MetaTrader is closed, open it: its answer comes when it starts`,
   planLive: (until: string) => `✖ This plan’s order is in MetaTrader (until ${until} broker time) — cancel it first`,
   planCancelling: '✖ Its cancel was sent — waiting for the order to be removed',
-  planUnknown: '✖ Whether the last order was placed is not known — look in MetaTrader',
+  // §152 string 1 (EXEC-SENT-1), PROPOSED — in place of §128's approved one; his two presses are under it.
+  planUnknown: (why: string, read: string) => `✖ MetaTrader gave no clear answer (${why}) — the order may have been placed. The journal is looking for it (${read}).`,
   planFilled: '✖ This plan’s order filled — a filled plan is not sent again',
   // §152, PROPOSED: after a «not placed», until a read after it shows no trace of the order (EXEC-SENT-1).
   settleRead: '✖ The journal reads MetaTrader once more before this plan is sent again — a few seconds',

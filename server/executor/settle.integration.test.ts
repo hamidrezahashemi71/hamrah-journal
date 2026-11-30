@@ -161,6 +161,9 @@ const s7 = async (planId: string | null): Promise<unknown> => {
   const answered = (await (await app().request(`/api/executor/plans/${planId ?? ''}/preflight`)).json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }
   return answered.verdict.rows.find((one) => one.gate === 'S7')?.reason
 }
+/** S7 of a doubt nobody has settled: which order, what MetaTrader answered, and the journal's look for it so far (D-1106). */
+const unknown = (order: ExecutorOrder, readAt: string | null, held: { order: string; card: string } | null = null) =>
+  ({ key: 'plan-unknown', order: order.id, refusal: 'SEND_FAILED', retcode: 10_031, look: { read_at: readAt, held } })
 const plan = (more: Partial<Card> = {}): Card => createCard(temp.db, makeCard(accountId, { ...PLAN, ...more }), BY_OWNER)
 
 /** An order as MetaTrader's read holds it, with the EA's mark of that request. */
@@ -209,7 +212,7 @@ describe('Z1 — found waiting in MetaTrader: PLACED, and an order like any othe
   it('the row becomes what MetaTrader shows; S7, the chart and the decision follow; nothing is written to the exec folder', async () => {
     const order = await doubted()
     expect(order).toMatchObject({ status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031, ended_broker: '2026-10-12T12:01:00', doubt: null })
-    expect(await s7(order.plan_card_id)).toEqual({ key: 'plan-unknown' })
+    expect(await s7(order.plan_card_id)).toEqual(unknown(order, null)) // no read since the doubt
     const before = requests()
     at(DOUBT_MS + 2_000)
     read([HAND, marked(order.id)])
@@ -382,7 +385,7 @@ describe('Z5, Z6 — «not placed» by itself: a minute on, on a whole read take
     tick()
     expect(row(order.id)).toEqual(order)
     expect(decisions(order.id)).toEqual([])
-    expect(await s7(order.plan_card_id)).toEqual({ key: 'plan-unknown' })
+    expect(await s7(order.plan_card_id)).toEqual(unknown(order, new Date(kept.atMs).toISOString()))
     expect((await send(order.plan_card_id ?? '')).status).toBe(409)
   })
 
@@ -427,7 +430,7 @@ describe('Z7, Z8, Z16 — a mark that cannot be taken, or no mark to read', () =
     read([marked(order.id, { magic: null })])
     tick()
     expect(row(order.id)).toEqual(order)
-    expect(await s7(order.plan_card_id)).toEqual({ key: 'plan-unknown' })
+    expect(await s7(order.plan_card_id)).toEqual(unknown(order, new Date(kept.atMs).toISOString()))
   })
 
   it('with no heartbeat the comment alone is the mark', async () => {
@@ -458,6 +461,11 @@ describe('Z7, Z8, Z16 — a mark that cannot be taken, or no mark to read', () =
     read([marked(order.id)])
     tick()
     expect(row(order.id)).toEqual(order)
+    // Said, on the page (D-1106, string 13): which order, and whose card — and the read's own moment, whatever its judging's age.
+    expect(await s7(order.plan_card_id)).toEqual(unknown(order, new Date(kept.atMs).toISOString(), { order: String(TICKET), card: hand.ref ?? 'no ref' }))
+    now = new Date(now.getTime() + 60_000)
+    expect(await s7(order.plan_card_id)).toEqual(unknown(order, new Date(kept.atMs).toISOString(), { order: String(TICKET), card: hand.ref ?? 'no ref' }))
+    at(DOUBT_MS + 2_000)
     deleteCard(temp.db, hand.id, now.toISOString())
     tick()
     expect(row(order.id)).toMatchObject({ status: 'PLACED', order_ticket: `ORDER:${String(TICKET)}` })
@@ -489,6 +497,7 @@ describe('a read of another login settles nothing and frees nothing', () => {
     read([HAND], { login: LOGIN + 1 })
     tick()
     expect(row(order.id)).toEqual(order)
+    expect(await s7(order.plan_card_id)).toEqual(unknown(order, null)) // and the page names no read of it
     read([HAND])
     tick()
     expect(row(order.id).settled_by).toBe('JOURNAL')

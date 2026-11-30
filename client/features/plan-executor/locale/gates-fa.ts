@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './gates-en.ts'
 
@@ -10,23 +13,23 @@ const gates: Words<typeof en> = {
   notToday: (day: string) => `✖ این پلن مال ${day} است، نه امروز`,
   notOpen: '✖ این پلن باز نیست',
   awaitingTrigger: '✖ منتظر تریگر — اول «تریگر زد» را بزنید',
-  rrOk: (rr: string, min: string, source: string) => `✓ R:R ${rr} — حداقل ${source} ${min}`,
-  rrBelow: (rr: string, min: string, source: string) => `✖ R:R ${rr} کمتر از حداقل ${min} (${source})`,
-  rrUnset: (rr: string | null) => (rr === null ? '✓ حداقل R:R تنظیم نشده' : `✓ R:R ${rr} — حداقل تنظیم نشده`),
+  rrOk: (rr: string, min: string, source: string): ReactNode => sentence('✓ ', ltr(`R:R ${rr}`), ` — حداقل ${source} `, ltr(min)),
+  rrBelow: (rr: string, min: string, source: string): ReactNode => sentence('✖ ', ltr(`R:R ${rr}`), ' کمتر از حداقل ', ltr(min), ` (${source})`),
+  rrUnset: (rr: string | null): ReactNode => (rr === null ? '✓ حداقل R:R تنظیم نشده' : sentence('✓ ', ltr(`R:R ${rr}`), ' — حداقل تنظیم نشده')),
   source: { setup: 'پلی', account: 'حساب' },
-  riskOk: (risk: string, cap: string) => `✓ ریسک ${risk} در سقف هر معامله ${cap}`,
-  riskAbove: (risk: string, cap: string) => `✖ ریسک پلن ${risk} بیشتر از سقف هر معامله ${cap}`,
-  riskUnset: (risk: string) => `✓ ریسک ${risk} — سقف هر معامله تنظیم نشده`,
+  riskOk: (risk: string, cap: string): ReactNode => sentence('✓ ریسک ', ltr(risk), ' در سقف هر معامله ', ltr(cap)),
+  riskAbove: (risk: string, cap: string): ReactNode => sentence('✖ ریسک پلن ', ltr(risk), ' بیشتر از سقف هر معامله ', ltr(cap)),
+  riskUnset: (risk: string): ReactNode => sentence('✓ ریسک ', ltr(risk), ' — سقف هر معامله تنظیم نشده'),
   unpriced: '✖ این نماد اینجا تعریف قیمت ندارد',
   exitCostUnknown: '✖ هزینهٔ خروج نامعلوم — هنوز کمیسیونی برای اندازه‌گیری نیست',
-  budgetOk: (room: string, risk: string) => `✓ جای بودجهٔ روز ${room} برای ${risk}`,
-  budgetLow: (room: string, risk: string) => `✖ جای بودجهٔ روز ${room} کمتر از ریسک پلن ${risk}`,
+  budgetOk: (room: string, risk: string): ReactNode => sentence('✓ جای بودجهٔ روز ', ltr(room), ' برای ', ltr(risk)),
+  budgetLow: (room: string, risk: string): ReactNode => sentence('✖ جای بودجهٔ روز ', ltr(room), ' کمتر از ریسک پلن ', ltr(risk)),
   budgetUnset: '✓ بودجهٔ روز تنظیم نشده',
   budgetUnknown: '✖ بودجهٔ روز نامعلوم',
   dailyLimit: '✖ حد ضرر روزانه پر شده',
   propOk: '✓ سقف‌های پراپ جا دارند',
   propUnset: '✓ قانون پراپی تنظیم نشده',
-  propLow: (which: string, room: string, risk: string) => `✖ ${which}: جای ${room}، کمتر از ریسک پلن ${risk}`,
+  propLow: (which: string, room: string, risk: string): ReactNode => sentence(`✖ ${which}: جای `, ltr(room), '، کمتر از ریسک پلن ', ltr(risk)),
   propUnknown: (which: string) => `✖ ${which}: جای آن نامعلوم`,
   prop: { 'open-risk': 'ریسک باز پراپ', daily: 'افت روزانهٔ پراپ', total: 'افت کل پراپ' },
   dayOk: '✓ قوانین روز اجازه می‌دهند',
@@ -41,10 +44,12 @@ const gates: Words<typeof en> = {
   resend: (how: string) => `✓ سفارش قبلی این پلن ${how} — ارسال دوباره`,
   // NOT_PLACED: §152 (EXEC-SENT-1) — «گذاشته نشد», his word of 2026-11-25 15:48.
   ended: { REMOVED: 'برداشته شد', EXPIRED: 'منقضی شد', REFUSED: 'رد شد', WOULD_PLACE: 'آزمایشی بود', UNSENT: 'فرستاده نشد', NOT_PLACED: 'گذاشته نشد' },
-  planWaiting: '✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود',
+  // §152 string 6 (EXEC-SENT-1), PROPOSED — in place of §128's approved one.
+  planWaiting: (time: string) => `✖ اجراکننده از ${time} جواب نداده — اگر متاتریدر بسته است بازش کنید؛ با روشن شدنش جواب می‌آید`,
   planLive: (until: string) => `✖ سفارش این پلن در متاتریدر است (تا ${until} بروکر) — اول «لغو سفارش»`,
   planCancelling: '✖ لغو سفارش فرستاده شد — منتظر برداشته شدن',
-  planUnknown: '✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید',
+  // §152 string 1 (EXEC-SENT-1), PROPOSED — in place of §128's approved one; his two presses are under it.
+  planUnknown: (why: string, read: string) => `✖ متاتریدر جواب روشنی نداد (${why}) — شاید سفارش گذاشته شده باشد. ژورنال دنبالش می‌گردد (${read}).`,
   planFilled: '✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود',
   // §152, PROPOSED (EXEC-SENT-1).
   settleRead: '✖ ژورنال پیش از ارسال دوبارهٔ این پلن یک بار دیگر متاتریدر را می‌خواند — چند ثانیه',

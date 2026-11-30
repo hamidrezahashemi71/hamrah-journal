@@ -124,7 +124,8 @@ describe('an either/or alternative (Z18, R11)', () => {
     expect(fs.readdirSync(folder).filter((name) => name.startsWith('req-'))).toEqual([])
     at(WINDOW + 3 * 3_600_000)
     expect(await s7(sibling.id)).toEqual({ key: 'sibling-live' })
-    expect(await s7(card.id)).toEqual({ key: 'plan-unknown' }) // its own plan, as before
+    // Its own plan, as before — and the words' facts (D-1106): the read's own moment, no card holding its order.
+    expect(await s7(card.id)).toEqual({ key: 'plan-unknown', order: 'wrns80gb', refusal: 'SEND_FAILED', retcode: 10_031, look: { read_at: now.toISOString(), held: null } })
   })
 
   it('a DUPLICATE_ID is one; a definite refusal is not', async () => {

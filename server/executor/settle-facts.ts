@@ -1,7 +1,8 @@
 import { brokerUnixOfStamp } from '../../shared/broker-clock.ts'
 import { requestFileOf } from '../../shared/executor/protocol.ts'
 import { parseRequest } from '../../shared/executor/protocol-read.ts'
-import { commentOf, type SettleFacts, type SettleRead, type SettleRequest } from '../../shared/executor/settle.ts'
+import type { DoubtLook, OwnOrders } from '../../shared/executor/plan-orders.ts'
+import { commentOf, settleVerdictOf, type SettleFacts, type SettleRead, type SettleRequest } from '../../shared/executor/settle.ts'
 import { parseDecimalToScaled } from '../../shared/price.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
@@ -45,4 +46,21 @@ export function settleFactsOf(deps: FactsDeps, row: ExecutorOrder, read: SettleR
     return card === null ? [] : [[ticket, card]]
   })
   return { magic: heartbeatOf(deps.files, row.login, instant)?.beat.magic ?? null, request, heldElsewhere: new Map(held) }
+}
+
+/** What the journal's look for this doubt has found so far (D-1106): its latest read since, and the card that holds the order (V7). */
+function doubtLookOf(deps: FactsDeps, row: ExecutorOrder, judged: JudgedDay | null, instant: Date): DoubtLook {
+  const read = settleReadOf(judged)
+  const verdict = settleVerdictOf(row, read, settleFactsOf(deps, row, read, instant, null))
+  return {
+    read_at: read === null || (verdict.verdict === 'none' && verdict.why === 'unread') ? null : new Date(read.atMs).toISOString(),
+    held: verdict.verdict === 'held' ? { order: verdict.ticket.replace(/^ORDER:/u, ''), card: verdict.card } : null,
+  }
+}
+
+/** S7's reason with its words' facts — the verdict is the rule's alone (`ownOrdersOfJudged`), and nothing here can change it. */
+export function withLook(deps: FactsDeps, own: OwnOrders, orders: readonly ExecutorOrder[], judged: JudgedDay | null, instant: Date): OwnOrders {
+  const { reason } = own
+  const doubt = reason.key === 'plan-unknown' ? orders.find((one) => one.id === reason.order) : undefined
+  return reason.key !== 'plan-unknown' || doubt === undefined ? own : { ...own, reason: { ...reason, look: doubtLookOf(deps, doubt, judged, instant) } }
 }

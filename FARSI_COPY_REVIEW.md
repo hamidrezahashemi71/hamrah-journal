@@ -5221,10 +5221,10 @@ His plan-mode rulings that this section carries: **Q2** — the review line's sl
 | `noLive` | never sent *(unchanged, §82)* | ✓ No live order for this plan | ✓ این پلن سفارش زنده ندارد |
 | `resend` + `ended.*` | its orders all ended unfilled; names how the newest ended | ✓ This plan’s last order expired — it can be sent again | ✓ سفارش قبلی این پلن منقضی شد — ارسال دوباره |
 | `ended` | the five ends | was removed · expired · was refused · was a dry run · was not sent | برداشته شد · منقضی شد · رد شد · آزمایشی بود · فرستاده نشد |
-| `planWaiting` | a send still unanswered by the EA, at any age | ✖ The last order still awaits the executor’s answer — not sent again until it comes | ✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود |
+| `planWaiting` *(since EXEC-SENT-1: §152 string 6)* | a send still unanswered by the EA, at any age | ✖ The last order still awaits the executor’s answer — not sent again until it comes | ✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود |
 | `planLive` | an order in MetaTrader with no end answered | ✖ This plan’s order is in MetaTrader (until 12:52 broker time) — cancel it first | ✖ سفارش این پلن در متاتریدر است (تا 12:52 بروکر) — اول «لغو سفارش» |
 | `planCancelling` | his cancel written, not yet answered | ✖ Its cancel was sent — waiting for the order to be removed | ✖ لغو سفارش فرستاده شد — منتظر برداشته شدن |
-| `planUnknown` | a refusal that cannot rule out a placed order (DUPLICATE_ID; a timeout or lost connection) | ✖ Whether the last order was placed is not known — look in MetaTrader | ~~✖ نتیجهٔ سفارش قبلی معلوم نیست — در متاتریدر ببینید؛ این پلن دوباره فرستاده نمی‌شود~~ **✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید** — *his (Q3)* |
+| `planUnknown` *(since EXEC-SENT-1: §152 string 1)* | a refusal that cannot rule out a placed order (DUPLICATE_ID; a timeout or lost connection) | ✖ Whether the last order was placed is not known — look in MetaTrader | ~~✖ نتیجهٔ سفارش قبلی معلوم نیست — در متاتریدر ببینید؛ این پلن دوباره فرستاده نمی‌شود~~ **✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید** — *his (Q3)* |
 | `planFilled` | the plan's order filled, ever | ✖ This plan’s order filled — a filled plan is not sent again | ✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود |
 | *(removed)* `planPlaced` | §82's "one order per plan, ever" — no longer said | — | ~~✖ برای این پلن یک بار سفارش گذاشته شده — هر پلن یک سفارش؛ پلن تازه بنویسید~~ |
 
@@ -6209,28 +6209,56 @@ an open try «… · لغو 12:28: پلن بسته شد · تلاش 2 از 4»; 
   (his word, 2026-11-26 ~10:30: the plain word he would say himself; written with EXEC-SENT-1's item 00 — a commit after
   EXEC-CANCEL-2's gate would have voided it). The English is unchanged.
 
-## 152. EXEC-SENT-1 — a send MetaTrader answered unclearly, settled: by the journal reading MetaTrader, or by his word (D-1101 …) — **PROPOSED** (three strings from session 1, two from session 2; the plan's §9 rows join with session 3)
+## 152. EXEC-SENT-1 — a send MetaTrader answered unclearly, settled: by the journal reading MetaTrader, or by his word (D-1101 …) — **PROPOSED** (all of it: session 3 wrote the page; strings 8 and 8b are already the desktop window's since session 2, strings 5, 12 and 14 since session 1)
 
-English is the source (O4). His words of 2026-11-25 15:48 stand and are not asked again: «گذاشته نشد» (the plan's Q-a) and
-«تکلیفش را روشن کرد» (Q-b, string 10 — session 3). Session 1 puts only these three in the code: the two S7 words its new
-reasons need (nothing can show them yet — no row is settled before session 2) and the account delete's count of the new
-table (rule 6). Session 2 adds the desktop window's two (8, 8b). The plan's other rows (1–4, 6–7, 9–11, 13) are written here
-when session 3 builds the page — and string 8 as the page's toast with them.
+English is the source (O4). His words of 2026-11-25 15:48 stand and are not asked again: «گذاشته نشد» (strings 7b, 12) and
+«تکلیفش را روشن کرد» (string 10). `{why}` is the refusal's own words (`refusalWordsOf`, §82 / §148, approved); `{time}` is his own
+clock; `{order}` MetaTrader's own number, `{card}` / `{plan}` the card's reference. Latin digits.
 
-| # | key | where | English | Farsi |
+**Two APPROVED strings of §128 change: 1 (`planUnknown`, his Q3 of 2026-11-20) and 6 (`planWaiting`).**
+
+| # | key (`client/features/plan-executor/locale` unless named) | where | English | Farsi |
 |---|---|---|---|---|
-| 5 | `gates.settleRead` (`client/features/plan-executor/locale`) | the send dialog's S7 ✖ row after a «not placed» — his or the journal's — until a read after it shows no trace of the order (≈ 5–10 s) | ✖ The journal reads MetaTrader once more before this plan is sent again — a few seconds | ✖ ژورنال پیش از ارسال دوبارهٔ این پلن یک بار دیگر متاتریدر را می‌خواند — چند ثانیه |
-| 8 | `TURN_UP_WORDS.turnedUp` (`shared/executor/turn-up-notice.ts`) | the desktop window (until ×), when an order recorded as not placed is found in MetaTrader — waiting, or filled | Order {order} of plan {plan} is in MetaTrader, though it was recorded as not placed. | سفارش {order} از پلن {plan} در متاتریدر هست، با اینکه «گذاشته نشد» ثبت شده بود. |
-| 8b | `TURN_UP_WORDS.two` (same) | a second line of that window, when the plan holds another live order | Two orders of this plan are in MetaTrader now — remove one there. | اکنون دو سفارش این پلن در متاتریدر است — یکی را همان‌جا بردارید. |
-| 12 | `gates.ended.NOT_PLACED` (same) | the word inside S7's ✓ resend row: «✓ سفارش قبلی این پلن {word} — ارسال دوباره» | was not placed | گذاشته نشد |
+| **1** | `gates.planUnknown` — **in place of §128's approved one** | the send dialog's S7 ✖, a doubt; `{read}` is 7c or 7d | ✖ MetaTrader gave no clear answer ({why}) — the order may have been placed. The journal is looking for it ({read}). | ✖ متاتریدر جواب روشنی نداد ({why}) — شاید سفارش گذاشته شده باشد. ژورنال دنبالش می‌گردد ({read}). |
+| 1b | `settle.ask` | under that row, before its two presses | If it is in MetaTrader, or is not, say so: | اگر در متاتریدر هست یا نیست، بگویید: |
+| 2 | `settle.there` | press — the card's line and the S7 row | It is in MetaTrader | در متاتریدر هست |
+| 3 | `settle.notThere` | press — the same two places | It is not in MetaTrader | در متاتریدر نیست |
+| 4 | `settle.ticket` · `settle.record` (`cancel` is §82's «انصراف») | the number's field, opened by 2, and its press | Order number in MetaTrader · Record | شمارهٔ سفارش در متاتریدر · ثبت |
+| 5 | `gates.settleRead` | S7 ✖ after a «not placed» — his or the journal's — until a read after it shows no trace of the order (≈ 5–10 s) | ✖ The journal reads MetaTrader once more before this plan is sent again — a few seconds | ✖ ژورنال پیش از ارسال دوبارهٔ این پلن یک بار دیگر متاتریدر را می‌خواند — چند ثانیه |
+| **6** | `gates.planWaiting` — **in place of §128's approved one** | S7 ✖, a request the executor has not answered | ✖ The executor has not answered since {time} — if MetaTrader is closed, open it: its answer comes when it starts | ✖ اجراکننده از {time} جواب نداده — اگر متاتریدر بسته است بازش کنید؛ با روشن شدنش جواب می‌آید |
+| 7 | `settle.maybe` + `settle.looking` | the card's line, a doubt, after the refusal's words | — it may have been placed · the journal is looking for it ({read}) | — شاید گذاشته شده باشد · ژورنال دنبالش می‌گردد ({read}) |
+| 7c | `settle.lastRead` | `{read}` in 1 and 7: **the DEALS read** | last deals read {time} | آخرین خواندن معامله‌ها {time} |
+| 7d | `settle.noRead` | `{read}`, with no read since the doubt | the deals are not read since | معامله‌ها از آن پس خوانده نشده |
+| 7b | `settle.foundByJournal` · `foundByYou` | the line, after a found order's own words (waiting; his word, at any end too) | · found in MetaTrader by the journal {time} · by your word {time} | · ژورنال در متاتریدر پیدایش کرد {time} · به گفتهٔ شما {time} |
+| 7e | `settle.seenByJournal` | the line, after a found order that has ended | · seen in MetaTrader by the journal {time} | · ژورنال در متاتریدر دیدش {time} |
+| 7b | `settle.notPlacedByJournal` · `notPlacedByYou` | the line, in place of the refusal | Not placed — the journal did not find it in MetaTrader {time} · Not placed — by your word {time} | گذاشته نشد — ژورنال در متاتریدر نیافت {time} · گذاشته نشد — به گفتهٔ شما {time} |
+| 8 | `TURN_UP_WORDS.turnedUp` (`shared/executor/turn-up-notice.ts`) | the desktop window (until ×) and the page's toast: an order recorded as not placed is in MetaTrader — waiting, or filled | Order {order} of plan {plan} is in MetaTrader, though it was recorded as not placed. | سفارش {order} از پلن {plan} در متاتریدر هست، با اینکه «گذاشته نشد» ثبت شده بود. |
+| 8b | `TURN_UP_WORDS.two` (same) | its second line, when the plan holds another live order — and, on the page, a line of its own while two of the plan's orders are live | Two orders of this plan are in MetaTrader now — remove one there. | اکنون دو سفارش این پلن در متاتریدر است — یکی را همان‌جا بردارید. |
+| 9 | `settle.unwatched` | a line under an adopted order with a price condition, or whose time the broker does not keep | The executor does not watch this order’s conditions — «Cancel and send again» gives it back. | اجراکننده شرط‌های این سفارش را نمی‌پاید — «لغو و ارسال دوباره» آن را به دیدش برمی‌گرداند. |
+| 9b | `settle.unwatchedPast` | after 9, where the broker does not keep its time (m4) | Past its cancel time a stopped day does not remove it either. | پس از ساعت لغوش، روزِ متوقف هم آن را برنمی‌دارد. |
+| 10 | `settle.already` | toast — his word came after the journal's (409 `settled`) | The journal has just settled it from MetaTrader — your word was not recorded. | ژورنال همین حالا از روی متاتریدر تکلیفش را روشن کرد — گفتهٔ شما ثبت نشد. |
+| 11 | `settle.notThatOrder` | the number's field, its error (409 `not-a-candidate`) | That order is not in the journal’s last deals read as this plan’s — check the number, or press again after the next read. | این سفارش در آخرین خواندن معامله‌ها سفارشِ این پلن نیست — شماره را ببینید، یا پس از خواندن بعدی دوباره بزنید. |
+| 12 | `gates.ended.NOT_PLACED` | the word inside S7's ✓ resend row: «✓ سفارش قبلی این پلن {word} — ارسال دوباره» | was not placed | گذاشته نشد |
+| 13 | `settle.held` | in place of the two presses, when another card holds that order as its own | Order {order} is in MetaTrader but held by card {card} — settle that card first. | سفارش {order} در متاتریدر هست ولی در کارت {card} ثبت شده — اول آن کارت را روشن کنید. |
 | 14 | `delete.settlements` (`client/features/accounts/locale`) | the account's delete confirm, under the line of its sent orders, when any decision exists | And {n} decision(s) on orders MetaTrader answered unclearly — whether each was placed. | و {n} تصمیم دربارهٔ سفارش‌هایی که متاتریدر جواب روشنی برایشان نداد — گذاشته شد یا نه. |
+| 15 | `settle.notAsRead` | toast — his «در متاتریدر نیست» while the journal's read shows the order but cannot take it, or is newer than his press (409 `not-a-candidate`) | Your word was not recorded: the journal’s last deals read does not agree with it — see the plan’s line, and press again after the next read. | گفتهٔ شما ثبت نشد: آخرین خواندن معامله‌ها با آن نمی‌خواند — خط پلن را ببینید و پس از خواندن بعدی دوباره بزنید. |
 
+- **String 1 departs from the plan's draft in one thing**: its end («اگر در متاتریدر هست یا نیست، بگویید:») is 1b, drawn with
+  the presses — the same row stands, without them, in «تغییر شرط‌های لغو»'s dialog, where a sentence ending in ":" would promise
+  presses that are not there.
+- **7c is named as the DEALS read** (his note with the brief; GUARD-BOX-1's ask): the journal reads the deals when something
+  happens; GUARD-BOX-1's «آخرین خواندن از متاتریدر» will be the account's 5-second read — never two moments under one name.
 - **String 5 departs from the plan's draft** («پس از گفتهٔ شما ژورنال یک بار دیگر …»): the same ✖ row stands after the
   journal's OWN «not placed» too (its read a minute after the doubt), where "after your word" would be untrue. Proposed:
   one sentence true for both. If he prefers two, the row can carry who decided — his to say.
 - **String 8's {order} is MetaTrader's own number** (405771851) and {plan} the card's reference (P-VY1FE): the two he can look
   up. A plan destroyed for good leaves «از پلن …» out. The quiet line is the approved «13:07 بروکر» (§148).
-- **No window when the order had already ended unfilled** by the time it turned up: «در متاتریدر هست» would be untrue.
+- **No window and no toast when the order had already ended unfilled** by the time it turned up: «در متاتریدر هست» would be untrue.
+- **7e is not the plan's word** (it drew «پیدایش کرد» there too): the row keeps its latest decision alone, and an order he named
+  with «هست» is followed to its end by the journal — "found by the journal" would be untrue of it, "seen" is true of both
+  (data-integrity-reviewer's second reading). So H1 reads «پر شد · 13:02 بروکر · ژورنال در متاتریدر دیدش …».
+- **Strings 1b, 7c, 7d, 7e, 9b and 15 are new** (not in the plan's §9): 1b and 7c from the two notes above; 7d is what 1 and 7 say
+  before the first read; 9b is m4's (data-integrity-reviewer on D-1104); 15 words, for «نیست», the 409 that 11 words for a number.
 - String 12 is his word (Q-a), placed in the approved §128 sentence «✓ سفارش قبلی این پلن … — ارسال دوباره».
 - String 14 is new (not in the plan's §9): the table is deleted with the account by cascade, and his own «هست / نیست» are
   among its rows, so the confirm names them (rule 6) — shown only when there is one.

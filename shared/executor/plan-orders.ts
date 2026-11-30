@@ -24,14 +24,23 @@ import type { ExecutorOrder, ExecutorStatus } from '../schemas/executor-order.ts
  * - **A settled doubt is not unknown** (EXEC-SENT-1, D-1102): found, it is what MetaTrader showed — its status, read as
  *   any row's; settled not placed, it is an end of its own (`resend`, `NOT_PLACED`) — which `ownOrdersOfJudged` frees
  *   only on a read after the decision without its mark (`settle-read` until then).
+ * - **The words' own facts** (EXEC-SENT-1, D-1106): a wait says since when, a doubt which order, MetaTrader's answer and — gathered
+ *   at the send, never judged on — what the journal's look for it has found so far (`DoubtLook`).
  */
+export interface DoubtLook {
+  /** When the latest read of MetaTrader's deals since the doubt was asked for (UTC); null with none. */
+  readonly read_at: string | null
+  /** The order with its mark is another live card's own ticket (V7): that card is settled first. */
+  readonly held: { readonly order: string; readonly card: string } | null
+}
+
 export type OwnOrdersReason =
   | { readonly key: 'no-live' }
   | { readonly key: 'resend'; readonly last: ResendLast }
-  | { readonly key: 'plan-waiting' }
+  | { readonly key: 'plan-waiting'; readonly since: string }
   | { readonly key: 'plan-live'; readonly expires_broker: string }
   | { readonly key: 'plan-cancelling' }
-  | { readonly key: 'plan-unknown' }
+  | { readonly key: 'plan-unknown'; readonly order: string; readonly refusal: NonNullable<ExecutorOrder['doubt']>; readonly retcode: number | null; readonly look: DoubtLook | null }
   | { readonly key: 'plan-filled' }
   /** Ended in MetaTrader, and no deals read made after that end yet — said at the send, never here (DEALS-1, D-1048). */
   | { readonly key: 'no-facts' }
@@ -61,7 +70,7 @@ export const DEFINITE_REFUSALS: readonly number[] = [
   10_030, 10_032, 10_033, 10_034, 10_035,
 ]
 
-type Judged = Pick<ExecutorOrder, 'status' | 'refusal' | 'retcode' | 'cancel_id' | 'expires_broker' | 'created_at' | 'order_ticket' | 'doubt' | 'settled_by'>
+type Judged = Pick<ExecutorOrder, 'id' | 'status' | 'refusal' | 'retcode' | 'cancel_id' | 'expires_broker' | 'created_at' | 'order_ticket' | 'doubt' | 'settled_by'>
 
 /**
  * A REFUSED that cannot rule out a placed order, and that nobody has settled (EXEC-SENT-1) — the same rule the owner's
@@ -81,8 +90,12 @@ export function ownOrdersOf(orders: readonly Judged[], dealtOrders: ReadonlySet<
   if (placed !== undefined) {
     return { pass: false, reason: placed.cancel_id === null ? { key: 'plan-live', expires_broker: placed.expires_broker } : { key: 'plan-cancelling' } }
   }
-  if (orders.some((order) => order.status === 'SENT')) return { pass: false, reason: { key: 'plan-waiting' } }
-  if (orders.some(outcomeUnknown)) return { pass: false, reason: { key: 'plan-unknown' } }
+  const waiting = orders.find((order) => order.status === 'SENT')
+  if (waiting !== undefined) return { pass: false, reason: { key: 'plan-waiting', since: waiting.created_at } }
+  const doubt = orders.find(outcomeUnknown)
+  if (doubt !== undefined) {
+    return { pass: false, reason: { key: 'plan-unknown', order: doubt.id, refusal: doubt.refusal === 'DUPLICATE_ID' ? 'DUPLICATE_ID' : 'SEND_FAILED', retcode: doubt.retcode, look: null } }
+  }
   const newest = [...orders].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0]
   if (newest === undefined) return NO_ORDERS
   // Every row is an end by now: FILLED, PLACED and SENT are taken above.

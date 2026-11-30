@@ -5,6 +5,7 @@ import type { PlanGateAnswer } from '../../../shared/executor/plan-gates.ts'
 import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
 import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
 import type { CancelRefusalCode, Heartbeat } from '../../../shared/executor/protocol.ts'
+import type { SettleSaid } from '../../../shared/schemas/exec-settle.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanDraft } from '../../../shared/schemas/plan-draft.ts'
 import type { ExecutorAppType } from '../../../server/http/executor-routes.ts'
@@ -81,6 +82,24 @@ export async function cancelOrder(orderId: string): Promise<'cancelled' | 'not-n
   await unwrap<unknown>(response)
   announceDayChanged()
   return 'cancelled'
+}
+
+/**
+ * **His word on a send MetaTrader answered unclearly** (EXEC-SENT-1, D-1106). Two refusals are answers, not failures (409):
+ * `settled` — the journal's read had already said what became of it, so the day is read again — and `not-a-candidate`: what he
+ * said is not what its last read of MetaTrader shows; nothing was recorded.
+ */
+export async function settleSaid(orderId: string, said: SettleSaid): Promise<'recorded' | 'settled' | 'not-a-candidate'> {
+  const response = await executor.orders[':id'].settle.$post({ param: { id: orderId }, json: said })
+  if (response.status === 409) {
+    const body = (await response.json()) as { readonly refused?: string }
+    if (body.refused === 'not-a-candidate') return 'not-a-candidate'
+    announceDayChanged()
+    return 'settled'
+  }
+  await unwrap<unknown>(response)
+  announceDayChanged()
+  return 'recorded'
 }
 
 /** What the server answers his change of a live order's conditions (UX-11 item 11, `replace.ts`). */

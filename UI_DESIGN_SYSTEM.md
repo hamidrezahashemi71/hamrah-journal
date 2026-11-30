@@ -629,7 +629,10 @@ Source: `client/features/terminal/checklist/Checklist.tsx`, `client/features/ter
 - One row per thing that must be connected, in a fixed order; each row is a `GateLine` (✓ / ⚠ / ✖ in the copy, the
   rule and ink of its mark — never colour alone), its label, its state in words, and **at most one action** under it:
   a link to the setting that fixes it, or one question. When what to do is in MetaTrader, the row's words say it and
-  there is no button. A row's state is a badge; what a read *did* (a confirmation written) is a toast (law 2).
+  there is no button. **One exception: the send dialog's S7 ✖ of a send MetaTrader answered unclearly carries his two presses**
+  (EXEC-SENT-1, D-1106) — its own question on a line under the row's sentence, from where its words begin, then the pair
+  «در متاتریدر هست» «در متاتریدر نیست», `Button` `line`, a `--space-3` apart, wrapping inside the dialog; composed in the row
+  (`PlanGateRows.tsx`' `SendGateRows`), never in `GateLine`. A row's state is a badge; what a read *did* (a confirmation written) is a toast (law 2).
 - `rows.ts` decides, pure and unit-tested; the component only says it. The technical "why" goes in an InfoHint.
 - Read on open and on «خواندن دوباره»; never on a timer. Don't: a second button with the toolbar's name; a row that
   changes something on its own besides the confirmations D-831 allows.
@@ -719,7 +722,7 @@ Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan
 - Don't: a confirm; a fourth way in the menu; the control on a folded card's summary (it is in the body).
 
 ### «سفارش پلن» — an open plan's one primary, and its order's line (UX-11A2 items 7 and 11)
-Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-executor/primaryFace.ts`, `client/features/plan-executor/ExecutorLine.tsx`, `client/features/plan-executor/EditConditionsDialog.tsx`
+Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-executor/primaryFace.ts`, `client/features/plan-executor/ExecutorLine.tsx`, `client/features/plan-executor/EditConditionsDialog.tsx`, `client/features/plan-executor/DoubtAnswer.tsx`, `client/features/plan-executor/settleWatch.ts`
 - **One button with two faces, never both** (his ruling of 2026-11-19 13:01, D-1035), in the card's header where «ثبت
   معامله» stood (`CardActions`' primary, priority 0): «متاتریدر» with the rocket — named and tipped «ارسال به متاتریدر» — while
   the plan has no live order; «لغو سفارش» while it has one, one press. A secondary `sm` either way.
@@ -728,8 +731,8 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   cancel written and not yet answered — «در حال لغو» shut, for at most `CANCEL_ANSWER_MS` (15 s); **a cancel refused, or
   unanswered past that bound — `retry`: «لغو سفارش» open again, the same words and look as a placed order's** (EXEC-CANCEL-1,
   D-1087; his press writes a new cancel); an ended order — «متاتریدر» again; a filled one — nothing.
-- **The status line under the body** keeps the order's time and conditions and no button of its own; each change of its
-  status re-reads the day, so the face follows. A cancel past the bound with no answer reads «لغو 12:26 — پاسخی نیامد»; a
+- **The status line under the body** keeps the order's time and conditions and no button of its own — but a doubt's two
+  presses (below), as «تغییر شرط‌های لغو» is one; each change of its status re-reads the day, so the face follows. A cancel past the bound with no answer reads «لغو 12:26 — پاسخی نیامد»; a
   refused one «لغو رد شد: …» with MetaTrader's own reason and code (D-1088). **A journal cancel says which of its tries it
   is** (EXEC-CANCEL-2, D-1100): « · تلاش 2 از 4» after it — open, refused or carried out; its first only when refused with a
   try to come; never on his own. It states the try, never a promise of the next.
@@ -750,6 +753,23 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   to 30 s) a `role="status"` line says so and Esc or × ask first. Sent: a toast, and the card's line is the new order's.
   Anything else: its sentence stays in the dialog in `--danger`, `role="alert"` (D-818). The send list names the cancel a
   change made «تغییر شرط‌ها».
+- **A send MetaTrader answered unclearly — a doubt** (EXEC-SENT-1, D-1106; his ruling of 2026-11-25 14:37): the line after the
+  refusal's words says « — شاید گذاشته شده باشد · ژورنال دنبالش می‌گردد (آخرین خواندن معامله‌ها 13:06:40)» — **the read named is
+  the DEALS', kept until something happens; the account's 5-second read has its own words, never these** — and under it the
+  pair «در متاتریدر هست» «در متاتریدر نیست» (`DoubtAnswer`, `Button` `line`: the sentence's type and ink). The send dialog's S7 ✖
+  says the same and carries the same pair (§4 «Status checklist»), and reads itself again every five seconds while it waits.
+  «نیست» is one press. «هست» opens, in place, «شمارهٔ سفارش در متاتریدر» — digits only, `dir="ltr"`, `inputMode="numeric"`; at
+  390 px a line of its own — with «ثبت» and «انصراف»; Enter records, Esc closes the field alone. His word not recorded: an
+  `info` toast when the journal had just settled it, the field's own error for a number that is not this plan's, an `error`
+  toast for a «نیست» its read does not agree with. Another card holds the order: its sentence, in place of the pair.
+- **What settled an order is said with it**: « · ژورنال در متاتریدر پیدایش کرد 13:06» or « · به گفتهٔ شما 13:06» after a found
+  one's own words; «گذاشته نشد — ژورنال در متاتریدر نیافت 13:07» or «گذاشته نشد — به گفتهٔ شما 13:07» in place of the refusal. An
+  adopted order with a price condition, or whose time the broker does not keep, says in a line of its own what the executor
+  does not watch for it — and, for its time, that a stopped day leaves it past it. Two of the plan's orders live at once (only
+  a turn-up can make them) is a `role="status"` line; one that turns up after «گذاشته نشد», an `error` toast, once — the desktop
+  window's own sentences (§4 «Tip»).
+- **The figures of the send dialog's rows are isolated left to right** (`ltr`, D-163; GUARD-BOX-1's ask): money and R:R, in
+  both languages, in the dialog, the change's dialog and the plan form alike.
 - Don't: both faces at once; a confirm on «لغو سفارش» (it removes an unfilled order — E-3); the send beside a live order;
   a live order's conditions changed in place (no OrderModify — cancel and send again, in his one press).
 

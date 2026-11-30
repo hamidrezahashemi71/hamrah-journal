@@ -9,9 +9,9 @@ import { isNotPlaced, outcomeUnknown, ownOrdersOf } from './plan-orders.ts'
  * never. Red-proofs, this file alone: the SENT row's block taken out — the waiting case went red; DUPLICATE_ID taken as
  * an end — the unknown case went red. (HEAD's "ever" rule put back turns `executor.integration.test.ts`'s resends red.)
  */
-type Row = Pick<ExecutorOrder, 'status' | 'refusal' | 'retcode' | 'cancel_id' | 'expires_broker' | 'created_at' | 'order_ticket' | 'doubt' | 'settled_by'>
+type Row = Pick<ExecutorOrder, 'id' | 'status' | 'refusal' | 'retcode' | 'cancel_id' | 'expires_broker' | 'created_at' | 'order_ticket' | 'doubt' | 'settled_by'>
 const order = (status: Row['status'], more: Partial<Row> = {}): Row => ({
-  status, refusal: null, retcode: null, cancel_id: null, expires_broker: '2026-10-12T13:00:00', created_at: '2026-10-12T09:00:00.000Z', order_ticket: null, doubt: null, settled_by: null, ...more,
+  id: 'ord00001', status, refusal: null, retcode: null, cancel_id: null, expires_broker: '2026-10-12T13:00:00', created_at: '2026-10-12T09:00:00.000Z', order_ticket: null, doubt: null, settled_by: null, ...more,
 })
 const refused = (refusal: NonNullable<Row['refusal']>, retcode: number | null = null): Row => order('REFUSED', { refusal, retcode })
 const LONG_AGO = '2026-10-11T09:00:00.000Z' // a day before: far past `LIVE_FOR_MS`
@@ -33,8 +33,8 @@ describe('a plan’s own orders', () => {
   })
 
   it('an order waiting for the EA’s answer: ✖ at any age', () => {
-    expect(ownOrdersOf([order('SENT')]).reason).toEqual({ key: 'plan-waiting' })
-    expect(ownOrdersOf([order('EXPIRED'), order('SENT', { created_at: LONG_AGO })])).toEqual({ pass: false, reason: { key: 'plan-waiting' } })
+    expect(ownOrdersOf([order('SENT')]).reason).toEqual({ key: 'plan-waiting', since: '2026-10-12T09:00:00.000Z' })
+    expect(ownOrdersOf([order('EXPIRED'), order('SENT', { created_at: LONG_AGO })])).toEqual({ pass: false, reason: { key: 'plan-waiting', since: LONG_AGO } })
   })
 
   it('an order in MetaTrader with no end answered: ✖ at any age, naming its expiry; a cancel written: ✖ until it is answered', () => {
@@ -47,7 +47,9 @@ describe('a plan’s own orders', () => {
     // TIMEOUT, CONNECTION, none; DONE or PLACED with no ticket (the server took it); a code that passes (a retry followed — M-A).
     const unknown = [10_012, 10_031, 0, 10_009, 10_008, 10_021, 10_004].map((code) => refused('SEND_FAILED', code))
     for (const row of [refused('DUPLICATE_ID'), refused('SEND_FAILED'), ...unknown]) {
-      expect(ownOrdersOf([order('EXPIRED'), row])).toEqual({ pass: false, reason: { key: 'plan-unknown' } })
+      // Which order, and what MetaTrader answered — for the words (EXEC-SENT-1); what the look found is gathered at the send.
+      const doubt = { ...row, id: 'doubt001' }
+      expect(ownOrdersOf([order('EXPIRED'), doubt])).toEqual({ pass: false, reason: { key: 'plan-unknown', order: 'doubt001', refusal: row.refusal, retcode: row.retcode, look: null } })
     }
   })
 

@@ -27,6 +27,7 @@ import { dayFactsOf, freshJudged, mayBeInMetaTrader, ownOrdersOfJudged } from '.
 import type { ExecFiles } from './exec-files.ts'
 import type { DueReads } from './due-reads.ts'
 import { conditionVerdictOf, heartbeatOf, lifeFactsOf, type BadLevel } from './send-conditions.ts'
+import { withLook } from './settle-facts.ts'
 import { previewOf, type SendPreview } from './send-preview.ts'
 import type { CancelNoticeDoor } from './refused-notice.ts'
 import type { ExecutorTokenStore } from './token-store.ts'
@@ -107,6 +108,7 @@ function conditionsOf(deps: ExecutorDeps, context: Context, input: SendCondition
 
 function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }: Context): SendFacts {
   const kept = (order: ExecutorOrder): boolean => order.id !== options.setAside
+  const own = listOrdersOfPlan(deps.db, plan.id).filter(kept)
   // Every order not yet ended, at any age (S2's reasoning, for the either/or sibling too — reviewer's minor 2) — and every
   // refused one that may be in MetaTrader: a doubt, or one settled not placed and not yet freed by a read (EXEC-SENT-1, M2).
   const doubtful = listSettleRows(deps.db, account.id, DEFINITE_REFUSALS).filter((order) => mayBeInMetaTrader(order, judged))
@@ -121,7 +123,7 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }
       setup_rr_min_hundredths: plan.setup_id === null ? null : (getSetupInUse(deps.db, plan.setup_id)?.rr_min_hundredths ?? null),
       // Every order it ever had, no window (UX-9, D-1013); one the day's deals name is filled, whatever its row says (M-B);
       // an end MetaTrader held, trusted only on a deals read made after it (DEALS-1).
-      own_orders: ownOrdersOfJudged(listOrdersOfPlan(deps.db, plan.id).filter(kept), judged),
+      own_orders: withLook(deps, ownOrdersOfJudged(own, judged), own, deps.judgedOf(account.id), instant),
       awaiting_trigger: awaitsTrigger(plan), // UX-8 A2: a prep-born plan before «تریگر زد» — S1 locks the send
     },
     live,

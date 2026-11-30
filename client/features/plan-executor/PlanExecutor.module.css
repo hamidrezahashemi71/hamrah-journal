@@ -110,3 +110,52 @@
   text-align: start;
   line-height: var(--leading-tight);
 }
+
+/*
+ * A doubt's two presses (EXEC-SENT-1, D-1106): an inline pair in the sentence's own type, wrapped where they do not fit. Under
+ * the send dialog's S7 row they take a line of their own, from where the row's words begin (its rule and its padding).
+ */
+.doubt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.doubtRow {
+  flex: 1 0 100%;
+  margin: 0 0 var(--space-1);
+  padding-inline-start: calc(3px + var(--space-2));
+  font-size: inherit;
+}
+
+.doubtAsk {
+  flex: 1 0 100%;
+}
+
+/* The order's number, in place under the presses: label, box, «ثبت», «انصراف» — the box a line of its own where it is narrow. */
+.ticket {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.ticketBox {
+  flex: 0 1 10rem;
+  min-width: 0;
+}
+
+.ticket > .error {
+  flex: 1 0 100%;
+}
+
+@media (max-width: 30rem) {
+  .ticketBox {
+    flex: 1 0 100%;
+  }
+}

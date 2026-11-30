@@ -1,8 +1,11 @@
+import { createElement, Fragment, type ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { formatMinor } from '../../../shared/money.ts'
+import type { GateReason } from '../../../shared/executor/send-gates.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
-import { gateText, sendLine, statusText } from './gateText.ts'
+import { gateText as gateNode, readText, sendLine, statusText } from './gateText.ts'
 import en from './locale/en.ts'
 import fa from './locale/fa.ts'
 
@@ -12,6 +15,9 @@ import fa from './locale/fa.ts'
  */
 const money = (minor: number): string => `${formatMinor(minor)} USD`
 const mood = (name: string): string => name
+/** A row's words as they are read — the figures' own isolation is `settle-page.test.ts`'s. */
+const textOf = (node: ReactNode): string => renderToStaticMarkup(createElement(Fragment, null, node)).replace(/<[^>]+>/g, '')
+const gateText = (...args: Parameters<typeof gateNode>): string => textOf(gateNode(...args))
 
 const ORDER: ExecutorOrder = {
   id: 'k3f9x2ab', account_id: 'a', plan_card_id: 'p', login: 96_440, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_200,
@@ -61,8 +67,8 @@ describe('a sent order’s line', () => {
     // Any other code is the broker's, with its number; a refusal read before 0083 kept none.
     expect(statusText({ ...refused, cancel_retcode: 10_016 }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: بروکر نپذیرفت (کد 10016)')
     expect(statusText({ ...refused, cancel_retcode: null }, fa)).toBe('در انتظار پر شدن · تا 12:52 بروکر · لغو رد شد: بروکر نپذیرفت')
-    // A send refused with 10031, the same words.
-    expect(statusText({ ...ORDER, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031 }, fa)).toBe('رد شد: متاتریدر به سرور بروکر وصل نبود (کد 10031)')
+    // A send refused with 10031, the same words — and that it may have been placed all the same (EXEC-SENT-1: no definite refusal).
+    expect(statusText({ ...ORDER, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031 }, fa)).toBe('رد شد: متاتریدر به سرور بروکر وصل نبود (کد 10031) — شاید گذاشته شده باشد')
   })
 })
 
@@ -76,10 +82,14 @@ describe('S7 — a plan sent again (UX-9 item 1, §128)', () => {
     expect(gateText({ key: 'no-live' }, fa, money, mood)).toBe('✓ این پلن سفارش زنده ندارد')
     expect(gateText({ key: 'resend', last: 'EXPIRED' }, fa, money, mood)).toBe('✓ سفارش قبلی این پلن منقضی شد — ارسال دوباره')
     expect(gateText({ key: 'resend', last: 'REMOVED' }, en, money, mood)).toBe('✓ This plan’s last order was removed — it can be sent again')
-    expect(gateText({ key: 'plan-waiting' }, fa, money, mood)).toBe('✖ سفارش قبلی هنوز منتظر جواب اجراکننده است — تا جوابش نیاید دوباره فرستاده نمی‌شود')
+    expect(gateText({ key: 'plan-waiting', since: '2026-10-22T08:52:00.000Z' }, fa, money, mood)).toBe('✖ اجراکننده از 12:22 جواب نداده — اگر متاتریدر بسته است بازش کنید؛ با روشن شدنش جواب می‌آید')
+    expect(gateText({ key: 'plan-waiting', since: '2026-10-22T08:52:00.000Z' }, en, money, mood)).toBe('✖ The executor has not answered since 12:22 — if MetaTrader is closed, open it: its answer comes when it starts')
     expect(gateText({ key: 'plan-live', expires_broker: '2026-10-22T12:52:00' }, fa, money, mood)).toBe('✖ سفارش این پلن در متاتریدر است (تا 12:52 بروکر) — اول «لغو سفارش»')
     expect(gateText({ key: 'plan-cancelling' }, fa, money, mood)).toBe('✖ لغو سفارش فرستاده شد — منتظر برداشته شدن')
-    expect(gateText({ key: 'plan-unknown' }, fa, money, mood)).toBe('✖ معلوم نیست سفارش قبلی گذاشته شد یا نه — در متاتریدر ببینید')
+    const unknown: GateReason = { key: 'plan-unknown', order: 'k3f9x2ab', refusal: 'SEND_FAILED', retcode: 10_031, look: { read_at: '2026-10-22T08:53:07.250Z', held: null } }
+    expect(gateText(unknown, fa, money, mood)).toBe('✖ متاتریدر جواب روشنی نداد (متاتریدر به سرور بروکر وصل نبود (کد 10031)) — شاید سفارش گذاشته شده باشد. ژورنال دنبالش می‌گردد (آخرین خواندن معامله‌ها 12:23:07).')
+    expect(gateText({ ...unknown, retcode: null }, fa, money, mood)).toContain('(بروکر نپذیرفت) — شاید')
+    expect(readText(null, fa)).toBe('معامله‌ها از آن پس خوانده نشده') // never the account's own 5-second read: the deals'
     expect(gateText({ key: 'plan-filled' }, fa, money, mood)).toBe('✖ سفارش این پلن پر شد — پلن پرشده دوباره فرستاده نمی‌شود')
   })
 

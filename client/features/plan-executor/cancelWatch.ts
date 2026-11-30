@@ -28,10 +28,11 @@ export interface WatchedCancel {
 
 /**
  * What the header's face reads of the newest order (`primaryFaceOf`) — a change in any of it re-reads the day: the status
- * line's poll and the deadline's read both ask it. A cancel's refusal too, which opens the face at once.
+ * line's poll and the deadline's read both ask it. A cancel's refusal too, which opens the face at once — and a settlement's
+ * moment (EXEC-SENT-1), which changes what the order is: not placed, found, turned up.
  */
 export const faceKeyOf = (order: ExecutorOrder | null): string =>
-  (order === null ? '' : `${order.id} ${order.status} ${order.cancel_id ?? ''} ${order.cancel_refusal ?? ''}`)
+  (order === null ? '' : `${order.id} ${order.status} ${order.cancel_id ?? ''} ${order.cancel_refusal ?? ''} ${order.settled_at ?? ''}`)
 
 export const watchedOf = (order: ExecutorOrder | null): WatchedCancel | null =>
   order === null ? null : { orderId: order.id, status: order.status, cancelId: order.cancel_id, refused: order.cancel_refusal !== null, last: isLastRefusal(order) }
