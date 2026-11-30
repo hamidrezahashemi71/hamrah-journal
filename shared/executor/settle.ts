@@ -9,7 +9,7 @@ import { outcomeUnknown } from './plan-orders.ts'
  * 14:37, his answers of 15:48: Q1 = A — by the executor's mark — and Q2 = A). Pure: no clock, no file, no SQL — the read,
  * the request's numbers and the heartbeat's magic are handed in (scope-warden's condition 3). `settleVerdictOf` and
  * `followedEndOf` are the settle pass's (`server/executor/settle-pass.ts`); `markFreeAfter` is S7's (`ownOrdersOfJudged`,
- * `mayBeInMetaTrader`). **A read of another login's judges nothing** (D-1103): an account can be bound to another number,
+ * `mayBeInMetaTrader`); `candidateOf` and `markSeen` are his word's (`settle-owner.ts`, D-1105). **A read of another login's judges nothing** (D-1103): an account can be bound to another number,
  * and that account's orders say nothing of this one's — an absence in them least of all.
  *
  * A **doubt** is a REFUSED row whose answer cannot rule out a placed order (`outcomeUnknown`: DUPLICATE_ID, or a
@@ -79,6 +79,10 @@ export const commentOf = (id: string): string => `H#${id}`
 /** The request's mark on an order: its comment, and — when the heartbeat says it — the EA's magic. */
 export const markOf = (order: Pick<DayOrder, 'comment' | 'magic'>, id: string, magic: number | null): boolean =>
   order.comment === commentOf(id) && (magic === null || order.magic === magic)
+
+/** Whether the read shows any order with this row's comment, of any magic and in any state — of its own login's read. */
+export const markSeen = (row: Pick<ExecutorOrder, 'id' | 'login'>, orders: OrdersRead | null): boolean =>
+  orders !== null && orders.login === row.login && orders.orders.some((order) => order.comment === commentOf(row.id))
 
 /** Whether a read can be judged by the mark at all: its connector reports `connected` and every order's two fields. */
 export function marksReadable(orders: OrdersRead | null): orders is OrdersRead {
@@ -158,6 +162,36 @@ export function followedEndOf(row: Pick<ExecutorOrder, 'login' | 'order_ticket' 
   return found === null || found.status === 'PLACED' ? null : found
 }
 
+/** A comment the EA writes: `H#` and a request's eight characters. */
+const REQUEST_MARK = /^H#[0-9a-z]{8}$/u
+/**
+ * An order set up longer than this before the request was written is not its: the two stamps are two clocks' — MetaTrader's and
+ * this machine's — and a minute is what the broker's clock is measured to (`broker-clock.ts`).
+ */
+export const NAMED_LEAD_SECONDS = 60
+
+/**
+ * **The order he named, as the read shows it** (D-1105; the plan's §2.5) — his «در متاتریدر هست» with its number; null when it
+ * is not this plan's to take. In a read asked after the doubt, of the row's login; the request's own symbol and side (unknown:
+ * none); nobody else's — no other live card's ticket, and, where the read carries the mark, no other request's comment and the
+ * EA's magic (with no heartbeat, its own mark alone); never one older than the request (the deals read reaches back to the
+ * account's opening); and never beside another order that carries this very request's mark: that one is the journal's to find. What it became is what the read shows (V3–V6), never what he says of it.
+ */
+export function candidateOf(row: Row, ticket: string, read: SettleRead | null, facts: SettleFacts): ({ readonly ticket: string } & FoundShape) | null {
+  if (read === null || read.orders === null || read.orders.login !== row.login || read.atMs <= Date.parse(row.updated_at)) return null
+  const { request, magic, heldElsewhere } = facts
+  const order = read.orders.orders.find((one) => one.ticket === ticket)
+  if (order === undefined || request === null || heldElsewhere.has(ticket)) return null
+  if (order.symbol !== request.symbol || order.direction !== (request.side === 'BUY' ? 'LONG' : 'SHORT')) return null
+  if (order.setup_unix < request.createdBrokerUnix - NAMED_LEAD_SECONDS) return null
+  if (read.orders.orders.some((one) => one.ticket !== ticket && one.comment === commentOf(row.id))) return null
+  const own = order.comment === commentOf(row.id)
+  if (!own && order.comment !== undefined && REQUEST_MARK.test(order.comment)) return null
+  if (order.magic !== undefined && !(magic === null ? own : order.magic === magic)) return null
+  const found = foundOf(order, read.deals)
+  return found === null ? null : { ticket, ...found }
+}
+
 /**
  * **S7 after "not placed": may this plan be sent again?** (§2.6; data-integrity-reviewer B1, Q2 = A) — pure on the read
  * itself, never on whether a pass has seen it: only a read asked strictly after the decision, whole and connected,
@@ -170,5 +204,5 @@ export function markFreeAfter(row: Pick<ExecutorOrder, 'id' | 'login' | 'settled
   const orders = read.orders
   if (orders !== null && orders.login !== row.login) return false // another account's read (D-1103)
   if (!marksReadable(orders)) return true
-  return wholeAndConnected(orders) && !orders.orders.some((order) => order.comment === commentOf(row.id))
+  return wholeAndConnected(orders) && !markSeen(row, orders)
 }

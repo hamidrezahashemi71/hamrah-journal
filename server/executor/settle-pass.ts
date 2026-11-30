@@ -1,21 +1,18 @@
-import { brokerStampIso, brokerUnixOfStamp } from '../../shared/broker-clock.ts'
+import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { DEFINITE_REFUSALS, isNotPlaced } from '../../shared/executor/plan-orders.ts'
-import { requestFileOf } from '../../shared/executor/protocol.ts'
-import { parseRequest } from '../../shared/executor/protocol-read.ts'
-import { commentOf, followedEndOf, isDoubt, settleVerdictOf, type FoundShape, type SettleFacts, type SettleRead, type SettleRequest } from '../../shared/executor/settle.ts'
+import { commentOf, followedEndOf, isDoubt, settleVerdictOf, type FoundShape, type SettleRead, type SettleRequest } from '../../shared/executor/settle.ts'
 import { TURN_UP_WORDS, turnUpNoticeOf } from '../../shared/executor/turn-up-notice.ts'
-import { parseDecimalToScaled } from '../../shared/price.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import { DOUBT_REFUSALS, isLive, type ExecutorOrder, type ExecutorStatus } from '../../shared/schemas/executor-order.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { getCard } from '../repository/cards.ts'
 import { listOrdersOfPlan } from '../repository/executor-orders.ts'
-import { cardHolding, followEnd, listSettleRows, overturn, settleFound, settleNotPlaced } from '../repository/executor-settles.ts'
-import { freshJudged, settleReadOf } from './day-facts.ts'
+import { followEnd, listSettleRows, overturn, settleFound, settleNotPlaced } from '../repository/executor-settles.ts'
+import { freshJudged } from './day-facts.ts'
 import { createDueReads } from './due-reads.ts'
-import { heartbeatOf } from './send-conditions.ts'
 import type { ExecutorDeps } from './service.ts'
+import { settleFactsOf, settleReadOf, settleRequestOf } from './settle-facts.ts'
 
 /**
  * **The journal settles a send MetaTrader answered unclearly, by itself — the pass's step after the answers** (EXEC-SENT-1,
@@ -47,23 +44,6 @@ interface Look {
   readonly judged: JudgedDay
   readonly read: SettleRead
   readonly instant: Date
-}
-
-/** The request's own numbers from its file; null — and so never a "not placed" — when it is gone or is not this PLACE. */
-function requestOf(deps: ExecutorDeps, row: ExecutorOrder): SettleRequest | null {
-  const text = deps.files.read(requestFileOf(row.login, row.id))
-  const request = text === null ? null : parseRequest(text)
-  if (request?.op !== 'PLACE' || request.id !== row.id) return null
-  return { symbol: request.symbol, side: request.side, lotsHundredths: parseDecimalToScaled(request.lots, 100, 'volume'), createdBrokerUnix: brokerUnixOfStamp(request.created_broker) }
-}
-
-function factsFor(deps: ExecutorDeps, row: ExecutorOrder, { read, instant }: Look, request: SettleRequest | null): SettleFacts {
-  const named = (read.orders?.orders ?? []).filter((order) => order.comment === commentOf(row.id))
-  const held = named.flatMap(({ ticket }): (readonly [string, string])[] => {
-    const card = cardHolding(deps.db, { accountId: row.account_id, ticket, but: row.plan_card_id })
-    return card === null ? [] : [[ticket, card]]
-  })
-  return { magic: heartbeatOf(deps.files, row.login, instant)?.beat.magic ?? null, request, heldElsewhere: new Map(held) }
 }
 
 /**
@@ -98,8 +78,8 @@ function settleRow(deps: SettleDeps, row: ExecutorOrder, look: Look, once: Once)
   // The request is V9's belt and nothing else: one that cannot be read is reported and leaves nothing "not placed" — and
   // never keeps an order MetaTrader shows from being found (data-integrity-reviewer's m3).
   let request: SettleRequest | null = null
-  if (isDoubt(row)) once(`request|${row.id}`, () => { request = requestOf(deps, row) })
-  const verdict = settleVerdictOf(row, read, factsFor(deps, row, look, request))
+  if (isDoubt(row)) once(`request|${row.id}`, () => { request = settleRequestOf(deps, row) })
+  const verdict = settleVerdictOf(row, read, settleFactsOf(deps, row, read, instant, request))
   if (isNotPlaced(row)) {
     if (verdict.verdict !== 'found' || row.settled_by === null || row.settled_at === null) return
     if (!overturn(deps.db, { ...on, ...verdict, was: { by: row.settled_by, at: row.settled_at } })) return

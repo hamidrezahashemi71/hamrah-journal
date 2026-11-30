@@ -8,7 +8,7 @@ import { COLUMNS, rowOf } from './executor-orders.ts'
  * **The ledger's settlements — all their SQL** (`executor_settlements` and the three columns of 0086; EXEC-SENT-1, D-1102),
  * beside `executor-orders.ts` (which gained only its `COLUMN_LIST`) and `executor-cancels.ts`. It imports nothing of the
  * executor's own folder: the definite refusals and every rule arrive as plain arguments (scope-warden's condition 4).
- * The journal's writes are called by its settle pass (`server/executor/settle-pass.ts`, D-1104); his word is session 3's.
+ * The journal's writes are called by its settle pass (`server/executor/settle-pass.ts`, D-1104), his word by `settle-owner.ts` (D-1105).
  *
  * - **Each write is one synchronous transaction** (scope-warden's condition 1): the row's state read, its swap
  *   `UPDATE … WHERE <exact prior state>`, and — if and only if that changed one row — one plain `INSERT` of the decision
@@ -26,7 +26,8 @@ interface Judged {
   readonly id: string
   /** The answer the row's state came from — its `last_ack_n`: an EA answer applied since changes nothing (R1). */
   readonly n: number
-  /** When it was decided (UTC), and when the read it judged was asked (the journal's; null for his word). */
+  /** When it was decided (UTC), and when the read it judged was asked — the journal's, and the one his «هست» was found in;
+   * null for his «نیست», which no read justifies. */
   readonly at: string
   readonly readAt: string | null
 }

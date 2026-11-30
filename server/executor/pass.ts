@@ -11,10 +11,10 @@ import { getAccount } from '../repository/accounts.ts'
 import { getCard } from '../repository/cards.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
 import { keptRetcodeOf, markCancelRefused } from '../repository/executor-cancels.ts'
-import { applyAck, listAwaitingAnswers, listOrdersOfPlan } from '../repository/executor-orders.ts'
-import { setShowOnChart } from '../repository/plan-chart.ts'
+import { applyAck, listAwaitingAnswers } from '../repository/executor-orders.ts'
 import { getClosure } from '../repository/plan-closures.ts'
 import { writeCancel } from './cancel.ts'
+import { followChart } from './follow-chart.ts'
 import { announceRefusals, type RefusedCancel } from './refused-notice.ts'
 import { retryRefused } from './retry-pass.ts'
 import type { ExecutorDeps } from './service.ts'
@@ -60,34 +60,16 @@ export interface ExecutorPass {
 
 export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cause: unknown) => void }): ExecutorPass {
   const report = deps.report ?? console.error
-  const settle = createSettlePass({ ...deps, report, follow: followChart })
+  const follow = (order: ExecutorOrder, status: ExecutorOrder['status']): void => { followChart(deps.db, order, status, report) }
+  const settle = createSettlePass({ ...deps, report, follow })
 
   function readAnswers(order: ExecutorOrder, at: string): void {
     for (let n = order.last_ack_n + 1; ; n += 1) {
       const text = deps.files.read(ackFileOf(order.login, order.id, n))
       const ack = text === null ? null : parseAck(text)
       if (ack?.id !== order.id || !applyAck(deps.db, order.id, n, ack, at)) return
-      followChart(order, ack.status)
+      follow(order, ack.status)
       if (!isLive(ack.status)) return // an end is the last answer: nothing after FILLED, REMOVED, EXPIRED or REFUSED
-    }
-  }
-
-  /**
-   * **The chart follows the order** (UX-11 item 2, reading (B) as he ruled it; D-1031): placed, its plan's «نمایش روی
-   * چارت» is switched on — a live order shows; expired, cancelled or removed by its price, switched off — unless another
-   * order of the plan is live. A refusal, a DRY_RUN answer or a fill changes nothing (a filled plan is no longer open and
-   * draws nothing). Through the mark's one writer, as his press — no revision; the plans file follows on its tick. A
-   * write the writer refuses is reported and the answer stands.
-   */
-  function followChart(order: ExecutorOrder, status: ExecutorOrder['status']): void {
-    if (order.plan_card_id === null || (status !== 'PLACED' && status !== 'REMOVED' && status !== 'EXPIRED')) return
-    const planId = order.plan_card_id
-    const anotherLive = listOrdersOfPlan(deps.db, planId).some((one) => one.id !== order.id && isLive(one.status))
-    if (status !== 'PLACED' && anotherLive) return
-    try {
-      setShowOnChart(deps.db, planId, status === 'PLACED')
-    } catch (cause: unknown) {
-      report(cause)
     }
   }
 

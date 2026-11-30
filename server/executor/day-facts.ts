@@ -1,6 +1,6 @@
 import { isNotPlaced, ownOrdersOf, type OwnOrders } from '../../shared/executor/plan-orders.ts'
 import { JUDGED_FRESH_MS, type SendFacts } from '../../shared/executor/send-gates.ts'
-import { isDoubt, markFreeAfter, type SettleRead } from '../../shared/executor/settle.ts'
+import { isDoubt, markFreeAfter } from '../../shared/executor/settle.ts'
 import type { Dealt } from '../../shared/plan-lapse.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
@@ -8,6 +8,7 @@ import { headerCallDay } from '../http/account-broker-day.ts'
 import { endsKeyOf, type EndsMark, type JudgedDay } from '../live/judged-day.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
 import type { ExecutorDeps } from './service.ts'
+import { settleReadOf } from './settle-facts.ts'
 
 /**
  * **What the day says, for any plan of the account** — the part of the facts that is not the plan, the send dialog's
@@ -37,11 +38,6 @@ export function dealtOfJudged(judged: Pick<JudgedDay, 'deals' | 'dealsAtMs'> | n
 
 /** What S7 reads of each order: `ownOrdersOf`'s fields, when its row last moved — its end, once it ended — and its decision. */
 type OwnOrder = Parameters<typeof ownOrdersOf>[0][number] & Pick<ExecutorOrder, 'updated_at' | 'id' | 'login' | 'settled_at'>
-
-/** The judging's deals read as the settle rules take it (EXEC-SENT-1): its moment, its orders, its deals. Null with no read. */
-export function settleReadOf(judged: Pick<JudgedDay, 'deals' | 'dealsAtMs' | 'ordersRead'> | null): SettleRead | null {
-  return judged === null || judged.dealsAtMs === null ? null : { atMs: judged.dealsAtMs, orders: judged.ordersRead ?? null, deals: judged.deals }
-}
 
 /**
  * **S7's own orders at a send** (UX-9, D-1013) — `ownOrdersOf` over the deals of the guard's read, and then **an end

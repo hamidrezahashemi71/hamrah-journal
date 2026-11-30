@@ -37,8 +37,8 @@ export interface JudgedDay {
 
 /**
  * **An account's ended executor orders, as the ledger holds them** (DEALS-1, D-1048): a count that rises by every end —
- * and, since EXEC-SENT-1, by every decision about a doubt, so it never falls — and when the latest ended (ms; null with
- * none). A deals read is asked again after each, and records which it followed — on any clock, a count orders what a
+ * and, since EXEC-SENT-1, by every decision about a doubt, so it only rises until a restore replaces the rows whole — and when
+ * the latest ended (ms; null with none). A deals read is asked again after each, and records which it followed — on any clock, a count orders what a
  * standing clock's stamps cannot. Lent by the executor (`executorJudgings`); core names no module.
  */
 export interface EndsMark {

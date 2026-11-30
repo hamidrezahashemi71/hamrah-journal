@@ -322,3 +322,4 @@ apply: each was born behind the rule.
 | SIG-HIST-1 (D-1077) | GET | `/api/terminal/range/:symbol` | — | no (reads MetaTrader's M1 bars, writes nowhere) | refused: another site · a rebound name |
 | SIG-HIST-1 (D-1078) | GET | `/api/signals/accounts/:id/table` | — | no | refused: another site · a rebound name |
 | SIG-HIST-1 (D-1076) | POST | `/api/signals/accounts/:id/csv` | json (`{}` refused) | a file outside the journal, in a folder he picks | refused: another site · a rebound name |
+| EXEC-SENT-1 (D-1105) | POST | `/api/executor/orders/:id/settle` | json (`{}` refused: `said` is required) | yes — the executor's ledger alone (an order's settlement and its decision); no file, no MetaTrader | refused: another site · a rebound name |

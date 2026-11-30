@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { deal } from '../live-guard/test-facts.ts'
 import type { DayOrder, OrdersRead } from '../schemas/day-order.ts'
 import type { Deal } from '../schemas/deal.ts'
-import { followedEndOf, isDoubt, markFreeAfter, markOf, SETTLE_ABSENT_AFTER_MS, settleVerdictOf, type SettleFacts, type SettleRead } from './settle.ts'
+import { candidateOf, followedEndOf, isDoubt, markFreeAfter, markOf, markSeen, NAMED_LEAD_SECONDS, SETTLE_ABSENT_AFTER_MS, settleVerdictOf, type SettleFacts, type SettleRead } from './settle.ts'
 
 /**
  * **The verdict table, row by row at its edges** (EXEC-SENT-1, the plan's §2.3 and §7.1; D-1102) — pure, so every row is
@@ -240,3 +240,58 @@ describe('markFreeAfter — S7 after "not placed" (B1, Q2 = A)', () => {
   })
 })
 
+
+/**
+ * **The order he names** (D-1105) — on his send of 2026-11-24 13:05, its comment rewritten by the broker so that the journal's
+ * own rule finds nothing. Each clause alone is `settle-owner.integration.test.ts`'s; here its edges. Red-proofs, this file
+ * alone: the read at the doubt's very moment; a comment that only looks like a mark taken for one; another request's order.
+ */
+describe('his «در متاتریدر هست» — the order he names, as the read shows it', () => {
+  const named = order({ comment: '' })
+  const TICKET = 'ORDER:405771851'
+  const taken = (read_: SettleRead | null, facts: SettleFacts = FACTS) => candidateOf(ROW, TICKET, read_, facts)
+
+  it('is what the read shows of it: waiting, expired, filled at its first deal', () => {
+    expect(taken(read(5_000, [handOrder, named]))).toEqual({ ticket: TICKET, status: 'PLACED', position: null, endedBroker: null })
+    expect(taken(read(5_000, [{ ...named, state: 'EXPIRED', done_unix: brokerUnix('2026-11-24T13:57:00') }]))).toEqual({ ticket: TICKET, status: 'EXPIRED', position: null, endedBroker: '2026-11-24T13:57:00' })
+    const filled = { ...named, state: 'FILLED', position_id: 405_771_851 } as const
+    expect(taken(read(5_000, [filled], { deals: [fill({ order: 405_771_851, position_id: 405_771_851 })] }))).toMatchObject({ status: 'FILLED', position: 'POSITION:405771851' })
+    expect(taken(read(5_000, [filled]))).toBeNull()
+  })
+
+  it('needs a read asked strictly after the doubt', () => {
+    expect(taken(null)).toBeNull()
+    expect(taken(read(0, [named]))).toBeNull()
+    expect(taken(read(1, [named]))).not.toBeNull()
+    expect(taken({ ...read(5_000, [named]), orders: null })).toBeNull()
+  })
+
+  it('is nobody else’s: a comment that is a request’s mark is that request’s; one that only looks like it is no mark', () => {
+    expect(taken(read(5_000, [{ ...named, comment: 'H#umb3jene' }]))).toBeNull()
+    for (const comment of ['H#umb3jen', 'H#umb3jene2', 'h#umb3jene', 'H#UMB3JENE', 'note']) expect(taken(read(5_000, [{ ...named, comment }]))).not.toBeNull()
+    expect(taken(read(5_000, [named]), { ...FACTS, heldElsewhere: new Map([[TICKET, 'P-AAAAA']]) })).toBeNull()
+  })
+
+  it('with no heartbeat only its own mark is the executor’s; with one, the EA’s magic is — never a hand order’s', () => {
+    expect(taken(read(5_000, [named]), { ...FACTS, magic: null })).toBeNull()
+    expect(taken(read(5_000, [order()]), { ...FACTS, magic: null })).not.toBeNull()
+    expect(taken(read(5_000, [order({ magic: 1 })]))).toBeNull()
+    expect(taken(read(5_000, [{ ...named, magic: null }]))).toBeNull()
+  })
+
+  it('is never older than the request — by a minute, what the broker’s clock is measured to', () => {
+    const setup = (before: number) => ({ ...named, setup_unix: REQUEST.createdBrokerUnix - before })
+    expect(taken(read(5_000, [setup(NAMED_LEAD_SECONDS + 1)]))).toBeNull()
+    expect(taken(read(5_000, [setup(NAMED_LEAD_SECONDS)]))).not.toBeNull()
+    expect(taken(read(5_000, [{ ...setup(86_400), comment: 'H#wrns80gb' }]))).toBeNull()
+  })
+
+  it('a read that shows this request’s mark on any order says so, whatever its magic or state — of its own login’s read', () => {
+    const shown = order({ magic: 777, state: 'CANCELED', done_unix: brokerUnix('2026-11-24T13:30:00') })
+    expect(markSeen(ROW, orders([handOrder, shown]))).toBe(true)
+    expect(markSeen(ROW, orders([handOrder, shown], { connected: false, refused: 3 }))).toBe(true)
+    expect(markSeen(ROW, orders([handOrder]))).toBe(false)
+    expect(markSeen(ROW, orders([shown], { login: LOGIN + 1 }))).toBe(false)
+    expect(markSeen(ROW, null)).toBe(false)
+  })
+})

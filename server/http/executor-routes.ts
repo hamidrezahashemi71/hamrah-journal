@@ -8,12 +8,13 @@ import {
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
 import { SendConditionsSchema, type SendConditions } from '../../shared/schemas/exec-send.ts'
+import { SettleSaidSchema } from '../../shared/schemas/exec-settle.ts'
 import { PlanDraftSchema } from '../../shared/schemas/plan-draft.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
 import { replaceOrder, replacePreview, type ReplaceWait } from '../executor/replace.ts'
-import { cancelByOwner, preflight, send, type ExecutorDeps } from '../executor/service.ts'
+import { cancelByOwner, preflight, send, settleByOwner, type ExecutorDeps } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
 import { judgedQuote } from './quote.ts'
@@ -113,6 +114,16 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
         return outcome.refused === 'bad-input' ? c.json({ error: outcome.detail }, 400) : c.json(outcome, 409)
       }
       return outcome.outcome === 'sent' ? c.json(outcome, 201) : c.json(outcome, 200)
+    })
+
+    /**
+     * **His word on a send MetaTrader answered unclearly** (EXEC-SENT-1, D-1105): «در متاتریدر نیست», or «هست» with its number.
+     * The ledger alone is written; 409 `settled` (the journal's read already says what became of it) or `not-a-candidate`.
+     */
+    .post('/orders/:id/settle', orderId, zValidator('json', SettleSaidSchema), (c) => {
+      const outcome = settleByOwner(deps, c.req.valid('param').id, c.req.valid('json'))
+      if (!('refused' in outcome)) return c.json(outcome)
+      return outcome.refused === 'not-found' ? c.json(notFound, 404) : c.json(outcome, 409)
     })
 
     /** Settings → «حساب»: the switch as stored, the EA's last heartbeat for this login, and whether a token is set. */
