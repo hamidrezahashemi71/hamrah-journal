@@ -110,6 +110,10 @@ No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framew
     What this tree holds — a new migration, uncommitted code — is invisible to his journal until he
     releases it. `/api/health` on 8787 (`code_root`, `commit`, `build`) and the connector's `/health`
     (`commit`) say what is live (D-308).
+    **Amended by the owner's word, 2026-11-26 11:59:** a PLAN-ONLY session may read a COPY of his database
+    (db + -wal + -shm together, in a scratch folder outside the repository), read-only, deleted before it
+    stops, and says so in its report; a BUILD session never opens his data in any form; no session ever
+    touches his live services, his live checkout or the live files themselves.
 19. **A session's hand-over is one line** (DEPLOY-1, D-971; it replaced D-309's three commands). After the
     full `pnpm verify` is green **on the commit's own tree** — `ready to commit: yes`, and the `tree:` it
     names equals `git rev-parse <commit>^{tree}` (an untracked file in the gate's tree makes the commit
