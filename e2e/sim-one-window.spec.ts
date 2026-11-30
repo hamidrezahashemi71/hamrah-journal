@@ -10,6 +10,7 @@ import { openDb } from '../server/db/connection.ts'
 import { E2E_DATA_ROOT, MAX_SHARDS } from '../server/db/e2e-root.ts'
 import { currentRun, DEFAULT_API_PORT, simWindowPorts, testShard } from '../server/dev/test-ports.ts'
 import { exportText } from '../server/test-support/bar-day.ts'
+import { rowsPrint } from '../server/test-support/rows-print.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
 import { goldPlan } from './journal-api.ts'
 import { toastOf } from './helpers.ts'
@@ -49,13 +50,10 @@ function journalPrint(root: string): string {
     if (/hamrah\.db(-wal|-shm)?$/.test(name)) continue // the rows are read below: a checkpoint moves bytes, not facts
     hash.update(name).update(fs.readFileSync(file))
   }
-  // The one factory's readonly connection (rule 4), and every table in one read: a write between two tables is never half-seen.
+  // The one factory's readonly connection (rule 4); every table in one read, whatever its shape (`rows-print.ts`).
   const db = openDb(path.join(root, 'hamrah.db'), { readonly: true })
   try {
-    db.transaction(() => {
-      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as { name: string }[]
-      for (const { name } of tables) hash.update(name).update(JSON.stringify(db.prepare(`SELECT * FROM "${name}" ORDER BY rowid`).all()))
-    })()
+    hash.update(rowsPrint(db))
   } finally {
     db.close()
   }
