@@ -145,14 +145,20 @@ export function listSettleRows(db: Db, accountId: string, definite: readonly num
   return rows.map(rowOf)
 }
 
-/**
- * **The account's unsettled doubts inside the window their order could be live at all** (`LIVE_NOW`'s window, for REFUSED
- * rows) — what an account's delete is to count with its live orders (§2.6; data-integrity-reviewer's minor). Bound `now`.
- */
+/** An unsettled doubt inside the window its order could be live at all — `LIVE_NOW`'s window, for REFUSED rows. Bound `now`. */
+const DOUBT_IN_LIFE = `status = 'REFUSED' AND settled_by IS NULL AND ${UNCLEAR}
+  AND COALESCE(unixepoch(expires_at, 'subsec') + ${String(END_GRACE_MS / 1000)}, unixepoch(created_at, 'subsec') + ${String(LIVE_FOR_MS / 1000)}) > unixepoch(@now, 'subsec')`
+
+/** The account's unsettled doubts inside that window — what its delete counts with its live orders (§2.6, rule 6). */
 export function countDoubtsInLife(db: Db, accountId: string, now: string, definite: readonly number[]): number {
-  return (db.prepare(`SELECT COUNT(*) AS n FROM executor_orders WHERE account_id = @accountId AND status = 'REFUSED' AND settled_by IS NULL AND ${UNCLEAR}
-      AND COALESCE(unixepoch(expires_at, 'subsec') + ${String(END_GRACE_MS / 1000)}, unixepoch(created_at, 'subsec') + ${String(LIVE_FOR_MS / 1000)}) > unixepoch(@now, 'subsec')`)
+  return (db.prepare(`SELECT COUNT(*) AS n FROM executor_orders WHERE account_id = @accountId AND ${DOUBT_IN_LIFE}`)
     .get({ accountId, now, definite: JSON.stringify(definite) }) as { n: number }).n
+}
+
+/** Their ids, of every account — the rows a restore must not forget (`refuseLosingLiveOrders`). */
+export function listDoubtsInLife(db: Db, now: string, definite: readonly number[]): string[] {
+  const rows = db.prepare(`SELECT id FROM executor_orders WHERE ${DOUBT_IN_LIFE} ORDER BY id`).all({ now, definite: JSON.stringify(definite) }) as { id: string }[]
+  return rows.map((row) => row.id)
 }
 
 /** Every decision as a backup holds it — ordered so two backups of one journal are byte-equal. */

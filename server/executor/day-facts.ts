@@ -1,6 +1,6 @@
 import { isNotPlaced, ownOrdersOf, type OwnOrders } from '../../shared/executor/plan-orders.ts'
 import { JUDGED_FRESH_MS, type SendFacts } from '../../shared/executor/send-gates.ts'
-import { markFreeAfter, type SettleRead } from '../../shared/executor/settle.ts'
+import { isDoubt, markFreeAfter, type SettleRead } from '../../shared/executor/settle.ts'
 import type { Dealt } from '../../shared/plan-lapse.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
@@ -36,10 +36,10 @@ export function dealtOfJudged(judged: Pick<JudgedDay, 'deals' | 'dealsAtMs'> | n
 }
 
 /** What S7 reads of each order: `ownOrdersOf`'s fields, when its row last moved — its end, once it ended — and its decision. */
-type OwnOrder = Parameters<typeof ownOrdersOf>[0][number] & Pick<ExecutorOrder, 'updated_at' | 'id' | 'settled_at'>
+type OwnOrder = Parameters<typeof ownOrdersOf>[0][number] & Pick<ExecutorOrder, 'updated_at' | 'id' | 'login' | 'settled_at'>
 
-/** The judging's deals read as the settle rules take it (EXEC-SENT-1): its moment, its orders (none handed on yet), its deals. */
-function settleReadOf(judged: Pick<JudgedDay, 'deals' | 'dealsAtMs' | 'ordersRead'> | null): SettleRead | null {
+/** The judging's deals read as the settle rules take it (EXEC-SENT-1): its moment, its orders, its deals. Null with no read. */
+export function settleReadOf(judged: Pick<JudgedDay, 'deals' | 'dealsAtMs' | 'ordersRead'> | null): SettleRead | null {
   return judged === null || judged.dealsAtMs === null ? null : { atMs: judged.dealsAtMs, orders: judged.ordersRead ?? null, deals: judged.deals }
 }
 
@@ -64,6 +64,16 @@ export function ownOrdersOfJudged(orders: readonly OwnOrder[], judged: Pick<Judg
   if (orders.some(unread)) return { pass: false, reason: { key: 'no-facts' } }
   const read = settleReadOf(judged)
   return orders.some((order) => isNotPlaced(order) && !markFreeAfter(order, read)) ? { pass: false, reason: { key: 'settle-read' } } : own
+}
+
+/**
+ * **An order the ledger calls REFUSED that may be in MetaTrader all the same** (EXEC-SENT-1, D-1103; data-integrity-reviewer's
+ * M2) — an unsettled doubt, at any age (S2's reasoning: an orphan on a DAY or GTC symbol outlives any window), or one
+ * settled not placed that no read has freed (`markFreeAfter`, the very rule its own plan is freed by, on the read itself:
+ * B1). An either/or alternative is not sent while one stands, as while an order is SENT or PLACED.
+ */
+export function mayBeInMetaTrader(order: OwnOrder, judged: Pick<JudgedDay, 'deals' | 'dealsAtMs' | 'ordersRead'> | null): boolean {
+  return isDoubt(order) || (isNotPlaced(order) && !markFreeAfter(order, settleReadOf(judged)))
 }
 
 /**

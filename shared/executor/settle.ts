@@ -8,7 +8,9 @@ import { outcomeUnknown } from './plan-orders.ts'
  * **A send MetaTrader answered unclearly, settled from its own orders** (EXEC-SENT-1, D-1102; his ruling of 2026-11-25
  * 14:37, his answers of 15:48: Q1 = A — by the executor's mark — and Q2 = A). Pure: no clock, no file, no SQL — the read,
  * the request's numbers and the heartbeat's magic are handed in (scope-warden's condition 3). Nothing calls
- * `settleVerdictOf` yet: the settle pass is EXEC-SENT-1's session 2. `markFreeAfter` is S7's (`ownOrdersOfJudged`).
+ * `settleVerdictOf` yet: the settle pass is EXEC-SENT-1's session 2. `markFreeAfter` is S7's (`ownOrdersOfJudged`,
+ * `mayBeInMetaTrader`). **A read of another login's judges nothing** (D-1103): an account can be bound to another number,
+ * and that account's orders say nothing of this one's — an absence in them least of all.
  *
  * A **doubt** is a REFUSED row whose answer cannot rule out a placed order (`outcomeUnknown`: DUPLICATE_ID, or a
  * SEND_FAILED whose code is not a definite refusal) and that nobody has settled. Its order is the executor's when it
@@ -56,7 +58,7 @@ export type SettleVerdict =
   /** V9: whole, connected, a minute after the doubt, no mark, no fill of its numbers. */
   | { readonly verdict: 'not-placed' }
 
-type Row = Pick<ExecutorOrder, 'id' | 'status' | 'refusal' | 'retcode' | 'settled_by' | 'updated_at'>
+type Row = Pick<ExecutorOrder, 'id' | 'login' | 'status' | 'refusal' | 'retcode' | 'settled_by' | 'updated_at'>
 
 /** A doubt: REFUSED, unclear, and nobody's decision yet (`outcomeUnknown` reads `settled_by` too). */
 export const isDoubt = (row: Pick<ExecutorOrder, 'status' | 'refusal' | 'retcode' | 'settled_by'>): boolean => outcomeUnknown(row)
@@ -114,6 +116,7 @@ const NONE = (why: 'unread' | 'unmarked' | 'looking'): SettleVerdict => ({ verdi
  */
 export function settleVerdictOf(row: Row, read: SettleRead | null, facts: SettleFacts): SettleVerdict {
   if (read === null || read.atMs <= Date.parse(row.updated_at)) return NONE('unread') // V1
+  if (read.orders !== null && read.orders.login !== row.login) return NONE('unread') // another account's read (D-1103)
   const orders = read.orders
   if (!marksReadable(orders)) return NONE('unmarked') // V2
   const named = orders.orders.filter((order) => order.comment === commentOf(row.id))
@@ -135,9 +138,10 @@ export function settleVerdictOf(row: Row, read: SettleRead | null, facts: Settle
  * than EXEC-SENT-1, the simulator's terminal, or a judging that handed on no orders — falls back to DEALS-1's rule: any
  * read after the decision frees it (N4; never his release pairing, which restarts both from one commit).
  */
-export function markFreeAfter(row: Pick<ExecutorOrder, 'id' | 'settled_at'>, read: SettleRead | null): boolean {
+export function markFreeAfter(row: Pick<ExecutorOrder, 'id' | 'login' | 'settled_at'>, read: SettleRead | null): boolean {
   if (read === null || row.settled_at === null || read.atMs <= Date.parse(row.settled_at)) return false
   const orders = read.orders
+  if (orders !== null && orders.login !== row.login) return false // another account's read (D-1103)
   if (!marksReadable(orders)) return true
   return wholeAndConnected(orders) && !orders.orders.some((order) => order.comment === commentOf(row.id))
 }

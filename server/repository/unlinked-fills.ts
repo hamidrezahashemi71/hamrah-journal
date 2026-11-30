@@ -1,6 +1,7 @@
 import { DEFINITE_REFUSALS } from '../../shared/executor/plan-orders.ts'
 import type { Db } from '../db/connection.ts'
 import { visible } from './card-visibility.ts'
+import { countDoubtsInLife, listDoubtsInLife } from './executor-settles.ts'
 
 /**
  * **The executor's fills that a #trade holds with no plan** (UX-9 4a, D-1012; the owner's count, his Q1). Read only.
@@ -51,6 +52,14 @@ export function listUnlinkedFills(db: Db, tradeKind: string): UnlinkedFill[] {
  * `unlinked-fills.integration.test.ts` holds the two equal row by row.
  */
 const DEFINITE = DEFINITE_REFUSALS.map((code) => String(code)).join(', ')
+
+/**
+ * **An unsettled doubt whose order's window is not over counts as live wherever its row would be lost** (EXEC-SENT-1, D-1103):
+ * the account's delete (§2.6) and a restore's `refuseLosingLiveOrders`. Here, where core already reads the definite list
+ * (C13: no second file of core reaches into the executor for it).
+ */
+export const countUnclearInLife = (db: Db, accountId: string, now: string): number => countDoubtsInLife(db, accountId, now, DEFINITE_REFUSALS)
+export const listUnclearInLife = (db: Db, now: string): string[] => listDoubtsInLife(db, now, DEFINITE_REFUSALS)
 
 export function listUnnamedOrders(db: Db): UnnamedOrders[] {
   return db

@@ -19,7 +19,7 @@ const ended = Date.parse(ENDED_AT)
 type Row = Parameters<typeof ownOrdersOfJudged>[0][number]
 const order = (status: ExecutorOrder['status'], more: Partial<Row> = {}): Row => ({
   status, refusal: null, retcode: null, cancel_id: null, expires_broker: '2026-10-12T13:00:00', created_at: '2026-10-12T08:00:00.000Z',
-  order_ticket: 'ORDER:385816903', updated_at: ENDED_AT, id: 'ord00001', doubt: null, settled_by: null, settled_at: null, ...more,
+  order_ticket: 'ORDER:385816903', updated_at: ENDED_AT, id: 'ord00001', login: 53_270_668, doubt: null, settled_by: null, settled_at: null, ...more,
 })
 const read = (dealsAtMs: number | null, orders: readonly number[] = [], ordersRead?: OrdersRead) =>
   ({ deals: orders.map((n) => deal({ entry: 'IN', order: n })), dealsAtMs, ...(ordersRead === undefined ? {} : { ordersRead }) })
@@ -81,7 +81,7 @@ describe('S7 after a doubt settled not placed', () => {
     position_id: null, volume_lots_hundredths: 10, price_scale: 100, entry_scaled: 361_760, stop_scaled: null, target_scaled: null, magic: 26_102_201, comment: 'H#wrns80gb',
   }
   const theirs: DayOrder = { ...mine, ticket: 'ORDER:405770001', magic: 0, comment: '' }
-  const ordersRead = (orders: readonly DayOrder[], more: Partial<OrdersRead> = {}): OrdersRead => ({ orders, refused: 0, connected: true, ...more })
+  const ordersRead = (orders: readonly DayOrder[], more: Partial<OrdersRead> = {}): OrdersRead => ({ login: 53_270_668, orders, refused: 0, connected: true, ...more })
 
   it('waits for a read after the decision — none, one of its very moment, or one the executor nulled, is `settle-read`', () => {
     expect(ownOrdersOfJudged([notPlaced], null)).toEqual({ pass: false, reason: { key: 'settle-read' } })

@@ -4,6 +4,7 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { countAccountChildren, deleteAccount, getAccount, setAccountArchived } from '../repository/accounts.ts'
 import { countLiveOrders } from '../repository/executor-orders.ts'
+import { countUnclearInLife } from '../repository/unlinked-fills.ts'
 import { monthDayTally } from '../domain/month-tally.ts'
 import { countCardsByDayInMonth, listBalanceAffectingCards } from '../repository/cards.ts'
 import { accountBalanceMinor, accountPerformanceOf } from './account-balance.ts'
@@ -24,12 +25,16 @@ export function accountRoutes({ db, now, mediaRoot }: { db: Db; now: () => Date;
      * **Deleting an account, and its cards, images and every row it holds** (moved here from `app.ts` with EXEC-1, that
      * file being at its ceiling). **Refused while an order sent from one of its plans may still be live** (409;
      * data-integrity-reviewer, M5): the cascade would remove its ledger row, and nothing could then cancel an order that
-     * MetaTrader still holds — «لغو سفارش» first, or wait for it to end.
+     * MetaTrader still holds — «لغو سفارش» first, or wait for it to end. Since EXEC-SENT-1 a send MetaTrader answered
+     * unclearly counts too, unsettled and inside its order's window: that order may be waiting there (§2.6, D-1103).
      */
     .delete('/accounts/:id', (c) => {
       const id = c.req.param('id')
-      const live = countLiveOrders(db, id, now().toISOString())
-      if (live > 0) return c.json({ error: `${String(live)} order${live === 1 ? '' : 's'} sent from a plan may still be live in MetaTrader — cancel ${live === 1 ? 'it' : 'them'} first`, live_orders: live }, 409)
+      const at = now().toISOString()
+      const unclear = countUnclearInLife(db, id, at)
+      const live = countLiveOrders(db, id, at) + unclear
+      const wayOut = unclear === 0 ? `cancel ${live === 1 ? 'it' : 'them'} first` : `cancel or settle ${live === 1 ? 'it' : 'them'} first, or wait until ${live === 1 ? 'it ends' : 'they end'}`
+      if (live > 0) return c.json({ error: `${String(live)} order${live === 1 ? '' : 's'} sent from a plan may still be live in MetaTrader — ${wayOut}`, live_orders: live }, 409)
       const removed = deleteAccount(db, mediaRoot, id)
       return removed === null ? c.json({ error: 'not found' } as const, 404) : c.json(removed)
     })

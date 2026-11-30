@@ -71,11 +71,13 @@ export const DayOrderRefusalSchema = z.strictObject({
 })
 
 /**
- * **A deals read's orders, as the executor judges the mark on them** (EXEC-SENT-1, D-1102): the orders, how many the
- * connector refused, and `connected` — null when the connector did not say (one before D-1101). Handed on by the guard
- * beside the deals (`JudgedDay.ordersRead`) from EXEC-SENT-1's session 2; core holds the shape, the module judges it.
+ * **A deals read's orders, as the executor judges the mark on them** (EXEC-SENT-1, D-1102): whose they are, the orders, how
+ * many the connector refused, and `connected` — null when the connector did not say (one before D-1101). Handed on by the
+ * guard beside the deals (`JudgedDay.ordersRead`); core holds the shape, the module judges it.
  */
 export interface OrdersRead {
+  /** The login MetaTrader was on when it read them (D-1103): an account bound to another since is not judged by it. */
+  readonly login: number
   readonly orders: readonly DayOrder[]
   readonly refused: number
   readonly connected: boolean | null

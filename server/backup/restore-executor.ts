@@ -6,6 +6,7 @@ import { listAllSettlements, putBackSettlement } from '../repository/executor-se
 import { listAllChartLines, putBackChartLines } from '../repository/plan-chart.ts'
 import { listAllHandHolds, putBackHandHold } from '../repository/plan-hand-holds.ts'
 import { listAllPlanSweeps, putBackPlanSweep } from '../repository/plan-sweeps.ts'
+import { listUnclearInLife } from '../repository/unlinked-fills.ts'
 import { BackupRefused } from './refusal.ts'
 
 /**
@@ -45,13 +46,20 @@ export function putBackExecutorRows(db: Db, journal: Backup): void {
  * **A restore that would forget a live order is refused** (data-integrity-reviewer, M4) — before anything is touched.
  * An order sent after the backup and still live in MetaTrader would lose its row: no E-6 cancel, no PLAN_CLOSED cancel,
  * S7 letting the plan be sent again, «از پلن» of its fill read MANUAL. «لغو سفارش» first, or wait for it to end.
+ *
+ * **A send MetaTrader answered unclearly is such an order too** (EXEC-SENT-1, D-1103; data-integrity-reviewer's minor 2 on
+ * 0086 — older than EXEC-SENT-1: the check read SENT and PLACED alone since 0044): unsettled and inside its order's window,
+ * its order may be waiting in MetaTrader, and a restore that forgot its row would forget the order with it.
  */
 export function refuseLosingLiveOrders(db: Db, journal: Backup, now: Date): void {
   const held = new Set((journal.executor_orders ?? []).map((order) => order.id))
-  const lost = listAllExecutorOrders(db).filter((order) => isLiveAt(order, now.getTime()) && !held.has(order.id))
+  const unclear = new Set(listUnclearInLife(db, now.toISOString()))
+  const lost = listAllExecutorOrders(db).filter((order) => (isLiveAt(order, now.getTime()) || unclear.has(order.id)) && !held.has(order.id))
   if (lost.length === 0) return
+  const doubtful = lost.filter((order) => unclear.has(order.id)).map((order) => order.id)
   throw new BackupRefused(
     `${String(lost.length)} order${lost.length === 1 ? '' : 's'} sent from a plan ${lost.length === 1 ? 'is' : 'are'} still live in MetaTrader and not in this backup (${lost.map((order) => order.id).join(', ')}). ` +
+      (doubtful.length === 0 ? '' : `MetaTrader answered ${doubtful.join(', ')} unclearly, so it may be there. `) +
       'Cancel them on their plans, or wait until they end, then restore. Nothing has been changed.',
   )
 }

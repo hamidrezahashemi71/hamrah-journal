@@ -21,7 +21,8 @@ const REFUSED_AT = '2026-11-24T11:06:21.000Z' // 13:06:21 broker — the row's `
 const doubtMs = Date.parse(REFUSED_AT)
 
 type Row = Parameters<typeof settleVerdictOf>[0]
-const ROW: Row = { id: 'wrns80gb', status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031, settled_by: null, updated_at: REFUSED_AT }
+const LOGIN = 53_270_668
+const ROW: Row = { id: 'wrns80gb', login: LOGIN, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031, settled_by: null, updated_at: REFUSED_AT }
 
 const order = (more: Partial<DayOrder> = {}): DayOrder => ({
   ticket: 'ORDER:405771851', symbol: 'XAUUSD', placed_type: 'BUY_LIMIT', direction: 'LONG', state: 'PLACED',
@@ -30,7 +31,7 @@ const order = (more: Partial<DayOrder> = {}): DayOrder => ({
 })
 const handOrder = order({ ticket: 'ORDER:405770001', magic: 0, comment: '' })
 
-const orders = (list: readonly DayOrder[], more: Partial<OrdersRead> = {}): OrdersRead => ({ orders: list, refused: 0, connected: true, ...more })
+const orders = (list: readonly DayOrder[], more: Partial<OrdersRead> = {}): OrdersRead => ({ login: LOGIN, orders: list, refused: 0, connected: true, ...more })
 const read = (afterMs: number, list: readonly DayOrder[] = [handOrder], more: Partial<SettleRead> & { readonly ordersMore?: Partial<OrdersRead> } = {}): SettleRead => ({
   atMs: doubtMs + afterMs, orders: orders(list, more.ordersMore), deals: more.deals ?? [],
 })
@@ -65,6 +66,13 @@ describe('V1, V2 — no verdict without a read after the doubt that can be judge
     expect(settleVerdictOf(ROW, read(70_000, [], { ordersMore: { connected: null } }), FACTS)).toEqual({ verdict: 'none', why: 'unmarked' })
     const bare = Object.fromEntries(Object.entries(handOrder).filter(([key]) => key !== 'magic' && key !== 'comment')) as DayOrder
     expect(settleVerdictOf(ROW, read(70_000, [bare]), FACTS)).toEqual({ verdict: 'none', why: 'unmarked' })
+  })
+})
+
+describe('a read of another login (D-1103)', () => {
+  it('judges nothing: neither the mark it holds, nor its absence', () => {
+    expect(settleVerdictOf(ROW, read(5_000, [order()], { ordersMore: { login: LOGIN + 1 } }), FACTS)).toEqual({ verdict: 'none', why: 'unread' })
+    expect(settleVerdictOf(ROW, read(70_000, [], { ordersMore: { login: LOGIN + 1 } }), FACTS)).toEqual({ verdict: 'none', why: 'unread' })
   })
 })
 
@@ -151,7 +159,7 @@ describe('V9, V10 — "not placed", the one verdict that frees a send', () => {
 
 describe('markFreeAfter — S7 after "not placed" (B1, Q2 = A)', () => {
   const SETTLED_AT = '2026-11-24T11:08:00.000Z'
-  const settled = { id: 'wrns80gb', settled_at: SETTLED_AT }
+  const settled = { id: 'wrns80gb', login: LOGIN, settled_at: SETTLED_AT }
   const after = (ms: number, list: readonly DayOrder[] = [handOrder], more: Partial<OrdersRead> = {}): SettleRead =>
     ({ atMs: Date.parse(SETTLED_AT) + ms, orders: orders(list, more), deals: [] })
 
@@ -165,6 +173,11 @@ describe('markFreeAfter — S7 after "not placed" (B1, Q2 = A)', () => {
   it('a read holding the mark keeps it shut — of any magic — though no pass has seen that read yet (B1)', () => {
     expect(markFreeAfter(settled, after(5_000, [order()]))).toBe(false)
     expect(markFreeAfter(settled, after(5_000, [order({ magic: 777 })]))).toBe(false)
+  })
+
+  it('a read of another login cannot free it, whatever it holds — with no mark fields neither (D-1103)', () => {
+    expect(markFreeAfter(settled, after(5_000, [handOrder], { login: LOGIN + 1 }))).toBe(false)
+    expect(markFreeAfter(settled, after(5_000, [], { login: LOGIN + 1, connected: null }))).toBe(false)
   })
 
   it('a read not connected, or with an order refused, cannot free it', () => {

@@ -1,6 +1,7 @@
 import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { brokerNowUnix, utcOfBrokerUnix } from '../../shared/broker-day.ts'
 import type { CancelTimeChoice, ConditionVerdict } from '../../shared/executor/cancel-conditions.ts'
+import { DEFINITE_REFUSALS } from '../../shared/executor/plan-orders.ts'
 import { formatRequest, lotsTextOf, priceTextOf, requestFileOf, type CancelWhen, type PlaceRequest } from '../../shared/executor/protocol.ts'
 import { sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
@@ -16,12 +17,13 @@ import { getAccount } from '../repository/accounts.ts'
 import { getCard } from '../repository/cards.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { insertExecutorOrder, listOrdersOfPlan, listUnendedOrders, markUnsent } from '../repository/executor-orders.ts'
+import { listSettleRows } from '../repository/executor-settles.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { awaitsTrigger } from '../../shared/plan-trigger.ts'
 import { freshId } from './cancel.ts'
 import { getSetupInUse } from '../repository/setups.ts'
-import { dayFactsOf, freshJudged, ownOrdersOfJudged } from './day-facts.ts'
+import { dayFactsOf, freshJudged, mayBeInMetaTrader, ownOrdersOfJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
 import { conditionVerdictOf, heartbeatOf, lifeFactsOf, type BadLevel } from './send-conditions.ts'
 import { previewOf, type SendPreview } from './send-preview.ts'
@@ -100,8 +102,10 @@ function conditionsOf(deps: ExecutorDeps, context: Context, input: SendCondition
 
 function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }: Context): SendFacts {
   const kept = (order: ExecutorOrder): boolean => order.id !== options.setAside
-  // Every order not yet ended, at any age (S2's reasoning, for the either/or sibling too — reviewer's minor 2).
-  const live = listUnendedOrders(deps.db, account.id).filter(kept)
+  // Every order not yet ended, at any age (S2's reasoning, for the either/or sibling too — reviewer's minor 2) — and every
+  // refused one that may be in MetaTrader: a doubt, or one settled not placed and not yet freed by a read (EXEC-SENT-1, M2).
+  const doubtful = listSettleRows(deps.db, account.id, DEFINITE_REFUSALS).filter((order) => mayBeInMetaTrader(order, judged))
+  const live = [...listUnendedOrders(deps.db, account.id), ...doubtful].filter(kept)
     .map((order) => ({ plan_card_id: order.plan_card_id, scenario_group_id: order.plan_card_id === null ? null : (getCard(deps.db, order.plan_card_id)?.scenario_group_id ?? null) }))
   return {
     ...dayFactsOf(deps, account, judged, instant),
