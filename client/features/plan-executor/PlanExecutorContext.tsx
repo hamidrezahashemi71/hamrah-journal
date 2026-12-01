@@ -4,11 +4,13 @@ import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanHandHold } from '../../../shared/schemas/plan-hand-hold.ts'
 import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
 import { readExecutorAccount } from './api.ts'
+import { useDayOrders } from './useDayOrders.ts'
 
 /**
  * **What the day's plan cards know of the executor** (EXEC-1, PLAN-SWEEP) — read with the day (its plans' requests and
  * sweep rows ride on the day's payload, D-036: no fetch per card) and the account's switch, read once per account.
- * `changed` re-reads the day, as every write on a card does.
+ * `changed` re-reads the day, as every write on a card does. **While an order of the day may still move the scope reads them
+ * again itself** (`useDayOrders`, ORDER-END-1): once for the day, so every card of it — open, folded or «فشرده» — is as fresh.
  */
 export interface PlanExecutorView {
   readonly accountId: string
@@ -16,6 +18,8 @@ export interface PlanExecutorView {
   readonly enabled: boolean
   readonly currency: string
   readonly ordersOf: (planId: string) => readonly ExecutorOrder[]
+  /** The moment those orders were last asked for (`useDayOrders`). */
+  readonly readAt: number
   readonly sweepOf: (cardId: string) => PlanSweep | null
   /** His «دستی گذاشتم» on a plan (UX-11A2, 0078) — held or released; null when he never held it. */
   readonly handHoldOf: (cardId: string) => PlanHandHold | null
@@ -29,7 +33,7 @@ export interface PlanExecutorView {
 }
 
 const NONE: PlanExecutorView = {
-  accountId: '', enabled: false, currency: '', ordersOf: () => [], sweepOf: () => null, handHoldOf: () => null, changed: () => undefined,
+  accountId: '', enabled: false, currency: '', ordersOf: () => [], readAt: 0, sweepOf: () => null, handHoldOf: () => null, changed: () => undefined,
   replacing: new Set(), setReplacing: () => undefined,
 }
 
@@ -45,12 +49,14 @@ interface ScopeProps {
   readonly orders: readonly ExecutorOrder[] | undefined
   readonly sweeps: readonly PlanSweep[] | undefined
   readonly holds?: readonly PlanHandHold[] | undefined
+  /** The day's orders, asked again — the day's own read, stable from render to render. */
+  readonly readOrders: (signal: AbortSignal) => Promise<readonly ExecutorOrder[]>
   readonly changed: () => void
   readonly children: ReactNode
 }
 
 /** The day's scope: the switch read once per account; a read that fails leaves the button off — never on by a guess. */
-export function PlanExecutorScope({ accountId, currency, orders, sweeps, holds, changed, children }: ScopeProps) {
+export function PlanExecutorScope({ accountId, currency, orders, sweeps, holds, readOrders, changed, children }: ScopeProps) {
   const [enabled, setEnabled] = useState(false)
   useEffect(() => {
     const abort = new AbortController()
@@ -67,9 +73,10 @@ export function PlanExecutorScope({ accountId, currency, orders, sweeps, holds, 
       return next
     })
   }, [])
+  const now = useDayOrders(orders, readOrders, changed)
   const value: PlanExecutorView = {
-    accountId, enabled, currency, changed, replacing, setReplacing,
-    ordersOf: (planId) => (orders ?? []).filter((order) => order.plan_card_id === planId),
+    accountId, enabled, currency, changed, replacing, setReplacing, readAt: now.readAt,
+    ordersOf: (planId) => now.orders.filter((order) => order.plan_card_id === planId),
     sweepOf: (cardId) => (sweeps ?? []).find((sweep) => sweep.card_id === cardId) ?? null,
     handHoldOf: (cardId) => (holds ?? []).find((hold) => hold.card_id === cardId) ?? null,
   }

@@ -109,7 +109,7 @@ export interface ChipDrag {
  *
  * `shown` is an explicit variant (rule 12; UX-11 item 15, D-1064): `open` — everything; `folded` — the header and its
  * `summary`; `compact` — «فشرده», ONE row: the time, the kind and the kind's own one figure (`amount`), with the row's
- * controls — no meta, no tags, no ★, no summary, no second clock or date, no balance rail.
+ * controls — no meta, no tags, no ★, no summary, no second clock or date, no balance rail; a `mark`, when there is one.
  */
 export interface CardFold {
   shown: 'open' | 'folded' | 'compact'
@@ -118,6 +118,8 @@ export interface CardFold {
   summary: ReactNode
   /** Shown only while folded, after `summary` and the glance: what became of the card — its ending, its order, its offer. */
   lines?: ReactNode
+  /** Shown only on a compact row, in the kind's chip: one short mark of what its missing lines would say (ORDER-END-1). */
+  mark?: ReactNode
   /** The chevron's accessible name, which says what a press will do. */
   label: string
 }

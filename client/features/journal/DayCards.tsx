@@ -1,3 +1,5 @@
+import { useCallback } from 'react'
+
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { useWords } from '../../app/locale/useWords.ts'
@@ -10,7 +12,7 @@ import { PlanExecutorScope } from '../plan-executor/PlanExecutorContext.tsx'
 import { GoToCardScope } from '../settled-link/SettledTradeLine.tsx'
 import { useCardVariant } from '../sim/player/twin.ts'
 import { DayTagsContext } from '../tags/dayTags.ts'
-import type { DayView } from './api.ts'
+import { readDay, type DayView } from './api.ts'
 
 /**
  * **The day's cards, inside the three scopes they read** — lifted out of `DayPanel` by UX-10B (D-1018), which had reached
@@ -31,8 +33,10 @@ export function DayCards({ accountId, view, filter, folds, currency, instruments
 }) {
   const variant = useCardVariant(accountId) // the simulator's player's twin draws as the player's (SIM-4)
   const filterWords = useWords(FILTER_WORDS)
+  // The one read the day's orders are watched by (ORDER-END-1): the day's own, whatever the density and however many are open.
+  const readOrders = useCallback((signal: AbortSignal) => readDay(accountId, view.day, signal).then((read) => read.executor_orders ?? []), [accountId, view.day])
   return (
-    <DayTagsContext.Provider value={{ list: view.tag_list ?? [], byCard: view.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={view.executor_orders} sweeps={view.plan_sweeps} holds={view.hand_holds} changed={onClosureChange}><GoToCardScope folds={folds} filter={filter}>
+    <DayTagsContext.Provider value={{ list: view.tag_list ?? [], byCard: view.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={view.executor_orders} sweeps={view.plan_sweeps} holds={view.hand_holds} readOrders={readOrders} changed={onClosureChange}><GoToCardScope folds={folds} filter={filter}>
       <CardList
         cards={filter.day === null ? view.cards : filter.day.shown.map((one) => one.card)}
         kept={new Set(filter.day?.shown.filter((one) => one.kept).map((one) => one.card.id))}

@@ -4,7 +4,7 @@ import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { openDb } from '../server/db/connection.ts'
 import { dataPathsOf } from '../server/db/paths.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
-import { insertExecutorOrder } from '../server/repository/executor-orders.ts'
+import { applyAck, insertExecutorOrder } from '../server/repository/executor-orders.ts'
 import { brokerStampIso } from '../shared/broker-clock.ts'
 import type { GateRow } from '../shared/executor/send-gates.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
@@ -269,3 +269,85 @@ test('a doubt: S7 says what is known and carries his two presses, inside the dia
   await expect(card.locator('[data-executor-status="REFUSED"]')).toHaveText(/^Not placed — by your word \d{2}:\d{2}$/)
   await expect(card.locator('[data-doubt-answer]')).toHaveCount(0)
 })
+
+/** A placed order on the plan, sent ten minutes ago with «cancel if the Bid ≥ 4165.00» — as the executor's pass leaves one. */
+function seedPlaced(accountId: string, planId: string): { readonly id: string; readonly endedAt: string; readonly end: () => void } {
+  const now = Math.floor(Date.now() / 1000)
+  const utc = (unix: number): string => new Date(unix * 1000).toISOString()
+  const broker = (unix: number): string => brokerStampIso(unix + 2 * 3600)
+  const id = crypto.randomUUID().replaceAll('-', '').slice(0, 8)
+  const write = <Answer,>(work: (db: ReturnType<typeof openDb>) => Answer): Answer => {
+    const db = openDb(dataPathsOf(shardJournalRoot()).dbFile)
+    try {
+      return work(db)
+    } finally {
+      db.close()
+    }
+  }
+  write((db) => insertExecutorOrder(db, {
+    id, account_id: accountId, plan_card_id: planId, login: 53_270_668, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_000,
+    expires_broker: broker(now + 50 * 60), order_ticket: 'ORDER:405771851', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+    doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: '4165.00', cancel_when: 'GE', expiry_kind: 'SPECIFIED', ended_broker: null, ended_cause: null,
+    expires_at: utc(now + 50 * 60), replaces: null, last_ack_n: 1, created_at: utc(now - 600), updated_at: utc(now - 590),
+  }))
+  // The EA's answer, as the executor's pass files it: the Bid reached his price and the order is gone.
+  const end = (): void => {
+    const ended = write((db) => applyAck(db, id, 2, {
+      id, status: 'REMOVED', at_broker: broker(now), order: '405771851', position: null, type: null, price: null, sl: null, tp: null, lots: null, code: null, reason: null, cause: 'PRICE',
+    }, new Date().toISOString()))
+    expect(ended, 'the order ended on the server').toBe(true)
+  }
+  return { id, endedAt: broker(now).slice(11, 16), end }
+}
+
+/**
+ * **An order's end reaches the row in every density** (ORDER-END-1 part 1, the owner's defect of 2026-11-26: P-CSSP2's order removed
+ * by its price, the compact row still drawing «لغو سفارش» six minutes on; D-1111). The end is written on the server, as the
+ * executor's pass files the EA's answer (no EA in a test run, D-386); within seconds, with no reload and nothing pressed, the
+ * primary changes face and the row says the end — folded and open in its line, compact in one mark whose name is that line.
+ * Red-proofs, this file alone: the day's watch taken out (compact red, as on HEAD);
+ * its `changed` not called (the day never re-read — red); the mark drawn for a live order, or as a block of its own (compact
+ * red), or in every density (folded and open red).
+ */
+for (const density of ['Compact', 'Fold all', 'Unfold all'] as const) {
+  test(`an order removed by its price: the primary changes face and the row says it, with no reload — ${density}`, async ({ page }, testInfo) => {
+    const { today } = todayAndYesterday()
+    const accountId = await accountByApi(page, `Order end ${density} (${testInfo.project.name})`, NO_RULES)
+    const plan = await postCard(page, { account_id: accountId, day: today, occurred_at: `${today}T10:28:00+03:30`, ...PLAN })
+    const order = seedPlaced(accountId, plan.id)
+    await switchOn(page, accountId)
+    await openDayOf(page, accountId, today)
+    await page.getByRole('button', { name: density, exact: true }).click()
+    const card = page.locator(`[data-card-id="${plan.id}"]`)
+    await expect(card.locator('[data-executor-cancel]')).toHaveCount(1)
+    await expect(card.locator('[data-executor-send]')).toHaveCount(0)
+    await expect(card.locator('[data-order-end]')).toHaveCount(0)
+    let loads = 0
+    page.on('load', () => { loads += 1 })
+    // One read at the day's level: no card asks for its own orders, whatever its density.
+    const ownReads: string[] = []
+    page.on('request', (request) => { if (/\/api\/executor\/plans\/[^/]+\/orders$/.test(new URL(request.url()).pathname)) ownReads.push(request.url()) })
+    const reread = page.waitForRequest((request) => new URL(request.url()).pathname === `/api/accounts/${accountId}/open-plans`)
+
+    order.end()
+    await expect(card.locator('[data-executor-cancel]'), 'the cancel press is gone').toHaveCount(0)
+    await expect(card.locator('[data-executor-send]'), 'the plan can be sent again').toHaveCount(1)
+    const said = `Removed: the Bid reached 4165.00 · ${order.endedAt} broker time`
+    if (density === 'Compact') {
+      const mark = card.getByRole('img', { name: said, exact: true })
+      await expect(mark).toBeVisible()
+      await expect(mark).toHaveAttribute('data-order-end', 'REMOVED')
+      await mark.hover()
+      await expect(page.locator('[data-tooltip]').filter({ hasText: said }).first()).toBeVisible()
+      // One row still: the mark takes no line of its own (D-1064).
+      const header = await card.locator('[data-card-header]').boundingBox()
+      expect(header?.height ?? 0, 'one row').toBeLessThanOrEqual(27)
+    } else {
+      await expect(card.locator('[data-executor-status="REMOVED"]')).toHaveText(said)
+      await expect(card.locator('[data-order-end]'), 'the line says it: no mark').toHaveCount(0)
+    }
+    await reread // what the answer changed re-read the day, as any write does
+    expect(ownReads, 'no card asked for its own orders').toEqual([])
+    expect(loads, 'nothing was reloaded').toBe(0)
+  })
+}

@@ -29,7 +29,7 @@ const PLACED: ExecutorOrder = {
   expires_at: '2026-11-19T11:00:00.000Z', replaces: null, last_ack_n: 1, created_at: '2026-11-19T09:00:00.000Z', updated_at: '2026-11-19T09:00:01.000Z',
 }
 const view = (orders: readonly ExecutorOrder[], enabled = true): PlanExecutorView => ({
-  accountId: 'a', enabled, currency: 'USD', ordersOf: () => orders, sweepOf: () => null, handHoldOf: () => null, changed: () => undefined, replacing: new Set<string>(), setReplacing: () => undefined,
+  accountId: 'a', enabled, currency: 'USD', ordersOf: () => orders, readAt: Date.now(), sweepOf: () => null, handHoldOf: () => null, changed: () => undefined, replacing: new Set<string>(), setReplacing: () => undefined,
 })
 const line = (orders: readonly ExecutorOrder[], enabled = true): string => renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' },
   createElement(PlanExecutorContext.Provider, { value: view(orders, enabled) }, createElement(ExecutorLine, { plan: PLAN }))))

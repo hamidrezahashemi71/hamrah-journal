@@ -66,7 +66,7 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
             data-card-chip={kind.id}
             {...(marks?.drag === undefined ? {} : { draggable: true, onDragStart: marks.drag.onDragStart, onDragEnd: marks.drag.onDragEnd, 'data-card-drag': '' })}
           >
-            <bdi dir="auto">{kind.name}</bdi>
+            <bdi dir="auto">{kind.name}</bdi>{compact && fold.mark /* in the chip, which the actions never cover (D-762) */}
           </span>
           {!compact && meta !== undefined && <span className={styles.meta}>{meta}</span>}
           {!compact && marks?.chips}

@@ -19,7 +19,7 @@ import { ClosureControl } from '../plan-closure/ClosureControl.tsx'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
 import { HandHold } from '../plan-lapse/HandHold.tsx'
 import { MissedLine } from '../missed-plan/MissedPlan.tsx'
-import { ExecutorLine } from '../plan-executor/ExecutorLine.tsx'
+import { ExecutorLine, OrderEndMark } from '../plan-executor/ExecutorLine.tsx'
 import { OrderOffer } from '../plan-executor/OrderPrimary.tsx'
 import { usePlanExecutor } from '../plan-executor/PlanExecutorContext.tsx'
 import { useDateVeil } from '../sim/dateVeil.ts'
@@ -211,7 +211,7 @@ function Rows(props: CardListProps) {
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },
                   // A single scenario's «ساخت #plan» on the folded row too: one press from the idea (PLAN-3, S2).
                   summary: <Summary card={card} />, lines: <>{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? cardOfferButtons(card.id, planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
-                  label: folded ? foldWords.unfold : foldWords.fold,
+                  mark: <OrderEndMark plan={card} />, label: folded ? foldWords.unfold : foldWords.fold, // the mark: a compact row's (ORDER-END-1)
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595); an open
                 // plan's «نمایش روی چارت» beside the ★ (UX-10A item 9), by `recordsAs` — no kind named; the module's, through its slot.

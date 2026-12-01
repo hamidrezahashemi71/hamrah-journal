@@ -398,7 +398,7 @@ Source: `client/design/CardShell.tsx` · Exports: `CardShell`
   veiled as its header is; a #balance's amount), with the row's controls (actions on hover, «…», the chevron). Not drawn
   in a row: the meta, the tag chips, the ★ and what sits beside it, the summary, the broker stamp and the date note, the
   balance rail — `data-density="compact"` on the `<article>`, `data-card-header` on its header (the specs measure the
-  row by it). The chevron opens that card whole; closed again it is a row. A click on its surface still reads it.
+  row by it). One short `fold.mark` may stand in the kind's chip (an order that ended — §4 «سفارش پلن»). The chevron opens that card whole; closed again it is a row. A click on its surface still reads it.
 - **`ground`** (rule 12; UX-11 items 16 and 17, D-1065): `plain` (absent) · `breathing` · `profit` · `loss` — decided by
   the kind's View, never by the shell, named by `data-ground`. `breathing` is `card-breathe` (transparent ↔ `--bg-surface`,
   3.5 s, alternate) under `no-preference` only, `--bg-surface` held still under `reduce`; `profit` / `loss` are
@@ -753,7 +753,7 @@ Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan
 - Don't: a confirm; a fourth way in the menu; the control on a folded card's summary (it is in the body).
 
 ### «سفارش پلن» — an open plan's one primary, and its order's line (UX-11A2 items 7 and 11)
-Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-executor/primaryFace.ts`, `client/features/plan-executor/ExecutorLine.tsx`, `client/features/plan-executor/EditConditionsDialog.tsx`, `client/features/plan-executor/DoubtAnswer.tsx`, `client/features/plan-executor/settleWatch.ts`
+Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-executor/primaryFace.ts`, `client/features/plan-executor/useDayOrders.ts`, `client/features/plan-executor/ExecutorLine.tsx`, `client/features/plan-executor/EditConditionsDialog.tsx`, `client/features/plan-executor/DoubtAnswer.tsx`, `client/features/plan-executor/settleWatch.ts`
 - **One button with two faces, never both** (his ruling of 2026-11-19 13:01, D-1035), in the card's header where «ثبت
   معامله» stood (`CardActions`' primary, priority 0): «متاتریدر» with the rocket — named and tipped «ارسال به متاتریدر» — while
   the plan has no live order; «لغو سفارش» while it has one, one press. A secondary `sm` either way.
@@ -763,7 +763,9 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   unanswered past that bound — `retry`: «لغو سفارش» open again, the same words and look as a placed order's** (EXEC-CANCEL-1,
   D-1087; his press writes a new cancel); an ended order — «متاتریدر» again; a filled one — nothing.
 - **The status line under the body** keeps the order's time and conditions and no button of its own — but a doubt's two
-  presses (below), as «تغییر شرط‌های لغو» is one; each change of its status re-reads the day, so the face follows. A cancel past the bound with no answer reads «لغو 12:26 — پاسخی نیامد»; a
+  presses (below), as «تغییر شرط‌های لغو» is one. **Its orders are watched once for the day** (`useDayOrders`, ORDER-END-1 part 1,
+  D-1111): one timer and one read at the day's level while any of them may still move, none otherwise, and each change re-reads
+  the day — so the face and what the row says follow an order's end in every density, with nothing open and no reload. A cancel past the bound with no answer reads «لغو 12:26 — پاسخی نیامد»; a
   refused one «لغو رد شد: …» with MetaTrader's own reason and code (D-1088). **A journal cancel says which of its tries it
   is** (EXEC-CANCEL-2, D-1100): « · تلاش 2 از 4» after it — open, refused or carried out; its first only when refused with a
   try to come; never on his own. It states the try, never a promise of the next.
@@ -801,6 +803,10 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   window's own sentences (§4 «Tip»).
 - **The figures of the send dialog's rows are isolated left to right** (`ltr`, D-163; GUARD-BOX-1's ask): money and R:R, in
   both languages, in the dialog, the change's dialog and the plan form alike.
+- **An ended order on a compact row** (ORDER-END-1 part 1): «فشرده» draws no line, so one `square` glyph (12 px, the secondary ink)
+  stands after the kind's name, inside its chip — which the actions never cover (D-762) — named and tipped by the line's own
+  words («برداشته شد: Bid به 3564.50 رسید · 13:10 بروکر»). Nothing while the order is live (the primary says that), nor in the
+  other densities (the line says it): `OrderEndMark`, through CardShell's `fold.mark`.
 - Don't: both faces at once; a confirm on «لغو سفارش» (it removes an unfilled order — E-3); the send beside a live order;
   a live order's conditions changed in place (no OrderModify — cancel and send again, in his one press).
 

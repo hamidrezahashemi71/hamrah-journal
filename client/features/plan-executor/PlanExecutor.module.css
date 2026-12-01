@@ -2,6 +2,14 @@
  * The plan executor on a #plan (EXEC-1): the status line is a closure's quiet line (`PlanClosure.module.css`); the
  * dialog's numbers are a compact two-column list, read by scanning (UX rule 9), figures left to right.
  */
+/* A compact row's mark for an order that ended (ORDER-END-1): a small square after the kind's name, in the row's quiet ink. */
+.endMark {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--space-1);
+  color: var(--text-secondary);
+}
+
 .line {
   display: flex;
   flex-wrap: wrap;

@@ -63,7 +63,7 @@ describe('the line a closure without evidence leaves', () => {
   // UX-11 item 14(v): why it closed by itself, read from its own orders on the day's payload — never stored.
   it('a plan that closed by itself after its order ended says so', () => {
     const ordersOf = (): readonly ExecutorOrder[] => [{ status: 'EXPIRED' } as ExecutorOrder]
-    const view = { accountId: 'a', enabled: true, currency: 'USD', ordersOf, sweepOf: () => null, handHoldOf: () => null, changed: () => undefined, replacing: new Set<string>(), setReplacing: () => undefined }
+    const view = { accountId: 'a', enabled: true, currency: 'USD', ordersOf, readAt: 0, sweepOf: () => null, handHoldOf: () => null, changed: () => undefined, replacing: new Set<string>(), setReplacing: () => undefined }
     const markup = html(createElement(PlanExecutorContext, { value: view }, createElement(ClosureLine, { closure: own('LAPSED'), onChanged: () => undefined })))
     expect(markup).toContain('خودش بسته شد — سفارشش تمام شد و دوباره فرستاده نشد.')
   })

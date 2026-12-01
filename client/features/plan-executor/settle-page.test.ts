@@ -44,7 +44,7 @@ const READ: DoubtLook = { read_at: '2026-11-24T11:06:40.000Z', held: null }
 const HELD: DoubtLook = { read_at: '2026-11-24T11:06:40.000Z', held: { order: '405771851', card: 'P-AAAAA' } }
 
 const view = (orders: readonly ExecutorOrder[]): PlanExecutorView => ({
-  accountId: 'a', enabled: true, currency: 'USD', ordersOf: () => orders, sweepOf: () => null, handHoldOf: () => null, changed: () => undefined, replacing: new Set<string>(), setReplacing: () => undefined,
+  accountId: 'a', enabled: true, currency: 'USD', ordersOf: () => orders, readAt: Date.now(), sweepOf: () => null, handHoldOf: () => null, changed: () => undefined, replacing: new Set<string>(), setReplacing: () => undefined,
 })
 const html = (element: ReactElement, orders: readonly ExecutorOrder[] = [], language: Language = 'fa'): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(PlanExecutorContext.Provider, { value: view(orders) }, element)))
