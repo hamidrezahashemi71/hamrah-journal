@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { useToast } from '../../../design/index.ts'
+import { DAY_TACK_WORDS } from '../../day-tack/index.ts'
 import { deleteCardPermanently, restoreCard } from './api.ts'
 import { DELETION_WORDS } from './locale/index.ts'
 import {
@@ -91,6 +92,7 @@ interface CardDeletionOptions {
 export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): CardDeletion {
   // Its own words, in the language in force: what it has to say is about deleting, which is this hook's subject.
   const words = useWords(DELETION_WORDS).strip
+  const tackWords = useWords(DAY_TACK_WORDS)
   const [deleting, setDeleting] = useState<Card | null>(null)
   const [askingDay, setAskingDay] = useState(false)
   const [batches, setBatches] = useState<readonly DeleteBatch[]>([])
@@ -186,13 +188,15 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
       setBatches((current) => withoutBatch(current, visible))
       void (async () => {
         let failed = false
+        let untacked = false // a card whose place at the day's top was taken meanwhile comes back without it, and says so (D-1117)
         for (const card of visible.cards) {
           try {
-            await restoreCard(card.id)
+            untacked = (await restoreCard(card.id)).tack_dropped || untacked
           } catch {
             failed = true
           }
         }
+        if (untacked) say({ key: 'card-tack', tone: 'info', text: tackWords.notBack })
         if (failed) say({ key: 'card-deletion', tone: 'error', text: words.notRestored })
         wrote()
       })()

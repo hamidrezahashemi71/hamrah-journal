@@ -232,7 +232,7 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   always shown. Put away, the row is `inert` with the rail; at phone width it is in the drawer.
 - `size`: `action` (the default, a `Button` `sm`) or `mark` — the ★'s own 1.25rem box, no padding, for a toggle beside
   it on a card's header, so that header is no taller than any other (UX rule 9); on is a fill behind the glyph as well
-  as the ink. Its styles are `IconButton.module.css`.
+  as the ink. Its styles are `IconButton.module.css`. Users: `tack` on every card (§4 «A tacked card»), `chart` on an open plan.
 - `badge`: what a control must still say beside its glyph — the filter's dot while on (its «N از M» is the line's, D-1110). `hint`: a second
   line in the tooltip, under the name, where a text button had a `title`.
 - Fits the fixed action slots (UX-1 rule 1, D-762). Keyboard: Tab stop, tooltip on focus. RTL: every glyph is symmetric
@@ -259,7 +259,8 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   time. The first six (UX-11 items 24–26, D-1069): `monitor`, `calculator`, `databaseBackup`, `gear`, `archive`,
   `circleAlert` — lucide-static 0.460.0, unchanged, each file naming its source; the notice is `icons/LUCIDE_LICENSE`.
   The seventh the same way: `mousePointerClick`, «از پنجره» (SHOT-1 part A, D-1083). The eighth and ninth: `volume2` /
-  `volumeX`, a voice on and off — the `Speaker`'s two faces (DESK-NOTIFY-1, D-1096).
+  `volumeX`, a voice on and off — the `Speaker`'s two faces (DESK-NOTIFY-1, D-1096). `expand` (D-1112) and `tack` (`pin`,
+  under the code's own word, D-1118) the same way.
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -371,7 +372,7 @@ Source: `client/design/ActionRow.tsx` · Exports: `ActionRow`
 ### CardShell (card header slot)
 Source: `client/design/CardShell.tsx` · Exports: `CardShell`
 - Anatomy: three columns — time (+ date note, broker stamp) · entry · balance rail (only on rows that moved it). Header:
-  `[★ · kind · meta · tag chips] [glance] [amount] [actions · «…» · chevron]`. The props' types are `cardShellTypes.ts`.
+  `[★ · tack · kind · meta · tag chips] [glance] [amount] [actions · «…» · chevron]`. The props' types are `cardShellTypes.ts`.
 - **`glance`** (UX-12 item 10, D-1109): a kind's few figures, read while the card is **folded** and only then — on the header's
   row, right after the lead, while the lead's whole natural width, the figures and the corner fit it (`glanceFit.ts`, measured
   by `useGlanceFit`: never a breakpoint, never a truncation); otherwise a line of its own right under `fold.summary`, before
@@ -507,6 +508,21 @@ Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/Attach
 - Every press says what it did: an attach a toast, a detach the strip, a refusal its reason in words.
 - Don't: an attach onto a newer card; «بالا» in its words (the order turns; «قدیمی‌تر» / «مادر» do not); moving a card in
   the day's order; a second drag handle on the card.
+
+### A tacked card («سنجاق», the day's top)
+Source: `client/features/day-tack/TackToggle.tsx`, `client/features/day-tack/DayTacks.tsx`, `client/features/cards/CardList.tsx`
+- **The press** (DAY-PIN-1, D-1118): the `tack` mark right after ★ on every card's header — the ★'s own box, `aria-pressed`, on a
+  fill behind the glyph as every mark; named by what it does («سنجاق به بالای روز», «برداشتن سنجاق»). Not drawn in «فشرده», as ★
+  is not. Shown the moment it is pressed; at most two a day, and **a third is refused naming the two** as the attach list names a
+  card («10:42 · پلن · P-NKA0D»), in an error toast.
+- **The day's top**: up to two rows over the list, in the list's own box, in tack order — whatever the day's order, density or
+  filter; nothing at all on a day with none. A row is **a reference, never a card**: the tack (let it go), the time in
+  `--text-faint`, the kind in its accent, and its kind's folded line, the words alone (`Summary`, `layout="line"`:
+  its position, else its first words), clipped — no prices, no tags, no actions. The whole rest of the row is one press to the card where it stands: unfolded, in view, flashed, a
+  filter hiding it cleared. A child's row stands alone and its press lands on it under its parent.
+- Not sticky (his ruling): it costs no height in the trading moment.
+- A card back from the bin whose place was taken comes back without its tack and says so, in a toast, on both ways back.
+- Don't: a second `<li data-card-id>` of a card; the word "pin" (that is §4 «پنل پلن‌ها»'s window); a tack on the simulator player's cards.
 
 ### Read screen (one card, full-screen, to read)
 Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-screen/ReadScreen.tsx`, `client/features/read-screen/ReadPage.tsx`, `client/features/read-screen/ReadShot.tsx`, `client/features/read-screen/FormatBar.tsx`, `client/features/text-marks/MarkedText.tsx`
@@ -1154,7 +1170,7 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 ## 6. Page patterns
 
 - **Day view**: toolbar → month header → «وضعیت روز» accordion (§4) → day tabs (Gregorian + Jalali, today's rule) →
-  cards in `CardShell` rows, single column ≤ `--column-max`, each card followed by the cards drawn under it (§4 «Nested
+  the day's top, only while a card is tacked (§4 «A tacked card») → cards in `CardShell` rows, single column ≤ `--column-max`, each card followed by the cards drawn under it (§4 «Nested
   cards»; a #live under its trade, «پیش‌نویس» until he touches it) — folded when the day opens, or one row each when
   «فشرده» was his last choice, the one density this browser remembers (`hamrah.dayDensity`, UX-11 item 15, D-1064; the
   day bar's group of three, §3 «IconButton»; the bar one row at 1280, «حذف همه» at the day's foot above its bin, D-1080); a click on a card reads it (§4 «Read screen»), its

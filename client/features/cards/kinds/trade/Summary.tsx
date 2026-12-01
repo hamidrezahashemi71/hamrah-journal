@@ -9,9 +9,10 @@ import { ReviewLine } from './review/ReviewLine.tsx'
  * card draws, under the same position line a plan keeps. Nothing new is said here: two existing lines, one after the
  * other (`scope-warden`'s condition for this file existing at all) — and, since SMB7-A (D-928), a mistake the trade's
  * own facts suggest, in its one-line `folded` layout: a suggestion only the open card showed would go unseen on a day
- * that opens folded.
+ * that opens folded. Where no card is drawn (`line`), its position alone: the other two are the card's, and hold presses.
  */
-export function TradeSummary({ card }: CardSummaryProps) {
+export function TradeSummary({ card, layout }: CardSummaryProps) {
+  if (layout === 'line') return <PositionLine card={card} layout={layout} />
   return (
     <>
       <PositionLine card={card} />

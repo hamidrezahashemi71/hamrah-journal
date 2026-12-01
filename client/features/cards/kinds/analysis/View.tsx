@@ -46,6 +46,6 @@ export function AnalysisView({ card, chip, actions, dateNote, media, fold, marks
 }
 
 /** The folded row's line: his first line of words — never the scenario block under them (UX-7 item 8). */
-export function AnalysisLine({ card }: CardSummaryProps) {
-  return <FirstLine card={{ ...card, body: splitBody(card.body).text }} />
+export function AnalysisLine({ card, layout }: CardSummaryProps) {
+  return <FirstLine card={{ ...card, body: splitBody(card.body).text }} layout={layout} />
 }

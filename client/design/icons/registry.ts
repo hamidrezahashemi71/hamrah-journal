@@ -60,6 +60,7 @@ import { drawing as showTwin } from './drawings/showTwin.tsx'
 import { drawing as square } from './drawings/square.tsx'
 import { drawing as sun } from './drawings/sun.tsx'
 import { drawing as sync } from './drawings/sync.tsx'
+import { drawing as tack } from './drawings/tack.tsx'
 import { drawing as target } from './drawings/target.tsx'
 import { drawing as tick16 } from './drawings/tick16.tsx'
 import { drawing as trend } from './drawings/trend.tsx'
@@ -147,6 +148,8 @@ export const ICONS = {
   // A voice on and off — the `Speaker`'s two faces, every notice's and sound's switch (DESK-NOTIFY-1, D-1096): Lucide, unchanged.
   volume2,
   volumeX,
+  // «سنجاق», beside ★ and at the day's top (DAY-PIN-1, D-1118): Lucide `pin`, unchanged, under the code's own word.
+  tack,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS

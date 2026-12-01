@@ -7,6 +7,7 @@ import { useErrorText, useLanguage, useWords } from '../../../app/locale/useWord
 import { useResource } from '../../../app/useResource.ts'
 import { Button, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
+import { DAY_TACK_WORDS } from '../../day-tack/index.ts'
 import { getCardKindUi, kindChipOf } from '../kinds/index.ts'
 import { CARDS_WORDS } from '../locale/index.ts'
 import { readDeletedCards, restoreCard } from './api.ts'
@@ -142,6 +143,7 @@ function DeletedCard({ card, currency, instruments, selected, onSelect, onRestor
   const words = useWords(DELETION_WORDS)
   const foldWords = useWords(CARDS_WORDS).fold
   const language = useLanguage()
+  const tackWords = useWords(DAY_TACK_WORDS)
   const errorText = useErrorText()
   const [folded, setFolded] = useState(true)
   const [restoring, setRestoring] = useState(false)
@@ -152,7 +154,8 @@ function DeletedCard({ card, currency, instruments, selected, onSelect, onRestor
   async function restore(): Promise<void> {
     setRestoring(true)
     try {
-      await restoreCard(card.id)
+      const { tack_dropped: untacked } = await restoreCard(card.id)
+      if (untacked) say({ key: 'card-tack', tone: 'info', text: tackWords.notBack }) // its place was taken meanwhile: said, never silent (D-1117)
       onRestored()
     } catch (cause: unknown) {
       say({ key: `card-restore-${card.id}`, tone: 'error', text: errorText(cause, words.strip.error) })

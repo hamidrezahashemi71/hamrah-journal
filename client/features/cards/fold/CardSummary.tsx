@@ -12,6 +12,11 @@ import styles from './CardSummary.module.css'
  */
 export interface CardSummaryProps {
   card: Card
+  /**
+   * `line` (DAY-PIN-1) — the same answer where no card is drawn: the words alone, inline, with nothing in them to press, for the
+   * row at the day's top that points at the card. A card whose folded row says nothing gives its first line. Absent: the row.
+   */
+  layout?: 'row' | 'line' | undefined
 }
 
 /**
@@ -20,13 +25,12 @@ export interface CardSummaryProps {
  * A card with no symbol is only words — a legitimate plan, as `PositionSummary` says — and has no identity line to
  * show, so this shows nothing. An unset Direction is left out rather than read as Long (D-125).
  */
-export function PositionLine({ card }: CardSummaryProps) {
+export function PositionLine({ card, layout }: CardSummaryProps) {
   const fields = useWords(RISK_WORDS).fields
-  if (card.symbol === null) return null
+  if (card.symbol === null) return layout === 'line' ? <FirstLine card={card} layout={layout} /> : null
   const side = card.direction === null ? null : card.direction === 'SHORT' ? fields.short : fields.long
-
-  return (
-    <p className={styles.summary}>
+  const words = (
+    <>
       <bdi dir="ltr">{card.symbol}</bdi>
       {side !== null && ` ${side}`}
       {card.volume_lots_hundredths !== null && (
@@ -35,17 +39,19 @@ export function PositionLine({ card }: CardSummaryProps) {
           <bdi dir="ltr">{formatLots(card.volume_lots_hundredths)}</bdi>
         </>
       )}
-    </p>
+    </>
   )
+  return layout === 'line' ? words : <p className={styles.summary}>{words}</p>
 }
 
 /**
  * The first line he wrote, on one line, clipped with an ellipsis and never re-wrapped. `dir="auto"`, because the
  * line is his and may be Farsi or English (UX rule 5).
  */
-export function FirstLine({ card }: CardSummaryProps) {
+export function FirstLine({ card, layout }: CardSummaryProps) {
   const line = firstLineOf(card.body)
   if (line === null) return null
+  if (layout === 'line') return <bdi dir="auto">{line}</bdi>
   return (
     <p className={styles.summary} dir="auto">
       {line}
@@ -54,8 +60,8 @@ export function FirstLine({ card }: CardSummaryProps) {
 }
 
 /** Nothing: the header already carries what identifies this card — a Result's money is its amount. */
-export function NoLine(): null {
-  return null
+export function NoLine({ card, layout }: CardSummaryProps) {
+  return layout === 'line' ? <FirstLine card={card} layout={layout} /> : null
 }
 
 /** The first line with anything on it, or `null` for a body that is empty or only blank lines. */

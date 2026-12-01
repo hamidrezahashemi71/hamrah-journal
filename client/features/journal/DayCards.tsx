@@ -8,6 +8,7 @@ import type { useCardFilter } from '../card-filter/useCardFilter.ts'
 import { CardList } from '../cards/CardList.tsx'
 import type { CardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
+import { tackedOf } from '../day-tack/index.ts'
 import { PlanExecutorScope } from '../plan-executor/PlanExecutorContext.tsx'
 import { GoToCardScope } from '../settled-link/SettledTradeLine.tsx'
 import { useCardVariant } from '../sim/player/twin.ts'
@@ -39,6 +40,7 @@ export function DayCards({ accountId, view, filter, folds, currency, instruments
     <DayTagsContext.Provider value={{ list: view.tag_list ?? [], byCard: view.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={view.executor_orders} sweeps={view.plan_sweeps} holds={view.hand_holds} readOrders={readOrders} changed={onClosureChange}><GoToCardScope folds={folds} filter={filter}>
       <CardList
         cards={filter.day === null ? view.cards : filter.day.shown.map((one) => one.card)}
+        tacked={tackedOf(view.cards)} // whatever the filter leaves of them (DAY-PIN-1)
         kept={new Set(filter.day?.shown.filter((one) => one.kept).map((one) => one.card.id))}
         keptHint={filterWords.kept}
         revisionCounts={view.revision_counts}

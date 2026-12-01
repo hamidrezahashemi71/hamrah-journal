@@ -1,14 +1,8 @@
 import { orderThreads, threadCards } from '../../../shared/attach/thread.ts'
 import { isUntouchedDraft } from '../../../shared/card-kinds/draft.ts'
 import { getCardKind, kindRecordedFrom } from '../../../shared/card-kinds/index.ts'
-import type { CardImage } from '../../../shared/schemas/card-image.ts'
-import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
-import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import { isLiveAt } from '../../../shared/schemas/executor-order.ts'
-import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
-import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
-import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
 import { useLanguage, useWords } from '../../app/locale/useWords.ts'
 import { AttachLayer, useNesting } from '../attach/AttachLayer.tsx'
 import { AttachMenuSection } from '../attach/AttachControls.tsx'
@@ -31,6 +25,7 @@ import { ReadLayer, ReadMenuItem, useReading } from '../read-screen/ReadLayer.ts
 import { PromoteMenuItem } from '../lessons/Promote.tsx'
 import { useChartLinesSlot } from '../../app/chartLinesSlot.ts'
 import { RefMenuItem } from '../card-ref/RefMenuItem.tsx'
+import { DayTacks, TackToggle } from '../day-tack/index.ts'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { TagMenu } from '../tags/TagMenu.tsx'
@@ -38,7 +33,7 @@ import { usePressToRead } from './pressToRead.ts'
 import { usePairHover } from '../settled-link/pairs.ts'
 import { CardImages } from './images/CardImages.tsx'
 import { useCardOrder } from './order/useCardOrder.ts'
-import type { CardFolds } from './fold/useCardFolds.ts'
+import type { CardListRows } from './cardListTypes.ts'
 import { getCardKindUi, kindChipOf } from './kinds/index.ts'
 import { RecordButton } from './RecordButton.tsx'
 import { RowActions } from './RowActions.tsx'
@@ -65,52 +60,8 @@ import type { PrepCardView } from '../../../shared/prep/view.ts'
  * by the id of cards that moved the balance. A card that did not move it gets null and leaves the
  * rail empty — so the rail reprints the number exactly where it changed.
  */
-interface CardListProps {
-  cards: Card[]
-  /** Every card's images, keyed by card id — one query for the whole day, not one per card. */
-  images: Record<string, CardImage[]>
-  balances: Record<string, number>
-  currency: string
-  /**
-   * Passed through untouched to every View. Deliberately the whole list rather than the row for
-   * this card's symbol: resolving it here would mean reading `card.symbol`, a column only two of
-   * the five kinds carry, in the one file that must never know which kinds are which.
-   */
-  instruments: readonly Instrument[]
-  /**
-   * The ids of cards a new card may be recorded from right now — the open plans, which the server
-   * derives from `linkedFrom` (D-107). Membership is the whole test: this file still reads no kind,
-   * and a plan that already has its trade is simply not in the set, so it offers no second one.
-   * Empty while the list is loading or the balance is unknown, so the button never appears early.
-   */
-  recordable: ReadonlySet<string>
-  /**
-   * Which cards are folded — **held by `MonthPage` since day 17 §4**, because the controls that change it now sit
-   * in the sticky header, above this list. Still this view's state and still never stored (14c, D-209).
-   */
-  folds: CardFolds
-  onEdit: (card: Card) => void
-  onDelete: (card: Card) => void
-  onRecord: (card: Card) => void
-  /** The day's closures (23B-5), and what to re-read after a withdrawal or a reopen — the same as after any write. */
-  closures: readonly PlanClosure[]
-  onClosureChange: () => void
-  /**
-   * Cards the day's filter would hide, drawn only because he changed them in this view (FIELD-1D, plan dialog Q3) — faint,
-   * and saying why, until the day or the filter changes. The filter decides; this list only draws what it was handed.
-   */
-  kept?: ReadonlySet<string> | undefined
-  /** Said on a kept card's row. */
-  keptHint?: string | undefined
-  /** How many saves changed each card after its creation (FIELD-1E) — a card with none draws no history. */
-  revisionCounts?: Readonly<Record<string, number>> | undefined
-  /** What each saved answer's card offers «ساخت #plan» (PLAN-3, D-839), keyed by card id. */
-  planOffers?: Readonly<Record<string, CardPlanOffer>> | undefined
+interface CardListProps extends CardListRows {
   /** What sits under each prep card «پرپ خودکار 09:30» (PREP-1, D-940), keyed by card id — its levels' «ساخت #plan» instead of an offer. */ prepCards?: Readonly<Record<string, PrepCardView>> | undefined
-  /** The day's plans' rules that fired (SIG-A engine, D-860) — one calm line each on the plan's card. */
-  planConditions?: readonly PlanConditionEvent[] | undefined
-  /** What each #live was born from (LIVE-1) — its event's lines on its card; data decides, no kind named. */
-  liveEvents?: Readonly<Record<string, LiveEvent>> | undefined
   /** His cards, or the simulator's player's (SIM-4): «مکانیکی» where his actions would be, nothing of his on them (P5). */
   variant?: CardListVariant | undefined
 }
@@ -127,7 +78,7 @@ export function CardList(props: CardListProps) {
 }
 
 function Rows(props: CardListProps) {
-  const { cards, images, balances, currency, instruments, recordable, folds, onEdit, onDelete, onRecord, closures, onClosureChange } = props
+  const { cards, tacked, images, balances, currency, instruments, recordable, folds, onEdit, onDelete, onRecord, closures, onClosureChange } = props
   const { kept, keptHint, revisionCounts, planOffers, prepCards, planConditions, liveEvents, variant = 'own' } = props
   const mechanical = variant === 'mechanical'
   const order = useCardOrder() // newest first unless he turned it (UX-10A item 2) — threads reversed whole, never split
@@ -141,9 +92,12 @@ function Rows(props: CardListProps) {
   const pressToRead = usePressToRead()
   const pairHover = usePairHover(cards) // hovering a #result outlines its #trade, and the reverse (UX-8 B4)
   const chartLines = useChartLinesSlot() // the chart-lines module's icon, placed through its slot (D-1067)
+  const chipOf = (kind: Card['kind']) => kindChipOf(kind, language)
 
   return (
     <>
+      {/* The day's top (DAY-PIN-1): references to its tacked cards, above the list and outside it — the simulator player's day has none. */}
+      {!mechanical && <DayTacks cards={tacked} chipOf={chipOf} lineOf={(card) => { const { Summary } = getCardKindUi(card.kind); return <Summary card={card} layout="line" /> }} />}
       {/* An ordered list, because that is what a day of a journal is: the order carries meaning and
           the count is worth announcing. Each View renders an <article> inside its <li>. */}
       <ol className={styles.list} {...pairHover}>
@@ -189,7 +143,7 @@ function Rows(props: CardListProps) {
               <View
                 card={card}
                 definition={definition}
-                chip={kindChipOf(card.kind, language)}
+                chip={chipOf(card.kind)}
                 balanceAfterMinor={balances[card.id] ?? null}
                 currency={currency}
                 instruments={instruments}
@@ -213,9 +167,9 @@ function Rows(props: CardListProps) {
                   summary: <Summary card={card} />, lines: <>{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? cardOfferButtons(card.id, planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
                   mark: <OrderEndMark plan={card} />, label: folded ? foldWords.unfold : foldWords.fold, // the mark: a compact row's (ORDER-END-1)
                 }}
-                // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595); an open
+                // His ★, his «سنجاق» (DAY-PIN-1), his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595); an open
                 // plan's «نمایش روی چارت» beside the ★ (UX-10A item 9), by `recordsAs` — no kind named; the module's, through its slot.
-                marks={mechanical ? undefined : { star: <><StarToggle card={card} />{chartLines?.cardMark(card, recordsAs !== null)}</>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} first={<DuplicateMenuItem card={card} />} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card) }}
+                marks={mechanical ? undefined : { star: <><StarToggle card={card} /><TackToggle card={card} chipOf={chipOf} />{chartLines?.cardMark(card, recordsAs !== null)}</>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} first={<DuplicateMenuItem card={card} />} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card) }}
                 // Built here, placed by the kind. The list still names no kind; the View still decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (
                   <RowActions

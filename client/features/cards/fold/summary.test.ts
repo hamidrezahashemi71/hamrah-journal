@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { CARD_KIND_IDS } from '../../../../shared/card-kinds/types.ts'
+import { composeBody } from '../../../../shared/ai/scenario.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Language } from '../../../app/language.ts'
@@ -20,6 +21,38 @@ import { firstLineOf } from './CardSummary.tsx'
 describe('the line a folded card keeps', () => {
   it.each([...CARD_KIND_IDS])('%s registers one', (id) => {
     expect(typeof getCardKindUi(id).Summary, `${id}'s Summary is not a component`).toBe('function')
+  })
+})
+
+/**
+ * **The same answer where no card is drawn** (DAY-PIN-1, D-1118): every kind's one line, inline, nothing in it to press. Red-proofs,
+ * this file alone: a trade's whole folded row; a plan of words alone with no line; a #result with none; the scenario block read
+ * as an #analysis' words; a paragraph where a button holds the line.
+ */
+describe('the line that names a card at the day’s top', () => {
+  const lineOf = (kind: Card['kind'], more: Partial<Card>): string => {
+    const { Summary } = getCardKindUi(kind)
+    const card = { id: '11111111-0000-4000-8000-000000000001', kind, symbol: null, direction: null, volume_lots_hundredths: null, body: '', setup_id: null, mistake_tags: null, ...more } as Card
+    return renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(Summary, { card, layout: 'line' })))
+  }
+  const position = { symbol: 'XAUUSD', direction: 'SHORT', volume_lots_hundredths: 16 } as const
+
+  it('is a position, as the folded row says it — a trade’s too, without the parts that are pressed', () => {
+    const words = '<bdi dir="ltr">XAUUSD</bdi> Short · <bdi dir="ltr">0.16</bdi>'
+    expect(lineOf('PLAN', { ...position, body: 'Sell the retest.' })).toBe(words)
+    expect(lineOf('TRADE', { ...position, body: 'Sold.' })).toBe(words)
+  })
+
+  it('is the first line of his words for every kind whose row says nothing else', () => {
+    const line = '<bdi dir="auto">Swept the high.</bdi>'
+    for (const kind of CARD_KIND_IDS) expect([kind, lineOf(kind, { body: '\n Swept the high.\nThen back.' })]).toEqual([kind, line])
+    expect(lineOf('NOTE', {})).toBe('')
+  })
+
+  it('is never an #analysis’ scenario block, which is the parser’s', () => {
+    const scenario = { symbol: 'XAUUSD', direction: 'LONG', entry: '4100.00', stop: '4095.00', target: '4110.00', trigger: 'A close above 4100.', invalidation: 'A close under 4095.' } as const
+    expect(lineOf('ANALYSIS', { body: composeBody('', scenario) })).toBe('')
+    expect(lineOf('ANALYSIS', { body: composeBody('Over the high.', scenario) })).toBe('<bdi dir="auto">Over the high.</bdi>')
   })
 })
 

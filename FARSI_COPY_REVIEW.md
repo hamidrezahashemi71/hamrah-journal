@@ -6303,3 +6303,20 @@ English is the source (O4). The plan's §7 numbered its part 152.4–152.10. Lat
 
 - **Row 3 is a question (Q-b of the plan):** he writes «عکس 2» in his texts (46 times in his journal, «تصویر» twice, in a pasted answer) — so the
   caption, the name and the word his references are written with say one word. Proposed: «عکس». **RULED 2026-12-01: «عکس».**
+
+## 155. DAY-PIN-1 — «سنجاق»: up to two cards at the top of their day (D-1117, D-1118) — **PROPOSED** (BATCH 4, session 3; his ruling before the batch's gate)
+
+English is the source (O4). The plan's §7 numbered these 153.1–153.5. Latin digits. `client/features/day-tack/locale`.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `tack` · `untack` | the press beside ★, its name by its state (and in its tooltip) | Tack to the top of the day · Remove the tack | سنجاق به بالای روز · برداشتن سنجاق |
+| **2** | `tacked` | the day's top, its accessible name — never drawn | Tacked | سنجاق‌شده‌ها |
+| **3** | `goTo` | a top row's press, in its tooltip — the row's own text names the card (the plan had «رفتن به {کارت}») | Go to the card | رفتن به کارت |
+| **4** | `full(first, second)` | the refusal of a third: the two, each «10:42 · پلن · P-NKA0D» (§129's approved form); the plan's «فقط دو کارت در هر روز سنجاق می‌شود — اول یکی را بردارید: … · …», said so that it is the tack that is taken, not the card | Only two cards a day can be tacked — remove one tack first: {first} and {second} | در هر روز فقط دو کارت سنجاق می‌شود — اول سنجاق یکی را بردارید: {first} و {second} |
+| **5** | `notBack` | a card back from the bin whose place was taken meanwhile (the plan: «کارت برگشت؛ سنجاقش نه — … سنجاق‌اند.») | The card is back, but not its tack — two other cards of this day are tacked. | کارت برگشت، ولی سنجاقش نه — دو کارت دیگر این روز سنجاق شده‌اند. |
+| **6** | `saveError` | a press that failed (not in the plan's list; ★'s twin) | The tack was not saved | سنجاق ذخیره نشد |
+
+- «سنجاق» is his ruled word. **Found:** «سنجاق‌شده» is already the lessons' word (a lesson kept in the day-start rotation, drawn with ★) — one
+  meaning, "kept in front of me", in two places that never meet. The exports' ` (tacked)` (day.md) and `tacked` (trades.csv) are
+  contract tokens in English (C6), not copy.
