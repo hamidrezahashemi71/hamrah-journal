@@ -24,7 +24,10 @@ async function openTheForm(page: Page, name: string) {
   await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Edit' }).click()
   await expect(page.locator('[data-settings-pane="account"]')).toBeVisible()
   const form = page.locator('[data-guard-settings]')
-  await expect(form.getByRole('heading', { name: 'Live guard' })).toBeVisible()
+  // Its title is its legend since UX-12B-2's item 00: the block is a group of that name, the words on its border.
+  await expect(form.locator('legend')).toHaveText('Live guard')
+  await expect(form.locator('legend')).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Live guard', exact: true })).toHaveAttribute('data-guard-settings')
   return { form, box: (key: string) => form.locator(`[data-guard-setting="${key}"]`) }
 }
 
@@ -291,7 +294,7 @@ test('a number box steps by its two buttons within its range, and by the wheel o
   await revenge.fill('14')
 
   // Not focused, the pointer still over it: the page scrolls past, and the box is as it was.
-  await form.getByRole('heading', { name: 'Live guard' }).click()
+  await form.locator('legend').click()
   await revenge.hover()
   await expect(revenge).not.toBeFocused()
   const before = await scrollY()
