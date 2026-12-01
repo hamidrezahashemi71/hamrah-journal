@@ -136,3 +136,60 @@ test('the «…» tick draws it under a card above; one press takes it back out,
   await expect(newest).toHaveAttribute('data-nest', '1')
   await expect(strip).toHaveCount(0)
 })
+
+/**
+ * UX-12 item 7 (D-1115): a card made under another, from that card — by a right click on its ground and by its «…». Both
+ * projects run it, so both directions: the menu opens where he pressed. Red-proofs, each against this file alone: the menu on
+ * his words too; Shift ignored; the save without `under_card_id` (drawn at the day's level).
+ */
+test('a right click on a card, or its «…», makes a card under it — and the browser keeps its own menu where it matters', async ({ page }) => {
+  await threeNotes(page)
+  const parent = row(page, 'Swept the high.')
+  const menu = page.locator('[data-point-menu]')
+  const entry = (kind: string): Locator => page.locator(`[data-point-menu] [data-under-kind="${kind}"]`)
+
+  // On his words, and with Shift anywhere, the browser's own: nothing of ours opens, and nothing is prevented.
+  const prevented = (target: Locator, shiftKey = false): Promise<boolean> =>
+    target.evaluate((element, shift) => !element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, shiftKey: shift, clientX: 10, clientY: 10 })), shiftKey)
+  expect(await prevented(parent.locator('[data-prose]'))).toBe(false)
+  expect(await prevented(parent.locator('[data-card-header]'), true)).toBe(false)
+  await expect(menu).toHaveCount(0)
+
+  // On the header: the menu, where he pressed. Esc closes it with nothing written, the keyboard on the card's «…».
+  const header = await parent.locator('[data-card-header]').boundingBox()
+  const press = { x: (header?.x ?? 0) + (header?.width ?? 0) / 2, y: (header?.y ?? 0) + (header?.height ?? 0) / 2 }
+  await page.mouse.click(press.x, press.y, { button: 'right' })
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('menuitem')).toHaveText(['Analysis under this card', 'Note under this card'])
+  const box = await menu.boundingBox()
+  const rtl = (await page.evaluate(() => document.documentElement.dir)) === 'rtl'
+  const edge = rtl ? (box?.x ?? 0) + (box?.width ?? 0) : (box?.x ?? 0)
+  expect(Math.abs(edge - press.x)).toBeLessThanOrEqual(8)
+  expect(Math.abs((box?.y ?? 0) - press.y)).toBeLessThanOrEqual(8)
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(parent.locator('[data-card-menu]')).toBeFocused()
+  await expect(page.locator('ol > li')).toHaveCount(3)
+
+  // A note, written with the keyboard: saved already under the card.
+  await page.mouse.click(press.x, press.y, { button: 'right' })
+  await entry('NOTE').click()
+  await expect(page.getByRole('dialog', { name: 'New Note' })).toBeVisible()
+  await page.keyboard.type('Held through the news.')
+  await page.keyboard.press('Control+Enter')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await unfoldAll(page)
+  await expect(row(page, 'Held through the news.')).toHaveAttribute('data-nest', '1')
+  // Drawn right after its parent, by the attach and not by its time.
+  const texts = await page.locator('ol > li [data-prose]').allTextContents()
+  expect(texts[texts.indexOf('Swept the high.') + 1]).toBe('Held through the news.')
+
+  // The «…» holds the same two; a form closed writes nothing.
+  await row(page, 'Asia range.').locator('[data-card-chip]').hover()
+  await row(page, 'Asia range.').locator('[data-card-menu]').click()
+  await page.locator('[data-card-menu-content] [data-under-kind="ANALYSIS"]').click()
+  await expect(page.getByRole('dialog', { name: 'New Analysis' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('ol > li')).toHaveCount(4)
+})

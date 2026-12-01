@@ -6290,6 +6290,8 @@ English is the source (O4). The plan's §7 numbered its part 152.4–152.10. Lat
 | **5** | `goToPicture(n)` (same) | the link's accessible name — its drawn text is his own | Go to image {n} | رفتن به عکس {n} |
 | **6** | `strip.number(n)` (`client/features/cards/images/locale`) | a thumbnail's corner in the form — row 3's word | Image {n} | عکس {n} |
 | **7** | `strip.renumbered` (same) | under the strip, while a reorder has changed what a reference in the text means | The pictures were reordered — “image N” in the text now means the picture in place N. | ترتیب عکس‌ها عوض شد — «عکس N» در متن حالا یعنی عکسِ جای N. |
+| **8** | `under(kind)` (`client/features/attach/locale`) | the right-click menu and the card's «…»: the kind's own noun from the registry | {Kind} under this card | {kind} زیر این کارت |
+| **9** | `underMenu` (same) | the right-click menu's accessible name — never drawn | Make a card under this one | ساختن کارتی زیر این کارت |
 
 - **Row 3 is a question (Q-b of the plan):** he writes «عکس 2» in his texts (46 times in his journal, «تصویر» twice, in a pasted answer) — so the
   caption, the name and the word his references are written with say one word. Proposed: «عکس».

@@ -413,6 +413,13 @@ Source: `client/design/SelectMenu.tsx` · Exports: `SelectMenu`, `NO_VALUE`
 Source: `client/design/StepperInput.tsx` · Exports: `StepperInput`
 - A text number box + two step buttons (out of tab order); wheel steps only while focused; text, never a float.
 
+### PointMenu
+Source: `client/design/PointMenu.tsx` · Exports: `PointMenu`
+- The header menu's list and items hung from where the pointer was (UX-12 item 7, D-1115): the installed Radix DropdownMenu, held
+  open by its caller, its trigger of no size at the press — logical properties, so it mirrors by itself. A card's right click.
+- Esc and a press outside close it; the caller says where the keyboard goes (`onReturn`).
+- Don't: an entry that is not also in the card's «…» — a right click alone is not discoverable, and touch has none.
+
 ### HeaderMenu
 Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuAction`, `HeaderMenuCheck`, `HeaderMenuFold`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuNote`, `HeaderMenuSeparator`
 - A card's «…» (Radix DropdownMenu, portalled above the sticky bar): tag ticks, one link out, overflowed actions, and a command (`HeaderMenuAction`: «خواندن», READ-1).
@@ -475,7 +482,7 @@ Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/Cha
 - Don't: a greyed composer for a closed gate; a panel over the plan form.
 
 ### Nested cards (one card drawn under an older one)
-Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/AttachControls.tsx`, `client/features/cards/CardList.tsx`
+Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/AttachControls.tsx`, `client/features/attach/UnderMenu.tsx`, `client/features/cards/CardList.tsx`
 - LIVE-1 AMENDMENT A (D-912): a card dragged by its kind chip onto an **older** card is drawn under it — above it in the
   day as it happened, below it newest first (UX-10A item 2, D-1015): the rule is time, never the place; a drop on a
   newer card is not prevented, so the browser says no. The row: indented a `--space-6` step per level (two at most), an elbow in the
@@ -491,6 +498,11 @@ Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/Attach
   it lists the older cards it may go under, ticked where it is — **newest first, each row its time, kind and reference**
   (`11:55 · Plan · P-NKA0D`, UX-11 item 4, D-1041), never its words. **Detach** is an `IconButton`
   (`detach`) on a card he drew under another; at once, with the deletion strip's look and fifteen seconds to undo (P5).
+- **A card made under this one** (UX-12 item 7, D-1115): a right click on a card's ground or header opens `PointMenu` with the kinds the
+  registry offers (`madeUnder`) — «تحلیل زیر این کارت», «یادداشت زیر این کارت» — and the same two stand in its «…», above «زیر کارتی
+  قدیمی‌تر». The kind's ordinary form; its save is one request, drawn under the card or not written at all. **The browser's own menu
+  stays** with Shift held, while text is selected, and on his words, a picture, a link, a button, a field or a dialog
+  (`journalMenuOn`). The time opens at the later of the clock and the parent's own moment, to its second.
 - Every press says what it did: an attach a toast, a detach the strip, a refusal its reason in words.
 - Don't: an attach onto a newer card; «بالا» in its words (the order turns; «قدیمی‌تر» / «مادر» do not); moving a card in
   the day's order; a second drag handle on the card.

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { use, useState } from 'react'
 
 import type { Card } from '../../../shared/schemas/card.ts'
+import { childOpening, ParentInstantContext } from './childOpening.ts'
 import { clockNow, clockTime, composeOccurredAt, instantDateOf } from './time.ts'
 
 /**
@@ -43,6 +44,8 @@ export interface WhenFields {
   opening: string | null
   /** The time the form opened with, captured once — the draft baseline needs the *same* value. */
   initialTime: string
+  /** And the instant's date it opened with: the tab's, or the parent's own for a card made under another (UX-12 item 7). */
+  initialDate: string
   /** The instant to save. Throws when the time box does not read as a clock (`composeOccurredAt`). */
   compose: (normalisedTime: string) => string
 }
@@ -66,11 +69,15 @@ export function useWhenFields(card: Card | undefined, initialDay: string): WhenF
    * each render would make the baseline fingerprint change every time the minute ticked over, and the
    * form would save a draft of an untouched dialog once a minute.
    */
-  const [initialTime, setInitialTime] = useState(() => (opening === null ? clockNow() : clockTime(opening)))
+  // A card made under another never opens before it (`childOpening`); every other new card at the clock.
+  const parent = use(ParentInstantContext)
+  const [start] = useState(() =>
+    opening !== null ? { time: clockTime(opening), date: instantDateOf(opening, instantDay), keep: opening }
+      : parent !== null ? childOpening(new Date(), initialDay, parent)
+        : { time: clockNow(), date: initialDay, keep: undefined })
+  const [initialTime, setInitialTime] = useState(start.time)
   const [time, setTime] = useState(initialTime)
-  const [instantDate, setInstantDate] = useState(() =>
-    opening === null ? initialDay : instantDateOf(opening, instantDay),
-  )
+  const [instantDate, setInstantDate] = useState(start.date)
 
   /**
    * On a card with **no instant yet** the tab is when it happened — there is nothing recorded to
@@ -100,12 +107,14 @@ export function useWhenFields(card: Card | undefined, initialDay: string): WhenF
       setTime(restored)
       if (opening === null) setInitialTime(restored)
     },
-    shownInstantDate: opening === null ? null : instantDate,
+    // And for a child opened on its parent's own date, another than its tab's: shown, or it could not be corrected.
+    shownInstantDate: opening === null && instantDate === day ? null : instantDate,
     opening,
     initialTime,
+    initialDate: start.date,
     // `opening`, not `card?.occurred_at`: on a deal fill it is the broker-derived instant, and it is what
     // carries the offset and the stored second — so 12:05 round-trips as 12:05:33.
-    compose: (normalisedTime) => composeOccurredAt(instantDate, normalisedTime, opening ?? undefined),
+    compose: (normalisedTime) => composeOccurredAt(instantDate, normalisedTime, start.keep),
   }
 }
 
@@ -117,7 +126,7 @@ export function whenBaseline(when: WhenFields, card: Card | undefined, initialDa
 } {
   return {
     day: card?.day ?? initialDay,
-    instantDate: when.opening === null ? initialDay : instantDateOf(when.opening, card?.day ?? initialDay),
+    instantDate: when.initialDate,
     time: when.initialTime,
   }
 }

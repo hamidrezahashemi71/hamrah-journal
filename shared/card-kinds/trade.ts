@@ -175,6 +175,7 @@ export const tradeKind = {
   priceAlert: 'none',
   reminder: 'none',
   lesson: 'none',
+  madeUnder: 'none',
   scenario: 'none',
   breakout: 'at-entry',
   /**

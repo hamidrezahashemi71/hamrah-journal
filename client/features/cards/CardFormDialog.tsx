@@ -39,6 +39,8 @@ export type CardFormTarget =
    * draft lives: never the bare new-card slot, whose stale draft would overwrite the seed (`draft.ts`).
    */
   | { mode: 'seeded'; kind: CardKindId; seed: CardSeed; slot: string }
+  /** A new card made under another, from that card (UX-12 item 7): the kind's ordinary form, saved already drawn there. */
+  | { mode: 'under'; kind: CardKindId; parent: Card }
 
 interface CardFormDialogProps {
   target: CardFormTarget
@@ -67,7 +69,7 @@ export function CardFormDialog({ target, day, onSaved, onCancel }: CardFormDialo
   const [saved, setSaved] = useState<Card | null>(null)
   const boxes = useRef({ stay: { current: false }, sync: { current: null }, dirtyNow: { current: null }, beforeClose: { current: null } } as Pick<EditorSession, 'stay' | 'sync' | 'dirtyNow' | 'beforeClose'>)
   const { handleSubmit, handleClose } = useCardWrite({
-    accountId, card, kindId, source, onCancel,
+    accountId, card, kindId, source, under: target.mode === 'under' ? target.parent : undefined, onCancel,
     onSaved: (cardId, written) => {
       // The editor's Ctrl+S: the dialog stays, and a new note is now a card autosave can write to (R4).
       if (boxes.current.stay.current) {

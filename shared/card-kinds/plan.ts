@@ -109,6 +109,7 @@ export const planKind = {
   priceAlert: 'offered',
   reminder: 'none',
   lesson: 'none',
+  madeUnder: 'none',
   scenario: 'none',
   breakout: 'at-save',
   balanceTerms: [],

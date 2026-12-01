@@ -4,6 +4,7 @@ import type { CreateCardInput, UpdateCardInput } from '../../../shared/schemas/c
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 import { announced } from '../../app/dayChanged.ts'
+import { throwIfNotUnder } from '../attach/index.ts'
 
 /**
  * Every card request the client makes, in one place — the counterpart to `accounts/api.ts`.
@@ -31,7 +32,8 @@ async function saved(response: Response): Promise<SavedCard> {
 }
 
 export async function createCard(input: CreateCardInput): Promise<SavedCard> {
-  return announced(saved(await api.api.cards.$post({ json: input })))
+  // A card made under another that cannot be drawn there is refused whole — said in the attach's own words (UX-12 item 7).
+  return announced(saved(await throwIfNotUnder(await api.api.cards.$post({ json: input }))))
 }
 
 /**

@@ -1,0 +1,29 @@
+import { createContext, useContext, type DragEvent, type MouseEvent } from 'react'
+
+import type { Card } from '../../../shared/schemas/card.ts'
+import type { ChipDrag } from '../../design/index.ts'
+
+/** What the day's list offers its rows for nesting — `AttachLayer` makes it; a leaf, so what it draws may read it. */
+export interface Nesting {
+  /** The kind chip's drag handlers for a card he may move, or nothing — a #live is placed by its trade. */
+  readonly dragOf: (card: Card) => ChipDrag | undefined
+  /** A row's drop handlers, its mark while a card it may take is over it, and its own menu (UX-12 item 7). */
+  readonly rowOf: (card: Card) => RowDrop
+  /** The older cards this one may go under — the one it is under included. */
+  readonly parentsOf: (card: Card) => readonly Card[]
+  readonly attach: (card: Card, parent: Card) => void
+  readonly detach: (card: Card) => void
+}
+
+export interface RowDrop {
+  readonly onDragOver: (event: DragEvent<HTMLElement>) => void
+  readonly onDragLeave: (event: DragEvent<HTMLElement>) => void
+  readonly onDrop: (event: DragEvent<HTMLElement>) => void
+  readonly onContextMenu: (event: MouseEvent<HTMLElement>) => void
+  readonly 'data-drop-target'?: ''
+}
+
+export const NestingContext = createContext<Nesting | null>(null)
+
+/** The day's nesting, or null outside a list that offers it (a mechanical day, SIM-4). */
+export const useNesting = (): Nesting | null => useContext(NestingContext)

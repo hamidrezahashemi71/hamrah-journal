@@ -1,8 +1,9 @@
-import { ATTACH_REFUSALS, type AttachRefusal } from '../../../shared/attach/rules.ts'
+import type { AttachRefusal } from '../../../shared/attach/rules.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { announced } from '../../app/dayChanged.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { attachRefusalIn } from './refusals.ts'
 
 /**
  * **His drop and his detach** (LIVE-1 AMENDMENT A) — `PUT` / `DELETE /api/cards/:id/attachment`, each announced so the
@@ -18,12 +19,8 @@ export class AttachRefused extends Error {
 }
 
 async function refusedOr<T>(response: Response): Promise<T> {
-  if (response.status === 409) {
-    const body: unknown = await response.clone().json().catch(() => null)
-    const refusal = typeof body === 'object' && body !== null && 'refusal' in body ? body.refusal : null
-    const known = ATTACH_REFUSALS.find((one) => one === refusal)
-    if (known !== undefined) throw new AttachRefused(known)
-  }
+  const refusal = await attachRefusalIn(response)
+  if (refusal !== null) throw new AttachRefused(refusal)
   return unwrap<T>(response)
 }
 

@@ -119,6 +119,12 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly lesson: 'offered' | 'none'
   /**
+   * **Whether a card of this kind can be made under another from that card itself** (UX-12 item 7, D-1115) — `offered`: the
+   * card's right-click menu and its «…» hold it, and `POST /api/cards` takes `under_card_id` for it; `none`: neither, and
+   * the route refuses. A #note and an #analysis, as he wrote; a #live has its own way, and any other kind joins by a drag.
+   */
+  readonly madeUnder: 'offered' | 'none'
+  /**
    * **Whether a card of this kind may hold a scenario of his own** (UX-7 item 8, D-843) — `offered`: «افزودن سناریو» in
    * its form writes the fenced block into its body, the card draws it as rows, and the day read offers «ساخت #plan»
    * from it as from a saved answer; `none`: a block in its body is text. Only the #analysis, where an idea is written.

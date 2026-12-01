@@ -1,15 +1,21 @@
-import { createContext, useContext, useEffect, useState, type DragEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { attachRefusal } from '../../../shared/attach/rules.ts'
 import { placedByItsLink } from '../../../shared/card-kinds/attach.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, useToast, type ChipDrag } from '../../design/index.ts'
+import { Button, useToast, type MenuPoint } from '../../design/index.ts'
+import { OWN_CLICK_SELECTOR } from '../cards/index.ts'
 import { DELETE_WINDOW_MS } from '../cards/deletion/deletionWindow.ts'
 import strip from '../cards/deletion/UndoDeleteStrip.module.css'
 import { AttachRefused, attachCard, detachCard } from './api.ts'
 import { chainOf } from './chain.ts'
 import { ATTACH_WORDS } from './locale/index.ts'
+import { NestingContext, type Nesting } from './nesting.ts'
+import { journalMenuOn, useComposeUnder } from './under.ts'
+import { UnderMenu } from './UnderMenu.tsx'
+
+export { useNesting } from './nesting.ts'
 
 /**
  * **Drawing a card under an older one, and taking it back out** (LIVE-1 AMENDMENT A) — what the day's list needs for it,
@@ -22,29 +28,11 @@ import { ATTACH_WORDS } from './locale/index.ts'
  * - **A detach is at once, with fifteen seconds to undo** (P5's deletion window — the same constant, the same strip's
  *   look): undo draws it back under the same card, which restores the link the detach cleared.
  * - Every press says what it did (S4): an attach a toast, a detach the strip, a refusal its reason.
+ * - **A right click on a card's ground** opens its own small menu — the cards he can make under it (UX-12 item 7,
+ *   `UnderMenu`); the browser's stays wherever it matters (`journalMenuOn`). One card's at a time.
  */
-interface Nesting {
-  /** The kind chip's drag handlers for a card he may move, or nothing — a #live is placed by its trade. */
-  readonly dragOf: (card: Card) => ChipDrag | undefined
-  /** A row's drop handlers, and its mark while a card it may take is over it. */
-  readonly rowOf: (card: Card) => RowDrop
-  /** The older cards this one may go under — the one it is under included. */
-  readonly parentsOf: (card: Card) => readonly Card[]
-  readonly attach: (card: Card, parent: Card) => void
-  readonly detach: (card: Card) => void
-}
-
-export interface RowDrop {
-  readonly onDragOver: (event: DragEvent<HTMLElement>) => void
-  readonly onDragLeave: (event: DragEvent<HTMLElement>) => void
-  readonly onDrop: (event: DragEvent<HTMLElement>) => void
-  readonly 'data-drop-target'?: ''
-}
-
-const NestingContext = createContext<Nesting | null>(null)
-
-/** The day's nesting, or null outside a list that offers it (a mechanical day, SIM-4). */
-export const useNesting = (): Nesting | null => useContext(NestingContext)
+/** What has a menu of its own: what has a press of its own, and a picture («Copy image»). */
+const OWN_MENU_SELECTOR = `${OWN_CLICK_SELECTOR}, img`
 
 const UNDO_TICK_MS = 250
 
@@ -55,6 +43,8 @@ export function AttachLayer({ cards, enabled, children }: { cards: readonly Card
   const [over, setOver] = useState<string | null>(null)
   const [undo, setUndo] = useState<{ readonly cardId: string; readonly parentId: string; readonly endsAt: number } | null>(null)
   const [now, setNow] = useState(() => Date.now())
+  const [menu, setMenu] = useState<{ readonly card: Card; readonly at: MenuPoint } | null>(null)
+  const composes = useComposeUnder() !== undefined
 
   useEffect(() => {
     if (undo === null) return undefined
@@ -115,6 +105,14 @@ export function AttachLayer({ cards, enabled, children }: { cards: readonly Card
         setOver(null)
         if (child !== undefined && refusal(child, card) === null) attach(child, card)
       },
+      onContextMenu: (event) => {
+        const own = !(event.target instanceof Element) || event.target.closest(OWN_MENU_SELECTOR) !== null
+        const selection = window.getSelection()?.isCollapsed === false
+        // Not ours: nothing is prevented, and the browser's own menu shows.
+        if (!enabled || !composes || !journalMenuOn({ shift: event.shiftKey, selection, own })) return
+        event.preventDefault()
+        setMenu({ card, at: { x: event.clientX, y: event.clientY } })
+      },
       ...(over === card.id ? { 'data-drop-target': '' as const } : {}),
     }),
     parentsOf: (card) => cards.filter((parent) => parent.id === card.attached_to_card_id || refusal(card, parent) === null),
@@ -126,6 +124,7 @@ export function AttachLayer({ cards, enabled, children }: { cards: readonly Card
   return (
     <NestingContext value={enabled ? nesting : null}>
       {children}
+      {menu !== null && <UnderMenu card={menu.card} at={menu.at} onClose={() => { setMenu(null) }} />}
       {undo !== null && (
         <div className={strip.strip} data-detach-strip>
           <p className={strip.text} role="status">{words.detached(Math.max(0, Math.ceil((undo.endsAt - now) / 1000)))}</p>

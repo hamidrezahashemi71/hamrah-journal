@@ -194,7 +194,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           recordable={recordable} openPlanIds={openPlanIds}
           deletion={deletion}
           onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
-          onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
+          onEdit={(card) => { setComposing({ mode: 'edit', card }) }} onUnder={(kind, parent) => { setComposing({ mode: 'under', kind, parent }) }}
           onRecord={startRecording} onClosureChange={announceDayChanged} onPlan={canRecord ? planFrom.start : undefined}
           onStepDay={day === null ? undefined : (step) => { stepDay(day, step) }}
           clockChanges={data.clockChanges}

@@ -28,6 +28,19 @@
   border-color: var(--border-control);
 }
 
+/* A menu hung from where the pointer was (`PointMenu`): a trigger of no size, which nothing shows and nothing presses. */
+.point {
+  position: fixed;
+  inset-block-start: var(--at-block);
+  inset-inline-start: var(--at-inline);
+  inline-size: 0;
+  block-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
 .content {
   z-index: 30;
   min-inline-size: 12rem;

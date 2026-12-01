@@ -10,6 +10,9 @@ const words: typeof en = {
   // UX-11 item 4 (§137, PROPOSED): newest first, «11:55 · پلن · P-NKA0D» — the time and the reference Latin, isolated.
   option: (time: string, kind: string, ref: string | null): ReactNode =>
     ref === null ? sentence(ltr(time), ' · ', kind) : sentence(ltr(time), ' · ', kind, ' · ', ltr(ref)),
+  // UX-12 item 7 (§154, PROPOSED).
+  under: (kind: string): string => `${kind} زیر این کارت`,
+  underMenu: 'ساختن کارتی زیر این کارت',
   detach: 'جدا کردن از کارت مادر',
   attached: 'زیر کارت قدیمی‌تر قرار گرفت',
   detached: (seconds: number): ReactNode => sentence('جدا شد · ', ltr(String(seconds)), ' ثانیه'),

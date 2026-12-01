@@ -2,6 +2,9 @@ import { useState } from 'react'
 
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import { useWords } from '../../app/locale/useWords.ts'
+import { useToast } from '../../design/index.ts'
+import { ATTACH_WORDS } from '../attach/index.ts'
 import { createCard, updateCard } from './api.ts'
 import type { AttachImages, CardWriteInput } from './kinds/types.ts'
 
@@ -9,12 +12,14 @@ import type { AttachImages, CardWriteInput } from './kinds/types.ts'
  * **A card form's two ends: its save and its close** — moved out of `CardFormDialog` as they were (PLAN-2, D-767), so
  * the send dialog's embedded plan form saves and closes by the very same rules.
  */
-export function useCardWrite({ accountId, card, kindId, source, onSaved, onCancel }: {
+export function useCardWrite({ accountId, card, kindId, source, under, onSaved, onCancel }: {
   accountId: string
   card: Card | undefined
   kindId: CardKindId
   /** The card a new one is recorded from — "Record the trade" (`record.ts`). */
   source: Card | undefined
+  /** The card a new one is made under (UX-12 item 7): attached in the create itself, all or nothing. */
+  under?: Card | undefined
   /** With the card written — its id for the page, the row for a caller that keeps showing it (the send dialog). */
   onSaved: (cardId: string, saved?: Card) => void
   onCancel: () => void
@@ -34,6 +39,8 @@ export function useCardWrite({ accountId, card, kindId, source, onSaved, onCance
    * exists to enable — so the feature and the defect arrived together.
    */
   const [written, setWritten] = useState<string | null>(null)
+  const say = useToast()
+  const attachWords = useWords(ATTACH_WORDS)
 
   /**
    * A save is two writes, and the order is forced: the card row, then its screenshots, because
@@ -60,11 +67,14 @@ export function useCardWrite({ accountId, card, kindId, source, onSaved, onCance
      * (D-105), and its sentence comes back through the frame like any other refusal.
      */
     const link = source === undefined ? {} : { from_plan_card_id: source.id }
+    const place = under === undefined ? {} : { under_card_id: under.id }
+    const creates = existingId === null || existingId === undefined
 
-    const { card: saved, revision } =
-      existingId === null || existingId === undefined
-        ? await createCard({ ...input, ...link, account_id: accountId, kind: kindId })
-        : await updateCard(existingId, input)
+    const { card: saved, revision } = creates
+      ? await createCard({ ...input, ...link, ...place, account_id: accountId, kind: kindId })
+      : await updateCard(existingId, input)
+    // Where it went, as a drag's own drop says it (S4); the drawing under its parent says the rest.
+    if (creates && under !== undefined) say({ key: 'card-attach', tone: 'success', text: attachWords.attached })
 
     setWritten(saved.id)
 

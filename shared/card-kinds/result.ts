@@ -69,6 +69,7 @@ export const resultKind = {
   priceAlert: 'none',
   reminder: 'none',
   lesson: 'offered',
+  madeUnder: 'none',
   scenario: 'none',
   breakout: 'none',
   /**

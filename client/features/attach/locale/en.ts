@@ -15,6 +15,10 @@ const words = {
   /** UX-11 item 4 (D-1041): a row of the list — its time, its kind and its reference (`11:55 · Plan · P-NKA0D`). */
   option: (time: string, kind: string, ref: string | null): ReactNode =>
     ref === null ? sentence(ltr(time), ' · ', kind) : sentence(ltr(time), ' · ', kind, ' · ', ltr(ref)),
+  /** A card made under this one, from its own menu (UX-12 item 7, D-1115; §154, PROPOSED) — the kind's noun from the registry's words. */
+  under: (kind: string): string => `${kind} under this card`,
+  /** The right-click menu's name. */
+  underMenu: 'Make a card under this one',
   detach: 'Detach from its parent card',
   attached: 'Drawn under the older card',
   detached: (seconds: number): ReactNode => `Detached · ${String(seconds)} s`,

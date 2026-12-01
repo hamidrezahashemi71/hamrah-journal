@@ -24,6 +24,7 @@ export const noteKind = {
   priceAlert: 'none',
   reminder: 'offered',
   lesson: 'offered',
+  madeUnder: 'offered',
   scenario: 'none',
   breakout: 'none',
   balanceTerms: [],

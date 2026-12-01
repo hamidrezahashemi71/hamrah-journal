@@ -9,6 +9,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import type { Resource } from '../../app/useResource.ts'
 import { Button } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
+import { ComposeUnderContext, type ComposeUnder } from '../attach/index.ts'
 import { FilterControl } from '../card-filter/FilterControl.tsx'
 import { useCardFilter } from '../card-filter/useCardFilter.ts'
 import { PasteCardButton } from '../cards/copy/PasteCardButton.tsx'
@@ -106,6 +107,8 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   clockChanges: Resource<readonly ClockChange[]>
   /** «پلن» beside an open #trade's next add (FIELD-1B): the calculator's own path into a seeded #plan. Absent while none can be made. */
   onPlan?: ((seed: CardSeed) => void) | undefined
+  /** A card made under another of the day's, from that card (UX-12 item 7). */
+  onUnder: ComposeUnder
 }
 
 export function DayPanel({
@@ -134,6 +137,7 @@ export function DayPanel({
   onStepDay,
   news,
   onPlan,
+  onUnder,
   ...panel
 }: DayPanelProps) {
   const words = useWords(JOURNAL_WORDS)
@@ -198,7 +202,9 @@ export function DayPanel({
       {day !== null && dayView.loading && <p className={styles.muted}>{common.loading}</p>}
 
       {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
-        <DayCards accountId={accountId} view={dayView.data} filter={filter} folds={folds} currency={currency} instruments={instruments} recordable={recordable} deletion={deletion} onEdit={onEdit} onRecord={onRecord} onClosureChange={onClosureChange} />
+        <ComposeUnderContext value={onUnder}>
+          <DayCards accountId={accountId} view={dayView.data} filter={filter} folds={folds} currency={currency} instruments={instruments} recordable={recordable} deletion={deletion} onEdit={onEdit} onRecord={onRecord} onClosureChange={onClosureChange} />
+        </ComposeUnderContext>
       )}
 
       {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on

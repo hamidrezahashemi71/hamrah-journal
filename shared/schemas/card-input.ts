@@ -94,6 +94,9 @@ const CARD_REMINDER = { reminder: ReminderInputSchema.nullable().optional() }
 /** **The shadow signal a #plan is made from** (UX-11 item 29, 0080, D-1052): its `signal_plans` row, written once with the plan, create only. Not a column. */
 const CARD_SIGNAL = { signal_id: IdSchema.optional() }
 
+/** **The card a new one is made under** (UX-12 item 7, D-1115): attached as a drag would have, in the create's own transaction; create only, a kind the registry offers (`madeUnder`). Not a column. */
+const CARD_UNDER = { under_card_id: IdSchema.optional() }
+
 /**
  * **★ is not in a card's body** (FIELD-1D, D-594): one click on its own route, and not a card edit — no `updated_at`.
  * Out of the create and the patch alike, so no save of the form can set or clear it; the repository's UPDATE leaves the
@@ -149,7 +152,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   body: true,
   profit_minor: true,
   loss_minor: true,
-}).extend({ ...CARD_REMINDER, ...CARD_SIGNAL }).refine((input) => (input.grade ?? null) === null || CARD_KINDS[input.kind].linkedFrom === null, {
+}).extend({ ...CARD_REMINDER, ...CARD_SIGNAL, ...CARD_UNDER }).refine((input) => (input.grade ?? null) === null || CARD_KINDS[input.kind].linkedFrom === null, {
   // A trade's grade is its plan's, copied once at the link (PLAN-3, D-837) — never sent: an outcome is never graded after it.
   path: ['grade'],
   message: 'a card linked to a plan takes its grade from the plan',

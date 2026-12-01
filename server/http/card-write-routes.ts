@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import type { z } from 'zod'
 
 import { getCardKind } from '../../shared/card-kinds/index.ts'
+import { isMadeUnder } from '../../shared/card-kinds/made-under.ts'
 import { offersReminder } from '../../shared/card-kinds/reminder.ts'
 import { AutosaveInputSchema, CardTextSchema } from '../../shared/schemas/card-autosave.ts'
 import type { Card } from '../../shared/schemas/card.ts'
@@ -21,6 +22,7 @@ import { linkSignalPlan } from '../repository/signal-plans.ts'
 import { applyCardReminder } from '../repository/reminders.ts'
 import { assertTriggerRequiredAllowed } from '../repository/plan-trigger.ts'
 import type { NewPlanOnChart } from '../plan-chart/settings-store.ts'
+import { attachUnder, refusedBody, UnderRefused } from './attach-under.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
 import { fileLiveMoment } from './live-moment.ts'
 import { setRevisionHeader } from './revision-header.ts'
@@ -77,24 +79,36 @@ export function cardWriteRoutes({ db, now, newId, newPlanOnChart }: { db: Db; no
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
-    /** A new card — `createCardNow`, and a #note's reminder with it. */
+    /**
+     * A new card — `createCardNow`, and a #note's reminder with it. **Made under another** (`under_card_id`, UX-12 item 7,
+     * D-1115): attached as his drag would have been, in this same transaction — all or nothing, so a refusal (409, the
+     * attach's own) leaves no card behind and the form keeps every word. Only a kind the registry offers (400).
+     */
     .post('/cards', zValidator('json', CreateCardInputSchema), (c) => {
-      const { reminder, signal_id: signalId, ...input } = c.req.valid('json')
+      const { reminder, signal_id: signalId, under_card_id: under, ...input } = c.req.valid('json')
       // A #note's «یادآور» rides in the same request (FIELD-1C, Q4): written with the card in one transaction, or neither.
       if (reminder !== undefined && !offersReminder(input.kind)) return c.json({ error: 'this kind has no reminder' } as const, 400)
+      if (under !== undefined && !isMadeUnder(input.kind)) return c.json({ error: 'this kind is not made under another card' } as const, 400)
 
-      const card = db.transaction(() => {
-        const made = createCardNow(db, input, stamp(), now, newId)
+      const at = stamp()
+      const create = db.transaction(() => {
+        const made = createCardNow(db, input, at, now, newId)
         // A plan's first save, on the chart while the journal's switch is on (UX-11 item 28, D-1051) — every maker alike.
         const created = newPlanOnChart() ? markNewPlanOnChart(db, made) : made
         // A plan made from a shadow signal keeps it, or nothing is written (UX-11 item 29, D-1052).
         if (signalId !== undefined) linkSignalPlan(db, { signalId, card: created, madeAt: new Date(created.created_at).toISOString() })
         applyCardReminder(db, created, reminder, now(), newId)
         // «ثبت معامله» from a graded plan: the trade takes the plan's grade into its revision 0 (PLAN-3, D-837).
-        if (created.from_plan_card_id === null) return created
-        const took = inheritPlanGrade(db, created.id, created.updated_at, { ...BY_OWNER, join: latestRevisionId(db, created.id) })
-        return took ? (cards.getCard(db, created.id) ?? created) : created
-      })()
+        if (created.from_plan_card_id !== null) inheritPlanGrade(db, created.id, created.updated_at, { ...BY_OWNER, join: latestRevisionId(db, created.id) })
+        return under === undefined ? (cards.getCard(db, created.id) ?? created) : attachUnder(db, created.id, under, at)
+      })
+      let card: Card
+      try {
+        card = create()
+      } catch (cause: unknown) {
+        if (cause instanceof UnderRefused) return c.json(refusedBody(cause.refusal), 409)
+        throw cause
+      }
       // Its revision 0, for the save's images to join (FIELD-1E, D-604).
       setRevisionHeader(c, latestRevisionId(db, card.id))
       return c.json(card, 201)

@@ -3,6 +3,7 @@ import { useState, type RefObject } from 'react'
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { CardFormTarget } from './CardFormDialog.tsx'
+import { ParentInstantContext } from './childOpening.ts'
 import { useCardFormSupply } from './CardFormSupply.ts'
 import { draftKey, draftSlot } from './draft.ts'
 import { FormUntouchedContext } from './formUntouched.ts'
@@ -38,6 +39,7 @@ export function CardFormBody({ target, day, untouched, focus, onSubmit, onClose 
   const card = target.mode === 'edit' ? target.card : undefined
   const kindId = target.mode === 'edit' ? target.card.kind : target.kind
   const source = target.mode === 'record' ? target.from : undefined
+  const parent = target.mode === 'under' ? target.parent : undefined
   const definition = getCardKind(kindId)
   const Form = formOf(kindId)
   const kindLabel = useWords(getCardKindUi(kindId).words).label
@@ -51,7 +53,7 @@ export function CardFormBody({ target, day, untouched, focus, onSubmit, onClose 
   return (
     // The frame's "Add Plan" needs the label in the page's language; see `kindLabel.ts`.
     <FormUntouchedContext value={untouched}>
-    <KindLabelContext value={kindLabel}>
+    <KindLabelContext value={kindLabel}><ParentInstantContext value={parent?.occurred_at ?? null}>
       <Form
         card={card}
         day={day}
@@ -71,11 +73,11 @@ export function CardFormBody({ target, day, untouched, focus, onSubmit, onClose 
          * carries the card id — so the send dialog's «اصلاح» and the card's own edit share one draft. `day` is the tab
          * the form opened on, never the editable field: the key has to be stable for the life of the form.
          */
-        draftKey={draftKey(supply.accountId, day, draftSlot(card?.id, kindId, source?.id ?? (target.mode === 'seeded' ? target.slot : undefined)))}
+        draftKey={draftKey(supply.accountId, day, draftSlot(card?.id, kindId, source?.id ?? (parent !== undefined ? `under:${parent.id}` : target.mode === 'seeded' ? target.slot : undefined)))}
         onSubmit={onSubmit}
         onCancel={onClose}
       />
-    </KindLabelContext>
+    </ParentInstantContext></KindLabelContext>
     </FormUntouchedContext>
   )
 }
