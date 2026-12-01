@@ -131,6 +131,14 @@ test('«اعلان‌ها»: the fill’s speaker is on, a press writes that voi
   await openSettings(page, 'account', accountId)
   // Its title is its legend, on its border as its neighbours' are (UX-12B item 00): the block is a group of that name.
   await expect(page.getByRole('group', { name: 'Notices', exact: true }).locator('legend')).toHaveText('Notices')
+  // And «حساب»'s other three (his ruling of 2026-12-01): each a group named by the legend its own border carries.
+  for (const [title, block] of [['Rule consistency', '[data-rules-banner]'], ['Live guard', '[data-guard-settings]'], ['Day rules', '[data-day-rules-form]']] as const) {
+    const group = page.getByRole('group', { name: title, exact: true })
+    await expect(group.locator('> legend')).toHaveText(title)
+    await expect(page.locator(block).locator('> legend')).toHaveText(title)
+    // On the border, not under it: nothing of the block is above its title.
+    expect(await group.evaluate((box) => Math.round((box.querySelector(':scope > legend')?.getBoundingClientRect().top ?? -1) - box.getBoundingClientRect().top))).toBe(0)
+  }
   const speaker = page.locator('[data-voices] [data-voice="fill_sound"]')
   await expect(speaker).toHaveAttribute('aria-pressed', 'true')
   await expect(speaker).toHaveAttribute('data-icon', 'volume2')

@@ -42,12 +42,12 @@ export function GuardRulesBlock({ account }: BlockProps) {
   if (accountId === null) return null
 
   return (
-    <section className={styles.section} aria-label={words.title} data-guard-settings>
-      <h3 className={styles.title}>{words.title}</h3>
+    <fieldset className={styles.section} data-guard-settings>
+      <legend className={settings.legend}>{words.title}</legend>
       <p className={styles.intro}>{words.intro}</p>
       {error !== null && <p className={styles.error} role="alert">{words.loadError}</p>}
       {data !== null && <Loaded key={accountId} accountId={accountId} stored={data} />}
-    </section>
+    </fieldset>
   )
 }
 

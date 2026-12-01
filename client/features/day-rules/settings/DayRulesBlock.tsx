@@ -79,8 +79,8 @@ function RulesForm({ account, stored }: { account: Account; stored: GuardSetting
   })
 
   return (
-    <section className={`${settings.section} ${settings.form}`} aria-label={words.dayRules} data-day-rules-form>
-      <h3 className={settings.legend}>{words.dayRules}</h3>
+    <fieldset className={`${settings.section} ${settings.form}`} data-day-rules-form>
+      <legend className={settings.legend}>{words.dayRules}</legend>
       <Field label={words.maxTrades} hint={words.maxTradesHint} {...(read === undefined ? { error: words.maxTradesError } : {})}>
         {({ id, describedBy, invalid }) => (
           <StepperInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" inputMode="numeric" value={maxTrades} placeholder="" data-day-rule="maxTrades"
@@ -117,6 +117,6 @@ function RulesForm({ account, stored }: { account: Account; stored: GuardSetting
             onChange={(event) => { setUrge(event.target.value) }} />
         )}
       </Field>
-    </section>
+    </fieldset>
   )
 }

@@ -639,8 +639,8 @@ Source: `client/features/settings/SettingsCategories.tsx`, `client/features/sett
   («اتصال‌ها») has no category save.
 - **Dirty guard**: any move away with an edit — another category, account, page, the back button — asks «ذخیره نشده —
   بروم؟» (§3 Dialog's question pattern, `closeButton="none"`); a reload gets the browser's own question.
-- **A block's title is a `<legend>` on its border** — a `<fieldset>`, so the block is a group of that name (UX-12B item 00). Four
-  of «حساب»'s blocks do not wear theirs so yet: the guard's, the day's rules and the rules' banner inside the box, the facts none.
+- **A block's title is a `<legend>` on its border** — a `<fieldset>`, so the block is a group of that name (UX-12B item 00;
+  «حساب»'s guard, day rules and rules' banner too, his ruling of 2026-12-01). The account's facts, under its name, have no title.
 - The account a category is about is the page's picker, over the pane wherever a block is one account's.
 - Don't: a block with its own «ذخیره» unless it holds a secret or saves by rows; a second home for a setting.
 

@@ -10,11 +10,11 @@ const fa: Words<typeof en> = {
   openPlans: 'پلن‌های فعال', // UX-11 item 9 — his words; §143, APPROVED 2026-11-22
   only: (name: string): string => `فقط ${name}`, // UX-11 item 10 — §143, APPROVED 2026-11-22
   tags: 'برچسب',
-  tagsPress: (count: number): string => `برچسب (${String(count)})`, // UX-12 item 9 — §153, PROPOSED
+  tagsPress: (count: number): string => `برچسب (${String(count)})`, // UX-12 item 9 — §153, APPROVED 2026-12-01
   untagged: 'بدون برچسب',
   starred: 'ستاره‌دار',
   clear: 'پاک کردن فیلتر',
-  lineLead: 'فیلتر:', // UX-12 item 9 — §153, PROPOSED
+  lineLead: 'فیلتر:', // UX-12 item 9 — §153, APPROVED 2026-12-01
   kept: 'با فیلتر جور نیست — چون الان تغییرش دادید',
 }
 

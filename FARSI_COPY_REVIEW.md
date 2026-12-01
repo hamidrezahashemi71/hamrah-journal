@@ -6263,7 +6263,7 @@ clock; `{order}` MetaTrader's own number, `{card}` / `{plan}` the card's referen
 - String 14 is new (not in the plan's §9): the table is deleted with the account by cascade, and his own «هست / نیست» are
   among its rows, so the confirm names them (rule 6) — shown only when there is one.
 
-## 153. UX-12B — a folded plan's prices, the filter strip and its line (D-1109 …) — **PROPOSED** (BATCH 4, UX-12B-1; his ruling before the batch's gate)
+## 153. UX-12B — a folded plan's prices, the filter strip and its line (D-1109 …) — **APPROVED** (BATCH 4, UX-12B-1; his ruling of 2026-12-01: as proposed — «E · SL · TP» (E, not E1), «برچسب (N)», «فیلتر:»)
 
 English is the source (O4). The plan's §7 numbered these 152.1–152.3; §152 is EXEC-SENT-1's. Latin digits.
 
@@ -6275,4 +6275,4 @@ English is the source (O4). The plan's §7 numbered these 152.1–152.3; §152 i
 | **3** | `lineLead` (same) | the sticky line's first word while a filter is on, before the chosen names | Filtered: | فیلتر: |
 
 - **Q-a**: «E» is the mark his indicator draws at a plan's entry line (`HamrahPlanLines.mqh`) — proposed and built; «E1» is §102's
-  word for a signal's FIRST entry, and a plan has one entry.
+  word for a signal's FIRST entry, and a plan has one entry. **RULED 2026-12-01: «E».**

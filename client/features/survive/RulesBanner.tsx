@@ -37,12 +37,12 @@ export function RulesBanner({ accountId }: { accountId: string }) {
   const findings = read.data
   if (findings === null) return null
   return (
-    <section className={styles.banner} aria-label={words.title} data-rules-banner={findings.some((one) => one.severity === 'warn') ? 'open' : 'clean'}>
-      <h3 className={settings.legend}>{words.title}</h3>
+    <fieldset className={styles.banner} data-rules-banner={findings.some((one) => one.severity === 'warn') ? 'open' : 'clean'}>
+      <legend className={settings.legend}>{words.title}</legend>
       {findings.length === 0 ? <p className={settings.intro}>{words.clean}</p> : (
         <ul className={styles.rows}>{findings.map((finding) => <Row key={finding.key} finding={finding} />)}</ul>
       )}
-    </section>
+    </fieldset>
   )
 }
 
