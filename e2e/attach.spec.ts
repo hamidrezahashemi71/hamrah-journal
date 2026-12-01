@@ -156,6 +156,8 @@ test('a right click on a card, or its «…», makes a card under it — and the
   await expect(menu).toHaveCount(0)
 
   // On the header: the menu, where he pressed. Esc closes it with nothing written, the keyboard on the card's «…».
+  // In the window first: a mouse pressed at a place below it presses nothing.
+  await parent.locator('[data-card-header]').evaluate((element) => { element.scrollIntoView({ block: 'center' }) })
   const header = await parent.locator('[data-card-header]').boundingBox()
   const press = { x: (header?.x ?? 0) + (header?.width ?? 0) / 2, y: (header?.y ?? 0) + (header?.height ?? 0) / 2 }
   await page.mouse.click(press.x, press.y, { button: 'right' })
