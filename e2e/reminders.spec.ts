@@ -88,6 +88,11 @@ test('a reminder rings in the browser once — allowed — and not again on a re
   await expect(page.locator('[data-reminder-bell="snoozed"]')).toHaveCount(1)
   await page.waitForTimeout(1_000)
   expect(await shown(page)).toEqual([])
+
+  // Seen, so nothing of it rings ten minutes on: a ring is a write, and left snoozed it fell inside another spec's watch of this
+  // same journal (BATCH 4's gate, 2026-12-02 01:39:05: `sim-one-window`'s «his journal untouched»).
+  await item.locator('[data-reminder-done]').click()
+  await expect(item).toHaveCount(0)
 })
 
 test('a browser that does not allow notifications shows none, and the dialog says so', async ({ page }) => {
