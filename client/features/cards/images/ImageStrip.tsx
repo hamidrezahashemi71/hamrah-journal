@@ -8,14 +8,14 @@ import { mentionsAPicture } from '../../text-marks/index.ts'
 import { ImageZoneContext } from './ImageDropZone.tsx'
 import { IMAGES_WORDS } from './locale/index.ts'
 import { renumbered, type KeptImage, type PendingImage, type StagedImage } from './staged.ts'
+import { useShotDrag } from './useShotDrag.ts'
 import styles from './ImageStrip.module.css'
 
 /**
  * The images on a card being written, with their controls.
  *
- * Reorder is ← → buttons rather than drag-and-drop (`scope-warden`, day 8): for the two to four
- * images a card carries they are equivalent to the user, and they are keyboard-operable with no
- * extra work — UX rule 2 is keyboard-first, and drag-and-drop fights it.
+ * Reorder is the ← → buttons — the keyboard's and the touch's way (`scope-warden`, day 8: UX rule 2) —
+ * and, since UX-12 item 6 (D-1114), a drag of the thumbnail onto another's place (`useShotDrag`).
  *
  * **Each thumbnail wears its number** (UX-12 item 5, D-1113), so he knows what «عکس 2» in the text will name; and while a
  * reorder has given such a reference another meaning, one quiet line under the strip says so.
@@ -49,6 +49,7 @@ export function ImageStrip({ staged, saved, texts, onRemove, onMove }: ImageStri
   const words = useWords(IMAGES_WORDS).strip
   const list = useRef<HTMLUListElement>(null)
   const zone = use(ImageZoneContext)
+  const drag = useShotDrag(staged.length, onMove)
 
   const controlOf = (key: string, control: Control): HTMLButtonElement | null =>
     list.current?.querySelector<HTMLButtonElement>(`[data-key="${CSS.escape(key)}"] [data-control="${control}"]`) ??
@@ -116,11 +117,13 @@ export function ImageStrip({ staged, saved, texts, onRemove, onMove }: ImageStri
           const last = index === staged.length - 1
 
           return (
-            <li key={entry.key} data-key={entry.key} className={styles.item}>
+            <li key={entry.key} data-key={entry.key} className={styles.item} {...drag(index)}>
               <img
                 className={styles.preview}
                 src={src}
                 alt={words.alt(place, count)}
+                // The thumbnail is what is dragged, never its picture: the browser would carry the image's own URL.
+                draggable={false}
                 // The reserved box. Known before the bytes arrive, which is why the columns are
                 // populated at all — without it the dialog jumps as each preview decodes.
                 style={

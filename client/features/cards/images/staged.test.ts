@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  dropOf,
   fill,
   isMeasuring,
   markUploaded,
@@ -294,6 +295,26 @@ describe('reserve and fill — the order of arrival', () => {
 
     expect(isMeasuring(reserved)).toBe(true)
     expect(isMeasuring(fill(reserved, pending('p1')))).toBe(false)
+  })
+})
+
+/** UX-12 item 6 (D-1114). Red-proofs, each against this file alone: the delta off by one; a drop on itself moved; foreign text read. */
+describe('dropOf — a thumbnail dropped on another’s place', () => {
+  it('is the arrows’ own move to that place, either way along', () => {
+    const list = append([], [pending('p0'), pending('p1'), pending('p2')])
+    const drop = (from: number, to: number): string[] => {
+      const move = dropOf(String(from), to, list.length)
+      return (move === null ? list : moveBy(list, move.index, move.delta)).map((entry) => entry.key)
+    }
+    expect(dropOf('0', 2, 3)).toEqual({ index: 0, delta: 2 })
+    expect(drop(0, 2)).toEqual(['p1', 'p2', 'p0'])
+    expect(drop(2, 0)).toEqual(['p2', 'p0', 'p1'])
+    expect(drop(1, 2)).toEqual(['p0', 'p2', 'p1'])
+  })
+
+  it('is nothing on itself, nor for anything that is not a place of this strip', () => {
+    expect(dropOf('1', 1, 3)).toBeNull()
+    expect(['', '3', '-1', '1.5', 'x', ' 1', 'https://a/b.png'].map((data) => dropOf(data, 0, 3))).toEqual(Array.from({ length: 7 }, () => null))
   })
 })
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { GIF_BASE64, openADay, pasteImage, PNG_BASE64, unfoldAll } from './helpers.ts'
+import { GIF_BASE64, openADay, pasteImage, PNG_BASE64, storedImagesOfFirstCard, unfoldAll } from './helpers.ts'
 import { newCardButton } from './kind-row.ts'
 
 /**
@@ -128,6 +128,49 @@ test('each thumbnail wears its number, and a reorder under a text that names one
   await expect(line).toBeVisible()
   await page.getByLabel('Entry').fill('no picture named')
   await expect(line).toHaveCount(0)
+})
+
+/**
+ * UX-12 item 6 (D-1114) — in a browser, for the drag is the browser's own. Red-proofs, each against this file alone: the drop
+ * not prevented (nothing moves); the zone lit for any drag; the thumbnail's picture draggable (the browser drags the image).
+ */
+test('a thumbnail dragged onto another takes its place, the zone never lights for it, and a file is still the zone’s', async ({ page }) => {
+  await openADay(page, 'Drag test')
+  await newCardButton(page, 'ANALYSIS').click()
+  await page.getByLabel('Entry').fill('three charts')
+  for (const name of ['one.png', 'two.png', 'three.png']) await pasteImage(page, PNG_BASE64, 'image/png', name)
+  await expect(page.locator('form img')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Add Analysis' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  const stored = async (): Promise<string[]> => (await storedImagesOfFirstCard(page)).map((image) => image.original_name ?? '')
+  expect(await stored()).toEqual(['one.png', 'two.png', 'three.png'])
+
+  await page.getByRole('button', { name: /edit/i }).first().click()
+  const items = page.locator('form li[data-key]')
+  await expect(items).toHaveCount(3)
+  const zone = page.locator('form [data-form-part="images"]')
+  const quiet = await zone.getAttribute('class')
+  const order = (): Promise<(string | null)[]> => items.evaluateAll((all) => all.map((one) => one.getAttribute('data-key')))
+  const was = await order()
+
+  // Held over the first: that one is marked, and the zone around it is as it was.
+  const [from, to] = [await items.nth(2).boundingBox(), await items.nth(0).boundingBox()]
+  await page.mouse.move((from?.x ?? 0) + (from?.width ?? 0) / 2, (from?.y ?? 0) + 10)
+  await page.mouse.down()
+  await page.mouse.move((to?.x ?? 0) + (to?.width ?? 0) / 2 + 4, (to?.y ?? 0) + 12, { steps: 4 })
+  await page.mouse.move((to?.x ?? 0) + (to?.width ?? 0) / 2, (to?.y ?? 0) + 10, { steps: 4 })
+  await expect(items.nth(0)).toHaveAttribute('data-drop-target', '')
+  expect(await zone.getAttribute('class')).toBe(quiet)
+  await page.mouse.up()
+  await expect.poll(order).toEqual([was[2], was[0], was[1]])
+  await expect(page.locator('form [data-drop-target]')).toHaveCount(0)
+  await expect(page.locator('form [role="alert"]'), 'a thumbnail is never "not an image"').toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect.poll(stored).toEqual(['three.png', 'one.png', 'two.png'])
+  await page.reload()
+  expect(await stored()).toEqual(['three.png', 'one.png', 'two.png'])
 })
 
 test('retrying after a failed image upload does not duplicate the card', async ({ page }) => {

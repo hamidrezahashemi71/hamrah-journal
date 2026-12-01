@@ -96,7 +96,8 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
         // drop targets look broken.
         if (carriesFiles(event.dataTransfer)) event.preventDefault()
       }}
-      onDragEnter={() => { setOver(true) }}
+      // Only for what could be dropped here: a thumbnail of the strip on its way to another place is not (UX-12 item 6).
+      onDragEnter={(event) => { if (carriesFiles(event.dataTransfer)) setOver(true) }}
       onDragLeave={(event) => {
         // Only when the pointer has actually left the zone, not when it crosses a thumbnail
         // inside it — otherwise the highlight flickers all the way across the strip.

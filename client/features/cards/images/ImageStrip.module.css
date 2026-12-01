@@ -20,6 +20,16 @@
   overflow: hidden;
 }
 
+/* Dragged by the hand to another's place (UX-12 item 6); the one it would take the place of, as the day's list marks it. */
+.item[draggable='true'] {
+  cursor: grab;
+}
+
+.item[data-drop-target] {
+  outline: 1px dashed var(--border-control);
+  outline-offset: 1px;
+}
+
 /*
  * **In a form whose text fills the dialog, the pictures yield before the words** (FORM-FIX-1, his defect of 2026-11-25):
  * one row of thumbnails, scrolled sideways, each shown whole in a box no taller than a wide chart's — the strip of a phone's

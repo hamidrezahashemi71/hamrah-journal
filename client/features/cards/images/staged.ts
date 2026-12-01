@@ -103,9 +103,9 @@ export function markUploaded(
 /**
  * Move one image left or right — the reorder affordance (SPEC.md §2).
  *
- * Buttons rather than drag-and-drop, ruled by `scope-warden`: for the two to four images a card
- * actually carries the two are equivalent to the user, and buttons are keyboard-accessible for
- * free, which UX rule 2 asks for and drag-and-drop actively fights.
+ * Buttons first, ruled by `scope-warden` on day 8: keyboard-accessible for free, which UX rule 2 asks
+ * for. Since UX-12 item 6 a drag of the thumbnail is the same move by the hand's way (`dropOf`); the
+ * buttons stay the keyboard's and the touch's.
  *
  * A move off either end is a no-op returning the SAME array, not a copy. That is load-bearing:
  * the strip renders a disabled button at each end, and a caller that ignores the disabled state
@@ -121,6 +121,16 @@ export function moveBy(staged: readonly StagedImage[], index: number, delta: num
   const [moved] = next.splice(index, 1)
   if (moved !== undefined) next.splice(target, 0, moved)
   return next
+}
+
+/**
+ * **The move a dropped thumbnail asks for** (UX-12 item 6) — `data` is the place it was dragged from, as the drag carries
+ * it; `to` the place of the thumbnail it was dropped on, which it takes. Null for a drop on itself, and for anything that
+ * is not a place of this strip: the browser hands over whatever text a drag holds.
+ */
+export function dropOf(data: string, to: number, count: number): { readonly index: number; readonly delta: number } | null {
+  const index = /^\d+$/.test(data) ? Number(data) : -1
+  return index < 0 || index >= count || index === to ? null : { index, delta: to - index }
 }
 
 /**

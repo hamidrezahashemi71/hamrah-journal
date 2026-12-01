@@ -104,7 +104,7 @@ and the blocks equal; every token a theme must say is said by its own block (`to
 | `--mark-stroke` / `--mark-fill` | the logo's hollow / filled bar | primary / gold | primary / gold | Mark |
 | `--day-off` | a market-closed day (mix of faint) | — | — | calendar strip |
 | `--ground-profit` / `--ground-loss` | a filled plan's ground by its trade's net (UX-11 item 17, D-1065): `--profit` / `--loss` at 10 % — the largest whole share at which every ink holds 4.5:1 on it, every theme (`contrast.test.ts`); the calendar keeps its 16 % | mix | mix | CardShell `ground` |
-| `--scrim` | wash behind media controls (mix of page) | — | — | ImageStrip |
+| `--scrim` | wash behind media controls (mix of page) | — | — | ImageStrip, ReadShot |
 | `--backdrop` | dimming behind a modal / narrow sidebar | `rgb(10 9 7 / 70%)` | `--paper-900` at 32% (D-826) | Dialog, Sidebar |
 | `--bg-media`, `--scrollbar-thumb`, `--scrollbar-track` | aliases | rail / border-strong / surface | follow | images, `html` |
 
@@ -1075,6 +1075,16 @@ Source: `client/features/tags/settings/EmojiField.tsx`, `client/features/tags/se
 - About 150 emoji with English names in `emoji.json`, read the first time a box opens (its own chunk) — no package, no
   request outside the journal, the system's emoji font (his answer 4, D-1071).
 - Don't: a Radix menu (its typeahead and hover-focus fight a search field); a fetched emoji set; an image set.
+
+### The pictures of a card being written — the strip
+Source: `client/features/cards/images/ImageStrip.tsx`, `client/features/cards/images/useShotDrag.ts`, `client/features/cards/images/ImageDropZone.tsx`
+- A row of thumbnails, each wearing its number at its top-start corner («عکس N», `--text-faint` on `--scrim`; UX-12 item 5) and, pointed at or
+  focused, its ← → and ✕. The focus stays on the control that moved it (D-128).
+- **A thumbnail is dragged onto another's place** (item 6, D-1114): `grab` over it, the place it would take outlined in a dashed
+  `--border-control`; the arrows' own move, written at Save. The zone around it lights for a file alone. The arrows stay the
+  keyboard's and the touch's way.
+- A reorder that gives a stored picture another number, under a text that names one, says so in one `--text-sm` line under the strip.
+- Don't: a handle, a tooltip or a package for the drag; a reorder written before Save.
 
 ### «منتظر عکس» — the image box armed for the next picture (SHOT-1 part B)
 Source: `client/features/cards/images/WaitForImage.tsx`, `client/features/cards/images/useWaitForImage.ts`, `client/features/cards/images/waitForImage.ts`
