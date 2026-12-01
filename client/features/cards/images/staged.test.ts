@@ -7,6 +7,7 @@ import {
   moveBy,
   planCommit,
   removeAt,
+  renumbered,
   reserve,
   stageExisting,
   type PendingImage,
@@ -293,5 +294,33 @@ describe('reserve and fill — the order of arrival', () => {
 
     expect(isMeasuring(reserved)).toBe(true)
     expect(isMeasuring(fill(reserved, pending('p1')))).toBe(false)
+  })
+})
+
+/**
+ * UX-12 item 5 (D-1113). Red-proofs, each against this file alone: pending pictures counted; a removed picture counted as
+ * moved; the place compared with the order of what is left.
+ */
+describe('renumbered — a stored picture wearing another number than it is stored with', () => {
+  const saved = [A, B]
+  const kept = stageExisting(saved)
+
+  it('is not, as it opens, nor with a paste on the end, nor with nothing stored', () => {
+    expect(renumbered(kept, saved)).toBe(false)
+    expect(renumbered(append(kept, [pending('p1')]), saved)).toBe(false)
+    expect(renumbered(append([], [pending('p1'), pending('p2')]), [])).toBe(false)
+    expect(renumbered(moveBy(append([], [pending('p1'), pending('p2')]), 0, 1), [])).toBe(false)
+  })
+
+  it('is, once one is moved — and not any more once it is moved back', () => {
+    const moved = moveBy(kept, 1, -1)
+    expect(renumbered(moved, saved)).toBe(true)
+    expect(renumbered(moveBy(moved, 0, 1), saved)).toBe(false)
+  })
+
+  it('is, when a paste is moved before them, or the first of them is removed — never for the last', () => {
+    expect(renumbered(moveBy(append(kept, [pending('p1')]), 2, -2), saved)).toBe(true)
+    expect(renumbered(removeAt(kept, 0), saved)).toBe(true)
+    expect(renumbered(removeAt(kept, 1), saved)).toBe(false)
   })
 })

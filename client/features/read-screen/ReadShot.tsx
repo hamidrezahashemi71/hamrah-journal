@@ -18,10 +18,12 @@ interface ReadShotProps {
   /** From zero, as the list has it; drawn and named from one. */
   at: number
   src: string
+  /** A link in the text just went to it — outlined while this holds (item 5). */
+  marked: boolean
   onFull: (at: number) => void
 }
 
-export function ReadShot({ at, src, onFull }: ReadShotProps) {
+export function ReadShot({ at, src, marked, onFull }: ReadShotProps) {
   const [size, setSize] = useState<ShotSize>('default')
   const [offered, setOffered] = useState(false)
   const picture = useRef<HTMLImageElement>(null)
@@ -37,16 +39,17 @@ export function ReadShot({ at, src, onFull }: ReadShotProps) {
   }, [size])
 
   return (
-    <ShotView at={at} src={src} size={size} offered={offered} picture={picture} ruler={ruler} onPress={() => { setSize(nextSize(size, offered)) }} onFull={() => { onFull(at) }} />
+    <ShotView at={at} src={src} size={size} offered={offered} marked={marked} picture={picture} ruler={ruler} onPress={() => { setSize(nextSize(size, offered)) }} onFull={() => { onFull(at) }} />
   )
 }
 
 /** What it draws, with nothing measured — what the unit test holds. */
-export function ShotView({ at, src, size, offered, picture, ruler, onPress, onFull }: {
+export function ShotView({ at, src, size, offered, marked, picture, ruler, onPress, onFull }: {
   at: number
   src: string
   size: ShotSize
   offered: boolean
+  marked: boolean
   picture?: Ref<HTMLImageElement>
   ruler?: Ref<HTMLSpanElement>
   onPress: () => void
@@ -55,7 +58,7 @@ export function ShotView({ at, src, size, offered, picture, ruler, onPress, onFu
   const words = useWords(READ_WORDS)
   const name = words.image(at + 1)
   return (
-    <li className={styles.item} data-read-shot={at} data-size={size}>
+    <li className={styles.item} data-read-shot={at} data-size={size} data-picture-marked={marked ? '' : undefined}>
       <button
         type="button"
         className={styles.shot}

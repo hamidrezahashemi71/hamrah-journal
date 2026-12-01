@@ -53,6 +53,26 @@
   background: var(--bg-media);
 }
 
+/* Its number, at the corner the reading starts from (UX-12 item 5): over the picture, never in its way. */
+.number {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding-inline: var(--space-1);
+  border-end-end-radius: var(--radius);
+  background: var(--scrim);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+/* What a reorder did to the references in his text — under the strip, as quiet as a hint. */
+.renumbered {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
 /*
  * The controls sit over the image, revealed on hover or focus.
  *

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
@@ -9,10 +9,14 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { swipeStepOf } from '../journal/useDaySwipe.ts'
 import { LiveEventLines } from '../live-cards/LiveEventLines.tsx'
 import { BlockText } from '../text-blocks/BlockText.tsx'
+import { PictureLinksContext } from '../text-marks/index.ts'
 import { READ_WORDS } from './locale/index.ts'
 import { pictureStep } from './pictures.ts'
 import { ReadShot } from './ReadShot.tsx'
 import styles from './ReadScreen.module.css'
+
+/** How long the picture a link went to stays marked (UX-12 item 5) — long enough to be found, never a state. */
+const MARKED_MS = 1600
 
 /**
  * **One card's page on the read screen** (READ-1) — mounted afresh for each card the walk reaches, so each starts at its
@@ -22,6 +26,9 @@ import styles from './ReadScreen.module.css'
  *
  * **While a screenshot fills the page, ←/→ walk this card's pictures** (UX-12 item 4, D-1112), stopping at either end: the
  * keys are taken here, or they would reach the dialog and walk the DAY, dropping the picture he was reading.
+ *
+ * **«عکس N» in the text goes to picture N** (item 5, D-1113): its top at the page's top, outlined for a moment. The keyboard
+ * stays on the link he pressed.
  *
  * A swipe walks the day by the day swipe's own rule (`swipeStepOf`) — but never one that ends a text selection, and
  * never while a screenshot fills the page.
@@ -46,6 +53,20 @@ export function ReadPage({ card, prose, marks, images, event, instruments, text,
   /** The icon that opened it — where the keyboard goes back to, whichever picture the arrows reached. */
   const openedAt = useRef<number | null>(null)
   const shot = frame === null ? undefined : images[frame]
+  /** The picture a link just went to, from zero — a new one each press, so a second press marks it anew. */
+  const [marked, setMarked] = useState<{ readonly at: number } | null>(null)
+  useEffect(() => {
+    if (marked === null) return undefined
+    const timer = setTimeout(() => { setMarked(null) }, MARKED_MS)
+    return () => { clearTimeout(timer) }
+  }, [marked])
+  const links = useMemo(() => ({
+    count: images.length,
+    go: (n: number): void => {
+      document.querySelector(`[data-read-shot="${String(n - 1)}"]`)?.scrollIntoView({ block: 'start' })
+      setMarked({ at: n - 1 })
+    },
+  }), [images.length])
 
   useEffect(() => {
     if (frame !== null || openedAt.current === null) return
@@ -79,13 +100,15 @@ export function ReadPage({ card, prose, marks, images, event, instruments, text,
       >
         {prose !== '' && (
           // A #note's paragraphs drawn as he set them in the editor (NOTE-1A); any other text, the one <p> it always was.
-          <BlockText text={prose} marks={marks} blocks={prose === card.body ? card.body_blocks : null} className={styles.text ?? ''} box={text} where="read" />
+          <PictureLinksContext value={links}>
+            <BlockText text={prose} marks={marks} blocks={prose === card.body ? card.body_blocks : null} className={styles.text ?? ''} box={text} where="read" />
+          </PictureLinksContext>
         )}
         {event !== undefined && <LiveEventLines card={card} event={event} instruments={instruments} media="none" />}
         {images.length > 0 && (
           <ul className={styles.images}>
             {images.map((image, index) => (
-              <ReadShot key={image.id} at={index} src={`/media/${image.file_path}`} onFull={open} />
+              <ReadShot key={image.id} at={index} src={`/media/${image.file_path}`} marked={marked?.at === index} onFull={open} />
             ))}
           </ul>
         )}

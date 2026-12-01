@@ -82,7 +82,7 @@ describe('a picture’s sizes and its walk, on the read screen', () => {
   })
 
   const draw = (size: 'default' | 'small', offered: boolean): string =>
-    renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(ShotView, { at: 1, src: '/media/2026/12/x.png', size, offered, onPress: () => undefined, onFull: () => undefined })))
+    renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(ShotView, { at: 1, src: '/media/2026/12/x.png', size, offered, marked: false, onPress: () => undefined, onFull: () => undefined })))
 
   it('wears its number, and names its press by what it does and its icon by what it opens', () => {
     expect(draw('default', true)).toMatch(/<li[^>]*data-read-shot="1" data-size="default">/)

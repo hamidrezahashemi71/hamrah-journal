@@ -294,11 +294,7 @@ export function CardFormFrame({
           onReject={setImageNotice}
           notice={imageNotice}
         >
-          <ImageStrip
-            staged={media.staged}
-            onRemove={media.remove}
-            onMove={media.move}
-          />
+          <ImageStrip staged={media.staged} saved={images} texts={draftValues} onRemove={media.remove} onMove={media.move} />
         </ImageDropZone>
       ) : null}
 

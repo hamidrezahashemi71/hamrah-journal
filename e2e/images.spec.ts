@@ -99,6 +99,37 @@ test('images can be reordered and removed one at a time', async ({ page }) => {
   await expect(page.locator('ol li img')).toHaveCount(1)
 })
 
+/**
+ * UX-12 item 5 (D-1113). Red-proofs, each against this file alone: the label's number from zero; the line drawn whenever the
+ * text names a picture; the line drawn for a reorder the text says nothing of.
+ */
+test('each thumbnail wears its number, and a reorder under a text that names one says what it now means', async ({ page }) => {
+  await openADay(page, 'Numbers test')
+  await newCardButton(page, 'ANALYSIS').click()
+  await page.getByLabel('Entry').fill('شکست در عکس 2 است')
+  await pasteImage(page, PNG_BASE64, 'image/png', 'first.png')
+  await pasteImage(page, GIF_BASE64, 'image/gif', 'second.gif')
+  const numbers = page.locator('form [data-shot-number]')
+  await expect(numbers).toHaveText(['Image 1', 'Image 2'])
+  await page.getByRole('button', { name: 'Add Analysis' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await page.getByRole('button', { name: /edit/i }).first().click()
+  const line = page.locator('form [data-renumbered]')
+  await expect(numbers).toHaveText(['Image 1', 'Image 2'])
+  await expect(line).toHaveCount(0)
+  await page.getByRole('button', { name: 'Move screenshot 2 of 2 earlier' }).click()
+  await expect(line).toHaveText('The pictures were reordered — “image N” in the text now means the picture in place N.')
+  await expect(numbers).toHaveText(['Image 1', 'Image 2'])
+  // Back as it is stored, or a text that names no picture: nothing to say.
+  await page.getByRole('button', { name: 'Move screenshot 1 of 2 later' }).click()
+  await expect(line).toHaveCount(0)
+  await page.getByRole('button', { name: 'Move screenshot 2 of 2 earlier' }).click()
+  await expect(line).toBeVisible()
+  await page.getByLabel('Entry').fill('no picture named')
+  await expect(line).toHaveCount(0)
+})
+
 test('retrying after a failed image upload does not duplicate the card', async ({ page }) => {
   /**
    * The SEVERE defect `data-integrity-reviewer` found on the day-8 diff.

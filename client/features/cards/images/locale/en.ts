@@ -34,6 +34,9 @@ const en = {
     earlier: (index: number, count: number): string => `Move screenshot ${of(index, count)} earlier`,
     later: (index: number, count: number): string => `Move screenshot ${of(index, count)} later`,
     remove: (index: number, count: number): string => `Remove screenshot ${of(index, count)}`,
+    /** UX-12 item 5 (D-1113; §154, PROPOSED): a thumbnail's number, written as a reference to it is. */
+    number: (at: number): string => `Image ${String(at)}`,
+    renumbered: 'The pictures were reordered — “image N” in the text now means the picture in place N.',
   },
   card: {
     open: (index: number, count: number): string => `Open screenshot ${of(index, count)}`,

@@ -172,6 +172,43 @@ test('a picture at its own size, smaller on a press and back; its icon fills the
   await expect(readText(page)).toHaveText('The next card.')
 })
 
+/**
+ * UX-12 item 5 (D-1113). Red-proofs, each against this file alone: no provider (no link); the scroll left out (the picture is
+ * not at the top); the marking never cleared.
+ */
+test('«image N» in the text goes to picture N and marks it for a moment; his text is still his text', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const body = 'Entry on image 1, the retest is image 2 (عکس3), and image 4 is not there.'
+  const { ids } = await notes(page, 'Read links', [['09:00', body]])
+  await attachPictures(page, ids[0] ?? '', [[1000, 900], [1000, 900], [1000, 900]])
+  await page.reload()
+  await unfoldAll(page)
+  await expect(page.locator('[data-prose] [data-picture-ref]'), 'the feed links nothing').toHaveCount(0)
+  await row(page, 'Entry on').locator('time').first().click()
+  const links = readText(page).locator('[data-picture-ref]')
+  await expect(links).toHaveText(['image 1', 'image 2', 'عکس3'])
+  // A link wraps his characters and adds none: the marks' offsets are counted in what is drawn.
+  expect(await readText(page).evaluate((text) => text.textContent)).toBe(body)
+
+  const top = (at: number): Promise<number> => readScreen(page).evaluate((dialog, index) => {
+    const pageTop = dialog.querySelector('[data-read-page]')?.getBoundingClientRect().top ?? Number.NaN
+    return Math.round((dialog.querySelector(`[data-read-shot="${String(index)}"]`)?.getBoundingClientRect().top ?? Number.NaN) - pageTop)
+  }, at)
+  const marked = readScreen(page).locator('[data-picture-marked]')
+  await expect.poll(() => top(1), 'out of sight below').toBeGreaterThan(720)
+  await links.nth(1).click()
+  await expect(marked).toHaveAttribute('data-read-shot', '1')
+  expect(Math.abs(await top(1))).toBeLessThanOrEqual(16)
+  await expect(marked, 'gone by itself').toHaveCount(0, { timeout: 5_000 })
+
+  // By the keyboard too: Tab reaches it, Enter presses it, and the keyboard stays on it.
+  await readText(page).evaluate((text) => { text.scrollIntoView({ block: 'start' }) })
+  await links.nth(2).focus()
+  await page.keyboard.press('Enter')
+  await expect(marked).toHaveAttribute('data-read-shot', '2')
+  await expect(links.nth(2)).toBeFocused()
+})
+
 test('on a narrow screen no picture has a smaller size, and nothing scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   const { ids } = await notes(page, 'Read narrow', [['09:00', 'A capture.']])

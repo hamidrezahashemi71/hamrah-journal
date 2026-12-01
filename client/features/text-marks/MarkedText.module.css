@@ -1,3 +1,23 @@
+/* «عکس N» (UX-12 item 5): his own words, pressed — in the ink around them, underlined, and still his to select. */
+.link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link, currentColor);
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  user-select: text;
+  cursor: pointer;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
 /*
  * His marks on a card's text (READ-1): bold, a size a step either side of the text's own on the type scale, and one of
  * three quiet tones. A nested row's tokens step down already (`[data-nest]`), so a mark there steps from its own size;

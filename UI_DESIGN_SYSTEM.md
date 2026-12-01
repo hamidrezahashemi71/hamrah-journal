@@ -509,6 +509,11 @@ Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-scree
   size in `--text-faint` on `--scrim`) fills the page **inside the same dialog** (P4): there ←/→ walk this card's pictures by the
   page's direction and stop at the ends — never the day — and a press or Esc gives the page back, the focus on that icon.
   Each picture wears its number, «عکس N», at its top-start corner. They load with the page.
+- **«عکس N» in the text is a link to picture N** (UX-12 item 5, D-1113): a press on exactly his own characters (`PictureLinksContext`,
+  given by the page that draws the pictures — the read screen alone), in the ink around them, underlined, named «رفتن به عکس N»; the
+  picture's top comes to the page's top and wears the focus ring's line for 1.6 s, the keyboard staying on the link. The word is the
+  language packs' (`pictureWord`, every pack's matched), Latin digits, a number the card has. Don't: a link in the feed, where a row's
+  pictures may not be drawn; a link that adds or drops a character — the marks are counted in what is drawn.
 - ←/→ by the page's direction (the viewer's convention) and a swipe (`swipeStepOf`) walk the day in the list's own order
   (`orderThreads` over `threadCards`, UX-10A item 2 — the next card is the one below it on screen): a card, then its children, each on its own page, which starts at its top. Esc and × close it to the same place
   on the page — the card he opened at the same height — and the keyboard to the «…» it came from.

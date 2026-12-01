@@ -124,6 +124,17 @@ export function moveBy(staged: readonly StagedImage[], index: number, delta: num
 }
 
 /**
+ * **Whether a reorder has given «عکس N» in the text another meaning** (UX-12 item 5): a stored picture that is still here
+ * wears another number than it is stored with. What was pasted and not yet saved has no stored number to differ from.
+ */
+export function renumbered(staged: readonly StagedImage[], saved: readonly CardImage[]): boolean {
+  return saved.some((image, at) => {
+    const now = staged.findIndex((entry) => entry.state === 'kept' && entry.image.id === image.id)
+    return now !== -1 && now !== at
+  })
+}
+
+/**
  * What has to happen on the server to make the stored images match this list.
  *
  * Deletes are computed against what the card *had*, so an image removed from the strip and never

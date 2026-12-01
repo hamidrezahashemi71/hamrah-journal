@@ -3,9 +3,11 @@ import { flushSync } from 'react-dom'
 
 import { useWords } from '../../../app/locale/useWords.ts'
 import { Arrow } from '../../../design/index.ts'
+import type { CardImage } from '../../../../shared/schemas/card-image.ts'
+import { mentionsAPicture } from '../../text-marks/index.ts'
 import { ImageZoneContext } from './ImageDropZone.tsx'
 import { IMAGES_WORDS } from './locale/index.ts'
-import type { KeptImage, PendingImage, StagedImage } from './staged.ts'
+import { renumbered, type KeptImage, type PendingImage, type StagedImage } from './staged.ts'
 import styles from './ImageStrip.module.css'
 
 /**
@@ -14,9 +16,15 @@ import styles from './ImageStrip.module.css'
  * Reorder is ← → buttons rather than drag-and-drop (`scope-warden`, day 8): for the two to four
  * images a card carries they are equivalent to the user, and they are keyboard-operable with no
  * extra work — UX rule 2 is keyboard-first, and drag-and-drop fights it.
+ *
+ * **Each thumbnail wears its number** (UX-12 item 5, D-1113), so he knows what «عکس 2» in the text will name; and while a
+ * reorder has given such a reference another meaning, one quiet line under the strip says so.
  */
 interface ImageStripProps {
   staged: readonly StagedImage[]
+  /** The pictures as they are stored, and the form's own texts — what tells a reorder from a renumbered reference. */
+  saved: readonly CardImage[]
+  texts: Readonly<Record<string, string>>
   onRemove: (index: number) => void
   onMove: (index: number, delta: number) => void
 }
@@ -37,7 +45,7 @@ function previewOf(entry: KeptImage | PendingImage): { src: string; width: numbe
   }
 }
 
-export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
+export function ImageStrip({ staged, saved, texts, onRemove, onMove }: ImageStripProps) {
   const words = useWords(IMAGES_WORDS).strip
   const list = useRef<HTMLUListElement>(null)
   const zone = use(ImageZoneContext)
@@ -89,73 +97,79 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
   if (staged.length === 0) return null
 
   return (
-    <ul className={styles.strip} ref={list}>
-      {staged.map((entry, index) => {
-        // Pasting a large screenshot takes a moment to decode and encode. Its place is already taken
-        // (D-137), so it says so there, in the position it will fill, rather than at the end.
-        if (entry.state === 'measuring') {
+    <>
+      <ul className={styles.strip} ref={list}>
+        {staged.map((entry, index) => {
+          // Pasting a large screenshot takes a moment to decode and encode. Its place is already taken
+          // (D-137), so it says so there, in the position it will fill, rather than at the end.
+          if (entry.state === 'measuring') {
+            return (
+              <li key={entry.key} data-key={entry.key} className={`${styles.item} ${styles.placeholder}`} aria-live="polite">
+                {words.adding}
+              </li>
+            )
+          }
+
+          const { src, width, height } = previewOf(entry)
+          const [place, count] = [index + 1, staged.length]
+          const first = index === 0
+          const last = index === staged.length - 1
+
           return (
-            <li key={entry.key} data-key={entry.key} className={`${styles.item} ${styles.placeholder}`} aria-live="polite">
-              {words.adding}
+            <li key={entry.key} data-key={entry.key} className={styles.item}>
+              <img
+                className={styles.preview}
+                src={src}
+                alt={words.alt(place, count)}
+                // The reserved box. Known before the bytes arrive, which is why the columns are
+                // populated at all — without it the dialog jumps as each preview decodes.
+                style={
+                  width > 0 && height > 0
+                    ? ({ aspectRatio: `${String(width)} / ${String(height)}` })
+                    : undefined
+                }
+              />
+
+              <span className={styles.number} aria-hidden="true" data-shot-number>{words.number(place)}</span>
+              <div className={styles.controls}>
+                <button
+                  type="button"
+                  className={styles.control}
+                  data-control="earlier"
+                  aria-disabled={first}
+                  aria-label={words.earlier(place, count)}
+                  onClick={() => { move(index, -1, 'earlier') }}
+                >
+                  {/* Earlier is toward the strip's start edge, which is the right in a right-to-left form (13a). */}
+                  <Arrow towards="start" />
+                </button>
+                <button
+                  type="button"
+                  className={styles.control}
+                  data-control="later"
+                  aria-disabled={last}
+                  aria-label={words.later(place, count)}
+                  onClick={() => { move(index, 1, 'later') }}
+                >
+                  <Arrow towards="end" />
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.control} ${styles.remove}`}
+                  data-control="remove"
+                  aria-label={words.remove(place, count)}
+                  onClick={() => { remove(index) }}
+                >
+                  ✕
+                </button>
+              </div>
             </li>
           )
-        }
-
-        const { src, width, height } = previewOf(entry)
-        const [place, count] = [index + 1, staged.length]
-        const first = index === 0
-        const last = index === staged.length - 1
-
-        return (
-          <li key={entry.key} data-key={entry.key} className={styles.item}>
-            <img
-              className={styles.preview}
-              src={src}
-              alt={words.alt(place, count)}
-              // The reserved box. Known before the bytes arrive, which is why the columns are
-              // populated at all — without it the dialog jumps as each preview decodes.
-              style={
-                width > 0 && height > 0
-                  ? ({ aspectRatio: `${String(width)} / ${String(height)}` })
-                  : undefined
-              }
-            />
-
-            <div className={styles.controls}>
-              <button
-                type="button"
-                className={styles.control}
-                data-control="earlier"
-                aria-disabled={first}
-                aria-label={words.earlier(place, count)}
-                onClick={() => { move(index, -1, 'earlier') }}
-              >
-                {/* Earlier is toward the strip's start edge, which is the right in a right-to-left form (13a). */}
-                <Arrow towards="start" />
-              </button>
-              <button
-                type="button"
-                className={styles.control}
-                data-control="later"
-                aria-disabled={last}
-                aria-label={words.later(place, count)}
-                onClick={() => { move(index, 1, 'later') }}
-              >
-                <Arrow towards="end" />
-              </button>
-              <button
-                type="button"
-                className={`${styles.control} ${styles.remove}`}
-                data-control="remove"
-                aria-label={words.remove(place, count)}
-                onClick={() => { remove(index) }}
-              >
-                ✕
-              </button>
-            </div>
-          </li>
-        )
-      })}
-    </ul>
+        })}
+      </ul>
+      {renumbered(staged, saved) && mentionsAPicture(Object.values(texts), staged.length) && (
+        <p className={styles.renumbered} role="status" data-renumbered>{words.renumbered}</p>
+      )}
+    </>
   )
 }
