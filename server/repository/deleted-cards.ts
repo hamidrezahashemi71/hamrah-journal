@@ -50,6 +50,10 @@ export function deleteCard(db: Db, id: string, deletedAt: string): number | null
  * Put a deleted card back exactly as it was — same day, same position, same link, same images. Null when there is no
  * such deleted card. `updated_at` is left alone: restoring is not an edit, and the card's history should not say one
  * happened.
+ *
+ * **But its «سنجاق»** (0087, D-1117): the row's place is cleared in the same UPDATE, because a card in the bin holds none and
+ * another may stand there since — un-deleted with it, the row would meet `idx_cards_day_tack` as a raw UNIQUE error. Whether it
+ * takes a place back is a rule, so it is the caller's, in this one's transaction: `restoreFromBin` (`server/http/day-tack.ts`).
  */
 export function restoreCard(db: Db, id: string): Card | null {
   refuseOwnerOnTwinCard(db, id, 'owner')
@@ -77,7 +81,7 @@ export function restoreCard(db: Db, id: string): Card | null {
       }
     }
 
-    const info = db.prepare(`UPDATE cards SET deleted_at = NULL WHERE id = ? AND ${visible('deleted')}`).run(cardId)
+    const info = db.prepare(`UPDATE cards SET deleted_at = NULL, day_tack = NULL WHERE id = ? AND ${visible('deleted')}`).run(cardId)
     if (info.changes === 0) return null
     return getCardInAnyState(db, cardId)
   })

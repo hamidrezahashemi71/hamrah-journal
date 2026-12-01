@@ -32,8 +32,9 @@ export async function deleteDayCards(accountId: string, day: string, ids: readon
   return { marked: await unwrap<Card[]>(response) }
 }
 
-export async function restoreCard(id: string): Promise<Card> {
-  return announced(unwrap<Card>(await api.api.cards[':id'].restore.$post({ param: { id } })))
+/** A card taken back — and whether its «سنجاق» could not come with it, two other cards of its day being tacked since (DAY-PIN-1). */
+export async function restoreCard(id: string): Promise<{ card: Card; tack_dropped: boolean }> {
+  return announced(unwrap<{ card: Card; tack_dropped: boolean }>(await api.api.cards[':id'].restore.$post({ param: { id } })))
 }
 
 /** What destroying a deleted card takes with it — read when its confirmation opens (14g, D-224). */

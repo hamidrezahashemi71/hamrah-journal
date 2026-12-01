@@ -45,7 +45,7 @@ import { refuseOtherWriting, revisionBefore, withTextFollowing } from './card-wr
  *
  * `scenario_group_id` is out since 0030 (PLAN-1): only `scenario-groups.ts` writes it, with the sibling's in one transaction.
  *
- * `starred` (0036, D-594) and `show_on_chart` (0065, D-961) are out: only `card-star.ts` and `plan-chart.ts` write them; `ref` (0067, D-975): `createCard` only; `triggered_at` (0068, D-978): `plan-trigger.ts` only.
+ * `starred` (0036, D-594) and `show_on_chart` (0065, D-961) are out: only `card-star.ts` and `plan-chart.ts` write them; `day_tack` (0087, D-1117): `card-tack.ts`, and the clears of a day move (below) and of a restore; `ref` (0067, D-975): `createCard` only; `triggered_at` (0068, D-978): `plan-trigger.ts` only.
  *
  * `missed_at`, `hypo_outcome`, `hypo_at` are out since 0043 (GREEN-3): only `plan-missed.ts` writes them.
  *
@@ -55,7 +55,7 @@ import { refuseOtherWriting, revisionBefore, withTextFollowing } from './card-wr
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', 'trigger_required', 'triggered_at', 'ref', 'order_type', 'risk_typed_minor', 'risk_typed_at', ...MISSED_COLUMNS, ...PLAN_WRITE_ONCE_COLUMNS, ...NESTING_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', 'day_tack', 'trigger_required', 'triggered_at', 'ref', 'order_type', 'risk_typed_minor', 'risk_typed_at', ...MISSED_COLUMNS, ...PLAN_WRITE_ONCE_COLUMNS, ...NESTING_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -231,12 +231,14 @@ export function updateCard(
   const parsed = CardSchema.parse(row)
   // A missed plan's verdict was read from these (GREEN-3): one of them changed, it is cleared, to be read again.
   const stale = parsed.hypo_outcome !== null && VERDICT_INPUTS.some((column) => parsed[column] !== current[column])
-  const next = stale ? { ...parsed, hypo_outcome: null, hypo_at: null } : parsed
+  const moved = parsed.day !== current.day // a tack is its day's (0087, D-1117): a move to another day clears it, and an edit of its time does not
+  const next = { ...parsed, ...(stale ? { hypo_outcome: null, hypo_at: null } : {}), ...(moved ? { day_tack: null } : {}) }
   assertSettingsKnown(db, next)
   // The one link a patch may move (0030): judged when it moves, against a live card. One left as it was is not re-judged.
   if (next.analysis_card_id !== current.analysis_card_id) assertDrawnAllowed(db, next, 'live')
 
   db.transaction(() => {
+    if (moved) db.prepare(`UPDATE cards SET day_tack = NULL WHERE id = ? AND ${visible('live')}`).run(id) // BEFORE the UPDATE: the new day may hold the same place, and the index asks at that statement
     db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
     if (stale) db.prepare(`UPDATE cards SET hypo_outcome = NULL, hypo_at = NULL WHERE id = ? AND ${visible('live')}`).run(id)
     if (rebuilt) clearBuild(db, id)

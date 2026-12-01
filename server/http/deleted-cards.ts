@@ -19,10 +19,10 @@ import {
   deleteCardPermanently,
   getCardInAnyState,
   listDeletedCardsByDay,
-  restoreCard,
 } from '../repository/deleted-cards.ts'
 import { countDayDeletion, deleteDayCards } from '../repository/day-deletion.ts'
 import { cardCopyRoutes } from './card-copy.ts'
+import { restoreFromBin } from './day-tack.ts'
 
 /**
  * Deleting a card and taking it back (14e, D-218), mounted at `/api` by `app.ts` — and, since 14g, destroying one that
@@ -101,10 +101,13 @@ export function deletedCardRoutes({ db, now, newId, mediaRoot, backupsRoot }: De
       return 'changed' in result ? c.json({ error: 'the day changed', counts: result.changed }, 409) : c.json(result.marked)
     })
 
-    /** Put a deleted card back as it was. A card that is not deleted is a 404: there is nothing to restore. */
+    /**
+     * Put a deleted card back as it was: `{ card, tack_dropped }` — the tack it could not take back, two other cards of its day
+     * being tacked since (D-1117), is said and never silent. A card that is not deleted is a 404: there is nothing to restore.
+     */
     .post('/cards/:id/restore', (c) => {
-      const card = restoreCard(db, c.req.param('id'))
-      return card === null ? c.json(notFound, 404) : c.json(card)
+      const restored = restoreFromBin(db, c.req.param('id'))
+      return restored === null ? c.json(notFound, 404) : c.json(restored)
     })
 
     /** A day's deleted cards — the way back to one deleted on another day, shown where it was (§3). */

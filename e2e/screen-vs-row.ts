@@ -339,6 +339,7 @@ const STRUCTURAL: Record<string, string> = {
   created_at: 'audit',
   updated_at: 'audit',
   starred: 'his ★, a toggle on the card header, never a field of the form (0036, D-594)',
+  day_tack: '«سنجاق», its place at the top of its day — a toggle on the card header, never a field of the form (0087, DAY-PIN-1)',
   attached_to_card_id: 'the card it is drawn under — his drag, or a #live’s birth; never a field of the form (0057, LIVE-1)',
   body_marks: 'his size, colour and bold on the text — the read screen’s bar, never a field of the form (0058, READ-1)',
   show_on_chart: '«نمایش روی چارت», an icon beside an open #plan’s ★ (UX-10A item 9; its «…» before), never a field of the form (0065, PLAN-LINES-1)',

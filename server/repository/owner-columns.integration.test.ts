@@ -57,6 +57,9 @@ describe('the columns a sync may fill', () => {
     // ★ (0036) is his too: no fill names it (D-594).
     expect(BLANK_FILL_COLUMNS as readonly string[]).not.toContain('starred')
     expect(STOP_FILL_COLUMNS as readonly string[]).not.toContain('starred')
+    // And «سنجاق» (0087): his, by its own route alone.
+    expect(BLANK_FILL_COLUMNS as readonly string[]).not.toContain('day_tack')
+    expect(STOP_FILL_COLUMNS as readonly string[]).not.toContain('day_tack')
     // The position is the broker's fact, so it is the one new column a sync does fill — into a blank, once.
     expect(BLANK_FILL_COLUMNS).toContain('mt5_position_ticket')
   })

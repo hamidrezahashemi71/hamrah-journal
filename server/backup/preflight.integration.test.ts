@@ -61,6 +61,7 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_schema_migrations_1: 'schema_migrations is not in a backup',
   idx_cards_ticket: 'two live cards on one (account, kind, ticket) — the ticket loop (D-235)',
   idx_accounts_mt5: 'two accounts on one MetaTrader login — the binding loop (D-244)',
+  idx_cards_day_tack: 'two live cards on one place of an account’s day — the place loop (backup-unique.ts, DAY-PIN-1, D-1117)',
   idx_cards_ref: 'one reference id on two cards — the ref loop (backup-unique.ts, NOTE-1B, D-975)',
   // 0015 (23B-3, D-346). The clock measurements have a writer and are in `journal.json` (D-351), pre-flighted by their
   // key loop. `plan_closures` is written since 23B-5 and its keys are pre-flighted by `closureIssues` (D-359);

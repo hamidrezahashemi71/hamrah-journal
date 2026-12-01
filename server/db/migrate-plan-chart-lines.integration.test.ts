@@ -6,8 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { BY_OWNER } from '../repository/card-revisions.ts'
-import { createCard } from '../repository/cards.ts'
+import { insertCardBefore0087 } from '../test-support/cards-before-0087.ts'
 import { INSTANT, makeAccount, makeCardOfKind, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -38,14 +37,14 @@ beforeEach(() => {
   for (const file of BEFORE) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
   journal = openDb(path.join(temp.dataRoot, 'at-0080.db'))
   expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE)
-  // 0080 changed no column of `cards`, so today's writer writes a card of a journal at 0080 as it was.
+  // A card of a journal at 0080 as it was: no column of `cards` came between 0080 and 0086.
   accountId = createAccount(journal, makeAccount({ name: 'Alpari-Demo', mt5_account_number: 53_196_379 })).id
   journal.prepare(
     `INSERT INTO instruments (account_id, symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, created_at, updated_at)
      VALUES (?, 'XAUUSD', 100, 1, 1, 1, 'SEEDED', ?, ?)`,
   ).run(accountId, INSTANT, INSTANT)
-  plan = createCard(journal, makeCardOfKind(accountId, CARD_KINDS.PLAN, { id: testId('plan') }), BY_OWNER).id
-  second = createCard(journal, makeCardOfKind(accountId, CARD_KINDS.PLAN, { id: testId('second') }), BY_OWNER).id
+  plan = insertCardBefore0087(journal, makeCardOfKind(accountId, CARD_KINDS.PLAN, { id: testId('plan') })).id
+  second = insertCardBefore0087(journal, makeCardOfKind(accountId, CARD_KINDS.PLAN, { id: testId('second') })).id
 })
 
 afterEach(() => {

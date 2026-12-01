@@ -1,5 +1,8 @@
 import type { Card } from '../../shared/schemas/card.ts'
 import { rowOfCard } from '../repository/card-columns.ts'
+import { cardBefore0087 } from './cards-before-0087.ts'
+
+export { CARD_COLUMNS_OF_0087 } from './cards-before-0087.ts' // with this file's, for `fixtures.ts` — at 250
 
 /**
  * 0079's three (PLAN-CANCEL-1A): a #plan's structural cancel, its reason, and its own expiry on the broker's clock.
@@ -11,7 +14,7 @@ export const CARD_COLUMNS_OF_0079: readonly string[] = ['structural_cancel_price
 
 /** A card as the table holds it **before migration 0079**, for the migration tests that stop at 0078 or earlier. */
 export function cardBefore0079(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0079.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0087(card)).filter(([column]) => !CARD_COLUMNS_OF_0079.includes(column)))
 }
 
 /** **A card written into a journal that stops at 0078** — 0079's own migration test, as `insertCardBefore0071`. */

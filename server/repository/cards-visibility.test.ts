@@ -64,6 +64,9 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   // NOTE-1B (0067, D-975): a reference id is unique in the journal, so one in the bin is still taken and still gets its own.
   'server/db/post-steps.ts#fillCardRefs': '0067’s backfill gives every card its ref, deleted ones too — one restored from the bin keeps its id',
   'server/repository/card-ref.ts#refTaken': 'a ref held by a card in the bin is taken: unique per journal, and the card comes back with it',
+  // DAY-PIN-1 (0087, D-1117): a place is the index's to hold, and a #live whose trade is in the bin is on no page and still holds its own.
+  'server/repository/card-tack.ts#heldTacks': 'the places as `idx_cards_day_tack` holds them: a holder no page shows, missed here, would be renumbered into a raw UNIQUE error',
+  'server/repository/card-tack.ts#setTackPlace': 'by the index’s own predicate: a hidden holder is renumbered and let go like any other; a card in the bin is not reached',
   // DESK-NOTIFY-1 (D-1098): the trade side carries `visible('live', 't')`; the plan side is read in every state.
   'server/repository/plan-fills.ts#listFreshPlanTrades': 'a plan’s fill is his position whatever became of its plan: a binned plan still names the trade it filled',
 }

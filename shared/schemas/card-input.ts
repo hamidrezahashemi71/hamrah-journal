@@ -102,7 +102,7 @@ const CARD_UNDER = { under_card_id: IdSchema.optional() }
  * Out of the create and the patch alike, so no save of the form can set or clear it; the repository's UPDATE leaves the
  * column out too, so that is not a property of who calls (D-087).
  */
-const STAR = { starred: true, show_on_chart: true, triggered_at: true } as const // and «نمایش روی چارت» (0065) and «تریگر زد» (0068), as ★'s; his marks left with NOTE-1A — an editor kind's save sends them (`card-text.ts`, D-965)
+const STAR = { starred: true, show_on_chart: true, triggered_at: true, day_tack: true } as const // and «نمایش روی چارت» (0065), «تریگر زد» (0068) and «سنجاق» (0087), as ★'s; his marks left with NOTE-1A — an editor kind's save sends them (`card-text.ts`, D-965)
 
 /** **«از دست رفت» is its own press** (0043, GREEN-3): out of the create and the patch, as ★ is (`missed-facts.ts`). */
 const MISSED = { missed_at: true, hypo_outcome: true, hypo_at: true } as const satisfies Record<(typeof MISSED_COLUMNS)[number], true>

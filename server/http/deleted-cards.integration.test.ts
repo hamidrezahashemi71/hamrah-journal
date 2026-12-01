@@ -116,7 +116,7 @@ describe('the balance, through the pages that show it', () => {
 
     const restored = await send('POST', `/api/cards/${lost.id}/restore`)
     expect(restored.status).toBe(200)
-    expect(await restored.json()).toEqual(lost)
+    expect(await restored.json()).toEqual({ card: lost, tack_dropped: false }) // what the reply is since DAY-PIN-1 (D-1117)
 
     expect((await readMonth(accountId)).balance_minor).toBe(1_017_450)
     const back = await readDay(accountId)

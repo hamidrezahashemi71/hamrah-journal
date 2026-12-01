@@ -4,6 +4,7 @@ import { CardKindIdSchema } from '../card-kinds/index.ts'
 import { CardRefSchema } from '../card-ref/ref.ts'
 import { AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
 import { refineCardRow } from './card-refine.ts'
+import { DAY_TACK_PAYLOAD } from './day-tack.ts'
 import { EXCURSION_PAYLOAD } from './excursion-facts.ts'
 import { EntryTypeSchema } from './entry-type.ts'
 import { ATTACHMENT_PAYLOAD, LIVE_PAYLOAD } from './live-facts.ts'
@@ -202,6 +203,7 @@ export const CardRowSchema = z.strictObject({
   ref: CardRefSchema.nullable().default(null),
   ...PLAN_MARKS_PAYLOAD, // UX-8 (0068, D-978): a #plan's «تریگر زد» and its automatic 1R target (`plan-marks.ts`)
   ...TYPED_RISK_PAYLOAD, // PLAYS-1C (0071, D-1002): a closed #trade's risk typed afterwards, and its moment (`typed-risk.ts`)
+  ...DAY_TACK_PAYLOAD, // DAY-PIN-1 (0087, D-1117): its place among its day's tacked cards, 1 or 2 — the day's mark, its own route (`day-tack.ts`)
   ...PLAN_CANCEL_PAYLOAD, // PLAN-CANCEL-1A (0079, D-1043): a #plan's structural cancel, its reason, its own expiry (`plan-cancel.ts`)
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */

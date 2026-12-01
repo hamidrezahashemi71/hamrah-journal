@@ -9,6 +9,7 @@ import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createAccount, deleteAccount, updateAccount } from './accounts.ts'
 import { createCardImage } from './card-images.ts'
 import { setStarred } from './card-star.ts'
+import { setTackPlace } from './card-tack.ts'
 import { BY_OWNER, type WrittenBy } from './card-revisions.ts'
 import { createCard, getCard, updateCard } from './cards.ts'
 import { deleteDayCards } from './day-deletion.ts'
@@ -54,6 +55,8 @@ describe('every owner write to a mechanical card is refused', () => {
     ['the day\'s delete', () => deleteDayCards(temp.db, twin, '2026-10-06', [plan.id], INSTANT)],
     ['the twin account\'s form', () => updateAccount(temp.db, twin, { name: 'mine' }, INSTANT)],
     ['his star', () => setStarred(temp.db, plan.id, true)],
+    ['his tack (DAY-PIN-1)', () => setTackPlace(temp.db, plan.id, 1)],
+    ['his tack, let go', () => setTackPlace(temp.db, plan.id, null)],
     ['his chart lines (UX-11 item 3)', () => setChartLines(temp.db, plan.id, { entry: false, stop: true, target: true }, drawsNothing, '2026-10-06T08:00:00.000Z')],
     ['an either/or with his plan', () => setScenario(temp.db, own.id, plan.id, { newId: () => crypto.randomUUID(), at: INSTANT })],
   ]

@@ -2,6 +2,7 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { DayTackInputSchema } from '../../shared/schemas/day-tack.ts'
 import { CardStarInputSchema, CardTagsInputSchema, TagCreateSchema, TagPatchSchema } from '../../shared/schemas/tag.ts'
 import { MarksSchema } from '../../shared/text-marks/marks.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
@@ -10,6 +11,7 @@ import { getAccount } from '../repository/accounts.ts'
 import { setMarks } from '../repository/card-marks.ts'
 import { setStarred } from '../repository/card-star.ts'
 import { createTag, listTags, setCardTags, updateTag } from '../repository/tags.ts'
+import { tackCard, untackCard } from './day-tack.ts'
 
 /**
  * **His tags and ★** (FIELD-1D, owner's brief of 2026-10-18; D-593, D-594), mounted at `/api` by `app.ts` — in a file
@@ -47,6 +49,17 @@ export function tagRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: 
     .put('/cards/:id/starred', zValidator('json', CardStarInputSchema), (c) => {
       const card = setStarred(db, c.req.param('id'), c.req.valid('json').starred)
       return card === null ? c.json(notFound, 404) : c.json({ starred: card.starred })
+    })
+    /**
+     * «سنجاق» (DAY-PIN-1, 0087, D-1117) — up to two cards at the top of their day, and not a card edit, as ★ is not. A third is
+     * refused, 409, with the two that hold the day's places; nothing is written then, nor for a card already tacked.
+     */
+    .put('/cards/:id/day-tack', zValidator('json', DayTackInputSchema), (c) => {
+      const id = c.req.param('id')
+      if (!c.req.valid('json').tacked) return untackCard(db, id) ? c.json({ day_tack: null }) : c.json(notFound, 404)
+      const answer = tackCard(db, id)
+      if (answer === null) return c.json(notFound, 404)
+      return 'held' in answer ? c.json({ error: 'two cards of this day are tacked already', held: answer.held }, 409) : c.json(answer)
     })
     /**
      * His size, colour and bold on the text, from the read screen (READ-1) — not a card edit either, as ★ is not. `body` is

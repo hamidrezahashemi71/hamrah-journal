@@ -11,6 +11,7 @@ import { NOT_CARRIED } from '../domain/plan-duplicate/fields.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCardImage, listImagesByCard } from '../repository/card-images.ts'
 import { setMarks } from '../repository/card-marks.ts'
+import { setTackPlace } from '../repository/card-tack.ts'
 import { BY_OWNER, listRevisions } from '../repository/card-revisions.ts'
 import { createCard, getCard, listAllCards, updateCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
@@ -118,6 +119,7 @@ const pictures = (cardId: string): string[] => listImagesByCard(temp.db, cardId)
 describe('a duplicate has every field of its source, and an order state of its own: none', () => {
   it('each column as it is — but what is MetaTrader’s, a press’s own or the create’s', async () => {
     const source = plan()
+    setTackPlace(temp.db, source.id, 1) // his tack is the day's, and the source's alone (DAY-PIN-1)
     const made = await duplicated(source.id)
     const payload = Object.keys(CARD_KINDS.PLAN.schema.shape)
     for (const column of payload.filter((name) => !Object.hasOwn(NOT_CARRIED, name)) as (keyof Card)[]) {
@@ -125,12 +127,12 @@ describe('a duplicate has every field of its source, and an order state of its o
     }
     expect(made).toMatchObject({
       account_id: accountId, kind: source.kind, day: DAY, occurred_at: AT, created_at: AT, updated_at: AT, attached_to_card_id: source.id,
-      mt5_ticket: null, plan_source: null, triggered_at: null, missed_at: null, deleted_at: null, starred: 0,
+      mt5_ticket: null, plan_source: null, triggered_at: null, missed_at: null, deleted_at: null, starred: 0, day_tack: null,
       balance_at_plan_minor: 2_500_000, // the balance of the moment it is made, as any new plan's
     })
     expect(made.ref).not.toBe(source.ref)
     expect(getCard(temp.db, made.id)).toEqual(made)
-    expect(getCard(temp.db, source.id), 'its source untouched').toEqual(source)
+    expect(getCard(temp.db, source.id), 'its source untouched').toEqual({ ...source, day_tack: 1 })
     expect(listOpenPlans(temp.db, accountId).map((one) => one.id).sort()).toEqual([source.id, made.id].sort())
     expect(listRevisions(temp.db, made.id).map((one) => [one.seq, one.actor])).toEqual([[0, 'owner']])
   })

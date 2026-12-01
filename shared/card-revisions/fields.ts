@@ -9,7 +9,7 @@ import type { Card } from '../schemas/card.ts'
  * - `id`, `account_id`, `kind`, `created_at`: written once and never changed (`NEVER_UPDATED`);
  * - `updated_at`, `sort_index`: the server's own, moved by every write and by a day move;
  * - `deleted_at`: the bin has its own list and its own restore (14e) — owner's ruling, write-path table;
- * - `starred`: ★ is not a card edit (D-594);
+ * - `starred`: ★ is not a card edit (D-594); `day_tack`: nor is «سنجاق», the day's mark (0087, D-1117);
  * - `balance_at_plan_minor`: the balance frozen when the plan was written, never edited;
  * - `scenario_group_id`: the either/or pairing, set by its own press (owner's ruling, write-path table);
  * - `missed_at`, `hypo_outcome`, `hypo_at`: «از دست رفت» is its own press, and the verdict a reading of bars (0043).
@@ -30,7 +30,7 @@ import type { Card } from '../schemas/card.ts'
  * Everything else is watched, his columns and the broker facts a sync fills alike.
  */
 export const UNTRACKED_FIELDS = [
-  'id', 'ref', 'account_id', 'kind', 'created_at', 'updated_at', 'sort_index', 'deleted_at', 'starred', 'show_on_chart', 'balance_at_plan_minor',
+  'id', 'ref', 'account_id', 'kind', 'created_at', 'updated_at', 'sort_index', 'deleted_at', 'starred', 'show_on_chart', 'day_tack', 'balance_at_plan_minor',
   'scenario_group_id', 'missed_at', 'hypo_outcome', 'hypo_at',
   'plan_sources', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
   'live_revision_id', 'attached_to_card_id', 'body_marks', 'body_blocks', 'trigger_required', 'triggered_at', 'target_rule',

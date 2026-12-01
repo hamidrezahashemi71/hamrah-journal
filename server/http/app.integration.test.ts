@@ -390,7 +390,7 @@ describe('cards', () => {
 // three exit facts (0024, D-460) and a trade's four excursion figures (0026, D-475), which are MetaTrader's. Nor a
 // plan's either/or group (0030), which only the scenario route writes.
 // `starred` (0036) is in no request body: ★ has its own route (D-594) — and nor are his marks (0058, D-913).
-const SERVER_OWNED = ['id', 'ref', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id', 'mt5_position_ticket', 'scenario_group_id', 'starred', 'body_marks', 'show_on_chart', 'triggered_at', 'order_type', ...TYPED_RISK_COLUMNS, ...NESTING_COLUMNS, ...MISSED_COLUMNS, ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
+const SERVER_OWNED = ['id', 'ref', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id', 'mt5_position_ticket', 'scenario_group_id', 'starred', 'day_tack', 'body_marks', 'show_on_chart', 'triggered_at', 'order_type', ...TYPED_RISK_COLUMNS, ...NESTING_COLUMNS, ...MISSED_COLUMNS, ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
 
 /** A legal create body for any kind, built from that kind's own schema and stripped of the above. */
 function createBodyFor(accountId: string, definition: CardKindDefinition): Record<string, unknown> {

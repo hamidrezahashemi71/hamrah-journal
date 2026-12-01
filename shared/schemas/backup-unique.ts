@@ -3,7 +3,7 @@ import type { Card } from './card.ts'
 import type { CardImage } from './card-image.ts'
 
 /**
- * **The three uniqueness rules a backup must pass before a restore touches anything** — moved out of `backup.ts` whole,
+ * **The uniqueness rules a backup must pass before a restore touches anything** — moved out of `backup.ts` whole,
  * reasoning and all, when the setups and AI sources (0029, SET-1) took that file past the ~250-line rule
  * (`clockMeasurementIssues`' precedent; D-141: extract, never trim). `BackupSchema`'s refinement adds each issue.
  */
@@ -82,6 +82,25 @@ export function uniquenessIssues(backup: {
       issues.push({ path: ['cards', index, 'ref'], message: `${card.ref} names two cards (${first} and ${card.id}) — this backup is damaged` })
     }
     heldRefs.set(card.ref, card.id)
+  })
+
+  /**
+   * The same rule for `idx_cards_day_tack` (DAY-PIN-1, 0087, D-1117): one live card a place, at most two a day. **Keyed on
+   * `deleted_at` alone**, the index's own predicate — a card in the bin keeps its old place beside a live one on it, and that is a
+   * legal journal; a #live whose trade is in the bin holds its place here, as the index has it.
+   */
+  const heldPlaces = new Map<string, string>()
+  backup.cards.forEach((card, index) => {
+    if (card.day_tack === null || card.deleted_at !== null) return
+    const key = `${card.account_id}/${card.day}/${String(card.day_tack)}`
+    const first = heldPlaces.get(key)
+    if (first !== undefined) {
+      issues.push({
+        path: ['cards', index, 'day_tack'],
+        message: `place ${String(card.day_tack)} of ${card.day} is held by two live cards in one account (${first} and ${card.id}) — this backup is damaged`,
+      })
+    }
+    heldPlaces.set(key, card.id)
   })
 
   /** The same rule for `idx_accounts_mt5` (D-244, migration 0009): one journal account per broker login. */

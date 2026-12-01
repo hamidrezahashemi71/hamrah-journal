@@ -207,6 +207,7 @@ export function assertCreateAllowed(db: Db, row: Card, links: LinkTargets): void
   assertSettingsKnown(db, row)
   if (links !== 'live') return
   if (row.risk_typed_minor !== null || row.risk_typed_at !== null) throw new TypedRiskOnCreate('a risk typed afterwards is written by its own press on «تکمیل داده‌ها», never with a new card')
+  if (row.day_tack !== null) throw new TackOnCreate('a card is tacked by its own press, never made tacked') // it would pass the renumbering by (D-1117)
   // A new plan's invalidation on the winning side of its entry (PLAN-CANCEL-1A) — a write's rule, never a restore's (`card-build.ts`).
   if (invalidationOffSide(row) !== null) throw new CardNotEditable(row.direction === 'LONG' ? "a LONG's invalidation is at or below its entry — move it in «لغو ساختاری», or clear it" : "a SHORT's invalidation is at or above its entry — move it in «لغو ساختاری», or clear it")
 }
@@ -214,6 +215,11 @@ export function assertCreateAllowed(db: Db, row: Card, links: LinkTargets): void
 /** A create that carries a risk typed afterwards (`assertCreateAllowed`) — a 400 in words. */
 export class TypedRiskOnCreate extends WriteRefused {
   override name = 'TypedRiskOnCreate'
+}
+
+/** A create that carries a place at the day's top (`assertCreateAllowed`, DAY-PIN-1) — a 400 in words; only a restore's row may. */
+export class TackOnCreate extends WriteRefused {
+  override name = 'TackOnCreate'
 }
 
 export function assertSettingsKnown(db: Db, row: Card): void {
