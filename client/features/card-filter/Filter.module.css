@@ -1,6 +1,7 @@
 /*
- * «فیلتر» (FIELD-1D, D-598): a quiet bar button, and its panel of ticks under the bar — compact rows, scanned rather
- * than read (UX rule 9). Semantic tokens and logical properties only (`palette-use.test.ts`, `logical-properties.test.ts`).
+ * «فیلتر» (FIELD-1D, D-598; UX-12 item 9, D-1110): a quiet bar button, its strip of chips under the bar, and the line at the bar's
+ * foot while a filter is on — compact rows, scanned rather than read (UX rule 9). Semantic tokens and logical properties only
+ * (`palette-use.test.ts`, `logical-properties.test.ts`).
  */
 
 .dot {
@@ -11,45 +12,68 @@
   background: var(--text-primary);
 }
 
-.count {
-  margin-inline-start: var(--space-1);
+/* The line at the foot of the sticky bar, a row of its own after every control (ruling (c)): the names give way first. */
+.line {
+  display: flex;
+  order: 1;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
   color: var(--text-secondary);
+  font-size: var(--text-xs);
 }
 
-.panel {
+.names {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  color: var(--text-primary);
+}
+
+.strip {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  gap: var(--space-1);
   margin-block-end: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-surface);
-  font-size: var(--text-sm);
-}
-
-.group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-
-.legend {
-  inline-size: 100%;
-  padding: 0;
-  color: var(--text-secondary);
   font-size: var(--text-xs);
+}
+
+/* Its chips flow with the strip's others, in one run; the group is there for who reads it aloud. */
+.group {
+  display: contents;
 }
 
 .tick {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  padding-block: var(--space-hairline);
+  padding-inline: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.tick:has(:checked) {
+  border-color: var(--border-control-hover);
+}
+
+.box {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  margin: 0;
 }
 
 /* A choice's name is a press of its own (UX-11 item 10): that choice alone, and the panel closes. Drawn as the words it

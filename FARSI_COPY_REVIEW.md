@@ -6271,6 +6271,8 @@ English is the source (O4). The plan's §7 numbered these 152.1–152.3; §152 i
 |---|---|---|---|---|
 | **1** | `entry` · `stop` · `target` (`client/features/cards/kinds/plan/prices/locale`) | a folded plan's line: each price's short mark, the same in both languages (`parity.ts`) — **Q-a: «E» or «E1»** | E · SL · TP | E · SL · TP |
 | 1b | `list` (same) | joins the line's accessible name: «قیمت ورود 3607.35، حد ضرر 3611.63، حد سود 3598.80» — the captions are §4's, the comma §101's, all approved | “, ” | «، » |
+| **2** | `tagsPress(n)` (`client/features/card-filter/locale`) | the filter strip: the press that shows his tags, N = how many he has | Tags ({n}) | برچسب ({n}) |
+| **3** | `lineLead` (same) | the sticky line's first word while a filter is on, before the chosen names | Filtered: | فیلتر: |
 
 - **Q-a**: «E» is the mark his indicator draws at a plan's entry line (`HamrahPlanLines.mqh`) — proposed and built; «E1» is §102's
   word for a signal's FIRST entry, and a plan has one entry.

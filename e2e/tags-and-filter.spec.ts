@@ -76,23 +76,32 @@ test('the filter: kind × tag × ★, «N of M», kept across a reload and a day
   await expect(button).toHaveAttribute('data-card-filter', 'off')
   await button.click()
   const panel = page.locator('[data-filter-panel]')
-  await panel.locator('[data-filter-kind="NOTE"]').check()
+  // One choice per open (UX-12 item 9, his ruling (a)): each box ticked closes the strip, and the next is a second open.
+  const choose = async (box: string): Promise<void> => {
+    if (await panel.count() === 0) await button.click()
+    await panel.locator(box).click()
+    await expect(panel).toHaveCount(0)
+  }
+  await choose('[data-filter-kind="NOTE"]')
   await expect(page.locator('[data-filter-count]')).toHaveText('2 of 3')
   await expect(cardRow(page, 'Plan the open.')).toHaveCount(0)
   // AND across groups: notes that are starred.
-  await panel.locator('[data-filter-starred]').check()
+  await choose('[data-filter-starred]')
   await expect(page.locator('[data-filter-count]')).toHaveText('1 of 3')
   await expect(cardRow(page, 'Note two.')).toHaveCount(1)
-  // OR within a group: a note, or a card tagged «news» — with the star dropped.
-  await panel.locator('[data-filter-starred]').uncheck()
-  await panel.locator('[data-filter-kind="NOTE"]').uncheck()
-  await panel.locator('[data-filter-tag="news"]').check()
-  await panel.locator('[data-filter-untagged]').check()
+  // OR within a group: a note, or a card tagged «news» — with the star dropped. The tags are behind their press.
+  await choose('[data-filter-starred]')
+  await choose('[data-filter-kind="NOTE"]')
+  await expect(button).toHaveAttribute('data-card-filter', 'off')
+  await button.click()
+  await expect(panel.locator('[data-filter-tag="news"]')).toHaveCount(0)
+  await panel.locator('[data-filter-tags]').click()
+  await choose('[data-filter-tag="news"]')
+  // A tag chosen: the strip opens with its tags shown, so a chosen chip is never hidden.
+  await choose('[data-filter-untagged]')
   await expect(page.locator('[data-filter-count]')).toHaveText('3 of 3')
-  await panel.locator('[data-filter-untagged]').uncheck()
+  await choose('[data-filter-untagged]')
   await expect(page.locator('[data-filter-count]')).toHaveText('1 of 3')
-  await page.keyboard.press('Escape')
-  await expect(panel).toHaveCount(0)
 
   // Remembered by this browser: a reload and another day keep it.
   const requests: string[] = []
@@ -111,11 +120,20 @@ test('the filter: kind × tag × ★, «N of M», kept across a reload and a day
   await openDayOf(page, accountId, today)
   await page.locator('[data-card-filter]').click()
   await page.locator('[data-filter-clear]').click()
+  await expect(panel).toHaveCount(0) // clearing is a choice too
   await expect(page.locator('[data-card-filter]')).toHaveAttribute('data-card-filter', 'off')
   await expect(page.locator('[data-filter-count]')).toHaveCount(0)
+  // Off, it offers nothing to clear.
+  await page.locator('[data-card-filter]').click()
+  await expect(panel).toBeVisible()
+  await expect(page.locator('[data-filter-clear]')).toHaveCount(0)
 })
 
-test('«Open plans» is one choice of the kinds; a box adds and stays, a name keeps its choice alone and closes; Esc and a press outside close it (UX-11 items 9, 10)', async ({ page }) => {
+/*
+ * **Its claim "a box adds and stays" is reversed by his ruling of 2026-11-23 14:51** (UX-12 item 9 (a), amending D-1070): a box closes the
+ * strip as a name does. Everything else it held stands. Red-proof, this file alone: the old «stays» — red.
+ */
+test('«Open plans» is one choice of the kinds; a box adds and closes, a name keeps its choice alone and closes; Esc and a press outside close it (UX-11 items 9, 10; UX-12 item 9)', async ({ page }) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Filter open plans', NO_RULES)
   const open = await postCard(page, { ...goldPlan(accountId, today, 439_600, 10), body: 'Still open.' })
@@ -128,18 +146,23 @@ test('«Open plans» is one choice of the kinds; a box adds and stays, a name ke
   const panel = page.locator('[data-filter-panel]')
   const count = page.locator('[data-filter-count]')
   await button.click()
-  // A box adds its choice, and the panel stays for another: the plans still open — not the one set aside.
-  await panel.locator('[data-filter-open-plans]').check()
-  await expect(panel).toBeVisible()
+  // A box adds its choice and closes the strip, «Filter» focused again: the plans still open — not the one set aside.
+  await panel.locator('[data-filter-open-plans]').click()
+  await expect(panel).toHaveCount(0)
+  await expect(button).toBeFocused()
   await expect(count).toHaveText('1 of 3')
   // A folded plan shows its figures, not its words: found by its id.
   await expect(page.locator(`[data-card-id="${open.id}"]`)).toHaveCount(1)
   await expect(page.locator(`[data-card-id="${aside.id}"]`)).toHaveCount(0)
-  // One choice of the kinds' group: OR with a kind.
-  await panel.locator('[data-filter-kind="NOTE"]').check()
+  // One choice of the kinds' group: OR with a kind — a second choice, a second open.
+  await button.click()
+  await panel.locator('[data-filter-kind="NOTE"]').click()
+  await expect(panel).toHaveCount(0)
   await expect(count).toHaveText('2 of 3')
 
   // A press outside closes it; the filter holds.
+  await button.click()
+  await expect(panel).toBeVisible()
   await page.locator('body').click({ position: { x: 1, y: 1 } })
   await expect(panel).toHaveCount(0)
   await expect(count).toHaveText('2 of 3')
@@ -178,8 +201,7 @@ test('a card written while the filter would hide it stays on screen, faint, unti
   await postCard(page, { account_id: accountId, kind: 'PLAN', day: today, body: 'The plan.' })
   await openDayOf(page, accountId, today)
   await page.locator('[data-card-filter]').click()
-  await page.locator('[data-filter-kind="PLAN"]').check()
-  await page.keyboard.press('Escape')
+  await page.locator('[data-filter-kind="PLAN"]').click()
 
   await page.locator('body').click({ position: { x: 1, y: 1 } })
   await page.keyboard.press('5')
@@ -193,10 +215,102 @@ test('a card written while the filter would hide it stays on screen, faint, unti
 
   // Another tick takes the baseline again: now it is hidden like any card that does not match.
   await page.locator('[data-card-filter]').click()
-  await page.locator('[data-filter-starred]').check()
-  await page.locator('[data-filter-starred]').uncheck()
+  await page.locator('[data-filter-starred]').click()
+  await page.locator('[data-card-filter]').click()
+  await page.locator('[data-filter-starred]').click()
   await expect(kept).toHaveCount(0)
   await expect(page.locator('[data-filter-count]')).toHaveText('1 of 2')
+})
+
+/**
+ * **The strip is small, and a filtered day says so as he scrolls** (UX-12 item 9, his rulings (b) and (c)): two rows of chips at 1280 and
+ * four at most at 390, inside the screen; the line is there only while a filter is on, stays under the top bar 2,000 px down the
+ * day, keeps «N of M» and × in view however long its names are, and × ends the filter. Red-proofs, this file alone: the line
+ * drawn with the filter off; the line outside the sticky bar; the line on no row of its own; its names pushing the
+ * count out; the tags shown as the strip opens (its height) — each red.
+ */
+test('the strip is small; while a filter is on one line says so and stays in view as the day scrolls, and × ends it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Filter line', NO_RULES)
+  const tagIds: string[] = []
+  for (let n = 1; n <= 11; n += 1) tagIds.push(await tag(page, accountId, `a-tag-of-his-${String(n)}`))
+  for (let n = 1; n <= 12; n += 1) {
+    const { id } = await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: Array.from({ length: 14 }, (_unused, line) => `Note ${String(n)}, line ${String(line)}`).join('\n') })
+    await page.request.put(`/api/cards/${id}/tags`, { data: { tag_ids: tagIds.slice(0, 2) } })
+  }
+  await postCard(page, { account_id: accountId, kind: 'PLAN', day: today, body: 'The plan.' })
+  await openDayOf(page, accountId, today)
+  await page.locator('[data-unfold-all]').click()
+
+  const [button, panel, line] = [page.locator('[data-card-filter]'), page.locator('[data-filter-panel]'), page.locator('[data-filter-line]')]
+  const bar = page.locator('[data-day-controls]')
+  const heightOf = async (locator: typeof bar): Promise<number> => (await locator.boundingBox())?.height ?? 0
+  const plain = await heightOf(bar)
+  await expect(line).toHaveCount(0)
+  await button.click()
+  expect(await heightOf(panel), 'two rows of chips, at most').toBeLessThanOrEqual(72)
+  const inside = async (width: number): Promise<void> => {
+    const box = await panel.boundingBox()
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0)
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width)
+  }
+  await inside(1280)
+  await panel.locator('[data-filter-kind="NOTE"]').click()
+  await expect(line).toContainText('Filtered: Note')
+  await expect(line.locator('[data-filter-count]')).toHaveText('12 of 13')
+  expect(await heightOf(bar), 'the bar is taller by one quiet line').toBeGreaterThan(plain)
+  // A row of its own, the bar's whole width, under every control of it.
+  expect(await bar.evaluate((element) => {
+    const own = element.querySelector(':scope > [data-filter-line]')?.getBoundingClientRect()
+    const others = [...element.children].filter((child) => !child.matches('[data-filter-line]')).map((child) => child.getBoundingClientRect().bottom)
+    return own === undefined ? null : { under: own.top >= Math.max(...others), whole: Math.round(own.width) === element.clientWidth }
+  })).toEqual({ under: true, whole: true })
+
+  await page.mouse.wheel(0, 2_000)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1_000)
+  const inView = async (height: number): Promise<void> => {
+    for (const part of [line, line.locator('[data-filter-count]'), line.locator('[data-filter-line-clear]')]) {
+      const box = await part.boundingBox()
+      const width = page.viewportSize()?.width ?? 0
+      expect(box).not.toBeNull()
+      if (box === null) continue
+      expect(box.y).toBeGreaterThanOrEqual(0)
+      expect(box.y + box.height).toBeLessThanOrEqual(height)
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
+      // Seen, not only placed: nothing sticky is drawn over its middle.
+      expect(await part.evaluate((element) => {
+        const { left, top, width: across, height: down } = element.getBoundingClientRect()
+        const hit = document.elementFromPoint(left + across / 2, top + down / 2)
+        return hit !== null && (element.contains(hit) || hit.contains(element))
+      }), 'nothing is drawn over it').toBe(true)
+    }
+  }
+  await inView(720)
+
+  // At 390, with long names: the names are clipped, the count and × are not.
+  await page.setViewportSize({ width: 390, height: 720 })
+  await page.evaluate(() => { window.scrollTo(0, 0) })
+  await button.click()
+  expect(await heightOf(panel), 'four rows of chips, at most').toBeLessThanOrEqual(144)
+  await inside(390)
+  await panel.locator('[data-filter-tags]').click()
+  await expect(panel.locator('[data-filter-tag]')).toHaveCount(11)
+  await panel.locator('[data-filter-tag="a-tag-of-his-1"]').click()
+  for (const name of ['a-tag-of-his-2', 'a-tag-of-his-3']) {
+    await button.click()
+    await panel.locator(`[data-filter-tag="${name}"]`).click()
+  }
+  await expect(line).toContainText('Filtered: Note · a-tag-of-his-1 · a-tag-of-his-2 · a-tag-of-his-3')
+  await page.mouse.wheel(0, 2_000)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1_000)
+  await inView(720)
+
+  await line.locator('[data-filter-line-clear]').click()
+  await expect(line).toHaveCount(0)
+  await expect(button).toBeFocused()
+  await expect(page.locator('ol > li[data-card-id]')).toHaveCount(13)
 })
 
 test.describe('on a phone', () => {

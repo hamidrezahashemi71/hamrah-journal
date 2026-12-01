@@ -195,10 +195,15 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
   `show` / `hide` eye and `copy` for a secret, D-846; `detach`, a broken link, to take a card out from under another,
   LIVE-1; `like` / `dislike`, one thumb turned over, his two answers to a tip, MENTOR-1B), inside a `Tooltip`. `label` is required: it is the `aria-label`
   and the tooltip text (D-813).
-- **The day's filter** (FIELD-1D; UX-11 items 9 and 10, D-1070): `filter`'s panel under the bar (`BelowBar`) — the
-  kinds and «پلن‌های فعال» (the open plans, one choice of the kinds' group, in the day's order), his tags with «بدون
-  برچسب», «ستاره‌دار». **Each choice is a box and a name**: the box adds or takes it away and the panel stays; the name
-  (aloud «فقط …») keeps that choice alone and closes the panel, the focus back on «فیلتر». Esc wherever the focus is,
+- **The day's filter** (FIELD-1D; UX-11 items 9 and 10, D-1070; UX-12 item 9, D-1110): `filter`'s strip of chips under the bar
+  (`BelowBar`, `FilterStrip`), `--text-xs`, two rows at 1280 and four at most at 390 — the kinds and «پلن‌های فعال» (the open
+  plans, one choice of the kinds' group, in the day's order), «ستاره‌دار», and **his tags with «بدون برچسب» behind one press,
+  «برچسب (N)»**: folded as the strip opens unless one of them is chosen, and opening them is not a choice. «پاک کردن فیلتر» only
+  while a filter is on. **Each choice is a box and a name, and one choice closes the strip** — the box adds or takes it away,
+  the name (aloud «فقط …») keeps it alone, clearing clears; the focus goes back on «فیلتر», a second choice is a second open.
+  **While a filter is on, one line at the bar's own foot says so** (`FilterLine`, `data-filter-line`): «فیلتر: پلن · پلن‌های فعال ·
+  #بریک‌اوت — 3 از 14 ×» — a row of its own (`order: 1`, the bar's whole width), so it stays in view as the cards scroll and an
+  unfiltered day's bar is no taller; the names are clipped before «N از M» and × are. Esc wherever the focus is,
   and a press outside, close it (`useDismiss`, a hook of the shelf's: a document press outside the given elements, an
   Esc heard on its way down unless it is a modal's, a menu's or a list box's, so a tooltip never costs a second Esc —
   also the tag form's emoji box); the focus goes back to «فیلتر» only when it was the panel's (`focusIsWithin`).
@@ -228,7 +233,7 @@ Source: `client/design/IconButton.tsx` · Exports: `IconButton`
 - `size`: `action` (the default, a `Button` `sm`) or `mark` — the ★'s own 1.25rem box, no padding, for a toggle beside
   it on a card's header, so that header is no taller than any other (UX rule 9); on is a fill behind the glyph as well
   as the ink. Its styles are `IconButton.module.css`.
-- `badge`: what a control must still say beside its glyph — the filter's dot and «N از M» while on. `hint`: a second
+- `badge`: what a control must still say beside its glyph — the filter's dot while on (its «N از M» is the line's, D-1110). `hint`: a second
   line in the tooltip, under the name, where a text button had a `title`.
 - Fits the fixed action slots (UX-1 rule 1, D-762). Keyboard: Tab stop, tooltip on focus. RTL: every glyph is symmetric
   or round, but `back`, which points along the line and is turned over on an RTL page.
