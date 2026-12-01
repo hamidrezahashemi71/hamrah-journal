@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { dialogClosed, openADay, readScreen, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
+import { pngOf } from './png.ts'
 
 /**
  * **The read screen** (READ-1, owner's rulings of 2026-11-02): a click on a card's surface opens it to READ, full-screen;
@@ -9,6 +10,11 @@ import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
  * inline, the meta line saying how many (ruling (c)); Esc gives the page back where it was; a mark set with the bar on
  * selected words is stored, and the feed shows it (ruling (a)). Both projects run it, so both directions: on a
  * right-to-left page the next card is ←.
+ *
+ * Its pictures, in their three sizes (UX-12 item 4, D-1112; the owner's ruling of 2026-11-23 14:34): at their own pixels and
+ * never wider than the text, a press smaller and a second back, the corner's icon the full view — whose ←/→ walk this
+ * card's pictures and never the day. Red-proofs: the column 80rem again; the small size not applied; the arrows not stopped
+ * in the full view (the read card changes).
  *
  * Red-proofs, each against this file alone: the walk read flat in the day's order (the walk case red); the restore
  * scrolling to the top instead (the scroll case red); the mark kept on screen and never saved (the mark case red).
@@ -95,6 +101,88 @@ test('Esc gives the page back where it was — from a click, and from «Read» i
   await dialogClosed(page)
   await expect.poll(where).toEqual(before)
   await expect(target.locator('[data-card-menu]')).toBeFocused()
+})
+
+/** Pictures of exactly these widths on a card, in this order. */
+async function attachPictures(page: Page, cardId: string, sizes: readonly (readonly [number, number])[]): Promise<void> {
+  for (const [width, height] of sizes) {
+    const response = await page.request.post(`/api/cards/${cardId}/images`, {
+      multipart: { file: { name: `${String(width)}.png`, mimeType: 'image/png', buffer: pngOf(width, height) }, width: String(width), height: String(height) },
+    })
+    expect(response.status(), await response.text()).toBe(201)
+  }
+}
+
+test('a picture at its own size, smaller on a press and back; its icon fills the page, where ←/→ walk the card’s pictures', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const { ids } = await notes(page, 'Read pictures', [['09:00', 'Two captures.'], ['10:00', 'The next card.']])
+  await attachPictures(page, ids[0] ?? '', [[693, 502], [1280, 720], [400, 700]])
+  await page.reload()
+  await unfoldAll(page)
+  const { next, previous } = await nextKeys(page)
+
+  await row(page, 'Two captures.').locator('time').first().click()
+  const shot = (at: number): Locator => readScreen(page).locator(`[data-read-shot="${String(at)}"]`)
+  const width = async (at: number): Promise<number> => Math.round((await shot(at).locator('img').boundingBox())?.width ?? -1)
+  // A capture at its own pixels; a chart no wider than the text (48rem, its border in it); a phone's picture as it is.
+  await expect.poll(() => width(0)).toBe(693)
+  await expect.poll(() => width(1)).toBe(768 - 2)
+  await expect.poll(() => width(2)).toBeLessThanOrEqual(400)
+  expect((await shot(1).boundingBox())?.width ?? 0).toBeLessThanOrEqual((await readText(page).boundingBox())?.width ?? 0)
+
+  // Smaller still, and back — and the phone's picture has no smaller size, so no press of it.
+  const press = (at: number): Locator => shot(at).locator('button').first()
+  await expect(press(0)).toHaveAccessibleName('Image 1 · Smaller')
+  await press(0).click()
+  await expect.poll(() => width(0)).toBe(540)
+  await expect(press(0)).toHaveAccessibleName('Image 1 · Normal size')
+  await press(0).click()
+  await expect.poll(() => width(0)).toBe(693)
+  await expect(press(2)).toHaveAccessibleName('Image 3')
+  await expect(press(2)).toHaveAttribute('aria-disabled', 'true')
+
+  // Its number and its icon are on the picture's own corners, whichever way the page runs.
+  const corners = await shot(0).evaluate((item) => {
+    const box = item.getBoundingClientRect()
+    const left = (selector: string): number => (item.querySelector(selector)?.getBoundingClientRect().left ?? Number.NaN) - box.left
+    return { number: left('[data-shot-number]'), icon: left('[data-read-full]'), middle: box.width / 2 }
+  })
+  const rtl = next === 'ArrowLeft'
+  expect(corners.number < corners.middle).toBe(!rtl)
+  expect(corners.icon < corners.middle).toBe(rtl)
+
+  // The full view, inside the same dialog: the arrows are the pictures', stop at both ends, and the card stays.
+  const full = readScreen(page).locator('[data-read-frame] img')
+  await shot(0).locator('[data-read-full]').click()
+  await expect(full).toHaveAttribute('alt', 'Image 1')
+  await page.keyboard.press(previous)
+  await expect(full).toHaveAttribute('alt', 'Image 1')
+  await page.keyboard.press(next)
+  await expect(full).toHaveAttribute('alt', 'Image 2')
+  await page.keyboard.press(next)
+  await page.keyboard.press(next)
+  await expect(full).toHaveAttribute('alt', 'Image 3')
+  await page.keyboard.press('Escape')
+  await expect(full).toHaveCount(0)
+  await expect(readText(page), 'the arrows walked no day').toHaveText('Two captures.')
+  await expect(shot(0).locator('[data-read-full]'), 'back on the icon it came from').toBeFocused()
+
+  // On the page itself the arrows are the day's again.
+  await page.keyboard.press(previous)
+  await expect(readText(page)).toHaveText('The next card.')
+})
+
+test('on a narrow screen no picture has a smaller size, and nothing scrolls sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  const { ids } = await notes(page, 'Read narrow', [['09:00', 'A capture.']])
+  await attachPictures(page, ids[0] ?? '', [[693, 502]])
+  await page.reload()
+  await unfoldAll(page)
+  await row(page, 'A capture.').locator('time').first().click()
+  const shot = readScreen(page).locator('[data-read-shot="0"]')
+  await expect.poll(async () => Math.round((await shot.locator('img').boundingBox())?.width ?? 0)).toBeGreaterThan(200)
+  await expect(shot.locator('button').first()).toHaveAttribute('aria-disabled', 'true')
+  expect(await readScreen(page).locator('[data-read-page]').evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0)
 })
 
 test('a mark set on selected words is stored, and the feed shows it', async ({ page }) => {

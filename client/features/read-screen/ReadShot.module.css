@@ -1,0 +1,78 @@
+/*
+ * A card's picture on the read screen, in its three sizes (UX-12 item 4, D-1112). Its box is its own picture's — never the
+ * column's — so the number and the icon sit on the picture's corners whatever its width. Semantic tokens only.
+ */
+
+.item {
+  position: relative;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.shot {
+  display: block;
+  max-inline-size: 100%;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-media);
+  cursor: default;
+}
+
+.item[data-size='default'] .shot[data-offered] {
+  cursor: zoom-out;
+}
+
+.item[data-size='small'] .shot[data-offered] {
+  cursor: zoom-in;
+}
+
+.shot:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* At its own pixels at most, inside the text's column, and no taller than the page shows at once. */
+.shot img {
+  display: block;
+  inline-size: auto;
+  max-inline-size: 100%;
+  block-size: auto;
+  max-block-size: 75dvh;
+}
+
+/* Pressed: the smallest size at which an ordinary card capture still reads (his ruling of 2026-11-25: 540 px). */
+.item[data-size='small'] .shot img {
+  max-inline-size: min(100%, var(--read-shot-small));
+}
+
+.number,
+.corner {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--scrim);
+  color: var(--text-faint);
+}
+
+.number {
+  inset-inline-start: var(--space-1);
+  padding-inline: var(--space-1);
+  font-size: var(--text-xs);
+  /* A press or a right click there is the picture's. */
+  pointer-events: none;
+}
+
+.corner {
+  inset-inline-end: var(--space-1);
+  display: grid;
+}
+
+/* The small size, to be measured against: the token's own length, wherever the type's root stands. */
+.ruler {
+  /* Fixed, so a length wider than a narrow page never gives it a sideways scroll. */
+  position: fixed;
+  inline-size: var(--read-shot-small);
+  block-size: 0;
+  visibility: hidden;
+}

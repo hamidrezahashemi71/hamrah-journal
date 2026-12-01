@@ -22,7 +22,13 @@ const words = {
   saveError: 'The formatting was not saved',
   /** A screenshot shown full-frame inside the read screen, and the way back to the card. */
   back: 'Back to the card',
+  /** A picture's number — worn at its corner, and its name: the word a reference in the text is written with (UX-12 items 4 + 5; §154). */
   image: (at: number): string => `Image ${String(at)}`,
+  /** A picture's press, after its number in its name: smaller still, and back (UX-12 item 4, D-1112; §154). */
+  smaller: 'Smaller',
+  normalSize: 'Normal size',
+  /** The corner icon: the full view — the note editor's approved word. */
+  fullScreen: 'Full screen',
 }
 
 export default words

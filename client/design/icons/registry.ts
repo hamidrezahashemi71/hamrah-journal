@@ -26,6 +26,7 @@ import { drawing as delete16 } from './drawings/delete16.tsx'
 import { drawing as detach } from './drawings/detach.tsx'
 import { drawing as dislike } from './drawings/dislike.tsx'
 import { drawing as edit } from './drawings/edit.tsx'
+import { drawing as expand } from './drawings/expand.tsx'
 import { drawing as faceFlat } from './drawings/faceFlat.tsx'
 import { drawing as fastForward } from './drawings/fastForward.tsx'
 import { drawing as filter } from './drawings/filter.tsx'
@@ -115,6 +116,7 @@ export const ICONS = {
   flame,
   batteryLow,
   faceFlat,
+  expand,
   reload,
   chatBubble,
   bell,

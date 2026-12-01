@@ -6276,3 +6276,16 @@ English is the source (O4). The plan's §7 numbered these 152.1–152.3; §152 i
 
 - **Q-a**: «E» is the mark his indicator draws at a plan's entry line (`HamrahPlanLines.mqh`) — proposed and built; «E1» is §102's
   word for a signal's FIRST entry, and a plan has one entry. **RULED 2026-12-01: «E».**
+
+## 154. UX-12B-2 — a picture's sizes, «عکس N», a child card, «تکثیر» (D-1112 …) — **PROPOSED** (BATCH 4, session 2; his ruling before the batch's gate)
+
+English is the source (O4). The plan's §7 numbered its part 152.4–152.10. Latin digits.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `smaller` · `normalSize` (`client/features/read-screen/locale`) | a picture's press on the read screen, after its number in its name: «عکس 2 · کوچک‌تر» | Smaller · Normal size | کوچک‌تر · اندازهٔ عادی |
+| **2** | `fullScreen` (same) | the icon at a picture's corner — the note editor's approved word | Full screen | تمام‌صفحه |
+| **3** | `image(n)` (same) — **changes §110's approved «تصویر N»** | a picture's number, drawn at its corner, and its name | Image {n} | عکس {n} |
+
+- **Row 3 is a question (Q-b of the plan):** he writes «عکس 2» in his texts (46 times in his journal, «تصویر» twice, in a pasted answer) — so the
+  caption, the name and the word his references are written with say one word. Proposed: «عکس».

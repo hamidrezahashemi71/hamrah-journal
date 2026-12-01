@@ -10,12 +10,18 @@ import { swipeStepOf } from '../journal/useDaySwipe.ts'
 import { LiveEventLines } from '../live-cards/LiveEventLines.tsx'
 import { BlockText } from '../text-blocks/BlockText.tsx'
 import { READ_WORDS } from './locale/index.ts'
+import { pictureStep } from './pictures.ts'
+import { ReadShot } from './ReadShot.tsx'
 import styles from './ReadScreen.module.css'
 
 /**
  * **One card's page on the read screen** (READ-1) — mounted afresh for each card the walk reaches, so each starts at its
- * top. His text at reading size with his marks; a #live's event lines; his screenshots large, and one pressed fills the
- * page **inside the same dialog** (P4: never a modal over a modal) until a press or Esc gives the page back as it was.
+ * top. His text at reading size with his marks; a #live's event lines; his screenshots in their three sizes (`ReadShot`),
+ * and one opened by its icon fills the page **inside the same dialog** (P4: never a modal over a modal) until a press or
+ * Esc gives the page back as it was, the focus on that icon.
+ *
+ * **While a screenshot fills the page, ←/→ walk this card's pictures** (UX-12 item 4, D-1112), stopping at either end: the
+ * keys are taken here, or they would reach the dialog and walk the DAY, dropping the picture he was reading.
  *
  * A swipe walks the day by the day swipe's own rule (`swipeStepOf`) — but never one that ends a text selection, and
  * never while a screenshot fills the page.
@@ -34,21 +40,22 @@ interface ReadPageProps {
 
 export function ReadPage({ card, prose, marks, images, event, instruments, text, direction, onStep }: ReadPageProps) {
   const words = useWords(READ_WORDS)
+  /** The picture filling the page. */
   const [frame, setFrame] = useState<number | null>(null)
   const touch = useRef<{ readonly x: number; readonly y: number } | null>(null)
-  const returnTo = useRef<number | null>(null)
+  /** The icon that opened it — where the keyboard goes back to, whichever picture the arrows reached. */
+  const openedAt = useRef<number | null>(null)
   const shot = frame === null ? undefined : images[frame]
 
-  // The keyboard goes back to the screenshot it opened.
   useEffect(() => {
-    if (frame !== null || returnTo.current === null) return
-    document.querySelector<HTMLElement>(`[data-read-image="${String(returnTo.current)}"]`)?.focus()
-    returnTo.current = null
+    if (frame !== null || openedAt.current === null) return
+    document.querySelector<HTMLElement>(`[data-read-full="${String(openedAt.current)}"]`)?.focus()
+    openedAt.current = null
   }, [frame])
 
-  const close = (): void => {
-    returnTo.current = frame
-    setFrame(null)
+  const open = (at: number): void => {
+    openedAt.current = at
+    setFrame(at)
   }
 
   return (
@@ -78,11 +85,7 @@ export function ReadPage({ card, prose, marks, images, event, instruments, text,
         {images.length > 0 && (
           <ul className={styles.images}>
             {images.map((image, index) => (
-              <li key={image.id}>
-                <button type="button" className={styles.shot} aria-label={words.image(index + 1)} data-read-image={index} onClick={() => { setFrame(index) }}>
-                  <img src={`/media/${image.file_path}`} alt="" decoding="async" loading="lazy" />
-                </button>
-              </li>
+              <ReadShot key={image.id} at={index} src={`/media/${image.file_path}`} onFull={open} />
             ))}
           </ul>
         )}
@@ -95,12 +98,15 @@ export function ReadPage({ card, prose, marks, images, event, instruments, text,
           aria-label={words.back}
           title={words.back}
           data-read-frame
-          onClick={close}
+          onClick={() => { setFrame(null) }}
           onKeyDown={(key) => {
-            if (key.key !== 'Escape') return
+            if (key.altKey || key.ctrlKey || key.metaKey || key.shiftKey) return
+            const step = pictureStep(frame, images.length, key.key, direction)
+            if (step === null && key.key !== 'Escape') return
             // Taken here, so the dialog does not close: Esc steps back to the page first (`Dialog` reads `defaultPrevented`).
             key.preventDefault()
-            close()
+            if (step !== null) key.stopPropagation() // an arrow is the pictures' here, never the day's
+            setFrame(step)
           }}
         >
           <img src={`/media/${shot.file_path}`} alt={words.image(frame + 1)} decoding="async" />

@@ -496,13 +496,19 @@ Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/Attach
   the day's order; a second drag handle on the card.
 
 ### Read screen (one card, full-screen, to read)
-Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-screen/ReadScreen.tsx`, `client/features/read-screen/ReadPage.tsx`, `client/features/read-screen/FormatBar.tsx`, `client/features/text-marks/MarkedText.tsx`
+Source: `client/features/read-screen/ReadLayer.tsx`, `client/features/read-screen/ReadScreen.tsx`, `client/features/read-screen/ReadPage.tsx`, `client/features/read-screen/ReadShot.tsx`, `client/features/read-screen/FormatBar.tsx`, `client/features/text-marks/MarkedText.tsx`
 - READ-1 (D-914): a click on a card's surface opens it to READ — `Dialog` `reader`; the pencil still edits, and the
   prose stays selectable (D-136). «خواندن» in the card's «…» (`HeaderMenuAction`) is the keyboard's way in.
 - One quiet meta line as the title: `kind · HH:MM · symbol · ★ · tags` (the kind by its name), and «N کارت متصل» when cards are drawn
   under it — they are never drawn inline. The text at `--text-lg` in a 48rem column, a #live's event lines without
-  thumbnails, the screenshots large (up to 80rem); a press on one fills the page **inside the same dialog** (P4), and
-  a press or Esc gives the page back.
+  thumbnails, then the screenshots in the same column.
+- **A picture has three sizes** (UX-12 item 4, D-1112; his ruling of 2026-11-23 14:34). **Default**: its own pixels at most, never wider
+  than the text. **A press makes it smaller still** (`--read-shot-small`, 540 px — the smallest an ordinary card capture still
+  reads at) and a second gives it back — offered only where the picture is drawn wider than that, measured (`offersSmaller`); the
+  press's name says what it does, the choice is never stored. **One quiet icon at its top-end corner** (`expand`, the mark
+  size in `--text-faint` on `--scrim`) fills the page **inside the same dialog** (P4): there ←/→ walk this card's pictures by the
+  page's direction and stop at the ends — never the day — and a press or Esc gives the page back, the focus on that icon.
+  Each picture wears its number, «عکس N», at its top-start corner. They load with the page.
 - ←/→ by the page's direction (the viewer's convention) and a swipe (`swipeStepOf`) walk the day in the list's own order
   (`orderThreads` over `threadCards`, UX-10A item 2 — the next card is the one below it on screen): a card, then its children, each on its own page, which starts at its top. Esc and × close it to the same place
   on the page — the card he opened at the same height — and the keyboard to the «…» it came from.

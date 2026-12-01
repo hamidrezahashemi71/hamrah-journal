@@ -1,5 +1,10 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import { LanguageContext } from '../../app/locale/useWords.ts'
+import { nextSize, offersSmaller, pictureStep } from './pictures.ts'
+import { ShotView } from './ReadShot.tsx'
 import { markRange } from './selection.ts'
 import { walkOrder, walkStep } from './walk.ts'
 
@@ -46,5 +51,57 @@ describe('markRange — a selection as a run of the text', () => {
 
   it('is nothing for an empty selection', () => {
     expect(markRange(text, 4, 4)).toBeNull()
+  })
+})
+
+/**
+ * UX-12 item 4 (D-1112). Red-proofs, each against this file alone: a smaller size offered AT the small width; the step
+ * taken by the key and not by the direction; the step wrapping at an end; a key that is no arrow taken; the press's name
+ * the same in both sizes; a picture with no smaller size left a press.
+ */
+describe('a picture’s sizes and its walk, on the read screen', () => {
+  it('a press makes it smaller, and a second gives it back — and does nothing to a picture with no smaller size', () => {
+    expect([nextSize('default', true), nextSize('small', true)]).toEqual(['small', 'default'])
+    expect([nextSize('default', false), nextSize('small', false)]).toEqual(['default', 'small'])
+  })
+
+  it('offers a smaller size only to a picture drawn wider than it — and to none while the small size is not measured', () => {
+    expect([offersSmaller(693, 540), offersSmaller(541, 540), offersSmaller(540, 540), offersSmaller(360, 540), offersSmaller(693, 0)]).toEqual([true, true, false, false, false])
+  })
+
+  it('the arrow toward the end edge is the next picture, in either direction, and neither passes an end', () => {
+    expect(pictureStep(0, 3, 'ArrowRight', 'ltr')).toBe(1)
+    expect(pictureStep(1, 3, 'ArrowLeft', 'ltr')).toBe(0)
+    expect(pictureStep(0, 3, 'ArrowLeft', 'rtl')).toBe(1)
+    expect(pictureStep(1, 3, 'ArrowRight', 'rtl')).toBe(0)
+    expect([pictureStep(2, 3, 'ArrowRight', 'ltr'), pictureStep(0, 3, 'ArrowLeft', 'ltr'), pictureStep(0, 1, 'ArrowLeft', 'rtl')]).toEqual([2, 0, 0])
+  })
+
+  it('takes no other key', () => {
+    expect(['Escape', 'Enter', 'ArrowUp', 'ArrowDown', ' '].map((key) => pictureStep(1, 3, key, 'ltr'))).toEqual([null, null, null, null, null])
+  })
+
+  const draw = (size: 'default' | 'small', offered: boolean): string =>
+    renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(ShotView, { at: 1, src: '/media/2026/12/x.png', size, offered, onPress: () => undefined, onFull: () => undefined })))
+
+  it('wears its number, and names its press by what it does and its icon by what it opens', () => {
+    expect(draw('default', true)).toMatch(/<li[^>]*data-read-shot="1" data-size="default">/)
+    expect(draw('default', true)).toContain('aria-label="Image 2 · Smaller"')
+    expect(draw('small', true)).toContain('aria-label="Image 2 · Normal size"')
+    expect(draw('small', true)).toContain('data-size="small"')
+    expect(draw('default', true)).toMatch(/aria-hidden="true" data-shot-number="true">Image 2</)
+    expect(draw('default', true)).toMatch(/<button data-read-full="1"[^>]*aria-label="Full screen" data-icon="expand"/)
+  })
+
+  it('with no smaller size, is a picture: named, and no press of it', () => {
+    const plain = draw('default', false)
+    expect(plain).toMatch(/<button type="button"[^>]*aria-label="Image 2" aria-disabled="true" tabindex="-1">/)
+    expect(plain).not.toContain('data-offered')
+    expect(draw('default', true)).toContain('data-offered=""')
+    expect(draw('default', true)).not.toMatch(/aria-label="Image 2 [^"]*" aria-disabled/)
+  })
+
+  it('is drawn with its page, not as it is scrolled to — a link to it lands on it', () => {
+    expect(draw('default', false)).not.toContain('loading="lazy"')
   })
 })

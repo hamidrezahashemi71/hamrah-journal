@@ -35,33 +35,15 @@
   overflow-wrap: anywhere;
 }
 
-/* Wider than the text: a chart is read for its detail. */
+/* As wide as the text and no wider (UX-12 item 4); a picture's own box is `ReadShot`'s. */
 .page > .images {
-  max-inline-size: 80rem;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.shot {
-  display: block;
-  inline-size: 100%;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-media);
-  cursor: zoom-in;
-}
-
-.shot img {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  max-block-size: 75dvh;
-  object-fit: contain;
 }
 
 /* One screenshot filling the page, at its own pixels at most — never upscaled (the viewer's rule, 11d). */

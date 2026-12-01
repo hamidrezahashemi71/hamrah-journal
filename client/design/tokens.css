@@ -328,6 +328,9 @@
   --feed-room: 280px;
   /* A card's screenshot thumbnail — one step smaller on a card drawn under another (`[data-nest]` below). */
   --thumb-inline-size: 9rem;
+  /* A picture on the read screen, pressed smaller (UX-12 item 4, D-1112; his choice A of 2026-11-25): 540 px — the smallest
+     at which every line of an ordinary card capture still reads. */
+  --read-shot-small: 33.75rem;
 
   /* ── Motion. Felt, not seen. ────────────────────────────────────────────────────────── */
 
