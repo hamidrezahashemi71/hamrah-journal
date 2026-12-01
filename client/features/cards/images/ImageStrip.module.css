@@ -21,6 +21,26 @@
 }
 
 /*
+ * **In a form whose text fills the dialog, the pictures yield before the words** (FORM-FIX-1, his defect of 2026-11-25):
+ * one row of thumbnails, scrolled sideways, each shown whole in a box no taller than a wide chart's — the strip of a phone's
+ * seven pictures had taken the whole dialog. Elsewhere the form itself scrolls, and the strip wraps as above.
+ */
+[data-layout='editor'] .strip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+[data-layout='editor'] .item {
+  flex: none;
+}
+
+[data-layout='editor'] .preview {
+  max-block-size: 4.5rem;
+  object-fit: contain;
+}
+
+/*
  * `aspect-ratio` comes from the row's own width/height, set inline. Without it the strip reflows
  * as each preview decodes — which is exactly the jump the two columns exist to prevent.
  * The fallback ratio only applies to a row that never recorded its dimensions.

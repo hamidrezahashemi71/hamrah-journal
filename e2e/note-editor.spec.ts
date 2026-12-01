@@ -246,15 +246,23 @@ test('a retry after a screenshot that failed is never refused as changed elsewhe
 /**
  * **Only the text scrolls** (UX-9 item 3, D-1014): in a window 600 px tall, in the dialog and in full screen, a long
  * note's page scrolls inside itself; the formatting bars, Save, Cancel and × stay on the screen, and the dialog itself
- * never scrolls, and the text keeps a room of three lines at least. Geometry is the browser's own — an e2e by rule 13.
+ * never scrolls, and the text keeps a room of six lines at least. Geometry is the browser's own — an e2e by rule 13.
+ *
+ * **But where six lines, the bars and the fields do not fit — the dialog at 600 px — the dialog scrolls**, under a Save row
+ * that stays (FORM-FIX-1, his ruling of 2026-11-25: "at least six lines … when the dialog is short, the DIALOG scrolls"; it
+ * had shown three lines there and never scrolled). At 720 px, and in full screen at 600, nothing but the text moves, as before.
  * Red-proofs, this file alone: the page's own `overflow-y` taken out (nothing scrolled — red); the fields stacked again
  * (the text's room fell under three lines — red, as at HEAD, where it had none at 600 px and one line at 720).
  */
-for (const full of [false, true]) {
-  test(`a long note scrolls only its text, its bars and Save in reach at 600 px — ${full ? 'full screen' : 'the dialog'}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 600 })
+for (const { full, height, dialogScrolls } of [
+  { full: false, height: 600, dialogScrolls: true },
+  { full: false, height: 720, dialogScrolls: false },
+  { full: true, height: 600, dialogScrolls: false },
+]) {
+  test(`a long note scrolls ${dialogScrolls ? 'in its six lines, then the dialog' : 'only its text'}, its bars and Save in reach at ${String(height)} px — ${full ? 'full screen' : 'the dialog'}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height })
     const body = Array.from({ length: 200 }, (_unused, n) => `Line ${String(n + 1)} of a long note.`).join('\n')
-    await aNote(page, `Long note ${full ? 'full screen' : 'dialog'}`, body)
+    await aNote(page, `Long note ${full ? 'full screen' : 'dialog'} ${String(height)}`, body)
     await openEditor(page, 'Line 1 of a long note.')
     const dialog = page.getByRole('dialog')
     if (full) await dialog.locator('[data-editor-full]').click()
@@ -272,7 +280,7 @@ for (const full of [false, true]) {
         expect(box, `${what} is drawn`).not.toBeNull()
         if (box === null) continue
         expect(box.y, `${what} starts on the screen`).toBeGreaterThanOrEqual(0)
-        expect(box.y + box.height, `${what} ends on the screen`).toBeLessThanOrEqual(600)
+        expect(box.y + box.height, `${what} ends on the screen`).toBeLessThanOrEqual(height)
       }
     }
     await onScreen()
@@ -281,14 +289,15 @@ for (const full of [false, true]) {
       scroll: element.scrollHeight, client: element.clientHeight, line: element.querySelector('p')?.getBoundingClientRect().height ?? 0,
     }))
     expect(scroll, 'the text is longer than its room, so it scrolls').toBeGreaterThan(client)
-    // A room he can write in: three of its own lines at least (measured 2026-11-17: 3 in the dialog, 6 in full screen;
-    // stacked, the fields had left it none at 600 px and one line at 720).
+    // A room he can write in: six of its own lines at least, whatever the window (FORM-FIX-1; three until then, at 600 px).
     expect(line).toBeGreaterThan(0)
-    expect(client, 'the text shows three lines at least').toBeGreaterThanOrEqual(3 * line)
-    // Scrolled to its end, the text moved and nothing else did: the dialog itself has nothing to scroll.
+    expect(client, 'the text shows six lines at least').toBeGreaterThanOrEqual(6 * line)
+    // Scrolled to its end, the text moved — and the dialog only where the window cannot hold six lines and the rest.
     await text.evaluate((element) => { element.scrollTop = element.scrollHeight })
     expect(await text.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
-    expect(await dialog.evaluate((element) => { element.scrollTop = element.scrollHeight; return element.scrollTop })).toBe(0)
+    const moved = await dialog.evaluate((element) => { element.scrollTop = element.scrollHeight; return element.scrollTop })
+    if (dialogScrolls) expect(moved, 'the dialog scrolls').toBeGreaterThan(0)
+    else expect(moved, 'the dialog itself has nothing to scroll').toBe(0)
     await onScreen()
   })
 }

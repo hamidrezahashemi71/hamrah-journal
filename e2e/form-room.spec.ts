@@ -1,0 +1,161 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+import { accountByApi } from './account-api.ts'
+import { PNG_BASE64, unfoldAll } from './helpers.ts'
+import { postCard, todayAndYesterday } from './journal-api.ts'
+import { kindRow, newCardButton } from './kind-row.ts'
+
+/**
+ * **A card's form keeps room for his words, however many pictures it holds** (FORM-FIX-1, the owner's defect of 2026-11-25
+ * 15:12). With seven pictures the #note's dialog gave every part its height but the text: the text's box went to nothing,
+ * and the formatting bars — its neighbours in the same box — were drawn over «نویسنده», «روز» and «زمان وقوع» under them.
+ *
+ * Geometry is the browser's own, so an e2e by rule 13. What is held, at his window (800 × 860), at the phone's width, and
+ * at a wide one (the dialog is 48rem tall at most, so a large window collapsed as his did):
+ *
+ * - the text shows six lines of the form's type at least, whatever else the form holds;
+ * - no part of the form is drawn over another, and nothing runs past the dialog sideways;
+ * - Save and Cancel are on the screen at the top of the form and at its end — the dialog is what scrolls;
+ * - the pictures are one row of thumbnails, scrolled sideways, every one of them reachable.
+ *
+ * Both projects run it, so both page directions. The #note is the one kind whose text fills its dialog; every other kind's
+ * form is as tall as its parts and its dialog has always scrolled (measured 2026-12-01 with seven pictures, at the same
+ * three sizes: no part over another, the text's five rows whole).
+ *
+ * Red-proofs, this file alone: the page's floor taken out (the text at nothing, as at HEAD — red); the room's row at
+ * `minmax(0, 1fr)`, the dialog's body capped at the dialog (the form cut under its content — red); the strip wrapping, not
+ * scrolling, or its thumbnails at their own height (each red); the action row `static` (Save under the window's foot — red);
+ * the dialog `overflow: hidden` (the wheel moves nothing — red).
+ */
+const SIZES = [
+  { name: 'his window', width: 800, height: 860 },
+  { name: 'the phone width', width: 390, height: 844 },
+  { name: 'a wide window', width: 1440, height: 900 },
+] as const
+
+/** Seven pictures as he pastes them: charts wider than tall, and a phone's. The row records the size the form reserves. */
+const PICTURES = [[1280, 720], [400, 860], [693, 502], [1280, 720], [400, 860], [1366, 768], [400, 860]] as const
+
+const FLOOR_LINES = 6
+
+async function aNoteWithPictures(page: Page, name: string, body: string): Promise<void> {
+  const accountId = await accountByApi(page, name, { risk_pct_max_bp: null, rr_min_hundredths: null })
+  const { today } = todayAndYesterday()
+  const { id } = await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, occurred_at: `${today}T10:00:00+03:30`, body })
+  for (const [index, [width, height]] of PICTURES.entries()) {
+    const response = await page.request.post(`/api/cards/${id}/images`, {
+      multipart: {
+        file: { name: `shot-${String(index + 1)}.png`, mimeType: 'image/png', buffer: Buffer.from(PNG_BASE64, 'base64') },
+        width: String(width), height: String(height),
+      },
+    })
+    expect(response.status(), 'the picture was stored').toBe(201)
+  }
+  await page.goto(`/#/accounts/${accountId}/${today.slice(0, 7)}?day=${today}`)
+  await expect(newCardButton(page, 'PLAN')).toBeEnabled()
+  await unfoldAll(page)
+  await kindRow(page, 'NOTE').getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.locator('dialog form img')).toHaveCount(PICTURES.length)
+}
+
+interface Part { readonly what: string; readonly top: number; readonly bottom: number; readonly left: number; readonly right: number }
+
+/**
+ * Every part of the form as it is drawn: its own children, and — for the editor's room — the page and the bars inside it.
+ * The action row is measured apart: it is stuck to the dialog's foot, so what scrolls passes under it by design.
+ */
+const partsOf = (dialog: Locator): Promise<Part[]> => dialog.locator('form').evaluate((form) => {
+  const parts: Element[] = []
+  for (const child of form.children) {
+    if (child.matches('[data-action-row]')) continue
+    if (child.matches('[data-editor-room]')) parts.push(...child.querySelectorAll('[data-editor-page], [data-block-bar], [data-format-bar], [data-autosave-status]'))
+    else parts.push(child)
+  }
+  return parts.map((part) => {
+    const { top, bottom, left, right } = part.getBoundingClientRect()
+    const name = [...part.attributes].find((one) => one.name.startsWith('data-'))
+    return { what: name === undefined ? part.className : `${name.name}=${name.value}`, top, bottom, left, right }
+  })
+})
+
+function overlapsOf(parts: readonly Part[]): string[] {
+  const found: string[] = []
+  for (const [index, one] of parts.entries()) {
+    for (const other of parts.slice(index + 1)) {
+      const down = Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top)
+      const across = Math.min(one.right, other.right) - Math.max(one.left, other.left)
+      if (down > 1 && across > 1) found.push(`${one.what} over ${other.what} by ${down.toFixed(0)} px`)
+    }
+  }
+  return found
+}
+
+/** Save and Cancel, wholly on the screen — with the dialog at its top, and scrolled to its end. */
+async function saveRowInView(page: Page, dialog: Locator, height: number): Promise<void> {
+  for (const where of ['top', 'end'] as const) {
+    await dialog.evaluate((element, place) => { element.scrollTop = place === 'top' ? 0 : element.scrollHeight }, where)
+    for (const name of ['Save changes', 'Cancel']) {
+      const box = await page.getByRole('dialog').getByRole('button', { name, exact: true }).boundingBox()
+      expect(box, `${name} is drawn`).not.toBeNull()
+      expect(box?.y ?? -1, `${name} starts on the screen, at the form's ${where}`).toBeGreaterThanOrEqual(0)
+      expect((box?.y ?? 0) + (box?.height ?? 0), `${name} ends on the screen, at the form's ${where}`).toBeLessThanOrEqual(height)
+    }
+  }
+}
+
+for (const size of SIZES) {
+  test(`a #note with seven pictures keeps six lines of text, and no part over another — ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height })
+    await aNoteWithPictures(page, `Form room ${size.name}`, Array.from({ length: 60 }, (_unused, n) => `Line ${String(n + 1)} of a note.`).join('\n'))
+    const dialog = page.getByRole('dialog')
+
+    const room = await dialog.locator('[data-editor-page]').evaluate((text) => {
+      const surface = text.querySelector('[data-note-editor]')
+      const style = surface === null ? null : getComputedStyle(surface)
+      return {
+        text: text.clientHeight, scrolls: text.scrollHeight > text.clientHeight,
+        line: Number.parseFloat(style?.lineHeight ?? '0'),
+        frame: Number.parseFloat(style?.paddingBlockStart ?? '0') + Number.parseFloat(style?.paddingBlockEnd ?? '0')
+          + Number.parseFloat(style?.borderBlockStartWidth ?? '0') + Number.parseFloat(style?.borderBlockEndWidth ?? '0'),
+      }
+    })
+    expect(room.line, 'the form’s line').toBeGreaterThan(0)
+    expect(room.text - room.frame, 'the text shows six lines at least').toBeGreaterThanOrEqual(FLOOR_LINES * room.line - 1)
+    expect(room.scrolls, 'the long note scrolls inside its own room').toBe(true)
+
+    expect(overlapsOf(await partsOf(dialog)), 'no part of the form over another').toEqual([])
+    expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth), 'nothing runs past the dialog sideways').toBeLessThanOrEqual(0)
+    // The cause itself: the form is as tall as its parts — none runs past its own box, which is what drew the bars over the fields.
+    const end = await dialog.locator('form').evaluate((form) => form.getBoundingClientRect().bottom)
+    expect((await partsOf(dialog)).filter((part) => part.bottom > end + 1).map((part) => part.what), 'the form is not cut under its content').toEqual([])
+
+    // One row of thumbnails, scrolled sideways: the pictures are what yields, never the text.
+    const shots = await dialog.locator('form li[data-key]').evaluateAll((items) => items.map((item) => {
+      const { top, height } = item.getBoundingClientRect()
+      return { top: Math.round(top), height }
+    }))
+    expect(shots).toHaveLength(PICTURES.length)
+    expect(new Set(shots.map((shot) => shot.top)).size, 'one row').toBe(1)
+    expect(Math.max(...shots.map((shot) => shot.height)), 'a thumbnail, not a picture').toBeLessThanOrEqual(80)
+
+    // His wheel, not a script's scroll: what the window cannot hold is reached — over the title, so it is the dialog that moves.
+    const past = await dialog.evaluate((element) => element.scrollHeight - element.clientHeight)
+    if (size.name === 'the phone width') expect(past, 'the phone width cannot hold it all').toBeGreaterThan(0)
+    await dialog.getByRole('heading', { level: 2 }).hover()
+    await page.mouse.wheel(0, past + 100)
+    await expect.poll(() => dialog.evaluate((element) => element.scrollTop)).toBeGreaterThanOrEqual(past - 1)
+
+    await saveRowInView(page, dialog, size.height)
+    expect(overlapsOf(await partsOf(dialog)), 'nor at the form’s end').toEqual([])
+
+    // Every picture can be reached: the last one's controls come into view when the keyboard arrives at them.
+    const last = dialog.getByRole('button', { name: 'Remove screenshot 7 of 7' })
+    await last.focus()
+    const inStrip = await last.evaluate((button) => {
+      const strip = button.closest('ul')?.getBoundingClientRect()
+      const { left, right } = button.getBoundingClientRect()
+      return strip !== undefined && left >= strip.left - 1 && right <= strip.right + 1
+    })
+    expect(inStrip, 'the last picture’s controls are inside the strip’s own view').toBe(true)
+  })
+}

@@ -509,13 +509,16 @@ Source: `client/features/note-editor/NoteEditor.tsx`, `client/features/cards/kin
   right · «تمام‌صفحه») and **READ-1's own bar** (size, colour, bold) are docked at the foot, with the autosave's
   one line under them (saved at HH:MM:SS · failed, will retry · stopped, changed elsewhere). Each button is `aria-pressed`
   for the paragraphs or words selected, and a press never takes the selection.
-- **Only the text scrolls** (UX-9 item 3, D-1014): the form fills the dialog (`data-layout="editor"`), the page is the one
-  scroller (`data-editor-page`), and the bars, the fields under them, Save and Cancel keep their height — in `chat` and in
-  `reader`, at any length, down to a window 600 px tall. The dialog itself never scrolls. The fields sit two by two
-  (author · time, reminder · time, the screenshots across), and the chat holding the editor is the window less a margin,
-  up to 48rem: measured at 1280 px, the text's room is 3 lines at 600, 8 at 720, 6 in full screen at 600. **Its Save
-  and Cancel needed nothing from UX-11 item 23**: the frame's `ActionRow` (§3) is docked at the grid's foot here, as
-  the layout already kept it in reach; its refusal line rides inside it.
+- **The text keeps six lines, and scrolls inside them** (UX-9 item 3, D-1014; FORM-FIX-1, D-1108): the form fills the dialog
+  (`data-layout="editor"`), the page is the text's own scroller (`data-editor-page`) and **never goes under six lines of the
+  form's type — 161 px with its padding and edge**, whatever else the form holds; the bars, the fields under them, Save and
+  Cancel keep their height, all of it in the flow, so no part is ever drawn over another. **What yields, in order:** the
+  pictures — one row of thumbnails 7.5rem × at most 4.5rem, each shown whole, scrolled sideways — then the dialog, which
+  scrolls with × at its top and the action row stuck to its foot (§3 `ActionRow`). The fields sit two by two (author · time,
+  reminder · time, the screenshots across), and the chat holding the editor is the window less a margin, up to 48rem:
+  measured at 1280 px with no picture, nothing but the text scrolls at 720 px and in full screen at 600; at 600 px the
+  dialog scrolls 91 px for its six lines (it had shown three and never scrolled). Any other kind's form is as tall as its
+  parts: its dialog has always scrolled, its text box's five rows whole.
 - Keyboard: Ctrl+S saves and stays; Ctrl+Enter saves and closes; Ctrl+B bold; Ctrl+Z / Ctrl+Y the editor's own undo; Esc
   and × close — asking «تغییرات ذخیره نشده — بسته شود؟» only while words are unwritten (an autosave writes them), and
   sealing what autosave wrote into the card's history first. Enter keeps a list, a quote or a code run going; on an

@@ -5,10 +5,14 @@
 }
 
 /*
- * A kind that writes in the editor (the #note, UX-9 item 3): the form fills the dialog's body, and ONLY the text
- * scrolls — the editor's page. Every other part keeps its own height: the formatting bars, the fields under them, Save
- * and Cancel stay in reach at any length and at any window height down to 600 px. The room is the part marked
- * `data-editor-room` by the kind's form; the dialog (`chat` / `reader`) gives the body its definite height.
+ * A kind that writes in the editor (the #note, UX-9 item 3): the form fills the dialog's body, and the text scrolls inside
+ * its own room — the editor's page. Every other part keeps its own height. The room is the part marked `data-editor-room`
+ * by the kind's form; the dialog (`chat` / `reader`) gives the body its definite height.
+ *
+ * **The room never goes under its content** (FORM-FIX-1): six lines of text (`NoteEditor.module.css`) and the bars under
+ * them. With seven pictures the room was what was left — nothing — and the bars were drawn over the fields below it. What
+ * yields now is the picture strip, to one row (`ImageStrip.module.css`); what is still too tall for the window makes the
+ * DIALOG scroll (`Dialog.module.css`), with Save and Cancel stuck to its foot.
  */
 .form[data-layout='editor'] {
   display: grid;
@@ -17,7 +21,7 @@
   /* Measured at 1280×720 stacked: the fields took ~500 of the dialog's 576 px and left the text one line. Side by side,
      two by two, they give it back. An absent notice or error is an empty track. */
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-rows: auto minmax(min-content, 1fr) auto auto auto auto;
   grid-template-areas:
     'notice notice'
     'room room'
@@ -30,28 +34,29 @@
 }
 
 .form[data-layout='editor'] > [data-form-part='notice'] { grid-area: notice; }
-.form[data-layout='editor'] > [data-editor-room] { grid-area: room; align-self: stretch; min-block-size: 0; }
+.form[data-layout='editor'] > [data-editor-room] { grid-area: room; align-self: stretch; }
 .form[data-layout='editor'] > [data-form-part='author'] { grid-area: author; }
 .form[data-layout='editor'] > [data-reminder-fields] { grid-area: reminder; }
 .form[data-layout='editor'] > .when { grid-area: when; }
 .form[data-layout='editor'] > [data-form-part='images'] { grid-area: images; }
 
 /*
- * The action row (UX-11 item 23, D-1066), its refusal inside it: here the layout docks it at the grid's foot — nothing
- * scrolls but the text (UX-9), so it needs neither its stickiness nor its own hairline and padding.
+ * The action row (UX-11 item 23, D-1066), its refusal inside it: the layout places it at the grid's foot, and it stays
+ * stuck there as in every form since FORM-FIX-1 — where the dialog scrolls, Save is in view. Its padding is taken back by
+ * margins, so the text keeps the height it had to 4 px: the hairline is drawn in the gap above, clear of the part over it.
  */
 .form[data-layout='editor'] > .actions {
   grid-area: actions;
-  position: static;
-  padding-block: 0;
+  margin-block: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
   border-block-start: 0;
+  box-shadow: 0 -1px 0 var(--border);
 }
 
 /* A narrow window: one column again, in the form's own order. */
 @media (max-width: 40rem) {
   .form[data-layout='editor'] {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto;
+    grid-template-rows: auto minmax(min-content, 1fr) auto auto auto auto auto;
     grid-template-areas: 'notice' 'room' 'author' 'reminder' 'images' 'when' 'actions';
   }
 }

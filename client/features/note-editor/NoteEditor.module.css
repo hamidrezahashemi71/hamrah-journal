@@ -16,12 +16,13 @@
 }
 
 /*
- * The page is the ONE part of the dialog that scrolls (UX-9 item 3): it takes the room the form leaves, and a long
- * note scrolls inside it — the bars below and the form's Save and Cancel never move.
+ * The page scrolls inside itself (UX-9 item 3): it takes the room the form leaves, and a long note scrolls in it — the bars
+ * below it never move. **It never shows fewer than six lines** (FORM-FIX-1): six of the surface's own lines, its padding and
+ * its edge — 161 px at the form's type — below which it is the dialog that scrolls.
  */
 .page {
   flex: 1 1 0;
-  min-block-size: 0;
+  min-block-size: calc(6 * var(--leading-body) * var(--text-base) + 2 * var(--space-3) + 2px);
   overflow-y: auto;
   inline-size: 100%;
   max-inline-size: 48rem;

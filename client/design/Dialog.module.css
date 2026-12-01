@@ -42,6 +42,23 @@
 }
 
 /*
+ * **An editor's form that the window cannot hold makes the dialog scroll** (FORM-FIX-1; amends UX-9's "only the text
+ * scrolls"): the body fills the dialog as before and is never cut under its own content, so the text keeps its six lines
+ * and no part is drawn over another. The × stays at the top (`.close`) and Save at the foot (the form's action row).
+ */
+.chat:has(form[data-layout='editor']),
+.reader:has(form[data-layout='editor']) {
+  overflow-y: auto;
+}
+
+.chat:has(form[data-layout='editor']) > .panel,
+.reader:has(form[data-layout='editor']) > .panel {
+  block-size: auto;
+  min-block-size: 100%;
+  grid-template-rows: auto minmax(min-content, 1fr);
+}
+
+/*
  * The read screen (READ-1): the whole window less a margin — his text at reading size, his screenshots large. The head
  * (the quiet meta line and the ×) stays at the top and the formatting bar is docked at the foot. As a chat's, the body
  * does not scroll: the page inside it does, one per card, so a step to the next card starts at its top.
