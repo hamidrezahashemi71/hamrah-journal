@@ -40,8 +40,10 @@ export interface WhenFields {
    * correct — a third date box on the fast path would be a keystroke charged on every entry (UX rule 9).
    */
   shownInstantDate: string | null
-  /** The instant this form opened with, or `null`. What `CardWhenFields`' **Now** button is judged against. */
+  /** The instant this form opened with, or `null`. */
   opening: string | null
+  /** What it composes from — that instant, or the parent's for a card made under another: what the **Now** button is judged against. */
+  keep: string | undefined
   /** The time the form opened with, captured once — the draft baseline needs the *same* value. */
   initialTime: string
   /** And the instant's date it opened with: the tab's, or the parent's own for a card made under another (UX-12 item 7). */
@@ -110,6 +112,7 @@ export function useWhenFields(card: Card | undefined, initialDay: string): WhenF
     // And for a child opened on its parent's own date, another than its tab's: shown, or it could not be corrected.
     shownInstantDate: opening === null && instantDate === day ? null : instantDate,
     opening,
+    keep: start.keep,
     initialTime,
     initialDate: start.date,
     // `opening`, not `card?.occurred_at`: on a deal fill it is the broker-derived instant, and it is what

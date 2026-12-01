@@ -312,7 +312,7 @@ export function CardFormFrame({
         time={when.time}
         onTimeChange={when.setTime}
         timeError={timeError}
-        clock={{ date: when.instantDate, previous: when.opening ?? undefined }}
+        clock={{ date: when.instantDate, previous: when.keep }}
       />
 
       {/* Always in reach while the form scrolls, its refusal with it (UX-11 item 23, D-1066); the #note's layout places it. */}

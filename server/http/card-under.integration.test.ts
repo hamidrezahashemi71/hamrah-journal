@@ -127,6 +127,39 @@ describe('written as a drag-attach would have', () => {
     const accountId = await account()
     expect((await card(accountId, 'NOTE', '10:05')).attached_to_card_id).toBeNull()
   })
+
+  it('and its answer is the card as it stands, its header the revision it was made with', async () => {
+    const accountId = await account()
+    const plan = await card(accountId, 'PLAN', '10:00', { grade: 'A' })
+    for (const [made_as, more, grade] of [['NOTE', { body: 'Asia range.' }, null], ['TRADE', { from_plan_card_id: plan.id }, 'A']] as const) {
+      const response = await post(accountId, made_as, '10:05', more)
+      expect(response.status, await response.clone().text()).toBe(201)
+      const made = (await response.json()) as Card
+      expect(made).toEqual(getCard(temp.db, made.id))
+      const revisions = listRevisions(temp.db, made.id)
+      expect(revisions).toHaveLength(1)
+      expect(response.headers.get(REVISION_HEADER)).toBe(String(revisions[0]?.id))
+      expect(made.grade).toBe(grade)
+    }
+  })
+})
+
+describe('the drag’s own route, on the same sequence', () => {
+  const drag = (childId: string, parentId: string) => send('PUT', `/api/cards/${childId}/attachment`, { parent_id: parentId })
+
+  it('writes the link’s line at the request’s own instant — and, for a pair that has none, no line at all', async () => {
+    const accountId = await account()
+    const analysis = await card(accountId, 'ANALYSIS', '10:00')
+    clock = new Date('2026-11-02T12:00:00+03:30') // past BRK-1's ninety minutes: the drop is what links it
+    const plan = await card(accountId, 'PLAN', '12:00')
+    const note = await card(accountId, 'NOTE', '12:05')
+    clock = new Date('2026-11-02T12:34:56+03:30')
+    expect((await drag(plan.id, analysis.id)).status).toBe(200)
+    expect(Date.parse(listRevisions(temp.db, plan.id)[0]?.at ?? '')).toBe(clock.getTime())
+    const before = temp.db.prepare('SELECT COUNT(*) AS n FROM card_revisions').get()
+    expect((await drag(note.id, plan.id)).status).toBe(200)
+    expect(temp.db.prepare('SELECT COUNT(*) AS n FROM card_revisions').get()).toEqual(before)
+  })
 })
 
 describe('refused, with nothing written — no card, no link, no line', () => {

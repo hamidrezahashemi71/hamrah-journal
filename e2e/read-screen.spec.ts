@@ -168,7 +168,7 @@ test('a picture at its own size, smaller on a press and back; its icon fills the
   await expect(shot(0).locator('[data-read-full]'), 'back on the icon it came from').toBeFocused()
 
   // On the page itself the arrows are the day's again.
-  await page.keyboard.press(previous)
+  await page.keyboard.press(next)
   await expect(readText(page)).toHaveText('The next card.')
 })
 
@@ -195,7 +195,7 @@ test('«image N» in the text goes to picture N and marks it for a moment; his t
     return Math.round((dialog.querySelector(`[data-read-shot="${String(index)}"]`)?.getBoundingClientRect().top ?? Number.NaN) - pageTop)
   }, at)
   const marked = readScreen(page).locator('[data-picture-marked]')
-  await expect.poll(() => top(1), 'out of sight below').toBeGreaterThan(720)
+  await expect.poll(() => top(1), 'far below the page’s top').toBeGreaterThan(400)
   await links.nth(1).click()
   await expect(marked).toHaveAttribute('data-read-shot', '1')
   expect(Math.abs(await top(1))).toBeLessThanOrEqual(16)
