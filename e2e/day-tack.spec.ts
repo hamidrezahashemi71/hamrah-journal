@@ -137,10 +137,17 @@ test('a top row’s press goes to the card — a child under its parent: the fil
   await expect(card(page, child)).toHaveAttribute('data-nest', '1')
 })
 
-test('the bin frees a place and the undo takes it back, or says it could not; another day has its own two', async ({ page }) => {
-  const { accountId, today, yesterday, note } = await makers(page, 'Tack bin')
-  const [a, b, c, d] = [await note('09:00', 'First.'), await note('10:00', 'Second.'), await note('11:00', 'Third.'), await note('11:30', 'Fourth.')]
-  const before = await note('09:00', 'Of yesterday.', { day: yesterday })
+/*
+ * Three cases where there was one: five loads of the page in one test ran at 94 % of the time-limit under four shards, and over it
+ * once (BATCH 4's gate, 2026-12-02). What a press already holds is made by the route here, not pressed again.
+ */
+const tacked = async (page: Page, one: Made): Promise<void> => {
+  expect((await page.request.put(`/api/cards/${one.id}/day-tack`, { data: { tacked: true } })).status()).toBe(200)
+}
+
+test('the bin frees a place and the undo takes it back, or says it could not', async ({ page }) => {
+  const { accountId, today, note } = await makers(page, 'Tack bin')
+  const [a, b, c] = [await note('09:00', 'First.'), await note('10:00', 'Second.'), await note('11:00', 'Third.')]
   await openDayOf(page, accountId, today)
   const remove = async (one: Made): Promise<void> => {
     await card(page, one).hover()
@@ -166,22 +173,34 @@ test('the bin frees a place and the undo takes it back, or says it could not; an
   await expect(toastOf(page, 'card-tack')).toContainText('The card is back, but not its tack — two other cards of this day are tacked.')
   await expect(press(page, a)).toHaveAttribute('aria-pressed', 'false')
   await expectTop(page, [b, c])
+})
 
-  // Another day, its own top: a tack there is no third here.
+test('another day has its own two: a tack there is no third here', async ({ page }) => {
+  const { accountId, today, yesterday, note } = await makers(page, 'Tack days')
+  const [b, c] = [await note('10:00', 'Second.'), await note('11:00', 'Third.')]
+  const before = await note('09:00', 'Of yesterday.', { day: yesterday })
+  await tacked(page, b)
+  await tacked(page, c)
   await openDayOf(page, accountId, yesterday)
   await expect(page.locator('[data-day-tacks]')).toHaveCount(0)
   await press(page, before).click()
   await expectTop(page, [before])
   await openDayOf(page, accountId, today)
   await expectTop(page, [b, c])
+})
 
-  // Back from the day's own bin, later: the same sentence.
-  await remove(b)
-  await press(page, d).click()
+test('back from the day’s own bin, later: the same sentence, and the card without its tack', async ({ page }) => {
+  const { accountId, today, note } = await makers(page, 'Tack day bin')
+  const [b, c, d] = [await note('10:00', 'Second.'), await note('11:00', 'Third.'), await note('11:30', 'Fourth.')]
+  await tacked(page, b)
+  await tacked(page, c)
+  expect((await page.request.delete(`/api/cards/${b.id}`)).status()).toBe(200)
+  await tacked(page, d)
+  await openDayOf(page, accountId, today)
   await expectTop(page, [c, d])
-  await page.reload()
   await page.getByRole('region', { name: 'Deleted cards on this day' }).getByRole('button').first().click()
   await page.locator('[data-deleted-card]').getByRole('button', { name: 'Restore', exact: true }).click()
   await expect(toastOf(page, 'card-tack')).toContainText('The card is back, but not its tack')
+  await expect(press(page, b)).toHaveAttribute('aria-pressed', 'false')
   await expectTop(page, [c, d])
 })
