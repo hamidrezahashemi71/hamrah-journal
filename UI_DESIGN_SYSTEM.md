@@ -316,7 +316,8 @@ Source: `client/design/Toast.tsx` · Exports: `ToastProvider`, `useToast`
 - **Where**: the bottom **inline-end** corner by logical inset (bottom-left in Farsi, bottom-right in English). Each open
   `Dialog` lends its own host element, so a toast raised over a modal is drawn inside the top layer and its × works.
 - **Lifetime**: success and info leave after **4 s**; the clock stops while pointed at or focused. **Errors stay until
-  closed** (× with a label). Esc closes the focused toast and never the modal under it.
+  closed** (× with a label). Esc closes the focused toast and never the modal under it. **One whose action is an undo stays
+  fifteen seconds** (`UNDO_TOAST_MS`, P5's window — PLAN-DUP-1); no other takes a life of its own.
 - **Stack**: newest nearest the corner; at most three, the oldest out first — the oldest that is not an error, so a
   failure is never pushed out unread; the same `key` within its life is one toast, refreshed.
 - **Anatomy**: glyph + words (✓ / ✖ / •), at most one action. Ground `--bg-raised`, edge `--border-strong`, text
@@ -703,6 +704,16 @@ Source: `client/features/plan-build/PlanBuildParts.tsx`, `client/features/plan-b
 - **A prep level's plan** opens with every box empty (UX-8 A1): the approximate figures are words in its text, so no
   label is drawn until a figure is typed.
 - Don't: a source only in a tooltip; a label on an empty box; a plan figure with neither a source nor «دستی».
+
+### «تکثیر» — a plan duplicated in one press (PLAN-DUP-1)
+Source: `client/features/plan-duplicate/DuplicateMenuItem.tsx`
+- The first entry of a #plan's «…» (his ruling of 2026-11-25), over «برچسب‌ها» — one press, no form: a new open plan with every field
+  of this one, drawn under it, never sent; the toast «پلن تکثیر شد» with «واگرد» for fifteen seconds. Nothing opens (D-1116).
+- Whether it is offered is the server's to say, asked as the menu opens: **shut until it answers** — in its place from the first
+  frame, so nothing moves under the pointer — and, not offered, shut with its reason in one `HeaderMenuNote`.
+- Drawn under its source it is an ordinary plan: its «متاتریدر», «لغو سفارش», gates and folded prices at full use — a nested row
+  steps its type and its space down (`[data-nest]`), never what it offers.
+- Don't: a form; a send, or a send dialog, opened by it; an offer decided on the page.
 
 ### «تریگر زد» — a prep plan's send waits for its trigger (UX-8 A2)
 Source: `client/features/plan-trigger/TriggerPress.tsx`, `client/features/plan-trigger/trigger.ts`

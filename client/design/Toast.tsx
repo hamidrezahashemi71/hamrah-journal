@@ -31,6 +31,8 @@ export interface ToastMessage {
   readonly text: ReactNode
   /** At most one, and never the only way to do it. */
   readonly action?: ToastAction
+  /** How long it stays, when that is not every toast's: `UNDO_TOAST_MS` for one whose action is an undo. */
+  readonly lifeMs?: number
 }
 
 type Shown = ToastItem<{ readonly text: ReactNode; readonly action: ToastAction | undefined }>
@@ -55,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [hosts, setHosts] = useState<readonly HTMLElement[]>([])
 
   const say = useCallback<Say>((message) => {
-    setState((current) => sayToast(current, { key: message.key, tone: message.tone, text: { text: message.text, action: message.action } }, Date.now()))
+    setState((current) => sayToast(current, { key: message.key, tone: message.tone, text: { text: message.text, action: message.action }, lifeMs: message.lifeMs }, Date.now()))
   }, [])
   const register = useCallback<RegisterHost>((element) => {
     setHosts((current) => [...current, element])

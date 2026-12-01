@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { DELETE_WINDOW_MS } from '../features/cards/deletion/deletionWindow.ts'
 import {
   dismissToast,
   expireToasts,
@@ -10,6 +11,7 @@ import {
   sayToast,
   TOAST_LIFETIME_MS,
   TOAST_MAX,
+  UNDO_TOAST_MS,
   type ToastState,
 } from './toastQueue.ts'
 
@@ -24,6 +26,14 @@ describe('the toast queue (UI_DESIGN_SYSTEM §3 Toast, D-818)', () => {
     expect(later.toasts.map((toast) => toast.key)).toEqual(['b'])
     expect(expireToasts(later, 10_000_000).toasts.map((toast) => toast.key)).toEqual(['b'])
     expect(dismissToast(later, later.toasts[0]?.id ?? 0).toasts).toEqual([])
+  })
+
+  it('one that offers an undo stays its window — the deletion’s own fifteen seconds — and an error still stays', () => {
+    expect(UNDO_TOAST_MS).toBe(DELETE_WINDOW_MS)
+    let state = sayToast(start, { key: 'made', tone: 'success', text: 'Duplicated.', lifeMs: UNDO_TOAST_MS }, 1000)
+    state = sayToast(state, { key: 'bad', tone: 'error', text: 'Not saved.', lifeMs: UNDO_TOAST_MS }, 1000)
+    expect(expireToasts(state, 1000 + UNDO_TOAST_MS - 1).toasts.map((toast) => toast.key)).toEqual(['made', 'bad'])
+    expect(expireToasts(state, 1000 + UNDO_TOAST_MS).toasts.map((toast) => toast.key)).toEqual(['bad'])
   })
 
   it('the same message twice within its life is one toast, refreshed', () => {

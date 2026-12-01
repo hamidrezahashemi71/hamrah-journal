@@ -20,19 +20,22 @@ export interface TagSection {
  * lesson's row and form (TAG-2, D-1084): one component. Each section's active tags, and any archived one the thing
  * already carries, marked «بایگانی‌شده» — so it can be taken off and never put on another (the server says the same).
  * Each tick hands `onChange` the whole new set and leaves the menu open; a section that offers nothing says where to
- * make tags. `more` is another feature's section after his tags — where the card is drawn under (LIVE-1 AMENDMENT A).
+ * make tags. `more` is another feature's section after his tags — where the card is drawn under (LIVE-1 AMENDMENT A) — and
+ * `first` one before them: a #plan's «تکثیر», the menu's first entry by his ruling (PLAN-DUP-1).
  */
-export function TagPicker({ label, sections, carried, onChange, more }: {
+export function TagPicker({ label, sections, carried, onChange, first, more }: {
   label: string
   sections: readonly TagSection[]
   carried: readonly string[]
   onChange: (next: readonly string[]) => void
+  first?: ReactNode
   more?: ReactNode
 }) {
   const words = useWords(TAG_WORDS)
   const tick = (id: string, on: boolean): void => { onChange(on ? [...carried, id] : carried.filter((one) => one !== id)) }
   return (
     <HeaderMenu label={label}>
+      {first}
       {sections.map((section) => {
         const offered = section.tags.filter((tag) => tag.archived_at === null || carried.includes(tag.id))
         return (
@@ -87,9 +90,9 @@ export function useTagTicks(stored: readonly string[], save: (next: readonly str
  * **The «…» menu on every card's header: his tags** (FIELD-1D, D-595) — every tag of the card's account, in one section.
  * Each tick sends the card's whole new set at once; it is not a card edit (D-594).
  */
-export function TagMenu({ cardId, more }: { cardId: string; more?: ReactNode }) {
+export function TagMenu({ cardId, first, more }: { cardId: string; first?: ReactNode; more?: ReactNode }) {
   const words = useWords(TAG_WORDS)
   const tags = useDayTags()
   const ticks = useTagTicks(tags.byCard[cardId] ?? [], async (next) => { await setCardTags(cardId, next); tags.changed() }, `card-tags-${cardId}`)
-  return <TagPicker label={words.menu} sections={[{ key: 'tags', heading: words.menuTags, tags: tags.list }]} carried={ticks.carried} onChange={ticks.change} more={more} />
+  return <TagPicker label={words.menu} sections={[{ key: 'tags', heading: words.menuTags, tags: tags.list }]} carried={ticks.carried} onChange={ticks.change} first={first} more={more} />
 }

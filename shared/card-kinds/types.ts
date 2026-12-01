@@ -125,6 +125,12 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly madeUnder: 'offered' | 'none'
   /**
+   * **Whether a card of this kind is duplicated in one press** (PLAN-DUP-1, D-1116) — `one-press`: «تکثیر» is the first entry
+   * of its «…», and the route makes a new one with every field of it, under it, never sent; `none`: neither. The #plan only,
+   * by his ruling. Not `copy` (UX-4): a copy is pasted anywhere and carries no link, ticket or money; this one is a plan.
+   */
+  readonly duplicate: 'one-press' | 'none'
+  /**
    * **Whether a card of this kind may hold a scenario of his own** (UX-7 item 8, D-843) — `offered`: «افزودن سناریو» in
    * its form writes the fenced block into its body, the card draws it as rows, and the day read offers «ساخت #plan»
    * from it as from a saved answer; `none`: a block in its body is text. Only the #analysis, where an idea is written.

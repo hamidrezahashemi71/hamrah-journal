@@ -1,5 +1,3 @@
-import path from 'node:path'
-
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -13,12 +11,13 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { occurredAtOn } from '../domain/occurred-at-on.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
-import { copyMediaFile, deleteMediaFiles, MediaFileMissing, mediaRelativePath } from '../media/storage.ts'
+import { MediaFileMissing } from '../media/storage.ts'
 import * as accounts from '../repository/accounts.ts'
 import { createCardImage, listImagesByCard } from '../repository/card-images.ts'
 import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
 import { createCard, getCard, getMaxSortIndex } from '../repository/cards.ts'
 import { WriteRefused } from '../repository/refusals.ts'
+import { imageCopiesOf, withCopiedFiles } from './card-image-copies.ts'
 
 /**
  * **Paste a copied card as a new one** (UX-4, D-469 … D-471) — `POST /api/cards/:id/copy`, to any day of any account.
@@ -89,40 +88,16 @@ export function copyCard(db: Db, mediaRoot: string, { sourceId, accountId, day, 
   })
 
   // Each source image beside the row its copy will be: the same picture, order and measurements under a new id.
-  const pairs = (definition.hasImages ? listImagesByCard(db, source.id) : []).map((original) => {
-    const id = newId()
-    const copy: CardImage = {
-      ...original,
-      id,
-      card_id: card.id,
-      // Each extension from the stored path it copies: a thumbnail's type is in no column, and the server cannot
-      // make one (D-050).
-      file_path: mediaRelativePath(id, path.extname(original.file_path), at),
-      thumb_path: original.thumb_path === null ? null : mediaRelativePath(`${id}-t`, path.extname(original.thumb_path), at),
-      created_at: at,
-    }
-    return { original, copy }
+  const pairs = imageCopiesOf(definition.hasImages ? listImagesByCard(db, source.id) : [], card.id, at, newId)
+  // His paste is his card's creation: revision 0 by `owner`, its images joined to it (FIELD-1E, D-604).
+  const write = db.transaction(() => {
+    const created = createCard(db, card, BY_OWNER)
+    const join = { ...BY_OWNER, join: latestRevisionId(db, created.id) }
+    return { card: created, images: pairs.map(({ copy }) => createCardImage(db, copy, join)) }
   })
-
-  const written: string[] = []
   try {
-    for (const { original, copy } of pairs) {
-      copyMediaFile(mediaRoot, original.file_path, copy.file_path)
-      written.push(copy.file_path)
-      if (original.thumb_path !== null && copy.thumb_path !== null) {
-        copyMediaFile(mediaRoot, original.thumb_path, copy.thumb_path)
-        written.push(copy.thumb_path)
-      }
-    }
-    // His paste is his card's creation: revision 0 by `owner`, its images joined to it (FIELD-1E, D-604).
-    const write = db.transaction(() => {
-      const created = createCard(db, card, BY_OWNER)
-      const join = { ...BY_OWNER, join: latestRevisionId(db, created.id) }
-      return { card: created, images: pairs.map(({ copy }) => createCardImage(db, copy, join)) }
-    })
-    return write()
+    return withCopiedFiles(mediaRoot, pairs, write)
   } catch (cause: unknown) {
-    deleteMediaFiles(mediaRoot, written)
     if (cause instanceof MediaFileMissing) throw new CardCopyRefused('an image of that card is missing from disk, so the card was not copied')
     throw cause
   }

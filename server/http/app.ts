@@ -23,6 +23,7 @@ import { createPlanChartStore, type PlanChartStore } from '../plan-chart/setting
 import { clockNoticeRoutes } from './clock-notice.ts'
 import { accountRoutes } from './account-routes.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
+import { planDuplicateRoutes } from './plan-duplicate-routes.ts'
 import { planRoutes } from './plans.ts'
 import { reminderRoutes } from './reminder-routes.ts'
 import { waitTaskRoutes } from './wait-task-routes.ts'
@@ -92,6 +93,7 @@ export function createApp({
   planChart = createPlanChartStore(dataRoot),
 }: AppDeps) {
   const stamp = (): string => nowIsoWithOffset(now())
+  const newPlanOnChart = (): boolean => planChart.read().new_plan_on_chart
   const typeAllowed = accountTypeAllowed(instance) // SIM only in a SIM journal, and only SIM there (SIM-D2, D-737)
 
   return new Hono()
@@ -194,7 +196,8 @@ export function createApp({
     })
 
     /** Writing a card — and a #note's reminder with it, in one transaction — `card-write-routes.ts` (FIELD-1C); drawing one under another (LIVE-1). */
-    .route('/api', cardWriteRoutes({ db, now, newId, newPlanOnChart: () => planChart.read().new_plan_on_chart })).route('/api', attachRoutes({ db, now }))
+    .route('/api', cardWriteRoutes({ db, now, newId, newPlanOnChart })).route('/api', attachRoutes({ db, now }))
+    .route('/api', planDuplicateRoutes({ db, mediaRoot, now, newId, newPlanOnChart })) // «تکثیر» (PLAN-DUP-1, D-1116)
     .route(PLAN_CHART_PATH, planChartRoutes(planChart))
     /** Deleting a card (and its counts), restoring it, and a day's deleted cards — `deleted-cards.ts` (14e, D-218). */
     .route('/api', deletedCardRoutes({ db, now, newId, mediaRoot, backupsRoot }))

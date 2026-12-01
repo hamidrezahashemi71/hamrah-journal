@@ -6292,6 +6292,14 @@ English is the source (O4). The plan's §7 numbered its part 152.4–152.10. Lat
 | **7** | `strip.renumbered` (same) | under the strip, while a reorder has changed what a reference in the text means | The pictures were reordered — “image N” in the text now means the picture in place N. | ترتیب عکس‌ها عوض شد — «عکس N» در متن حالا یعنی عکسِ جای N. |
 | **8** | `under(kind)` (`client/features/attach/locale`) | the right-click menu and the card's «…»: the kind's own noun from the registry | {Kind} under this card | {kind} زیر این کارت |
 | **9** | `underMenu` (same) | the right-click menu's accessible name — never drawn | Make a card under this one | ساختن کارتی زیر این کارت |
+| **10** | `duplicate` (`client/features/plan-duplicate/locale`) | the first entry of a #plan's «…» — his word | Duplicate | تکثیر |
+| **11** | `why.orders` (same) | under the shut entry: an order of the plan's, or of its alternative, is or may be in MetaTrader | An order of this plan is in MetaTrader, or may be | سفارشی از این پلن در متاتریدر هست، یا شاید باشد |
+| **12** | `why.state` (same) | under the shut entry: neither open nor ended without a trade | This plan was filled, recorded or missed | این پلن پر شده، ثبت شده یا از دست رفته است |
+| **13** | `made` · `madeToday` (same) | the toast: drawn under its source — or, from another day, on today | The plan was duplicated · The plan was duplicated, on today | پلن تکثیر شد · پلن تکثیر شد، در امروز |
+| **14** | `undo` (same) | the toast's action, fifteen seconds — his word | Undo | واگرد |
+| **15** | `undone` · `undoError` (same) | after «واگرد» | The duplicate is in the bin · The duplicate was not taken back | نسخهٔ تکثیرشده به سطل رفت · تکثیر برگردانده نشد |
+| **16** | `saveError` (same) | a press that failed | The plan was not duplicated | پلن تکثیر نشد |
+| **17** | `ORIGIN` (`server/domain/plan-duplicate/words.ts`) | **written into the card's text**, its last line, when the source is on another day — his words, in the page's language | Duplicated from {ref} | تکثیر از {ref} |
 
 - **Row 3 is a question (Q-b of the plan):** he writes «عکس 2» in his texts (46 times in his journal, «تصویر» twice, in a pasted answer) — so the
   caption, the name and the word his references are written with say one word. Proposed: «عکس».

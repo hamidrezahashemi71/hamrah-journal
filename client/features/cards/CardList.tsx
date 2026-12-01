@@ -26,6 +26,7 @@ import { useDateVeil } from '../sim/dateVeil.ts'
 import { SweepNote } from '../plan-sweep/SweepNote.tsx'
 import { usePlanFromCard } from '../live-trade/planFromCard.ts'
 import { cardOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
+import { DuplicateMenuItem } from '../plan-duplicate/index.ts'
 import { ReadLayer, ReadMenuItem, useReading } from '../read-screen/ReadLayer.tsx'
 import { PromoteMenuItem } from '../lessons/Promote.tsx'
 import { useChartLinesSlot } from '../../app/chartLinesSlot.ts'
@@ -151,9 +152,8 @@ function Rows(props: CardListProps) {
           const { View, Summary } = getCardKindUi(card.kind)
           const folded = folds.isFolded(card.id)
 
-          // The one gate on the read side (D-051), the mirror of the one in `CardFormFrame`. It
-          // reads a registry field; it still does not know which kinds set it. A kind with images
-          // turned off shows none even if rows somehow exist, which is the honest reading of the
+          // The one gate on the read side (D-051), the mirror of the one in `CardFormFrame`: a registry field, no kind named.
+          // A kind with images turned off shows none even if rows somehow exist, which is the honest reading of the
           // flag — it says whether this kind *has* images, not whether it once did.
           const cardImages = definition.hasImages ? (images[card.id] ?? []) : []
           const recordsAs = recordable.has(card.id) ? kindRecordedFrom(card.kind) : null
@@ -215,7 +215,7 @@ function Rows(props: CardListProps) {
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595); an open
                 // plan's «نمایش روی چارت» beside the ★ (UX-10A item 9), by `recordsAs` — no kind named; the module's, through its slot.
-                marks={mechanical ? undefined : { star: <><StarToggle card={card} />{chartLines?.cardMark(card, recordsAs !== null)}</>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card) }}
+                marks={mechanical ? undefined : { star: <><StarToggle card={card} />{chartLines?.cardMark(card, recordsAs !== null)}</>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} first={<DuplicateMenuItem card={card} />} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card) }}
                 // Built here, placed by the kind. The list still names no kind; the View still decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (
                   <RowActions

@@ -42,6 +42,7 @@ export const liveKind = {
   reminder: 'none',
   lesson: 'none',
   madeUnder: 'none',
+  duplicate: 'none',
   scenario: 'none',
   breakout: 'none',
   balanceTerms: [],

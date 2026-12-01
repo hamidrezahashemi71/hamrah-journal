@@ -17,6 +17,7 @@ import { replaceOrder, replacePreview, type ReplaceWait } from '../executor/repl
 import { cancelByOwner, preflight, send, settleByOwner, type ExecutorDeps } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
+import { lendOwnOrders } from './own-orders-door.ts'
 import { judgedQuote } from './quote.ts'
 import { NO_STORE, revealRefused } from './reveal-guard.ts'
 import { getAccount } from '../repository/accounts.ts'
@@ -48,7 +49,18 @@ async function bidFor(deps: ExecutorDeps & { readonly quotes: QuoteSource }, pla
   return answer.state === 'present' ? answer : null
 }
 
+/**
+ * **S7's key for a plan, as its send dialog would say it now** (PLAN-DUP-1, D-1116) — the dialog's own read, every gate judged
+ * by the same call, so the two cannot read two different days; null when there is no such plan to read. Writes nothing.
+ */
+export function ownOrdersKeyFor(deps: ExecutorDeps, planId: string): string | null {
+  const read = preflight(deps, planId)
+  if (read === null || 'bad' in read) return null
+  return read.verdict.rows.find((row) => row.gate === 'S7')?.reason.key ?? null
+}
+
 export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles; readonly token: ExecutorTokenStore; readonly quotes: QuoteSource; readonly replaceWait?: ReplaceWait }) {
+  lendOwnOrders(deps.db, (planId) => ownOrdersKeyFor(deps, planId))
   return new Hono()
     /** The dialog's read, with his conditions as they stand (UX-10C): every gate, every condition, the numbers. Writes nothing. */
     .get('/plans/:id/preflight', id, zValidator('query', SendConditionsSchema), async (c) => {

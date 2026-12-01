@@ -16,7 +16,8 @@ import { createCard } from './cards.ts'
  * 1. **The automatic link** (the brief's item 3, the owner's ruling 4): a card of a kind drawn from another (`drawnFrom`
  *    — the #plan, from an #analysis) that he saves himself with no link gets the newest card of that kind on the same
  *    account and day, written in the 90 minutes before, whose symbol is the plan's or not known. «ساخت #plan»'s own link
- *    is kept; a plan the sync makes from a MetaTrader order is linked by nobody.
+ *    is kept; a plan the sync makes from a MetaTrader order is linked by nobody — nor is a duplicated one (PLAN-DUP-1): its
+ *    link is its source's, which he may have taken off (`link: 'as-sent'`).
  * 2. **The pending snapshot** of a kind with a `breakout` moment, holding that moment and the link it made — the record
  *    the card's «خودکار» line reads. The pass fills it once.
  *
@@ -24,10 +25,10 @@ import { createCard } from './cards.ts'
  */
 export const AUTO_LINK_SECONDS = 90 * 60
 
-export function createCardWithBreakout(db: Db, card: Card, written: WrittenBy): Card {
+export function createCardWithBreakout(db: Db, card: Card, written: WrittenBy, link: 'automatic' | 'as-sent' = 'automatic'): Card {
   const drawnFrom = getCardKind(card.kind).drawnFrom
   // His own save: a plan the sync makes is one MetaTrader placed (`plan_source`), and is linked by nobody.
-  const auto = drawnFrom !== null && card.analysis_card_id === null && card.plan_source === null ? autoLinkFor(db, card, drawnFrom) : null
+  const auto = link === 'automatic' && drawnFrom !== null && card.analysis_card_id === null && card.plan_source === null ? autoLinkFor(db, card, drawnFrom) : null
   const created = createCard(db, auto === null ? card : { ...card, analysis_card_id: auto }, written)
   const asOf = breakoutMomentOf(created)
   if (asOf !== null) addPendingBreakout(db, { card_id: created.id, account_id: created.account_id, as_of: asOf, auto_analysis_card_id: auto })

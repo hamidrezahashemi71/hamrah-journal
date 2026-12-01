@@ -10,6 +10,8 @@
 export type ToastTone = 'success' | 'info' | 'error'
 
 export const TOAST_LIFETIME_MS = 4000
+/** The life of a toast that offers an undo: the fifteen seconds every automatic creation has (P5) — the deletion's own window. */
+export const UNDO_TOAST_MS = 15_000
 export const TOAST_MAX = 3
 
 export interface ToastItem<Text> {
@@ -35,18 +37,20 @@ export interface ToastInput<Text> {
   readonly key: string
   readonly tone: ToastTone
   readonly text: Text
+  /** Longer than every other's: one that offers an undo stays its window. An error has no life to set. */
+  readonly lifeMs?: number | undefined
 }
 
-const lifeOf = (tone: ToastTone, now: number): number | null => (tone === 'error' ? null : now + TOAST_LIFETIME_MS)
+const lifeOf = ({ tone, lifeMs = TOAST_LIFETIME_MS }: Pick<ToastInput<unknown>, 'tone' | 'lifeMs'>, now: number): number | null => (tone === 'error' ? null : now + lifeMs)
 
 /** A new message — or the same one again, which refreshes it in place (its words, its tone, a full life). */
 export function sayToast<Text>(state: ToastState<Text>, input: ToastInput<Text>, now: number): ToastState<Text> {
   const same = state.toasts.find((toast) => toast.key === input.key)
   if (same !== undefined) {
-    const refreshed: ToastItem<Text> = { ...same, tone: input.tone, text: input.text, deadline: lifeOf(input.tone, now), remaining: null }
+    const refreshed: ToastItem<Text> = { ...same, tone: input.tone, text: input.text, deadline: lifeOf(input, now), remaining: null }
     return { ...state, toasts: state.toasts.map((toast) => (toast.id === same.id ? refreshed : toast)) }
   }
-  const added: ToastItem<Text> = { id: state.next, key: input.key, tone: input.tone, text: input.text, deadline: lifeOf(input.tone, now), remaining: null }
+  const added: ToastItem<Text> = { id: state.next, key: input.key, tone: input.tone, text: input.text, deadline: lifeOf(input, now), remaining: null }
   // Newest last, so the stack's end — nearest the corner — is the latest; the oldest leave first, an error last.
   const toasts = [...state.toasts, added]
   while (toasts.length > TOAST_MAX) {

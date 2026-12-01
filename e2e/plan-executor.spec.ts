@@ -351,3 +351,102 @@ for (const density of ['Compact', 'Fold all', 'Unfold all'] as const) {
     expect(loads, 'nothing was reloaded').toBe(0)
   })
 }
+
+/**
+ * **«Duplicate» — a plan in one press** (PLAN-DUP-1, D-1116; the owner's rulings of 2026-11-25). What it writes and when it is
+ * offered are the server's tests'; this holds the screen: the menu's first entry, the plan drawn under its source with EVERY
+ * action of a plan at full use, the undo, and an ended plan's offer by the executor's own reader (real here, with no guard).
+ * Red-proofs, this file alone: the entry after the tags; a nested row's send not drawn; the offer not asked (a live one open).
+ */
+const entryOf = async (page: Page, card: Locator): Promise<Locator> => {
+  await card.locator('[data-card-chip]').hover()
+  await card.locator('[data-card-menu]').click()
+  return page.locator('[data-card-menu-content] [data-duplicate]')
+}
+
+test('«Duplicate»: the first entry of a plan’s «…», one press, a plan under it with every action of its own — and its undo', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Duplicate (${testInfo.project.name})`, NO_RULES)
+  const plan = await postCard(page, { account_id: accountId, day: today, occurred_at: `${today}T00:01:00+03:30`, ...PLAN })
+  await switchOn(page, accountId)
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  const source = page.locator(`[data-card-id="${plan.id}"]`)
+  const entry = await entryOf(page, source)
+  await expect(entry).toHaveText('Duplicate')
+  // Over his tags, and over every command of the menu's own.
+  expect(await page.locator('[data-card-menu-content]').evaluate((menu) => {
+    const own = [...menu.children].filter((one) => !one.hasAttribute('data-card-menu-action') && one.getAttribute('role') !== 'separator')
+    return own[0]?.hasAttribute('data-duplicate')
+  })).toBe(true)
+  await expect(entry).toHaveAttribute('data-duplicate', 'offered')
+  const sends: string[] = []
+  page.on('request', (request) => { if (/\/api\/executor\/plans\/[^/]+\/send$/.test(request.url())) sends.push(request.url()) })
+  await entry.click()
+  await expect(page.getByRole('dialog'), 'nothing opens').toHaveCount(0)
+  const toast = page.locator('[data-toast]').filter({ hasText: 'The plan was duplicated' })
+  await expect(toast.locator('[data-toast-action]')).toHaveText('Undo')
+
+  const child = page.locator('ol > li[data-nest="1"]')
+  await expect(child).toHaveCount(1)
+  expect(await child.evaluate((row) => row.previousElementSibling?.getAttribute('data-card-id'))).toBe(plan.id)
+  expect(sends, 'the press sends nothing').toEqual([])
+
+  // Drawn smaller, offered whole: its send and its dialog's nine gates, its record, its closing, its own menu, its pencil.
+  await unfoldAll(page)
+  await child.locator('[data-card-chip]').hover()
+  await expect(child.getByRole('button', { name: 'Send to MetaTrader' })).toHaveText('MetaTrader')
+  await expect(child.locator('[data-plan-offer] [data-record-place="offer"]')).toHaveCount(1)
+  await expect(child.locator('[data-plan-closure-control]')).toBeVisible()
+  await child.locator('[data-executor-send]').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('[data-send-gate]')).toHaveCount(9)
+  await expect(dialog.locator('[data-executor-preview]')).toContainText('4150.00')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  expect(await (await entryOf(page, child)).getAttribute('data-duplicate')).not.toBeNull()
+  await page.keyboard.press('Escape')
+
+  // Folded, it says its three prices (session 1's line), as its source does.
+  await page.getByRole('button', { name: 'Fold all', exact: true }).click()
+  await expect(child.locator('[data-price]')).toHaveText(['E 4150.00', 'SL 4140.00', 'TP 4170.00'])
+
+  // A duplicate of the duplicate goes under the same source; «Undo» takes that one back, and only that one.
+  await unfoldAll(page)
+  await (await entryOf(page, child)).click()
+  await expect(child).toHaveCount(2)
+  await page.locator('[data-toast]').last().locator('[data-toast-action]').click()
+  await expect(child).toHaveCount(1)
+  await expect(source).toHaveCount(1)
+})
+
+test('«Duplicate» on a plan that ended: offered while no order of it is or may be live — shut, with its reason, otherwise', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Duplicate ended (${testInfo.project.name})`, NO_RULES)
+  const ended = async (minute: string): Promise<string> => {
+    const plan = await postCard(page, { account_id: accountId, day: today, occurred_at: `${today}T00:0${minute}:00+03:30`, ...PLAN })
+    expect((await page.request.post(`/api/cards/${plan.id}/withdrawal`)).status()).toBe(201)
+    return plan.id
+  }
+  const [never, live] = [await ended('1'), await ended('2')]
+  seedPlaced(accountId, live)
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  const card = (id: string): Locator => page.locator(`[data-card-id="${id}"]`)
+
+  const shut = await entryOf(page, card(live))
+  await expect(shut).toHaveAttribute('data-duplicate', 'orders')
+  await expect(shut).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.locator('[data-card-menu-content]')).toContainText('An order of this plan is in MetaTrader, or may be')
+  await page.keyboard.press('Escape')
+
+  const open = await entryOf(page, card(never))
+  await expect(open).toHaveAttribute('data-duplicate', 'offered')
+  await open.click()
+  const made = page.locator('ol > li[data-nest="1"]')
+  await expect(made).toHaveCount(1)
+  // A new open plan; the old one stays closed.
+  await expect(made.locator('[data-plan-closure-control]')).toBeVisible()
+  await expect(card(never).locator('[data-plan-closure-control]')).toHaveCount(0)
+})

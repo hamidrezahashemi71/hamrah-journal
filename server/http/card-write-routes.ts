@@ -53,9 +53,13 @@ const CHANGED = { error: 'this note changed elsewhere since the editor read it â
  * a future migration out of this function entirely: they are already parsed, already defaulted to null by
  * `CardRowSchema`, and this layer holds no rules about them.
  */
-export function createCardNow(db: Db, input: Omit<z.infer<typeof CreateCardInputSchema>, 'reminder'>, at: string, now: () => Date, newId: () => string): Card {
+export function createCardNow(
+  db: Db, input: Omit<z.infer<typeof CreateCardInputSchema>, 'reminder'>, at: string, now: () => Date, newId: () => string,
+  /** `duplicated` (PLAN-DUP-1, D-1116): the trigger's lock is its source's own, written once at that plan's create, and its link is its source's â€” neither is judged or made here. */
+  made: 'typed' | 'duplicated' = 'typed',
+): Card {
   const day = input.day ?? localDay(now())
-  assertTriggerRequiredAllowed(db, input) // UX-8 A2: the trigger lock only on a plan made from a prep card (D-978)
+  if (made === 'typed') assertTriggerRequiredAllowed(db, input) // UX-8 A2: the trigger lock only on a plan made from a prep card (D-978)
   // With BRK-1's automatic #analysis link and its pending snapshot (D-869, D-870).
   return createCardWithBreakout(db, {
     ...input,
@@ -72,7 +76,7 @@ export function createCardNow(db: Db, input: Omit<z.infer<typeof CreateCardInput
     id: newId(),
     created_at: at,
     updated_at: at,
-  }, BY_OWNER)
+  }, BY_OWNER, made === 'typed' ? 'automatic' : 'as-sent')
 }
 
 export function cardWriteRoutes({ db, now, newId, newPlanOnChart }: { db: Db; now: () => Date; newId: () => string; newPlanOnChart: NewPlanOnChart }) {

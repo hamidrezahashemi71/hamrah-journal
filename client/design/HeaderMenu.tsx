@@ -96,10 +96,10 @@ export function HeaderMenuLink({ href, children }: { href: string; children: Rea
   )
 }
 
-/** A command: the menu closes and it runs — «خواندن», the keyboard's way to the read screen (READ-1). */
-export function HeaderMenuAction({ onSelect, children, ...data }: { onSelect: () => void; children: ReactNode } & Record<`data-${string}`, string>) {
+/** A command: the menu closes and it runs — «خواندن», the keyboard's way to the read screen (READ-1). Shut while it may not. */
+export function HeaderMenuAction({ onSelect, disabled = false, children, ...data }: { onSelect: () => void; disabled?: boolean; children: ReactNode } & { [key: `data-${string}`]: string }) {
   return (
-    <Menu.Item className={styles.item} onSelect={onSelect} {...data}>
+    <Menu.Item className={styles.item} disabled={disabled} onSelect={onSelect} {...data}>
       {children}
     </Menu.Item>
   )

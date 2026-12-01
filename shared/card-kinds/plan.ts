@@ -110,6 +110,7 @@ export const planKind = {
   reminder: 'none',
   lesson: 'none',
   madeUnder: 'none',
+  duplicate: 'one-press',
   scenario: 'none',
   breakout: 'at-save',
   balanceTerms: [],

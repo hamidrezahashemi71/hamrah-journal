@@ -70,6 +70,7 @@ export const resultKind = {
   reminder: 'none',
   lesson: 'offered',
   madeUnder: 'none',
+  duplicate: 'none',
   scenario: 'none',
   breakout: 'none',
   /**
