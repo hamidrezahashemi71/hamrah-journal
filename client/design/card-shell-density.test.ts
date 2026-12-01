@@ -2,7 +2,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { CardShell, type CardFold } from './CardShell.tsx'
+import { CardShell } from './CardShell.tsx'
+import type { CardFold } from './cardShellTypes.ts'
 
 /**
  * **«فشرده» — every card one row** (UX-11 item 15, D-1064; no DOM layer, D-034): the time, the kind and the kind's one
