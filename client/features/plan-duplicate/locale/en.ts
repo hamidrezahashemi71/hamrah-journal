@@ -1,4 +1,4 @@
-/** «تکثیر» on a #plan (PLAN-DUP-1, D-1116) — `FARSI_COPY_REVIEW.md` §154, PROPOSED; the press's word is his (2026-11-25). */
+/** «تکثیر» on a #plan (PLAN-DUP-1, D-1116) — `FARSI_COPY_REVIEW.md` §154, APPROVED 2026-12-01; the press's word is his (2026-11-25). */
 const words = {
   duplicate: 'Duplicate',
   /** Why it is not offered, in one quiet line under the press. */

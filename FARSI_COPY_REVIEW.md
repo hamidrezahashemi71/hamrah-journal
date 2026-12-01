@@ -6277,7 +6277,7 @@ English is the source (O4). The plan's §7 numbered these 152.1–152.3; §152 i
 - **Q-a**: «E» is the mark his indicator draws at a plan's entry line (`HamrahPlanLines.mqh`) — proposed and built; «E1» is §102's
   word for a signal's FIRST entry, and a plan has one entry. **RULED 2026-12-01: «E».**
 
-## 154. UX-12B-2 — a picture's sizes, «عکس N», a child card, «تکثیر» (D-1112 …) — **PROPOSED** (BATCH 4, session 2; his ruling before the batch's gate)
+## 154. UX-12B-2 — a picture's sizes, «عکس N», a child card, «تکثیر» (D-1112 …) — **APPROVED** by the owner, 2026-12-01 22:38 — every row as proposed, **except row 13's second form: «پلن تکثیر شد، در روز امروز»** (not «در امروز»); Q-b «عکس»
 
 English is the source (O4). The plan's §7 numbered its part 152.4–152.10. Latin digits.
 
@@ -6295,11 +6295,11 @@ English is the source (O4). The plan's §7 numbered its part 152.4–152.10. Lat
 | **10** | `duplicate` (`client/features/plan-duplicate/locale`) | the first entry of a #plan's «…» — his word | Duplicate | تکثیر |
 | **11** | `why.orders` (same) | under the shut entry: an order of the plan's, or of its alternative, is or may be in MetaTrader | An order of this plan is in MetaTrader, or may be | سفارشی از این پلن در متاتریدر هست، یا شاید باشد |
 | **12** | `why.state` (same) | under the shut entry: neither open nor ended without a trade | This plan was filled, recorded or missed | این پلن پر شده، ثبت شده یا از دست رفته است |
-| **13** | `made` · `madeToday` (same) | the toast: drawn under its source — or, from another day, on today | The plan was duplicated · The plan was duplicated, on today | پلن تکثیر شد · پلن تکثیر شد، در امروز |
+| **13** | `made` · `madeToday` (same) | the toast: drawn under its source — or, from another day, on today | The plan was duplicated · The plan was duplicated, on today | پلن تکثیر شد · پلن تکثیر شد، در روز امروز (his words, 2026-12-01) |
 | **14** | `undo` (same) | the toast's action, fifteen seconds — his word | Undo | واگرد |
 | **15** | `undone` · `undoError` (same) | after «واگرد» | The duplicate is in the bin · The duplicate was not taken back | نسخهٔ تکثیرشده به سطل رفت · تکثیر برگردانده نشد |
 | **16** | `saveError` (same) | a press that failed | The plan was not duplicated | پلن تکثیر نشد |
 | **17** | `ORIGIN` (`server/domain/plan-duplicate/words.ts`) | **written into the card's text**, its last line, when the source is on another day — his words, in the page's language | Duplicated from {ref} | تکثیر از {ref} |
 
 - **Row 3 is a question (Q-b of the plan):** he writes «عکس 2» in his texts (46 times in his journal, «تصویر» twice, in a pasted answer) — so the
-  caption, the name and the word his references are written with say one word. Proposed: «عکس».
+  caption, the name and the word his references are written with say one word. Proposed: «عکس». **RULED 2026-12-01: «عکس».**

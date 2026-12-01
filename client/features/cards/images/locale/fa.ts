@@ -28,7 +28,7 @@ const fa = {
     earlier: (index: number, count: number): string => `انتقال اسکرین‌شات ${of(index, count)} به قبل`,
     later: (index: number, count: number): string => `انتقال اسکرین‌شات ${of(index, count)} به بعد`,
     remove: (index: number, count: number): string => `حذف اسکرین‌شات ${of(index, count)}`,
-    /** UX-12 item 5 — §154, PROPOSED. */
+    /** UX-12 item 5 — §154, APPROVED. */
     number: (at: number): string => `عکس ${String(at)}`,
     renumbered: 'ترتیب عکس‌ها عوض شد — «عکس N» در متن حالا یعنی عکسِ جای N.',
   },

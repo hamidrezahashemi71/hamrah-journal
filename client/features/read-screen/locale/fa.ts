@@ -21,7 +21,7 @@ const words: typeof en = {
   select: 'برای قالب‌بندی، کلمه‌هایی از متن را انتخاب کنید.',
   saveError: 'قالب ذخیره نشد',
   back: 'بازگشت به کارت',
-  // UX-12 items 4 + 5 (§154, PROPOSED): «تصویر» → «عکس», the word he writes his references with.
+  // UX-12 items 4 + 5 (§154, APPROVED): «تصویر» → «عکس», the word he writes his references with.
   image: (at: number): string => `عکس ${String(at)}`,
   smaller: 'کوچک‌تر',
   normalSize: 'اندازهٔ عادی',
