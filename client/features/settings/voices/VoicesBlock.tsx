@@ -49,12 +49,12 @@ function Voices({ account }: { account: Account }) {
   }
 
   return (
-    <section className={settings.section} aria-label={words.title} data-voices>
-      <h3 className={settings.legend}>{words.title}</h3>
+    <fieldset className={`${settings.section} ${settings.form}`} data-voices>
+      <legend className={settings.legend}>{words.title}</legend>
       <div className={styles.row}>
         <span className={styles.name}>{words.fill.label}</span>
         <Speaker on={on} label={words.fill.label} hint={on ? words.fill.on : words.fill.off} voice="fill_sound" onToggle={() => { void press() }} />
       </div>
-    </section>
+    </fieldset>
   )
 }

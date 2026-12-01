@@ -129,6 +129,8 @@ test('«اعلان‌ها»: the fill’s speaker is on, a press writes that voi
   const name = `Voices (${testInfo.project.name})`
   const accountId = await accountByApi(page, name, NO_RULES)
   await openSettings(page, 'account', accountId)
+  // Its title is its legend, on its border as its neighbours' are (UX-12B item 00): the block is a group of that name.
+  await expect(page.getByRole('group', { name: 'Notices', exact: true }).locator('legend')).toHaveText('Notices')
   const speaker = page.locator('[data-voices] [data-voice="fill_sound"]')
   await expect(speaker).toHaveAttribute('aria-pressed', 'true')
   await expect(speaker).toHaveAttribute('data-icon', 'volume2')
