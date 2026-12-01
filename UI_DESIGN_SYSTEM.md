@@ -48,7 +48,8 @@ The laws, each binding — and §9's «Speed and precision» (S1–S6, P1–P6),
    news, a heated mood, practice) is held by `tokens.test.ts` to at most half of `--profit`'s saturation, in every theme.
    **A theme of its own chooses its colours, the meaning colours included** (THEME-1, the owner's ruling of 2026-11-19,
    D-1021): «طلوع»'s loss is his chart's gold and what says no its stop red. **Two limits hold in every theme, and no
-   theme may break them**: law 6 (AA on every surface) and law 1 (a loss keeps its sign and its words).
+   theme may break them**: law 6 (AA on every surface) and law 1 (a loss keeps its sign and its words). **A plan's three
+   prices wear his chart's hues** — at the kinds' calm in dark and light, exact in «طلوع» (`--price-*`, UX-12 item 10, D-1109).
 
 ---
 
@@ -93,6 +94,9 @@ and the blocks equal; every token a theme must say is said by its own block (`to
 | `--kind-analysis…live` | card-kind chips (registry-named) | 7 low-chroma hues (`#live`'s the yellow-green gap, LIVE-1) | deepened | CardShell `--kind-accent` |
 | `--tag-*` (8) | his tag chips' border and dot, never text (3:1) | palette hues | deepened | Tags |
 | `--star` | ★ on a starred card | `#c8a45c` | `#7a5a1e` | card marks |
+| `--price-entry` | an entry price, wherever one is named — his chart's gold (UX-12 item 10, D-1109), with its mark «E» | `#d6bf5a` (`--maize`) | `#74621a` (`--maize-deep`) | PlanPrices |
+| `--price-stop` | a stop price — the value of `--danger` by design, a token of its own so the two may part; «SL» | = clay | = clay-deep | PlanPrices |
+| `--price-target` | a target price — his chart's lime green, never jade (green is profit's, D-031); «TP» | `#7cc47c` (`--fern`) | `#2a702a` (`--fern-deep`) | PlanPrices |
 | `--text-mark-amber` / `-olive` / `-rust` | his three colours on a card's words (READ-1, D-913) — text, 4.5:1 on surface and raised | = `--amber` / `--olive` / `--rust` | = their `-deep` | MarkedText, FormatBar |
 | `--focus-ring` | the one focus ring | `#ede7dd` | `#241f19` | `:focus-visible` |
 | `--accent-fill` / `--on-accent-fill` / `--accent-fill-hover` | primary button | bone / ink / `#fffaf2` | ink / paper / `#3c342a` | Button |
@@ -107,7 +111,7 @@ and the blocks equal; every token a theme must say is said by its own block (`to
 **Raw palette** (never in a component): ink ramp `--ink-50…900`; paper ramp `--paper-50…900` (light only); navy ramp
 `--navy-50…900` and his chart's colours `--mt-teal`, `--mt-gold`, `--mt-red`, `--mt-blue` (+ `-hover`), `--mt-green`
 («طلوع» only); the money pair `--jade`/`--clay` (+ `-deep` for paper); quiet tones `--olive`, `--amber`, `--rust`,
-`--orchid` (+ `-deep`); `--gold`. A new tone takes the one hue gap left, ≤ half jade's saturation, and a `tokens.test.ts`
+`--orchid` (+ `-deep`); `--gold`; a plan's entry and target `--maize`, `--fern` (+ `-deep`), `--mt-lime` in «طلوع». A new tone takes the one hue gap left, ≤ half jade's saturation, and a `tokens.test.ts`
 row.
 
 **«طلوع»** (`:root[data-theme='sunrise']`, THEME-1, D-1021). Its ground is his chart's navy (`6,6,30`); his rulings in
@@ -122,6 +126,7 @@ planning place the chart's other colours. Measured on its six grounds, the weake
 | `--profit` / `--loss` | `#26a69a` / `#ffd700` | rising teal / falling Gold |
 | `--danger` | `#ef5350` | the ask line and stop levels |
 | `--accent-fill` (+ `-hover` `#b9cdf5`) · `--focus-ring` · `--link` · `--star` | `#9cbaf0` | the last-price line |
+| `--price-entry` · `--price-stop` · `--price-target` | `#ffd700` · `#ef5350` · `#32cd32` | clrGold (this theme's loss too: «E» tells them apart) · the stop levels' red, for clrRed reads 4.04 on the raised hover ground · clrLimeGreen |
 | `--chart-balance` · `--chart-block-a` / `-b` | `#56ba84` · `#ffffff` / `#56ba84` | the line chart |
 | `--caution`, the quiet tones, the kinds, the tags, `--mark-fill` | dark's own values | — |
 | `--backdrop` | `rgb(2 2 12 / 70%)` | — |
@@ -360,7 +365,12 @@ Source: `client/design/ActionRow.tsx` · Exports: `ActionRow`
 ### CardShell (card header slot)
 Source: `client/design/CardShell.tsx` · Exports: `CardShell`
 - Anatomy: three columns — time (+ date note, broker stamp) · entry · balance rail (only on rows that moved it). Header:
-  `[★ · kind · meta · tag chips] [amount] [actions · «…» · chevron]`.
+  `[★ · kind · meta · tag chips] [glance] [amount] [actions · «…» · chevron]`. The props' types are `cardShellTypes.ts`.
+- **`glance`** (UX-12 item 10, D-1109): a kind's few figures, read while the card is **folded** and only then — on the header's
+  row, right after the lead, while the lead's whole natural width, the figures and the corner fit it (`glanceFit.ts`, measured
+  by `useGlanceFit`: never a breakpoint, never a truncation); otherwise a line of its own right under `fold.summary`, before
+  `fold.lines` (its ending, its order, its offer). On hover the actions cover it from the corner as they cover the meta. The
+  shell never asks which kind it has: today a #plan's three prices.
 - **The kind is named, never hashtagged** (UX-11 item 5, D-1040): `kind` is a `KindChip` — the kind's id, its name in the
   language in force (Plan · Result · Trade · Note · Analysis · Live; in Farsi the forms' own words, پلن · نتیجه · معامله ·
   یادداشت · تحلیل · حین معامله) and its accent — from the registry's `kindChipOf`. `#plan` stays the exports' token
@@ -705,6 +715,17 @@ Source: `client/features/cards/kinds/plan/ground.ts`, `client/features/settled-l
 - In «فشرده» the ground is the row's one mark of a live order (UX-11 item 15's (d)).
 - Don't: a ground decided by the shell; a tint without its words; a tint on a veiled day; a ground on an inactive plan; a
   colour of its own (tokens only).
+
+### A folded plan's prices — the pair (UX-12 item 10)
+Source: `client/features/cards/kinds/plan/prices/PlanPrices.tsx`, `client/features/cards/kinds/plan/prices/planPrices.ts`
+- A folded #plan («متوسط») says `E 3607.35  SL 3611.63  TP 3598.80` in CardShell's `glance` (§3): entry, stop, target, in that
+  order, at the symbol's decimals; a price it lacks is left out, never a dash (P1); no definition of its symbol, no price.
+- **The pair** — the one way of writing figures side by side on one line: a short mark in `--text-faint`, its figure in its own
+  ink at `--weight-medium`, tabular, `--text-sm`; `--space-3` between pairs, **no mid-dot**; a pair never breaks, the line
+  wraps between pairs. The mark carries the meaning, the ink only repeats it (law 1).
+- One `<bdi dir="ltr" role="group">` in either language (prices are a mirroring exception, law 5), named by the card's own
+  captions («قیمت ورود 3607.35، حد ضرر 3611.63، حد سود 3598.80»). An inactive plan's three inks are `--text-secondary`.
+- Don't: on an open or a compact card, on a #trade; a copy press on it (the open card's figures copy); the profit colour.
 
 ### «پایان پلن» — how he ends an open plan, one control (UX-11A1 items 1 + 8)
 Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan-closure/ClosureLine.tsx`, `client/features/plan-lapse/HandHold.tsx`

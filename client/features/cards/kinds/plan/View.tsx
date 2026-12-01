@@ -14,6 +14,7 @@ import { useSettingsLists } from '../../../settings/lists.ts'
 import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { BreakEvenPart, PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
+import { PlanPrices } from './prices/PlanPrices.tsx'
 import { OrderStrip } from './strip/OrderStrip.tsx'
 import { REVIEW_WORDS } from '../trade/review/locale/index.ts'
 import { setupName } from '../trade/review/setupName.ts'
@@ -61,6 +62,7 @@ export function PlanView({ card, chip, actions, dateNote, media, fold, marks, in
       marks={marks}
       tone={inactive === null ? 'active' : 'inactive'}
       ground={ground}
+      glance={<PlanPrices card={card} instruments={instruments} />}
       meta={inactive === null ? (card.timeframe ?? undefined) : <>{card.timeframe}<span className={styles.stateChip} data-plan-state={inactive}>{states[inactive]}</span></>}
     >
       <PositionSummary

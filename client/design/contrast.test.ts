@@ -42,6 +42,9 @@ const INK = [
   '--text-mark-amber', // READ-1: his three mark tones
   '--text-mark-olive',
   '--text-mark-rust',
+  '--price-entry', // UX-12 item 10: a plan's three prices (D-1109)
+  '--price-stop',
+  '--price-target',
   ...CARD_KIND_LIST.map((kind) => `--${kind.accent}`),
 ] as const
 

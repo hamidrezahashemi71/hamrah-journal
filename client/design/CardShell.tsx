@@ -5,6 +5,7 @@ import { Children, useRef, type CSSProperties } from 'react'
 import { CardOverflowContext, useActionFit } from './cardOverflow.tsx'
 import styles from './CardShell.module.css'
 import type { CardShellProps } from './cardShellTypes.ts'
+import { useGlanceFit } from './useGlanceFit.ts'
 
 /**
  * The row every card is drawn in. Three columns: the time, the entry, and the balance rail.
@@ -18,7 +19,7 @@ import type { CardShellProps } from './cardShellTypes.ts'
  * everywhere else — the way a bank statement's balance column reads. It makes the
  * derived-never-stored model (D-003) visible on the page.
  */
-export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, marks, tone = 'active', ground = 'plain', children }: CardShellProps) {
+export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, glance, balance, actions, media, fold, marks, tone = 'active', ground = 'plain', children }: CardShellProps) {
   // A row with nothing under its header has nothing to fold, so it offers no chevron (absence over a no-op).
   const folding = fold !== undefined && (Children.toArray(children).length > 0 || media !== undefined) ? fold : null
   // «فشرده» is the row's whole look, whether or not it has anything to fold (D-1064).
@@ -26,8 +27,13 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
   const header = useRef<HTMLDivElement>(null)
   const chip = useRef<HTMLSpanElement>(null)
   const slot = useRef<HTMLSpanElement>(null)
+  const lead = useRef<HTMLSpanElement>(null)
+  const glanceBox = useRef<HTMLDivElement>(null)
   // Only a card with a «…» menu can send an action there; without one, every action stays inline.
   const overflow = useActionFit({ header, chip, slot }, actions !== undefined && marks?.menu !== undefined)
+  const glancing = glance !== undefined && folding?.shown === 'folded'
+  const place = useGlanceFit({ header, lead, glance: glanceBox }, glancing)
+  const figures = glancing ? <div className={styles.glance} data-card-glance={place} ref={glanceBox}>{glance}</div> : null
   const body = (
     <>
       {children}
@@ -38,7 +44,7 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
   const entry = (
     <div className={styles.entry}>
       {/*
-        **One fixed corner for the actions** (UX-1 item 1, D-362): the header is `[hashtag · meta] [amount] [actions ·
+        **One fixed corner for the actions** (UX-1 item 1, D-362): the header is `[hashtag · meta] [glance] [amount] [actions ·
         chevron]`, the last group pinned to the row's inline-end edge — on a rail row the header runs across the rail
         (CSS), so that edge is the same on every card. The lead truncates rather than pushing; the chevron's place is
         kept even on a row with nothing to fold, so Delete never moves by its width.
@@ -47,8 +53,8 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
         and reaches toward the chip only as far as the chip — what does not fit is in «…» (`cardOverflow.tsx`). So the
         kind chip and the time are never squeezed, at rest or on hover.
       */}
-      <div className={styles.header} ref={header} data-card-header>{/* the specs measure «فشرده»'s one row by it (D-1064) */}
-        <span className={styles.lead}>
+      <div className={styles.header} ref={header} data-card-header data-glance={glancing ? place : undefined}>{/* the specs measure «فشرده»'s one row by it (D-1064) */}
+        <span className={styles.lead} ref={lead}>
           {/*
             The kind's name, no «#» (UX-11 item 5, D-1040, superseding "a hashtag, never translated"): Latin in English,
             his Farsi word in Farsi — so `<bdi dir="auto">`, which takes the direction of the name itself.
@@ -65,6 +71,7 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
           {!compact && meta !== undefined && <span className={styles.meta}>{meta}</span>}
           {!compact && marks?.chips}
         </span>
+        {place === 'row' && figures}
         {amount !== undefined && <span className={styles.amount}>{amount}</span>}
         <span className={styles.trailing}>
           {actions !== undefined && <span className={styles.actions} ref={slot} data-card-actions>{actions}</span>}
@@ -85,7 +92,7 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
       </div>
       {folding !== null ? (
         <>
-          {folding.shown === 'folded' && folding.summary}
+          {folding.shown === 'folded' && <>{folding.summary}{place === 'under' && figures}{folding.lines}</>}
           {/* Unmounted while folded, so a folded card fetches no screenshots; Radix still animates it (D-210). */}
           <Collapsible.Content className={styles.panel}>{body}</Collapsible.Content>
         </>

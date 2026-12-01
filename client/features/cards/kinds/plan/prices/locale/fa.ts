@@ -1,0 +1,7 @@
+import type { Words } from '../../../../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/** `FARSI_COPY_REVIEW.md` §153, PROPOSED — the marks stay Latin, as on his chart; «،» is §101's, approved. */
+const fa: Words<typeof en> = { entry: 'E', stop: 'SL', target: 'TP', list: '، ' }
+
+export default fa

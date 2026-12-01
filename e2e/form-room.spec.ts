@@ -22,10 +22,10 @@ import { kindRow, newCardButton } from './kind-row.ts'
  * form is as tall as its parts and its dialog has always scrolled (measured 2026-12-01 with seven pictures, at the same
  * three sizes: no part over another, the text's five rows whole).
  *
- * Red-proofs, this file alone: the page's floor taken out (the text at nothing, as at HEAD — red); the room's row at
- * `minmax(0, 1fr)`, the dialog's body capped at the dialog (the form cut under its content — red); the strip wrapping, not
- * scrolling, or its thumbnails at their own height (each red); the action row `static` (Save under the window's foot — red);
- * the dialog `overflow: hidden` (the wheel moves nothing — red).
+ * Red-proofs, this file alone, each red: the page's floor taken out, or five lines; the dialog's body capped at the dialog (the
+ * form cut under its content, at 390); the room's row at nothing (the bars over the fields, at 390); the strip wrapping, not
+ * scrolling, or its thumbnails at their own height; the action row `static` (Save under the window's foot); the dialog
+ * `overflow: hidden` (the wheel moves nothing).
  */
 const SIZES = [
   { name: 'his window', width: 800, height: 860 },

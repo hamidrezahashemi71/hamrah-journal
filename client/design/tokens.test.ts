@@ -264,6 +264,20 @@ describe.each(THEMES)('the $theme palette', ({ theme }) => {
     expect(colour('--caution').toLowerCase()).not.toBe(colour('--loss').toLowerCase())
   })
 
+  /**
+   * **A plan's three prices** (UX-12 item 10, D-1109) are told apart by value as well as by their marks, and none is the
+   * profit colour: a target drawn in it would read as money made on a plan that lost. (In «طلوع» the entry IS the loss's
+   * gold, as on his chart — said in D-1109, carried by «E».) Red-proof, this file alone: dark's target at `--jade` — red.
+   */
+  it('tells a plan’s three prices apart, and none is the profit colour', () => {
+    const prices = ['--price-entry', '--price-stop', '--price-target'].map((name) => {
+      expect(resolveColour(properties, name), `${name} must resolve to a colour`).not.toBeNull()
+      return colour(name).toLowerCase()
+    })
+    expect(new Set(prices).size).toBe(3)
+    expect(prices).not.toContain(colour('--profit').toLowerCase())
+  })
+
   /** A text link (D-1022) is declared only by a theme that colours its links; where it is, it reads on every ground. */
   it.runIf(properties.has('--link')).each(['--bg-page', '--bg-rail', '--bg-surface', '--bg-raised', '--bg-hover', '--bg-raised-hover'])('a link reads at 4.5:1 on %s', (ground) => {
     expect(contrastRatio(colour('--link'), colour(ground))).toBeGreaterThanOrEqual(4.5)

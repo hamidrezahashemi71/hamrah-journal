@@ -366,3 +366,109 @@ test('with reduced motion, folding takes the words away at once', async ({ page 
   await chevron(note).click()
   expect(await bodyNow()).toBe(0)
 })
+
+/**
+ * **A folded plan's three prices** (UX-12 item 10, his rulings (a)–(e); D-1109): on the header's row where it has the room, on their
+ * own line right under «XAUUSD …» where it has not — a row of tags, or 390 px — never cut, always E · SL · TP from the left whichever
+ * way the page runs; gone when the card opens, and never on a compact row. A plan he let go of says them in the secondary ink.
+ * Red-proofs, this file alone: the lead measured as it was squeezed, not whole (the way down red); the fit answering «row» always (the tagged plan red); the glance drawn after the order's and the
+ * ending's lines (the withdrawn plan red); `.inactive`'s three tokens taken out (red); the glance drawn on an open card (red).
+ */
+test('a folded plan says its three prices: on its header’s row, or right under its symbol — never cut, left to right', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await openADay(page, 'Folded prices', { unfolded: false })
+  const accountId = accountOnPage(page)
+  const { today } = todayAndYesterday()
+  const roomy = await postCard(page, { ...goldPlan(accountId, today, 439_000, 4), timeframe: 'M5', body: 'Roomy' })
+  const tagged = await postCard(page, { ...goldPlan(accountId, today, 439_000, 4), timeframe: 'M5', body: 'Tagged' })
+  const entryOnly = await postCard(page, { account_id: accountId, kind: 'PLAN', day: today, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 440_000, body: 'One price' })
+  await postCard(page, { ...goldPlan(accountId, today, 439_000, 4), kind: 'TRADE', body: 'A trade' })
+  const tags = await Promise.all(['a-long-enough-tag', 'and-another-tag', 'and-a-third-one'].map(async (name) => {
+    const response = await page.request.post(`/api/accounts/${accountId}/tags`, { data: { name, colour: 'jade', emoji: null } })
+    expect(response.status(), await response.text()).toBe(201)
+    return ((await response.json()) as { id: string }).id
+  }))
+  expect((await page.request.put(`/api/cards/${tagged.id}/tags`, { data: { tag_ids: tags } })).ok()).toBe(true)
+  expect((await page.request.post(`/api/cards/${tagged.id}/withdrawal`)).status()).toBe(201)
+  await page.reload()
+
+  const card = (id: string): Locator => page.locator(`[data-card-id="${id}"]`)
+  const prices = (id: string): Locator => card(id).locator('[data-plan-prices]')
+  const box = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
+    const found = await locator.boundingBox()
+    if (found === null) throw new Error('not drawn')
+    return found
+  }
+  /** Left to right, one after the other; no pair cut, none outside its card. */
+  const readsLeftToRight = async (id: string): Promise<void> => {
+    const pairs = prices(id).locator('[data-price]')
+    await expect(pairs).toHaveText(['E 4400.00', 'SL 4390.00', 'TP 4404.00'])
+    const row = await box(card(id))
+    const boxes = await Promise.all((await pairs.all()).map(box))
+    for (const [index, one] of boxes.entries()) {
+      const before = boxes[index - 1]
+      if (before !== undefined && Math.abs(before.y - one.y) < 2) expect(one.x, 'one after the other').toBeGreaterThan(before.x + before.width)
+      else if (before !== undefined) expect(one.y, 'or on the next line').toBeGreaterThan(before.y)
+      expect(one.x).toBeGreaterThanOrEqual(row.x)
+      expect(one.x + one.width).toBeLessThanOrEqual(row.x + row.width)
+    }
+    for (const pair of await pairs.all()) expect(await pair.evaluate((element) => element.scrollWidth <= Math.ceil(element.getBoundingClientRect().width)), 'no pair is cut').toBe(true)
+    expect(await prices(id).evaluate((element) => element.scrollWidth <= element.clientWidth + 1), 'the line is not cut').toBe(true)
+  }
+
+  // At 1280: the plan with no tag has the room — its prices stand in the header, between its kind and its controls.
+  await readsLeftToRight(roomy.id)
+  await expect(card(roomy.id).locator('[data-card-glance]')).toHaveAttribute('data-card-glance', 'row')
+  const [header, onRow, chip] = await Promise.all([box(card(roomy.id).locator('[data-card-header]')), box(prices(roomy.id)), box(card(roomy.id).locator('[data-card-chip]'))])
+  expect(onRow.y).toBeGreaterThanOrEqual(header.y - 1)
+  expect(onRow.y + onRow.height).toBeLessThanOrEqual(header.y + header.height + 1)
+  if (await isRtl(page)) expect(onRow.x + onRow.width, 'after the kind, right to left').toBeLessThanOrEqual(chip.x)
+  else expect(onRow.x, 'after the kind').toBeGreaterThanOrEqual(chip.x + chip.width)
+  // Its header is no taller for them than one without: UX rule 9.
+  expect(header.height).toBeLessThanOrEqual(27)
+
+  // A row of tags leaves none: the line is right under the symbol's, above what became of the plan — and, let go of, in grey.
+  await readsLeftToRight(tagged.id)
+  await expect(card(tagged.id).locator('[data-card-glance]')).toHaveAttribute('data-card-glance', 'under')
+  const identity = card(tagged.id).getByText('XAUUSD Long · 0.04', { exact: true })
+  const [line, under, ending] = await Promise.all([box(identity), box(prices(tagged.id)), box(card(tagged.id).locator('[data-plan-closure]'))])
+  expect(under.y, 'under the symbol’s line').toBeGreaterThanOrEqual(line.y + line.height - 1)
+  expect(under.y + under.height, 'above its ending').toBeLessThanOrEqual(ending.y + 1)
+  const inks = (id: string): Promise<string[]> => prices(id).locator('[data-price] > :last-child').evaluateAll((figures) => figures.map((figure) => getComputedStyle(figure).color))
+  expect(new Set(await inks(roomy.id)).size, 'three inks').toBe(3)
+  expect(new Set(await inks(tagged.id)), 'a plan he let go of: the secondary ink alone').toEqual(new Set([await identity.evaluate((element) => getComputedStyle(element).color)]))
+
+  // A price the plan lacks is left out; a #trade's folded line is as it was.
+  await expect(prices(entryOnly.id).locator('[data-price]')).toHaveText(['E 4400.00'])
+  await expect(kindRow(page, 'TRADE').locator('[data-plan-prices]')).toHaveCount(0)
+
+  // At 390 every plan's line is under its symbol's, wrapping between pairs.
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect(card(roomy.id).locator('[data-card-glance]')).toHaveAttribute('data-card-glance', 'under')
+  await readsLeftToRight(roomy.id)
+  const [symbol, narrow] = await Promise.all([box(card(roomy.id).getByText('XAUUSD Long · 0.04', { exact: true })), box(prices(roomy.id))])
+  expect(narrow.y).toBeGreaterThanOrEqual(symbol.y + symbol.height - 1)
+  // And back: the room decides, not what it decided last.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(card(roomy.id).locator('[data-card-glance]')).toHaveAttribute('data-card-glance', 'row')
+
+  // On the way down, step by step: while they stand on the row, nothing before them on it is cut for them.
+  const seen = new Set<string | null>()
+  for (let width = 660; width >= 390; width -= 15) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.evaluate(() => new Promise((settled) => { requestAnimationFrame(() => { requestAnimationFrame(settled) }) }))
+    const place = await card(roomy.id).locator('[data-card-glance]').getAttribute('data-card-glance')
+    seen.add(place)
+    const cut = await card(roomy.id).locator('[data-card-header] > :first-child > *').evaluateAll((parts) => parts.filter((part) => part.scrollWidth > Math.ceil(part.getBoundingClientRect().width)).length)
+    if (place === 'row') expect(cut, `nothing cut at ${String(width)} px`).toBe(0)
+  }
+  expect(seen).toEqual(new Set(['row', 'under']))
+  await page.setViewportSize({ width: 1280, height: 800 })
+
+  // Open: the body says them, and the glance is gone. Compact: one row, as it was.
+  await chevron(card(roomy.id)).click()
+  await expect(prices(roomy.id)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Compact', exact: true }).click()
+  await expect(page.locator('article[data-density="compact"]')).toHaveCount(4)
+  await expect(page.locator('[data-plan-prices]')).toHaveCount(0)
+})

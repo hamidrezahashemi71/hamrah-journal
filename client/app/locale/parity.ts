@@ -16,7 +16,7 @@
  * Strings that are the same in both languages **on purpose** — each one a Latin token he reads that way in
  * MetaTrader and TradingView. Every entry weakens the "pasted English" check, so the list stays short.
  */
-export const SAME_IN_BOTH: ReadonlySet<string> = new Set(['R:R', 'HH:MM', 'AI']) // `AI`: the owner's ruling, 2026-10-12 (§50)
+export const SAME_IN_BOTH: ReadonlySet<string> = new Set(['R:R', 'HH:MM', 'AI', 'E', 'SL', 'TP']) // `AI`: the owner's ruling, 2026-10-12 (§50); a plan's marks: 2026-11-23 15:16 (§153)
 
 /**
  * One word or sentence. The discriminant is `shape`, not `kind`: `kind === …` is the card-kind lint rule's

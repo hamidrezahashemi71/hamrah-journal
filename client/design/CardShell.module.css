@@ -35,6 +35,9 @@
  */
 .inactive {
   --text-primary: var(--text-secondary);
+  --price-entry: var(--text-secondary);
+  --price-stop: var(--text-secondary);
+  --price-target: var(--text-secondary);
 }
 
 /* No balance on this row, so no rail: the entry takes its width (11d). Rows that do carry a balance
@@ -157,6 +160,28 @@
   gap: var(--space-2);
   overflow: hidden;
   white-space: nowrap;
+}
+
+/*
+ * A kind's few figures on a folded card (UX-12 item 10, D-1109): on the header's row they stand beside the lead at their own
+ * width, the rest of the row empty after them; under it, they take the line and wrap between figures, never inside one.
+ * On hover the actions' patch covers them from the corner, as it covers the meta (D-762). A card with none takes no line.
+ */
+.glance {
+  min-inline-size: 0;
+}
+
+.glance:empty {
+  display: none;
+}
+
+.header[data-glance='row'] > .lead {
+  flex-grow: 0;
+}
+
+.header > .glance {
+  flex: none;
+  margin-inline-end: auto;
 }
 
 .trailing {

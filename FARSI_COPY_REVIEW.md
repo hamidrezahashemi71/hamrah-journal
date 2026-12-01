@@ -6262,3 +6262,15 @@ clock; `{order}` MetaTrader's own number, `{card}` / `{plan}` the card's referen
 - String 12 is his word (Q-a), placed in the approved §128 sentence «✓ سفارش قبلی این پلن … — ارسال دوباره».
 - String 14 is new (not in the plan's §9): the table is deleted with the account by cascade, and his own «هست / نیست» are
   among its rows, so the confirm names them (rule 6) — shown only when there is one.
+
+## 153. UX-12B — a folded plan's prices, the filter strip and its line (D-1109 …) — **PROPOSED** (BATCH 4, UX-12B-1; his ruling before the batch's gate)
+
+English is the source (O4). The plan's §7 numbered these 152.1–152.3; §152 is EXEC-SENT-1's. Latin digits.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `entry` · `stop` · `target` (`client/features/cards/kinds/plan/prices/locale`) | a folded plan's line: each price's short mark, the same in both languages (`parity.ts`) — **Q-a: «E» or «E1»** | E · SL · TP | E · SL · TP |
+| 1b | `list` (same) | joins the line's accessible name: «قیمت ورود 3607.35، حد ضرر 3611.63، حد سود 3598.80» — the captions are §4's, the comma §101's, all approved | “, ” | «، » |
+
+- **Q-a**: «E» is the mark his indicator draws at a plan's entry line (`HamrahPlanLines.mqh`) — proposed and built; «E1» is §102's
+  word for a signal's FIRST entry, and a plan has one entry.

@@ -41,6 +41,13 @@ export interface CardShellProps {
   stamp?: ReactNode
   meta?: ReactNode
   amount?: ReactNode
+  /**
+   * **A kind's few figures, read at a glance while the card is folded** (UX-12 item 10, D-1109) — one element whose children
+   * are the figures. Drawn on the header's row, after the lead, while the lead's whole natural width, the figures and the
+   * corner fit it (measured, `useGlanceFit`, never a breakpoint); otherwise on a line of its own right under `summary`.
+   * Never truncated; not drawn on an open or a compact row. The shell never asks which kind it has: a #plan's three prices.
+   */
+  glance?: ReactNode
   balance?: ReactNode
   actions?: ReactNode
   /**
@@ -109,6 +116,8 @@ export interface CardFold {
   onOpenChange: (open: boolean) => void
   /** Shown only while folded, under the header: the kind's own first line (`CardKindUi.Summary`). */
   summary: ReactNode
+  /** Shown only while folded, after `summary` and the glance: what became of the card — its ending, its order, its offer. */
+  lines?: ReactNode
   /** The chevron's accessible name, which says what a press will do. */
   label: string
 }

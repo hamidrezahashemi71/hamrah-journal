@@ -210,7 +210,7 @@ function Rows(props: CardListProps) {
                   shown: folds.shownOf(card.id), // open, folded, or one row — «فشرده» (UX-11 item 15)
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },
                   // A single scenario's «ساخت #plan» on the folded row too: one press from the idea (PLAN-3, S2).
-                  summary: <><Summary card={card} />{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? cardOfferButtons(card.id, planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
+                  summary: <Summary card={card} />, lines: <>{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? cardOfferButtons(card.id, planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595); an open

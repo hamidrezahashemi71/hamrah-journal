@@ -84,6 +84,11 @@
   /* The mark's filled bar — the brand gold, the same on both themes (`brand/preview.png`). */
   --gold: #c8a45c;
 
+  /* A plan's entry and target, in his chart's own hues (clrGold 49°, clrLimeGreen 120°) at the calm the kinds have on ink
+     (UX-12 item 10, D-1109). The target's fern is not jade: green stays profit's (D-031). 6.71 / 5.88 on --bg-raised-hover. */
+  --maize: #d6bf5a;
+  --fern: #7cc47c;
+
   /* Card-kind hues. Low chroma on purpose — these label, they do not shout. The names must
      match the `accent` values in shared/card-kinds/; a guard test proves they do. */
   --kind-analysis: #8aa6c8;
@@ -229,6 +234,12 @@
   --tag-slate: #a5a9b3;
   /* ★ on a starred card (FIELD-1D): the palette's gold, its own name so a theme can deepen it. */
   --star: var(--gold);
+  /* **A plan's three prices, wherever one is named** (UX-12 item 10, his ruling of 2026-11-23 15:16; D-1109): his chart's
+     entry gold, stop red and target lime green — at the kinds' calm here and in light, exact in «طلوع». Each wears its mark
+     (E · SL · TP) besides: colour is never the only channel (law 1). The stop shares --danger's value by design and may part. */
+  --price-entry: var(--maize);
+  --price-stop: var(--clay);
+  --price-target: var(--fern);
 
   /* The focus ring is the off-white, not an accent: keeping it neutral protects the rule that
      profit and loss are the only saturated colours, and off-white on ink is the most visible
@@ -413,6 +424,9 @@
   --rust-deep: #82584a;
   /* The simulator's orchid, deepened for paper the same way (SIM-3). */
   --orchid-deep: #7a4a70;
+  /* A plan's entry and target, deepened for paper the same way (UX-12 item 10): 4.90 and 4.98 on --bg-hover. */
+  --maize-deep: #74621a;
+  --fern-deep: #2a702a;
 
   /* ── Semantic ───────────────────────────────────────────────────────────────────────── */
 
@@ -459,6 +473,9 @@
   --tag-violet: #5c4a80;
   --tag-slate: #545b69;
   --star: var(--tag-gold);
+  --price-entry: var(--maize-deep);
+  --price-stop: var(--clay-deep);
+  --price-target: var(--fern-deep);
 
   /* Dark ink on paper, for the same reason the dark theme's ring is off-white on ink: the most
      visible neutral available, so the ring never has to borrow an accent. */
@@ -533,6 +550,8 @@
   --mt-blue: #9cbaf0;
   --mt-blue-hover: #b9cdf5;
   --mt-green: #56ba84;
+  /* clrLimeGreen, the target's line on his chart (UX-12 item 10). */
+  --mt-lime: #32cd32;
 
   /* ── Semantic ───────────────────────────────────────────────────────────────────────── */
 
@@ -580,6 +599,11 @@
 
   /* The last-price line's pale blue is the accent: the star is not gold here, because gold is a loss in this theme. */
   --star: var(--mt-blue);
+  /* His chart's lines, exactly — but the stop's clrRed, which reads 4.04 on the raised hover ground: the red his chart
+     draws stop levels in instead. The entry's gold is this theme's loss colour, as on his chart: the mark «E» tells them. */
+  --price-entry: var(--mt-gold);
+  --price-stop: var(--mt-red);
+  --price-target: var(--mt-lime);
   --focus-ring: var(--mt-blue);
   --accent-fill: var(--mt-blue);
   --accent-fill-hover: var(--mt-blue-hover);
