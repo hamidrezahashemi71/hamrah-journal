@@ -457,7 +457,8 @@ test('folded by default: the counts by level, and today’s level-3 alerts in si
   await openDayOf(page, accountId, today)
 
   const strip = page.locator('[data-alert-strip]')
-  const header = strip.locator('[aria-expanded]')
+  // The alerts' own fold — the strip also holds «مکث»'s menu press, expandable too (PAUSE-1, D-1122).
+  const header = strip.locator('[data-alert-fold] > [aria-expanded]')
   await expect(header).toHaveAttribute('aria-expanded', 'false')
   await expect(strip.locator('[data-alert-summary]')).toHaveText('4 alerts · Level 3: 1 · Level 2: 2 · Level 1: 1')
   await expect(strip.locator('[data-alert]')).toHaveText(['12:14R2XAUUSD 0.10 lot was opened after the daily limit was reached.'])
@@ -483,7 +484,7 @@ test('opened, the whole day shows — and stays open, or folded, across a reload
   await answerAlerts(page, theAlerts(accountId, today), watching(accountId, today))
   await openDayOf(page, accountId, today)
 
-  const header = page.locator('[data-alert-strip] [aria-expanded]')
+  const header = page.locator('[data-alert-strip] [data-alert-fold] > [aria-expanded]') // the alerts' fold, not «مکث»'s menu press
   const rows = page.locator('[data-alert-strip] [data-alert]')
   await expect(rows).toHaveCount(1)
   await header.click()
@@ -540,7 +541,7 @@ test('a level-3 run stays one line while folded, and its line mutes for today', 
   await expect(run).toHaveCount(0)
   await expect(strip.locator('[data-alert-summary]')).toHaveText('6 alerts · Level 3: 5 · Level 2: 1')
 
-  await strip.locator('[aria-expanded]').click()
+  await strip.locator('[data-alert-fold] > [aria-expanded]').click() // the alerts' fold, not «مکث»'s menu press
   await expect(strip.locator('[data-alert-fold]')).toHaveAttribute('data-alert-fold', 'open')
   await expect(toggle).toHaveText('Muted until the day ends')
   await run.locator('summary').click()

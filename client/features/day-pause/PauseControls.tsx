@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 
 import { asksBeforeResume } from '../../../shared/day-pause/rule.ts'
 import type { DayClock, DayPause } from '../../../shared/schemas/day-pause.ts'
@@ -22,13 +22,12 @@ import styles from './DayPause.module.css'
 export function PauseControls({ accountId, children }: { accountId: string; children?: ReactNode }) {
   const words = useWords(DAY_PAUSE_WORDS)
   const now = usePauseNow(accountId)
-  // Set by a press whose face is about to change: the face that replaces it takes the focus as it mounts.
-  const handOver = useRef(false)
-  const take = (element: HTMLButtonElement | null): void => {
-    if (element === null || !handOver.current) return
-    handOver.current = false
-    element.focus()
-  }
+  // Set by a press whose face is about to change: the face named takes the focus as it mounts — and only it. Each ref is stable,
+  // so a re-render of the strip (the guard's beat) never calls it again: a fresh callback per render did, and the press still on
+  // screen took the hand-over before its replacement existed (his gate, 2026-12-02: the play press never focused).
+  const handOver = useRef<'pause' | 'resume' | null>(null)
+  const takePause = useCallback((element: HTMLButtonElement | null): void => { focusIfHanded(element, handOver, 'pause') }, [])
+  const takeResume = useCallback((element: HTMLButtonElement | null): void => { focusIfHanded(element, handOver, 'resume') }, [])
   if (now === null || now.day === null || now.ended) return <>{children}</>
   const { pause } = now
   const clock = now.day.edge.clock
@@ -41,12 +40,19 @@ export function PauseControls({ accountId, children }: { accountId: string; chil
       )}
       <span className={styles.presses}>
         {pause === null
-          ? <PauseMenu accountId={accountId} day={now.day} pressRef={take} onPaused={() => { handOver.current = true }} />
-          : <ResumePress accountId={accountId} pause={pause} clock={clock} pressRef={take} onResumed={() => { handOver.current = true }} />}
+          ? <PauseMenu accountId={accountId} day={now.day} pressRef={takePause} onPaused={() => { handOver.current = 'resume' }} />
+          : <ResumePress accountId={accountId} pause={pause} clock={clock} pressRef={takeResume} onResumed={() => { handOver.current = 'pause' }} />}
         {children}
       </span>
     </>
   )
+}
+
+/** Focus the press as it mounts when the hand-over names its face; the hand-over is spent once. */
+function focusIfHanded(element: HTMLButtonElement | null, handOver: { current: 'pause' | 'resume' | null }, face: 'pause' | 'resume'): void {
+  if (element === null || handOver.current !== face) return
+  handOver.current = null
+  element.focus()
 }
 
 function ResumePress({ accountId, pause, clock, pressRef, onResumed }: {

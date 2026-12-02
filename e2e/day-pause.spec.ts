@@ -161,11 +161,12 @@ test('while paused every door of a new plan is shut and says why — the bar, N 
   const discard = page.locator('[data-discard="close"]')
   if (await discard.count() > 0) await discard.click()
 
-  // The bar: shut, kept in the Tab order, its tooltip saying why.
+  // The bar: shut, kept in the Tab order, its tooltip saying why. A press opens nothing — pressed as his mouse does: Playwright
+  // will not click an `aria-disabled` control by itself (it waits for "enabled"), so `force` (his gate, 2026-12-02).
   await expect(bar).toHaveAttribute('aria-disabled', 'true')
   await bar.hover()
   await expect(page.locator('[data-tooltip]').filter({ hasText: 'The day is paused until' })).toBeVisible()
-  await bar.click()
+  await bar.click({ force: true })
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
   // N, then 2: nothing opens — the focus goes to the shut «Plan», whose tooltip says why on focus.
@@ -205,7 +206,10 @@ test('a hand trade opened inside a pause wears «opened during a pause» — a t
   })
   const paused = await page.request.put(`/api/day-mood/accounts/${accountId}/day-pause`, { data: { until: 'resumed' } })
   expect(paused.status()).toBe(201)
-  const opened = nowIsoWithOffset(new Date())
+  // Opened five seconds into the pause, by its own start: `nowIsoWithOffset` drops milliseconds, so "now" in the pause's own
+  // second can read as before it began (his gate, 2026-12-02).
+  const { paused_at: pausedAt } = (await paused.json()) as { paused_at: string }
+  const opened = nowIsoWithOffset(new Date(Date.parse(pausedAt) + 5_000))
   const position = { account_id: accountId, kind: 'TRADE', day: today, timeframe: 'M1', symbol: 'XAUUSD', direction: 'LONG', occurred_at: opened } as const
   const byHand = await postCard(page, { ...position, body: 'by hand' })
   const ofPlan = await postCard(page, { ...position, body: 'its order filled', from_plan_card_id: plan.id })
