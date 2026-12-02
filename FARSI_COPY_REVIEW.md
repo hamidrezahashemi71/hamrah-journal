@@ -6304,7 +6304,7 @@ English is the source (O4). The plan's §7 numbered its part 152.4–152.10. Lat
 - **Row 3 is a question (Q-b of the plan):** he writes «عکس 2» in his texts (46 times in his journal, «تصویر» twice, in a pasted answer) — so the
   caption, the name and the word his references are written with say one word. Proposed: «عکس». **RULED 2026-12-01: «عکس».**
 
-## 155. DAY-PIN-1 — «سنجاق»: up to two cards at the top of their day (D-1117, D-1118) — **PROPOSED** (BATCH 4, session 3; his ruling before the batch's gate)
+## 155. DAY-PIN-1 — «سنجاق»: up to two cards at the top of their day (D-1117, D-1118) — **APPROVED** by the owner, 2026-12-02 — every row as proposed (BATCH 4, session 3; marked by PAUSE-1's session 1, item 00)
 
 English is the source (O4). The plan's §7 numbered these 153.1–153.5. Latin digits. `client/features/day-tack/locale`.
 

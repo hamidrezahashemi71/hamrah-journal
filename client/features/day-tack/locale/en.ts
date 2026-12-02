@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { sentence } from '../../../app/locale/isolate.ts'
 
-/** «سنجاق» — up to two cards at the top of their day (DAY-PIN-1, D-1118) — `FARSI_COPY_REVIEW.md` §155, PROPOSED. */
+/** «سنجاق» — up to two cards at the top of their day (DAY-PIN-1, D-1118) — `FARSI_COPY_REVIEW.md` §155, APPROVED (2026-12-02). */
 const words = {
   /** The press beside ★: its name says what it does. */
   tack: 'Tack to the top of the day',

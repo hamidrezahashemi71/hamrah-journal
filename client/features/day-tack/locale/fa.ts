@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { sentence } from '../../../app/locale/isolate.ts'
 import type en from './en.ts'
 
-/** §155, PROPOSED — «سنجاق» is his word (2026-11-23 14:46). */
+/** §155, APPROVED by the owner 2026-12-02, every row as proposed — «سنجاق» is his word (2026-11-23 14:46). */
 const words: typeof en = {
   tack: 'سنجاق به بالای روز',
   untack: 'برداشتن سنجاق',
