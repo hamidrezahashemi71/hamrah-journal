@@ -21,6 +21,7 @@ import { markNewPlanOnChart } from '../repository/plan-chart.ts'
 import { linkSignalPlan } from '../repository/signal-plans.ts'
 import { applyCardReminder } from '../repository/reminders.ts'
 import { assertTriggerRequiredAllowed } from '../repository/plan-trigger.ts'
+import { assertBornAllowed } from '../repository/day-pauses.ts'
 import type { NewPlanOnChart } from '../plan-chart/settings-store.ts'
 import { attachUnder, refusedBody, UnderRefused } from './attach-under.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
@@ -58,7 +59,9 @@ export function createCardNow(
   /** `duplicated` (PLAN-DUP-1, D-1116): the trigger's lock is its source's own, written once at that plan's create, and its link is its source's — neither is judged or made here. */
   made: 'typed' | 'duplicated' = 'typed',
 ): Card {
-  const day = input.day ?? localDay(now())
+  const instant = now()
+  const day = input.day ?? localDay(instant)
+  assertBornAllowed(db, input, instant) // PAUSE-1 (D-1120): a new plan, refused while the day is paused — first, so nothing is written
   if (made === 'typed') assertTriggerRequiredAllowed(db, input) // UX-8 A2: the trigger lock only on a plan made from a prep card (D-978)
   // With BRK-1's automatic #analysis link and its pending snapshot (D-869, D-870).
   return createCardWithBreakout(db, {
@@ -94,9 +97,10 @@ export function cardWriteRoutes({ db, now, newId, newPlanOnChart }: { db: Db; no
       if (reminder !== undefined && !offersReminder(input.kind)) return c.json({ error: 'this kind has no reminder' } as const, 400)
       if (under !== undefined && !isMadeUnder(input.kind)) return c.json({ error: 'this kind is not made under another card' } as const, 400)
 
-      const at = stamp()
+      const instant = now() // one reading: the card's stamp and the pause it is judged against (PAUSE-1)
+      const at = nowIsoWithOffset(instant)
       const create = db.transaction(() => {
-        const made = createCardNow(db, input, at, now, newId)
+        const made = createCardNow(db, input, at, () => instant, newId)
         // A plan's first save, on the chart while the journal's switch is on (UX-11 item 28, D-1051) — every maker alike.
         const created = newPlanOnChart() ? markNewPlanOnChart(db, made) : made
         // A plan made from a shadow signal keeps it, or nothing is written (UX-11 item 29, D-1052).

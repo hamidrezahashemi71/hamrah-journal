@@ -29,7 +29,7 @@ function judgedOf(guard: GuardFacts): SendFacts['judged'] {
 
 function input(over: Partial<SendFacts> = {}, guard: GuardFacts = facts()): SendFacts {
   return {
-    plan: PLAN, today: '2026-10-12', judged: judgedOf(guard), accountRrMinHundredths: 200, dayEnded: false, live: [],
+    plan: PLAN, today: '2026-10-12', judged: judgedOf(guard), accountRrMinHundredths: 200, dayEnded: false, paused: null, live: [],
     heartbeat: { beat: { login: 96_440, mode: 'DRY_RUN', enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.00' }, age_ms: 4_000 },
     login: 96_440, switchOn: true, tokenSet: true, ...over,
   }
@@ -125,6 +125,17 @@ describe('S5 — the prop firm’s rooms', () => {
 })
 
 describe('S6 — the day’s rules', () => {
+  // PAUSE-1 (D-1121): the journal's own fact, second — right after his «پایان روز», before `no-facts`.
+  it('«مکث»: timed or open; after «پایان روز»; refused even with the day unread; never sendable', () => {
+    expect(gate(sendGates(input({ paused: { until_broker_unix: NOON + 1_800 } })), 'S6')?.reason).toEqual({ key: 'paused', until_broker_unix: NOON + 1_800 })
+    expect(gate(sendGates(input({ paused: { until_broker_unix: null } })), 'S6')?.reason).toEqual({ key: 'paused', until_broker_unix: null })
+    expect(gate(sendGates(input({ paused: { until_broker_unix: null }, dayEnded: true })), 'S6')?.reason.key).toBe('day-ended')
+    expect(gate(sendGates(input({ paused: { until_broker_unix: null }, judged: null })), 'S6')?.reason.key).toBe('paused')
+    expect(sendGates(input({ paused: { until_broker_unix: null } })).sendable).toBe(false)
+    expect(gate(sendGates(input()), 'S6')?.pass).toBe(true)
+  })
+
+
   it('his «پایان روز», the mood gate, the day’s last trade, the revenge window, his hours, the last quarter hour', () => {
     expect(gate(sendGates(input({ dayEnded: true })), 'S6')?.reason.key).toBe('day-ended')
     const greedy = facts({ moods: [{ mood: 'GREEDY', at: '2026-10-12T08:00:00.000Z' }] })

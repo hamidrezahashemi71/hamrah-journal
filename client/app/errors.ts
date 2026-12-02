@@ -17,6 +17,22 @@ import { wordsFor, type Words } from './locale/words.ts'
  *
  * A refusal the **server** wrote is a plain `Error` and stays English (D-159).
  */
+/**
+ * **A refusal the server wrote WITH A CODE** (PAUSE-1, D-1120) — `{ error, refused, … }`: `message` the server's English, as
+ * a plain refusal's (D-159), `refused` the code the page turns into his words (C3), `detail` the body as sent. Its `name` is
+ * left `Error`'s, so whatever showed or logged a refusal before shows it exactly as before.
+ */
+export class ApiRefusal extends Error {
+  readonly refused: string
+  readonly detail: Readonly<Record<string, unknown>>
+
+  constructor(message: string, refused: string, detail: Readonly<Record<string, unknown>>) {
+    super(message)
+    this.refused = refused
+    this.detail = detail
+  }
+}
+
 export class ClientRefusal extends Error {
   private readonly say: (language: Language) => string
 

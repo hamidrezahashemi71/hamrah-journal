@@ -25,6 +25,7 @@ import { createTag, listTagIdsByCards, setCardTags, updateTag } from '../reposit
 import { setAttachedTo } from '../repository/card-attachments.ts'
 import { INSTANT, makeAccount, makeCard, makeCardOfKind, makeImage, makeTradeCard } from '../test-support/fixtures.ts'
 import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { pauseFrom } from '../test-support/day-pause.ts'
 import { createApp } from './app.ts'
 import { lendOwnOrders } from './own-orders-door.ts'
 
@@ -445,5 +446,17 @@ describe('its undo is the card’s ordinary delete', () => {
     expect((await app.request(`/api/cards/${made.id}/restore`, { method: 'POST' })).status).toBe(200)
     expect(getCard(temp.db, made.id)).toEqual(made)
     expect(pictures(made.id)).toEqual(['h4'])
+  })
+})
+
+/** **While the day is paused** (PAUSE-1, D-1120): «تکثیر» makes a new plan through `createCardNow`, so the pause refuses it there. */
+describe('«تکثیر» while the day is paused', () => {
+  it('is refused like every new plan — 409 PAUSED with its end; no card, no row, no picture file left', async () => {
+    const source = plan()
+    picture(source.id, 'the sweep', 0)
+    picture(source.id, 'the retest', 1)
+    const pause = pauseFrom(temp.db, accountId, new Date(AT), new Date(new Date(AT).getTime() + 1_800_000))
+    const body = await refused(() => press(source.id), 409)
+    expect(body).toEqual({ error: 'the day is paused — no new plan until the pause ends', refused: 'PAUSED', until: { span: 'TIMED', ends_at: pause.ends_at } })
   })
 })

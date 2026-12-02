@@ -39,6 +39,7 @@ export const analysisKind = {
   /** His own scenario, written by «افزودن سناریو» into the body (UX-7 item 8, D-843). */
   madeUnder: 'offered',
   duplicate: 'none',
+  whilePaused: 'written',
   scenario: 'offered',
   breakout: 'none',
   balanceTerms: [],

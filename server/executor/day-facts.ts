@@ -4,9 +4,11 @@ import { isDoubt, markFreeAfter } from '../../shared/executor/settle.ts'
 import type { Dealt } from '../../shared/plan-lapse.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
-import { headerCallDay } from '../http/account-broker-day.ts'
+import { clockUnixOf } from '../../shared/day-pause/rule.ts'
+import { dayEdgeOf, headerCallDay } from '../http/account-broker-day.ts'
 import { endsKeyOf, type EndsMark, type JudgedDay } from '../live/judged-day.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
+import { pauseInForceAt } from '../repository/day-pauses.ts'
 import type { ExecutorDeps } from './service.ts'
 import { settleReadOf } from './settle-facts.ts'
 
@@ -21,8 +23,21 @@ export function dayFactsOf(deps: ExecutorDeps, account: Account, judged: JudgedD
     judged: judged === null ? null : { facts: judged.facts, evaluation: judged.evaluation, deals: judged.deals },
     accountRrMinHundredths: account.rr_min_hundredths,
     dayEnded: today !== null && getDayEnd(deps.db, account.id, today) !== null,
+    paused: pausedAt(deps, account, instant),
     commissionFallback: deps.commissionFallback ?? null,
   }
+}
+
+/**
+ * **S6's pause** (PAUSE-1, D-1121): the account's pause in force at the instant — its end on the day's own clock, null for
+ * «تا خودم ادامه دهم» (S6 says "until you resume"). Read here only: `redDayGate` and the cancel retries (`pass.ts`) read
+ * `day_ends` alone, so a pause cancels no order and is no reason to retry one.
+ */
+function pausedAt(deps: ExecutorDeps, account: Account, instant: Date): SendFacts['paused'] {
+  const pause = pauseInForceAt(deps.db, account.id, instant.toISOString())
+  if (pause === null) return null
+  const edge = pause.span === 'TIMED' ? dayEdgeOf(deps.db, account, instant) : null
+  return { until_broker_unix: edge === null ? null : clockUnixOf(edge.clock, Date.parse(pause.ends_at)) }
 }
 
 /**

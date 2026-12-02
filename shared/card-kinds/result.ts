@@ -71,6 +71,7 @@ export const resultKind = {
   lesson: 'offered',
   madeUnder: 'none',
   duplicate: 'none',
+  whilePaused: 'written',
   scenario: 'none',
   breakout: 'none',
   /**

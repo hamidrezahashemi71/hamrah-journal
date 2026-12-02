@@ -14,7 +14,7 @@ import { RequestRefused } from './images.ts'
  * looking broken when in fact it worked exactly as designed. Anything we do not recognise is a
  * real fault and keeps its 500.
  */
-export function toErrorResponse(error: Error): { status: 400 | 500; body: { error: string } } {
+export function toErrorResponse(error: Error): { status: 400 | 409 | 500; body: { error: string } & Readonly<Record<string, unknown>> } {
   // Already phrased for a person, and already the answer to "why was that refused?".
   //
   // `BackupRefused` is the same thing thrown from a layer that may not import this one
@@ -24,6 +24,9 @@ export function toErrorResponse(error: Error): { status: 400 | 500; body: { erro
   //
   // `WriteRefused` likewise — one base for every repository rule a CHECK cannot express (a trade from a
   // note, D-091; a second fill of one MT5 object, D-235; a second account on one login, D-244).
+  // A refusal with a code (PAUSE-1, D-1120): the page turns the code into his words (C3); the English stays for the log.
+  if (error instanceof WriteRefused && error.coded !== null) return { status: 409, body: { error: error.message, refused: error.coded.code, ...error.coded.detail } }
+
   if (
     error instanceof RequestRefused ||
     error instanceof BackupRefused ||

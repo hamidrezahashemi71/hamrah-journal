@@ -114,8 +114,13 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }
   const doubtful = listSettleRows(deps.db, account.id, DEFINITE_REFUSALS).filter((order) => mayBeInMetaTrader(order, judged))
   const live = [...listUnendedOrders(deps.db, account.id), ...doubtful].filter(kept)
     .map((order) => ({ plan_card_id: order.plan_card_id, scenario_group_id: order.plan_card_id === null ? null : (getCard(deps.db, order.plan_card_id)?.scenario_group_id ?? null) }))
+  const day = dayFactsOf(deps, account, judged, instant)
   return {
-    ...dayFactsOf(deps, account, judged, instant),
+    ...day,
+    // A replace's second send (`replaces`, set only by `afterCancel`; the route's strict body cannot carry it) is the second
+    // half of ONE press whose first half was judged paused or not: a pause pressed in its wait must not strand his order
+    // (PAUSE-1, D-1121; data-integrity-reviewer's MAJOR 2 on the plan).
+    paused: options.replaces === undefined ? day.paused : null,
     plan: {
       id: plan.id, day: plan.day, open: listOpenPlans(deps.db, account.id).some((open) => open.id === plan.id),
       symbol: plan.symbol, direction: plan.direction, entry_price_scaled: plan.entry_price_scaled, stop_price_scaled: plan.stop_price_scaled,

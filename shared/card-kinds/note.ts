@@ -26,6 +26,7 @@ export const noteKind = {
   lesson: 'offered',
   madeUnder: 'offered',
   duplicate: 'none',
+  whilePaused: 'written',
   scenario: 'none',
   breakout: 'none',
   balanceTerms: [],

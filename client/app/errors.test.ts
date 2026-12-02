@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ClientRefusal, errorText } from './errors.ts'
+import { ApiRefusal, ClientRefusal, errorText } from './errors.ts'
 import { unwrap } from './useResource.ts'
 
 /**
@@ -45,5 +45,17 @@ describe('unwrap', () => {
     const cause = await unwrap(response).catch((thrown: unknown) => thrown)
     expect(cause).not.toBeInstanceOf(ClientRefusal)
     expect(errorText(cause, 'fa', '')).toBe('a LONG stop must be below the entry')
+    expect(cause).not.toBeInstanceOf(ApiRefusal)
+    expect(String(cause)).toBe('Error: a LONG stop must be below the entry')
+  })
+
+  // PAUSE-1 (D-1120): a code beside the sentence is kept for the page — the sentence and the name exactly as before.
+  it('keeps a refusal\'s code and the body beside the server\'s sentence', async () => {
+    const body = { error: 'the day is paused — no new plan until the pause ends', refused: 'PAUSED', until: { span: 'TIMED', ends_at: '2026-12-02T12:30:00.000Z' } }
+    const cause = await unwrap(new Response(JSON.stringify(body), { status: 409 })).catch((thrown: unknown) => thrown)
+    expect(cause).toBeInstanceOf(ApiRefusal)
+    expect(cause).toMatchObject({ message: body.error, refused: 'PAUSED', detail: body })
+    expect(String(cause)).toBe(`Error: ${body.error}`)
+    expect(errorText(cause, 'fa', '')).toBe(body.error)
   })
 })

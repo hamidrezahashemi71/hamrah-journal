@@ -9,4 +9,10 @@
  * It lives in its own module rather than beside the card rules because it is not about cards:
  * `accounts.ts` refuses a second binding to one MetaTrader login through the same base (D-244).
  */
-export abstract class WriteRefused extends Error {}
+export abstract class WriteRefused extends Error {
+  /**
+   * **A refusal with a code** (PAUSE-1, D-1120): answered 409 `{ error, refused: code, …detail }`, so the page says it in his
+   * words (C3). Null — every refusal before it — answers 400 `{ error }`, byte for byte as before (scope-warden's condition 6).
+   */
+  readonly coded: { readonly code: string; readonly detail: Readonly<Record<string, unknown>> } | null = null
+}

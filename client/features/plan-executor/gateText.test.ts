@@ -32,6 +32,12 @@ describe('a gate row', () => {
     expect(gateText({ key: 'incomplete', missing: ['target', 'lots'] }, fa, money, mood)).toBe('✖ پلن کامل نیست: حد سود، حجم')
     expect(gateText({ key: 'revenge', until_broker_unix: Date.parse('2026-10-22T12:15:00Z') / 1000 }, en, money, mood)).toBe('✖ The window after a loss runs until 12:15 broker time')
     expect(gateText({ key: 'heartbeat-stale' }, fa, money, mood)).toBe('✖ اجراکننده در متاتریدر روشن نیست')
+    // PAUSE-1 (D-1121): S6 while «مکث» is in force — its broker end, or "until you resume".
+    const halfPast = Date.parse('2026-10-22T14:30:00Z') / 1000
+    expect(gateText({ key: 'paused', until_broker_unix: halfPast }, fa, money, mood)).toBe('✖ روز در مکث است — تا 14:30 بروکر')
+    expect(gateText({ key: 'paused', until_broker_unix: halfPast }, en, money, mood)).toBe('✖ The day is paused — until 14:30 broker')
+    expect(gateText({ key: 'paused', until_broker_unix: null }, fa, money, mood)).toBe('✖ روز در مکث است — تا ادامهٔ شما')
+    expect(gateText({ key: 'paused', until_broker_unix: null }, en, money, mood)).toBe('✖ The day is paused — until you resume')
     expect(gateText({ key: 'algo-off' }, fa, money, mood)).toBe('✖ الگو تریدینگ در متاتریدر خاموش است (Ctrl+E)')
   })
 })

@@ -21,6 +21,7 @@ import { makeAccount, makeCardOfKind, makeTradeCard } from '../test-support/fixt
 import { connectorAt } from '../test-support/terminal-source.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { pauseFrom } from '../test-support/day-pause.ts'
 import { createApp } from './app.ts'
 import type { DaySyncAnswer } from './day-sync.ts'
 import { mountTerminal } from './terminal.ts'
@@ -96,7 +97,7 @@ async function journal(snapshot: DealsSnapshot = DEALS) {
   /** The balance the month header shows — the one path every balance is read through. */
   const balance = async (): Promise<number> =>
     ((await (await app.request(`/api/accounts/${account.id}/months/2026-10`)).json()) as { balance_minor: number }).balance_minor
-  return { account, preview, apply, send, cards, balance }
+  return { app, account, preview, apply, send, cards, balance }
 }
 
 const midnight = 1_791_244_800
@@ -182,6 +183,18 @@ describe('preview, then one confirm', () => {
     const [plan, trade] = cards()
     expect(plan).toMatchObject({ kind: 'PLAN', mt5_ticket: 'ORDER:900000010', plan_source: 'PENDING_ORDER' })
     expect(trade).toMatchObject({ kind: 'TRADE', mt5_ticket: 'DEAL:900000011', from_plan_card_id: plan?.id })
+  })
+
+  // PAUSE-1 (D-1120; plan §6.2 I6): a pause shuts his births of a plan, never the sync's — MetaTrader placed this order.
+  it('writes the plan of a MetaTrader order while the day is paused — the sync is never refused by a pause', async () => {
+    const { app, account, preview, apply, cards } = await journal(PLAN_AND_TRADE)
+    const from = new Date(Date.now() - 60_000)
+    pauseFrom(temp.db, account.id, from, new Date(from.getTime() + 3_600_000))
+    const typed = await app.request('/api/cards', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account_id: account.id, kind: 'PLAN', day: DAY }) })
+    expect(typed.status).toBe(409) // the pause is in force for his own plan, at this clock
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, ['ORDER:900000010', 'DEAL:900000011'])).status).toBe(201)
+    expect(cards().map((card) => card.kind)).toEqual(['PLAN', 'TRADE'])
   })
 
   it('refuses the trade without the plan row it is recorded from, and writes nothing', async () => {

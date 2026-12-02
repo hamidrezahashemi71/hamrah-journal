@@ -6328,3 +6328,4 @@ English is the source (O4). Latin digits. The plan's §7 numbers its 24 rows 1�
 | # | key | where | English | Farsi |
 |---|---|---|---|---|
 | **1** | `pauses(n)` (`client/features/accounts/locale`) — not in the plan's §7 | the account's delete confirmation: its pauses go with it (rule 6) — shown only when there is one, as «پایان روز»'s line beside it | It also deletes {n} recorded pause(s). | این کار {n} «مکث» ثبت‌شده را هم حذف می‌کند. |
+| **2** | `paused(until)` · `pausedOpen` (`client/features/plan-executor/locale/gates-{en,fa}.ts`) — the plan's §7 row 18 | the send dialog's S6 row while «مکث» is in force: timed / open (the ruled example «✖ روز در مکث است — تا 14:30» with «بروکر», as every broker time) | ✖ The day is paused — until {broker} broker · ✖ The day is paused — until you resume | ✖ روز در مکث است — تا {broker} بروکر · ✖ روز در مکث است — تا ادامهٔ شما |

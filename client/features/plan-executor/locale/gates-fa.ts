@@ -34,6 +34,8 @@ const gates: Words<typeof en> = {
   prop: { 'open-risk': 'ریسک باز پراپ', daily: 'افت روزانهٔ پراپ', total: 'افت کل پراپ' },
   dayOk: '✓ قوانین روز اجازه می‌دهند',
   dayEnded: '✖ روز تمام شده',
+  paused: (until: string) => `✖ روز در مکث است — تا ${until} بروکر`, // PROPOSED — FARSI_COPY_REVIEW §156 row 2
+  pausedOpen: '✖ روز در مکث است — تا ادامهٔ شما',
   moodGate: (mood: string) => `✖ قفل حال (Q1: ${mood})`,
   maxTrades: (n: number, max: number) => `✖ معاملهٔ ${String(n)} از ${String(max)} — سقف امروز پر است`,
   revenge: (until: string) => `✖ پنجرهٔ پس از زیان تا ساعت ${until} بروکر`,

@@ -131,6 +131,14 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly duplicate: 'one-press' | 'none'
   /**
+   * **Whether a new card of this kind is written while the day is paused** (PAUSE-1, D-1120; his ruling of 2026-11-25 15:42)
+   * — `refused`: «مکث» shuts every way he makes one, and the server's one door (`createCardNow`) answers 409 `PAUSED`;
+   * `written`: as ever — "a pause stops new risk, not the journal". The #plan only: C7's one exception to "never block a
+   * save", by his ruling, carried by this variant so no other kind inherits it by accident. The day sync, the simulator's
+   * player and a restore never pass that door and are never refused.
+   */
+  readonly whilePaused: 'written' | 'refused'
+  /**
    * **Whether a card of this kind may hold a scenario of his own** (UX-7 item 8, D-843) — `offered`: «افزودن سناریو» in
    * its form writes the fenced block into its body, the card draws it as rows, and the day read offers «ساخت #plan»
    * from it as from a saved answer; `none`: a block in its body is text. Only the #analysis, where an idea is written.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { COMMON_WORDS } from '../design/locale/index.ts'
 import { DAY_CHANGED } from './dayChanged.ts'
-import { ClientRefusal } from './errors.ts'
+import { ApiRefusal, ClientRefusal } from './errors.ts'
 import { useErrorText, useWords } from './locale/useWords.ts'
 
 /**
@@ -111,6 +111,8 @@ export async function unwrap<T>(response: Response): Promise<T> {
 
   const body: unknown = await response.json().catch(() => null)
   if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') {
+    // A code beside the sentence (PAUSE-1, D-1120): kept for the page; the sentence and the error's name exactly as before.
+    if ('refused' in body && typeof body.refused === 'string') throw new ApiRefusal(body.error, body.refused, body)
     throw new Error(body.error)
   }
   throw ClientRefusal.of(COMMON_WORDS, (words) => words.requestFailed(response.status))

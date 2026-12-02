@@ -20,6 +20,7 @@ export type GateReason =
   | { readonly key: 'prop-low'; readonly which: PropRoom; readonly room_minor: number; readonly risk_minor: number }
   | { readonly key: 'prop-unknown'; readonly which: PropRoom }
   | { readonly key: 'day-ok' } | { readonly key: 'day-ended' } | { readonly key: 'mood-gate'; readonly mood: Mood }
+  | { readonly key: 'paused'; readonly until_broker_unix: number | null } // PAUSE-1 (D-1121): null — «تا خودم ادامه دهم»
   | { readonly key: 'max-trades'; readonly n: number; readonly max: number } | { readonly key: 'revenge'; readonly until_broker_unix: number }
   | { readonly key: 'hours' } | { readonly key: 'near-rollover' }
   | OwnOrdersReason | { readonly key: 'sibling-live' }

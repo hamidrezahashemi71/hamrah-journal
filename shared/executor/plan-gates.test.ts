@@ -53,7 +53,7 @@ const SEND_MOMENT: readonly GateReason['key'][] = ['not-open', 'not-today', 'nea
 function both(plan: SendPlan, guard: GuardFacts | null, over: Partial<PlanGateFacts> = {}): { send: SendFacts; form: PlanGateFacts } {
   const form: PlanGateFacts = {
     plan, today: '2026-10-12', judged: guard === null ? null : { facts: guard, evaluation: evaluate(guard, []), deals: [OLD_OPENING] },
-    accountRrMinHundredths: 200, dayEnded: false, ...over,
+    accountRrMinHundredths: 200, dayEnded: false, paused: null, ...over,
   }
   return { send: { ...form, live: [], heartbeat: null, login: 96_440, switchOn: true, tokenSet: true }, form }
 }
@@ -63,7 +63,7 @@ describe('the plan form’s rows are the send dialog’s rows', () => {
     let compared = 0
     for (const guard of GUARDS) {
       for (const plan of PLANS) {
-        for (const over of [{}, { dayEnded: true }, { accountRrMinHundredths: null }]) {
+        for (const over of [{}, { dayEnded: true }, { accountRrMinHundredths: null }, { paused: { until_broker_unix: null } }]) { // PAUSE-1: the plan's moment says the pause too
           const { send, form } = both(plan, guard, over)
           const dialog = sendGates(send)
           const written = planGates(form)

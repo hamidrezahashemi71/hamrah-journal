@@ -21,6 +21,7 @@ import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-order
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { pauseFrom } from '../test-support/day-pause.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { cancelByOwner } from './cancel.ts'
@@ -257,5 +258,39 @@ describe('a change of a live order’s conditions', () => {
     answer(order.id, 2, { status: 'REMOVED', order: '385816903' })
     tick()
     expect((await app().request(`/api/executor/orders/${order.id}/replace?until=15%3A00`)).status).toBe(409)
+  })
+})
+
+/**
+ * **A change of a live order while the day is paused** (PAUSE-1, D-1121; plan §6.2 I7, I7b): refused at its first half, so
+ * the order is never touched; and a pause pressed inside its wait never strands it — the second half is the same press.
+ */
+describe('PAUSE-1 — a change of a live order and a pause', () => {
+  it('pressed while paused: refused at its first half (S6 «paused») — no cancel written, the order live as it was', async () => {
+    const order = await placed()
+    pauseFrom(temp.db, accountId, now, new Date(now.getTime() + 3_600_000))
+    const response = await app().request(`/api/executor/orders/${order.id}/replace`, { method: 'POST', ...json({ until: '15:00' }) })
+    expect(response.status).toBe(409)
+    const body = (await response.json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }
+    expect(body.verdict.rows.find((row) => row.gate === 'S6')?.reason.key).toBe('paused')
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+    expect(requests()).toHaveLength(1)
+  })
+
+  it('a pause pressed inside its wait never strands the order: the second half is sent (the reviewer’s MAJOR 2 on the plan)', async () => {
+    const order = await placed()
+    const { status, body } = await press(order, { until: '15:00' }, () => {
+      removed(order)()
+      pauseFrom(temp.db, accountId, now, new Date(now.getTime() + 3_600_000))
+    })
+    expect(status).toBe(201)
+    if (body.outcome !== 'sent') throw new Error(`not sent: ${body.outcome}`)
+    expect(body.order).toMatchObject({ status: 'SENT', replaces: order.id })
+  })
+
+  it('no page can claim to be that second half: the send route refuses a body naming `replaces` (400), nothing written', async () => {
+    const plan = createCard(temp.db, makeCard(accountId, PLAN), BY_OWNER)
+    expect((await app().request(`/api/executor/plans/${plan.id}/send`, { method: 'POST', ...json({ replaces: 'k3f9x2ab' }) })).status).toBe(400)
+    expect(requests()).toEqual([])
   })
 })

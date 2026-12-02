@@ -31,6 +31,7 @@ import { saveExecRules } from '../repository/guard-settings.ts'
 import { setScenario } from '../repository/scenario-groups.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { pauseFrom } from '../test-support/day-pause.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
 import { createDueReads, type DueReads } from './due-reads.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
@@ -962,5 +963,21 @@ describe('what the step leaves alone', () => {
     expect(row(ended.id)).toEqual(ended)
     expect(listAllSettlements(temp.db)).toEqual([])
     expect(request(order.id)?.op).toBe('PLACE')
+  })
+})
+
+/** **A settlement is untouched by a pause** (PAUSE-1, D-1121): a doubt a read finds waiting is settled exactly as on any day. */
+describe('PAUSE-1 — a pause and EXEC-SENT-1’s settling', () => {
+  it('found waiting by a read while the day is paused: PLACED, decided by the journal — nothing sent, nothing cancelled', async () => {
+    const order = await doubted()
+    pauseFrom(temp.db, accountId, now, new Date(now.getTime() + 2 * 3_600_000))
+    const before = requests()
+    at(DOUBT_MS + 2_000)
+    read([HAND, marked(order.id)])
+    at(DOUBT_MS + 5_000)
+    tick()
+    expect(row(order.id)).toMatchObject({ status: 'PLACED', doubt: 'SEND_FAILED', settled_by: 'JOURNAL', cancel_id: null })
+    expect(decisions(order.id)).toHaveLength(1)
+    expect(requests()).toEqual(before)
   })
 })

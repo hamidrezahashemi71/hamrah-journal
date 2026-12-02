@@ -58,6 +58,7 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'prop-unknown': return gates.propUnknown(gates.prop[reason.which])
     case 'day-ok': return gates.dayOk
     case 'day-ended': return gates.dayEnded
+    case 'paused': return reason.until_broker_unix === null ? gates.pausedOpen : gates.paused(brokerClockOfUnix(reason.until_broker_unix))
     case 'mood-gate': return gates.moodGate(moodName(reason.mood))
     case 'max-trades': return gates.maxTrades(reason.n, reason.max)
     case 'revenge': return gates.revenge(brokerClockOfUnix(reason.until_broker_unix))

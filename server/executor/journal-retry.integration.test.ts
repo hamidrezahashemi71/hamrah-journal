@@ -25,6 +25,7 @@ import { countLiveOrders, getExecutorOrder } from '../repository/executor-orders
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { pauseFrom } from '../test-support/day-pause.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
 import { retryJournalCancel } from './cancel.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
@@ -713,5 +714,23 @@ describe('the token gone between a refused cancel and its try (the plan’s §2.
     tick()
     expect(row(order.id)).toMatchObject({ cancel_try: 2, cancel_at: now.toISOString() })
     expect(reported).toEqual([])
+  })
+})
+
+/** **A pause is no reason** (PAUSE-1, D-1121; plan §6.2 I8, red-proof 3): the journal's refused cancel is tried again only on its own reasons. */
+describe('PAUSE-1 — a pause is no reason to try a cancel again', () => {
+  it('a red gate’s try refused, the day no longer red, the day paused: no try, no window', async () => {
+    const order = await placed()
+    judged = null
+    red = true
+    tick()
+    refuse(order)
+    tick()
+    red = false
+    pauseFrom(temp.db, accountId, now, new Date(now.getTime() + 3_600_000))
+    at(20_000)
+    tick()
+    expect(cancels()).toHaveLength(1)
+    expect(said).toEqual([])
   })
 })

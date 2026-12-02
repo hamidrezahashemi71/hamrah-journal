@@ -56,6 +56,11 @@ export interface SendFacts {
   readonly judged: (Judged & { readonly deals: readonly Deal[] }) | null
   readonly accountRrMinHundredths: number | null
   readonly dayEnded: boolean
+  /**
+   * **«مکث» in force** (PAUSE-1, D-1121): its end on the broker's clock, null for «تا خودم ادامه دهم»; the whole fact null when
+   * none is. Required — every builder of the facts says it. S6 reads it; E-6 (`redDayGate`) and the cancel retries never do.
+   */
+  readonly paused: { readonly until_broker_unix: number | null } | null
   /** The account's live executor orders, each with its plan's either/or group. */
   readonly live: readonly { readonly plan_card_id: string | null; readonly scenario_group_id: string | null }[]
   /** The EA's heartbeat and its age; null when there is no readable file. */
@@ -173,6 +178,8 @@ export function s5(facts: SendFacts, risk: number | null): GateRow {
 
 export function s6(facts: SendFacts, moment: GateMoment = 'send'): GateRow {
   if (facts.dayEnded) return row('S6', false, { key: 'day-ended' })
+  // Second, the journal's own fact too: known without MetaTrader, so it refuses before `no-facts` (PAUSE-1, D-1121).
+  if (facts.paused !== null) return row('S6', false, { key: 'paused', until_broker_unix: facts.paused.until_broker_unix })
   if (facts.judged === null) return row('S6', false, { key: 'no-facts' })
   const mood = moodGateClosed(facts.judged)
   if (mood !== null) return row('S6', false, { key: 'mood-gate', mood })

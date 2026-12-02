@@ -31,6 +31,12 @@ export function dayMinuteMs(edge: DayEdge, minute: number): number {
   return new Date(year, month - 1, date, 0, minute).getTime()
 }
 
+/** An instant as the day's own clock reads it, MetaTrader's way: whole seconds as if that wall clock were UTC. */
+export function clockUnixOf(clock: DayClock, ms: number): number {
+  if (clock.zone === 'broker') return Math.floor(ms / 1000) + clock.offset_minutes * 60
+  return Math.floor(ms / 1000) - new Date(ms).getTimezoneOffset() * 60
+}
+
 /** The trading day's end — a pause never outlives it. */
 export const dayEndMs = (edge: DayEdge): number => dayMinuteMs(edge, DAY_MINUTES)
 

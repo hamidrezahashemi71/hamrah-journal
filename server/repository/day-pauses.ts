@@ -1,5 +1,8 @@
+import { refusedWhilePaused } from '../../shared/card-kinds/while-paused.ts'
+import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import { DayPauseSchema, type DayPause, type PauseEndedBy } from '../../shared/schemas/day-pause.ts'
 import type { Db } from '../db/connection.ts'
+import { WriteRefused } from './refusals.ts'
 
 /**
  * **«مکث»: the pauses of the trading day** (migration 0088, PAUSE-1, D-1119) — a row per pause, a fact.
@@ -66,6 +69,30 @@ export function listAllPauses(db: Db): DayPause[] {
 /** A row as it was, by a restore — the same plain write, so the triggers judge it as they judge a press. */
 export function putBackPause(db: Db, pause: DayPause): void {
   addPause(db, pause)
+}
+
+/** A new card of a kind a pause shuts, while one is in force — 409 `PAUSED` with its end, so the page can say until when. */
+export class PauseRefused extends WriteRefused {
+  override name = 'PauseRefused'
+  override readonly coded: { readonly code: string; readonly detail: Readonly<Record<string, unknown>> }
+
+  constructor(pause: Pick<DayPause, 'span' | 'ends_at'>) {
+    super('the day is paused — no new plan until the pause ends')
+    this.coded = { code: 'PAUSED', detail: { until: { span: pause.span, ends_at: pause.ends_at } } }
+  }
+}
+
+/**
+ * **A new card the registry shuts while paused is refused** (PAUSE-1, D-1120; his ruling of 2026-11-25 15:42) — only in
+ * `createCardNow`, the one door every card HE makes passes (his form, the AI's and the prep's saves, «تکثیر»); never in
+ * `createCard` or `assertCreateAllowed`, which the day sync, the simulator's player and a restore pass through. The pause
+ * of the account at `at` — the request's own instant — never the card's day: a plan written on another day's tab while
+ * paused is a new plan all the same.
+ */
+export function assertBornAllowed(db: Db, input: { readonly kind: CardKindId; readonly account_id: string }, at: Date): void {
+  if (!refusedWhilePaused(input.kind)) return
+  const pause = pauseInForceAt(db, input.account_id, at.toISOString())
+  if (pause !== null) throw new PauseRefused(pause)
 }
 
 /** Whether a write failed on the table's own refusal of an overlap — the route answers it as `PAUSED`, never a 500. */

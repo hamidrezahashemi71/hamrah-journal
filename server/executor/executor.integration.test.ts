@@ -35,6 +35,8 @@ import { markTriggered } from '../repository/plan-trigger.ts'
 import { addPrepRun } from '../repository/prep.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { pauseFrom } from '../test-support/day-pause.ts'
+import { endPause } from '../repository/day-pauses.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { createExecutorPass } from './pass.ts'
 import type { ExecutorDeps } from './service.ts'
@@ -611,5 +613,44 @@ describe('«لغو سفارش» and the token', () => {
   it('the Settings line names the EA’s heartbeat and the switch', async () => {
     const body = (await (await app().request(`/api/executor/accounts/${accountId}`)).json()) as Record<string, unknown>
     expect(body).toMatchObject({ executor_enabled: 1, login: LOGIN, heartbeat: { mode: 'DRY_RUN', enabled: true, trade_allowed: true, version: '1.01', age_ms: 5_000 }, token: { set: true } })
+  })
+})
+
+/**
+ * **«مکث» on the order path** (PAUSE-1, D-1121; plan §6.2 I7, I8): a send is refused by S6 while the day is paused, writing
+ * nothing; and a pause never touches an order — E-6 reads `day_ends` alone, his own cancel stays his.
+ */
+describe('PAUSE-1 — a send refused while paused; an order never touched by a pause', () => {
+  it('I7: a send while paused — S6 «paused» with its end on the broker’s clock; no ledger row, no request file', async () => {
+    pauseFrom(temp.db, accountId, now, new Date(now.getTime() + 1_800_000))
+    const response = await sendIt(plan().id)
+    expect(response.status).toBe(409)
+    const body = (await response.json()) as { verdict: { rows: { gate: string; reason: unknown }[] } }
+    expect(body.verdict.rows.find((row) => row.gate === 'S6')?.reason).toEqual({ key: 'paused', until_broker_unix: NOON + 1_800 })
+    expect(listAllExecutorOrders(temp.db)).toEqual([])
+    expect(requests()).toEqual([])
+  })
+
+  it('I7: the dialog’s read shows the row — an open pause «until you resume»; once it is over, the send goes', async () => {
+    const pause = pauseFrom(temp.db, accountId, now, new Date(NOW.getTime() + 12 * 3_600_000), 'UNTIL_RESUMED')
+    const id = plan().id
+    const read = (await (await app().request(`/api/executor/plans/${id}/preflight`)).json()) as { verdict: { rows: { gate: string; reason: unknown }[] } }
+    expect(read.verdict.rows.find((row) => row.gate === 'S6')?.reason).toEqual({ key: 'paused', until_broker_unix: null })
+    expect(endPause(temp.db, pause.id, now.toISOString(), 'OWNER')).toBe(true)
+    expect((await sendIt(id)).status).toBe(201)
+  })
+
+  it('I8: a paused day with a live order — ten ticks of a fresh, all-green judging write no cancel; his «لغو سفارش» still does', async () => {
+    const order = await placed()
+    pauseFrom(temp.db, accountId, now, new Date(now.getTime() + 3_600_000))
+    for (let tick = 0; tick < 10; tick += 1) {
+      now = new Date(now.getTime() + 5_000)
+      judged = judgedOf(facts())
+      pass().tick()
+    }
+    expect(requests()).toEqual([`req-96440-${order.id}.txt`])
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_id).toBeNull()
+    expect((await app().request(`/api/executor/orders/${order.id}/cancel`, { method: 'POST' })).status).toBe(201)
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_reason).toBe('OWNER')
   })
 })
