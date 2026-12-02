@@ -1,4 +1,4 @@
-/* «پایان روز»: one quiet span in the strip's notices row once ended, and the dialog's short introduction. */
+/* «پایان روز»: one quiet span in the strip's end row once ended, and the stop's dialog — what ending does, then why. */
 .ended {
   display: inline-flex;
   align-items: center;
@@ -13,24 +13,14 @@
   color: var(--text-secondary);
 }
 
-/* The strip's two presses: one line of text high, so the line they share is no taller than the sizing fold's own. */
-.press {
-  border: 0;
+/* What ending does (PAUSE-1 §2.7): one line each, above the reasons — said before he is asked why. */
+.consequences {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
   padding: 0;
-  background: none;
-  font: inherit;
-  line-height: inherit;
+  list-style: none;
+  font-size: var(--text-sm);
   color: var(--text-secondary);
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.press:hover:not(:disabled) {
-  color: var(--text-primary);
-}
-
-.press:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
 }

@@ -7,6 +7,15 @@ import type en from './en.ts'
  */
 const fa: Words<typeof en> = {
   end: 'پایان روز',
+  stopHint: 'اول می‌پرسد', // §156 row 22, PROPOSED
+  consequences: { // §156 rows 23–27, PROPOSED
+    orders: (n: string): string => `ژورنال ${n} سفارش معلق خودش را در چند ثانیه از متاتریدر برمی‌دارد.`,
+    none: 'ژورنال اکنون سفارش معلقی در متاتریدر ندارد.',
+    untouched: 'پوزیشن‌های باز و سفارش‌هایی که خودتان گذاشته‌اید دست نمی‌خورند.',
+    sends: 'تا پایان روز معاملاتی هیچ پلنی فرستاده نمی‌شود.',
+    final: 'این کار امروز برگشت ندارد.',
+    paused: 'مکث هم با آن تمام می‌شود.',
+  },
   title: 'پایان روز',
   intro: 'پایان روز، تصمیم است نه اتفاق. چرا؟',
   reason: 'چرا',
@@ -21,7 +30,6 @@ const fa: Words<typeof en> = {
   note: 'یک خط (اختیاری)',
   save: 'پایان روز',
   ended: (reason: string): string => `روز تمام شد — ${reason}`,
-  undo: 'برگرداندن',
   review: (reason: string, time: string): string => `روز را ساعت ${time} تمام کرد — ${reason}`,
   notEnded: 'با «پایان روز» تمام نشد',
 }

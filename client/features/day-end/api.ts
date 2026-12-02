@@ -7,9 +7,9 @@ import { DAY_RULES_CHANGED } from '../day-rules/api.ts'
 import { announceDayChanged } from '../../app/dayChanged.ts'
 
 /**
- * «پایان روز» and its undo (GREEN-3 D, D-683) — on the day rules' own sub-app, a journal write that reaches nothing of
- * MetaTrader. After either, every view reads today's rules again (`DAY_RULES_CHANGED`), so the sizing panel's
- * «روز تمام شده» row appears or goes at once rather than within the minute.
+ * «پایان روز» (GREEN-3 D, D-683) — on the day rules' own sub-app, a journal write that reaches nothing of MetaTrader.
+ * After it, every view reads today's rules again (`DAY_RULES_CHANGED`), so what an ended day changes shows at once rather
+ * than within the minute. **Final for the day** (PAUSE-1 Q1 = B, his ruling of 2026-11-25 17:27; D-1123): there is no undo.
  */
 const days = hc<DayMoodAppType>('/api/day-mood')
 
@@ -18,11 +18,4 @@ export async function endDay(accountId: string, input: DayEndInput): Promise<Day
   window.dispatchEvent(new Event(DAY_RULES_CHANGED))
   announceDayChanged()
   return ended
-}
-
-export async function undoDayEnd(accountId: string): Promise<void> {
-  const response = await days.accounts[':id']['day-end'].$delete({ param: { id: accountId } })
-  if (!response.ok) await unwrap<never>(response)
-  window.dispatchEvent(new Event(DAY_RULES_CHANGED))
-  announceDayChanged()
 }

@@ -125,6 +125,30 @@ test('«Until…» opens a time box whose keys are its own: a typed "1" stays in
   await expect(page.locator('[data-day-pause-state="TIMED"]')).toHaveText(`Paused until ${typed}`)
 })
 
+/** The stop (PAUSE-1 §2.7, D-1123): the square says what ending does before why, and Enter as it opens ends nothing. */
+test('the square asks first: what ending does — the pause too — and Enter as it opens does not end the day', async ({ page }, testInfo) => {
+  await openToday(page, `Pause stop (${testInfo.project.name})`)
+  await pause(page, '60')
+  const square = page.locator('[data-day-end]')
+  await expect(square).toHaveAttribute('aria-label', 'End the day')
+  await square.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('[data-day-end-orders="0"]')).toHaveText('The journal has no pending order in MetaTrader now.')
+  await expect(dialog.locator('[data-day-end-paused]')).toHaveText('The pause ends with it.')
+  await expect(dialog.locator('[data-day-end-final]')).toHaveText('This cannot be undone today.')
+
+  // Enter on whatever has the focus as it opens: a chip takes it as its own press; the day is not ended.
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('[data-day-ended]')).toHaveCount(0)
+
+  await dialog.locator('[data-chips="day-end"] [data-chip="MANUAL"]').click()
+  await dialog.locator('[data-day-end-save]').click()
+  await expect(page.locator('[data-day-ended="MANUAL"]')).toBeVisible()
+  await expect(page.locator('[data-day-pause-state]')).toHaveCount(0) // the pause ended with the day
+  await expect(page.locator('[data-day-pause], [data-day-pause-resume]')).toHaveCount(0)
+})
+
 for (const width of [1280, 390] as const) {
   test(`the end row stays one line high at ${String(width)} — paused and not — its boxes 20 px, apart from the row above`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 })

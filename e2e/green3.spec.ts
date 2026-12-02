@@ -15,7 +15,8 @@ import { newCardButton } from './kind-row.ts'
  *
  * - «Missed» on an open plan — under its closure control's ▾ since UX-11A1 — marks it: the plan says so, with no verdict
  *   while there are no bars (this run has no connector), and stops offering the control; «Undo» puts it back.
- * - «End the day» in the guard strip asks why, ends the day and says how; «Undo» takes the end back. «first touch» in
+ * - «End the day» in the guard strip — the stop's square since PAUSE-1 (D-1123) — says what ending does, asks why, ends the
+ *   day and says how; nothing takes it back (his Q1 = B, 2026-11-25 17:27: the stop is final for the day). «first touch» in
  *   a plan's form shows his FIRST_TOUCH warning — the sizing panel that showed it left the day status (UX-10A item 4,
  *   D-1015; his ruling: the warning moved to where an entry type is picked).
  *
@@ -64,23 +65,25 @@ test('«Missed» marks an open plan, says no verdict without bars, and «Undo» 
   await expect(card.locator('[data-plan-closure-more]')).toBeVisible()
 })
 
-test('«End the day» ends it and says how, and «Undo» takes it back', async ({ page }, testInfo) => {
+// Changed by his word (PAUSE-1 Q1 = B, D-1123): the case took the end back with «Undo»; the stop is now final for the day.
+test('«End the day» says what ending does, ends it and says how — and nothing takes it back', async ({ page }, testInfo) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, `Day end (${testInfo.project.name})`, NO_RULES)
   await answerGuard(page, accountId, today)
   await openDayOf(page, accountId, today)
 
+  await expect(page.locator('[data-day-end]')).toHaveAttribute('aria-label', 'End the day')
   await page.locator('[data-day-end]').click()
   const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('[data-day-end-orders="0"]')).toHaveText('The journal has no pending order in MetaTrader now.')
+  await expect(dialog.locator('[data-day-end-final]')).toHaveText('This cannot be undone today.')
   await expect(dialog.locator('[data-day-end-save]')).toBeDisabled()
   await dialog.locator('[data-chips="day-end"] [data-chip="TWO_TRADES"]').click()
   await dialog.locator('[data-day-end-note]').fill('two clean executions')
   await dialog.locator('[data-day-end-save]').click()
   await expect(page.locator('[data-day-ended="TWO_TRADES"]')).toContainText('Day ended — Two trades')
-
-  await page.locator('[data-day-end-undo]').click()
-  await expect(page.locator('[data-day-end]')).toBeVisible()
-  await expect(page.locator('[data-day-ended]')).toHaveCount(0)
+  await expect(page.locator('[data-day-end-undo]')).toHaveCount(0)
+  await expect(page.locator('[data-day-end]')).toHaveCount(0)
 })
 
 /** His «تاچ اول» warning, in a plan's form (GREEN-3 A; moved from the sizing panel, UX-10A item 4, D-1015). */

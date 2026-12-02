@@ -6,7 +6,8 @@ import type { Db } from '../db/connection.ts'
  *
  * - **Written plain**: the UNIQUE on `(account_id, broker_day)` refuses a second end of one day loudly, never
  *   `OR REPLACE`; the route answers the one already there.
- * - **Taken back only by its day** — `deleteDayEnd` names the day; the route allows only today's (D-683).
+ * - **No route takes it back** (PAUSE-1 Q1 = B, D-1123 amending D-683: the stop is final for the day); `deleteDayEnd`, by its
+ *   day, is the tests' way to set a scene, and no route calls it.
  * - Ids and instants arrive as arguments; every row passes its schema both ways.
  *
  * The account's delete takes them by cascade, and its confirmation counts them (rule 6).

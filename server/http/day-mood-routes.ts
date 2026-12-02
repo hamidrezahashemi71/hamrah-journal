@@ -13,7 +13,7 @@ import { DayMoodInputSchema, type DayMoodsView, type DayRulesToday } from '../..
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { deleteDayEnd, getDayEnd } from '../repository/day-ends.ts'
+import { getDayEnd } from '../repository/day-ends.ts'
 import { pauseInForceAt } from '../repository/day-pauses.ts'
 import { addDayMood, listDayMoods } from '../repository/day-moods.ts'
 import { countAwaitingDayGate } from '../repository/executor-orders.ts'
@@ -77,8 +77,9 @@ export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; new
     })
     /**
      * «پایان روز» (GREEN-3 D, D-683): his decision that today is over, on the header's own day — never a past one. A
-     * second press answers the end already there: the first reason stands until he takes it back. The pause in force, if
-     * any, ends with it — in the same transaction and instant, only when this press writes the end (PAUSE-1, D-1119).
+     * second press answers the end already there: the first reason stands. **Final for the day** (PAUSE-1 Q1 = B, his
+     * ruling of 2026-11-25 17:27; D-1123): the route that took it back is gone. The pause in force, if any, ends with it —
+     * in the same transaction and instant, only when this press writes the end (PAUSE-1, D-1119).
      */
     .put('/accounts/:id/day-end', zValidator('param', z.strictObject({ id: IdSchema })), zValidator('json', DayEndInputSchema), (c) => {
       const account = getAccount(db, c.req.valid('param').id)
@@ -89,14 +90,6 @@ export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; new
       const { ended_by, note } = c.req.valid('json')
       const ended = endTheDay(db, account, day, { id: newId(), ended_at: instant.toISOString(), ended_by, end_note: note === '' ? null : note })
       return c.json(ended)
-    })
-    /** Taken back — today's only: a past day's end is what happened. */
-    .delete('/accounts/:id/day-end', zValidator('param', z.strictObject({ id: IdSchema })), (c) => {
-      const account = getAccount(db, c.req.valid('param').id)
-      if (account === null) return c.json({ error: 'not found' } as const, 404)
-      const day = headerCallDay(db, account, now())
-      if (day === null || !deleteDayEnd(db, account.id, day)) return c.json({ error: 'today is not ended' } as const, 409)
-      return c.body(null, 204)
     })
     /**
      * **«مکث»** (PAUSE-1, D-1119; ruled 2026-11-25 15:42): a pause of today's trading day, by his choice — 201 the pause; 409

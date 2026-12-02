@@ -482,7 +482,12 @@ Source: `client/features/day-pause/PauseControls.tsx`, `client/features/day-paus
   never clamped. A refusal is the menu's inline line (D-818), never a toast of English.
 - **Play** resumes an open pause at once; **before a timed pause's end it asks once** — a `Dialog` `standard` whose first
   press, and focus, is «در مکث بمان». After either press the keyboard lands on the face that replaced the one pressed.
-- Don't: a colour for the state; a pause carried past the day's end; a third press on the row.
+- **The stop** (`DayEndButton`, D-1123): the filled square, which always asks — a `Dialog` `standard` that says what ending does
+  before why, one line each (the orders the journal removes, by the server's count; what is never touched; no more sends;
+  «این کار امروز برگشت ندارد»; the pause ending with it, while paused), then the six reasons; «پایان روز» is the `danger` press,
+  shut until a reason is chosen, and **Enter never confirms** (the first focus is the first chip). Final for the day: an ended
+  day says why, with nothing to take it back (his Q1 = B).
+- Don't: a colour for the state; a pause carried past the day's end; a third press on the row; a confirm on Enter.
 
 ### SideColumn box
 Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/SideColumn.tsx`

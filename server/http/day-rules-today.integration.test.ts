@@ -130,12 +130,13 @@ describe('«پایان روز» and the missed-setup urge (GREEN-3)', () => {
     expect(await today(id)).toEqual({ day: '2026-10-15', gate: null, balance_shown: false, ...QUIET, ...ENDS_15TH })
   })
 
-  it('is taken back on its own day, and refuses a take-back of a day not ended', async () => {
+  // PAUSE-1 Q1 = B (his ruling of 2026-11-25 17:27; D-1123 amends D-683): the stop is final for the day — the route that took
+  // it back is gone, by his word. Red-proof, this file alone: the DELETE route put back — this case went red.
+  it('cannot be taken back: no route answers, and the day stays ended', async () => {
     const id = account()
     await endDay(id, { ended_by: 'MOOD_GATE', note: '' })
-    expect((await takeBack(id)).status).toBe(204)
-    expect((await today(id)).day_end).toBeNull()
-    expect((await takeBack(id)).status).toBe(409)
+    expect((await takeBack(id)).status).toBe(404)
+    expect((await today(id)).day_end).toMatchObject({ ended_by: 'MOOD_GATE' })
   })
 
   it('refuses an unknown reason, a note of two lines, and a login with no measured clock', async () => {
