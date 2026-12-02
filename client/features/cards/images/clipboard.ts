@@ -1,3 +1,5 @@
+import type { ClipboardEvent } from 'react'
+
 /**
  * Getting images out of a clipboard or a drop, and letting everything else past.
  *
@@ -10,6 +12,40 @@
  * listener on the box looks right and silently breaks the app's headline feature: he types a note,
  * hits `Ctrl+V`, and nothing happens.
  */
+
+/**
+ * **The paste listener belongs on the form, not on the image box** — `CardFormFrame`'s, moved here whole with its reasoning
+ * (PAUSE-1, D-1124: the frame's length ceiling).
+ *
+ * A paste arrives at whatever has the caret — the body textarea, almost always, because he
+ * types the note and then pastes the chart. Events bubble *up*, so a listener on the image
+ * box below the fields would never see it: the headline feature of the whole app would do
+ * nothing, in the one flow it exists for. The form is the common ancestor.
+ *
+ * **And it must not hijack every paste.** `imageFilesFrom` returns nothing for a text
+ * clipboard, so a clipboard carrying no file at all is left entirely alone and pasting a
+ * paragraph of Farsi into the body still pastes Farsi. `preventDefault` is called only on
+ * the branch that actually took an image.
+ *
+ * A clipboard that *does* carry a file which is not an image is a different case: there is
+ * nothing to paste as text either, so it is refused out loud rather than silently. That was
+ * the gap — pasting the wrong thing looked exactly like the app being broken.
+ */
+export function pasteInto(add: (files: readonly File[]) => void, refuse: (notice: ImageNotice) => void): (event: ClipboardEvent<HTMLFormElement>) => void {
+  return (event) => {
+    const files = imageFilesFrom(event.clipboardData.items)
+    if (files.length > 0) {
+      event.preventDefault()
+      add(files)
+      return
+    }
+
+    if (event.clipboardData.files.length > 0) {
+      event.preventDefault()
+      refuse('notAnImage')
+    }
+  }
+}
 
 /**
  * The image files in a transfer, or an empty list.

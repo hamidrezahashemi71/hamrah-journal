@@ -7,6 +7,7 @@ import { Icon } from '../../design/icons/index.ts'
 import { useToast } from '../../design/index.ts'
 import { localDateTime } from '../../../shared/time.ts'
 import { usePlanFromCard } from '../live-trade/index.ts'
+import { usePlanBirth } from '../day-pause/index.ts'
 import { readBuildInputs } from '../plan-build/index.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import { readBarsRange } from './api.ts'
@@ -37,6 +38,7 @@ export function SignalsBox({ view, accountId, instruments, today }: { view: Sign
   const onPlan = usePlanFromCard()
   const [open, setOpen] = useState(() => today && readSignalsOpen(() => window.localStorage))
   const [reading, setReading] = useState<string | null>(null)
+  const shut = usePlanBirth(accountId) // a new plan while the day is paused (PAUSE-1, D-1124): the press shut, with why
   const toggle = (next: boolean): void => {
     if (today) writeSignalsOpen(() => window.localStorage, next)
     setOpen(next)
@@ -44,7 +46,7 @@ export function SignalsBox({ view, accountId, instruments, today }: { view: Sign
   const count = view?.signals.length ?? 0
 
   async function press(signal: Signal): Promise<void> {
-    if (onPlan === undefined) return
+    if (onPlan === undefined || shut !== null) return
     setReading(signal.id)
     try {
       // Item 29's line (D-1077): the bars since the signal, read beside the panel's inputs; a failed read opens the plan anyway.
@@ -71,7 +73,7 @@ export function SignalsBox({ view, accountId, instruments, today }: { view: Sign
     <SideBox marker="data-signals-box" title={today ? words.title : words.titlePast} closeLabel={today ? words.close : words.closePast} railLabel={words.rail} open={open} onToggle={toggle}
       railCount={count > 0 ? <span className="tabular">{count}</span> : null}
       railIcon={<Icon name="trend" size="glyph" />}>
-      <SignalList view={view} today={today} {...(onPlan === undefined ? {} : { plan: { reading, press: (signal: Signal) => { void press(signal) } } })} />
+      <SignalList view={view} today={today} {...(onPlan === undefined ? {} : { plan: { reading, shut, press: (signal: Signal) => { void press(signal) } } })} />
     </SideBox>
   )
 }

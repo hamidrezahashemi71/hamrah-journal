@@ -39,6 +39,12 @@ const fa: Words<typeof en> = {
     stay: 'در مکث بمان',
     now: 'همین حالا ادامه',
   },
+  birth: {
+    timed: (at: string): string => `روز تا ${at} در مکث است — تا آن وقت پلن تازه ساخته نمی‌شود.`,
+    open: 'روز در مکث است — تا ادامه ندهید پلن تازه ساخته نمی‌شود.',
+    kept: 'متن شما نگه داشته می‌شود.',
+  },
+  openedInPause: 'در مکث باز شد',
   brokerAt: (time: string): string => `${time} بروکر`,
 }
 

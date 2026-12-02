@@ -6354,7 +6354,7 @@ English is the source (O4). Latin digits. The plan's §7 numbers its 24 rows 1�
 | **25** | `consequences.sends` (same) — row 21 | its third line | No plan can be sent for the rest of the trading day. | تا پایان روز معاملاتی هیچ پلنی فرستاده نمی‌شود. |
 | **26** | `consequences.final` (same) — row 22, Q1 = B (his ruling of 2026-11-25 17:27: the stop is final for the day) | its fourth line — §81's «برگرداندن» and its `undo` are removed | This cannot be undone today. | این کار امروز برگشت ندارد. |
 | **27** | `consequences.paused` (same) — row 23 | its last line, only while paused | The pause ends with it. | مکث هم با آن تمام می‌شود. |
-| **28** | `openedInPause` (the #trade's View, `client/features/cards/kinds/trade/locale`) — row 24, ruled | one quiet line on a #trade opened by hand inside a pause | opened during a pause | در مکث باز شد |
+| **28** | `openedInPause` (`client/features/day-pause/locale`, drawn on the #trade's View) — row 24, ruled | one quiet line on a #trade opened by hand inside a pause | opened during a pause | در مکث باز شد |
 
 - **Rows 3–28 are the plan's §7 at once** (session 2 of PAUSE-1), so he rules on the whole section in one table; the strings of commits
   4b–6 are listed here before they are drawn. Row 2 (§7 row 18) is session 1's. Q1 = B is his ruling: §7 row 22's A line

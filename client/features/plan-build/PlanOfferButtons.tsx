@@ -5,6 +5,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
 import { AI_CHAT_WORDS } from '../ai-chat/locale/index.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
+import { ShutTip } from '../day-pause/index.ts'
 import { PLAN_BUILD_WORDS } from './locale/index.ts'
 import styles from './PlanBuild.module.css'
 import { usePlanPress } from './usePlanPress.ts'
@@ -30,7 +31,7 @@ export function PlanOfferButtons({ accountId, source, offer, instruments, onPlan
 }) {
   const words = useWords(PLAN_BUILD_WORDS)
   const chat = useWords(AI_CHAT_WORDS)
-  const { reading, press } = usePlanPress(accountId, instruments, onPlan)
+  const { reading, shut, press } = usePlanPress(accountId, instruments, onPlan)
 
   const bodyOf = (item: number) => (facts: PlanBuildFacts): string => {
     const zone = offer.holds === 'ZONES' ? offer.zones[item] : undefined
@@ -40,9 +41,11 @@ export function PlanOfferButtons({ accountId, source, offer, instruments, onPlan
   const requestOf = (item: number) => ('card_id' in source ? { account_id: accountId, card_id: source.card_id, item: 0 as const } : { account_id: accountId, message_id: source.message_id, item })
 
   const button = (key: string, label: string, item: number, side: Side | null) => (
-    <Button key={key} size="sm" variant="ghost" disabled={reading !== null} onClick={() => void press(key, requestOf(item), side, bodyOf(item))} data-plan-build={key} aria-busy={reading === key}>
-      {reading === key ? words.reading : label}
-    </Button>
+    <ShutTip key={key} shut={shut}>
+      <Button size="sm" variant="ghost" disabled={reading !== null} aria-disabled={shut === null ? undefined : true} onClick={() => void press(key, requestOf(item), side, bodyOf(item))} data-plan-build={key} aria-busy={reading === key}>
+        {reading === key ? words.reading : label}
+      </Button>
+    </ShutTip>
   )
 
   if (offer.holds === 'SCENARIO') return <span className={styles.offer}>{button('scenario', words.scenario, 0, null)}</span>

@@ -29,6 +29,8 @@ interface DayControlsProps {
   /** The month header's height in pixels, measured. */
   stickyOffset: number
   onPick: (kind: CardKindId) => void
+  /** The kinds a pause shuts now, each with why (PAUSE-1, D-1124) — the picker draws them shut. */
+  shut: ReadonlyMap<CardKindId, string>
   /**
    * The day sync's control, or nothing (a slot since day 18; the sync's alone since SYNC-1). Passed in rather
    * than rendered here, so this bar stays a bar: it knows where its controls sit and not what they read from. The
@@ -44,7 +46,7 @@ interface DayControlsProps {
   filter?: ReactNode
 }
 
-export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, sync, paste, filter }: DayControlsProps) {
+export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, shut, sync, paste, filter }: DayControlsProps) {
   const [panels, setPanels] = useState<HTMLDivElement | null>(null)
   const [bar, setBar] = useState<HTMLDivElement | null>(null)
   useScrollPaddingBelow(bar, stickyOffset)
@@ -57,7 +59,7 @@ export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, 
         data-sticky-bar
         style={{ '--sticky-offset': `${String(stickyOffset)}px` } as CSSProperties}
       >
-        <NewCardBar ref={pickerRef} variant="compact" disabled={disabled} onPick={onPick} />
+        <NewCardBar ref={pickerRef} variant="compact" disabled={disabled} shut={shut} onPick={onPick} />
         <BarSlotProvider value={panels}>{paste}</BarSlotProvider>
         <FoldControls folds={folds} />
         <BarSlotProvider value={panels}>{filter}</BarSlotProvider>

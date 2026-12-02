@@ -77,7 +77,7 @@
     border-color var(--motion-fast) var(--ease-out);
 }
 
-.kind:hover:not(:disabled) {
+.kind:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--bg-hover);
   border-color: var(--border-strong);
 }
@@ -87,7 +87,8 @@
   outline-offset: 2px;
 }
 
-.kind:disabled {
+.kind:disabled,
+.kind[aria-disabled='true'] {
   color: var(--text-disabled);
   cursor: default;
 }
@@ -111,7 +112,8 @@
   text-align: center;
 }
 
-.kind:disabled .shortcut {
+.kind:disabled .shortcut,
+.kind[aria-disabled='true'] .shortcut {
   color: var(--text-disabled);
   border-color: var(--bg-raised);
 }

@@ -4,6 +4,7 @@ import type { SignalHistoryRow } from '../../../shared/schemas/signal-history.ts
 import type { Signal } from '../../../shared/schemas/signal.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Money } from '../../design/index.ts'
+import { ShutTip } from '../day-pause/index.ts'
 import { SIGNALS_WORDS } from './locale/index.ts'
 import { signalRowView, signedR, verdictWord } from './rows.ts'
 import styles from './Signals.module.css'
@@ -11,6 +12,8 @@ import styles from './Signals.module.css'
 /** A row's «ساخت پلن»: which row is reading, and what a press does — absent where no plan can be opened. */
 export interface SignalPlanPress {
   readonly reading: string | null
+  /** Why no plan can be made now — the day is paused (PAUSE-1, D-1124): the press `aria-disabled`, its tooltip saying it. */
+  readonly shut: string | null
   readonly press: (signal: Signal) => void
 }
 
@@ -58,9 +61,11 @@ export function SignalRow({ signal, line, planned, currency, plan }: {
         <span className={styles.quiet} title={words.dayRuleTitle[judged.day_rule]} data-signal-day-rule={judged.day_rule}>{words.dayRule[judged.day_rule]}</span>
       )}
       {!planned && plan !== undefined && (
-        <Button variant="ghost" size="sm" disabled={plan.reading !== null} onClick={() => { plan.press(signal) }} data-signal-plan>
-          {plan.reading === row.id ? words.plan.reading : words.plan.make}
-        </Button>
+        <ShutTip shut={plan.shut}>
+          <Button variant="ghost" size="sm" disabled={plan.reading !== null} aria-disabled={plan.shut === null ? undefined : true} onClick={() => { plan.press(signal) }} data-signal-plan>
+            {plan.reading === row.id ? words.plan.reading : words.plan.make}
+          </Button>
+        </ShutTip>
       )}
       <div id={detail} className={styles.detail} hidden={!open} data-signal-detail>
         <bdi className="tabular" dir="ltr">{words.levels(row.e1, row.sl, row.tp)}</bdi>

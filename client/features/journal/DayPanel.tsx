@@ -24,6 +24,7 @@ import type { DayView, MonthView } from './api.ts'
 import { DayCaption } from './DayCaption.tsx'
 import { DayCards } from './DayCards.tsx'
 import { DayControls } from './DayControls.tsx'
+import { useShutKinds } from '../day-pause/index.ts'
 import { DayLimitNote } from './DayLimitNote.tsx'
 import { PlanFromCardContext } from '../live-trade/planFromCard.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
@@ -148,6 +149,7 @@ export function DayPanel({
   const filter = useCardFilter(accountId, day, dayView.data, openPlanIds)
   // The date row's far end, where today's «آیین پیش‌بازار» line stands (UX-11 item 20, D-1081).
   const [captionEnd, setCaptionEnd] = useState<HTMLDivElement | null>(null)
+  const shut = useShutKinds(accountId) // a #plan while the day is paused (PAUSE-1, D-1124): the picker's kind shut, with why
 
   return (
     // A news day's one mark on the view itself: its top edge (WRAP-2 item 2b) — nothing else recoloured.
@@ -160,7 +162,7 @@ export function DayPanel({
       <ClockNotice changes={clockChanges} accountId={accountId} />
       {day !== null && (
         <DayControls
-          folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync}
+          folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync} shut={shut}
           // Keyed by the place, so what one day's paste said is not still showing on the next (UX-4).
           paste={<PasteCardButton key={`${accountId}/${day}`} accountId={accountId} day={day} onPasted={onClosureChange} />}
           filter={<FilterControl filter={filter} tags={dayView.data?.tag_list ?? []} />}

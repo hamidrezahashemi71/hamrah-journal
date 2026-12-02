@@ -5,6 +5,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
+import { ShutTip } from '../day-pause/index.ts'
 import { PLAN_BUILD_WORDS } from '../plan-build/locale/index.ts'
 import { usePlanPress } from '../plan-build/usePlanPress.ts'
 import { PREP_WORDS } from './locale/index.ts'
@@ -26,7 +27,7 @@ export function PrepLevels({ cardId, accountId, view, instruments, onPlan }: {
 }) {
   const words = useWords(PREP_WORDS)
   const build = useWords(PLAN_BUILD_WORDS)
-  const { reading, press } = usePlanPress(accountId, instruments, onPlan ?? (() => undefined))
+  const { reading, shut, press } = usePlanPress(accountId, instruments, onPlan ?? (() => undefined))
   return (
     <ul className={styles.levels}>
       {view.levels.map((level) => {
@@ -37,10 +38,12 @@ export function PrepLevels({ cardId, accountId, view, instruments, onPlan }: {
             <span className="tabular" dir="ltr">{formatScaled(level.price_scaled, view.price_scale)}</span>
             <span className={styles.quiet} dir="ltr">×{level.touches_48h}</span>
             {onPlan === undefined ? null : (
-              <Button size="sm" variant="ghost" disabled={reading !== null} aria-busy={reading === key} data-plan-build={key}
-                onClick={() => void press(key, { account_id: accountId, prep_card_id: cardId, item: TRADABLE_PREP_KINDS.indexOf(level.kind) }, level.side, (facts) => planBodyOf(facts, words))}>
-                {reading === key ? build.reading : build.zone[level.side]}
-              </Button>
+              <ShutTip shut={shut}>
+                <Button size="sm" variant="ghost" disabled={reading !== null} aria-disabled={shut === null ? undefined : true} aria-busy={reading === key} data-plan-build={key}
+                  onClick={() => void press(key, { account_id: accountId, prep_card_id: cardId, item: TRADABLE_PREP_KINDS.indexOf(level.kind) }, level.side, (facts) => planBodyOf(facts, words))}>
+                  {reading === key ? build.reading : build.zone[level.side]}
+                </Button>
+              </ShutTip>
             )}
           </li>
         )

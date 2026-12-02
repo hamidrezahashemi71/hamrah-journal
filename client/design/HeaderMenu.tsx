@@ -1,6 +1,6 @@
 import { useDirection } from '@radix-ui/react-direction'
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { useState, type ReactNode } from 'react'
+import { createContext, use, useState, type ReactNode } from 'react'
 
 import { useCardOverflow } from './cardOverflow.tsx'
 import styles from './HeaderMenu.module.css'
@@ -22,11 +22,22 @@ import { portalTargetOf } from './portalTarget.ts'
  * stacking the menu must sit above the sticky day bar. **Inside a modal** — the lesson form's tags (TAG-2, D-1085) — the
  * portal is that dialog itself (`portalTargetOf`), for the page under a modal is inert.
  */
+const MenuClose = createContext<() => void>(() => undefined)
+
+/**
+ * **Closes the «…» it is drawn in** — for a command whose answer must be read before the menu goes (`HeaderMenuAction`
+ * `closes="when-answered"`): «تکثیر» refused while the day is paused says so inline (PAUSE-1, D-1124), and closes on success.
+ */
+export function useHeaderMenuClose(): () => void {
+  return use(MenuClose)
+}
+
 export function HeaderMenu({ label, children }: { label: string; children: ReactNode }) {
   const overflow = useCardOverflow()
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null)
+  const [open, setOpen] = useState(false)
   return (
-    <Menu.Root modal={false}>
+    <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
       <Menu.Trigger ref={setTrigger} className={styles.trigger} aria-label={label} title={label} data-card-menu>
         <span aria-hidden="true">⋯</span>
       </Menu.Trigger>
@@ -39,7 +50,7 @@ export function HeaderMenu({ label, children }: { label: string; children: React
             </Menu.Item>
           ))}
           {overflow.length > 0 && <Menu.Separator className={styles.separator} />}
-          {children}
+          <MenuClose value={() => { setOpen(false) }}>{children}</MenuClose>
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
@@ -96,10 +107,19 @@ export function HeaderMenuLink({ href, children }: { href: string; children: Rea
   )
 }
 
-/** A command: the menu closes and it runs — «خواندن», the keyboard's way to the read screen (READ-1). Shut while it may not. */
-export function HeaderMenuAction({ onSelect, disabled = false, children, ...data }: { onSelect: () => void; disabled?: boolean; children: ReactNode } & { [key: `data-${string}`]: string }) {
+/**
+ * A command: the menu closes and it runs — «خواندن», the keyboard's way to the read screen (READ-1). Shut while it may not.
+ * `closes` (rule 12): `at-once`, as every command; `when-answered` keeps the menu open until the command closes it
+ * (`useHeaderMenuClose`) — so a refusal is said in the menu, inline (D-818), never lost with it.
+ */
+export function HeaderMenuAction({ onSelect, disabled = false, closes = 'at-once', children, ...data }: {
+  onSelect: () => void
+  disabled?: boolean
+  closes?: 'at-once' | 'when-answered'
+  children: ReactNode
+} & { [key: `data-${string}`]: string }) {
   return (
-    <Menu.Item className={styles.item} disabled={disabled} onSelect={onSelect} {...data}>
+    <Menu.Item className={styles.item} disabled={disabled} onSelect={(event) => { if (closes === 'when-answered') event.preventDefault(); onSelect() }} {...data}>
       {children}
     </Menu.Item>
   )

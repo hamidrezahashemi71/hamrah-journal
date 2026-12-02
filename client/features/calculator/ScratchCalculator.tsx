@@ -10,6 +10,7 @@ import { MoneyField } from '../cards/CardFields.tsx'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { CALCULATOR_WORDS } from './locale/index.ts'
+import { ShutTip, usePlanBirth } from '../day-pause/index.ts'
 import { EntryFromQuote } from './EntryFromQuote.tsx'
 import { openingSymbol, readLastSymbol, writeLastSymbol } from './entryFromQuote.ts'
 import { planSeedOf } from './planSeed.ts'
@@ -81,6 +82,7 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
   const words = useWords(CALCULATOR_WORDS)
   const riskWords = useWords(RISK_WORDS)
   const common = useWords(COMMON_WORDS)
+  const shut = usePlanBirth(accountId ?? null) // «ساخت #plan از محاسبه» while the day is paused: shut, with why (PAUSE-1, D-1124)
 
   /**
    * `undefined` until he picks, so the single instrument is offered — when it is the only one (D-273) — or, with
@@ -154,9 +156,11 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
       footer={
         <>
           {onPlan !== undefined && (
-            <Button variant="primary" disabled={seed === null} data-calculator="to-plan" {...(seed === null ? { 'aria-describedby': needsId } : {})} onClick={() => { if (seed !== null) onPlan(seed) }}>
-              {words.toPlan}
-            </Button>
+            <ShutTip shut={shut}>
+              <Button variant="primary" disabled={seed === null} aria-disabled={shut === null ? undefined : true} data-calculator="to-plan" {...(seed === null ? { 'aria-describedby': needsId } : {})} onClick={() => { if (seed !== null && shut === null) onPlan(seed) }}>
+                {words.toPlan}
+              </Button>
+            </ShutTip>
           )}
           <Button variant="secondary" onClick={onClose}>
             {common.close}

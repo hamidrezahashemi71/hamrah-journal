@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import { NewCardBar } from './NewCardBar.tsx'
 
@@ -34,5 +35,37 @@ describe('the new-card picker in the day’s bar', () => {
   it('draws no "New" label in the bar', () => {
     expect(html('compact')).not.toContain('>New<')
     expect(html('bar')).toContain('>New<')
+  })
+})
+
+/**
+ * **A kind shut while the day is paused** (PAUSE-1 §2.3, D-1124): `aria-disabled`, kept in the Tab order (never `disabled`) with
+ * its digit and its spoken name, and the trigger of a tooltip (Radix's closed state on it) that says why; every other kind
+ * drawn exactly as before. Red-proofs, this file alone: `shut` ignored; a shut kind drawn `disabled` (out of the Tab order).
+ */
+describe('the picker with a kind shut', () => {
+  const SENTENCE = 'The day is paused until 14:30 broker — no new plan until then.'
+  const shutHtml = (shut?: ReadonlyMap<CardKindId, string>): string =>
+    renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(NewCardBar, { variant: 'compact', onPick: () => undefined, ...(shut === undefined ? {} : { shut }) })))
+  const tagOf = (markup: string, kind: string): string => {
+    const at = markup.indexOf(`data-new-card="${kind}"`)
+    return markup.slice(markup.lastIndexOf('<button', at), markup.indexOf('>', at) + 1)
+  }
+
+  it('draws the shut kind aria-disabled, in the Tab order, with its digit and name, as a tooltip’s trigger', () => {
+    const markup = shutHtml(new Map([['PLAN', SENTENCE]]))
+    const plan = tagOf(markup, 'PLAN')
+    expect(plan).toContain('aria-disabled="true"')
+    expect(plan).not.toMatch(/\sdisabled=""/)
+    expect(plan).toContain('data-state="closed"')
+    expect(plan).toContain('aria-label="Plan, shortcut 2"')
+  })
+
+  it('leaves every other kind exactly as it was', () => {
+    const shut = shutHtml(new Map([['PLAN', SENTENCE]]))
+    const open = shutHtml()
+    for (const kind of ['ANALYSIS', 'TRADE', 'RESULT', 'NOTE']) expect(tagOf(shut, kind)).toBe(tagOf(open, kind))
+    expect(tagOf(open, 'PLAN')).not.toContain('aria-disabled')
+    expect(tagOf(open, 'PLAN')).not.toContain('data-state')
   })
 })

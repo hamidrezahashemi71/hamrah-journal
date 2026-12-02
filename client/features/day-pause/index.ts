@@ -1,6 +1,7 @@
 /**
- * **«مکث»'s door** (PAUSE-1, D-1122; C11): what another feature may use of a pause — the strip's presses, and the state's
- * words for «وضعیت روز»'s folded line.
+ * **«مکث»'s door** (PAUSE-1, D-1122; C11): what another feature may use of a pause — the strip's presses, the state's words for
+ * «وضعیت روز»'s folded line, and every door of a new plan shut with its one sentence (D-1124).
  */
 export { PauseControls } from './PauseControls.tsx'
 export { usePauseLine } from './usePauseLine.ts'
+export { isPausedRefusal, ShutTip, useFormBirth, usePausedRefusalText, usePlanBirth, useShutKinds, type FormBirth } from './birth.tsx'

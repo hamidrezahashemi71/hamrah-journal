@@ -10,11 +10,12 @@ import { CardWhenFields } from './CardWhenFields.tsx'
 import { DraftNotice } from './DraftNotice.tsx'
 import type { DraftContent } from './draft.ts'
 import { commitImages } from './images/api.ts'
-import { imageFilesFrom, type ImageNotice } from './images/clipboard.ts'
+import { pasteInto, type ImageNotice } from './images/clipboard.ts'
 import { ImageDropZone } from './images/ImageDropZone.tsx'
 import { ImageStrip } from './images/ImageStrip.tsx'
 import { useStagedImages } from './images/useStagedImages.ts'
 import { useKindLabel } from './kindLabel.ts'
+import { usePausedBirth } from './pausedBirth.ts'
 import type { AttachImages, CardPayload, CardWriteInput } from './kinds/types.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import { normaliseTimeInput } from './time.ts'
@@ -132,6 +133,7 @@ export function CardFormFrame({
 
   const media = useStagedImages(images)
   const chord = useSaveChord()
+  const birth = usePausedBirth(card, definition) // a new #plan while the day is paused: refused here, said in the action row (D-1124)
 
   /**
    * **A draft holds text and field values. It cannot hold screenshots** — they are `File` objects,
@@ -171,7 +173,7 @@ export function CardFormFrame({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    if (inFlight.current) return
+    if (inFlight.current || birth.shut) return // a shut birth writes nothing; the text stays (the draft is kept as typed)
     setTimeError(null)
 
     const payload = buildPayload()
@@ -219,6 +221,7 @@ export function CardFormFrame({
       else draft.clear()
     } catch (cause: unknown) {
       // Nothing is cleared: what was typed and pasted stays, beside the server's own message (D-025).
+      if (birth.held(cause)) return // 409 PAUSED: said in the action row, in his words — never a toast of English
       say({ key: 'card-save', tone: 'error', text: errorText(cause, words.form.saveError) })
       return
     } finally {
@@ -238,40 +241,8 @@ export function CardFormFrame({
       // window (`useSaveChord`, UX-12 item 1, D-1091); either way the box is left first, as a click on Save leaves it (11d).
       ref={chord.form}
       onKeyDown={chord.onKeyDown}
-      /**
-       * **The paste listener belongs on the form, not on the image box.**
-       *
-       * A paste arrives at whatever has the caret — the body textarea, almost always, because he
-       * types the note and then pastes the chart. Events bubble *up*, so a listener on the image
-       * box below the fields would never see it: the headline feature of the whole app would do
-       * nothing, in the one flow it exists for. The form is the common ancestor.
-       *
-       * **And it must not hijack every paste.** `imageFilesFrom` returns nothing for a text
-       * clipboard, so a clipboard carrying no file at all is left entirely alone and pasting a
-       * paragraph of Farsi into the body still pastes Farsi. `preventDefault` is called only on
-       * the branch that actually took an image.
-       *
-       * A clipboard that *does* carry a file which is not an image is a different case: there is
-       * nothing to paste as text either, so it is refused out loud rather than silently. That was
-       * the gap — pasting the wrong thing looked exactly like the app being broken.
-       */
-      onPaste={
-        definition.hasImages
-          ? (event) => {
-              const files = imageFilesFrom(event.clipboardData.items)
-              if (files.length > 0) {
-                event.preventDefault()
-                addFiles(files)
-                return
-              }
-
-              if (event.clipboardData.files.length > 0) {
-                event.preventDefault()
-                setImageNotice('notAnImage')
-              }
-            }
-          : undefined
-      }
+      // The form's paste — Ctrl+V, the app's headline feature: why it is the form's and how it leaves text alone, in `pasteInto`.
+      onPaste={definition.hasImages ? pasteInto(addFiles, setImageNotice) : undefined}
     >
       {/*
         What the form found unsaved, and — the part that matters — what could not come back with
@@ -316,9 +287,9 @@ export function CardFormFrame({
       />
 
       {/* Always in reach while the form scrolls, its refusal with it (UX-11 item 23, D-1066); the #note's layout places it. */}
-      <ActionRow ground="dialog" className={styles.actions} message={formError === undefined ? undefined : <p className={styles.error} role="alert">{formError}</p>}>
+      <ActionRow ground="dialog" className={styles.actions} message={(birth.line ?? formError) === undefined ? undefined : <p className={styles.error} role="alert" data-form-refusal>{birth.line ?? formError}</p>}>
         <Button variant="secondary" onClick={onCancel}>{common.cancel}</Button>
-        <Button variant="primary" type="submit" disabled={saving}>
+        <Button variant="primary" type="submit" disabled={saving} aria-disabled={birth.shut || undefined}>
           {saving ? words.form.saving : card === undefined ? words.kinds.add(kindLabel) : words.form.saveChanges}
         </Button>
       </ActionRow>

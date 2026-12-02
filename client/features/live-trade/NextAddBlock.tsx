@@ -17,6 +17,7 @@ import { formatLots } from '../cards/risk/format.ts'
 import { LIVE_TRADE_WORDS } from './locale/index.ts'
 import { nextAdd } from './nextAdd.ts'
 import { usePlanFromCard } from './planFromCard.ts'
+import { ShutTip, usePlanBirth } from '../day-pause/index.ts'
 import styles from './LiveTrade.module.css'
 
 /**
@@ -35,6 +36,7 @@ export function NextAddBlock({ card, symbol, instrument, quote, currency }: {
   const sizingWords = useWords(SIZING_WORDS)
   const watched = watchedSizing(useDayGuard(), card.account_id)
   const plan = usePlanFromCard()
+  const shut = usePlanBirth(card.account_id) // a new plan while the day is paused (PAUSE-1, D-1124)
   // Prefilled with this leg's own stop when set, as a distance in the price's units (owner's ruling: never points).
   const [text, setText] = useState(() => (instrument === null || card.entry_price_scaled === null || card.stop_price_scaled === null
     ? '' : formatScaled(Math.abs(card.entry_price_scaled - card.stop_price_scaled), instrument.price_scale)))
@@ -77,7 +79,9 @@ export function NextAddBlock({ card, symbol, instrument, quote, currency }: {
           </Field>
         </div>
         {seed !== null && plan !== undefined && (
-          <Button variant="ghost" size="sm" title={words.planHint} onClick={() => { plan(seed) }} data-next-add-plan>{words.plan}</Button>
+          <ShutTip shut={shut}>
+            <Button variant="ghost" size="sm" title={shut === null ? words.planHint : undefined} aria-disabled={shut === null ? undefined : true} onClick={() => { if (shut === null) plan(seed) }} data-next-add-plan>{words.plan}</Button>
+          </ShutTip>
         )}
       </div>
       <p className={styles.quote} data-next-add-answer>

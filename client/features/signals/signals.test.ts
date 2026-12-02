@@ -24,7 +24,7 @@ const view = (signals: Signal[], reading: SignalsDayView['reading'] = 'OK', plan
 const html = (language: Language, shown: SignalsDayView | null, plan?: SignalPlanPress): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(SignalList, { view: shown, ...(plan === undefined ? {} : { plan }) })))
 const LATER = { ...SIGNAL, id: 'c9b6a3b7-1f4d-4d62-8b2e-6e8e4d1f0b22', signal_time: SIGNAL.signal_time + 3600 }
-const PRESS: SignalPlanPress = { reading: null, press: () => undefined }
+const PRESS: SignalPlanPress = { reading: null, shut: null, press: () => undefined } // PAUSE-1: no pause in force
 
 describe('a row', () => {
   it('is on his clock — the broker\'s 10:51 at +03:00 is the instant 07:51 UTC — with the broker\'s minute kept', () => {
@@ -102,8 +102,21 @@ describe('newest first, and a #plan from a row (UX-11 item 29, D-1052)', () => {
   })
 
   it('says which row is reading, and holds every press while one reads', () => {
-    const markup = html('en', view([SIGNAL, LATER]), { reading: SIGNAL.id, press: () => undefined })
+    const markup = html('en', view([SIGNAL, LATER]), { reading: SIGNAL.id, shut: null, press: () => undefined })
     expect(markup).toContain('Reading…')
     expect(markup.match(/<button[^>]*disabled=""/g)).toHaveLength(2)
+  })
+
+  // PAUSE-1 (D-1124): a new plan while the day is paused — each «ساخت پلن» aria-disabled (kept in the Tab order) as a tooltip's
+  // trigger that says why. Red-proof, this file alone: `shut` ignored by the row — this case went red.
+  it('draws every «ساخت پلن» shut while the day is paused, still in the Tab order', () => {
+    const markup = html('en', view([SIGNAL, LATER]), { reading: null, shut: 'The day is paused — no new plan until you resume.', press: () => undefined })
+    const presses = markup.match(/<button[^>]*data-signal-plan(?!ned)[^>]*>/g) ?? []
+    expect(presses).toHaveLength(2)
+    for (const press of presses) {
+      expect(press).toContain('aria-disabled="true"')
+      expect(press).toContain('data-state="closed"')
+      expect(press).not.toMatch(/\sdisabled=""/)
+    }
   })
 })

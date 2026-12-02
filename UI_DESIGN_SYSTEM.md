@@ -426,8 +426,9 @@ Source: `client/design/PointMenu.tsx` · Exports: `PointMenu`
 - Don't: an entry that is not also in the card's «…» — a right click alone is not discoverable, and touch has none.
 
 ### HeaderMenu
-Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuAction`, `HeaderMenuCheck`, `HeaderMenuFold`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuNote`, `HeaderMenuSeparator`
+Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuAction`, `HeaderMenuCheck`, `HeaderMenuFold`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuNote`, `HeaderMenuSeparator`, `useHeaderMenuClose`
 - A card's «…» (Radix DropdownMenu, portalled above the sticky bar): tag ticks, one link out, overflowed actions, and a command (`HeaderMenuAction`: «خواندن», READ-1).
+- **A command whose answer is read in the menu** (`closes="when-answered"`, PAUSE-1, D-1124): the menu stays open while it is answered; the command closes it on success (`useHeaderMenuClose`), and a refusal stays inline in a `HeaderMenuNote` (D-818) — «تکثیر» refused while the day is paused. Every other command closes at once.
 - A list folded under one item (`HeaderMenuFold`, UX-10A item 1): one press opens or folds it, the menu stays open, `aria-expanded` says which, the chevron turned by the page's direction — «زیر کارتی قدیمی‌تر»'s cards, folded by default.
 - **Inside a modal** (TAG-2, D-1085): the menu is drawn inside the `<dialog>` its trigger sits in (`portalTargetOf`), for a modal's page is inert — the lesson form's tags; anywhere else on `body`, as every card's. Esc closes the menu, never the modal under it (Radix takes it first, D-149).
 - **His tags, one component** (TAG-2, D-1084): `TagPicker` (sections — one «برچسب‌ها», or one per account by its name — ticks that keep the menu open, «مدیریت برچسب‌ها») and `TagChipList` (`of` `card` | `lesson`) live in `client/features/tags` behind its `index.ts`; a card's header and a lesson's row and form use them. Don't: a second tag picker or chip.
@@ -467,7 +468,7 @@ Source: `client/features/day-status/DayStatus.tsx`, `client/features/backup/Back
 - Open state remembered per browser where it matters. Don't: a clickable `div`; colour as the summary.
 
 ### «مکث» and «پایان روز» — the day's two presses (PAUSE-1)
-Source: `client/features/day-pause/PauseControls.tsx`, `client/features/day-pause/PauseMenu.tsx`, `client/features/day-end/DayEndButton.tsx`
+Source: `client/features/day-pause/PauseControls.tsx`, `client/features/day-pause/PauseMenu.tsx`, `client/features/day-end/DayEndButton.tsx`, `client/features/day-pause/birth.tsx`
 - **Where** (his screenshot, 2026-11-25): the strip's end row in «وضعیت روز», today only, with a measured clock, at its inline end —
   in reading order the written state while paused · pause ⇄ play (one `IconButton` `mark`, two faces) · the day's stop. The ★'s
   20-px boxes, `--space-1` apart, the words `--space-2` before them. **The row stays one line high** (D-638): the boxes overhang
@@ -487,7 +488,15 @@ Source: `client/features/day-pause/PauseControls.tsx`, `client/features/day-paus
   «این کار امروز برگشت ندارد»; the pause ending with it, while paused), then the six reasons; «پایان روز» is the `danger` press,
   shut until a reason is chosen, and **Enter never confirms** (the first focus is the first chip). Final for the day: an ended
   day says why, with nothing to take it back (his Q1 = B).
-- Don't: a colour for the state; a pause carried past the day's end; a third press on the row; a confirm on Enter.
+- **Every door of a new plan, shut while paused** (D-1124; his ruling: "every way a plan is born is shut"): the bar's «پلن», each
+  «ساخت #plan» (an #analysis, the prep, the routine, the AI's answers), a signal's and the next add's «پلن», the calculator's
+  press — each `aria-disabled`, **kept in the Tab order**, the one sentence («روز تا 14:30 بروکر در مکث است — …») its tooltip on
+  hover and on focus; no toast (law 2: the state is on the page). `N` then the digit opens nothing and puts the focus on the
+  shut kind. The plan form's action row says the sentence and «متن شما نگه داشته می‌شود.», its «ذخیره» `aria-disabled`, the chord
+  refused the same; «تکثیر» shut with the sentence. A 409 `PAUSED` the page did not see coming is said in the same places.
+  The child card under a card (#note, #analysis) stays open: a pause stops new risk, not the journal.
+- Don't: a colour for the state; a pause carried past the day's end; a third press on the row; a confirm on Enter; a hidden
+  door (a press that vanishes says nothing).
 
 ### SideColumn box
 Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/SideColumn.tsx`
@@ -752,7 +761,9 @@ Source: `client/features/plan-duplicate/DuplicateMenuItem.tsx`
 - The first entry of a #plan's «…» (his ruling of 2026-11-25), over «برچسب‌ها» — one press, no form: a new open plan with every field
   of this one, drawn under it, never sent; the toast «پلن تکثیر شد» with «واگرد» for fifteen seconds. Nothing opens (D-1116).
 - Whether it is offered is the server's to say, asked as the menu opens: **shut until it answers** — in its place from the first
-  frame, so nothing moves under the pointer — and, not offered, shut with its reason in one `HeaderMenuNote`.
+  frame, so nothing moves under the pointer — and, not offered, shut with its reason in one `HeaderMenuNote`. **While the day is
+  paused** (PAUSE-1, D-1124) shut with the pause's sentence instead; the menu stays open while a press is answered
+  (`closes="when-answered"`), so a 409 `PAUSED` is said there, inline — never a toast of English.
 - Drawn under its source it is an ordinary plan: its «متاتریدر», «لغو سفارش», gates and folded prices at full use — a nested row
   steps its type and its space down (`[data-nest]`), never what it offers.
 - Don't: a form; a send, or a send dialog, opened by it; an offer decided on the page.

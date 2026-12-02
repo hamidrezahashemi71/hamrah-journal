@@ -42,6 +42,14 @@ export function stateTip(pause: DayPause, clock: DayClock, words: Words): string
   return words.state.tip(timeAt(clock, Date.parse(pause.paused_at), words), timeAt(clock, end, words), localTime(end))
 }
 
+/**
+ * **The sentence every shut door of a new plan says** (§156 row 20): until when, on the day's clock — or until he resumes.
+ * Takes only the span and the end, so a refusal's own `until` (a 409 the page did not see coming) is said the same way.
+ */
+export function birthSentence(pause: Pick<DayPause, 'span' | 'ends_at'>, clock: DayClock, words: Words): string {
+  return pause.span === 'TIMED' ? words.birth.timed(timeAt(clock, Date.parse(pause.ends_at), words)) : words.birth.open
+}
+
 /** One line of the popover: what it sends, its words, and — shut — why. */
 export interface ChoiceRow {
   readonly key: string

@@ -6,6 +6,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { useToast } from '../../design/index.ts'
+import { usePlanBirth } from '../day-pause/index.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { useSettingsLists } from '../settings/lists.ts'
 import { readBuildInputs, readPlanBuild } from './api.ts'
@@ -35,6 +36,8 @@ export function gapLines(derivation: Derivation, facts: PlanBuildFacts, words: W
 export interface PlanPress {
   /** The key of the button whose press is reading, or null. */
   readonly reading: string | null
+  /** Why no plan can be made now — the day is paused (PAUSE-1, D-1124): each «ساخت #plan» drawn `aria-disabled` with it. */
+  readonly shut: string | null
   readonly press: (key: string, request: PlanBuildRequest, side: Side | null, bodyOf: (facts: PlanBuildFacts) => string) => Promise<void>
 }
 
@@ -43,8 +46,10 @@ export function usePlanPress(accountId: string, instruments: readonly Instrument
   const say = useToast()
   const { setups } = useSettingsLists()
   const [reading, setReading] = useState<string | null>(null)
+  const shut = usePlanBirth(accountId)
 
   async function press(key: string, request: PlanBuildRequest, side: Side | null, bodyOf: (facts: PlanBuildFacts) => string): Promise<void> {
+    if (shut !== null) return // a shut door opens nothing: its tooltip already says why
     setReading(key)
     try {
       const [answer, inputs] = await Promise.all([readPlanBuild(request), readBuildInputs(accountId)])
@@ -64,5 +69,5 @@ export function usePlanPress(accountId: string, instruments: readonly Instrument
     }
   }
 
-  return { reading, press }
+  return { reading, shut, press }
 }

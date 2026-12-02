@@ -41,6 +41,14 @@ const en = {
     stay: 'Stay paused',
     now: 'Resume now',
   },
+  /** Every door of a new plan, shut while paused (§156 rows 20–21): its tooltip, the form's line, «تکثیر»'s note. */
+  birth: {
+    timed: (at: string): string => `The day is paused until ${at} — no new plan until then.`,
+    open: 'The day is paused — no new plan until you resume.',
+    kept: 'Your text is kept.',
+  },
+  /** One quiet line on a #trade opened by hand inside a pause (ruled; §156 row 28). */
+  openedInPause: 'opened during a pause',
   /** A broker clock's time, said as such («14:30 بروکر»); his own clock's is the bare time. */
   brokerAt: (time: string): string => `${time} broker`,
 }

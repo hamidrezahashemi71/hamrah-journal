@@ -5,7 +5,8 @@ import type { GuardStatus } from '../shared/live-guard/status.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
-import { todayAndYesterday } from './journal-api.ts'
+import { postCard, todayAndYesterday } from './journal-api.ts'
+import { newCardButton } from './kind-row.ts'
 
 /**
  * **«مکث» on screen** (PAUSE-1, D-1119…D-1122) — his journey through the presses on «وضعیت روز»'s end row. The rules are the
@@ -123,6 +124,72 @@ test('«Until…» opens a time box whose keys are its own: a typed "1" stays in
   await expect(page.locator('[data-day-pause-menu]')).toContainText('your time')
   await page.keyboard.press('Enter')
   await expect(page.locator('[data-day-pause-state="TIMED"]')).toHaveText(`Paused until ${typed}`)
+})
+
+/**
+ * **Every door of a new plan, shut while paused** (PAUSE-1 §2.3, D-1124): the bar's «Plan» `aria-disabled` and its tooltip saying
+ * why; `N` then `2` opens nothing and puts the focus on it; «Duplicate» shut with the sentence; a plan form opened before a pause
+ * set elsewhere (another tab, by the API here) refuses its save in its own action row and keeps the text; resumed, all open.
+ * The #note under a card stays open. (S6's ✖ row in the send dialog is `plan-executor.spec`'s; its words, the send-gates tests'.)
+ */
+test('while paused every door of a new plan is shut and says why — the bar, N then 2, «Duplicate», a form left open', async ({ page }, testInfo) => {
+  const accountId = await openToday(page, `Pause doors (${testInfo.project.name})`)
+  const { today } = todayAndYesterday()
+  const plan = await postCard(page, {
+    account_id: accountId, kind: 'PLAN', day: today, occurred_at: `${today}T00:01:00+03:30`, body: 'sell the retest',
+    symbol: 'XAUUSD', direction: 'SHORT', entry_price_scaled: 416_000, stop_price_scaled: 416_500, target_price_scaled: 415_000,
+  })
+  await page.reload()
+  const bar = newCardButton(page, 'PLAN')
+  await expect(bar).toBeEnabled()
+
+  // A form opened before the pause; the pause set elsewhere (another tab) — the page has not read it yet.
+  await page.keyboard.press('n')
+  await page.keyboard.press('2')
+  const form = page.getByRole('dialog')
+  await form.locator('textarea').first().fill('a plan half written')
+  const paused = await page.request.put(`/api/day-mood/accounts/${accountId}/day-pause`, { data: { until: 'minutes', minutes: 30 } })
+  expect(paused.status()).toBe(201)
+  await page.keyboard.press('Control+Enter')
+  await expect(form.locator('[data-form-refusal]')).toContainText(/^The day is paused until \d\d:\d\d — no new plan until then\. Your text is kept\.$/)
+  await expect(form).toBeVisible()
+  await expect(form.locator('textarea').first()).toHaveValue('a plan half written')
+  await expect(page.locator('[data-toast]')).toHaveCount(0) // never a toast of English
+  await form.locator('[data-dialog-close]').click()
+  const discard = page.locator('[data-discard="close"]')
+  if (await discard.count() > 0) await discard.click()
+
+  // The bar: shut, kept in the Tab order, its tooltip saying why.
+  await expect(bar).toHaveAttribute('aria-disabled', 'true')
+  await bar.hover()
+  await expect(page.locator('[data-tooltip]').filter({ hasText: 'The day is paused until' })).toBeVisible()
+  await bar.click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // N, then 2: nothing opens — the focus goes to the shut «Plan», whose tooltip says why on focus.
+  await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() })
+  await page.keyboard.press('n')
+  await page.keyboard.press('2')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(bar).toBeFocused()
+
+  // «Duplicate»: shut with the sentence.
+  const card = page.locator(`[data-card-id="${plan.id}"]`)
+  await card.locator('[data-card-chip]').hover()
+  await card.locator('[data-card-menu]').click()
+  const duplicate = page.locator('[data-card-menu-content] [data-duplicate]')
+  await expect(duplicate).toHaveAttribute('data-duplicate', 'paused')
+  await expect(page.locator('[data-card-menu-content]')).toContainText('The day is paused until')
+  // The #note under this card stays open: a pause shuts a plan's birth, not the journal.
+  await expect(page.locator('[data-card-menu-content]').getByText('Note under this card')).not.toHaveAttribute('aria-disabled', 'true')
+  await page.keyboard.press('Escape')
+
+  // Resumed (no question: asked only before a timed pause's end — here pressed at once, so it asks; «Resume now»).
+  await page.locator('[data-day-pause-resume]').click()
+  await page.getByRole('dialog').locator('[data-day-pause-resume-now]').click()
+  await expect(bar).not.toHaveAttribute('aria-disabled', 'true')
+  await bar.click()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
 })
 
 /** The stop (PAUSE-1 §2.7, D-1123): the square says what ending does before why, and Enter as it opens ends nothing. */

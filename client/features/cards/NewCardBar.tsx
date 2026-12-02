@@ -3,6 +3,7 @@ import type { CSSProperties, Ref } from 'react'
 import { WRITABLE_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { Tooltip } from '../../design/index.ts'
 import { useKindName } from './kinds/index.ts'
 import { digitForKind } from './keymap.ts'
 import { CARDS_WORDS } from './locale/index.ts'
@@ -35,13 +36,19 @@ interface NewCardBarProps {
   variant?: NewCardBarVariant
   disabled?: boolean
   /**
+   * The kinds shut now, each with why (PAUSE-1, D-1124: a #plan while the day is paused) — computed by the caller from the
+   * registry's `whilePaused`, never a kind named. A shut kind is `aria-disabled`, keeps its Tab stop and its digit, and its
+   * tooltip says the sentence; a press opens nothing.
+   */
+  shut?: ReadonlyMap<CardKindId, string>
+  /**
    * Where `N` sends focus. A plain prop, not `forwardRef` — React 19 passes `ref` like anything
    * else (`react19-no-forwardref`).
    */
   ref?: Ref<HTMLDivElement>
 }
 
-export function NewCardBar({ onPick, variant = 'bar', disabled = false, ref }: NewCardBarProps) {
+export function NewCardBar({ onPick, variant = 'bar', disabled = false, shut, ref }: NewCardBarProps) {
   const words = useWords(CARDS_WORDS).picker
   const nameOf = useKindName()
 
@@ -50,13 +57,14 @@ export function NewCardBar({ onPick, variant = 'bar', disabled = false, ref }: N
       {variant === 'bar' && <span className={styles.label}>{words.new}</span>}
       {WRITABLE_KIND_LIST.map((definition) => {
         const digit = digitForKind(definition.id)
-
-        return (
+        const why = shut?.get(definition.id)
+        const button = (
           <button
             key={definition.id}
             type="button"
             className={styles.kind}
             disabled={disabled}
+            aria-disabled={why === undefined ? undefined : true}
             // The registry names a token; this resolves it — the same contract `CardShell` uses, so
             // a kind's colour is declared once and read everywhere.
             style={{ '--kind-accent': `var(--${definition.accent})` } as CSSProperties}
@@ -64,7 +72,7 @@ export function NewCardBar({ onPick, variant = 'bar', disabled = false, ref }: N
             // spoken rather than left as a bare digit a screen reader would read as part of it.
             {...(digit === null ? {} : { 'aria-label': words.shortcut(nameOf(definition.id), digit) })}
             data-new-card={definition.id}
-            onClick={() => { onPick(definition.id) }}
+            onClick={() => { if (why === undefined) onPick(definition.id) }}
           >
             {/* The kind's name (UX-11 item 5, D-1040) — Latin in English, his word in Farsi, so its own direction. */}
             <bdi dir="auto">{nameOf(definition.id)}</bdi>
@@ -85,6 +93,7 @@ export function NewCardBar({ onPick, variant = 'bar', disabled = false, ref }: N
             )}
           </button>
         )
+        return why === undefined ? button : <Tooltip key={definition.id} text={why}>{button}</Tooltip>
       })}
     </div>
   )

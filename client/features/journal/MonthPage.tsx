@@ -32,6 +32,7 @@ import { MonthHeader } from './MonthHeader.tsx'
 import { monthOf, shiftDay, shiftMonth } from './month.ts'
 import { useMonthData } from './useMonthData.ts'
 import { usePlanFromCalculator } from './usePlanFromCalculator.ts'
+import { usePickKind } from './usePickKind.ts'
 import { useStickyStack } from './useStickyOffset.ts'
 import { NoInstrumentScope } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './MonthPage.module.css'
@@ -67,6 +68,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: announceDayChanged })
 
   const pickerRef = useRef<HTMLDivElement>(null)
+  const pickKind = usePickKind(accountId, (kind) => { setComposing({ mode: 'create', kind }) }, pickerRef) // the bar's and the digit's one way (D-1124)
   // The day's controls stick beneath the top bar and — while «وضعیت روز» is folded — the header, both measured (§4, D-809).
   const [statusOpen, setStatusOpen] = useDayStatusOpen()
   const { toolbarRef, headerRef, toolbar, stickyOffset } = useStickyStack(statusOpen)
@@ -83,7 +85,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
     ...(day === null
       ? {}
       : {
-          onPickKind: (kind) => { setComposing({ mode: 'create', kind }) },
+          onPickKind: pickKind,
           // `N` does not open anything — it moves focus to the picker, which is where the digits are
           // shown. The app has no "New card" step to open (the buttons *are* the picker), so a key
           // that invented one would add the keystroke the bar exists to remove.
@@ -193,7 +195,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           instruments={instrumentRows}
           recordable={recordable} openPlanIds={openPlanIds}
           deletion={deletion}
-          onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
+          onPick={pickKind}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }} onUnder={(kind, parent) => { setComposing({ mode: 'under', kind, parent }) }}
           onRecord={startRecording} onClosureChange={announceDayChanged} onPlan={canRecord ? planFrom.start : undefined}
           onStepDay={day === null ? undefined : (step) => { stepDay(day, step) }}
