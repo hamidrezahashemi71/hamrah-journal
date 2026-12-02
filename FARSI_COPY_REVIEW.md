@@ -6359,3 +6359,47 @@ English is the source (O4). Latin digits. The plan's §7 numbers its 24 rows 1�
 - **Rows 3–28 are the plan's §7 at once** (session 2 of PAUSE-1), so he rules on the whole section in one table; the strings of commits
   4b–6 are listed here before they are drawn. Row 2 (§7 row 18) is session 1's. Q1 = B is his ruling: §7 row 22's A line
   («برگرداندن» روز را امروز برمی‌گرداند …) is not built.
+
+## 157. CHART-1 — «چارت»: his levels on the MetaTrader chart, the indicator's own tab, the plan's two more lines (D-1126 …) — **APPROVED** by the owner, 2026-12-03 03:01 — every row as proposed, **except rows 4, 26 and 36 in Claude's recommended words** (shown to him in one table at the start of CHART-1's session 1, `specs\plans\CHART-1_PLAN.md` §7)
+
+English is the source (O4). Latin digits. The numbers are the plan's §7 rows, kept: row 28 (the day-end warning) was cut by
+scope-warden, rows 32–35 («سطوح به چارت», its two toasts, «ذخیره به‌صورت #analysis») go with CHART-1D. Where a string will be
+built is named; only row 36 is drawn in session 1 (the account's delete confirmation, rule 6, with migration 0089) — the panel's
+strings (rows 1–29) are session 3's, the send dialog's (30–31) commit 11's. Chart text stays English ASCII (D-937): `DH <p>`,
+`DL <p>`, `<label> CANCEL <p>`, `<label> INVAL <p>`; the prep items' labels in the tab are the indicator's own.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `tabs.plans` · `tabs.levels` · `tabs.indicator` (`client/features/plan-lines/locale`) | «پنل پلن‌ها»'s three tabs (ruled 2026-11-25 17:27) | Plans · Levels · Indicator | پلن‌ها · سطوح · اندیکاتور |
+| **2** | `levels.box` (same) | the levels box's label | Levels — type or paste: a price or a range, then its meaning | سطوح — بنویسید یا بچسبانید: یک قیمت یا یک بازه، سپس معنایش |
+| **3** | `levels.keys` (same) | under the box | Enter puts them on the chart · Shift+Enter a new line | Enter روی چارت می‌گذارد · Shift+Enter خط تازه |
+| **4** | `levels.unread(n)` (same) | the lines the parser could not read, kept in the box | {n} line(s) not read — correct them here, then Enter | {n} خط خوانده نشد — همین‌جا درست کنید، بعد Enter — **his word: Claude's change** (the plan's «درستش کنید» is singular; n is often more than one) |
+| **5** | `reason.heading` (same) | under an unread line: a line with no digit | a heading — no price | سرخط — قیمتی ندارد |
+| **6** | `reason.noPrice` (same) | … no price where the line starts | no price at the start of the line | اول خط قیمتی نیست |
+| **7** | `reason.finer(sym, d)` (same) | … a price finer than the symbol's own scale (refused, never rounded) | finer than {sym}'s {d} decimals | ریزتر از {d} رقم اعشار {sym} |
+| **8** | `reason.sameEdges` (same) | … a range whose two edges are one price | the range's two prices are the same | دو قیمت بازه یکی است |
+| **9** | `reason.tooMany(max)` (same) | … past the ceiling of what the symbol's file carries | more than {max} levels today for this symbol | امروز برای این نماد بیش از {max} سطح |
+| **10** | `levels.onChart(n)` (same) | the list's head | On the chart ({n}) | روی چارت ({n}) |
+| **11** | `levels.drawn(n, t, age)` (same) | … what the indicator reports drawn | drawn {n} of {t} · {age} ago | کشیده‌شده {n} از {t} · {age} پیش |
+| **12** | `levels.removeAll` · `levels.removeOne(p)` (same) | the head's press · a row's × | Remove all · Remove {p} | برداشتن همه · برداشتن {p} |
+| **13** | `levels.removed(n)` · `levels.undo` (same) | the panel's line for 15 s after a removal | {n} level(s) removed · Undo | {n} سطح برداشته شد · واگرد |
+| **14** | `levels.keep` · `levels.kept` (same) | a row's keep press and its state (Q1 = A, ruled) | Keep after today · kept | بعد از امروز بماند · ماندگار |
+| **15** | `kind.none` · `.resistance` · `.support` · `.zone` · `.note` (same) | a row's kind (its colour and style only) | Level · Resistance · Support · Zone · Note | سطح · مقاومت · حمایت · ناحیه · یادداشت |
+| **16** | `levels.empty` (same) | the tab with no level | No level today. Paste your levels here — each line a price or a range and its meaning. | امروز سطحی نیست. سطح‌هایتان را اینجا بچسبانید — هر خط یک قیمت یا بازه و معنایش. |
+| **17** | `levels.notSaved` (same) | a write that did not reach the journal | The levels were not saved — they are still in the box. | سطوح ذخیره نشد — هنوز در کادر هست. |
+| **18** | `levels.notRunning(t)` (same) | the indicator not seen | HamrahPrep is not seen on this account's charts (last {t}) — your levels are kept and drawn when it runs. | HamrahPrep روی چارت‌های این حساب دیده نمی‌شود (آخرین بار {t}) — سطوح نگه داشته می‌شوند و وقتی اجرا شود کشیده می‌شوند. |
+| **19** | `ind.charts` · `ind.row(sym, tf, ver, age)` (same) | «اندیکاتور»: the charts it runs on, one line each | On the charts · {sym} {tf} · {ver} · {age} ago | روی چارت‌ها · {sym} {tf} · {ver} · {age} پیش |
+| **20** | `ind.silent(age)` · `ind.stopped(t)` (same) | a chart's line when its status is old / written «stopped» | not answering for {age} · removed {t} | {age} است جواب نمی‌دهد · برداشته شد {t} |
+| **21** | `ind.notSeen` (same) | no status file of 1.03 | HamrahPrep 1.03 has not run on this account's charts yet — its switches appear here once it does. | HamrahPrep 1.03 هنوز روی چارت‌های این حساب اجرا نشده — کلیدهایش وقتی اجرا شود اینجا می‌آیند. |
+| **22** | `ind.fromInput` · `ind.reset` (same) | a value that is the indicator's input · the press that clears every override | as the indicator's input · Back to the indicator's inputs | طبق ورودی اندیکاتور · برگشت به ورودی‌های اندیکاتور |
+| **23** | `ind.sections` (same) | the tab's three groups | What the chart shows · Alert · Colours | روی چارت · هشدار · رنگ‌ها |
+| **24** | `item.day_hl` (same) | a switch: today's high and low, live | Today's high and low (live) | سقف و کف امروز (زنده) |
+| **25** | `item.plans` · `item.levels` · `item.corner` (same) | three switches | Plans' lines · My levels · Corner label | خطوط پلن‌ها · سطوح من · برچسب گوشه |
+| **26** | `item.level_text` (same) | the switch of a level's chart text | Level text on the chart: as typed · price only | متن سطح روی چارت: همان‌طور که نوشتم · فقط قیمت — **his word: Claude's change** (the plan had «همان‌که نوشتم») |
+| **27** | `item.alert_near` · `item.alert_atr5` (same) | the alert's switch and its distance | Alert near a prep level · Distance × ATR(14, M5) | هشدار نزدیک سطح پرپ · فاصله × ATR(14, M5) |
+| **29** | `ind.notSaved` (same) | a setting that did not reach the journal (§150 row 19's words) | The setting was not saved — it is as it was. | تنظیم ذخیره نشد — همان‌طور که بود ماند. |
+| **30** | `send.onChart` (`client/features/plan-executor/locale`) — commit 11 | the send dialog's two checkboxes: the price condition's level, the invalidation | On the chart | روی چارت |
+| **31** | `send.invalRow(l)` (same) — commit 11 | a read-only row while the plan has an invalidation | Void after fill: {l} — the order does not carry it | ابطال بعد از پر شدن: {l} — سفارش آن را ندارد |
+| **36** | `levels(n)` (`client/features/accounts/locale`) — commit 3 | the account's delete confirmation: his levels go with it (rule 6) — shown only when there is one, as «مکث»'s line beside it | It also deletes {n} chart level(s). | این کار {n} سطح چارت را هم حذف می‌کند. — **his word: Claude's change** (the plan's bare «{n} سطح چارت»; a sentence, as §156 row 1's) |
+
+- Counted for row 36: his levels not removed (`removed_at IS NULL`) — a level he removed is not one he would lose.
