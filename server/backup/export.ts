@@ -3,9 +3,6 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listAllAiSources } from '../repository/ai-sources.ts'
-import { listAllDayContexts } from '../repository/day-contexts.ts'
-import { listAllDayMoods } from '../repository/day-moods.ts'
-import { listAllDayEnds } from '../repository/day-ends.ts'
 import { listAllLevelMoves } from '../repository/level-moves.ts'
 import { listAllDayReviews, listAllSnapshots } from '../repository/day-reviews.ts'
 import { listAllAlerts, listAllAlertVoids } from '../repository/alert-events.ts'
@@ -29,6 +26,7 @@ import { listAllTelegramPrefs } from '../repository/telegram-prefs.ts'
 import { listAllTelegramMutes, listAllTelegramSkips } from '../repository/telegram-skips.ts'
 import { listAllRevisions } from '../repository/card-revisions.ts'
 import { executorRowsOf } from './restore-executor.ts'
+import { dayCallRowsOf } from './export-day-calls.ts'
 import { listSessionNotes } from '../repository/session-notes.ts'
 import { listAllWaitTasks } from '../repository/wait-tasks.ts'
 import { listAllLessons } from '../repository/lessons.ts'
@@ -99,9 +97,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     price_alerts: listAllPriceAlerts(db),
     news_ignores: listAllNewsIgnores(db),
     telegram_sends: listAllTelegramSends(db),
-    day_contexts: listAllDayContexts(db),
-    day_moods: listAllDayMoods(db), // 0038
-    day_ends: listAllDayEnds(db), // 0043
+    ...dayCallRowsOf(db), // 0033, 0038, 0043 — his day-context calls, moods and ended days
     position_level_moves: listAllLevelMoves(db), // 0034
     reminders: listAllReminders(db), // 0035
     telegram_skips: listAllTelegramSkips(db),

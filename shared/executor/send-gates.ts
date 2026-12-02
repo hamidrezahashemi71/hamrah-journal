@@ -3,10 +3,10 @@ import type { Deal } from '../schemas/deal.ts'
 import { perTradeRiskMinor } from '../live-guard/budget.ts'
 import { openRiskRoomMinor } from '../live-guard/prop.ts'
 import { plannedRrHundredths, riskForVolumeMinor } from '../risk.ts'
-import type { Mood } from '../schemas/day-mood.ts'
 import type { Direction } from '../schemas/primitives.ts'
 import { budgetRoom, dailyLimitReached, expiryOf, moodGateClosed, outsideHours, revengeUntil, tradesToday, type Judged } from './day-gates.ts'
-import type { OwnOrders, OwnOrdersReason } from './plan-orders.ts'
+import type { GateReason, PlanField, PropRoom } from './gate-reason.ts'
+import type { OwnOrders } from './plan-orders.ts'
 import type { Heartbeat } from './protocol.ts'
 
 /**
@@ -21,29 +21,8 @@ import type { Heartbeat } from './protocol.ts'
 export const GATE_IDS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'] as const
 export type GateId = (typeof GATE_IDS)[number]
 
-export type GateReason =
-  | { readonly key: 'complete' } | { readonly key: 'incomplete'; readonly missing: readonly PlanField[] }
-  | { readonly key: 'stop-side' } | { readonly key: 'target-side' } | { readonly key: 'not-today'; readonly plan_day: string } | { readonly key: 'not-open' } | { readonly key: 'awaiting-trigger' }
-  | { readonly key: 'rr-ok' | 'rr-below'; readonly rr_hundredths: number; readonly min_hundredths: number; readonly source: 'setup' | 'account' }
-  | { readonly key: 'rr-unset'; readonly rr_hundredths: number | null }
-  | { readonly key: 'risk-ok' | 'risk-above'; readonly risk_minor: number; readonly cap_minor: number }
-  | { readonly key: 'risk-unset'; readonly risk_minor: number } | { readonly key: 'unpriced' } | { readonly key: 'exit-cost-unknown' }
-  | { readonly key: 'budget-ok' | 'budget-low'; readonly room_minor: number; readonly risk_minor: number }
-  | { readonly key: 'budget-unset' } | { readonly key: 'budget-unknown' } | { readonly key: 'daily-limit-reached' }
-  | { readonly key: 'prop-ok' } | { readonly key: 'prop-unset' }
-  | { readonly key: 'prop-low'; readonly which: PropRoom; readonly room_minor: number; readonly risk_minor: number }
-  | { readonly key: 'prop-unknown'; readonly which: PropRoom }
-  | { readonly key: 'day-ok' } | { readonly key: 'day-ended' } | { readonly key: 'mood-gate'; readonly mood: Mood }
-  | { readonly key: 'max-trades'; readonly n: number; readonly max: number } | { readonly key: 'revenge'; readonly until_broker_unix: number }
-  | { readonly key: 'hours' } | { readonly key: 'near-rollover' }
-  | OwnOrdersReason | { readonly key: 'sibling-live' }
-  | { readonly key: 'healthy'; readonly mode: Heartbeat['mode']; readonly version: string }
-  | { readonly key: 'guard-stale' } | { readonly key: 'heartbeat-stale' } | { readonly key: 'ea-disabled' } | { readonly key: 'algo-off' } | { readonly key: 'wrong-login'; readonly login: number }
-  | { readonly key: 'switch-on' } | { readonly key: 'switch-off' } | { readonly key: 'no-token' } | { readonly key: 'no-login' }
-  | { readonly key: 'no-facts' }
-
-export type PlanField = 'symbol' | 'side' | 'entry' | 'stop' | 'target' | 'lots'
-export type PropRoom = 'open-risk' | 'daily' | 'total'
+/** Each row's reason, in its own file since PAUSE-1's commit 1 — re-exported, so every reader imports it from here as before. */
+export type { GateReason, PlanField, PropRoom } from './gate-reason.ts'
 
 export interface GateRow {
   readonly gate: GateId

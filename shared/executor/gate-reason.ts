@@ -1,0 +1,32 @@
+import type { Mood } from '../schemas/day-mood.ts'
+import type { OwnOrdersReason } from './plan-orders.ts'
+import type { Heartbeat } from './protocol.ts'
+
+/**
+ * **Why a send gate passed or refused** — each row's key and its numbers; the words are the client's (C3, `gateText.ts`).
+ * Moved here whole from `send-gates.ts`, which re-exports them, when PAUSE-1's reason would have taken that file past the
+ * 250-line rule (its commit 1, no behaviour change).
+ */
+export type GateReason =
+  | { readonly key: 'complete' } | { readonly key: 'incomplete'; readonly missing: readonly PlanField[] }
+  | { readonly key: 'stop-side' } | { readonly key: 'target-side' } | { readonly key: 'not-today'; readonly plan_day: string } | { readonly key: 'not-open' } | { readonly key: 'awaiting-trigger' }
+  | { readonly key: 'rr-ok' | 'rr-below'; readonly rr_hundredths: number; readonly min_hundredths: number; readonly source: 'setup' | 'account' }
+  | { readonly key: 'rr-unset'; readonly rr_hundredths: number | null }
+  | { readonly key: 'risk-ok' | 'risk-above'; readonly risk_minor: number; readonly cap_minor: number }
+  | { readonly key: 'risk-unset'; readonly risk_minor: number } | { readonly key: 'unpriced' } | { readonly key: 'exit-cost-unknown' }
+  | { readonly key: 'budget-ok' | 'budget-low'; readonly room_minor: number; readonly risk_minor: number }
+  | { readonly key: 'budget-unset' } | { readonly key: 'budget-unknown' } | { readonly key: 'daily-limit-reached' }
+  | { readonly key: 'prop-ok' } | { readonly key: 'prop-unset' }
+  | { readonly key: 'prop-low'; readonly which: PropRoom; readonly room_minor: number; readonly risk_minor: number }
+  | { readonly key: 'prop-unknown'; readonly which: PropRoom }
+  | { readonly key: 'day-ok' } | { readonly key: 'day-ended' } | { readonly key: 'mood-gate'; readonly mood: Mood }
+  | { readonly key: 'max-trades'; readonly n: number; readonly max: number } | { readonly key: 'revenge'; readonly until_broker_unix: number }
+  | { readonly key: 'hours' } | { readonly key: 'near-rollover' }
+  | OwnOrdersReason | { readonly key: 'sibling-live' }
+  | { readonly key: 'healthy'; readonly mode: Heartbeat['mode']; readonly version: string }
+  | { readonly key: 'guard-stale' } | { readonly key: 'heartbeat-stale' } | { readonly key: 'ea-disabled' } | { readonly key: 'algo-off' } | { readonly key: 'wrong-login'; readonly login: number }
+  | { readonly key: 'switch-on' } | { readonly key: 'switch-off' } | { readonly key: 'no-token' } | { readonly key: 'no-login' }
+  | { readonly key: 'no-facts' }
+
+export type PlanField = 'symbol' | 'side' | 'entry' | 'stop' | 'target' | 'lots'
+export type PropRoom = 'open-risk' | 'daily' | 'total'

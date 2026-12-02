@@ -40,7 +40,7 @@ const READERS: Readonly<Record<string, string>> = {
   // Every call, as the record of the day.
   'server/http/day-context-routes.ts': 'EVERY CALL — the header’s view; the suggested weights filter through `referenceCalls`',
   'server/http/day-review-input.ts': 'EVERY CALL — the review, day.md and the export list what he called',
-  'server/backup/export.ts': 'EVERY CALL — a backup carries them whole',
+  'server/backup/export-day-calls.ts': 'EVERY CALL — a backup carries them whole (`dayCallRowsOf`, spread into `export.ts`)',
 }
 
 const READS_THE_CALLS = /\b(?:list(?:All|Reference)?DayContexts(?:Between)?|contextAt|currentContext|weightFor)\s*\(/
