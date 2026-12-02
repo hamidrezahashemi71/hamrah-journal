@@ -100,7 +100,7 @@ describe('setting the day\'s mood', () => {
       expect(response.status).toBe(409)
       expect(await response.json()).toEqual({ refused: 'NOT_TODAY' })
     }
-    expect(await read(id, '2026-10-13')).toEqual({ day: '2026-10-13', rows: [], refused: 'NOT_TODAY' })
+    expect(await read(id, '2026-10-13')).toEqual({ day: '2026-10-13', rows: [], refused: 'NOT_TODAY', pauses: [] }) // PAUSE-1: no pause
     expect(listAllDayMoods(temp.db)).toEqual([])
   })
 

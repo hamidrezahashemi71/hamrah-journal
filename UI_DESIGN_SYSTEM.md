@@ -468,7 +468,7 @@ Source: `client/features/day-status/DayStatus.tsx`, `client/features/backup/Back
 - Open state remembered per browser where it matters. Don't: a clickable `div`; colour as the summary.
 
 ### «مکث» and «پایان روز» — the day's two presses (PAUSE-1)
-Source: `client/features/day-pause/PauseControls.tsx`, `client/features/day-pause/PauseMenu.tsx`, `client/features/day-end/DayEndButton.tsx`, `client/features/day-pause/birth.tsx`
+Source: `client/features/day-pause/PauseControls.tsx`, `client/features/day-pause/PauseMenu.tsx`, `client/features/day-end/DayEndButton.tsx`, `client/features/day-pause/birth.tsx`, `client/features/day-pause/DayPauses.tsx`
 - **Where** (his screenshot, 2026-11-25): the strip's end row in «وضعیت روز», today only, with a measured clock, at its inline end —
   in reading order the written state while paused · pause ⇄ play (one `IconButton` `mark`, two faces) · the day's stop. The ★'s
   20-px boxes, `--space-1` apart, the words `--space-2` before them. **The row stays one line high** (D-638): the boxes overhang
@@ -495,6 +495,9 @@ Source: `client/features/day-pause/PauseControls.tsx`, `client/features/day-paus
   shut kind. The plan form's action row says the sentence and «متن شما نگه داشته می‌شود.», its «ذخیره» `aria-disabled`, the chord
   refused the same; «تکثیر» shut with the sentence. A 409 `PAUSED` the page did not see coming is said in the same places.
   The child card under a card (#note, #analysis) stays open: a pause stops new risk, not the journal.
+- **The record shown** (D-1125): a #trade opened by hand inside one of his pauses wears one quiet line, «در مکث باز شد»
+  (`--text-xs`, `--text-secondary`, beside its other one-line facts) — derived at read, so a later link to a plan takes it away;
+  a fact, never a guard line or a mistake.
 - Don't: a colour for the state; a pause carried past the day's end; a third press on the row; a confirm on Enter; a hidden
   door (a press that vanishes says nothing).
 

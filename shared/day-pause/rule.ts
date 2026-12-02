@@ -37,6 +37,16 @@ export function clockUnixOf(clock: DayClock, ms: number): number {
   return Math.floor(ms / 1000) - new Date(ms).getTimezoneOffset() * 60
 }
 
+/**
+ * **His own calendar day as a span of instants** — `[its midnight, the next midnight)` on the platform's clock, a day of 23 or
+ * 25 hours its own length, widened by `around` whole days each side: what «در مکث باز شد» reads a day's pauses by (a card's
+ * `day` is his local day, and its `occurred_at` may lie on the day before or after — the New York close after his midnight).
+ */
+export function localDaySpan(day: string, around = 0): { readonly from: string; readonly to: string } {
+  const [year = 0, month = 0, date = 0] = day.split('-').map(Number)
+  return { from: new Date(year, month - 1, date - around).toISOString(), to: new Date(year, month - 1, date + 1 + around).toISOString() }
+}
+
 /** The trading day's end — a pause never outlives it. */
 export const dayEndMs = (edge: DayEdge): number => dayMinuteMs(edge, DAY_MINUTES)
 

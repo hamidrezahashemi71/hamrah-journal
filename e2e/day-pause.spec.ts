@@ -1,10 +1,12 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { nowIsoWithOffset } from '../shared/time.ts'
 import type { GuardStatus } from '../shared/live-guard/status.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
+import { unfoldAll } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 import { newCardButton } from './kind-row.ts'
 
@@ -190,6 +192,27 @@ test('while paused every door of a new plan is shut and says why — the bar, N 
   await expect(bar).not.toHaveAttribute('aria-disabled', 'true')
   await bar.click()
   await expect(page.getByRole('dialog')).toHaveCount(1)
+})
+
+/** The record shown (PAUSE-1 §2.8, D-1125): a trade opened by hand inside a pause wears «در مکث باز شد»; a plan's does not. */
+test('a hand trade opened inside a pause wears «opened during a pause» — a trade of a plan does not', async ({ page }, testInfo) => {
+  const accountId = await openToday(page, `Pause trade (${testInfo.project.name})`)
+  const { today } = todayAndYesterday()
+  // The plan is written first: while paused a new plan is refused (D-1120).
+  const plan = await postCard(page, {
+    account_id: accountId, kind: 'PLAN', day: today, occurred_at: `${today}T00:01:00+03:30`, body: 'the plan',
+    symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000, stop_price_scaled: 414_500, target_price_scaled: 416_000,
+  })
+  const paused = await page.request.put(`/api/day-mood/accounts/${accountId}/day-pause`, { data: { until: 'resumed' } })
+  expect(paused.status()).toBe(201)
+  const opened = nowIsoWithOffset(new Date())
+  const position = { account_id: accountId, kind: 'TRADE', day: today, timeframe: 'M1', symbol: 'XAUUSD', direction: 'LONG', occurred_at: opened } as const
+  const byHand = await postCard(page, { ...position, body: 'by hand' })
+  const ofPlan = await postCard(page, { ...position, body: 'its order filled', from_plan_card_id: plan.id })
+  await page.reload()
+  await unfoldAll(page)
+  await expect(page.locator(`[data-card-id="${byHand.id}"] [data-opened-in-pause]`)).toHaveText('opened during a pause')
+  await expect(page.locator(`[data-card-id="${ofPlan.id}"] [data-opened-in-pause]`)).toHaveCount(0)
 })
 
 /** The stop (PAUSE-1 §2.7, D-1123): the square says what ending does before why, and Enter as it opens ends nothing. */

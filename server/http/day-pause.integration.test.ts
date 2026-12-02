@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { dayEndMs } from '../../shared/day-pause/rule.ts'
-import type { DayRulesToday } from '../../shared/schemas/day-mood.ts'
+import type { DayMoodsView, DayRulesToday } from '../../shared/schemas/day-mood.ts'
 import type { DayPause } from '../../shared/schemas/day-pause.ts'
 import { createAccount, getAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
@@ -225,5 +225,34 @@ describe('dayEdgeOf — one function names a pause’s day and its end, agreeing
     expect(edgeAt(local, noon.toISOString())).toEqual({ day: '2026-12-02', end: new Date(2026, 11, 3).toISOString() })
     // Between his midnight and 03:30 Tehran the UTC day is still yesterday — his own day is today (rule 3).
     expect(edgeAt(local, new Date(2026, 11, 3, 1, 0).toISOString())).toEqual({ day: '2026-12-03', end: new Date(2026, 11, 4).toISOString() })
+  })
+})
+
+/**
+ * **I10 — the record shown** (PAUSE-1 §2.8, D-1125): the day-mood view of a day carries the account's pauses whose span meets
+ * HIS calendar day or the days either side (`localDaySpan(day, 1)`, by instants) — what «در مکث باز شد» reads, for a card's
+ * `occurred_at` may lie past its day (data-integrity-reviewer, 2026-12-02, MINOR 2: the New York close written after his
+ * midnight, inside a pause that began after it). One of another account, or two days off, in none. Red-proofs, this file alone:
+ * the span read in UTC; the span not widened (the pause after midnight missing from the day before).
+ */
+describe('I10 — the day-mood view carries the pauses that meet his day', () => {
+  it('lists those that meet the day and the days either side by instants, in the order they began', async () => {
+    const id = account()
+    const other = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN + 1 })).id
+    // His midnights, built here on the platform's own clock — never by the function under test (a GREEN red-proof found it so).
+    const from = new Date(2026, 11, 2).toISOString()
+    const to = new Date(2026, 11, 3).toISOString()
+    const iso = (base: string, minutes: number): string => new Date(Date.parse(base) + minutes * 60_000).toISOString()
+    const row = (account_id: string, broker_day: string, start: string, end: string): DayPause =>
+      addPause(temp.db, { id: crypto.randomUUID(), account_id, broker_day, paused_at: start, span: 'TIMED', ends_at: end, ended_at: null, ended_by: null })
+    row(id, '2026-11-30', iso(from, -2 * 1440 + 600), iso(from, -2 * 1440 + 630)) // two days before
+    const inside = row(id, '2026-12-02', iso(from, 600), iso(from, 630))
+    const across = row(id, '2026-12-02', iso(to, -30), iso(to, 30)) // across his midnight
+    const afterMidnight = row(id, '2026-12-03', iso(to, 40), iso(to, 70)) // the New York close's hour, after his midnight
+    row(other, '2026-12-02', iso(from, 620), iso(from, 640)) // another account's
+    const view = async (day: string): Promise<DayMoodsView> => (await (await routes().request(`/accounts/${id}/days/${day}`)).json()) as DayMoodsView
+    expect((await view('2026-12-02')).pauses).toEqual([inside, across, afterMidnight])
+    expect((await view('2026-12-04')).pauses).toEqual([across, afterMidnight])
+    expect((await view('2026-11-28')).pauses).toEqual([])
   })
 })

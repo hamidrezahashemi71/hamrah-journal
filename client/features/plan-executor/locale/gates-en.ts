@@ -36,7 +36,7 @@ const gates = {
   prop: { 'open-risk': 'Prop open risk', daily: 'Prop daily drawdown', total: 'Prop total drawdown' },
   dayOk: '✓ The day’s rules allow it',
   dayEnded: '✖ The day is ended',
-  /** PAUSE-1 — `FARSI_COPY_REVIEW.md` §156 row 2, PROPOSED: S6 while «مکث» is in force, timed / open. */
+  /** PAUSE-1 — `FARSI_COPY_REVIEW.md` §156 row 2, APPROVED 2026-12-02: S6 while «مکث» is in force, timed / open. */
   paused: (until: string) => `✖ The day is paused — until ${until} broker`,
   pausedOpen: '✖ The day is paused — until you resume',
   moodGate: (mood: string) => `✖ The mood gate is closed (Q1: ${mood})`,

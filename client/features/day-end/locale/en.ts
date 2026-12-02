@@ -1,6 +1,6 @@
 import type { DayEndReason } from '../../../../shared/schemas/day-end.ts'
 
-/** «پایان روز» (GREEN-3 D, JOURNAL_REVIEW §1 rule 4) — `FARSI_COPY_REVIEW.md` §81; the stop's words §156 (PAUSE-1, PROPOSED). */
+/** «پایان روز» (GREEN-3 D, JOURNAL_REVIEW §1 rule 4) — `FARSI_COPY_REVIEW.md` §81; the stop's words §156 (PAUSE-1, APPROVED 2026-12-02). */
 const en = {
   /** The stop's name — the square's accessible name and its tooltip, on a day not yet ended. */
   end: 'End the day',

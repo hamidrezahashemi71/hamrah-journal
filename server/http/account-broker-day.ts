@@ -29,7 +29,7 @@ function measuredOffsetOf(db: Db, accountId: string, login: number): number | un
  * day for an account bound to no login. Null: bound to a login whose clock was never measured — no broker day to name.
  */
 export function headerCallDay(db: Db, account: Account, instant: Date): string | null {
-  return account.mt5_account_number === null ? localDay(instant) : accountBrokerDay(db, account, instant)
+  return dayEdgeOf(db, account, instant)?.day ?? null // one reading names the day and its end (data-integrity-reviewer, 2026-12-02)
 }
 
 /** Whether `day` takes a call now: only the current day does (`maySetContext`), and a login with no clock none. */

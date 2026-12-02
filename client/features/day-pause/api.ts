@@ -1,8 +1,10 @@
 import { hc } from 'hono/client'
 
+import type { DayMoodsView } from '../../../shared/schemas/day-mood.ts'
 import type { DayPause, DayPauseChoice } from '../../../shared/schemas/day-pause.ts'
 import type { DayMoodAppType } from '../../../server/http/day-mood-routes.ts'
 import { announceDayChanged } from '../../app/dayChanged.ts'
+import { unwrap } from '../../app/useResource.ts'
 import { DAY_RULES_CHANGED } from '../day-rules/index.ts'
 
 /**
@@ -29,6 +31,11 @@ export async function startPause(accountId: string, choice: DayPauseChoice): Pro
   announceDayChanged()
   if (response.status === 201) return { pause: await response.json() }
   return { refused: await refusalOf(response) }
+}
+
+/** The pauses that meet his day (the day-mood view's, D-1125) — what «در مکث باز شد» reads. */
+export async function readDayPauses(accountId: string, day: string, signal: AbortSignal): Promise<readonly DayPause[]> {
+  return (await unwrap<DayMoodsView>(await days.accounts[':id'].days[':day'].$get({ param: { id: accountId, day } }, { init: { signal } }))).pauses
 }
 
 export async function resumePause(accountId: string): Promise<{ readonly refused: string } | null> {

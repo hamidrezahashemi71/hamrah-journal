@@ -6321,7 +6321,7 @@ English is the source (O4). The plan's §7 numbered these 153.1–153.5. Latin d
   meaning, "kept in front of me", in two places that never meet. The exports' ` (tacked)` (day.md) and `tacked` (trades.csv) are
   contract tokens in English (C6), not copy.
 
-## 156. PAUSE-1 — «مکث»: a pause of the trading day, and the stop that always asks (D-1119 … D-1122 …) — **PROPOSED** (session 1 of 2 opened it with rows 1–2; session 2 added the rest of the plan's §7 as rows 3–28, so he rules on the whole section once)
+## 156. PAUSE-1 — «مکث»: a pause of the trading day, and the stop that always asks (D-1119 … D-1125) — **APPROVED** by the owner, 2026-12-02 — every row as proposed (shown to him in one table in PAUSE-1's session 2; session 1 opened it with rows 1–2, session 2 added the plan's §7 as rows 3–28)
 
 English is the source (O4). Latin digits. The plan's §7 numbers its 24 rows 1–24; this section numbers in the order the strings are built, and names the plan's row beside each.
 

@@ -58,6 +58,11 @@ export const DayMoodsViewSchema = z.strictObject({
   day: LocalDaySchema,
   rows: z.array(DayMoodSchema),
   refused: z.enum(['NOT_TODAY', 'NO_CLOCK']).nullable(),
+  /**
+   * PAUSE-1 §2.8 (D-1125): the account's pauses whose span meets this day or the days either side — his own calendar days, by
+   * instants, as a card's `occurred_at` is read (it may lie past its day) — for «در مکث باز شد». In the order they began.
+   */
+  pauses: z.array(DayPauseSchema),
 })
 export type DayMoodsView = z.infer<typeof DayMoodsViewSchema>
 

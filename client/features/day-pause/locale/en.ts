@@ -1,5 +1,5 @@
 /**
- * «مکث» — a pause of the trading day (PAUSE-1, D-1122) — `FARSI_COPY_REVIEW.md` §156, PROPOSED. Every time here arrives
+ * «مکث» — a pause of the trading day (PAUSE-1, D-1122) — `FARSI_COPY_REVIEW.md` §156, APPROVED 2026-12-02. Every time here arrives
  * with its clock's word already on it (`at`: «14:30 بروکر» on a broker clock), so no sentence names a bare time (§156's note).
  */
 const en = {

@@ -7,8 +7,8 @@ import type en from './en.ts'
  */
 const fa: Words<typeof en> = {
   end: 'پایان روز',
-  stopHint: 'اول می‌پرسد', // §156 row 22, PROPOSED
-  consequences: { // §156 rows 23–27, PROPOSED
+  stopHint: 'اول می‌پرسد', // §156 row 22, APPROVED 2026-12-02
+  consequences: { // §156 rows 23–27, APPROVED 2026-12-02
     orders: (n: string): string => `ژورنال ${n} سفارش معلق خودش را در چند ثانیه از متاتریدر برمی‌دارد.`,
     none: 'ژورنال اکنون سفارش معلقی در متاتریدر ندارد.',
     untouched: 'پوزیشن‌های باز و سفارش‌هایی که خودتان گذاشته‌اید دست نمی‌خورند.',

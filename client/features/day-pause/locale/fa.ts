@@ -1,7 +1,7 @@
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
-/** `FARSI_COPY_REVIEW.md` §156 — PROPOSED (PAUSE-1). «مکث» and «تا خودم ادامه دهم» are his words (2026-11-25 15:39). */
+/** `FARSI_COPY_REVIEW.md` §156 — APPROVED by the owner, 2026-12-02 (PAUSE-1). «مکث» and «تا خودم ادامه دهم» are his words (2026-11-25 15:39). */
 const fa: Words<typeof en> = {
   pause: {
     name: 'مکث',

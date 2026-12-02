@@ -19,6 +19,7 @@ import styles from '../shared.module.css'
 import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 import { ContextLine } from '../../../trade-context/ContextAsk.tsx'
 import { TradePlanLine } from '../../../settled-link/SettledTradeLine.tsx'
+import { OpenedInPauseLine } from '../../../day-pause/index.ts'
 
 /**
  * The entry itself. What it earned is a Result, not a Trade.
@@ -56,6 +57,8 @@ export function TradeView({ card, chip, actions, dateNote, media, fold, marks, i
       <TradePlanLine card={card} />
       {/* What stood behind it when he took it — session, trade N, plan age, the gap since a loss, his mood (GREEN-1). */}
       <StampLine cardId={card.id} />
+      {/* «در مکث باز شد» — opened by hand inside one of his pauses (PAUSE-1, ruled; D-1125): a fact, never a guard line. */}
+      <OpenedInPauseLine card={card} />
       {/* His five context answers after the open, once written (SMB7-B) — one read-only line; nothing if never asked. */}
       <ContextLine cardId={card.id} />
       {/* The breakout snapshot of its entry (BRK-1, D-873) — one read-only line. */}

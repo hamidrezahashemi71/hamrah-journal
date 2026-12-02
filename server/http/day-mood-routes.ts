@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { isSameMood } from '../../shared/day-mood/current.ts'
-import { dayEndMs } from '../../shared/day-pause/rule.ts'
+import { dayEndMs, localDaySpan } from '../../shared/day-pause/rule.ts'
 import { balanceShown, moodGate } from '../../shared/day-mood/gate.ts'
 import { missedUrgeOpen } from '../../shared/day-mood/missed-urge.ts'
 import type { Account } from '../../shared/schemas/account.ts'
@@ -14,7 +14,7 @@ import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
-import { pauseInForceAt } from '../repository/day-pauses.ts'
+import { listPausesBetween, pauseInForceAt } from '../repository/day-pauses.ts'
 import { addDayMood, listDayMoods } from '../repository/day-moods.ts'
 import { countAwaitingDayGate } from '../repository/executor-orders.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
@@ -42,7 +42,10 @@ const AccountParam = z.strictObject({ id: IdSchema })
 export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: () => string }) {
   const viewOf = (account: Account, day: string, instant: Date): DayMoodsView => {
     const verdict = headerCallVerdict(db, account, day, instant)
-    return { day, rows: listDayMoods(db, account.id, day), refused: verdict === 'OK' ? null : verdict }
+    // PAUSE-1 §2.8: the pauses that meet his day and the days either side — a card's instant may lie past its day (rule 3) —
+    // for «در مکث باز شد»; a pause that meets no trade's instant draws nothing.
+    const { from, to } = localDaySpan(day, 1)
+    return { day, rows: listDayMoods(db, account.id, day), refused: verdict === 'OK' ? null : verdict, pauses: listPausesBetween(db, account.id, from, to) }
   }
 
   return new Hono()
