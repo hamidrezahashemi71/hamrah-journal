@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { isSameMood } from '../../shared/day-mood/current.ts'
+import { dayEndMs } from '../../shared/day-pause/rule.ts'
 import { balanceShown, moodGate } from '../../shared/day-mood/gate.ts'
 import { missedUrgeOpen } from '../../shared/day-mood/missed-urge.ts'
 import type { Account } from '../../shared/schemas/account.ts'
@@ -20,7 +21,7 @@ import { getGuardSettings } from '../repository/guard-settings.ts'
 import { lastMissedAt } from '../repository/plan-missed.ts'
 import { isMutedToday } from '../repository/telegram-skips.ts'
 import { r29MoodGate } from '../../shared/live-guard/r29-mood-gate.ts'
-import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
+import { dayEdgeOf, headerCallDay, headerCallVerdict } from './account-broker-day.ts'
 import { endTheDay, resumePause, startPause } from './day-pause.ts'
 
 /**
@@ -46,14 +47,16 @@ export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; new
 
   return new Hono()
     /**
-     * Today's day rules (GREEN-2, D-666): the gate and the balance switch, on the header's own day (`headerCallDay`).
+     * Today's day rules (GREEN-2, D-666): the gate and the balance switch, on the header's own day — named, with the trading
+     * day's end, by `dayEdgeOf` (`headerCallDay`'s reading; PAUSE-1, D-1122), so the day and its end are one answer.
      * A read: nothing is written, and the gate is derived from the rows every time — so a rollover clears it by itself.
      */
     .get('/accounts/:id/today', zValidator('param', z.strictObject({ id: IdSchema })), (c) => {
       const account = getAccount(db, c.req.valid('param').id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
       const instant = now()
-      const day = headerCallDay(db, account, instant)
+      const edge = dayEdgeOf(db, account, instant)
+      const day = edge?.day ?? null
       const settings = getGuardSettings(db, account.id)
       const gated = day === null ? null : moodGate(listDayMoods(db, account.id, day), settings.end_moods)
       const ended = day === null ? null : getDayEnd(db, account.id, day)
@@ -68,6 +71,7 @@ export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; new
         first_touch_warning: settings.first_touch_warning,
         pause: pauseInForceAt(db, account.id, instant.toISOString()), // PAUSE-1: in force now, by its own instants — no day to name
         live_orders: countAwaitingDayGate(db, account.id, instant.getTime()),
+        trading_day: edge === null ? null : { ends_at: new Date(dayEndMs(edge)).toISOString(), clock: edge.clock },
       }
       return c.json(today)
     })

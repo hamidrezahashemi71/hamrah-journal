@@ -11,6 +11,7 @@ import { useDayContext } from '../day-context/useDayContext.ts'
 import { useBalanceVeil } from '../day-rules/dayRules.ts'
 import { DayStatus } from '../day-status/DayStatus.tsx'
 import { dayStatusFacts } from '../day-status/summary.ts'
+import { usePauseLine } from '../day-pause/index.ts'
 import { useDayGuard } from '../live-guard/dayGuard.tsx'
 import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
@@ -103,7 +104,8 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
   const watched = guard?.live === true ? (guard.alerts.data?.guard ?? null) : null
   const survive = watched?.state === 'watching' && watched.account_id === account?.id ? (watched.survive ?? null) : null
   const nowMs = useTicking()
-  const facts = dayStatusFacts({ calls: calls.data?.rows ?? null, survive, news, nowMs })
+  const pause = usePauseLine(guard?.live === true ? (account?.id ?? null) : null) // today's only, as the strip's row
+  const facts = dayStatusFacts({ calls: calls.data?.rows ?? null, survive, news, nowMs, pause })
 
   return (
     <header className={styles.header} ref={ref} data-sticky-bar>

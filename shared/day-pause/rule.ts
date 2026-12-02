@@ -1,5 +1,5 @@
 import { brokerMidnight } from '../broker-day.ts'
-import { DAY_MINUTES, type DayPause, type DayPauseChoice, type PauseEndedBy, type PauseSpan } from '../schemas/day-pause.ts'
+import { DAY_MINUTES, type DayClock, type DayPause, type DayPauseChoice, type PauseEndedBy, type PauseSpan } from '../schemas/day-pause.ts'
 
 /**
  * **«مکث», the pure rule** (PAUSE-1, D-1119) — a pause's planned end, whether it is in force, how it ended. No clock is read
@@ -11,7 +11,7 @@ import { DAY_MINUTES, type DayPause, type DayPauseChoice, type PauseEndedBy, typ
  */
 
 /** The clock a day is named by: the account's broker clock at its measured offset, or his own for an account bound to no login. */
-export type DayClock = { readonly zone: 'broker'; readonly offset_minutes: number } | { readonly zone: 'local' }
+export type { DayClock }
 
 /** A trading day: its name, by the header's rule, and its clock — its start and end are read from the two (`dayMinuteMs`). */
 export interface DayEdge {

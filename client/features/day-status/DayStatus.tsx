@@ -46,11 +46,12 @@ export function DayStatus({ facts, open, onOpenChange, children }: { facts: DayS
   )
 }
 
-/** The folded line: three facts, each in words — no colour carries a meaning here (D-140). */
+/** The folded line: three facts — the pause first while there is one (PAUSE-1) — each in words; no colour carries a meaning (D-140). */
 function DayStatusLine({ facts }: { facts: DayStatusFacts }) {
   const words = useWords(DAY_STATUS_WORDS)
   const contextWords = useWords(DAY_CONTEXT_WORDS)
   const parts: [string, ReactNode][] = [
+    ...(facts.pause === null ? [] : [['pause', facts.pause] as [string, ReactNode]]),
     ['context', facts.context === null ? words.contextUnset : contextWords.context[facts.context]],
     ['tomorrow', facts.tomorrow === null ? words.tomorrow.none : words.tomorrow[facts.tomorrow]],
     ['news', facts.news.state === 'ahead' ? words.news.ahead(facts.news.minutes) : words.news[facts.news.state]],

@@ -260,7 +260,10 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   `circleAlert` — lucide-static 0.460.0, unchanged, each file naming its source; the notice is `icons/LUCIDE_LICENSE`.
   The seventh the same way: `mousePointerClick`, «از پنجره» (SHOT-1 part A, D-1083). The eighth and ninth: `volume2` /
   `volumeX`, a voice on and off — the `Speaker`'s two faces (DESK-NOTIFY-1, D-1096). `expand` (D-1112) and `tack` (`pin`,
-  under the code's own word, D-1118) the same way.
+  under the code's own word, D-1118) the same way. **`pause` and `play`** (PAUSE-1, D-1122): Lucide again — `play`'s polygon
+  written as a path, its same points, for the pack draws only paths, circles, rects, ellipses, lines and groups; a media mark,
+  drawn the same in both directions. **`stop`**, a filled square, is drawn here: the pack's `square`, an outline, keeps its one
+  meaning, "a position closed".
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -462,6 +465,24 @@ Source: `client/features/day-status/DayStatus.tsx`, `client/features/backup/Back
   `aria-expanded`. Chevron ▾ open, ◂/▸ folded by direction. Folded shows one summary line of facts in words, each
   isolated in `<bdi dir="auto">`. **Folded is hidden, never unmounted** when its content does work (D-809).
 - Open state remembered per browser where it matters. Don't: a clickable `div`; colour as the summary.
+
+### «مکث» and «پایان روز» — the day's two presses (PAUSE-1)
+Source: `client/features/day-pause/PauseControls.tsx`, `client/features/day-pause/PauseMenu.tsx`, `client/features/day-end/DayEndButton.tsx`
+- **Where** (his screenshot, 2026-11-25): the strip's end row in «وضعیت روز», today only, with a measured clock, at its inline end —
+  in reading order the written state while paused · pause ⇄ play (one `IconButton` `mark`, two faces) · the day's stop. The ★'s
+  20-px boxes, `--space-1` apart, the words `--space-2` before them. **The row stays one line high** (D-638): the boxes overhang
+  it by half their difference into the strip's row gaps, so no day's first card moves.
+- **The state in words** (law 1): «مکث تا 14:30 بروکر» / «مکث», `--text-xs`, `--text-primary` at `--weight-medium` — brighter and
+  heavier than the lines around it, **no hue** (red and gold stay money's); its tooltip since, until, and his own time. Folded,
+  «وضعیت روز» names it as its first fact (law 2).
+- **The pause press opens a small menu, not a dialog** — Radix DropdownMenu with the «…»'s list: «مکث معامله», what a pause
+  never touches (`HeaderMenuNote`), «تا خودم ادامه دهم», 15 / 30 / 60 minutes each with its end, and «تا ساعت …» folded
+  (`HeaderMenuFold`) over its time box — whose keys are its own (the menu's type-ahead would take a typed "1") but Esc and
+  Tab; Enter in it presses «مکث». **A choice past the trading day's end is shut with its reason**, by the server's own rule,
+  never clamped. A refusal is the menu's inline line (D-818), never a toast of English.
+- **Play** resumes an open pause at once; **before a timed pause's end it asks once** — a `Dialog` `standard` whose first
+  press, and focus, is «در مکث بمان». After either press the keyboard lands on the face that replaced the one pressed.
+- Don't: a colour for the state; a pause carried past the day's end; a third press on the row.
 
 ### SideColumn box
 Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/SideColumn.tsx`

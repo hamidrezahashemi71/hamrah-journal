@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { DayRulesToday } from '../../shared/schemas/day-mood.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
+import { localDay } from '../../shared/time.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
@@ -35,6 +36,10 @@ const setMood = (id: string, mood: string, day = '2026-10-14') =>
 /** GREEN-3's three, on a day with no end, no missed plan, and his FIRST_TOUCH words as the defaults give them; PAUSE-1's two. */
 const QUIET = { day_end: null, missed_urge: null, first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, pause: null, live_orders: 0 } // PAUSE-1: no pause, no order
 const later = (minutes: number): void => { instant = new Date(BROKER_LATE.getTime() + minutes * 60_000) }
+/** PAUSE-1 (D-1122): the trading day's end on the broker's clock (UTC+3 here) — the broker's midnight after `day`. */
+const endOf = (endsAt: string) => ({ trading_day: { ends_at: endsAt, clock: { zone: 'broker', offset_minutes: 180 } } })
+const ENDS_14TH = endOf('2026-10-14T21:00:00.000Z')
+const ENDS_15TH = endOf('2026-10-15T21:00:00.000Z')
 
 function account(type: 'PROP' | 'LIVE' = 'PROP'): string {
   const created = createAccount(temp.db, makeAccount({ account_type: type, mt5_account_number: LOGIN }))
@@ -44,7 +49,7 @@ function account(type: 'PROP' | 'LIVE' = 'PROP'): string {
 
 describe('GET /accounts/:id/today', () => {
   it('is open on a day with no mood, on the broker’s day', async () => {
-    expect(await today(account())).toEqual({ day: '2026-10-14', gate: null, balance_shown: false, ...QUIET })
+    expect(await today(account())).toEqual({ day: '2026-10-14', gate: null, balance_shown: false, ...QUIET, ...ENDS_14TH })
   })
 
   it('closes on the first of his moods, stays closed after a calm one, and opens again at the broker’s rollover', async () => {
@@ -56,7 +61,7 @@ describe('GET /accounts/:id/today', () => {
     await setMood(id, 'CALM')
     expect((await today(id)).gate).toEqual({ mood: 'GREEDY', at: '2026-10-14T20:46:00.000Z', silenced: false })
     later(15) // 21:00 UTC — the broker's midnight
-    expect(await today(id)).toEqual({ day: '2026-10-15', gate: null, balance_shown: false, ...QUIET })
+    expect(await today(id)).toEqual({ day: '2026-10-15', gate: null, balance_shown: false, ...QUIET, ...ENDS_15TH })
   })
 
   // UX-8 B1 (D-981): his «ساکت تا پایان روز» on R29's line quiets the banner for that broker day — the gate stays.
@@ -76,7 +81,7 @@ describe('GET /accounts/:id/today', () => {
     expect((await today(id)).balance_shown).toBe(true)
     saveDayRules(temp.db, id, { max_trades_per_day: null, end_moods: ['TIRED'], balance_intraday: 0, first_touch_warning: 'x', missed_urge_minutes: 60 }, INSTANT)
     await setMood(id, 'GREEDY')
-    expect(await today(id)).toEqual({ day: '2026-10-14', gate: null, balance_shown: false, ...QUIET, first_touch_warning: 'x' })
+    expect(await today(id)).toEqual({ day: '2026-10-14', gate: null, balance_shown: false, ...QUIET, ...ENDS_14TH, first_touch_warning: 'x' })
     later(1)
     await setMood(id, 'TIRED')
     expect((await today(id)).gate).toMatchObject({ mood: 'TIRED' })
@@ -84,7 +89,25 @@ describe('GET /accounts/:id/today', () => {
 
   it('names no day for a login whose clock was never measured, and writes nothing', async () => {
     const id = createAccount(temp.db, makeAccount({ account_type: 'LIVE', mt5_account_number: LOGIN })).id
-    expect(await today(id)).toEqual({ day: null, gate: null, balance_shown: true, ...QUIET })
+    expect(await today(id)).toEqual({ day: null, gate: null, balance_shown: true, ...QUIET, trading_day: null })
+  })
+
+  // PAUSE-1 (D-1122): the day and its end are ONE function's answer (`dayEdgeOf`) — the popover shuts a choice past the end.
+  // Red-proofs, this file alone: the end read a minute late; the clock said as his own on a broker account.
+  it('names the trading day and its end together — a minute before the broker’s midnight and at it', async () => {
+    const id = account()
+    instant = new Date('2026-10-14T20:59:59.999Z')
+    expect(await today(id)).toMatchObject({ day: '2026-10-14', ...ENDS_14TH })
+    instant = new Date('2026-10-14T21:00:00.000Z')
+    expect(await today(id)).toMatchObject({ day: '2026-10-15', ...ENDS_15TH })
+  })
+
+  it('names an account bound to no login by his own day and his own midnight', async () => {
+    const id = createAccount(temp.db, makeAccount({ mt5_account_number: null })).id
+    const answer = await today(id)
+    const midnight = new Date(instant.getFullYear(), instant.getMonth(), instant.getDate() + 1).toISOString()
+    expect(answer.day).toBe(localDay(instant))
+    expect(answer.trading_day).toEqual({ ends_at: midnight, clock: { zone: 'local' } })
   })
 
   it('answers 404 for an account that is not there', async () => {
@@ -104,7 +127,7 @@ describe('«پایان روز» and the missed-setup urge (GREEN-3)', () => {
     await endDay(id, { ended_by: 'MANUAL', note: '' })
     expect((await today(id)).day_end).toEqual({ ended_by: 'TWO_TRADES', at: '2026-10-14T20:45:00.000Z', note: 'دو اجرای تمیز' })
     later(15) // 21:00 UTC — the broker's midnight
-    expect(await today(id)).toEqual({ day: '2026-10-15', gate: null, balance_shown: false, ...QUIET })
+    expect(await today(id)).toEqual({ day: '2026-10-15', gate: null, balance_shown: false, ...QUIET, ...ENDS_15TH })
   })
 
   it('is taken back on its own day, and refuses a take-back of a day not ended', async () => {

@@ -1,0 +1,58 @@
+/*
+ * «مکث» on the strip's end row (PAUSE-1, D-1122). The row stays one line high (D-638): the presses' 20-px boxes (the ★'s
+ * `mark` size) overhang the line by half their difference each way, into the strip's 4-px row gaps — so no day's first
+ * card moves. Semantic tokens and logical properties only.
+ */
+.presses {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  block-size: 1.25rem;
+  margin-block: calc((1lh - 1.25rem) / 2);
+}
+
+/*
+ * The written state (law 1 — never icon or colour alone): brighter and heavier than every line around it, no hue — red and
+ * gold stay money's (scope-warden cut 2). 8 px before the presses: its own 4 px and the row's gap.
+ */
+.state {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  margin-inline-end: var(--space-1);
+  white-space: nowrap;
+}
+
+/* A choice's second line in the popover: what it means, or why it is shut. */
+.choice {
+  display: flex;
+  flex-direction: column;
+}
+
+.line {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+/* «تا ساعت …»'s box, opened in place under its fold: the label, the time, his own clock beside it, and «مکث». */
+.until {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.time {
+  inline-size: 4.5rem;
+}
+
+.local {
+  color: var(--text-secondary);
+}
+
+.early {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}

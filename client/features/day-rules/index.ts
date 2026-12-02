@@ -5,3 +5,6 @@
  */
 export { useBalanceVeil } from './dayRules.ts'
 export { Veiled } from './Veiled.tsx'
+/** Today's rules as read, and the event that has them read again — for «مکث» (PAUSE-1, D-1122), a pause's one state. */
+export { useDayRules } from './dayRules.ts'
+export { DAY_RULES_CHANGED } from './api.ts'

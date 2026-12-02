@@ -19,6 +19,8 @@ export interface DayStatusFacts {
   /** Null when there is nothing to answer: no limit set, a past day, or the guard not watching this account. */
   readonly tomorrow: Tomorrow['state'] | null
   readonly news: NewsFact
+  /** «مکث» in force — its state's words (PAUSE-1, D-1122), said FIRST while there is one (law 2); null otherwise. */
+  readonly pause: string | null
 }
 
 export function dayStatusFacts(input: {
@@ -27,10 +29,12 @@ export function dayStatusFacts(input: {
   readonly survive: SurviveFacts | null
   readonly news: NewsDay | undefined
   readonly nowMs: number
+  /** The pause's state line, today's only (`usePauseLine`). */
+  readonly pause?: string | null
 }): DayStatusFacts {
   const context = input.calls === null ? null : (currentContext(input.calls)?.context ?? null)
   const tomorrow = input.survive === null ? null : (tomorrowAnswer(input.survive)?.state ?? null)
   const countdown = newsPlan(input.news, input.nowMs)?.countdown ?? null
   const news: NewsFact = countdown !== null ? countdown : input.news?.state === 'known' ? { state: 'none' } : { state: 'unknown' }
-  return { context, tomorrow, news }
+  return { context, tomorrow, news, pause: input.pause ?? null }
 }

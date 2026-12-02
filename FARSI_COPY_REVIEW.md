@@ -6321,7 +6321,7 @@ English is the source (O4). The plan's §7 numbered these 153.1–153.5. Latin d
   meaning, "kept in front of me", in two places that never meet. The exports' ` (tacked)` (day.md) and `tacked` (trades.csv) are
   contract tokens in English (C6), not copy.
 
-## 156. PAUSE-1 — «مکث»: a pause of the trading day, and the stop that always asks (D-1119 …) — **PROPOSED** (session 1 of 2 opens it with the strings its commits draw; session 2 adds the rest of the plan's §7 here, so he rules on the whole section once)
+## 156. PAUSE-1 — «مکث»: a pause of the trading day, and the stop that always asks (D-1119 … D-1122 …) — **PROPOSED** (session 1 of 2 opened it with rows 1–2; session 2 added the rest of the plan's §7 as rows 3–28, so he rules on the whole section once)
 
 English is the source (O4). Latin digits. The plan's §7 numbers its 24 rows 1–24; this section numbers in the order the strings are built, and names the plan's row beside each.
 
@@ -6329,3 +6329,33 @@ English is the source (O4). Latin digits. The plan's §7 numbers its 24 rows 1�
 |---|---|---|---|---|
 | **1** | `pauses(n)` (`client/features/accounts/locale`) — not in the plan's §7 | the account's delete confirmation: its pauses go with it (rule 6) — shown only when there is one, as «پایان روز»'s line beside it | It also deletes {n} recorded pause(s). | این کار {n} «مکث» ثبت‌شده را هم حذف می‌کند. |
 | **2** | `paused(until)` · `pausedOpen` (`client/features/plan-executor/locale/gates-{en,fa}.ts`) — the plan's §7 row 18 | the send dialog's S6 row while «مکث» is in force: timed / open (the ruled example «✖ روز در مکث است — تا 14:30» with «بروکر», as every broker time) | ✖ The day is paused — until {broker} broker · ✖ The day is paused — until you resume | ✖ روز در مکث است — تا {broker} بروکر · ✖ روز در مکث است — تا ادامهٔ شما |
+| **3** | `pause.name` · `pause.hint` (`client/features/day-pause/locale`) — §7 rows 1–2 | the pause press: its name (tooltip, screen reader) and its tooltip's second line | Pause · Until you resume or the time you choose: no new plan, no send. Orders already in MetaTrader and open positions are not touched. | مکث · تا ادامه یا تا ساعتی که انتخاب می‌کنید: نه پلن تازه، نه ارسال. سفارش‌های داخل متاتریدر و پوزیشن‌های باز دست نمی‌خورند. |
+| **4** | `resume.name` · `resume.hint` (same) — row 3 | the play press, shown only while paused | Resume · Ends the pause now | ادامه · مکث را همین حالا تمام می‌کند |
+| **5** | `menu.heading` · `menu.note` (same) — row 5 | the popover's heading and its first line | Pause trading · Orders already in MetaTrader and open positions are not touched. | مکث معامله · سفارش‌های داخل متاتریدر و پوزیشن‌های باز دست نمی‌خورند. |
+| **6** | `menu.open` · `menu.openLine` (same) — row 6 | the open choice and its second line | Until I resume · at the latest, the trading day’s end | تا خودم ادامه دهم · حداکثر تا پایان روز معاملاتی |
+| **7** | `menu.timed(n, at)` (same) — row 7 | a timed choice: its minutes and its end — `at` carries its clock's word (row 16), so «تا 14:15 بروکر», where the plan's row had the bare time (§7's own note: every broker time says «بروکر») | {n} minutes — until {at} | {n} دقیقه — تا {at} |
+| **8** | `menu.until` · `menu.field.broker` · `menu.yourTime(local)` · `menu.press` (same) — row 8 | «تا ساعت …», folded; opened, its box's label, his own time beside what he typed, and its press | Until… · Broker time · {local} your time · Pause | تا ساعت … · ساعت بروکر · {local} به وقت شما · مکث |
+| **9** | `menu.field.local` (same) — not in §7 | the box's label on an account bound to no login (his own clock — no broker to name) | Time | ساعت |
+| **10** | `menu.shut(end)` (same) — row 9 | under a choice that would pass the trading day's end, shut — `end` «00:00 بروکر» | Past the trading day’s end ({end}) | بعد از پایان روز معاملاتی ({end}) |
+| **11** | `menu.fieldError(end)` (same) — row 10 | the box's error: no time, not after now, or not before the day's end | A time after now and before {end} | ساعتی بعد از اکنون و پیش از {end} |
+| **12** | `refused.PAUSED` · `DAY_ENDED` · `NOT_PAUSED` (same) — row 11 | the server's refusals, inline in the menu | The day is already paused · The day is ended — no pause needed · The day is not paused | روز همین حالا در مکث است · روز تمام شده — مکث لازم نیست · روز در مکث نیست |
+| **13** | `refused.NO_CLOCK` (same) — not in §7 | inline, should MetaTrader's clock be unread at the press (the presses are not drawn without it) | MetaTrader’s clock has not been read today — no pause yet | ساعت متاتریدر امروز هنوز خوانده نشده — فعلاً مکث نمی‌شود |
+| **14** | `failed.pause` · `failed.resume` (same) — not in §7 | a press that did not reach the journal: inline in the menu / a toast for the play | The pause was not saved · The pause was not ended | مکث ذخیره نشد · مکث تمام نشد |
+| **15** | `state.timed(at)` · `state.open` (same) — row 12 | the written state beside the presses, and «وضعیت روز»'s first fact while folded | Paused until {at} · Paused | مکث تا {at} · مکث |
+| **16** | `brokerAt(time)` (same) — §7's note | a broker time, said as such — every `at` above and below («14:30 بروکر») | {time} broker | {time} بروکر |
+| **17** | `state.tip(from, at, local)` (same) — row 13 | the state's tooltip | Since {from} · until {at} ({local} your time) | از {from} · تا {at} ({local} به وقت شما) |
+| **18** | `early.title(at)` · `early.line(at, left)` (same) — row 14 | the play before a timed pause's end: the one question | Resume before {at}? · You paused until {at} — {left} minutes left. | ادامه پیش از {at}؟ · تا {at} مکث کرده‌اید — {left} دقیقه مانده. |
+| **19** | `early.stay` · `early.now` (same) — row 15 | its two presses, «در مکث بمان» first and focused | Stay paused · Resume now | در مکث بمان · همین حالا ادامه |
+| **20** | `birth.timed(at)` · `birth.open` (same) — row 16 | every door of a new plan, shut: its tooltip, the form's line, «تکثیر»'s note | The day is paused until {at} — no new plan until then. · The day is paused — no new plan until you resume. | روز تا {at} در مکث است — تا آن وقت پلن تازه ساخته نمی‌شود. · روز در مکث است — تا ادامه ندهید پلن تازه ساخته نمی‌شود. |
+| **21** | `birth.kept` (same) — row 17 | the plan form's line, after the sentence | Your text is kept. | متن شما نگه داشته می‌شود. |
+| **22** | `stopHint` (`client/features/day-end/locale`) — row 4 | the stop press: named «پایان روز» (§81's word, unchanged), and its tooltip's second line | Asks first | اول می‌پرسد |
+| **23** | `consequences.orders(n)` · `consequences.none` (same) — row 19 | the stop's confirm, first line: the count is E-6's own set (`live_orders`) | The journal removes its {n} pending orders from MetaTrader within a few seconds. · The journal has no pending order in MetaTrader now. | ژورنال {n} سفارش معلق خودش را در چند ثانیه از متاتریدر برمی‌دارد. · ژورنال اکنون سفارش معلقی در متاتریدر ندارد. |
+| **24** | `consequences.untouched` (same) — row 20 | its second line | Open positions and orders you placed by hand are not touched. | پوزیشن‌های باز و سفارش‌هایی که خودتان گذاشته‌اید دست نمی‌خورند. |
+| **25** | `consequences.sends` (same) — row 21 | its third line | No plan can be sent for the rest of the trading day. | تا پایان روز معاملاتی هیچ پلنی فرستاده نمی‌شود. |
+| **26** | `consequences.final` (same) — row 22, Q1 = B (his ruling of 2026-11-25 17:27: the stop is final for the day) | its fourth line — §81's «برگرداندن» and its `undo` are removed | This cannot be undone today. | این کار امروز برگشت ندارد. |
+| **27** | `consequences.paused` (same) — row 23 | its last line, only while paused | The pause ends with it. | مکث هم با آن تمام می‌شود. |
+| **28** | `openedInPause` (the #trade's View, `client/features/cards/kinds/trade/locale`) — row 24, ruled | one quiet line on a #trade opened by hand inside a pause | opened during a pause | در مکث باز شد |
+
+- **Rows 3–28 are the plan's §7 at once** (session 2 of PAUSE-1), so he rules on the whole section in one table; the strings of commits
+  4b–6 are listed here before they are drawn. Row 2 (§7 row 18) is session 1's. Q1 = B is his ruling: §7 row 22's A line
+  («برگرداندن» روز را امروز برمی‌گرداند …) is not built.

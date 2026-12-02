@@ -50,6 +50,8 @@ import { drawing as mousePointerClick } from './drawings/mousePointerClick.tsx'
 import { drawing as newestFirst } from './drawings/newestFirst.tsx'
 import { drawing as oldestFirst } from './drawings/oldestFirst.tsx'
 import { drawing as paste16 } from './drawings/paste16.tsx'
+import { drawing as pause } from './drawings/pause.tsx'
+import { drawing as play } from './drawings/play.tsx'
 import { drawing as play16 } from './drawings/play16.tsx'
 import { drawing as questionCircle } from './drawings/questionCircle.tsx'
 import { drawing as reload } from './drawings/reload.tsx'
@@ -58,6 +60,7 @@ import { drawing as shieldCheck } from './drawings/shieldCheck.tsx'
 import { drawing as show } from './drawings/show.tsx'
 import { drawing as showTwin } from './drawings/showTwin.tsx'
 import { drawing as square } from './drawings/square.tsx'
+import { drawing as stop } from './drawings/stop.tsx'
 import { drawing as sun } from './drawings/sun.tsx'
 import { drawing as sync } from './drawings/sync.tsx'
 import { drawing as tack } from './drawings/tack.tsx'
@@ -150,6 +153,11 @@ export const ICONS = {
   volumeX,
   // «سنجاق», beside ★ and at the day's top (DAY-PIN-1, D-1118): Lucide `pin`, unchanged, under the code's own word.
   tack,
+  // «مکث» and the day's stop, side by side at the end of «وضعیت روز»'s strip (PAUSE-1, D-1122): Lucide `pause` and `play`,
+  // unchanged; `stop`, a filled square, drawn here.
+  pause,
+  play,
+  stop,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { DayEndNoteSchema, DayEndReasonSchema } from './day-end.ts'
-import { DayPauseSchema } from './day-pause.ts'
+import { DayClockSchema, DayPauseSchema } from './day-pause.ts'
 import { NOT_ONE_LINE } from './one-line.ts'
 import { IdSchema, LocalDaySchema, UtcInstantSchema } from './primitives.ts'
 
@@ -84,5 +84,10 @@ export const DayRulesTodaySchema = z.strictObject({
   pause: DayPauseSchema.nullable(),
   /** PAUSE-1: how many of his pending orders the journal removes if he stops the day now — E-6's own set (`awaitsDayGate`). */
   live_orders: z.int().nonnegative(),
+  /**
+   * PAUSE-1: the trading day's end and the clock its minutes are read on — from `dayEdgeOf`, the one function that names
+   * `day` too, so the two never disagree. Null exactly when `day` is: no measured clock, no pause can start.
+   */
+  trading_day: z.strictObject({ ends_at: UtcInstantSchema, clock: DayClockSchema }).nullable(),
 })
 export type DayRulesToday = z.infer<typeof DayRulesTodaySchema>

@@ -34,9 +34,10 @@ export function StripRows({ guard, budget, condition, survive, rules, prop, ceil
   phone: { readonly reader: string; readonly line: ReactNode } | null
   lookouts: readonly { readonly key: string; readonly line: ReactNode }[]
   /**
-   * «پایان روز» (GREEN-3 D): today only — the button, or how the day was ended. On a reserved line of its own, at its
-   * inline end — never in a one-line text row (a row is cut with an ellipsis, and a control cut in half cannot be
-   * pressed); the line is one high on every day (D-569), as the sizing fold's was before it left (UX-10A, D-1015).
+   * «پایان روز» (GREEN-3 D): today only — the button, or how the day was ended — with «مکث»'s state and press before it
+   * (PAUSE-1, D-1122). On a reserved line of its own, at its inline end — never in a one-line text row (a row is cut with an
+   * ellipsis, and a control cut in half cannot be pressed); the line is one high on every day (D-569), the presses' boxes
+   * overhanging it into the row gaps, as the sizing fold's was before it left (UX-10A, D-1015).
    */
   dayEnd: ReactNode
   /** PLAY-1A (D-993): today's untagged trades, once the day is ended — a row of its own under «پایان روز»'s line. */

@@ -84,5 +84,15 @@ export const DayPauseChoiceSchema = z.discriminatedUnion('until', [
 ])
 export type DayPauseChoice = z.infer<typeof DayPauseChoiceSchema>
 
+/**
+ * **The clock a trading day is named by** (`dayEdgeOf`): the account's broker clock at its measured offset, or his own for an
+ * account bound to no login. Sent with today's rules so the page reads the day's minutes on the server's own clock.
+ */
+export const DayClockSchema = z.discriminatedUnion('zone', [
+  z.strictObject({ zone: z.literal('broker'), offset_minutes: z.int() }),
+  z.strictObject({ zone: z.literal('local') }),
+])
+export type DayClock = z.infer<typeof DayClockSchema>
+
 /** Why a pause was not set, or not ended — a code the page says in his words (C3), never the server's. */
 export type PauseRefusal = 'NO_CLOCK' | 'DAY_ENDED' | 'PAUSED' | 'NOT_LATER' | 'PAST_DAY_END' | 'NOT_PAUSED'
