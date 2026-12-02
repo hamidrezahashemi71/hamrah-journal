@@ -43,6 +43,14 @@ export const isLiveAt = (order: Pick<ExecutorOrder, 'status' | 'created_at' | 'e
   isLive(order.status) && liveUntilMs(order) > nowMs
 
 /**
+ * **An order E-6 removes when the day stops** (PAUSE-1, D-1119): live in its window, its cancel not yet written — the set
+ * the executor's tick hands its day gate (`pass.ts`), and the set the stop's confirmation counts (`countAwaitingDayGate`,
+ * rule 6). One predicate, so the number he is told is the number removed; if they ever differ, this is fixed — never E-6.
+ */
+export const awaitsDayGate = (order: Pick<ExecutorOrder, 'status' | 'created_at' | 'expires_at' | 'cancel_id'>, nowMs: number): boolean =>
+  order.cancel_id === null && isLiveAt(order, nowMs)
+
+/**
  * **How long a written cancel waits for MetaTrader's answer before he may write it again** (EXEC-CANCEL-1, D-1087; his
  * ruling of 2026-11-23 14:34: "seconds, not minutes"). A healthy answer is in the ledger within ~7 s at worst — the EA's
  * 1-s timer, its three tries ~0.5 s apart, the journal's 5-s tick; his six answered cancels took 0.4–5.1 s — so 15 s is

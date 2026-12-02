@@ -30,6 +30,8 @@ export interface AccountChildCounts {
   moods: number
   /** The days he ended with «پایان روز» (0043): they go with the account (rule 6, GREEN-3 D). */
   day_ends: number
+  /** His pauses of the trading day (0088, PAUSE-1): day facts, gone only with the account (rule 6). */
+  pauses: number
   /** The orders he sent from a plan (0044, EXEC-1); and of them the live ones, which deleting the account does not remove. */
   executor_orders: number
   /** The decisions about orders MetaTrader answered unclearly (0086, EXEC-SENT-1). */

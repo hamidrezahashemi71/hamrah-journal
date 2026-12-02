@@ -32,8 +32,8 @@ const routes = () => dayMoodRoutes({ db: temp.db, now: () => instant, newId: () 
 const today = async (id: string): Promise<DayRulesToday> => (await (await routes().request(`/accounts/${id}/today`)).json()) as DayRulesToday
 const setMood = (id: string, mood: string, day = '2026-10-14') =>
   routes().request(`/accounts/${id}/days/${day}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mood, note: '' }) })
-/** GREEN-3's three, on a day with no end, no missed plan, and his FIRST_TOUCH words as the defaults give them. */
-const QUIET = { day_end: null, missed_urge: null, first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning }
+/** GREEN-3's three, on a day with no end, no missed plan, and his FIRST_TOUCH words as the defaults give them; PAUSE-1's two. */
+const QUIET = { day_end: null, missed_urge: null, first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, pause: null, live_orders: 0 } // PAUSE-1: no pause, no order
 const later = (minutes: number): void => { instant = new Date(BROKER_LATE.getTime() + minutes * 60_000) }
 
 function account(type: 'PROP' | 'LIVE' = 'PROP'): string {

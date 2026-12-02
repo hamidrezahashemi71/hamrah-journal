@@ -13,7 +13,7 @@ export const manifest: ModuleManifest = {
     'accounts', 'cards', 'card_images', 'card_revisions', 'card_tags', 'tags', 'deleted_card_tickets',
     'setups', 'setup_checklist_items', 'ai_sources', 'session_notes',
     'plan_closures', 'plan_sweeps', 'plan_hand_holds', 'plan_condition_events',
-    'day_moods', 'day_ends', 'day_reviews', 'day_review_snapshots', 'day_contexts', 'context_proposals',
+    'day_moods', 'day_ends', 'day_pauses', 'day_reviews', 'day_review_snapshots', 'day_contexts', 'context_proposals',
     'trade_context_answers', 'entry_triggers',
   ],
   external: [],

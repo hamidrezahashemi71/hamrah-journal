@@ -89,7 +89,7 @@ export function DeleteAccountDialog({
       {counts.data !== null && (
         <>
           {/* An account holding only reviews is not one where "only the account itself is deleted": the reviews' line says it. */}
-          {(counts.data.reviews + counts.data.price_alerts + counts.data.contexts + counts.data.reminders + counts.data.tags + counts.data.moods + counts.data.day_ends + counts.data.executor_orders + counts.data.wait_tasks + counts.data.ai_days + counts.data.lessons + counts.data.routines === 0 || counts.data.cards > 0 || counts.data.images > 0) && <p className={styles.line}>{words.body(counts.data.cards, counts.data.images)}</p>}
+          {(counts.data.reviews + counts.data.price_alerts + counts.data.contexts + counts.data.reminders + counts.data.tags + counts.data.moods + counts.data.day_ends + counts.data.pauses + counts.data.executor_orders + counts.data.wait_tasks + counts.data.ai_days + counts.data.lessons + counts.data.routines === 0 || counts.data.cards > 0 || counts.data.images > 0) && <p className={styles.line}>{words.body(counts.data.cards, counts.data.images)}</p>}
           {counts.data.reviews > 0 && <p className={styles.line} data-delete-reviews>{words.reviews(counts.data.reviews)}</p>}
           {counts.data.price_alerts > 0 && <p className={styles.line} data-delete-price-alerts>{words.priceAlerts(counts.data.price_alerts)}</p>}
           {counts.data.contexts > 0 && <p className={styles.line} data-delete-contexts>{words.contexts(counts.data.contexts)}</p>}
@@ -99,6 +99,7 @@ export function DeleteAccountDialog({
           {counts.data.revisions > 0 && <p className={styles.line} data-delete-revisions>{words.revisions(counts.data.revisions)}</p>}
           {counts.data.moods > 0 && <p className={styles.line} data-delete-moods>{words.moods(counts.data.moods)}</p>}
           {counts.data.day_ends > 0 && <p className={styles.line} data-delete-day-ends>{words.dayEnds(counts.data.day_ends)}</p>}
+          {counts.data.pauses > 0 && <p className={styles.line} data-delete-pauses>{words.pauses(counts.data.pauses)}</p>}
           {counts.data.executor_orders > 0 && <p className={styles.line} data-delete-executor-orders>{words.executorOrders(counts.data.executor_orders)}</p>}
           {counts.data.settlements > 0 && <p className={styles.line} data-delete-settlements>{words.settlements(counts.data.settlements)}</p>}
           {counts.data.wait_tasks > 0 && <p className={styles.line} data-delete-wait-tasks>{words.waitTasks(counts.data.wait_tasks)}</p>}

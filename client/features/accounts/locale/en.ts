@@ -115,6 +115,8 @@ const en = {
     /** FIELD-1F — `FARSI_COPY_REVIEW.md` §73, PROPOSED: every mood he set (rule 6). */
     moods: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'recorded mood')), '.'),
     dayEnds: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'ended day')), '.'),
+    /** PAUSE-1 — `FARSI_COPY_REVIEW.md` §156 row 1, PROPOSED: his pauses of the trading day (rule 6, 0088). */
+    pauses: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'recorded pause')), '.'),
     /** EXEC-1 — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23): the orders he sent from a plan, and the live ones by themselves (rule 6). */
     executorOrders: (count: number): ReactNode => sentence('It also deletes the record of ', createElement('strong', null, describe(count, 'order sent from a plan')), '.'),
     /** EXEC-SENT-1 — `FARSI_COPY_REVIEW.md` §152, APPROVED: the decisions on orders MetaTrader answered unclearly (rule 6, 0086). */

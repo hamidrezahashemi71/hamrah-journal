@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { DayEndNoteSchema, DayEndReasonSchema } from './day-end.ts'
+import { DayPauseSchema } from './day-pause.ts'
 import { NOT_ONE_LINE } from './one-line.ts'
 import { IdSchema, LocalDaySchema, UtcInstantSchema } from './primitives.ts'
 
@@ -79,5 +80,9 @@ export const DayRulesTodaySchema = z.strictObject({
   missed_urge: z.strictObject({ at: UtcInstantSchema }).nullable(),
   /** GREEN-3 A (D-686): the sizing panel's FIRST_TOUCH row, in his words — read from his day rules. */
   first_touch_warning: z.string(),
+  /** PAUSE-1 (D-1119): «مکث» — the pause in force now, as its row holds it; null when none is (its time passing clears it). */
+  pause: DayPauseSchema.nullable(),
+  /** PAUSE-1: how many of his pending orders the journal removes if he stops the day now — E-6's own set (`awaitsDayGate`). */
+  live_orders: z.int().nonnegative(),
 })
 export type DayRulesToday = z.infer<typeof DayRulesTodaySchema>

@@ -183,6 +183,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_day_routines_1: 'one routine per (account, broker day) — the routine loop',
   // 0064 (WATCH-1). In `journal.json`, pre-flighted by `sigcIssues` (backup-sigc.ts).
   sqlite_autoindex_day_watch_1: 'one watch per (account, broker day) — the watched-days loop',
+  // 0088 (PAUSE-1). In `journal.json`, pre-flighted by `pauseIssues` (backup-day-pauses.ts); its overlap trigger likewise.
+  sqlite_autoindex_day_pauses_1: 'day_pauses.id — the pause loop, one id once',
 }
 
 function uniqueIndexes(): string[] {

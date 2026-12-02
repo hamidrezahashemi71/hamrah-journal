@@ -18,6 +18,7 @@ import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { REVEAL_HEADER } from '../../shared/secret-reveal.ts'
 import { exportJournal } from '../backup/export.ts'
 import { accountRoutes } from '../http/account-routes.ts'
+import { dayMoodRoutes } from '../http/day-mood-routes.ts'
 import { executorRoutes } from '../http/executor-routes.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
 import { countAccountChildren } from '../repository/account-child-counts.ts'
@@ -27,7 +28,7 @@ import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard, updateCard } from '../repository/cards.ts'
 import { addDayEnd } from '../repository/day-ends.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
-import { countLiveOrders, getExecutorOrder, listAllExecutorOrders, listExecutorPositions, listExecutorTicketedPlans, listExecutorTickets } from '../repository/executor-orders.ts'
+import { countAwaitingDayGate, countLiveOrders, getExecutorOrder, listAllExecutorOrders, listExecutorPositions, listExecutorTicketedPlans, listExecutorTickets } from '../repository/executor-orders.ts'
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { withdrawPlan } from '../repository/plan-closures.ts'
 import { markTriggered } from '../repository/plan-trigger.ts'
@@ -306,6 +307,47 @@ describe('E-6: a red day gate removes the live orders — silently, once per ord
     addDayEnd(temp.db, { id: randomUUID(), account_id: accountId, broker_day: '2026-10-12', ended_at: '2026-10-12T09:00:00.000Z', ended_by: 'MANUAL', end_note: null })
     pass().tick()
     expect(getExecutorOrder(temp.db, order.id)?.cancel_reason).toBe('DAY_END')
+  })
+
+  // PAUSE-1 (D-1119; plan §6.2 I4, scope-warden's condition 7): the stop's count is E-6's own set — on a ledger holding one
+  // order of each kind that must not be counted, the stop removes exactly the orders it counted: a placed one at its first
+  // tick, a sent one at the tick that reads its PLACED (`writeCancel` waits for it, M2; data-integrity-reviewer's note).
+  it('the stop\'s count (`countAwaitingDayGate`) is the set E-6 removes — at once, or once MetaTrader has placed it', async () => {
+    const placedAs = async (ticket: string): Promise<ExecutorOrder> => {
+      const order = await sent()
+      answer(order, 1, { status: 'PLACED', order: ticket, type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05' })
+      pass().tick()
+      return getExecutorOrder(temp.db, order.id) ?? order
+    }
+    now = new Date(NOW.getTime() - 2 * 3_600_000) // two hours earlier: placed, and past its window by noon
+    beat()
+    judged = judgedOf(facts())
+    const stale = await placedAs('385816901')
+    now = NOW
+    beat()
+    judged = judgedOf(facts())
+    const live = await placedAs('385816902')
+    const filled = await placedAs('385816903')
+    answer(filled, 2, { status: 'FILLED', order: '385816903', position: '385816903' })
+    pass().tick()
+    const his = await placedAs('385816904')
+    expect((await app().request(`/api/executor/orders/${his.id}/cancel`, { method: 'POST' })).status).toBe(201)
+    const waiting = await sent() // no answer yet: SENT
+    expect(getExecutorOrder(temp.db, filled.id)?.status).toBe('FILLED')
+    expect(getExecutorOrder(temp.db, stale.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+
+    // As the stop's confirmation will read it: `today` on the day-mood sub-app, at this instant.
+    const today = await dayMoodRoutes({ db: temp.db, now: () => now, newId: randomUUID }).request(`/accounts/${accountId}/today`)
+    const counted = ((await today.json()) as { live_orders: number }).live_orders
+    expect(counted).toBe(countAwaitingDayGate(temp.db, accountId, now.getTime()))
+    addDayEnd(temp.db, { id: randomUUID(), account_id: accountId, broker_day: '2026-10-12', ended_at: now.toISOString(), ended_by: 'MANUAL', end_note: null })
+    pass().tick()
+    const removedBy = (): string[] => listAllExecutorOrders(temp.db).filter((order) => order.cancel_reason === 'DAY_END').map((order) => order.id)
+    expect(removedBy()).toEqual([live.id])
+    answer(waiting, 1, { status: 'PLACED', order: '385816905', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05' })
+    pass().tick()
+    expect(removedBy().sort()).toEqual([live.id, waiting.id].sort())
+    expect(counted).toBe(2)
   })
 
   it('a judging older than three ticks removes nothing — an unread day is not a red one', async () => {

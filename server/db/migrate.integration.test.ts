@@ -62,6 +62,7 @@ describe('migrations', () => {
       'day_contexts', // 0033
       'day_ends', // 0043
       'day_moods', // 0038
+      'day_pauses', // 0088
       'day_review_snapshots', // 0031
       'day_reviews', // 0031
       'day_routines', // 0062
@@ -156,6 +157,7 @@ describe('migrations', () => {
       'idx_confirmation_history_definition', // 0027
       'idx_day_contexts_day', // 0033
       'idx_day_moods_day', // 0038
+      'idx_day_pauses_account', // 0088
       'idx_day_review_snapshots_review', // 0031
       'idx_executor_orders_account', // 0044
       'idx_executor_orders_plan', // 0044

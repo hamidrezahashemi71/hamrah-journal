@@ -124,6 +124,7 @@ describe('what the table holds', () => {
 
   it('goes with its card’s account', () => {
     tack(note(), 1)
+    migrateDeliberately(journal) // today's delete code runs on today's schema: it counts 0088's pauses too
     deleteAccount(journal, temp.mediaRoot, accountId)
     expect(journal.prepare('SELECT COUNT(*) AS n FROM cards').get()).toEqual({ n: 0 })
   })

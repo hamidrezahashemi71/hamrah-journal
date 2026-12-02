@@ -4,6 +4,8 @@ import { contextIssues } from './backup-reviews.ts'
 import { DayContextSchema, type DayContext } from './day-context.ts'
 import { DayEndSchema, type DayEnd } from './day-end.ts'
 import { DayMoodSchema, type DayMood } from './day-mood.ts'
+import { DayPauseSchema, type DayPause } from './day-pause.ts'
+import { pauseIssues } from './backup-day-pauses.ts'
 
 /** One problem, as `ctx.addIssue` takes it — `backup-guard.ts`'s shape. */
 interface Issue {
@@ -29,6 +31,11 @@ export const DAY_CALLS_BACKUP_SHAPE = {
   day_moods: z.array(DayMoodSchema).optional(),
   /** **The days he ended** (0043, GREEN-3 D): optional likewise, cascading with the account. A file from before 0043 holds none. */
   day_ends: z.array(DayEndSchema).optional(),
+  /**
+   * **His pauses** (0088, PAUSE-1, D-1119): optional likewise, cascading with the account, in the order they began. A file
+   * from before 0088 holds none, and the journal is replaced as it was.
+   */
+  day_pauses: z.array(DayPauseSchema).optional(),
 }
 
 /** The moods, judged before a restore touches anything: an id once (the primary key), each of an account the file holds. */
@@ -63,10 +70,16 @@ export function dayEndIssues(ends: readonly DayEnd[], accountIds: ReadonlySet<st
   return issues
 }
 
-/** Every list's issues — 0033's `contextIssues`, 0038's `moodIssues` and 0043's `dayEndIssues`. */
+/** Every list's issues — 0033's `contextIssues`, 0038's `moodIssues`, 0043's `dayEndIssues` and 0088's `pauseIssues`. */
 export function dayCallIssues(
-  backup: { readonly day_contexts?: readonly DayContext[] | undefined; readonly day_moods?: readonly DayMood[] | undefined; readonly day_ends?: readonly DayEnd[] | undefined },
+  backup: {
+    readonly day_contexts?: readonly DayContext[] | undefined; readonly day_moods?: readonly DayMood[] | undefined
+    readonly day_ends?: readonly DayEnd[] | undefined; readonly day_pauses?: readonly DayPause[] | undefined
+  },
   accountIds: ReadonlySet<string>,
 ): Issue[] {
-  return [...contextIssues(backup.day_contexts ?? [], accountIds), ...moodIssues(backup.day_moods ?? [], accountIds), ...dayEndIssues(backup.day_ends ?? [], accountIds)]
+  return [
+    ...contextIssues(backup.day_contexts ?? [], accountIds), ...moodIssues(backup.day_moods ?? [], accountIds), ...dayEndIssues(backup.day_ends ?? [], accountIds),
+    ...pauseIssues(backup.day_pauses ?? [], backup.day_ends ?? [], accountIds),
+  ]
 }

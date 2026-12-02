@@ -5,7 +5,7 @@ import {
 } from '../../shared/executor/protocol.ts'
 import { parseAck } from '../../shared/executor/protocol-read.ts'
 import { JUDGED_FRESH_MS } from '../../shared/executor/send-gates.ts'
-import { isLive, isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { awaitsDayGate, isLive, isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { headerCallDay } from '../http/account-broker-day.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { getCard } from '../repository/cards.ts'
@@ -164,7 +164,7 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
         }
       }
       const byAccount = new Map<string, ExecutorOrder[]>()
-      for (const order of listAwaitingAnswers(deps.db).filter((one) => one.cancel_id === null && isLiveAt(one, instant.getTime()))) {
+      for (const order of listAwaitingAnswers(deps.db).filter((one) => awaitsDayGate(one, instant.getTime()))) {
         byAccount.set(`${order.account_id}|${String(order.login)}`, [...(byAccount.get(`${order.account_id}|${String(order.login)}`) ?? []), order])
       }
       for (const [key, orders] of byAccount) {

@@ -2,7 +2,7 @@ import { LIVE_STATUSES } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
 
 /** What an account holds of his own, counted for its delete confirmation (rule 6). */
-export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; executor_orders: number; settlements: number; live_orders: number; wait_tasks: number; ai_days: number; lessons: number; routines: number; tagged_lessons: number }
+export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; pauses: number; executor_orders: number; settlements: number; live_orders: number; wait_tasks: number; ai_days: number; lessons: number; routines: number; tagged_lessons: number }
 
 /**
  * What a delete confirmation must be able to state truthfully (SPEC.md §5).
@@ -43,6 +43,8 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * account is counted).
  * Since 0086 the decisions about orders MetaTrader answered unclearly (EXEC-SENT-1, D-1102) — his «در متاتریدر هست / نیست»
  * among them, each a word he gave: they go with their orders by cascade, so the dialog names them beside the ledger's.
+ * Since 0088 his pauses of the trading day (PAUSE-1, D-1119) — day facts, gone only with their account (the table refuses a
+ * lone delete), so the dialog names them beside the days he ended.
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
@@ -58,6 +60,7 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
               (SELECT COUNT(*) FROM card_revisions r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id AND r.seq > 0) AS revisions,
               (SELECT COUNT(*) FROM day_moods WHERE account_id = @id) AS moods,
               (SELECT COUNT(*) FROM day_ends WHERE account_id = @id) AS day_ends,
+              (SELECT COUNT(*) FROM day_pauses WHERE account_id = @id) AS pauses,
               (SELECT COUNT(*) FROM executor_orders WHERE account_id = @id) AS executor_orders,
               (SELECT COUNT(*) FROM executor_settlements s JOIN executor_orders o ON o.id = s.order_id WHERE o.account_id = @id) AS settlements,
               (SELECT COUNT(*) FROM executor_orders WHERE account_id = @id AND status IN (${LIVE_STATUSES.map((status) => `'${status}'`).join(', ')})) AS live_orders,

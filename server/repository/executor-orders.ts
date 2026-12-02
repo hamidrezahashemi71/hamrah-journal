@@ -1,5 +1,5 @@
 import type { Ack } from '../../shared/executor/protocol.ts'
-import { END_GRACE_MS, ExecutorOrderSchema, LIVE_FOR_MS, LIVE_STATUSES, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { awaitsDayGate, END_GRACE_MS, ExecutorOrderSchema, LIVE_FOR_MS, LIVE_STATUSES, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMNS as CARD_COLUMNS } from './card-columns.ts'
@@ -110,6 +110,15 @@ export function listExecutorPositions(db: Db, accountId: string): Set<string> {
     .prepare('SELECT position_ticket FROM executor_orders WHERE account_id = ? AND position_ticket IS NOT NULL')
     .all(accountId) as { position_ticket: string }[]
   return new Set(rows.map((row) => row.position_ticket))
+}
+
+/**
+ * **How many of the account's orders E-6 would remove if the day stopped at `nowMs`** (PAUSE-1, D-1119) — the stop's
+ * confirmation says it (rule 6). By `awaitsDayGate`, the tick's own predicate, over the very rows the tick reads — never
+ * `countLiveOrders`, whose set also holds an order whose cancel is already written.
+ */
+export function countAwaitingDayGate(db: Db, accountId: string, nowMs: number): number {
+  return listAwaitingAnswers(db).filter((order) => order.account_id === accountId && awaitsDayGate(order, nowMs)).length
 }
 
 /** How many of the account's orders are live at `now` — while any is, the account's delete is refused (M5). */

@@ -6320,3 +6320,11 @@ English is the source (O4). The plan's §7 numbered these 153.1–153.5. Latin d
 - «سنجاق» is his ruled word. **Found:** «سنجاق‌شده» is already the lessons' word (a lesson kept in the day-start rotation, drawn with ★) — one
   meaning, "kept in front of me", in two places that never meet. The exports' ` (tacked)` (day.md) and `tacked` (trades.csv) are
   contract tokens in English (C6), not copy.
+
+## 156. PAUSE-1 — «مکث»: a pause of the trading day, and the stop that always asks (D-1119 …) — **PROPOSED** (session 1 of 2 opens it with the strings its commits draw; session 2 adds the rest of the plan's §7 here, so he rules on the whole section once)
+
+English is the source (O4). Latin digits. The plan's §7 numbers its 24 rows 1–24; this section numbers in the order the strings are built, and names the plan's row beside each.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `pauses(n)` (`client/features/accounts/locale`) — not in the plan's §7 | the account's delete confirmation: its pauses go with it (rule 6) — shown only when there is one, as «پایان روز»'s line beside it | It also deletes {n} recorded pause(s). | این کار {n} «مکث» ثبت‌شده را هم حذف می‌کند. |

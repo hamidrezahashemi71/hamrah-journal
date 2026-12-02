@@ -326,3 +326,5 @@ apply: each was born behind the rule.
 | PLAN-DUP-1 (D-1116; listed by DAY-PIN-1) | GET | `/api/cards/:id/duplicate` | — | no | refused: another site · a rebound name |
 | PLAN-DUP-1 (D-1116; listed by DAY-PIN-1) | POST | `/api/cards/:id/duplicate` | json (`{}` refused: `language` is required) | yes — a new plan, its pictures copied; nothing sent | refused: another site · a rebound name |
 | DAY-PIN-1 (D-1117) | PUT | `/api/cards/:id/day-tack` | json (`{}` refused: `tacked` is required) | yes — `cards.day_tack` alone, of the card and of the one it renumbers | refused: another site · a rebound name |
+| PAUSE-1 (D-1119) | PUT | `/api/day-mood/accounts/:id/day-pause` | json (`{}` refused: `until` is required) | yes — one `day_pauses` row of the account; nothing sent, no order touched | refused: another site · a rebound name |
+| PAUSE-1 (D-1119) | DELETE | `/api/day-mood/accounts/:id/day-pause` | none | yes — the pause in force ended (`ended_at`, `ended_by`), nothing else | refused: another site · a rebound name |
