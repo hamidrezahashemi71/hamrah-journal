@@ -26,7 +26,7 @@ export type Area = 'core' | 'dev' | ModuleId
  */
 export const MODULE_FOLDERS: Readonly<Record<ModuleId, readonly string[]>> = {
   executor: ['server/executor/', 'shared/executor/', 'client/features/plan-executor/'],
-  'chart-lines': ['server/plan-lines/', 'shared/plan-lines/', 'client/features/plan-lines/'],
+  'chart-lines': ['server/plan-lines/', 'shared/plan-lines/', 'client/features/plan-lines/', 'shared/chart-levels/'],
   prep: [
     'server/prep/', 'shared/prep/', 'server/domain/prep/', 'client/features/prep/',
     'server/routine/', 'shared/routine/', 'server/domain/routine/', 'client/features/routine/',

@@ -6360,7 +6360,7 @@ English is the source (O4). Latin digits. The plan's §7 numbers its 24 rows 1�
   4b–6 are listed here before they are drawn. Row 2 (§7 row 18) is session 1's. Q1 = B is his ruling: §7 row 22's A line
   («برگرداندن» روز را امروز برمی‌گرداند …) is not built.
 
-## 157. CHART-1 — «چارت»: his levels on the MetaTrader chart, the indicator's own tab, the plan's two more lines (D-1126 …) — **APPROVED** by the owner, 2026-12-03 03:01 — every row as proposed, **except rows 4, 26 and 36 in Claude's recommended words** (shown to him in one table at the start of CHART-1's session 1, `specs\plans\CHART-1_PLAN.md` §7)
+## 157. CHART-1 — «چارت»: his levels on the MetaTrader chart, the indicator's own tab, the plan's two more lines (D-1126 …) — **APPROVED** by the owner, 2026-12-03 03:01 — every row as proposed, **except rows 4, 26 and 36 in Claude's recommended words**; **row 37 PROPOSED** (added by commit 2 after his word — owed before the gate) (shown to him in one table at the start of CHART-1's session 1, `specs\plans\CHART-1_PLAN.md` §7)
 
 English is the source (O4). Latin digits. The numbers are the plan's §7 rows, kept: row 28 (the day-end warning) was cut by
 scope-warden, rows 32–35 («سطوح به چارت», its two toasts, «ذخیره به‌صورت #analysis») go with CHART-1D. Where a string will be
@@ -6401,5 +6401,6 @@ strings (rows 1–29) are session 3's, the send dialog's (30–31) commit 11's. 
 | **30** | `send.onChart` (`client/features/plan-executor/locale`) — commit 11 | the send dialog's two checkboxes: the price condition's level, the invalidation | On the chart | روی چارت |
 | **31** | `send.invalRow(l)` (same) — commit 11 | a read-only row while the plan has an invalidation | Void after fill: {l} — the order does not carry it | ابطال بعد از پر شدن: {l} — سفارش آن را ندارد |
 | **36** | `levels(n)` (`client/features/accounts/locale`) — commit 3 | the account's delete confirmation: his levels go with it (rule 6) — shown only when there is one, as «مکث»'s line beside it | It also deletes {n} chart level(s). | این کار {n} سطح چارت را هم حذف می‌کند. — **his word: Claude's change** (the plan's bare «{n} سطح چارت»; a sentence, as §156 row 1's) |
+| **37** | `reason.longLabel(max)` (`client/features/plan-lines/locale`) — **PROPOSED**, not in the plan's §7 (found by the parser, CHART-1 commit 2: a meaning longer than the table keeps is never cut, the line stays in the box) | under an unread line whose meaning passes the ceiling | the meaning is longer than {max} characters | معنا بیش از {max} نویسه است |
 
 - Counted for row 36: his levels not removed (`removed_at IS NULL`) — a level he removed is not one he would lose.
