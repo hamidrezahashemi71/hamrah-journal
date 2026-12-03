@@ -27,9 +27,11 @@ export type ArtifactId = (typeof ARTIFACT_IDS)[number]
  * - `connector-health`: its `GET /health` answers with its version; the journal does not read that route today;
  * - `recorder-reader`: the recorder EA's reader file per login, `v1,<gmt_unix>` — alive, never a version;
  * - `executor-heartbeat`: `HamrahExecutor`'s heartbeat file per login, which carries `version=`;
+ * - `prep-status`: `HamrahPrep`'s status file per chart (1.03, CHART-1, D-1131), which carries its version, each display
+ *   switch and what it last drew — «اندیکاتور» reads it; 1.02 writes none;
  * - `none`: nothing to read — it only writes files the journal reads, or reads files the journal writes.
  */
-export type HeartbeatKind = 'connector-health' | 'recorder-reader' | 'executor-heartbeat' | 'none'
+export type HeartbeatKind = 'connector-health' | 'recorder-reader' | 'executor-heartbeat' | 'prep-status' | 'none'
 
 export interface ExternalArtifact {
   readonly id: ArtifactId

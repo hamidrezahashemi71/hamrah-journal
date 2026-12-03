@@ -1,9 +1,9 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
 import { PRICE_EA_VERSION } from '../executor/cancel-conditions.ts'
-import { EXECUTOR_EA } from './artifacts.ts'
+import { EXECUTOR_EA, PREP_INDICATOR } from './artifacts.ts'
 import { ARTIFACT_IDS } from './manifest.ts'
 import { AREA_IDS, MANIFESTS, manifestOf, type AreaId } from './registry.ts'
 
@@ -59,5 +59,13 @@ describe('the module registry', () => {
     const [major, minor] = (EXECUTOR_EA.minimum ?? '').split('.').map(Number)
     expect([major, minor]).toEqual([...PRICE_EA_VERSION])
     expect(manifestOf('executor').external).toContain(EXECUTOR_EA)
+  })
+
+  it('says the prep indicator’s minimum: the version its source declares and its status file says (CHART-1, 1.03)', () => {
+    const source = readFileSync(new URL('../../indicator/HamrahPrep.mq5', import.meta.url), 'utf8')
+    expect(source).toContain(`#property version   "${PREP_INDICATOR.minimum ?? ''}"`)
+    expect(source).toContain(`const string PREP_VERSION = "${PREP_INDICATOR.minimum ?? ''}";`)
+    expect(PREP_INDICATOR.heartbeat).toBe('prep-status')
+    expect(manifestOf('chart-lines').external).toContain(PREP_INDICATOR)
   })
 })

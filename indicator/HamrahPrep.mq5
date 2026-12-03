@@ -11,17 +11,20 @@
 //| the network: shared/indicator-guard.ts reads this source in      |
 //| every pnpm verify and fails on any name that could do more.      |
 //|                                                                  |
-//| Every 5 s it also reads one file the journal writes -            |
-//|   Common\Files\HamrahJournal\prep\plans_<login>_<SYMBOL>.csv -   |
-//| and draws his open #plans marked show-on-chart as HP_PLAN_<id>_E |
-//| S and T lines (PLAN-LINES-1, D-962; HamrahPlanLines.mqh).        |
+//| Every second (1.03) it also reads three files the journal writes |
+//| in the same folder - plans_<login>_<SYMBOL>.csv (his plans' E S  |
+//| T lines, D-962, and their C and I levels), levels_<login>_       |
+//| <SYMBOL>.csv (his levels, HP_LVL_*) and settings_<login>.csv     |
+//| (what the journal's indicator tab sets) - draws today's high and |
+//| low, and writes status_<login>_<SYMBOL>_<TF>.txt every 5 s       |
+//| (CHART-1, D-1131). It deletes only its own objects.              |
 //|                                                                  |
 //| When: the first look after the M5 bar opening at OrEnd exists -  |
 //| so every window bar has closed (R4, no clock trusted). Frozen    |
 //| until the broker day ends; then cleared, and it waits again.     |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.02"
+#property version   "1.03"
 #property description "Hamrah Prep: the 09:30 structure and levels, read-only. Writes the journal's prep file."
 #property indicator_chart_window
 #property indicator_buffers 0
@@ -29,6 +32,7 @@
 
 #include <HamrahJournal\HamrahPrep.mqh>
 #include <HamrahJournal\HamrahPlanLines.mqh>
+#include <HamrahJournal\HamrahChartFiles.mqh>
 
 input string OrStart           = "01:00";        // Window start (broker HH:MM)
 input string OrEnd              = "09:30";        // Window end, exclusive (broker HH:MM)
@@ -44,13 +48,31 @@ input double AlertDistanceAtr5  = 1.0;            // Alert distance, x ATR(14,M5
 input bool   WriteCsv           = true;           // Write the journal's prep file
 input color  ColorTradable      = C'140,150,170'; // PDH, PDL, OR-H, OR-L
 input color  ColorMagnet        = C'105,110,120'; // MM, RN
-input string ObjPrefix          = "HP_";          // Object name prefix
+input string ObjPrefix          = "HP_";          // Object name prefix, two characters at least
 input bool   ShowPlans          = true;           // Draw the journal's #plans marked show-on-chart
 input color  PlanEntryColor     = clrGold;        // Plan entry (E)
 input color  PlanStopColor      = clrRed;         // Plan stop (S)
 input color  PlanTargetColor    = clrLimeGreen;   // Plan target (T)
+input bool   ShowLevels         = true;           // Draw his levels from the journal
+input bool   ShowDayHighLow     = false;          // Today's high and low, live
+input string LevelText          = "typed";        // A level's text: typed (his words) or price
+input bool   ShowPrepPdhPdl     = true;           // PDH and PDL lines
+input bool   ShowPrepOr         = true;           // OR-H and OR-L lines
+input bool   ShowPrepRn         = true;           // RN lines
+input bool   ShowPrepMm         = true;           // MM line
+input bool   ShowCorner         = true;           // The two-line corner label
+input color  PlanCancelColor    = clrCrimson;     // Plan cancel level (C)
+input color  PlanInvalColor     = clrMediumPurple; // Plan invalidation (I)
+input color  LevelColor         = clrWhiteSmoke;  // A level of no kind
+input color  LevelResColor      = clrHotPink;     // Resistance
+input color  LevelSupColor      = clrDeepSkyBlue; // Support
+input color  LevelZoneColor     = clrSilver;      // A zone's edges
+input color  LevelNoteColor     = clrGray;        // Note
+input color  LevelBandColor     = C'39,39,59';    // A zone's band
+input color  DayHlColor         = clrAqua;        // Today's high and low
 
 const string PREP_DIR = "HamrahJournal\\prep\\";
+const string PREP_VERSION = "1.03";   // its status file says it - registry.test.ts holds it to #property version
 
 PrepConfig g_cfg;
 PrepResult g_result;
@@ -63,6 +85,7 @@ int        g_touches[4];
 long       g_alert_dist = 0;
 string     g_plans_drawn = "";  // what the plan lines last drawn said - redrawn only on a change
 int        g_plans_bad = 0;     // rows of the plans file last refused - said once
+string     g_corner[2];         // the corner's two lines, kept while its switch is off
 
 #include <HamrahJournal\HamrahChartDraw.mqh>
 
@@ -84,21 +107,30 @@ int OnInit()
       Print("HamrahPrep: an input is not usable - OrStart before OrEnd, both HH:MM; BrokerDayEnd HH:MM; AtrPeriod and RoundStep above 0; TouchLookbackDays 1 or 2.");
       return(INIT_PARAMETERS_INCORRECT);
      }
-   ObjectsDeleteAll(0, ObjPrefix);   // a previous day's objects never survive
+   if(StringLen(ObjPrefix) < 2)
+     {
+      Print("HamrahPrep: ObjPrefix must be two characters at least - an empty one would delete every object on this chart, yours too.");
+      return(INIT_PARAMETERS_INCORRECT);
+     }
+   ObjectsDeleteAll(0, ObjPrefix);   // a previous day's objects never survive - its own, by the prefix fenced above
    ChartSetInteger(0, CHART_SHOW_OBJECT_DESCR, true);
    g_day = 0;
    g_frozen = false;
    g_plans_drawn = "";
    g_plans_bad = 0;
+   ItemsInit();
    Corner("PREP: waiting for " + OrEnd + " close", "");
-   if(ShowPlans && !EventSetTimer(5))
-      Print("HamrahPrep: the 5-second timer did not start - no plan lines on this chart until it is attached again.");
+   if(!EventSetTimer(1))
+      Print("HamrahPrep: the 1-second timer did not start - no journal lines on this chart until it is attached again.");
    return(INIT_SUCCEEDED);
   }
 
 void OnDeinit(const int reason)
   {
    EventKillTimer();
+   if(StringLen(ObjPrefix) < 2)
+      return;   // OnInit refused it: nothing of its own was drawn - and with no prefix, all would be deleted
+   WriteStatus(false);   // the journal's tab says it was removed
    ObjectsDeleteAll(0, ObjPrefix);
    ChartRedraw(0);
   }
@@ -172,7 +204,14 @@ void Freeze(const long day)
    Draw();
    if(WriteCsv)
       WriteFile();
-   g_alert_dist = (long)MathRound(AlertDistanceAtr5 * g_result.atr5_sum / g_cfg.atr_period);
+   ArmAlerts();
+  }
+
+//| The alert's distance - the journal's or the input's - armed      |
+//| afresh from where the price is now, and again when he changes it.|
+void ArmAlerts()
+  {
+   g_alert_dist = (long)MathRound(ChartLong(g_items, "alert_atr5_h") * g_result.atr5_sum / (100.0 * g_cfg.atr_period));
    MqlTick tick;
    long bid = SymbolInfoTick(_Symbol, tick) ? (long)MathRound(tick.bid / _Point) : g_result.close_last;
    PrepAlertsInit(g_alerts, g_levels, bid, g_alert_dist);
@@ -183,6 +222,8 @@ void Clear()
    ObjectsDeleteAll(0, ObjPrefix);
    g_day = 0;
    g_frozen = false;
+   g_plans_drawn = "";   // drawn again on the next second
+   g_levels_drawn = "";
    ChartRedraw(0);
   }
 
@@ -195,11 +236,24 @@ long Hundredths(const long bp) { return(bp < 0 ? -((-bp + 50) / 100) : (bp + 50)
 void Draw()
   {
    for(int i = 0; i < 4; i++)
-      Line(g_kinds[i], g_levels[i], g_kinds[i] + " " + Price(g_levels[i]) + " x" + IntegerToString(g_touches[i]), ColorTradable, STYLE_SOLID);
-   if(g_result.has_mm)
+      if(ChartOn(g_items, i < 2 ? "prep_pdh_pdl" : "prep_or"))
+         Line(g_kinds[i], g_levels[i], g_kinds[i] + " " + Price(g_levels[i]) + " x" + IntegerToString(g_touches[i]), ColorTradable, STYLE_SOLID);
+      else
+         Unline(g_kinds[i]);
+   if(g_result.has_mm && ChartOn(g_items, "prep_mm"))
       Line("MM", g_result.mm, "MM " + Price(g_result.mm), ColorMagnet, STYLE_DOT);
-   Line("RN_UP", g_result.rn_above, "RN " + Price(g_result.rn_above), ColorMagnet, STYLE_DOT);
-   Line("RN_DN", g_result.rn_below, "RN " + Price(g_result.rn_below), ColorMagnet, STYLE_DOT);
+   else
+      Unline("MM");
+   if(ChartOn(g_items, "prep_rn"))
+     {
+      Line("RN_UP", g_result.rn_above, "RN " + Price(g_result.rn_above), ColorMagnet, STYLE_DOT);
+      Line("RN_DN", g_result.rn_below, "RN " + Price(g_result.rn_below), ColorMagnet, STYLE_DOT);
+     }
+   else
+     {
+      Unline("RN_UP");
+      Unline("RN_DN");
+     }
    long move = g_result.close_last - g_result.open_first;
    Corner(g_result.label + " | move " + Price(move) + " | range " + Price(g_result.or_h - g_result.or_l)
           + " | ratio " + PrepFixed(Hundredths(g_result.ratio_bp), 2) + " | " + PrepFixed(g_result.move_h, 2) + " ATR",
@@ -233,7 +287,7 @@ void WriteFile()
 //| Each tick after the freeze: an Alert once per level and side.    |
 void WatchPrice()
   {
-   if(!AlertNearLevel || g_alert_dist <= 0)
+   if(!ChartOn(g_items, "alert_near") || g_alert_dist <= 0)
       return;
    MqlTick tick;
    if(!SymbolInfoTick(_Symbol, tick) || tick.bid <= 0)
@@ -250,45 +304,30 @@ void WatchPrice()
   }
 
 //+------------------------------------------------------------------+
-//| Every 5 s: the journal's plans file, read and drawn (D-962).     |
-//| Half-written, or held by the journal this instant: what is drawn |
-//| stays. No file, a stale one, another login's: no plan lines.     |
+//| Every second (1.03): the journal's settings first, then its plans |
+//| and his levels read and drawn, and today's high and low. A file   |
+//| half written, or held by the journal this instant: what is drawn |
+//| stays. The status file every 5 s, and at once after a redraw.     |
 //+------------------------------------------------------------------+
 void OnTimer()
   {
-   string name = PlanFileName(AccountInfoInteger(ACCOUNT_LOGIN), _Symbol);
-   string text = "";
-   if(!ReadPlans(name, text))
-      return;
-   PlanLine want[];
-   int bad = 0;
-   if(PlanParse(text, AccountInfoInteger(ACCOUNT_LOGIN), _Symbol, _Digits, (long)TimeTradeServer(), want, bad) == PLAN_WAIT)
-      return;
-   if(bad != g_plans_bad && bad > 0)
-      PrintFormat("HamrahPrep: %d row(s) of %s not drawn - a row this indicator cannot read, or a price finer than the chart.", bad, name);
-   g_plans_bad = bad;
-   DrawPlans(want);
-  }
-
-//| True with the file's text ("" = no file); false when it could    |
-//| not be read whole just now - tried again on the next timer.      |
-bool ReadPlans(const string name, string &text)
-  {
-   text = "";
-   if(!FileIsExist(PREP_DIR + name, FILE_COMMON))
-      return(true);
-   int handle = FileOpen(PREP_DIR + name, FILE_READ | FILE_BIN | FILE_COMMON | FILE_SHARE_READ | FILE_SHARE_WRITE);
-   if(handle == INVALID_HANDLE)
-      return(false);
-   int size = (int)FileSize(handle);
-   uchar bytes[];
-   ArrayResize(bytes, size);
-   int got = size > 0 ? (int)FileReadArray(handle, bytes, 0, size) : 0;
-   FileClose(handle);
-   if(got != size)
-      return(false);
-   text = size > 0 ? CharArrayToString(bytes, 0, size, CP_UTF8) : "";
-   return(true);
+   long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   bool moved = ApplySettings(login);
+   if(moved)
+     {
+      g_plans_drawn = "";
+      Corner(g_corner[0], g_corner[1]);
+      if(g_frozen)
+        {
+         Draw();
+         ArmAlerts();
+        }
+     }
+   bool drew = DrawPlansFile(login);
+   drew = DrawLevels(login, moved) || drew;
+   DrawDayHl(g_cfg.day_end_min);
+   if(drew || moved || ++g_status_beat >= 5)
+      WriteStatus(true);
   }
 
 //+------------------------------------------------------------------+

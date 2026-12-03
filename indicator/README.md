@@ -11,8 +11,12 @@ of today up to 09:30 (Friday's on a Monday), and
   only: it sends **no phone push** (that would need `SendNotification`, which the guard refuses until you rule on it);
 - writes **one file** for the journal: `Common\Files\HamrahJournal\prep\<login>_<SYMBOL>_<YYYYMMDD>.csv`. The journal
   reads it within five seconds and writes the card «پرپ خودکار 09:30»;
-- **reads one file the journal writes** — `prep\plans_<login>_<SYMBOL>.csv` — every five seconds, and draws the open
-  #plans you marked «نمایش روی چارت»: entry yellow, stop red, target green (see «Plan lines» below).
+- **reads three files the journal writes** — `prep\plans_<login>_<SYMBOL>.csv`, `prep\levels_<login>_<SYMBOL>.csv` and
+  `prep\settings_<login>.csv` — every second (1.03), and draws the open #plans you marked «نمایش روی چارت» (entry
+  yellow, stop red, target green; the order's cancel level and the plan's invalidation dotted — «Plan lines» below), your
+  levels from «سطوح» («Your levels»), and today's high and low when you switch them on;
+- **writes its status** — `prep\status_<login>_<SYMBOL>_<TF>.txt` — every five seconds and after a redraw, and «stopped»
+  when you remove it: the journal's «اندیکاتور» tab reads it to say which version runs on which chart and what it drew.
 
 It is an **indicator, not an EA**: it places, changes and removes nothing, and sends nothing anywhere.
 `shared/indicator-guard.ts` reads its source in every `pnpm verify` and fails on any name that could do more. The
@@ -52,8 +56,18 @@ takes each into the account with that login.
 | `TouchTolAtr1` · `TouchLookbackDays` | 1.0 · 1 | A touch: an M1 bar within 1 × ATR(14, M1) of the level that does not close beyond it; touches 5+ bars apart are separate. Counted over the previous trading day — whole, by `BrokerDayEnd`; Friday on a Monday — and today up to 09:30; `2` adds the day before it. Weekend bars belong to no day (D-982, replacing 48 clock hours, which on a Monday began on Saturday). |
 | `AlertNearLevel` · `AlertDistanceAtr5` | true · 1.0 | The Alert, and its distance in × ATR(14, M5). |
 | `WriteCsv` | true | Write the journal's file. |
-| `ColorTradable` · `ColorMagnet` · `ObjPrefix` | grey-blue · grey · `HP_` | Looks; every object it draws starts `HP_`. |
-| `ShowPlans` | true | Read the journal's plans file every 5 s and draw the marked plans. `false`: no timer, no plan lines. |
+| `ColorTradable` · `ColorMagnet` · `ObjPrefix` | grey-blue · grey · `HP_` | Looks; every object it draws starts `HP_`. **1.03 refuses a prefix shorter than two characters** — an empty one would have it delete every object on the chart, yours too. |
+| `ShowPlans` | true | Draw the journal's marked plans. `false`: no plan lines. |
+| `ShowLevels` · `LevelText` | true · `typed` | Draw your levels; their text your words (`typed`) or the price alone (`price`) — if MetaTrader cannot join your Farsi, choose `price`. |
+| `ShowDayHighLow` | false | Today's high and low, live (`HP_DAY_H`, `HP_DAY_L`). |
+| `ShowPrepPdhPdl` · `ShowPrepOr` · `ShowPrepRn` · `ShowPrepMm` · `ShowCorner` | true | Each group of the 09:30 lines, and the corner label, on or off. Display only: the 09:30 file is written as ever. |
+| `PlanCancelColor` · `PlanInvalColor` | crimson · medium purple | The plan's cancel level (C) and invalidation (I), dotted. |
+| `LevelColor` · `LevelResColor` · `LevelSupColor` · `LevelZoneColor` · `LevelNoteColor` · `LevelBandColor` · `DayHlColor` | white smoke · hot pink · deep sky blue · silver · grey · `#27273b` · aqua | Colour by meaning (your ruling, Q2 = A). |
+
+**Every switch and colour above from `ShowPlans` on, and the alert's two, can also be set from the journal** — «پنل پلن‌ها» →
+«اندیکاتور» writes `prep\settings_<login>.csv`, which overrides the input while it holds a value; «برگشت به ورودی‌های
+اندیکاتور» clears them. `OrStart`, `OrEnd`, `BrokerDayEnd` and the other computation inputs never come from the journal:
+they shape the 09:30 file it imports.
 | `PlanEntryColor` · `PlanStopColor` · `PlanTargetColor` | gold · red · lime | Your convention: entry yellow, stop red, target green. |
 
 `LabelLang` (Farsi chart labels) is not here yet: your answer is pending, and Farsi in MQL5 source is an encoding risk.
@@ -83,8 +97,9 @@ morning's file and refuses the second (`prep: … not taken — DIFFERS` in the 
 
 ## Plan lines — your #plans on the chart (PLAN-LINES-1)
 
-In the journal, an open #plan's «…» menu has **«نمایش روی چارت»**. Tick it, and within about ten seconds (the journal's
-five-second pass, then this indicator's five-second timer) the plan is on this chart:
+In the journal, an open #plan's row has **«نمایش روی چارت»** (the ★ row's chart icon since UX-10A item 9; it was in the
+«…» menu before). Tick it, and within about six seconds (the journal's five-second pass, then this indicator's
+one-second timer — 1.03; 1.02 read every five) the plan is on this chart:
 
 - `HP_PLAN_<id>_E` (entry, yellow), `_S` (stop, red), `_T` (target, green) — horizontal lines, labelled
   `LONG 10:42 E 4107.05`: the side, the card's own time, the line, the price. A plan with no stop has no S line.
@@ -104,7 +119,39 @@ five-second pass, then this indicator's five-second timer) the plan is on this c
 - **A file not written on today's broker day draws nothing** — the journal re-stamps it at broker midnight while it
   runs, so if the journal is down the lines go by the next broker day. A half-written file waits; a price finer than
   this chart's digits is not drawn, and the Experts tab says so once.
+- **1.03, the order's two levels** (PLAN-CANCEL-1B items 1–4): when you tick «روی چارت» in the send dialog,
+  `HP_PLAN_<id>_C` (crimson, dotted) is the order's cancel level while the order may be in MetaTrader, and `HP_PLAN_<id>_I`
+  (medium purple, dotted) the plan's invalidation while that order or a trade from the plan is open — labelled
+  `LONG 10:42 CANCEL 4103.50`, `… INVAL 4098.20`. 1.02 refuses those two rows (one line in the Experts tab) and draws the rest.
 - The prep lines, the corner and the alerts are untouched by any of this.
+
+## Your levels — «سطوح» (1.03, CHART-1)
+
+Paste or type levels in «پنل پلن‌ها» → «سطوح»: the journal writes `prep\levels_<login>_<SYMBOL>.csv` at once, and within
+about a second they are on the chart — a price as a line `HP_LVL_<id>`, a range as its two edges and a band between them
+(`_U`, `_B`), drawn behind the candles. Colour and dash by kind: resistance hot pink, support deep sky blue (dashed),
+zone silver with its band, note grey (dotted), no kind white smoke (dash-dot). The text is your meaning as typed, or the
+price alone (`LevelText`). A level ends with its broker day unless you kept it («بعد از امروز بماند»). Removing a level in
+the journal removes its objects on the next second — **only names under `HP_LVL_`; nothing of yours, never a file**.
+
+## Today's high and low (1.03)
+
+`ShowDayHighLow` (or the switch in «اندیکاتور»): `HP_DAY_H` and `HP_DAY_L`, aqua, `DH 4112.30` / `DL 4088.10` — the
+highest high and lowest low of today's M1 bars, the forming bar included, recomputed every second. "Today" is the
+prep's own day by `BrokerDayEnd`, the day PDH and PDL are the previous day of, so the two pairs never disagree. Never
+written to the 09:30 file, never an alert.
+
+## 1.03 — release the journal first, then compile, then re-attach
+
+1. **The journal's release first** (its release line). 1.02 keeps working against the new journal: it draws E, S and T as
+   today, refuses a C or I row once in the Experts tab, and never opens the levels or settings files; «اندیکاتور» says it
+   has not seen 1.03 yet.
+2. Copy the seven files (Install, step 1) over the old ones, open `HamrahPrep.mq5` in MetaEditor, **Compile** — 0 errors —
+   then `PrepSelfTest.mq5`, and run the self-test (below): `29 cases, 0 failed.`
+3. **Re-attach it on every chart** that runs it — Alpari and FeneFX, M1 and M5: remove HamrahPrep from the chart and drag
+   it on again, so the new inputs take their defaults. Its corner and lines come back at once; «اندیکاتور» lists the chart
+   within five seconds.
+4. Removing it writes «stopped» in its status file — the tab says «برداشته شد HH:MM».
 
 ## The self-test — before attaching
 

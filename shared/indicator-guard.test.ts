@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { INDICATOR_SOURCES, indicatorViolations, type IndicatorRule } from './indicator-guard.ts'
+import { callsOf } from './recorder-guard.ts'
 import { ROOT } from './source-files.ts'
 
 /**
@@ -104,12 +105,45 @@ describe('the real indicator, its include, its self-test and its fixture', () =>
     const indicator = readFileSync(join(ROOT, FILE), 'utf8')
     expect(indicator).toMatch(/FileOpen\(PREP_DIR \+ name/)
     expect(indicator).toMatch(/Alert\(/)
-    // …and the 5-s timer that reads the journal's plans file to draw its lines (PLAN-LINES-1, D-962) — scanned above too.
-    expect(indicator).toMatch(/EventSetTimer\(5\)/)
-    expect(indicator).toMatch(/FileOpen\(PREP_DIR \+ name, FILE_READ/)
+    // …and the timer that reads the journal's files to draw its lines — every second since 1.03 (CHART-1; PLAN-LINES-1 read
+    // every five, D-962), its reader moved to the drawing include — scanned above too.
+    expect(indicator).toMatch(/EventSetTimer\(1\)/)
+    expect(readFileSync(join(ROOT, 'indicator/HamrahChartDraw.mqh'), 'utf8')).toMatch(/FileOpen\(PREP_DIR \+ name, FILE_READ/)
     expect(readFileSync(join(ROOT, 'indicator/HamrahPlanLines.mqh'), 'utf8')).toMatch(/PlanParse\(/)
     // …and 1.03's pure half (CHART-1): his levels, the settings, the status it writes, today's high and low — scanned above too.
     const chartFiles = readFileSync(join(ROOT, 'indicator/HamrahChartFiles.mqh'), 'utf8')
     for (const name of ['LevelsParse(', 'SettingsParse(', 'StatusText(', 'DayHlFold(', 'LevelGone(']) expect(chartFiles).toContain(name)
+  })
+})
+
+/**
+ * **1.03 deletes only its own objects** (CHART-1, D-1131; scope-warden's never-cut: deletion only under `<prefix>LVL_` and
+ * `PLAN_`, the prefix fence). An empty `ObjPrefix` made `ObjectsDeleteAll(0, ObjPrefix)` delete every object on his chart,
+ * his own drawings too: both places that call it at the attach and the removal refuse a prefix under two characters first
+ * — `OnDeinit` runs even after `OnInit` refused. Every sweep is under its own name; every other deletion names its own object.
+ * Red-proofs, against this file alone: the fence taken out of `OnInit`, out of `OnDeinit`; a deletion of a free name; the
+ * levels' sweep widened to the whole prefix — each red.
+ */
+describe('1.03 deletes only its own objects', () => {
+  const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8')
+  const bodyOf = (source: string, head: string): string => source.slice(source.indexOf(head), source.indexOf('\n  }\n', source.indexOf(head)))
+
+  it('fences the prefix before it deletes by it, at the attach and at the removal', () => {
+    const indicator = read(FILE)
+    for (const head of ['int OnInit()', 'void OnDeinit(const int reason)']) {
+      const body = bodyOf(indicator, head)
+      expect(body.indexOf('StringLen(ObjPrefix) < 2'), head).toBeGreaterThan(-1)
+      expect(body.indexOf('StringLen(ObjPrefix) < 2'), head).toBeLessThan(body.indexOf('ObjectsDeleteAll('))
+    }
+  })
+
+  it('deletes by the prefix alone, its sweeps under LVL_ and PLAN_, and every other object by its own name', () => {
+    const sources = INDICATOR_SOURCES.map(read).join('\n')
+    expect(callsOf(sources, 'ObjectsDeleteAll').map((call) => call.args.trim())).toEqual(['0, ObjPrefix', '0, ObjPrefix', '0, ObjPrefix'])
+    const deletions = callsOf(sources, 'ObjectDelete').map((call) => call.args.trim())
+    expect(deletions.length).toBeGreaterThan(3)
+    for (const args of deletions) expect(args).toMatch(/^0, (gone\[i\]|ObjPrefix \+ (kind|"DAY_[HL]"))$/)
+    expect(read('indicator/HamrahChartFiles.mqh')).toContain('string own = prefix + "LVL_";')
+    expect(read('indicator/HamrahPlanLines.mqh')).toContain('string own = prefix + "PLAN_";')
   })
 })
