@@ -23,3 +23,7 @@
 # SIG-C's oracle (D-886): his Aug–Sep export and `pyramid_run.py`'s own outputs, each pinned by its sha256 in
 # `shared/edge-health/fixture.test.ts` — never converted.
 /shared/edge-health/fixtures/*.csv -text
+
+# CHART-1's byte fixtures (D-1128): the journal's three files as indicator 1.03 reads them — CRLF, the levels file UTF-8 —
+# pinned by the writers' tests and read by the indicator's self-test (session 2): never converted.
+/indicator/tests/fixtures/** -text

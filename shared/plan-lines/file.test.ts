@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { emptiedPlanLinesText, isPlanLinesFileName, planLinesFileName, planLinesText, planRowsOf, type PlanLinesCard } from './file.ts'
+import { emptiedPlanLinesText, planLinesFileName, planLinesText, planRowsOf, type PlanLinesCard } from './file.ts'
+import { isJournalFileName } from './names.ts'
 
 /**
  * **The plans file, byte for byte** (PLAN-LINES-1, D-960) — the bytes `indicator/HamrahPlanLines.mqh` reads (its
@@ -144,7 +145,7 @@ describe('a file no one asks for any more', () => {
 describe('the name', () => {
   it('carries the login first, and is the journal’s — never one of the indicator’s prep files', () => {
     expect(planLinesFileName(96440, 'XAUUSD')).toBe('plans_96440_XAUUSD.csv')
-    expect(isPlanLinesFileName('plans_96440_XAUUSD.csv')).toBe(true)
-    expect(isPlanLinesFileName('96440_XAUUSD_20261111.csv')).toBe(false)
+    expect(isJournalFileName('plans_96440_XAUUSD.csv')).toBe(true) // exact patterns since CHART-1 (names.test.ts)
+    expect(isJournalFileName('96440_XAUUSD_20261111.csv')).toBe(false)
   })
 })

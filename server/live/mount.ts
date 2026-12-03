@@ -53,8 +53,7 @@ import { createEdgeHealthPass, createOutcomeDaysPass, createSignalPass, SIGNALS_
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { createPrepFiles, prepFolder } from '../prep/files.ts'
 import { createPrepPass } from '../prep/pass.ts'
-import { createPlanLinesFiles, planLinesFolder } from '../plan-lines/files.ts'
-import { createPlanLinesPass } from '../plan-lines/pass.ts'
+import { mountPlanLines } from '../plan-lines/pass.ts'
 import { PREP_PATH, prepRoutes } from '../http/prep-routes.ts'
 
 export interface LiveGuardWiring {
@@ -165,9 +164,9 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged, endsOf: executor.endsOf })
   // PREP-1 (D-939): the indicator's 09:30 files, read on the same tick — the run, its levels and the card, once; off in SIM.
   const prep = createPrepPass({ db, files: createPrepFiles(prepFolder(env)), calendar, status: () => (on ? guard.status() : { state: 'off' as const }), now: () => new Date(), newId, sim: instance === 'SIM' })
-  // PLAN-LINES-1 (D-960): his marked open plans written into the same folder for the indicator to draw — his journal only, off in SIM.
-  const linesFolder = planLinesFolder(env)
-  const planLines = createPlanLinesPass({ db, files: linesFolder === null ? null : createPlanLinesFiles(linesFolder), sim: instance === 'SIM' })
+  // PLAN-LINES-1 (D-960), CHART-1 (D-1128): his plans, his levels and his indicator settings, written into the same folder for the
+  // indicator to draw — his journal only, off in SIM. The module's one door (`mountPlanLines`).
+  const planLines = mountPlanLines({ db, env, sim: instance === 'SIM' })
   app.route(PREP_PATH, prepRoutes({ db, now: () => new Date() }))
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))

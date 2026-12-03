@@ -76,7 +76,9 @@ const counted = (failures = 0, where = folder) => {
   }
   return { files, writes: () => writes }
 }
-const passOver = (files: PlanLinesFiles, sim = false) => createPlanLinesPass({ db: temp.db, files, sim, report: (line) => { reported.push(line) } })
+const passOver = (files: PlanLinesFiles, sim = false) => createPlanLinesPass({ db: temp.db, files, sim, overrides: () => ({}), report: (line) => { reported.push(line) } })
+/** Since CHART-1 (D-1128) an account's folder holds its levels and settings files beside its plans files. */
+const ALPARI_FILES = ['levels_53238766_US30.csv', 'levels_53238766_XAUUSD.csv', 'plans_53238766_US30.csv', 'plans_53238766_XAUUSD.csv', 'settings_53238766.csv']
 
 beforeEach(() => {
   temp = makeTempDb()
@@ -93,7 +95,7 @@ describe('the files for 0, 1 and 3 marked plans', () => {
   it('nothing marked: every instrument of the account gets the empty envelope with its day — and nothing else is left', () => {
     plan(alpari, {}, false)
     passOver(counted().files).tick(NOW)
-    expect(names()).toEqual(['plans_53238766_US30.csv', 'plans_53238766_XAUUSD.csv'])
+    expect(names()).toEqual(ALPARI_FILES)
     expect(read(ALPARI, 'XAUUSD')).toBe(fileOf(ALPARI, 'XAUUSD', []))
     expect(read(ALPARI, 'US30')).toBe(fileOf(ALPARI, 'US30', []))
   })
@@ -142,14 +144,14 @@ describe('what changes the file, and what does not', () => {
     const { files, writes } = counted()
     const pass = passOver(files)
     pass.tick(NOW)
-    expect(writes()).toBe(2)
+    expect(writes()).toBe(5) // two plans files, two levels files, the settings file
     // Any writer of the plan — the form, a sync, the sweep — is a row changed; the pass reads the row.
     temp.db.prepare('UPDATE cards SET entry_price_scaled = 439_500 WHERE id = ?').run(one.id)
     pass.tick(NOW)
-    expect(writes()).toBe(3)
+    expect(writes()).toBe(6)
     expect(read(ALPARI, 'XAUUSD')).toContain(`${one.id},LONG 10:42,LONG,E,4395.00,field`)
     pass.tick(NOW)
-    expect(writes()).toBe(3)
+    expect(writes()).toBe(6)
   })
 
   it('withdrawn, «از دست رفت» and filled: each plan’s rows gone on the next tick', () => {
@@ -211,7 +213,7 @@ describe('whose file, and when none', () => {
     const pass = passOver(counted().files)
     pass.tick(NOW)
     pass.tick(NOW)
-    expect(names()).toEqual(['plans_53238766_US30.csv', 'plans_53238766_XAUUSD.csv'])
+    expect(names()).toEqual([...ALPARI_FILES, 'settings_777002.csv']) // a clockless login's settings file names no day
     expect(reported.filter((line) => line.includes('New: its broker clock was never measured'))).toHaveLength(1)
     fs.rmSync(folder, { recursive: true, force: true })
     fs.mkdirSync(folder)
@@ -233,7 +235,7 @@ describe('whose file, and when none', () => {
 
   it('not his journal — no files to write to — is silent', () => {
     plan(alpari)
-    createPlanLinesPass({ db: temp.db, files: null, sim: false, report: (line) => { reported.push(line) } }).tick(NOW)
+    createPlanLinesPass({ db: temp.db, files: null, sim: false, overrides: () => ({}), report: (line) => { reported.push(line) } }).tick(NOW)
     expect(names()).toEqual([])
     expect(reported).toEqual([])
   })
@@ -256,7 +258,7 @@ describe('whose file, and when none', () => {
     passOver(counted().files).tick(NOW)
     expect(fs.readFileSync(prep, 'utf8')).toBe('the indicator’s 09:30 file')
     expect(fs.statSync(prep).mtimeMs).toBe(1_000_000)
-    expect(names()).toEqual(['53238766_XAUUSD_20261111.csv', 'plans_53238766_US30.csv', 'plans_53238766_XAUUSD.csv'])
+    expect(names()).toEqual(['53238766_XAUUSD_20261111.csv', ...ALPARI_FILES])
   })
 
   it('a write MetaTrader refuses is said once and tried again on the next tick', () => {

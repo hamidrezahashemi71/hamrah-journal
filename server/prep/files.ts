@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { isPlanLinesFileName } from '../../shared/plan-lines/file.ts'
+import { isJournalFileName } from '../../shared/plan-lines/names.ts'
 import { notifyFolder } from '../live/notify-files.ts'
 
 /**
@@ -54,7 +54,7 @@ export function createPrepFiles(folder: string | null): PrepFiles {
         throw cause
       }
       return names.flatMap((entry) => {
-        if (!entry.isFile() || !entry.name.endsWith('.csv') || isPlanLinesFileName(entry.name)) return []
+        if (!entry.isFile() || !entry.name.endsWith('.csv') || isJournalFileName(entry.name)) return []
         try {
           const stat = fs.statSync(path.join(folder, entry.name))
           return [{ name: entry.name, modifiedMs: stat.mtimeMs, size: stat.size }]

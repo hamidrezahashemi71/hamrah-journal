@@ -1,63 +1,56 @@
-import { emptiedPlanLinesText, planLinesFileName, planLinesText, planRowsOf, type PlanLinesFile } from '../../shared/plan-lines/file.ts'
-import { ALL_LINES } from '../../shared/schemas/plan-chart-lines.ts'
+import { emptiedJournalFile } from '../../shared/plan-lines/names.ts'
 import type { Db } from '../db/connection.ts'
-import { accountBrokerDay } from '../http/account-broker-day.ts'
-import { listAccounts } from '../repository/accounts.ts'
-import { listInstruments } from '../repository/instruments.ts'
-import { listOpenPlans } from '../repository/open-plans.ts'
-import { chartLinesOf } from '../repository/plan-chart.ts'
-import type { PlanLinesFiles } from './files.ts'
+import { getAccount } from '../repository/accounts.ts'
+import { createPlanLinesFiles, planLinesFolder, type PlanLinesFiles } from './files.ts'
+import { accountFilesOf, journalFilesOf, writesFilesFor, type WantedFile } from './wanted.ts'
 
 /**
- * **His marked open #plans, written for «Hamrah Prep» to draw — a pass on the server's one loop** (PLAN-LINES-1, D-960).
- * There is no "a plan changed" event to hang it on: a plan stops being open in a dozen places (his withdrawal, «از دست
- * رفت», the morning sweep, the broker's closure, a fill, a delete). So every tick derives what each file should say from
- * the journal — open = `listOpenPlans`, the one definition «ثبت معامله» and the executor read — and writes it only when
- * its bytes differ from what was last written. "At once" is within one tick.
+ * **The journal's files for «Hamrah Prep» — a pass on the server's one loop** (PLAN-LINES-1, D-960; CHART-1, D-1128). There
+ * is no "a plan changed" event to hang it on: a plan stops being open in a dozen places (his withdrawal, «از دست رفت», the
+ * morning sweep, the broker's closure, a fill, a delete), an order moves, a trade closes, the broker day turns. So every
+ * tick derives what each file should say from the journal (`wanted.ts`) and writes it only when its bytes differ from
+ * what is on the disk. "At once" is within one tick; a write that cannot wait for one (a level he just drew — session 2's
+ * route) asks `writeAccount`.
  *
- * - **One file per account and instrument**: every account bound to a login and not archived, each of its instruments —
- *   a symbol with nothing marked gets the empty envelope, so the last plan taken off leaves no line behind. The login is
- *   in the name, so two accounts never share a file.
- * - **The broker day is in the header** (`accountBrokerDay`); its turn at broker midnight changes the bytes, so the file
- *   is re-stamped with no mechanism of its own. An account whose clock was never measured has no day: nothing is
- *   written for it, and an older file goes stale on the chart by itself.
- * - **Compared with the disk, every tick**: a file is written only when what is there differs — a restart rewrites
- *   nothing, and a file cleared or overwritten by another hand is put right on the next tick.
- * - **A file no one asks for any more is emptied** (its account archived, deleted or unbound, an instrument gone).
- * - **Off in the simulator**, as the prep pass. A write that fails, a missing folder, an account with no clock: said once
- *   in the log — the strip has nothing to say about a chart line (PREP-1's S5).
+ * - **Compared with the disk, byte for byte, every time**: a restart rewrites nothing; a file cleared or overwritten by
+ *   another hand is put right on the next tick.
+ * - **A file no one asks for any more is emptied** (its account archived, deleted or unbound, an instrument gone) — by its
+ *   own kind's envelope (`emptiedJournalFile`), its header kept: the chart lets go now, not at broker midnight.
+ * - **Off in the simulator**, as the prep pass. A write that fails, a missing folder, an account with no clock, a row a
+ *   file cannot carry: said once in the log — the strip has nothing to say about a chart line (PREP-1's S5).
  */
 export interface PlanLinesPass {
   tick(now: Date): void
+  /**
+   * One account's files written now (session 2's level routes, after their transaction): `written` — on the disk, or
+   * already so; `pending` — a write failed and the next tick puts it right; `none` — this journal writes no file for it
+   * (not his journal, no prep folder, the simulator, an unbound, archived or clockless account).
+   */
+  writeAccount(accountId: string, now: Date): 'written' | 'pending' | 'none'
 }
 
-/** What every file should say now. */
-export function plansFilesOf(db: Db, now: Date): { readonly files: PlanLinesFile[]; readonly noClock: string[] } {
-  const files: PlanLinesFile[] = []
-  const noClock: string[] = []
-  for (const account of listAccounts(db)) {
-    const login = account.mt5_account_number
-    if (account.archived_at !== null || login === null) continue
-    const brokerDay = accountBrokerDay(db, account, now)
-    if (brokerDay === null) {
-      noClock.push(account.name)
-      continue
-    }
-    const marked = listOpenPlans(db, account.id).filter((plan) => plan.show_on_chart === 1)
-    const lines = chartLinesOf(db, account.id) // which of each plan's lines (UX-11 item 3, D-1067) — all, with no row
-    for (const instrument of listInstruments(db, account.id)) {
-      const rows = marked.filter((plan) => plan.symbol === instrument.symbol).flatMap((plan) => planRowsOf(plan, instrument.price_scale, lines.get(plan.id) ?? ALL_LINES))
-      files.push({ login, symbol: instrument.symbol, brokerDay, rows })
-    }
-  }
-  return { files, noClock }
+/**
+ * **The `chart-lines` module's one door into the server** (CHART-1, D-1128; the plan's §2.5): its files in the prep folder,
+ * its pass on the loop, and the one write its routes will ask for (`writeAccount`, session 2) — so `live/mount.ts` calls one
+ * function. Here, in the file `live/mount.ts` already imported, because the import ratchet admits no new core → module
+ * edge (D-1054); not switchable yet ("off" paths are MOD-2's work), but this is its one door. His journal alone writes
+ * into the prep folder (`planLinesFolder`); off in the simulator. His overrides of the indicator's display inputs are none
+ * until «اندیکاتور»'s store (session 2) — a plain dependency, nothing around it (scope-warden).
+ */
+export function mountPlanLines(deps: { readonly db: Db; readonly env: NodeJS.ProcessEnv; readonly sim: boolean }): PlanLinesPass {
+  const folder = planLinesFolder(deps.env)
+  return createPlanLinesPass({ db: deps.db, files: folder === null ? null : createPlanLinesFiles(folder), sim: deps.sim, overrides: () => ({}) })
 }
+
+const sameBytes = (a: Uint8Array | null, b: Uint8Array): boolean => a !== null && a.length === b.length && a.every((byte, index) => byte === b[index])
 
 export function createPlanLinesPass(deps: {
   readonly db: Db
-  /** Null: this journal writes no plans file — it is not his (`planLinesFolder`), or there is no Common folder. Silent. */
+  /** Null: this journal writes no file — it is not his (`planLinesFolder`), or there is no Common folder. Silent. */
   readonly files: PlanLinesFiles | null
   readonly sim: boolean
+  /** His overrides of the indicator's display inputs — none until «اندیکاتور»'s store (session 2). */
+  readonly overrides: () => Readonly<Record<string, string>>
   readonly report?: (line: string) => void
 }): PlanLinesPass {
   const said = new Map<string, string>()
@@ -67,39 +60,67 @@ export function createPlanLinesPass(deps: {
     said.set(key, line)
     sink(`plan-lines: ${line}`)
   }
-  /** The file made to say `text` — read from the disk each time, never from a memory of it (a folder he cleared, a file
-   * another hand wrote: the next tick puts it right). A failure is said once and tried again on the next tick. */
-  const put = (files: PlanLinesFiles, name: string, text: () => string | null): void => {
+  const encoder = new TextEncoder()
+  /** The file made to hold `bytes` — read from the disk each time, never from a memory of it. Failure: said once, false. */
+  const put = (files: PlanLinesFiles, name: string, bytes: () => Uint8Array | null): boolean => {
     try {
-      const wanted = text()
-      if (wanted === null || files.read(name) === wanted) return
+      const wanted = bytes()
+      if (wanted === null || sameBytes(files.read(name), wanted)) return true
       files.write(name, wanted)
       said.delete(name)
+      return true
     } catch (cause: unknown) {
-      sayOnce(name, `${name} not written — ${cause instanceof Error ? cause.message : String(cause)}; tried again on the next tick`)
+      sayOnce(name, `${name} not written — ${message(cause)}; tried again on the next tick`)
+      return false
     }
+  }
+  /** A wanted file built and written under one guard: a build that throws is this file's alone (the reviewer's finding 1). */
+  const putWanted = (files: PlanLinesFiles, file: WantedFile): boolean => put(files, file.name, () => {
+    const built = file.build()
+    if (built.skipped.length > 0) sayOnce(`skipped:${file.name}`, `${file.name}: left out — ${built.skipped.join(', ')}`)
+    return encoder.encode(built.text)
+  })
+  const message = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause))
+  /** The folder, when this run writes to one now. */
+  const writable = (): PlanLinesFiles | null => {
+    const files = deps.files
+    if (deps.sim || files === null) return null
+    if (!files.ready()) {
+      sayOnce('folder', 'no prep folder — «Hamrah Prep» has not run on this machine, so no file of the journal is written')
+      return null
+    }
+    said.delete('folder')
+    return files
   }
   return {
     tick(now) {
-      const files = deps.files
-      if (deps.sim || files === null) return
-      if (!files.ready()) {
-        sayOnce('folder', 'no prep folder — «Hamrah Prep» has not run on this machine, so no plans file is written')
-        return
-      }
-      said.delete('folder')
-      const { files: wanted, noClock } = plansFilesOf(deps.db, now)
-      for (const name of noClock) sayOnce(`clock:${name}`, `${name}: its broker clock was never measured — no broker day, so no plans file`)
+      const files = writable()
+      if (files === null) return
+      const { files: wanted, noClock, failed } = journalFilesOf(deps.db, now, deps.overrides())
+      for (const name of noClock) sayOnce(`clock:${name}`, `${name}: its broker clock was never measured — no broker day, so no plans or levels file`)
+      for (const { name, cause } of failed) sayOnce(`account:${name}`, `${name}: its files could not be read — ${message(cause)}; they stay as they are, and nothing is emptied until they can be`)
       const names = new Set<string>()
       for (const file of wanted) {
-        const name = planLinesFileName(file.login, file.symbol)
-        names.add(name)
-        put(files, name, () => planLinesText(file))
+        names.add(file.name)
+        putWanted(files, file)
       }
-      // A file no account and instrument asks for any more — archived, deleted, unbound, an instrument gone — is emptied,
-      // its day kept, so its lines leave the chart now and not at broker midnight (`data-integrity-reviewer`).
+      if (failed.length > 0) return // an account's files that could not be named are never taken for no one's
       for (const name of files.list()) {
-        if (!names.has(name)) put(files, name, () => { const text = files.read(name); return text === null ? null : emptiedPlanLinesText(text) })
+        if (!names.has(name)) put(files, name, () => { const bytes = files.read(name); return bytes === null ? null : emptiedJournalFile(name, bytes) })
+      }
+    },
+    writeAccount(accountId, now) {
+      const files = writable()
+      if (files === null) return 'none'
+      try {
+        const account = getAccount(deps.db, accountId)
+        if (account === null || !writesFilesFor(deps.db, account)) return 'none'
+        const own = accountFilesOf(deps.db, account, now, deps.overrides())
+        if (!own.clock) return 'none'
+        return own.files.map((file) => putWanted(files, file)).every(Boolean) ? 'written' : 'pending'
+      } catch (cause: unknown) {
+        sayOnce(`account:${accountId}`, `${accountId}: its files could not be read — ${message(cause)}; the next tick tries again`)
+        return 'pending' // the stored rows stand; never a 500 for a file (the plan's §2.3)
       }
     },
   }

@@ -20,7 +20,8 @@ import { approxFiguresOf } from './approx.ts'
  *   two different things, and the day is still said.
  * - **The day is in the header**: the indicator draws only a file of the broker's current day, and the writer's
  *   "bytes differ" check re-stamps it at broker midnight with no mechanism of its own.
- * - **One row per price the plan has** — entry E, stop S, target T, in that order; a plan with no stop has no S row,
+ * - **One row per price the plan has** — entry E, stop S, target T, in that order, then its two level lines C and I when
+ *   he switched them on (CHART-1, `level-lines.ts`; indicator 1.03 draws them, 1.02 refuses those rows alone); a plan with no stop has no S row,
  *   and a line he switched off in «پنل پلن‌ها» has none either (UX-11 item 3, D-1067): the indicator draws each row on
  *   its own and takes a row that left the file off the chart (`PlanGone`), so the format is unchanged.
  * - **`source`** is `field` (a price he typed), or `approx` — the «≈» entry and stop a prep plan's text gives before its
@@ -34,7 +35,8 @@ export const PLAN_LINES_HEAD = '#hamrah-plans v1'
 export const PLAN_LINES_COLUMNS = 'plan_id,label,side,kind,price,source'
 const EOL = '\r\n'
 
-export type PlanLineKind = 'E' | 'S' | 'T'
+/** E/S/T the plan's three prices; C its order's price condition and I its invalidation (CHART-1, D-1128: `level-lines.ts`). */
+export type PlanLineKind = 'E' | 'S' | 'T' | 'C' | 'I'
 export type PlanLineSource = 'field' | 'approx'
 
 export interface PlanLineRow {
@@ -61,11 +63,6 @@ export function planLinesFileName(login: number, symbol: string): string {
   return `${PLAN_LINES_PREFIX}${String(login)}_${symbol}.csv`
 }
 
-/** The journal's own file in the indicator's folder — the prep watcher passes it by (D-939, narrowed by D-960). */
-export function isPlanLinesFileName(name: string): boolean {
-  return name.startsWith(PLAN_LINES_PREFIX)
-}
-
 const PRICES: readonly (readonly [PlanLineKind, 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled', ChartLine])[] = [
   ['E', 'entry_price_scaled', 'entry'], ['S', 'stop_price_scaled', 'stop'], ['T', 'target_price_scaled', 'target'],
 ]
@@ -73,7 +70,8 @@ const PRICES: readonly (readonly [PlanLineKind, 'entry_price_scaled' | 'stop_pri
 /** The card's clock as the card shows it — the digits of the stored string, never re-read through `Date` (`clockTime`). */
 const CLOCK = /^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})/
 
-function labelOf(card: PlanLinesCard): string {
+/** A plan's label on the chart: its side and the card's own clock, `LONG 10:42` — every row of the plan carries it. */
+export function planLabelOf(card: Pick<PlanLinesCard, 'occurred_at' | 'direction'>): string {
   const clock = CLOCK.exec(card.occurred_at)
   const time = clock === null ? '--:--' : `${clock[1] ?? ''}:${clock[2] ?? ''}`
   return card.direction === null ? time : `${card.direction} ${time}`
@@ -91,7 +89,7 @@ function approxScaled(figure: string | null, priceScale: number): number | null 
  * trigger, drawn dotted. A line switched off (`lines`, the plan's row of `plan_chart_lines`; all on without one) has none.
  */
 export function planRowsOf(card: PlanLinesCard, priceScale: number, lines: ChartLines = ALL_LINES): PlanLineRow[] {
-  const label = labelOf(card)
+  const label = planLabelOf(card)
   const approx = approxFiguresOf(card.body)
   return PRICES.flatMap(([line, column, switched]) => { // a line's kind (E, S, T), not a card's
     if (!lines[switched]) return []

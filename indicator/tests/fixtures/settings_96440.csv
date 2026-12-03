@@ -1,0 +1,7 @@
+#hamrah-indicator v1,96440
+key,value
+alert_atr5_h,150
+color_level_r,#ff69b4
+day_hl,1
+level_text,price
+#end,4
