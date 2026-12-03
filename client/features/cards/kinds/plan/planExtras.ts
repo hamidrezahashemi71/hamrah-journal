@@ -110,8 +110,12 @@ type Named = Pick<Card, 'id' | 'day' | 'occurred_at'> & { readonly label: string
  * only when it is not the day the form is on. The kind by its name (UX-11 item 5); the figures stay Latin (D-159).
  */
 export function choiceName(card: Named, kindName: string, day: string): string {
-  const when = card.day === day ? clockTime(card.occurred_at) : `${shortDayLabel(card.day)} ${clockTime(card.occurred_at)}`
-  return [card.label ?? kindName, card.symbol ?? null, when].filter((part) => part !== null && part !== '').join(' · ')
+  return [card.label ?? kindName, card.symbol ?? null, planWhen(card, day)].filter((part) => part !== null && part !== '').join(' · ')
+}
+
+/** When a card was: its clock time, with its short day before it when it is not of `day` — «پنل پلن‌ها»'s first word too (PANEL-2). */
+export function planWhen(card: Pick<Card, 'day' | 'occurred_at'>, day: string): string {
+  return card.day === day ? clockTime(card.occurred_at) : `${shortDayLabel(card.day)} ${clockTime(card.occurred_at)}`
 }
 
 /**

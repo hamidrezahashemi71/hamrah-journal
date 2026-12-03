@@ -12,8 +12,9 @@ import styles from './PanelLines.module.css'
  * **A plan's lines on the chart, switched one by one in «پنل پلن‌ها»** (UX-11 item 3, D-1067; his answer of 2026-11-22: a
  * row under the figures) — placed by core through the module's slot (`panelLines`, `client/app/chartLinesSlot.ts`).
  *
- * - **One row under the figures**, in their columns and MetaTrader's order left to right whatever the language: «چارت»
- *   under the size, then a switch under the entry, the stop and the target — each pressed while its line is on the chart
+ * - **One row under the plan's two lines** (shown while the panel's chart icon is pressed — PANEL-2, D-1132), four even
+ *   columns in MetaTrader's order left to right whatever the language: «چارت», then a switch for the entry, the stop and
+ *   the target — each pressed while its line is on the chart
  *   (`aria-pressed`, a fill as well as the ink), named in words. A line the plan has no price for is «—», no switch.
  * - **A press is the whole set** (`pressedLines`): that one line on or off among the lines drawn; nothing left drawn is
  *   the plan off the chart — the server's rule, the card's icon then reads off. The panel's first write: PIN-1's "no

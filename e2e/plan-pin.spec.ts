@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { DAY_CHANGED } from '../client/app/dayChanged.ts'
+import { panelSizeOf } from '../client/features/plan-pin/pip.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { OpenPlan } from '../shared/schemas/plan-chart-lines.ts'
@@ -32,6 +33,8 @@ import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-
 
 const pinButton = (page: Page): Locator => page.getByRole('button', { name: 'Plans panel', exact: true })
 const rowsOf = (panel: Page): Locator => panel.locator('[data-pin-row]')
+/** PANEL-2: the head's one chart icon, which shows or puts away every plan's line switches (his Q2 = A). */
+const linesIcon = (panel: Page): Locator => panel.locator('[data-pin-lines-shown]')
 
 test.beforeEach(async ({ context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
@@ -75,18 +78,22 @@ test('the panel lists the open plans, copies one number exactly, follows the pag
   const rowOf = (id: string): Locator => panel.locator(`[data-pin-row="${id}"]`)
   await expect(rowsOf(panel)).toHaveCount(3)
   await expect(rowOf(prep.id)).toContainText('Approximate figures — nothing to copy.')
-  // Nothing to copy; its one ≈ line, the entry, is the one switch of its chart row (UX-11 item 3) — no other button.
+  // Nothing to copy, its lots included; its chart switches are put away with every plan's (PANEL-2) — no button at all.
   await expect(rowOf(prep.id).locator('[data-copy-value]')).toHaveCount(0)
-  await expect(rowOf(prep.id).getByRole('button')).toHaveCount(1)
-  await expect(rowOf(prep.id).locator('button[data-pin-line="entry"]')).toHaveCount(1)
+  await expect(rowOf(prep.id).getByRole('button')).toHaveCount(0)
   await expect(rowOf(brief.id).locator('[data-copy-value]')).toHaveCount(4)
+  // Two lines (PANEL-2, his Q1 = A): when · side · symbol · lots, then «E · SL · TP» — no boxes.
+  await expect(rowOf(brief.id).locator('[data-pin-meta]')).toContainText('XAUUSD')
+  await expect(rowOf(brief.id).locator('[data-pin-meta] [data-pin-figure="volume"]')).toHaveText('1.50')
+  await expect(rowOf(brief.id).locator('[data-pin-prices]')).toHaveText(/^E\s*3358\.42\s*SL\s*3352\.10\s*TP\s*3371\.30\s*$/)
 
   // One press on a number copies that number alone — the row's, parsed back at its scale.
   await page.evaluate(() => navigator.clipboard.writeText('before'))
   const entry = rowOf(brief.id).locator('[data-pin-figure="entry"]')
   await entry.click()
   await expect(entry).toHaveAttribute('data-state', 'copied')
-  await expect(entry).toContainText('Copied')
+  await expect(entry.locator('[data-pin-sign="copied"] svg'), 'its tick, in the place the sign always keeps').toHaveCount(1)
+  await expect(panel.getByRole('status')).toHaveText('Copied')
   const copied = await page.evaluate(() => navigator.clipboard.readText())
   const open = (await (await page.request.get(`/api/accounts/${accountId}/open-plans`)).json()) as Card[]
   const row = open.find((plan) => plan.id === brief.id)
@@ -128,9 +135,20 @@ test('the panel switches a plan’s lines one by one; the card’s icon reads pa
   const icon = page.locator(`li[data-card-id="${plan.id}"] [data-chart-lines]`)
   await expect(icon, 'on from its first save (item 28)').toHaveAttribute('data-chart-lines', 'on')
 
-  const [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
+  let [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
   const switchOf = (line: 'entry' | 'stop' | 'target'): Locator => panel.locator(`[data-pin-lines="${plan.id}"] button[data-pin-line="${line}"]`)
   const LINES = ['entry', 'stop', 'target'] as const
+
+  // Put away by default behind the head's one chart icon (PANEL-2, his Q2 = A); pressed, every plan's row shows — and
+  // stays shown when the window is opened again (remembered in this browser).
+  await expect(linesIcon(panel)).toHaveAttribute('aria-pressed', 'false')
+  await expect(panel.locator('[data-pin-lines]')).toHaveCount(0)
+  await linesIcon(panel).click()
+  await expect(linesIcon(panel)).toHaveAttribute('aria-pressed', 'true')
+  await pinButton(page).click()
+  await expect.poll(() => panel.isClosed()).toBe(true)
+  ;[panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
+  await expect(linesIcon(panel)).toHaveAttribute('aria-pressed', 'true')
   for (const line of LINES) await expect(switchOf(line)).toHaveAttribute('aria-pressed', 'true')
   await expect(switchOf('stop')).toHaveAccessibleName('Stop line on the chart')
 
@@ -158,4 +176,37 @@ test('the panel switches a plan’s lines one by one; the card’s icon reads pa
   await panel.setViewportSize({ width: 320, height: 420 })
   expect(await panel.evaluate(() => document.documentElement.scrollWidth), 'no sideways scroll at 320 px').toBeLessThanOrEqual(320)
   expect(await panel.evaluate(() => [...document.querySelectorAll('button[data-pin-line]')].filter((one) => one.scrollWidth > one.clientWidth).length), 'every switch whole').toBe(0)
+})
+
+/**
+ * **Four plans in one view, a fifth scrolls** (PANEL-2, D-1132; his ruling of 2026-11-30): at the size the window is asked
+ * for with four open plans (`panelSizeOf(4)`, the context's viewport standing in for the window — Chrome's own memory of
+ * his size is not seen here), the four compact blocks are whole with nothing scrolling; a fifth makes the list scroll
+ * under the head, which stays where it is. The window is never resized by the page (scope-warden: a resize was cut).
+ */
+test('four open plans fit the window it opens at; a fifth scrolls under the head', async ({ page, context }) => {
+  await openADay(page, 'Pin four')
+  const accountId = accountOnPage(page)
+  const { today } = todayAndYesterday()
+  for (const stop of [439_000, 438_900, 438_800, 438_700]) await postCard(page, goldPlan(accountId, today, stop, 10))
+  await page.evaluate((event) => { window.dispatchEvent(new Event(event)) }, DAY_CHANGED)
+
+  const [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
+  await panel.setViewportSize(panelSizeOf(4))
+  await expect(rowsOf(panel)).toHaveCount(4)
+  const list = panel.locator('[data-pin-list]')
+  const overflow = (): Promise<{ list: number; page: number }> => list.evaluate((element) => ({
+    list: element.scrollHeight - element.clientHeight,
+    page: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  }))
+  expect(await overflow(), 'four plans whole, nothing scrolls').toEqual({ list: 0, page: 0 })
+  expect(await panel.evaluate(() => document.documentElement.scrollWidth), 'no sideways scroll at 320 px').toBeLessThanOrEqual(320)
+
+  await postCard(page, goldPlan(accountId, today, 438_600, 10))
+  await page.evaluate((event) => { window.dispatchEvent(new Event(event)) }, DAY_CHANGED)
+  await expect(rowsOf(panel)).toHaveCount(5)
+  const after = await overflow()
+  expect(after.list, 'the fifth scrolls inside the list').toBeGreaterThan(0)
+  expect(after.page, 'the window itself never scrolls: the head stays').toBe(0)
+  await expect(panel.locator('[data-plan-panel] h1')).toBeInViewport()
 })

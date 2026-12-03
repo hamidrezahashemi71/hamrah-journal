@@ -18,12 +18,30 @@ export interface PipHost {
   requestWindow(options: PipOptions): Promise<Window>
 }
 
+/** About 320 px wide, the brief's measure (PIN-1). */
+export const PANEL_WIDTH = 320
+
 /**
- * **The size asked for, every time** (scope-warden's cut of a stored size): the same request each open, so the browser's
- * own memory of the size and place he left the window at applies — "it remembers its size if the API allows". About
- * 320 px wide, the brief's measure.
+ * The panel's own height with its switches hidden (PANEL-2, D-1132; `PlanPanel.module.css`): 12 px above and below, the
+ * head's 20 and the 8 under it — and each plan's two-line block, 51 px, rounded up with 4 px to spare.
  */
-export const PANEL_SIZE: PipOptions = { width: 320, height: 420 }
+const PANEL_FRAME = 56
+const PLAN_BLOCK = 52
+/** Up to four plans in one view (his ruling of 2026-11-30); a fifth scrolls inside the window. */
+export const PLANS_IN_VIEW = 4
+
+/**
+ * **The size asked for at each open, from the open plans' count** (PANEL-2, D-1132; his ruling of 2026-11-30: the window
+ * fits its content with the switches hidden, up to four plans, a fifth scrolls). The page cannot fit the window later:
+ * `resizeTo` needs a press of his, and the press that opens it is spent by `requestWindow` (the API's rule) — so the
+ * count at the open chooses the height, as tall as one to four compact blocks. Chrome may still give the size and the
+ * place he left it at (its own memory, kept: never `preferInitialWindowPlacement`, which would forget the place beside
+ * MetaTrader). Nothing does more than this (scope-warden: a resize on a later press was cut).
+ */
+export function panelSizeOf(openPlans: number): PipOptions {
+  const shown = Math.min(Math.max(openPlans, 1), PLANS_IN_VIEW)
+  return { width: PANEL_WIDTH, height: PANEL_FRAME + PLAN_BLOCK * shown }
+}
 
 interface PipView {
   readonly top: unknown

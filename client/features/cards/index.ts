@@ -6,3 +6,5 @@ export { useSettlingCards } from './settlements/settlements.ts'
 export { clockTime } from './time.ts'
 /** What on a card has a press of its own — and so a menu of its own (UX-12 item 7). */
 export { OWN_CLICK_SELECTOR } from './cardClick.ts'
+/** A plan's three price marks, «E · SL · TP» — the folded card's and «پنل پلن‌ها»'s, one set (UX-12 item 10; PANEL-2). */
+export { PLAN_PRICE_WORDS } from './kinds/plan/prices/locale/index.ts'

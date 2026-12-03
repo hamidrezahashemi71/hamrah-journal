@@ -1,7 +1,6 @@
 /*
- * A plan's line switches in «پنل پلن‌ها» (UX-11 item 3, D-1067): one row under its figures, in their four columns
- * (`plan-pin/PlanPanel.module.css` `.figures`: `repeat(4, minmax(0, 1fr))`, the same gap) — «چارت» under the size, a
- * switch under each price. On is a fill behind the words as well as the ink, never colour alone; both states keep the
+ * A plan's line switches in «پنل پلن‌ها» (UX-11 item 3, D-1067): one row of four even columns under the plan's two lines,
+ * shown while the panel's chart icon is pressed (PANEL-2, D-1132) — «چارت», then a switch for each price. On is a fill behind the words as well as the ink, never colour alone; both states keep the
  * control's 3:1 edge. Tokens and logical properties only.
  */
 .lines {

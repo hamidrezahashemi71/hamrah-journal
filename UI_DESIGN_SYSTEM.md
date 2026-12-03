@@ -1057,8 +1057,8 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
   Empty: «همهٔ معامله‌های بستهٔ این بازه R از استاپ دارند.» Don't: the typed risk on the card (his Q4); a confirm on the
   press (it is undoable); the R preview as a float.
 
-### «پنل پلن‌ها» — the open plans' numbers, always on top (PIN-1)
-Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`, `client/features/plan-lines/PanelLines.tsx`, `client/app/chartLinesSlot.ts`
+### «پنل پلن‌ها» — the open plans' numbers, always on top (PIN-1; compact since PANEL-2)
+Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/pip.ts`, `client/features/plan-pin/panelLines.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`, `client/features/plan-lines/PanelLines.tsx`, `client/app/chartLinesSlot.ts`
 - **The button** (D-1005) is a `ghost` `sm` `Button` «پنل پلن‌ها» in the day view's toolbar, before «حساب‌ها» («محاسبهٔ حجم»
   left the bar with UX-10A item 4, D-1015: the calculator is the sidebar's entry and the `C` key).
   - It is `aria-pressed` while the window is open, and pressing it again closes the window.
@@ -1066,28 +1066,37 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
     narrower than 47.5rem: measured, that is where the bar can hold it with its reload, theme and language on screen
     (WRAP-1 item 5).
   - Leaving the day view closes the window (his Q2).
-- **The window** is the browser's own always-on-top one, asked at 320 × 420 every time; the browser keeps where he left
-  it. It is the journal's look: its stylesheets and `<html>`'s theme, direction and language are copied at open, so it
-  uses tokens only and every theme.
-- **The panel** is laid out for about 320 px:
-  - The heading at `--text-base`, medium: «پلن‌های باز · account».
-  - Then one dense block per open plan behind a `--border` hairline (UX rule 9):
-    - the name · the play;
-    - side · symbol (· «در متاتریدر») in `--text-secondary` at `--text-xs`;
-    - one LTR row of four figures in MetaTrader's order (حجم · قیمت ورود · حد ضرر · حد سود), whatever the language;
-    - **under it, its lines on the chart** (UX-11 item 3, D-1067; his answer: a row under the figures) — the `chart-lines`
-      module's row through its slot (`client/features/plan-lines/PanelLines.tsx`), in the figures' four columns, LTR:
-      «چارت» under the size, then a switch under the entry, the stop and the target, each named in words, `aria-pressed`
-      while that line is drawn (a `--bg-raised` fill and the primary ink; both states on the control's 3:1 edge), «—» for a
-      line with no price — a prep plan's ≈ entry and stop are switches. A press is the whole set; nothing left drawn is the
-      plan off the chart (the card's icon then reads off). All three disabled while the write is out; a failure is its own
-      `role="alert"` line under the row (the panel's channel).
-  - **A figure** is a button on `--bg-raised` with a `--border-control` edge: its caption at `--text-xs`, its number at
-    `--text-sm`, `.tabular`, Latin, exactly what a press copies (P1). An empty one is «—» on no ground and is not a
-    button.
-- **A press** turns the caption to «کپی شد» for 1.5 s, in place, so nothing moves. A refused copy turns it to «کپی نشد»
-  in `--danger` for 5 s, with the number selected and the approved sentence in a `role="alert"` line. That is the
-  panel's own channel: the toast host is the journal, hidden behind MetaTrader (D-1006).
+- **The window** is the browser's own always-on-top one. It is the journal's look: its stylesheets and `<html>`'s theme,
+  direction and language are copied at open, so it uses tokens only and every theme.
+  - **Its size is asked at each open from the open plans' count** (PANEL-2, D-1132; his ruling of 2026-11-30: it fits its
+    content with the switches put away): 320 px wide, as tall as one to four compact plans (`panelSizeOf`). The page cannot
+    fit it later — the API resizes only under a press of his, and the press that opens it is spent opening it. Chrome may
+    give it the size and place he left it at, its own memory, kept (the place beside MetaTrader).
+  - **A column the window's height**: the head stays, the plans scroll under it — four in one view, a fifth scrolls.
+- **The panel**:
+  - **The head**: «پلن‌های باز · account» at `--text-base`, medium; at its end, only where the page provides the
+    `chart-lines` slot, **one chart icon** (`IconButton` `chart`, `size="mark"`), named «خط‌های روی چارت», its hint the
+    state — `aria-pressed` while every plan's line switches show (his Q2 = A). Put away by default; this browser
+    remembers his last choice (`hamrah.panelLines`, one key, storage that throws reads put away).
+  - **One block per open plan, two lines, no boxes**, behind a `--border` hairline (his Q1 = A; UX rule 9):
+    - line 1 at `--text-xs` in `--text-secondary`: `13:19 · فروش · XAUUSD · 0.20` — when (its short day before it when not of
+      today), side, symbol, **the lots, a press** in the primary ink (· «در متاتریدر» on a plan MetaTrader holds);
+    - line 2: **the pair** of the folded #plan (§4 «A folded plan's prices») — «E 3358.42  SL 3352.10  TP 3371.30», the marks
+      in `--text-faint`, each figure in its `--price-*` ink at `--weight-medium`, `--text-sm`, tabular, one `<bdi dir="ltr"
+      role="group">` named by the plan's name and play (no longer drawn); a price the plan lacks is left out, never «—»;
+    - an approximate plan: line 2 is its sentence, and it offers nothing — its lots included;
+    - **under them, while shown, its lines on the chart** (UX-11 item 3, D-1067) — the `chart-lines` module's row through
+      its slot (`client/features/plan-lines/PanelLines.tsx`): «چارت», then a switch for the entry, the stop and the target,
+      four columns LTR, each named in words, `aria-pressed` while that line is drawn (a `--bg-raised` fill and the primary
+      ink; both states on the control's 3:1 edge), «—» for a line with no price — a prep plan's ≈ entry and stop are
+      switches. A press is the whole set; nothing left drawn is the plan off the chart (the card's icon then reads off).
+      All three disabled while the write is out; a failure is its own `role="alert"` line under the row.
+  - **A figure is a press with no box**: the line's type, the hover ground (`--bg-hover`) under the pointer, the one focus
+    ring; exactly what it copies, Latin (P1). Every press keeps **its sign's place** after its figure — the pair's
+    `--space-3` gap — so nothing moves: empty at rest, the pack's tick for 1.5 s after a copy (`role="status"` «کپی شد» for
+    a screen reader), the bang in `--danger` for 5 s after a refused one, with the number selected and the approved
+    sentence in a `role="alert"` line under the list. That is the panel's own channel: the toast host is the journal,
+    hidden behind MetaTrader (D-1006).
 - **The lines, each said in words**:
   - no open plan → «پلن بازی نیست.»;
   - a plan with approximate figures only → its line, and nothing to copy;
@@ -1097,7 +1106,8 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
   - a send, an edit or any write but the chart lines (D-1067 amends D-1005's "no write" to "the chart lines only");
   - a toast for its copy;
   - a read or a timer of its own (it is the page's two reads);
-  - a menu or a portal of the app's (they would open in the journal).
+  - a menu or a portal of the app's (they would open in the journal);
+  - the window resized by the page (D-1132: only the size it opens at).
 
 ### «شرط‌های لغو» — when a sent order is cancelled (UX-10C)
 Source: `client/features/plan-executor/CancelConditions.tsx`, `client/features/plan-executor/conditions.ts`, `client/features/plan-executor/conditionText.ts`, `client/features/plan-executor/ExecutorLine.tsx`

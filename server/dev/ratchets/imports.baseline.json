@@ -515,7 +515,6 @@
       "client/features/plan-link/PlanLink.tsx -> client/features/cards/kinds/index.ts",
       "client/features/plan-link/PlanLink.tsx -> client/features/cards/time.ts",
       "client/features/plan-pin/PlanPanel.tsx -> client/features/cards/risk/clipboardValue.ts",
-      "client/features/plan-pin/PlanPanel.tsx -> client/features/cards/risk/locale/en.ts",
       "client/features/plan-pin/PlanPanel.tsx -> client/features/cards/risk/locale/index.ts",
       "client/features/plan-pin/PlanPanel.tsx -> client/features/terminal/checklist/NoInstrument.tsx",
       "client/features/plan-pin/PlanPinButton.tsx -> client/features/cards/kinds/index.ts",

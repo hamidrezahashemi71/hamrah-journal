@@ -4,7 +4,7 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { MAIN_PLAY_NAME, NO_SETUP_ID, type Setup } from '../../../shared/schemas/setup.ts'
 import { getSetup, setupTitle } from '../../../shared/setups/index.ts'
-import { choiceName } from '../cards/kinds/plan/planExtras.ts'
+import { choiceName, planWhen } from '../cards/kinds/plan/planExtras.ts'
 import { clipboardValueOf, COPY_FIELDS, type CopyField } from '../cards/risk/clipboardValue.ts'
 
 /**
@@ -31,8 +31,13 @@ export type PanelPlay = { readonly title: string } | null
 
 export interface PanelRow {
   readonly id: string
-  /** The card's own name: his label for an either/or plan, else `#plan · XAUUSD · 10:42` (+ its day, if not today). */
+  /**
+   * The card's own name: his label for an either/or plan, else `Plan · XAUUSD · 10:42` (+ its day, if not today) — no longer
+   * drawn (PANEL-2: the block's first line is `time · side · symbol · lots`), still the block's name for a screen reader.
+   */
   readonly name: string
+  /** When the plan was made: its clock time, its short day before it when it is not of today — the block's first word. */
+  readonly time: string
   readonly play: PanelPlay
   readonly side: Card['direction']
   readonly symbol: string | null
@@ -57,6 +62,7 @@ export function panelRowsOf(
     return {
       id: plan.id,
       name: choiceName({ ...plan, label: plan.scenario_label }, nameOf(plan.kind), today),
+      time: planWhen(plan, today),
       play: playOf(plan.setup_id, setups),
       side: plan.direction,
       symbol: plan.symbol,

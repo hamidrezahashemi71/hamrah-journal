@@ -13,8 +13,9 @@ import type { CopyField } from '../cards/risk/clipboardValue.ts'
 import { useSettingsLists } from '../settings/lists.ts'
 import { adoptDocument } from './adoptDocument.ts'
 import { PIN_WORDS } from './locale/index.ts'
+import { readPanelLines, writePanelLines } from './panelLines.ts'
 import { setPanelOpen } from './panelOpen.ts'
-import { PANEL_SIZE, type PipHost } from './pip.ts'
+import { panelSizeOf, type PipHost } from './pip.ts'
 import { copyFigure, PlanPanel, type Pressed } from './PlanPanel.tsx'
 import { panelReadOf, type PanelRow } from './rows.ts'
 import styles from './PlanPinButton.module.css'
@@ -39,7 +40,8 @@ export interface PlanPinSource {
  *
  * - **No host, no button**: a browser without Document Picture-in-Picture, or a framed page (`pipHostOf`) — and none
  *   drawn in a window narrower than the toolbar can hold it (`PlanPinButton.module.css`, measured).
- * - **One press opens it** at the one size asked every time; pressed again (`aria-pressed`), it closes. The window's
+ * - **One press opens it** at the size the open plans' count asks (`panelSizeOf`, PANEL-2: up to four compact plans);
+ *   pressed again (`aria-pressed`), it closes. The window's
  *   own × or Chrome's "back to tab" close it too (`pagehide`), and **leaving the day view closes it** (his Q2): the
  *   panel is this toolbar's, and an account switch inside the day view keeps it, showing the new account's plans.
  * - **Drawn by a portal** into the window's body, so it keeps the app's language, settings lists and NoInstrument scope.
@@ -78,7 +80,7 @@ export function PlanPinButton({ host, source }: { readonly host: PipHost | null;
       return
     }
     try {
-      const opened = await host?.requestWindow(PANEL_SIZE)
+      const opened = await host?.requestWindow(panelSizeOf(source.openPlans.data?.length ?? 0))
       if (opened === undefined) return
       adoptDocument(document, opened.document)
       setPip(opened)
@@ -105,6 +107,8 @@ function LivePanel({ source }: { readonly source: PlanPinSource }) {
   const { setups } = useSettingsLists()
   const nameOf = useKindName()
   const [pressed, setPressed] = useState<Pressed | null>(null)
+  // PANEL-2: every plan's line switches put away until he shows them — remembered in this browser (`panelLines.ts`).
+  const [linesShown, setLinesShown] = useState(() => readPanelLines(() => window.localStorage))
   const timer = useRef<number | undefined>(undefined)
   const latest = useRef(0)
   useEffect(() => () => { window.clearTimeout(timer.current) }, [])
@@ -127,6 +131,7 @@ function LivePanel({ source }: { readonly source: PlanPinSource }) {
       read={panelReadOf(source.openPlans, source.instruments, setups, localDay(), nameOf)}
       pressed={pressed}
       onCopy={(row, field, value, shown) => { void copy(row, field, value, shown) }}
+      lines={{ shown: linesShown, onShow: (shown) => { setLinesShown(shown); writePanelLines(() => window.localStorage, shown) } }}
     />
   )
 }

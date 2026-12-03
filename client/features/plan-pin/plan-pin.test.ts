@@ -13,19 +13,23 @@ import { kindNameOf } from '../cards/kinds/index.ts'
 import { clipboardValueOf, COPY_FIELDS } from '../cards/risk/clipboardValue.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { PIN_WORDS } from './locale/index.ts'
+import { PANEL_LINES_STORAGE_KEY, readPanelLines, writePanelLines } from './panelLines.ts'
 import { guardMayRead, setPanelOpen } from './panelOpen.ts'
-import { pipHostOf, type PipHost } from './pip.ts'
+import { panelSizeOf, pipHostOf, PLANS_IN_VIEW, type PipHost } from './pip.ts'
 import { PlanPinButton, type PlanPinSource } from './PlanPinButton.tsx'
-import { copyFigure, PlanPanel, type Pressed } from './PlanPanel.tsx'
+import { copyFigure, PlanPanel, type PanelLinesShown, type Pressed } from './PlanPanel.tsx'
 import { panelReadOf, panelRowsOf, type PanelRead } from './rows.ts'
 
 /**
- * **The plans panel** (PIN-1, D-1005, D-1006) — pure helpers + static markup (D-034): the list for 0, 1 and 3 open plans,
- * approximate-only, a copy that writes exactly the number, and no button where the API is missing (the brief's item 6).
- * The real window — a press in it, the clipboard, the page's refresh — is `e2e/plan-pin.spec.ts`.
+ * **The plans panel** (PIN-1, D-1005, D-1006; compact since PANEL-2, D-1132) — pure helpers + static markup (D-034): the
+ * list for 0, 1 and 3 open plans, each plan two lines, approximate-only, a copy that writes exactly the number, the chart
+ * switches behind one icon, the size the window opens at, and no button where the API is missing (the brief's item 6).
+ * The real window — a press in it, the clipboard, the page's refresh, the list scrolling — is `e2e/plan-pin.spec.ts`.
  *
  * Red-proofs, each against this file alone: an approximate plan offering its lots; a failed re-read keeping the old
- * numbers; a framed page given a host; the guard's gate ignoring the panel; a figure copied as its rendered text.
+ * numbers; a framed page given a host; the guard's gate ignoring the panel; a figure copied as its rendered text. PANEL-2:
+ * a lacking price drawn «—»; the switches drawn while put away; the icon drawn with no slot; a sign whose place is not
+ * kept; the opening size not held at four plans; a storage that throws read as shown.
  */
 const ACCOUNT = '11111111-1111-4111-8111-00000000000a'
 const TODAY = '2026-11-16'
@@ -59,9 +63,9 @@ describe('what a row of the panel shows', () => {
     expect(panelRowsOf([], INSTRUMENTS, SETUPS, TODAY, NAME)).toEqual([])
   })
 
-  it('is one plan’s name, play and side, and each figure exactly `clipboardValueOf`’s, in MetaTrader’s order', () => {
+  it('is one plan’s name, time, play and side, and each figure exactly `clipboardValueOf`’s, in MetaTrader’s order', () => {
     const [row] = panelRowsOf([GOLD_PLAN], INSTRUMENTS, SETUPS, TODAY, NAME)
-    expect(row).toMatchObject({ name: 'Plan · XAUUSD · 10:41', play: { title: 'PLAY-1 v1' }, side: 'LONG', symbol: 'XAUUSD', inMt5: false, approximate: false })
+    expect(row).toMatchObject({ name: 'Plan · XAUUSD · 10:41', time: '10:41', play: { title: 'PLAY-1 v1' }, side: 'LONG', symbol: 'XAUUSD', inMt5: false, approximate: false })
     expect(row?.figures.map((figure) => figure.field)).toEqual([...COPY_FIELDS])
     expect(row?.figures.map((figure) => figure.value)).toEqual(COPY_FIELDS.map((field) => clipboardValueOf(field, GOLD_PLAN, { price_scale: 100 })))
     expect(row?.figures.map((figure) => figure.value)).toEqual(['1.50', '3358.42', '3352.10', '3371.30'])
@@ -101,6 +105,7 @@ describe('what a row of the panel shows', () => {
   it('names a plan of another day with its day, and a play the list does not hold by its id', () => {
     const [row] = panelRowsOf([{ ...GOLD_PLAN, day: '2026-11-13', setup_id: 'gone' }], INSTRUMENTS, SETUPS, TODAY, NAME)
     expect(row?.name).toBe('Plan · XAUUSD · 13 Nov 10:41')
+    expect(row?.time, 'the block’s first word carries the day too').toBe('13 Nov 10:41')
     expect(row?.play).toEqual({ title: 'gone' })
   })
 })
@@ -117,30 +122,49 @@ describe('what the panel can say of the page’s two reads', () => {
   })
 })
 
-const draw = (read: PanelRead, pressed: Pressed | null = null, language: Language = 'fa'): string =>
+const HIDDEN: PanelLinesShown = { shown: false, onShow: () => undefined }
+const SHOWN: PanelLinesShown = { shown: true, onShow: () => undefined }
+
+const draw = (read: PanelRead, pressed: Pressed | null = null, language: Language = 'fa', lines: PanelLinesShown = HIDDEN): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language },
-    createElement(PlanPanel, { account: 'Alpari demo', read, pressed, onCopy: () => undefined })))
+    createElement(PlanPanel, { account: 'Alpari demo', read, pressed, onCopy: () => undefined, lines })))
 
 /**
- * **The `chart-lines` module's switches, through its slot** (UX-11 item 3, D-1067): under each plan's figures — an
- * approximate plan's too, whose ≈ lines the chart draws — once the page provides the slot; none without it (rule 2).
- * Red-proof, against this file alone: the slot placed inside the figures' branch — the approximate plan's block red.
+ * **The `chart-lines` module's switches, put away behind one icon** (UX-11 item 3, D-1067; PANEL-2 his Q2 = A, D-1132):
+ * the head's chart icon only where the page provides the slot (rule 2, off means absent); pressed, the module's row
+ * under every plan — an approximate plan's too, whose ≈ lines the chart draws; put away, none.
+ * Red-proofs, against this file alone: the slot placed inside the prices' branch — the approximate plan's block red; the
+ * switches drawn while put away; the icon drawn with no slot.
  */
-describe('the plan’s lines on the chart, through the module’s slot', () => {
+describe('the plan’s lines on the chart, behind the head’s one icon', () => {
   const slot: ChartLinesSlot = { cardMark: () => null, panelLines: (id) => createElement('span', { 'data-slot-lines': id }) }
-  const drawWith = (read: PanelRead): string =>
+  const drawWith = (read: PanelRead, lines: PanelLinesShown): string =>
     renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(ChartLinesSlotContext, { value: slot },
-      createElement(PlanPanel, { account: 'Alpari demo', read, pressed: null, onCopy: () => undefined }))))
+      createElement(PlanPanel, { account: 'Alpari demo', read, pressed: null, onCopy: () => undefined, lines }))))
+  const en = wordsFor(PIN_WORDS, 'en')
 
-  it('draws the module’s part under every plan’s figures, the approximate plan’s too', () => {
-    const markup = drawWith(ready([GOLD_PLAN, PREP_PLAN]))
+  it('shows the module’s part under every plan once shown, the approximate plan’s too, after its prices', () => {
+    const markup = drawWith(ready([GOLD_PLAN, PREP_PLAN]), SHOWN)
     for (const one of [GOLD_PLAN, PREP_PLAN]) expect(blockOf(markup, one.id)).toContain(`data-slot-lines="${one.id}"`)
     const gold = blockOf(markup, GOLD_PLAN.id)
     expect(gold.indexOf('data-pin-figure="target"')).toBeLessThan(gold.indexOf('data-slot-lines'))
+    expect(markup).toMatch(new RegExp(`aria-pressed="true"[^>]*aria-label="${en.lines}"|aria-label="${en.lines}"[^>]*aria-pressed="true"`))
+    expect(markup).toContain('data-pin-lines-shown="shown"')
   })
 
-  it('draws nothing of it where no page provides the slot', () => {
-    expect(draw(ready([GOLD_PLAN, PREP_PLAN]))).not.toContain('data-slot-lines')
+  it('puts them away by default: the icon, not pressed, and no row of switches', () => {
+    const markup = drawWith(ready([GOLD_PLAN, PREP_PLAN]), HIDDEN)
+    expect(markup).not.toContain('data-slot-lines')
+    expect(markup).toContain('data-pin-lines-shown="hidden"')
+    expect(markup).toMatch(new RegExp(`aria-pressed="false"[^>]*aria-label="${en.lines}"|aria-label="${en.lines}"[^>]*aria-pressed="false"`))
+    expect(markup.indexOf('data-pin-lines-shown'), 'the icon is in the head, before the plans').toBeLessThan(markup.indexOf('data-pin-plans'))
+  })
+
+  it('draws neither the icon nor the switches where no page provides the slot, even if he last showed them', () => {
+    const markup = draw(ready([GOLD_PLAN, PREP_PLAN]), null, 'en', SHOWN)
+    expect(markup).not.toContain('data-slot-lines')
+    expect(markup).not.toContain('data-pin-lines-shown')
+    expect(markup).not.toContain(en.lines)
   })
 })
 
@@ -149,10 +173,23 @@ const blockOf = (markup: string, id: string): string => {
   const start = markup.indexOf(`data-pin-row="${id}"`)
   return start === -1 ? '' : markup.slice(start, markup.indexOf('</li>', start))
 }
+/** A block's first line, its second (the prices), each as drawn. */
+const firstLineOf = (block: string): string => block.slice(block.indexOf('data-pin-meta'), block.indexOf('</p>', block.indexOf('data-pin-meta')))
+const pricesOf = (block: string): string => {
+  const start = block.indexOf('data-pin-prices')
+  return start === -1 ? '' : block.slice(start, block.indexOf('</bdi>', block.lastIndexOf('data-pin-figure')) + 6)
+}
 const buttonsIn = (markup: string): number => markup.split('<button').length - 1
 const copyValuesIn = (markup: string): string[] => [...markup.matchAll(/data-copy-value="([^"]+)"/g)].map((match) => match[1] ?? '')
+const figuresIn = (markup: string): string[] => [...markup.matchAll(/data-pin-figure="([^"]+)"/g)].map((match) => match[1] ?? '')
+/** What a press's sign holds: its state, and whether a glyph is drawn in it. */
+const signOf = (markup: string, field: string): string => {
+  const press = markup.indexOf(`data-pin-figure="${field}"`)
+  const sign = markup.indexOf('data-pin-sign=', press)
+  return markup.slice(sign, markup.indexOf('</span>', sign))
+}
 
-describe('the panel as drawn', () => {
+describe('the panel as drawn — two lines a plan (PANEL-2, his Q1 = A)', () => {
   const fa = wordsFor(PIN_WORDS, 'fa')
   const risk = wordsFor(RISK_WORDS, 'fa')
 
@@ -163,19 +200,32 @@ describe('the panel as drawn', () => {
     expect(buttonsIn(markup)).toBe(0)
   })
 
-  it('draws one plan as one block, each number a button that holds exactly what it copies', () => {
+  it('draws one plan as `time · side · symbol · lots`, then «E · SL · TP» — each number a press holding exactly what it copies', () => {
     const markup = draw(ready([GOLD_PLAN]))
     expect(markup.split('data-pin-row=').length - 1).toBe(1)
+    const gold = blockOf(markup, GOLD_PLAN.id)
+    const first = firstLineOf(gold)
+    for (const part of ['>10:41<', `${risk.fields.long}`, '>XAUUSD<', 'data-copy-value="1.50"']) expect(first).toContain(part)
+    expect(first.indexOf('10:41')).toBeLessThan(first.indexOf(risk.fields.long))
+    expect(first.indexOf(risk.fields.long)).toBeLessThan(first.indexOf('XAUUSD'))
+    expect(first.indexOf('XAUUSD')).toBeLessThan(first.indexOf('data-copy-value="1.50"'))
+    const prices = pricesOf(gold)
+    expect(prices).toMatch(/^data-pin-prices[^>]*>/)
+    expect(figuresIn(prices)).toEqual(['entry', 'stop', 'target'])
+    for (const mark of ['>E<', '>SL<', '>TP<']) expect(prices).toContain(mark)
     expect(copyValuesIn(markup)).toEqual(['1.50', '3358.42', '3352.10', '3371.30'])
     for (const value of copyValuesIn(markup)) expect(markup).toContain(`data-pin-value="true">${value}<`)
-    expect(markup).toContain('>PLAY-1 v1<')
-    expect(markup).toContain(`>${risk.fields.long}<`)
-    expect(markup).toContain(`>${risk.position.entry}<`)
     expect(markup).toContain(`>${fa.heading} <`)
     expect(markup).toContain('>Alpari demo<')
   })
 
-  it('draws three plans in order, the approximate one saying so with no button in its block', () => {
+  it('no longer draws the plan’s name or play — they name its prices for a screen reader', () => {
+    const gold = blockOf(draw(ready([GOLD_PLAN])), GOLD_PLAN.id)
+    expect(gold).not.toContain('>PLAY-1 v1<')
+    expect(gold).toContain('aria-label="Plan · XAUUSD · 10:41 · PLAY-1 v1"')
+  })
+
+  it('draws three plans in order, the approximate one saying so with no press in its block, its lots included', () => {
     const markup = draw(ready([GOLD_PLAN, PAIR_PLAN, PREP_PLAN]))
     expect([...markup.matchAll(/data-pin-row="([^"]+)"/g)].map((match) => match[1])).toEqual([GOLD_PLAN.id, PAIR_PLAN.id, PREP_PLAN.id])
     expect(copyValuesIn(markup)).toEqual(['1.50', '3358.42', '3352.10', '3371.30', '0.04', '1.16752', '1.17000', '1.16500'])
@@ -183,12 +233,21 @@ describe('the panel as drawn', () => {
     expect(prep).toContain(fa.approximate)
     expect(buttonsIn(prep)).toBe(0)
     expect(prep).not.toContain('0.30')
+    expect(prep).not.toContain('data-pin-prices')
   })
 
-  it('draws an empty figure as «—», not a button', () => {
+  it('leaves out a price the plan lacks — never «—» (the pair’s rule, P1)', () => {
     const markup = draw(ready([{ ...PREP_PLAN, stop_price_scaled: 335_000 }]))
     expect(copyValuesIn(markup)).toEqual(['0.30', '3350.00'])
-    expect(markup.split('data-empty="true"').length - 1).toBe(2)
+    expect(figuresIn(markup)).toEqual(['volume', 'stop'])
+    expect(markup).not.toContain('—')
+    expect(markup).not.toContain('data-empty')
+  })
+
+  it('offers nothing of a symbol with no definition — no scale, no number', () => {
+    const markup = draw(ready([{ ...GOLD_PLAN, symbol: 'US30' }]))
+    expect(buttonsIn(blockOf(markup, GOLD_PLAN.id))).toBe(0)
+    expect(markup).not.toContain('data-pin-prices')
   })
 
   it('shows no number at all when the read failed — a stale stop must not be pasteable', () => {
@@ -197,30 +256,85 @@ describe('the panel as drawn', () => {
     expect(buttonsIn(markup)).toBe(0)
   })
 
-  it('says «کپی شد» on the pressed figure only, and for a screen reader', () => {
+  it('keeps every sign’s place, empty, so a press moves nothing', () => {
+    const markup = draw(ready([GOLD_PLAN]))
+    for (const field of ['volume', 'entry', 'stop', 'target']) expect(signOf(markup, field)).toBe('data-pin-sign="idle">')
+  })
+
+  it('ticks the pressed figure only, and says «کپی شد» for a screen reader', () => {
     const markup = draw(ready([GOLD_PLAN, PAIR_PLAN]), { id: GOLD_PLAN.id, field: 'entry', outcome: 'copied' })
     const gold = blockOf(markup, GOLD_PLAN.id)
-    expect(gold).toMatch(new RegExp(`data-pin-figure="entry"[^>]*data-state="copied"[^>]*><span[^>]*>${risk.copy.done}<`))
-    expect(gold.split(`>${risk.copy.done}<`).length - 1).toBe(1)
-    expect(blockOf(markup, PAIR_PLAN.id)).not.toContain(risk.copy.done)
+    expect(gold).toMatch(/data-pin-figure="entry"[^>]*data-state="copied"/)
+    expect(signOf(gold, 'entry')).toMatch(/^data-pin-sign="copied"><svg/)
+    for (const field of ['volume', 'stop', 'target']) expect(signOf(gold, field)).toBe('data-pin-sign="idle">')
+    expect(blockOf(markup, PAIR_PLAN.id)).not.toContain('data-pin-sign="copied"')
     expect(markup).toMatch(new RegExp(`role="status"[^>]*>${risk.copy.done}<`))
   })
 
-  it('says «کپی نشد» on a refused figure, with the approved sentence under the list', () => {
+  it('marks a refused figure with its sign, and the approved sentence under the list', () => {
     const markup = draw(ready([GOLD_PLAN]), { id: GOLD_PLAN.id, field: 'stop', outcome: 'failed' })
-    expect(markup).toMatch(new RegExp(`data-pin-figure="stop"[^>]*data-state="failed"[^>]*><span[^>]*>${fa.notCopied}<`))
+    expect(markup).toMatch(/data-pin-figure="stop"[^>]*data-state="failed"/)
+    expect(signOf(markup, 'stop')).toMatch(/^data-pin-sign="failed"><svg/)
     expect(markup).toMatch(new RegExp(`role="alert"[^>]*>${risk.copy.failed}<`))
   })
 
-  it('marks a plan MetaTrader holds, its figures still buttons (his Q3)', () => {
+  it('marks a plan MetaTrader holds, its figures still presses (his Q3)', () => {
     const markup = draw(ready([{ ...GOLD_PLAN, mt5_ticket: 'ORDER:9001' }]))
-    expect(markup).toContain(`>${fa.inMt5}<`)
+    expect(firstLineOf(blockOf(markup, GOLD_PLAN.id))).toContain(fa.inMt5)
     expect(copyValuesIn(markup)).toHaveLength(4)
   })
 
   it('speaks English in English', () => {
     expect(draw(ready([]), null, 'en')).toContain('>No open plan.<')
     expect(draw(ready([PREP_PLAN]), null, 'en')).toContain('Approximate figures — nothing to copy.')
+  })
+})
+
+/**
+ * **The size the window opens at** (PANEL-2, D-1132): the page cannot resize it later without a press of his, so the
+ * open plans' count chooses its height — one to four compact plans, a fifth scrolls; 320 px wide, always.
+ */
+describe('the size the window is asked for', () => {
+  it('is 320 wide and as tall as one to four plans, never more', () => {
+    const heights = [0, 1, 2, 3, 4, 5, 12].map((count) => panelSizeOf(count))
+    for (const size of heights) expect(size.width).toBe(320)
+    expect(PLANS_IN_VIEW).toBe(4)
+    expect(heights[0], 'no plan: the size of one, for its sentence').toEqual(heights[1])
+    expect(heights.slice(1, 5).map((size) => size.height)).toEqual([108, 160, 212, 264])
+    expect(heights[5], 'a fifth plan scrolls').toEqual(heights[4])
+    expect(heights[6]).toEqual(heights[4])
+  })
+})
+
+/** **Put away, remembered in this browser** (PANEL-2, his Q2 = A): one key; storage that throws reads hidden. */
+describe('whether the switches show, remembered', () => {
+  const memory = (): Map<string, string> & { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void; removeItem: (key: string) => void } =>
+    Object.assign(new Map<string, string>(), {
+      getItem(this: Map<string, string>, key: string) { return this.get(key) ?? null },
+      setItem(this: Map<string, string>, key: string, value: string) { this.set(key, value) },
+      removeItem(this: Map<string, string>, key: string) { this.delete(key) },
+    })
+  const throwing = { getItem: (): never => { throw new Error('blocked') }, setItem: (): never => { throw new Error('blocked') }, removeItem: (): never => { throw new Error('blocked') } }
+
+  it('reads hidden with nothing stored, and shown after a show', () => {
+    const storage = memory()
+    expect(readPanelLines(() => storage)).toBe(false)
+    expect(writePanelLines(() => storage, true)).toBe(true)
+    expect(storage.get(PANEL_LINES_STORAGE_KEY)).toBe('shown')
+    expect(readPanelLines(() => storage)).toBe(true)
+  })
+
+  it('takes the key away when put away again — nothing else is ever written', () => {
+    const storage = memory()
+    writePanelLines(() => storage, true)
+    writePanelLines(() => storage, false)
+    expect([...storage.keys()]).toEqual([])
+    expect(readPanelLines(() => storage)).toBe(false)
+  })
+
+  it('reads hidden, never an error, from a storage that throws — and says the choice was not kept', () => {
+    expect(readPanelLines(() => throwing)).toBe(false)
+    expect(writePanelLines(() => throwing, true)).toBe(false)
   })
 })
 

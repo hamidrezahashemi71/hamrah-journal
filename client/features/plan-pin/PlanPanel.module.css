@@ -1,22 +1,44 @@
 /*
- * The plans panel (PIN-1, D-1005) — the always-on-top window's whole page. Tokens only; dense rows behind a hairline
- * (UX rule 9); laid out for about 320 px: four figures across, each sized to the widest price at the instrument's scale.
+ * The plans panel (PIN-1, D-1005; compact since PANEL-2, D-1132) — the always-on-top window's whole page. Tokens only;
+ * logical properties only. A column the window's height: the head stays, the plans scroll under it. Each plan two lines
+ * behind a hairline (UX rule 9) — 51 px, so the height `panelSizeOf` asks (pip.ts) holds one to four of them whole:
+ * 12 + head 20 + 8 + 4 × 51 + 12 = 256 of 264.
  */
 .panel {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  block-size: 100vh;
   padding: var(--space-3);
   color: var(--text-primary);
   font-size: var(--text-sm);
 }
 
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .heading {
+  min-inline-size: 0;
   margin: 0;
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
   line-height: var(--leading-tight);
   overflow-wrap: anywhere;
+}
+
+/* The plans: the «پلن‌ها» tab's content once CHART-1 gives the panel tabs. Its list scrolls; its last lines stay. */
+.plans {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
 }
 
 .line,
@@ -27,13 +49,15 @@
 
 .note {
   font-size: var(--text-xs);
+  line-height: var(--leading-tight);
 }
 
 .list {
-  display: flex;
-  flex-direction: column;
+  flex: 0 1 auto;
+  min-block-size: 0;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
   list-style: none;
 }
 
@@ -45,86 +69,84 @@
   border-block-start: 1px solid var(--border);
 }
 
-.name {
+/* Line 1: `13:19 · فروش · XAUUSD · 0.20` — quiet, the lots its one press in the primary ink. */
+.first {
   margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
   line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
 
-.meta {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
-
-/* MetaTrader's order, left to right in both languages (the `dir="ltr"` on the group): Volume · Price · SL · TP. */
-.figures {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-1);
-}
-
-.figure {
+/* Line 2: the pair of the folded #plan (UI_DESIGN_SYSTEM §4) — one left-to-right run, a pair never breaks. */
+.prices {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-hairline);
-  min-inline-size: 0;
-  padding: var(--space-1);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius);
-  background: var(--bg-raised);
+  flex-wrap: wrap;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+}
+
+/* A figure is a press with no box of its own: the line's type, the hover ground under the pointer, the one focus ring. */
+.press {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-primary);
   font: inherit;
-  text-align: start;
+  line-height: inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--motion-fast) var(--ease-out);
 }
 
-button.figure:hover {
-  background: var(--bg-raised-hover);
-  border-color: var(--border-control-hover);
+.press:hover {
+  background: var(--bg-hover);
 }
 
-/* An empty box, or a symbol with no definition: «—», nothing to press. */
-.figure[data-empty] {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: default;
+.mark {
+  margin-inline-end: var(--space-1);
+  color: var(--text-faint);
 }
 
-/* One fixed line, so «کپی شد» in place of the caption moves nothing. */
-.caption {
-  display: block;
-  max-inline-size: 100%;
-  overflow: hidden;
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  line-height: var(--leading-tight);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.value {
-  font-size: var(--text-sm);
-  line-height: var(--leading-tight);
-  white-space: nowrap;
+.figure {
+  font-weight: var(--weight-medium);
   /* Selectable, so a refused copy leaves the number selected for Ctrl+C (the order strip's rule). */
   user-select: text;
 }
 
+.press[data-pin-figure='entry'] > .figure {
+  color: var(--price-entry);
+}
+
+.press[data-pin-figure='stop'] > .figure {
+  color: var(--price-stop);
+}
+
+.press[data-pin-figure='target'] > .figure {
+  color: var(--price-target);
+}
+
+/* The sign's place is always kept — it IS the pair's gap, `--space-3` — so a tick or a bang in it moves nothing. */
+.sign {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  inline-size: var(--space-3);
+}
+
 /* Done reads as done without borrowing profit's colour — saturated colour belongs to money alone (CopyFigure's rule). */
-.figure[data-state='copied'] .caption {
+.sign[data-pin-sign='copied'] {
   color: var(--text-primary);
 }
 
 /* Something he is counting on did not happen: `--danger`, as a refused copy everywhere else (D-207, D-1022). */
-.figure[data-state='failed'] {
-  border-color: var(--danger);
-}
-
-.figure[data-state='failed'] .caption {
+.sign[data-pin-sign='failed'] {
   color: var(--danger);
 }
 

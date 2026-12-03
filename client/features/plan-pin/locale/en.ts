@@ -15,8 +15,13 @@ const en = {
   readFailed: 'The plans could not be read — nothing to copy until they are read again.',
   /** Beside the side, on a plan MetaTrader already holds (his Q3). */
   inMt5: 'In MetaTrader',
-  /** A figure's caption after a refused copy; the approved sentence says why, under the list. */
-  notCopied: 'Not copied',
+  /**
+   * PANEL-2 (his Q2 = A of 2026-11-30): the one chart icon in the panel's head that shows or hides every plan's line
+   * switches — its name, and its tooltip's second line by its state. `FARSI_COPY_REVIEW.md` §158, PROPOSED.
+   */
+  lines: 'Lines on the chart',
+  linesShown: 'Shown under each plan — press to hide them',
+  linesHidden: 'Hidden — press to show them under each plan',
   /** A toast in the journal, where the press was: the browser refused the window. Its reason is the browser's. */
   openFailed: (why: string): string => `The panel did not open: ${why}`,
 }

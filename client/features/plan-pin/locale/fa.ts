@@ -9,7 +9,10 @@ const fa = {
   approximate: 'ارقام تقریبی — چیزی برای کپی نیست.',
   readFailed: 'پلن‌ها خوانده نشد — تا دوباره خوانده نشوند چیزی برای کپی نیست.',
   inMt5: 'در متاتریدر',
-  notCopied: 'کپی نشد',
+  // §158 rows 1–3, PROPOSED (PANEL-2) — his word owed before the gate.
+  lines: 'خط‌های روی چارت',
+  linesShown: 'زیر هر پلن پیداست — برای پنهان کردن بزنید',
+  linesHidden: 'پنهان است — برای نشان دادن زیر هر پلن بزنید',
   openFailed: (why: string): string => `پنل باز نشد: ${why}`,
 } satisfies Words<typeof en>
 
