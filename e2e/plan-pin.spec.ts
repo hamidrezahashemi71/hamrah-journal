@@ -184,7 +184,7 @@ test('the panel switches a plan’s lines one by one; the card’s icon reads pa
  * his size is not seen here), the four compact blocks are whole with nothing scrolling; a fifth makes the list scroll
  * under the head, which stays where it is. The window is never resized by the page (scope-warden: a resize was cut).
  */
-test('four open plans fit the window it opens at; a fifth scrolls under the head', async ({ page, context }) => {
+test('four open plans fit the window it opens at, its tabs too; a fifth scrolls under the head', async ({ page, context }) => {
   await openADay(page, 'Pin four')
   const accountId = accountOnPage(page)
   const { today } = todayAndYesterday()
@@ -192,8 +192,10 @@ test('four open plans fit the window it opens at; a fifth scrolls under the head
   await page.evaluate((event) => { window.dispatchEvent(new Event(event)) }, DAY_CHANGED)
 
   const [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
-  await panel.setViewportSize(panelSizeOf(4))
+  // The module gives the panel its tabs, so the window opens at the tabbed height (`PlanPinButton`'s own ask).
+  await panel.setViewportSize(panelSizeOf(4, 'tabbed'))
   await expect(rowsOf(panel)).toHaveCount(4)
+  await expect(panel.getByRole('tab', { name: 'Plans' }), 'the plans’ own tab, as it opens').toHaveAttribute('aria-selected', 'true')
   const list = panel.locator('[data-pin-list]')
   const overflow = (): Promise<{ list: number; page: number }> => list.evaluate((element) => ({
     list: element.scrollHeight - element.clientHeight,

@@ -1,6 +1,7 @@
 /*
  * «سطوح» (CHART-1, the plan's §2.4; D-1133) — in «پنل پلن‌ها»'s window, about 320 px wide: the box and its kept lines stay,
- * the list scrolls under them. Tokens and logical properties only.
+ * the list scrolls under them, never shorter than four rows; in a window he made smaller the tab scrolls inside its panel,
+ * so the window itself never does (his gate of 2026-12-03). Tokens and logical properties only.
  */
 .tab {
   display: flex;
@@ -8,6 +9,7 @@
   flex-direction: column;
   gap: var(--space-2);
   min-block-size: 0;
+  overflow-y: auto;
   font-size: var(--text-sm);
 }
 
@@ -65,8 +67,9 @@
 }
 
 .list {
-  flex: 1 1 auto;
-  min-block-size: 0;
+  /* What the box leaves, never under four rows (the gate's 7 px): past that the tab scrolls, never the window. */
+  flex: 1 1 0;
+  min-block-size: calc(var(--space-8) * 4);
   margin: 0;
   padding: 0;
   overflow-y: auto;

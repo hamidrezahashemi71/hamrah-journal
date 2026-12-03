@@ -378,11 +378,11 @@ describe('the panel with the module’s tabs', () => {
 
 describe('the size a tab asks for when he presses it', () => {
   it('is the plans’ own height with the tablist for «پلن‌ها», and room for a box and a list for the others', () => {
-    expect(panelSizeOf(2, 'tabbed').height).toBe(panelSizeOf(2).height + 40)
+    expect(panelSizeOf(2, 'tabbed').height, 'the tab bar: 32 px, its rule and the gap under it').toBe(panelSizeOf(2).height + 41)
     expect(tabSizeOf('plans', 2)).toEqual(panelSizeOf(2, 'tabbed'))
     expect(tabSizeOf('plans', 9)).toEqual(panelSizeOf(4, 'tabbed'))
     expect(tabSizeOf('levels', 2)).toEqual(TAB_SIZE)
-    expect(TAB_SIZE).toEqual({ width: 320, height: 420 })
+    expect(TAB_SIZE).toEqual({ width: 320, height: 560 })
   })
 
   it('asks the window for that content height, its width kept, the window’s frame added', () => {

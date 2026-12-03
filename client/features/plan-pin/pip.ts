@@ -21,11 +21,15 @@ export interface PipHost {
 /** About 320 px wide, the brief's measure (PIN-1). */
 export const PANEL_WIDTH = 320
 
-/** The tablist CHART-1 places between the head and the plans: 32 px and the 8 under it. */
-const TABS_BAR = 40
+/** The tablist CHART-1 places between the head and the plans: 32 px, its 1-px rule, and the 8 under it (measured by the gate). */
+const TABS_BAR = 41
 
-/** The size a tab of his levels or of the indicator asks for — PIN-1's own, room for a box and a list (D-1133). */
-export const TAB_SIZE: PipOptions = { width: PANEL_WIDTH, height: 420 }
+/**
+ * The size a tab of his levels or of the indicator asks for (D-1133): room for the box and four rows of the list under it.
+ * His gate of 2026-12-03 measured «سطوح» at 320 px with two instruments: its box, picker and head take 334 px of the tab, so
+ * PIN-1's 420 left the list nothing and the window scrolled by 7 px; 560 leaves it ~130 px.
+ */
+export const TAB_SIZE: PipOptions = { width: PANEL_WIDTH, height: 560 }
 
 /**
  * The panel's own height with its switches hidden (PANEL-2, D-1132; `PlanPanel.module.css`): 12 px above and below, the

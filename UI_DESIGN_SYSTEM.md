@@ -1112,8 +1112,8 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
 - **Its tabs** (CHART-1, the plan's §2.4; D-1133), where the `chart-lines` module's slot gives them (`panelTabs`): the
   shelf's `Tabs` between the head and the plans — «پلن‌ها» (the plans above, unchanged, and the only tab with the head's
   chart icon) · «سطوح» (· «اندیکاتور», commit 10). It opens on «پلن‌ها». **A tab's press asks the window for its tab's
-  size** — the plans their own height (`tabSizeOf`), the others 320 × 420 — the one moment the API allows it; refused,
-  the tab scrolls inside. With no tabs given the panel is exactly as above.
+  size** — the plans their own height (`tabSizeOf`), the others 320 × 560 (room for the box and four rows; measured by his
+  gate) — the one moment the API allows it; refused, the tab scrolls inside. With no tabs given the panel is exactly as above.
 - **«سطوح»** — his levels for the chart: a `Field` «سطوح — بنویسید یا بچسبانید…» over a `TextArea` of four rows
   (`dir="auto"`), its `note` the keys; **a paste reads at once**, Enter or Ctrl+Enter reads what is typed, Shift+Enter is a
   new line. Every level read is written in one press; **the box then keeps only the lines not read** — a heading too —
