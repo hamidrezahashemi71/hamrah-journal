@@ -4,6 +4,7 @@ import path from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { TAB_SIZE } from '../client/features/plan-pin/pip.ts'
+import { parseStatus } from '../shared/chart-indicator/status.ts'
 import { openDb } from '../server/db/connection.ts'
 import { dataPathsOf } from '../server/db/paths.ts'
 import { currentRun } from '../server/dev/test-ports.ts'
@@ -20,7 +21,9 @@ import { shardJournalRoot } from './seed-definitions.ts'
  * pressed, his own example pasted (Ctrl+V) — then the bytes of this shard's `levels_<login>_XAUUSD.csv`, written before
  * the write answered; the heading kept in the box with its reason; «برداشتن همه» → `#end,0`; «واگرد» → back; a status
  * file written by the test plays the indicator → «کشیده‌شده 9 از 9»; and the tab at its asked size, 320 px, in both
- * directions (the list scrolls, the box stays, the window never scrolls sideways).
+ * directions (the list scrolls, the box stays, the window never scrolls sideways). And «اندیکاتور» (D-1134): the played
+ * status's switches, in its order and no other; a press → this login's `settings_<login>.csv`; «Back to the indicator's
+ * inputs» → `#end,0`.
  *
  * **Cannot see**: MetaTrader reading the file, its drawing, and Farsi shaped on the chart — his hand tests H4–H5.
  */
@@ -70,6 +73,17 @@ async function boundAccount(page: Page, name: string): Promise<{ accountId: stri
 
 const fileOf = (login: number): string => path.join(PREP, `levels_${String(login)}_XAUUSD.csv`)
 const linesOf = (login: number): string[] => (fs.existsSync(fileOf(login)) ? fs.readFileSync(fileOf(login), 'utf8').split('\r\n') : [])
+const settingsOf = (login: number): string[] => {
+  const file = path.join(PREP, `settings_${String(login)}.csv`)
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\r\n') : []
+}
+
+/** The status 1.03's `StatusText` is pinned to (the shared byte fixture), as this login's chart — fresh now. */
+const FIXTURE = fs.readFileSync(path.join('indicator', 'tests', 'fixtures', 'status_96440_XAUUSD_M5.txt'), 'utf8')
+function playIndicator(login: number, day: string, levelsDrawn: number): void {
+  const status = FIXTURE.replace('v1,96440,', `v1,${String(login)},`).replace(/drawn,levels,[^,]+,10,0/, `drawn,levels,${day},${String(levelsDrawn)},0`)
+  fs.writeFileSync(path.join(PREP, `status_${String(login)}_XAUUSD_M5.txt`), status)
+}
 
 test('his example pasted in «سطوح» reaches the levels file at once; remove all, undo, and the indicator’s report', async ({ page, context }, info) => {
   const { accountId, login, day } = await boundAccount(page, `Levels (${info.project.name})`)
@@ -77,7 +91,7 @@ test('his example pasted in «سطوح» reaches the levels file at once; remove
   const [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
 
   // The tabs: «پلن‌ها» first and shown; «سطوح» pressed.
-  await expect(panel.getByRole('tab')).toHaveText(['Plans', 'Levels'])
+  await expect(panel.getByRole('tab')).toHaveText(['Plans', 'Levels', 'Indicator'])
   await expect(panel.getByRole('tab', { name: 'Plans' })).toHaveAttribute('aria-selected', 'true')
   await panel.getByRole('tab', { name: 'Levels' }).click()
   await expect(panel.getByRole('tab', { name: 'Levels' })).toHaveAttribute('aria-selected', 'true')
@@ -113,9 +127,7 @@ test('his example pasted in «سطوح» reaches the levels file at once; remove
   expect(linesOf(login)).toContain('#end,9')
 
   // The indicator, played: its status file says it drew the nine — the head says so within a read or two.
-  const fixture = fs.readFileSync(path.join('indicator', 'tests', 'fixtures', 'status_96440_XAUUSD_M5.txt'), 'utf8')
-  const status = fixture.replace('v1,96440,', `v1,${String(login)},`).replace(/drawn,levels,[^,]+,10,0/, `drawn,levels,${day},9,0`)
-  fs.writeFileSync(path.join(PREP, `status_${String(login)}_XAUUSD_M5.txt`), status)
+  playIndicator(login, day, 9)
   await expect(panel.locator('[data-levels-drawn]')).toContainText('drawn 9 of 9', { timeout: 12_000 })
 
   // At the size its press asks (320 × 420), in either direction: nothing sideways, the list scrolls, the box stays.
@@ -131,4 +143,34 @@ test('his example pasted in «سطوح» reaches the levels file at once; remove
     return price === undefined || label === undefined ? null : Math.max(0, Math.min(price.right, label.right) - Math.max(price.left, label.left))
   })
   expect(overlap, 'the price and his words never overlap').toBe(0)
+})
+
+test('«اندیکاتور» draws the switches the indicator declares; a press writes its login’s settings file; back to its inputs', async ({ page, context }, info) => {
+  const { accountId, login, day } = await boundAccount(page, `Indicator (${info.project.name})`)
+  playIndicator(login, day, 0)
+  await openDayOf(page, accountId, localDay())
+  const [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
+  await expect(panel.getByRole('tab')).toHaveText(['Plans', 'Levels', 'Indicator'])
+  await panel.getByRole('tab', { name: 'Indicator' }).click()
+  await expect(panel.locator('[data-indicator-chart="running"]')).toContainText('XAUUSD M5 · 1.03')
+
+  // One control per declared item, in its order — nothing the status does not declare (no computation input, C14).
+  const declared = parseStatus(FIXTURE)?.items.map((item) => item.key) ?? []
+  await expect(panel.locator('[data-item]')).toHaveCount(declared.length)
+  expect(await panel.locator('[data-item]').evaluateAll((items) => items.map((item) => item.getAttribute('data-item')))).toEqual(declared)
+  await expect(panel.locator('[data-item="alert_atr5_h"] input')).toHaveValue('1.50')
+
+  // A press: the whole set saved, and this login's settings file written at once.
+  const or = panel.locator('[data-item="prep_or"]')
+  await expect(or.getByRole('checkbox')).toBeChecked()
+  await expect(or).toContainText('as the indicator’s input')
+  await or.getByRole('checkbox').uncheck()
+  await expect(or.getByRole('checkbox')).not.toBeChecked()
+  await expect(or).not.toContainText('as the indicator’s input')
+  await expect.poll(() => settingsOf(login)).toContain('prep_or,0')
+
+  // «Back to the indicator's inputs»: no override left, the file says none.
+  await panel.locator('[data-indicator-reset]').click()
+  await expect.poll(() => settingsOf(login)).toContain('#end,0')
+  await expect(or).toContainText('as the indicator’s input')
 })

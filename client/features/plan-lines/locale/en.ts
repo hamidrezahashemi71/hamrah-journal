@@ -62,10 +62,35 @@ const words = {
   },
   /** A level's kind — its colour and style on the chart only (§157 row 15); keyed by the schema's kinds, lower-cased. */
   kind: { none: 'Level', resistance: 'Resistance', support: 'Support', zone: 'Zone', note: 'Note' },
-  /** «اندیکاتور» (§157 rows 19–29); a write of the levels' rows that did not reach the journal says row 29's words too. */
+  /** «اندیکاتور» (§157 rows 19–29; D-1134): the charts it runs on, its switches by its own declaration. A write of the levels' rows that did not reach the journal says row 29's words too. */
   ind: {
+    charts: 'On the charts',
+    row: (symbol: string, timeframe: string, version: string, age: string): string => `${symbol} ${timeframe} · ${version} · ${age} ago`,
+    silent: (age: string): string => `not answering for ${age}`,
+    stopped: (at: string): string => `removed ${at}`,
+    notSeen: 'HamrahPrep 1.03 has not run on this account’s charts yet — its switches appear here once it does.',
+    fromInput: 'as the indicator’s input',
+    reset: 'Back to the indicator’s inputs',
+    /** Row 23: the tab's groups by the items' own types — the switches, then the colours («Alert» has no group: grouping by a key would name the indicator's switches here, C14). */
+    shows: 'What the chart shows',
+    colours: 'Colours',
     notSaved: 'The setting was not saved — it is as it was.',
   },
+  /**
+   * The names of the items the journal knows, by the indicator's own keys (§157 rows 24–27) — a choice as `<key>_<value>`.
+   * Any other item keeps the indicator's English label; the prep's (PDH / PDL, OR, RN, MM) are his own Latin words.
+   */
+  item: {
+    day_hl: 'Today’s high and low (live)',
+    plans: 'Plans’ lines',
+    levels: 'My levels',
+    corner: 'Corner label',
+    level_text: 'Level text on the chart',
+    level_text_typed: 'as typed',
+    level_text_price: 'price only',
+    alert_near: 'Alert near a prep level',
+    alert_atr5_h: 'Distance × ATR(14, M5)',
+  } satisfies Readonly<Record<string, string>>,
 }
 
 export default words

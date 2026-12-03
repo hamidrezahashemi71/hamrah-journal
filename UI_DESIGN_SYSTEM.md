@@ -1070,7 +1070,7 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
   press (it is undoable); the R preview as a float.
 
 ### «پنل پلن‌ها» — the open plans' numbers, always on top (PIN-1; compact since PANEL-2)
-Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/pip.ts`, `client/features/plan-pin/panelLines.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`, `client/features/plan-lines/PanelLines.tsx`, `client/app/chartLinesSlot.ts`, `client/features/plan-pin/TabbedPanel.tsx`, `client/features/plan-lines/levels/LevelsTab.tsx`, `client/features/plan-lines/levels/LevelList.tsx`
+Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/pip.ts`, `client/features/plan-pin/panelLines.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`, `client/features/plan-lines/PanelLines.tsx`, `client/app/chartLinesSlot.ts`, `client/features/plan-pin/TabbedPanel.tsx`, `client/features/plan-lines/levels/LevelsTab.tsx`, `client/features/plan-lines/levels/LevelList.tsx`, `client/features/plan-lines/indicator/IndicatorTab.tsx`, `client/features/plan-lines/indicator/ItemControl.tsx`
 - **The button** (D-1005) is a `ghost` `sm` `Button` «پنل پلن‌ها» in the day view's toolbar, before «حساب‌ها» («محاسبهٔ حجم»
   left the bar with UX-10A item 4, D-1015: the calculator is the sidebar's entry and the `C` key).
   - It is `aria-pressed` while the window is open, and pressing it again closes the window.
@@ -1126,6 +1126,16 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
   today's levels — an earlier day's kept level says «ماندگار» and is no press — and «برداشتن {p}» (`IconButton`
   `delete`). The list scrolls; the box stays. Every removal shows «N سطح برداشته شد · واگرد» for 15 s (`role="status"`) —
   here, for the journal's toasts are behind MetaTrader. No colour swatch: a level's colour is the indicator's (C14).
+- **«اندیکاتور»** (D-1134) — every switch «Hamrah Prep» declares in its status file, set from here: first «روی چارت‌ها»,
+  one line a chart («XAUUSD M5 · 1.03 · 2 s پیش»; «… است جواب نمی‌دهد» past 15 s; «برداشته شد HH:MM»), or with none the
+  sentence that 1.03 has not run yet (nothing breaks, C17). Then one row a declared item, in its order, in two groups by
+  its type — «روی چارت» (a flag a native checkbox, the distance the shelf's `StepperInput` within the item's own least,
+  most and step, a choice the native `Select`) and «رنگ‌ها» (the native colour well in a `--border-control` ring) — its name
+  the locale's for an item it knows, else the indicator's own English label; «طبق ورودی اندیکاتور» in `--text-faint` under
+  a value still the input's. A change saves the whole set at once; «برگشت به ورودی‌های اندیکاتور» (a ghost `sm`) clears
+  it; a save that did not arrive says row 29's words (`role="alert"`). **Only display settings**: the indicator declares
+  no computation input (`OrEnd`, `BrokerDayEnd` never), so none is ever offered. Read on open, ~1.5 s after a save and
+  every 5 s while shown; the whole tab scrolls inside its panel.
 - **The lines, each said in words**:
   - no open plan → «پلن بازی نیست.»;
   - a plan with approximate figures only → its line, and nothing to copy;

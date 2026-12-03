@@ -2,6 +2,7 @@ import { ALL_LINES, type OpenPlan } from '../../../shared/schemas/plan-chart-lin
 import type { ChartLinesSlot } from '../../app/chartLinesSlot.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { ChartLinesToggle } from './ChartLinesToggle.tsx'
+import { IndicatorTab } from './indicator/IndicatorTab.tsx'
 import { LevelsTab } from './levels/LevelsTab.tsx'
 import { PLAN_LINES_WORDS } from './locale/index.ts'
 import { PanelLines } from './PanelLines.tsx'
@@ -18,7 +19,10 @@ export function chartLinesSlot(openPlans: readonly OpenPlan[] | null, accountId:
     // «پنل پلن‌ها»'s tabs (CHART-1, D-1133): «پلن‌ها» the panel's own plans, under the name this module's words give it.
     panelTabs: {
       plans: <TabName of="plans" />,
-      others: [{ key: 'levels', label: <TabName of="levels" />, panel: <LevelsTab accountId={accountId} /> }],
+      others: [
+        { key: 'levels', label: <TabName of="levels" />, panel: <LevelsTab accountId={accountId} /> },
+        { key: 'indicator', label: <TabName of="indicator" />, panel: <IndicatorTab accountId={accountId} /> },
+      ],
     },
     cardMark: (card, open) => <ChartLinesToggle card={card} open={open} lines={byId.get(card.id)?.chart_lines ?? ALL_LINES} />,
     panelLines: (planId) => {

@@ -48,7 +48,27 @@ const words: Words<typeof en> = {
   },
   kind: { none: 'سطح', resistance: 'مقاومت', support: 'حمایت', zone: 'ناحیه', note: 'یادداشت' }, // §157 row 15
   ind: {
-    notSaved: 'تنظیم ذخیره نشد — همان‌طور که بود ماند.', // §157 row 29
+    charts: 'روی چارت‌ها', // §157 rows 19–23, 29, APPROVED 2026-12-03 03:01
+    row: (symbol, timeframe, version, age) => `${symbol} ${timeframe} · ${version} · ${age} پیش`,
+    silent: (age) => `${age} است جواب نمی‌دهد`,
+    stopped: (at) => `برداشته شد ${at}`,
+    notSeen: 'HamrahPrep 1.03 هنوز روی چارت‌های این حساب اجرا نشده — کلیدهایش وقتی اجرا شود اینجا می‌آیند.',
+    fromInput: 'طبق ورودی اندیکاتور',
+    reset: 'برگشت به ورودی‌های اندیکاتور',
+    shows: 'روی چارت',
+    colours: 'رنگ‌ها',
+    notSaved: 'تنظیم ذخیره نشد — همان‌طور که بود ماند.',
+  },
+  item: {
+    day_hl: 'سقف و کف امروز (زنده)', // §157 rows 24–27 (row 26 in Claude's words, his word)
+    plans: 'خطوط پلن‌ها',
+    levels: 'سطوح من',
+    corner: 'برچسب گوشه',
+    level_text: 'متن سطح روی چارت',
+    level_text_typed: 'همان‌طور که نوشتم',
+    level_text_price: 'فقط قیمت',
+    alert_near: 'هشدار نزدیک سطح پرپ',
+    alert_atr5_h: 'فاصله × ATR(14, M5)',
   },
 }
 

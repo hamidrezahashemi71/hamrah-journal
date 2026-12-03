@@ -40,6 +40,7 @@ const QUIET: Readonly<Record<string, string | undefined>> = {
   'client/features/plan-chart/api.ts#savePlanChartSettings': 'plan-chart.json beside the journal, a preference of this machine read at a plan’s first save; nothing the day view reads (D-1051)',
   'client/features/tips/api.ts#saveTipSettings':'tips.json beside the journal, a preference of this machine; nothing the day view reads',
   'client/features/sim/simClock.ts#tradeSim': 'the replay opens a position; the guard records it and its poll announces (`guardChangeOf`)',
+  'client/features/plan-lines/chartApi.ts#saveIndicator': 'his overrides of the indicator’s display — chart-indicator.json beside the journal and the settings files (CHART-1, D-1134); nothing the day view reads, and «اندیکاتور» reads itself again',
   'client/features/plan-lines/chartApi.ts#writeLevels': 'his chart levels — their own table and file (CHART-1, D-1133); nothing the day view reads, and «سطوح» reads itself again',
   'client/features/plan-lapse/api.ts#pingLapseHold': 'his screen telling the server a plan is in front of him, every 20 s (UX-11A2, D-1037) — kept in memory, nothing the day view reads',
 }

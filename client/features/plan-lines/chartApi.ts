@@ -49,3 +49,8 @@ export interface IndicatorRead {
 export async function readIndicator(accountId: string, signal: AbortSignal | null = null): Promise<IndicatorRead> {
   return unwrap<IndicatorRead>(await chart.accounts[':id'].indicator.$get({ param: { id: accountId } }, { init: { signal } }))
 }
+
+/** His whole set of overrides — the journal keeps what it is given and writes every bound login's settings file at once. */
+export async function saveIndicator(overrides: IndicatorOverrides): Promise<{ readonly overrides: IndicatorOverrides }> {
+  return unwrap<{ readonly overrides: IndicatorOverrides }>(await chart.indicator.$put({ json: { overrides } }))
+}
