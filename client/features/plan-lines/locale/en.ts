@@ -25,6 +25,14 @@ const words = {
     /** Each switch's name, read aloud — `aria-pressed` says whether it is on. */
     lineOn: { entry: 'Entry line on the chart', stop: 'Stop line on the chart', target: 'Target line on the chart' },
   },
+  /**
+   * «سطوح» (CHART-1): why a line of his paste was not read, under that line in the box. Row 37 of `FARSI_COPY_REVIEW.md`
+   * §157, **APPROVED** 2026-12-03 — the parser's `longLabel` (`shared/chart-levels/parse.ts`): a meaning longer than the
+   * table keeps is never cut, the line stays in the box. Its siblings (rows 5–9) come with the panel (session 3).
+   */
+  reason: {
+    longLabel: (max: string): string => `the meaning is longer than ${max} characters`,
+  },
 }
 
 export default words

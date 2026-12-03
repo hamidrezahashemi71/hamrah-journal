@@ -20,6 +20,9 @@ const words: Words<typeof en> = {
     group: 'خط‌های روی چارت',
     lineOn: { entry: 'خط قیمت ورود روی چارت', stop: 'خط حد ضرر روی چارت', target: 'خط حد سود روی چارت' },
   },
+  reason: {
+    longLabel: (max) => `معنا بیش از ${max} نویسه است`, // §157 row 37, APPROVED 2026-12-03 (CHART-1)
+  },
 }
 
 export default words
