@@ -16,14 +16,32 @@ import { DECIMAL } from '../executor/protocol.ts'
 const MINUTES = /^[1-9]\d{0,3}$/
 const BROKER_CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
 
-export const SendConditionsSchema = z
-  .strictObject({
-    minutes: z.string().regex(MINUTES, 'expected whole minutes, 1 to 9999').optional(),
-    until: z.string().regex(BROKER_CLOCK, 'expected HH:MM on the broker’s clock').optional(),
-    cancel_price: z.string().regex(DECIMAL, 'expected a price, digits and at most one dot').regex(/[1-9]/, 'a level above zero').optional(),
-  })
-  .refine((value) => value.minutes === undefined || value.until === undefined, { message: 'minutes from now or a clock time, not both', path: ['until'] })
+const CONDITIONS = {
+  minutes: z.string().regex(MINUTES, 'expected whole minutes, 1 to 9999').optional(),
+  until: z.string().regex(BROKER_CLOCK, 'expected HH:MM on the broker’s clock').optional(),
+  cancel_price: z.string().regex(DECIMAL, 'expected a price, digits and at most one dot').regex(/[1-9]/, 'a level above zero').optional(),
+}
+const ONE_TIME = { message: 'minutes from now or a clock time, not both', path: ['until'] }
+const oneTime = (value: { readonly minutes?: string | undefined; readonly until?: string | undefined }): boolean => value.minutes === undefined || value.until === undefined
+
+export const SendConditionsSchema = z.strictObject(CONDITIONS).refine(oneTime, ONE_TIME)
 export type SendConditions = z.infer<typeof SendConditionsSchema>
+
+/**
+ * **The plan's two level lines on the chart, as the send dialog's two «روی چارت» ask them** (CHART-1, the plan's §5;
+ * D-1135; PLAN-CANCEL-1B items 1–4): its order's price condition (C) and its invalidation (I). Both always: a present
+ * object writes both flags, `{ false, false }` included (data-integrity-reviewer's MAJOR 7 on the plan).
+ */
+export const ChartLevelLinesSchema = z.strictObject({ cancel: z.boolean(), invalidation: z.boolean() })
+export type ChartLevelLines = z.infer<typeof ChartLevelLinesSchema>
+
+/**
+ * **His confirmed send's body** — his conditions, and `chart_lines` only from the send dialog. **Absent writes nothing**
+ * (the replace's second send, and every caller that never sends it); the preflight's query and the replace's body stay
+ * `SendConditionsSchema`, which refuses it.
+ */
+export const SendBodySchema = z.strictObject({ ...CONDITIONS, chart_lines: ChartLevelLinesSchema.optional() }).refine(oneTime, ONE_TIME)
+export type SendBody = z.infer<typeof SendBodySchema>
 
 /** The time he chose, as the rules read it. */
 export function timeChoiceOf(conditions: SendConditions): CancelTimeChoice {

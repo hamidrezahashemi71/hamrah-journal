@@ -450,3 +450,51 @@ test('«Duplicate» on a plan that ended: offered while no order of it is or may
   await expect(made.locator('[data-plan-closure-control]')).toBeVisible()
   await expect(card(never).locator('[data-plan-closure-control]')).toHaveCount(0)
 })
+
+/**
+ * **The send dialog's two «روی چارت»** (CHART-1 commit 11, D-1135; PLAN-CANCEL-1B items 1–4): one beside the price condition
+ * while it holds a level, one on the plan's invalidation's own read-only row — unticked by default (nothing stored), none
+ * for an emptied price box. Every send here is refused (no login, no guard — S8, S9), and **a refused send writes nothing**:
+ * the plan has no row of lines after it. The accepted send's write, inside `send()`'s transaction, is
+ * `send-chart-lines.integration.test.ts`.
+ */
+test('the send dialog’s two «روی چارت»: beside the price level and on the invalidation’s row; ticking writes nothing, nor does a refused send', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `On the chart (${testInfo.project.name})`, NO_RULES)
+  const plan = await postCard(page, {
+    account_id: accountId, day: today, occurred_at: `${today}T10:28:00+03:30`, ...PLAN,
+    structural_cancel_price_scaled: 416_000, invalidation_kind: 'M5_CLOSE_BEYOND', invalidation_level_scaled: 413_500,
+  })
+  await switchOn(page, accountId)
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  await page.locator(`[data-card-id="${plan.id}"] [data-executor-send]`).click()
+  const dialog = page.getByRole('dialog')
+  const cancel = dialog.locator('[data-executor-on-chart="cancel"]')
+  const inval = dialog.locator('[data-executor-on-chart="invalidation"]')
+  await expect(cancel, 'the price box holds the plan’s level').toBeVisible()
+  await expect(cancel).not.toBeChecked()
+  await expect(dialog.locator('[data-executor-inval-row]')).toContainText('Void after fill: 4135.00 — the order does not carry it')
+  await expect(inval).not.toBeChecked()
+  await expect(dialog.getByLabel('On the chart')).toHaveCount(2)
+
+  // No level in the box, no line to draw.
+  const price = dialog.locator('[data-executor-cancel-price]')
+  await price.fill('')
+  await expect(cancel).toHaveCount(0)
+  await price.fill('4160.00')
+  await cancel.check()
+  await inval.check()
+  await expect(dialog.locator('[data-executor-confirm]'), 'refused here: S8, S9').toBeDisabled()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  // The send itself, as the dialog would post it with both ticked: refused (409), and nothing written with it.
+  const refused = await page.request.post(`/api/executor/plans/${plan.id}/send`, { data: { cancel_price: '4160.00', chart_lines: { cancel: true, invalidation: true } } })
+  expect(refused.status(), await refused.text()).toBe(409)
+
+  const db = openDb(dataPathsOf(shardJournalRoot()).dbFile)
+  try {
+    expect(db.prepare('SELECT card_id FROM plan_chart_lines WHERE card_id = ?').all(plan.id), 'nothing written by ticking, nor by a refused send').toEqual([])
+  } finally {
+    db.close()
+  }
+})

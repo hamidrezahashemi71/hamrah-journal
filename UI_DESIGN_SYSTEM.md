@@ -1159,6 +1159,11 @@ Source: `client/features/plan-executor/CancelConditions.tsx`, `client/features/p
     the box shows today's rule's minutes and the server is asked nothing: «ارسال» stays one press (S1, S2).
   - **The price, optional**: `Field` «لغو اگر Bid برسد به» with its `note` that MetaTrader must stay open; a `TextInput`
     `dir="ltr"`. Not drawn in the simulator. A typo is its box's own `error`, never a refusal row.
+  - **«روی چارت»** (CHART-1 commit 11, D-1135; PLAN-CANCEL-1B items 1–4): under the price box while it holds a level, one
+    native checkbox and its words — the order's level drawn on his chart (C, crimson, dotted); and, while the plan has an
+    invalidation, a read-only row «ابطال بعد از پر شدن: {l} — سفارش آن را ندارد» with its own «روی چارت» (I). Unticked unless
+    stored on (a resend opens on them); none in the simulator. Written only by a send the server accepts, inside its own
+    transaction; nothing offered — nothing asked.
   - **The rows** are `GateLine`s (`data-send-condition`), judged on the server: the time, the price, and how the time is
     kept (a line in words, no glyph — the broker's own, the EA's with the day's end behind it, the EA's alone, unknown).
   - **The time is his up to the broker day's end − 15** (UX-11A2 item 6, D-1034): 60 minutes is the default, never a cap;

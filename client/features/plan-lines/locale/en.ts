@@ -57,7 +57,7 @@ const words = {
     empty: 'No level today. Paste your levels here — each line a price or a range and its meaning.',
     notSaved: 'The levels were not saved — they are still in the box.',
     notRunning: (last: string): string => `HamrahPrep is not seen on this account’s charts (last ${last}) — your levels are kept and drawn when it runs.`,
-    /** The symbol picker's name, shown with two instruments or more — §158 row 4, PROPOSED. */
+    /** The symbol picker's name, shown with two instruments or more — §158 row 4, APPROVED 2026-12-03. */
     symbol: 'Symbol',
   },
   /** A level's kind — its colour and style on the chart only (§157 row 15); keyed by the schema's kinds, lower-cased. */

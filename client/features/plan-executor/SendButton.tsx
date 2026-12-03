@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { Card } from '../../../shared/schemas/card.ts'
-import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
+import type { ChartLevelLines, SendConditions } from '../../../shared/schemas/exec-send.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
@@ -18,6 +18,8 @@ import { isSim } from '../sim/simClock.ts'
 import { readPreflight, sendPlan, type Preflight, type Refusal } from './api.ts'
 import { CancelConditions } from './CancelConditions.tsx'
 import { conditionsOf, draftOfPlan, draftProblems, type ConditionsDraft } from './conditions.ts'
+import { InvalidationRow, OnChartBox } from './LevelLineChecks.tsx'
+import { levelLinesOfSend, NO_LEVEL_LINES } from './levelLines.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
 import styles from './PlanExecutor.module.css'
@@ -81,6 +83,11 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   const [planned] = useState<ConditionsDraft>(() => draftOfPlan(plan, priceScale, !isSim()))
   const [draft, setDraft] = useState<ConditionsDraft>(planned)
   const askable = draftProblems(draft, priceScale).length === 0
+  // The plan's two level lines on the chart (CHART-1, D-1135): null — as stored, which the dialog's read says.
+  const [lines, setLines] = useState<ChartLevelLines | null>(null)
+  const stored = preflight?.chart_lines ?? NO_LEVEL_LINES
+  const shown = lines ?? stored
+  const offered = { cancel: !isSim() && draft.price.trim() !== '' && draftProblems(draft, priceScale).every((one) => one.field !== 'price'), invalidation: !isSim() && card.invalidation_level_scaled !== null && priceScale !== null }
   const asked = JSON.stringify(conditionsOf(draft))
   const say = useToast()
   const untouched = useRef(true)
@@ -121,7 +128,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   const send = async (): Promise<void> => {
     setBusy(true)
     try {
-      const outcome = await sendPlan(card.id, conditionsOf(draft))
+      const outcome = await sendPlan(card.id, conditionsOf(draft), levelLinesOfSend(offered, shown, stored))
       if ('sent' in outcome) {
         changed()
         onClose()
@@ -174,7 +181,12 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
           )}
           {/* When it is cancelled, if it has not filled (UX-10C): a time always, a Bid level where his journal offers one. */}
           {preview !== undefined && (
-            <CancelConditions draft={draft} onChange={setDraft} verdict={preflight?.conditions ?? null} priceScale={priceScale} priceOffered={!isSim()} planned={planned} />
+            <CancelConditions draft={draft} onChange={setDraft} verdict={preflight?.conditions ?? null} priceScale={priceScale} priceOffered={!isSim()} planned={planned}>
+              {offered.cancel && <OnChartBox which="cancel" checked={shown.cancel} disabled={busy} onChange={(cancel) => { setLines({ ...shown, cancel }) }} />}
+            </CancelConditions>
+          )}
+          {preview !== undefined && offered.invalidation && card.invalidation_level_scaled !== null && priceScale !== null && (
+            <InvalidationRow level={formatScaled(card.invalidation_level_scaled, priceScale)} checked={shown.invalidation} disabled={busy} onChange={(invalidation) => { setLines({ ...shown, invalidation }) }} />
           )}
           {/* What he wrote to do once it fills (PLAN-3, D-838) — read-only here; SIG-A evaluates it. */}
           <ExecutionRulesBlock card={card} priceScale={priceScale} />

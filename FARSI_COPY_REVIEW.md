@@ -6405,7 +6405,7 @@ strings (rows 1–29) are session 3's, the send dialog's (30–31) commit 11's. 
 
 - Counted for row 36: his levels not removed (`removed_at IS NULL`) — a level he removed is not one he would lose.
 
-## 158. PANEL-2 and CHART-1C — «پنل پلن‌ها» compact, and the new words of the panel's tabs (D-1132 …) — **PROPOSED**, his word owed before the gate
+## 158. PANEL-2 and CHART-1C — «پنل پلن‌ها» compact, and the new words of the panel's tabs (D-1132 …) — **APPROVED** by the owner, 2026-12-03 — every row as proposed (shown to him in one table in CHART-1's session 3, asked once before its last commit)
 
 English is the source (O4). The head's one chart icon (his Q2 = A of 2026-11-30): its name, and its tooltip's second line by
 its state. **Gone with the boxes**: §127's «کپی نشد» (a figure's caption after a refused copy) — a refused copy now shows the

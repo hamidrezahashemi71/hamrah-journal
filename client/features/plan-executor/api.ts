@@ -3,7 +3,7 @@ import { hc } from 'hono/client'
 import type { ConditionVerdict } from '../../../shared/executor/cancel-conditions.ts'
 import type { PlanGateAnswer } from '../../../shared/executor/plan-gates.ts'
 import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
-import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
+import type { ChartLevelLines, SendConditions } from '../../../shared/schemas/exec-send.ts'
 import type { CancelRefusalCode, Heartbeat } from '../../../shared/executor/protocol.ts'
 import type { SettleSaid } from '../../../shared/schemas/exec-settle.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
@@ -25,6 +25,8 @@ export interface Preflight {
   /** His cancel conditions, judged as they stand (UX-10C). */
   readonly conditions: ConditionVerdict
   readonly preview: SendPreview
+  /** The plan's two level lines as stored — what the two «روی چارت» open on (CHART-1, D-1135). */
+  readonly chart_lines: ChartLevelLines
 }
 
 /** A ✖ at the press: the rows as they stand now, S1–S9 and his conditions (UX-10C). */
@@ -54,8 +56,9 @@ export async function readPlanGates(draft: PlanDraft, signal: AbortSignal): Prom
  * His confirmed press, with his conditions — judged again there; a ✖ is never sent without the condition (M4). A ✖
  * answers 409 with the rows as they stand now — returned, not thrown, so the dialog redraws them.
  */
-export async function sendPlan(planId: string, conditions: SendConditions): Promise<{ sent: ExecutorOrder } | { refused: Refusal | null }> {
-  const response = await executor.plans[':id'].send.$post({ param: { id: planId }, json: conditions })
+export async function sendPlan(planId: string, conditions: SendConditions, chartLines?: ChartLevelLines): Promise<{ sent: ExecutorOrder } | { refused: Refusal | null }> {
+  // `chart_lines` only when the dialog offered a «روی چارت»: absent, the send writes nothing of the chart (D-1135).
+  const response = await executor.plans[':id'].send.$post({ param: { id: planId }, json: chartLines === undefined ? conditions : { ...conditions, chart_lines: chartLines } })
   if (response.status === 409) {
     const body = (await response.json()) as Partial<Refusal>
     return { refused: body.verdict === undefined || body.conditions === undefined ? null : { verdict: body.verdict, conditions: body.conditions } }

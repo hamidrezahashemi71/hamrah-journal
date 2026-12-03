@@ -44,7 +44,7 @@ const words: Words<typeof en> = {
     empty: 'امروز سطحی نیست. سطح‌هایتان را اینجا بچسبانید — هر خط یک قیمت یا بازه و معنایش.',
     notSaved: 'سطوح ذخیره نشد — هنوز در کادر هست.',
     notRunning: (last) => `HamrahPrep روی چارت‌های این حساب دیده نمی‌شود (آخرین بار ${last}) — سطوح نگه داشته می‌شوند و وقتی اجرا شود کشیده می‌شوند.`,
-    symbol: 'نماد', // §158 row 4, PROPOSED
+    symbol: 'نماد', // §158 row 4, APPROVED by the owner 2026-12-03 as proposed
   },
   kind: { none: 'سطح', resistance: 'مقاومت', support: 'حمایت', zone: 'ناحیه', note: 'یادداشت' }, // §157 row 15
   ind: {

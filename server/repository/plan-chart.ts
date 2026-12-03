@@ -91,6 +91,31 @@ export function setChartLines(db: Db, cardId: string, wanted: ChartLines, drawsN
   })()
 }
 
+/**
+ * **The plan's two level lines, from his send** (CHART-1, the plan's §5, commit 11; D-1135) — the one write on the order
+ * path, called by `send()` inside its own transaction after every check, and only with `chart_lines` present. One upsert
+ * scoped by the live-plan predicate — a row's `card_id` read from it — that sets ONLY the two flags and `set_at` (his
+ * three price lines keep what they were; a new row starts them at their defaults), then the delete-at-defaults, so one
+ * state has one shape. A mechanical (twin) account's plan: nothing (the player's record never carries his wish).
+ */
+export function setPlanLevelLines(db: Db, card: Pick<Card, 'id' | 'account_id'>, lines: { readonly cancel: boolean; readonly invalidation: boolean }, at: string): void {
+  if (isTwin(db, card.account_id)) return
+  const kinds = LINK_SOURCE_KIND_IDS.map(() => '?').join(', ')
+  db.prepare(
+    `INSERT INTO plan_chart_lines (${LINE_COLUMNS}) SELECT id, 1, 1, 1, ?, ?, ? FROM cards WHERE id = ? AND kind IN (${kinds}) AND ${visible('live')}
+     ON CONFLICT (card_id) DO UPDATE SET show_cancel = excluded.show_cancel, show_invalidation = excluded.show_invalidation, set_at = excluded.set_at`,
+  ).run(at, lines.cancel ? 1 : 0, lines.invalidation ? 1 : 0, card.id, ...LINK_SOURCE_KIND_IDS)
+  db.prepare('DELETE FROM plan_chart_lines WHERE card_id = ? AND show_entry = 1 AND show_stop = 1 AND show_target = 1 AND show_cancel = 0 AND show_invalidation = 0').run(card.id)
+}
+
+/** **The plan's two level lines as stored** — what the send dialog opens on (a resend shows his flags); off with no row. */
+export function levelLinesOfCard(db: Db, cardId: string): { readonly cancel: boolean; readonly invalidation: boolean } {
+  const row: unknown = db.prepare(`SELECT ${LINE_COLUMNS} FROM plan_chart_lines WHERE card_id = ?`).get(cardId)
+  if (row === undefined) return { cancel: false, invalidation: false }
+  const read = lineRowOf(row)
+  return { cancel: read.show_cancel === 1, invalidation: read.show_invalidation === 1 }
+}
+
 /** One plan's lines as stored — the defaults when it has no row. */
 export function chartLinesOfCard(db: Db, cardId: string): ChartLines {
   const row: unknown = db.prepare(`SELECT ${LINE_COLUMNS} FROM plan_chart_lines WHERE card_id = ?`).get(cardId)

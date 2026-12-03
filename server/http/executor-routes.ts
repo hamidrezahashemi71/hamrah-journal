@@ -7,7 +7,7 @@ import {
 } from '../../shared/executor/protocol.ts'
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
-import { SendConditionsSchema, type SendConditions } from '../../shared/schemas/exec-send.ts'
+import { SendBodySchema, SendConditionsSchema, type SendConditions } from '../../shared/schemas/exec-send.ts'
 import { SettleSaidSchema } from '../../shared/schemas/exec-settle.ts'
 import { PlanDraftSchema } from '../../shared/schemas/plan-draft.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
@@ -24,6 +24,7 @@ import { getAccount } from '../repository/accounts.ts'
 import { getCard } from '../repository/cards.ts'
 import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
+import { levelLinesOfCard } from '../repository/plan-chart.ts'
 
 /**
  * **The plan executor's routes** (EXEC-1 items 3, 4, 6, 7) — `/api/executor`. The dialog's read (every gate, writes
@@ -68,7 +69,8 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
       const input = c.req.valid('query')
       const answer = preflight(deps, planId, input, await bidFor(deps, planId, input, c.req.raw.signal))
       if (answer === null) return c.json(notFound, 404)
-      return 'bad' in answer ? c.json({ error: answer.bad }, 400) : c.json(answer)
+      // What the dialog's two «روی چارت» open on: the plan's two level lines as stored (CHART-1, D-1135).
+      return 'bad' in answer ? c.json({ error: answer.bad }, 400) : c.json({ ...answer, chart_lines: levelLinesOfCard(deps.db, planId) })
     })
 
     /** The plan form's live rows (PLAN-2 item 3): S1–S6 of an unsaved draft. A read with a body — it writes nothing. */
@@ -78,10 +80,11 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
     })
 
     /** His confirmed press. Every gate and condition judged again now; a ✖ writes nothing and answers the rows (409). */
-    .post('/plans/:id/send', id, zValidator('json', SendConditionsSchema), async (c) => {
+    .post('/plans/:id/send', id, zValidator('json', SendBodySchema), async (c) => {
       const planId = c.req.valid('param').id
-      const input = c.req.valid('json')
-      const outcome = send(deps, planId, input, await bidFor(deps, planId, input, c.req.raw.signal))
+      // `chart_lines` is the send dialog's alone: absent, nothing of the chart is written (D-1135).
+      const { chart_lines: chartLines, ...input } = c.req.valid('json')
+      const outcome = send(deps, planId, input, await bidFor(deps, planId, input, c.req.raw.signal), chartLines === undefined ? {} : { chartLines })
       if (!('refused' in outcome)) return c.json(outcome, 201)
       if (outcome.refused === 'not-found') return c.json(notFound, 404)
       return outcome.refused === 'bad-input' ? c.json({ error: outcome.detail }, 400) : c.json(outcome, 409)

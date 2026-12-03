@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import type { ConditionVerdict } from '../../../shared/executor/cancel-conditions.ts'
 import { formatScaled } from '../../../shared/price.ts'
@@ -25,12 +27,14 @@ interface CancelConditionsProps {
   readonly priceOffered: boolean
   /** What the plan filled the boxes with (PLAN-CANCEL-1A): a box still holding it says «از پلن» (P2). */
   readonly planned?: ConditionsDraft
+  /** Under the price box, the send dialog's «روی چارت» for its level (CHART-1, D-1135) — never the replace's. */
+  readonly children?: ReactNode
 }
 
 /** The minutes box steps by five, from five: the shortest time the server takes (`MIN_CANCEL_SECONDS`). */
 const MINUTE_STEP = { scale: 1, step: 5, min: 5, max: null } as const
 
-export function CancelConditions({ draft, onChange, verdict, priceScale, priceOffered, planned }: CancelConditionsProps) {
+export function CancelConditions({ draft, onChange, verdict, priceScale, priceOffered, planned, children }: CancelConditionsProps) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const said = words.conditions
   const problems = draftProblems(draft, priceScale)
@@ -87,6 +91,7 @@ export function CancelConditions({ draft, onChange, verdict, priceScale, priceOf
           )}
         </Field>
       )}
+      {priceOffered && children}
       {verdict?.rows.map((row) => (
         <GateLine key={row.condition} mark={row.pass ? 'pass' : 'shut'} gate={{ attribute: 'data-send-condition', value: row.condition }}>
           {conditionText(row.reason, words, price)}

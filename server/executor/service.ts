@@ -5,7 +5,7 @@ import { DEFINITE_REFUSALS } from '../../shared/executor/plan-orders.ts'
 import { formatRequest, lotsTextOf, priceTextOf, requestFileOf, type CancelWhen, type PlaceRequest } from '../../shared/executor/protocol.ts'
 import { sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
-import type { SendConditions } from '../../shared/schemas/exec-send.ts'
+import type { ChartLevelLines, SendConditions } from '../../shared/schemas/exec-send.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
@@ -20,6 +20,7 @@ import { insertExecutorOrder, listOrdersOfPlan, listUnendedOrders, markUnsent } 
 import { listSettleRows } from '../repository/executor-settles.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
+import { setPlanLevelLines } from '../repository/plan-chart.ts'
 import { awaitsTrigger } from '../../shared/plan-trigger.ts'
 import { freshId } from './cancel.ts'
 import { getSetupInUse } from '../repository/setups.ts'
@@ -76,6 +77,8 @@ export interface SendOptions {
   readonly expectWhen?: CancelWhen | null
   readonly replaces?: string
   readonly reserveSeconds?: number
+  /** The send dialog's two «روی چارت» (CHART-1, D-1135) — absent: nothing written; present: written with the order. */
+  readonly chartLines?: ChartLevelLines
 }
 
 interface Context {
@@ -139,6 +142,12 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }
   }
 }
 
+/** The order just written, and — in the same transaction, only when he sent them — the plan's two level lines (D-1135). */
+function withLevelLines(deps: ExecutorDeps, plan: Card, lines: ChartLevelLines | undefined, at: string, order: ExecutorOrder): ExecutorOrder {
+  if (lines !== undefined) setPlanLevelLines(deps.db, plan, lines, at)
+  return order
+}
+
 /** The plan's symbol's price scale, from the account's own definition (C4) — what every price on its cards is scaled by. */
 function scaleOf(deps: ExecutorDeps, { plan, account }: Context): number | undefined {
   return plan.symbol === null ? undefined : getInstrument(deps.db, account.id, plan.symbol)?.price_scale
@@ -199,13 +208,13 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions =
     created_broker: brokerStampIso(brokerNow), token,
   }
   const utc = instant.toISOString()
-  const order = deps.db.transaction(() => insertExecutorOrder(deps.db, {
+  const order = deps.db.transaction(() => withLevelLines(deps, plan, options.chartLines, utc, insertExecutorOrder(deps.db, {
     id: request.id, account_id: account.id, plan_card_id: plan.id, login, status: 'SENT', refusal: null, retcode: null, risk_minor: risk,
     expires_broker: request.expires_broker, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
     cancel_at: null, cancel_price: request.cancel?.price ?? null, cancel_when: request.cancel?.when ?? null, expiry_kind: conditions.expiry_kind,
     // Its own end, from the same instant as `expires_broker` and the offset the send was judged with (0078, D-1033).
     ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: options.replaces ?? null, cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null, last_ack_n: 0, created_at: utc, updated_at: utc,
-  }))()
+  })))()
   try {
     deps.files.writeRequest(requestFileOf(login, order.id), formatRequest(request))
   } catch (cause: unknown) {

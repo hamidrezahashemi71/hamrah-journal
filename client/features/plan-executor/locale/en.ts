@@ -106,6 +106,9 @@ const words = {
     priceLabel: 'Cancel if Bid reaches',
     priceNote: 'Optional. HamrahExecutor watches it — MetaTrader must stay open.',
     priceError: (decimals: number) => `A price above zero, with at most ${String(decimals)} decimals`,
+    /** CHART-1 commit 11 (§157 rows 30–31, APPROVED 2026-12-03): a level line of the plan drawn on his chart — beside the price condition, and on the invalidation's read-only row. */
+    onChart: 'On the chart',
+    invalRow: (level: string) => `Void after fill: ${level} — the order does not carry it`,
     rule: { GE: (price: string) => `Bid ≥ ${price}`, LE: (price: string) => `Bid ≤ ${price}` },
     rows: {
       timeOk: (time: string, minutes: number) => `✓ Cancelled at ${time} broker time (${String(minutes)} min) unless filled first`,

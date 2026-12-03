@@ -9,7 +9,7 @@ const fa = {
   approximate: 'ارقام تقریبی — چیزی برای کپی نیست.',
   readFailed: 'پلن‌ها خوانده نشد — تا دوباره خوانده نشوند چیزی برای کپی نیست.',
   inMt5: 'در متاتریدر',
-  // §158 rows 1–3, PROPOSED (PANEL-2) — his word owed before the gate.
+  // §158 rows 1–3, APPROVED by the owner 2026-12-03 as proposed (PANEL-2).
   lines: 'خط‌های روی چارت',
   linesShown: 'زیر هر پلن پیداست — برای پنهان کردن بزنید',
   linesHidden: 'پنهان است — برای نشان دادن زیر هر پلن بزنید',

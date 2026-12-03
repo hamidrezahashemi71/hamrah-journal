@@ -17,7 +17,7 @@ const en = {
   inMt5: 'In MetaTrader',
   /**
    * PANEL-2 (his Q2 = A of 2026-11-30): the one chart icon in the panel's head that shows or hides every plan's line
-   * switches — its name, and its tooltip's second line by its state. `FARSI_COPY_REVIEW.md` §158, PROPOSED.
+   * switches — its name, and its tooltip's second line by its state. `FARSI_COPY_REVIEW.md` §158 rows 1–3, APPROVED 2026-12-03.
    */
   lines: 'Lines on the chart',
   linesShown: 'Shown under each plan — press to hide them',

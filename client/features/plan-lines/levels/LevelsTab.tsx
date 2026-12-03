@@ -4,6 +4,7 @@ import type { ChartLevelsWrite } from '../../../../shared/schemas/chart-level.ts
 import { useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
 import { Field, Select, TextArea, UNDO_TOAST_MS } from '../../../design/index.ts'
+import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { readIndicator, readLevels, writeLevels } from '../chartApi.ts'
 import { PLAN_LINES_WORDS } from '../locale/index.ts'
 import { createStatusPoll, type StatusPoll } from '../statusPoll.ts'
@@ -30,6 +31,7 @@ type Operations = Partial<Pick<ChartLevelsWrite, 'add' | 'change' | 'remove' | '
  */
 export function LevelsTab({ accountId }: { readonly accountId: string }) {
   const words = useWords(PLAN_LINES_WORDS)
+  const common = useWords(COMMON_WORDS)
   const levels = useResource((signal) => readLevels(accountId, signal), [accountId], { refetch: 'on-day-change' })
   const [chosen, setChosen] = useState<string | null>(null)
   const [text, setText] = useState('')
@@ -111,7 +113,8 @@ export function LevelsTab({ accountId }: { readonly accountId: string }) {
     else setText(event.currentTarget.value)
   }
 
-  if (levels.error !== null && data === null) return <p className={styles.line} role="alert">{words.levels.notSaved}</p>
+  // A failed READ says so in the shelf's own words — never row 17's, which speaks of a save (found on review, commit 11).
+  if (levels.error !== null && data === null) return <p className={styles.line} role="alert">{common.somethingWrong}</p>
   if (data === null || shown === null) return null
   return (
     <section className={styles.tab} data-levels-tab={shown.symbol}>

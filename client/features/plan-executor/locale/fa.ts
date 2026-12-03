@@ -103,6 +103,8 @@ const fa: Words<typeof en> = {
     untilPlaceholder: 'HH:MM',
     priceLabel: 'لغو اگر Bid برسد به',
     priceNote: 'اختیاری. HamrahExecutor آن را زیر نظر دارد — متاتریدر باید باز باشد.',
+    onChart: 'روی چارت', // §157 rows 30–31, APPROVED 2026-12-03 03:01 (CHART-1)
+    invalRow: (level) => `ابطال بعد از پر شدن: ${level} — سفارش آن را ندارد`,
     priceError: (decimals: number) => `قیمتی بالای صفر، با حداکثر ${String(decimals)} رقم اعشار`,
     rule: { GE: (price: string) => `Bid ≥ ${price}`, LE: (price: string) => `Bid ≤ ${price}` },
     rows: {
