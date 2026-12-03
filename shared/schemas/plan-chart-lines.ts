@@ -22,7 +22,12 @@ export const CHART_LINES: readonly ChartLine[] = ['entry', 'stop', 'target']
 /** A plan with no row: every line drawn — the defaults. */
 export const ALL_LINES: ChartLines = { entry: true, stop: true, target: true }
 
-/** The row as the table holds it (0081). Each rule here the table holds too (D-087). */
+/**
+ * The row as the table holds it (0081; 0089 widened it, D-1127). Each rule here the table holds too (D-087). Since 0089 the
+ * plan's two level lines — its order's price condition (C) and its invalidation (I), PLAN-CANCEL-1B's items 1–4 — are two
+ * more flags, off by default: a backup from before 0089 holds neither and reads both off, as they were. They are never
+ * gated on the three price lines (D-1068): a plan off the chart keeps them.
+ */
 export const PlanChartLinesRowSchema = z
   .strictObject({
     card_id: IdSchema,
@@ -30,6 +35,8 @@ export const PlanChartLinesRowSchema = z
     show_stop: FlagSchema,
     show_target: FlagSchema,
     set_at: UtcInstantSchema,
+    show_cancel: FlagSchema.default(0),
+    show_invalidation: FlagSchema.default(0),
   })
   // `chart_lines_one_price_line_on`: no line drawn is the plan off the chart, never a row.
   .refine((row) => row.show_entry + row.show_stop + row.show_target >= 1, {
@@ -39,10 +46,10 @@ export type PlanChartLinesRow = z.infer<typeof PlanChartLinesRowSchema>
 
 /**
  * **Every line at its default** — such a row is never kept (the writer deletes it; a restore refuses one), so one state
- * has one shape and two journals in the same state write the same bytes. PLAN-CANCEL-1B's two lines join it, off.
+ * has one shape and two journals in the same state write the same bytes: the three price lines on, C and I off (0089).
  */
-export const isAllDefault = (row: Pick<PlanChartLinesRow, 'show_entry' | 'show_stop' | 'show_target'>): boolean =>
-  row.show_entry === 1 && row.show_stop === 1 && row.show_target === 1
+export const isAllDefault = (row: Pick<PlanChartLinesRow, 'show_entry' | 'show_stop' | 'show_target' | 'show_cancel' | 'show_invalidation'>): boolean =>
+  row.show_entry === 1 && row.show_stop === 1 && row.show_target === 1 && row.show_cancel === 0 && row.show_invalidation === 0
 
 /** A plan's lines from its row, or the defaults when it has none. */
 export const linesOfRow = (row: Pick<PlanChartLinesRow, 'show_entry' | 'show_stop' | 'show_target'> | undefined): ChartLines =>

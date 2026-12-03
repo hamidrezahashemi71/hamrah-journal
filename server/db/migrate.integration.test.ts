@@ -58,6 +58,7 @@ describe('migrations', () => {
       'card_revisions', // 0037
       'card_tags', // 0036
       'cards',
+      'chart_levels', // 0089
       'context_proposals', // 0052
       'day_contexts', // 0033
       'day_ends', // 0043
@@ -154,6 +155,8 @@ describe('migrations', () => {
       'idx_cards_settles',
       'idx_cards_setup', // 0029
       'idx_cards_ticket',
+      'idx_chart_levels_account_symbol_day', // 0089
+      'idx_chart_levels_source_card', // 0089
       'idx_confirmation_history_definition', // 0027
       'idx_day_contexts_day', // 0033
       'idx_day_moods_day', // 0038

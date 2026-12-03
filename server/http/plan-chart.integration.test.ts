@@ -143,6 +143,25 @@ describe('«پنل پلن‌ها»’s line switches', () => {
     expect(await openPlan(id, plan.id)).toEqual({ entry: true, stop: false, target: true })
   })
 
+  it('never touches a plan’s two level lines (0089): with C or I on, every price line on again — or the plan off — keeps its row', async () => {
+    const id = await account()
+    // Each flag on its own (data-integrity-reviewer on the diff: the I term was not pinned).
+    for (const [column, on] of [['show_cancel', { show_cancel: 1, show_invalidation: 0 }], ['show_invalidation', { show_cancel: 0, show_invalidation: 1 }]] as const) {
+      const plan = await card(id, 'PLAN', FULL)
+      const five = (): unknown => temp.db.prepare('SELECT show_entry, show_stop, show_target, show_cancel, show_invalidation FROM plan_chart_lines WHERE card_id = ?').get(plan.id)
+      await lines(plan.id, true, false, true)
+      // Nothing writes C or I before the send dialog's checkbox (CHART-1's commit 11): put in as that send would leave it.
+      temp.db.prepare(`UPDATE plan_chart_lines SET ${column} = 1 WHERE card_id = ?`).run(plan.id)
+      await lines(plan.id, true, true, true)
+      expect(five(), column).toEqual({ show_entry: 1, show_stop: 1, show_target: 1, ...on })
+      expect(await (await lines(plan.id, false, false, false)).json()).toEqual({ show_on_chart: 0, chart_lines: ALL })
+      expect(five(), column).toEqual({ show_entry: 1, show_stop: 1, show_target: 1, ...on })
+      temp.db.prepare(`UPDATE plan_chart_lines SET ${column} = 0 WHERE card_id = ?`).run(plan.id)
+      await lines(plan.id, true, true, true)
+      expect(five(), column).toBeUndefined() // every one of the five at its default: no row, one state one shape
+    }
+  })
+
   it('is on a live #plan only: another kind, a card in the bin, or none is a 404, and nothing is written', async () => {
     const id = await account()
     const note = await card(id, 'NOTE')

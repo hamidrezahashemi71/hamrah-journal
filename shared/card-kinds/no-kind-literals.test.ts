@@ -59,6 +59,7 @@ const HOMONYMS: readonly { readonly path: string; readonly text: string; readonl
   { path: 'shared/schemas/primitives.ts', text: 'LIVE', is: 'an account type: a live account, against a demo one' },
   { path: 'shared/executor/protocol.ts', text: 'LIVE', is: "the executor's heartbeat mode: it sends, against DRY_RUN" },
   { path: 'client/features/accounts/AccountFields.tsx', text: 'LIVE', is: "an account type, the form's option" },
+  { path: 'shared/schemas/chart-level.ts', text: 'NOTE', is: "a chart level's kind (0089, CHART-1): a note drawn on his chart, beside resistance, support and zone" },
 ]
 const isHomonym = (path: string, text: string): boolean => HOMONYMS.some((one) => one.path === path && one.text === text)
 

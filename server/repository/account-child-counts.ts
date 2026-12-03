@@ -2,7 +2,7 @@ import { LIVE_STATUSES } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
 
 /** What an account holds of his own, counted for its delete confirmation (rule 6). */
-export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; pauses: number; executor_orders: number; settlements: number; live_orders: number; wait_tasks: number; ai_days: number; lessons: number; routines: number; tagged_lessons: number }
+export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; pauses: number; chart_levels: number; executor_orders: number; settlements: number; live_orders: number; wait_tasks: number; ai_days: number; lessons: number; routines: number; tagged_lessons: number }
 
 /**
  * What a delete confirmation must be able to state truthfully (SPEC.md §5).
@@ -45,6 +45,10 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * among them, each a word he gave: they go with their orders by cascade, so the dialog names them beside the ledger's.
  * Since 0088 his pauses of the trading day (PAUSE-1, D-1119) — day facts, gone only with their account (the table refuses a
  * lone delete), so the dialog names them beside the days he ended.
+ * Since 0089 his chart levels (CHART-1, D-1127) — his typed words, gone only with their account; counted while not removed:
+ * a level he removed is not one he would lose (scope-warden's binding condition, 2026-12-03). Unlike a card in the bin, which
+ * is counted: a removed level comes back only by the panel's 15-s undo, never from a list — if a later item lists removed
+ * levels to bring back, they are counted from then on (data-integrity-reviewer's note 3 on the diff).
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
@@ -61,6 +65,7 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
               (SELECT COUNT(*) FROM day_moods WHERE account_id = @id) AS moods,
               (SELECT COUNT(*) FROM day_ends WHERE account_id = @id) AS day_ends,
               (SELECT COUNT(*) FROM day_pauses WHERE account_id = @id) AS pauses,
+              (SELECT COUNT(*) FROM chart_levels WHERE account_id = @id AND removed_at IS NULL) AS chart_levels,
               (SELECT COUNT(*) FROM executor_orders WHERE account_id = @id) AS executor_orders,
               (SELECT COUNT(*) FROM executor_settlements s JOIN executor_orders o ON o.id = s.order_id WHERE o.account_id = @id) AS settlements,
               (SELECT COUNT(*) FROM executor_orders WHERE account_id = @id AND status IN (${LIVE_STATUSES.map((status) => `'${status}'`).join(', ')})) AS live_orders,

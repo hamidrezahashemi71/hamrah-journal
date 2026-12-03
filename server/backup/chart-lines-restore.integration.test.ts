@@ -58,6 +58,32 @@ describe('0081 across a restore', () => {
     expect(temp.db.pragma('foreign_key_check')).toEqual([])
   })
 
+  it('carries the two level lines (0089) both ways: C on beside two lines off, I on with every price line on', () => {
+    const { plan, binned, backUp, restore } = journal()
+    // Nothing writes them before the send dialog's checkbox (CHART-1's commit 11): put in as that send would leave them.
+    temp.db.prepare('UPDATE plan_chart_lines SET show_cancel = 1 WHERE card_id = ?').run(binned.id)
+    temp.db.prepare('UPDATE plan_chart_lines SET show_stop = 1, show_invalidation = 1 WHERE card_id = ?').run(plan.id)
+    const rows = listAllChartLines(temp.db)
+    expect(rows.map((row) => [row.card_id, row.show_entry, row.show_stop, row.show_target, row.show_cancel, row.show_invalidation])).toEqual([[binned.id, 0, 0, 1, 1, 0], [plan.id, 1, 1, 1, 0, 1]])
+    const { name } = backUp()
+    restore(name)
+    expect(listAllChartLines(temp.db)).toEqual(rows)
+  })
+
+  it('reads both level lines off from a file from before 0089 — nothing back-filled', () => {
+    const { backUp, restore } = journal()
+    const stored = backUp()
+    const file = path.join(stored.directory, 'journal.json')
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { plan_chart_lines: Record<string, unknown>[] }
+    for (const row of parsed.plan_chart_lines) {
+      delete row.show_cancel
+      delete row.show_invalidation
+    }
+    fs.writeFileSync(file, JSON.stringify(parsed))
+    restore(stored.name)
+    expect(listAllChartLines(temp.db).map((row) => [row.show_cancel, row.show_invalidation])).toEqual([[0, 0], [0, 0]])
+  })
+
   it('restores a file from before 0081 with every plan drawing all its lines — nothing back-filled', () => {
     const { backUp, restore } = journal()
     const stored = backUp()

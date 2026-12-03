@@ -104,6 +104,8 @@ const fa = {
     dayEnds: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} «پایان روز»`), ' را هم حذف می‌کند.'), // PROPOSED
     // APPROVED 2026-12-02 — FARSI_COPY_REVIEW §156 row 1 (PAUSE-1).
     pauses: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} «مکث»`), ' ثبت‌شده را هم حذف می‌کند.'),
+    // APPROVED 2026-12-03 — FARSI_COPY_REVIEW §157 row 36 (CHART-1).
+    chartLevels: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} سطح چارت`), ' را هم حذف می‌کند.'),
     // APPROVED with the EXEC-1 plan, 2026-10-23 (FARSI_COPY_REVIEW §82).
     executorOrders: (count: number): ReactNode => sentence('این کار سابقهٔ ', strong(`${String(count)} سفارشِ فرستاده از پلن`), ' را هم حذف می‌کند.'),
     // APPROVED — FARSI_COPY_REVIEW §152 (EXEC-SENT-1).

@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { isClosable } from '../card-kinds/link.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
+import { CHART_LEVELS_BACKUP_SHAPE, chartLevelIssues } from './backup-chart-levels.ts'
+import type { ChartLevelRow } from './chart-level.ts'
 import { ExecutorOrderSchema, type ExecutorOrder } from './executor-order.ts'
 import { ExecutorSettlementSchema, type ExecutorSettlement } from './executor-settlement.ts'
 import { isAllDefault, PlanChartLinesRowSchema, type PlanChartLinesRow } from './plan-chart-lines.ts'
@@ -28,6 +30,10 @@ interface Issue {
  *
  * **And every decision about a doubt** (0086, EXEC-SENT-1, D-1102) — optional likewise: a file from before 0086 holds
  * none, and its orders restore unsettled, as they were then.
+ *
+ * **And his chart levels** (0089, CHART-1, D-1127) — the other half of what the journal draws on his chart, beside a
+ * plan's lines: optional likewise (`backup-chart-levels.ts`); a file from before 0089 holds none. A plan's lines' two new
+ * flags read off from an older file (`PlanChartLinesRowSchema`'s defaults).
  */
 export const EXECUTOR_BACKUP_SHAPE = {
   executor_orders: z.array(ExecutorOrderSchema).optional(),
@@ -35,11 +41,17 @@ export const EXECUTOR_BACKUP_SHAPE = {
   plan_hand_holds: z.array(PlanHandHoldSchema).optional(),
   plan_chart_lines: z.array(PlanChartLinesRowSchema).optional(),
   executor_settlements: z.array(ExecutorSettlementSchema).optional(),
+  ...CHART_LEVELS_BACKUP_SHAPE,
 }
 
 interface HeldCard {
   readonly account_id: string
   readonly kind: CardKindId
+}
+
+interface HeldInstrument {
+  readonly account_id: string
+  readonly symbol: string
 }
 
 interface Held {
@@ -48,6 +60,8 @@ interface Held {
   readonly plan_hand_holds?: readonly PlanHandHold[] | undefined
   readonly plan_chart_lines?: readonly PlanChartLinesRow[] | undefined
   readonly executor_settlements?: readonly ExecutorSettlement[] | undefined
+  readonly chart_levels?: readonly ChartLevelRow[] | undefined
+  readonly instruments?: readonly HeldInstrument[] | undefined
 }
 
 /**
@@ -111,6 +125,7 @@ export function executorIssues(backup: Held, accountIds: ReadonlySet<string>, ca
     }
     if (isAllDefault(row)) issues.push({ path: ['plan_chart_lines', index], message: `the plan ${row.card_id}'s chart lines are all at their defaults — the journal never keeps such a row; this backup is damaged` })
   })
+  issues.push(...chartLevelIssues(backup.chart_levels ?? [], accountIds, backup.instruments ?? [], cards)) // 0089
   return issues
 }
 

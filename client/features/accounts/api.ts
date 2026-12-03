@@ -32,6 +32,8 @@ export interface AccountChildCounts {
   day_ends: number
   /** His pauses of the trading day (0088, PAUSE-1): day facts, gone only with the account (rule 6). */
   pauses: number
+  /** His chart levels not removed (0089, CHART-1): his typed words, gone only with the account (rule 6). */
+  chart_levels: number
   /** The orders he sent from a plan (0044, EXEC-1); and of them the live ones, which deleting the account does not remove. */
   executor_orders: number
   /** The decisions about orders MetaTrader answered unclearly (0086, EXEC-SENT-1). */

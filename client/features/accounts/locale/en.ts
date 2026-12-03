@@ -117,6 +117,8 @@ const en = {
     dayEnds: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'ended day')), '.'),
     /** PAUSE-1 — `FARSI_COPY_REVIEW.md` §156 row 1, APPROVED 2026-12-02: his pauses of the trading day (rule 6, 0088). */
     pauses: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'recorded pause')), '.'),
+    /** CHART-1 — `FARSI_COPY_REVIEW.md` §157 row 36, APPROVED 2026-12-03: his chart levels not removed (rule 6, 0089). */
+    chartLevels: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'chart level')), '.'),
     /** EXEC-1 — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23): the orders he sent from a plan, and the live ones by themselves (rule 6). */
     executorOrders: (count: number): ReactNode => sentence('It also deletes the record of ', createElement('strong', null, describe(count, 'order sent from a plan')), '.'),
     /** EXEC-SENT-1 — `FARSI_COPY_REVIEW.md` §152, APPROVED: the decisions on orders MetaTrader answered unclearly (rule 6, 0086). */

@@ -1,6 +1,7 @@
 import type { Backup } from '../../shared/schemas/backup.ts'
 import { isLiveAt } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
+import { listAllChartLevels, putBackChartLevel } from '../repository/chart-levels.ts'
 import { listAllExecutorOrders, putBackExecutorOrder, putBackReplaced } from '../repository/executor-orders.ts'
 import { listAllSettlements, putBackSettlement } from '../repository/executor-settles.ts'
 import { listAllChartLines, putBackChartLines } from '../repository/plan-chart.ts'
@@ -12,12 +13,14 @@ import { BackupRefused } from './refusal.ts'
 /**
  * **The executor's rows, read whole into `journal.json`** — the ledger and the sweep's decisions (0044), and the plans
  * he holds by hand (0078, UX-11A2) — and, a plan's side rows as its hold is, which of each plan's lines the chart draws
- * (0081, UX-11 item 3). Here beside their restore, as `sigcRowsOf` is, so `export.ts` stays under its ceiling.
+ * (0081, UX-11 item 3) — and his chart levels beside them (0089, CHART-1). Here beside their restore, as `sigcRowsOf` is,
+ * so `export.ts` stays under its ceiling.
  */
-export function executorRowsOf(db: Db): Pick<Backup, 'executor_orders' | 'plan_sweeps' | 'plan_hand_holds' | 'plan_chart_lines' | 'executor_settlements'> {
+export function executorRowsOf(db: Db): Pick<Backup, 'executor_orders' | 'plan_sweeps' | 'plan_hand_holds' | 'plan_chart_lines' | 'executor_settlements' | 'chart_levels'> {
   return {
     executor_orders: listAllExecutorOrders(db), plan_sweeps: listAllPlanSweeps(db), plan_hand_holds: listAllHandHolds(db), plan_chart_lines: listAllChartLines(db),
     executor_settlements: listAllSettlements(db), // 0086, EXEC-SENT-1
+    chart_levels: listAllChartLevels(db), // 0089, CHART-1 — removed ones too: the record of what he drew
   }
 }
 
@@ -32,6 +35,8 @@ export function executorRowsOf(db: Db): Pick<Backup, 'executor_orders' | 'plan_s
  * EA's files, which a restore does not touch. A plan held by hand (0078) is held again as the file says, and a plan's
  * lines (0081) are drawn as the file says — a file from before 0081 draws every plan's every line. The decisions about
  * doubts (0086) go in once every order is, and as the file holds them — a file from before 0086 leaves every order unsettled.
+ * His chart levels (0089) go in after the instruments and the cards they name — never inside `putBackAccounts`, whose
+ * cards come after it (data-integrity-reviewer, 2026-12-03); a file from before 0089 leaves none.
  */
 export function putBackExecutorRows(db: Db, journal: Backup): void {
   for (const order of journal.executor_orders ?? []) putBackExecutorOrder(db, order)
@@ -40,6 +45,7 @@ export function putBackExecutorRows(db: Db, journal: Backup): void {
   for (const sweep of journal.plan_sweeps ?? []) putBackPlanSweep(db, sweep)
   for (const hold of journal.plan_hand_holds ?? []) putBackHandHold(db, hold)
   for (const row of journal.plan_chart_lines ?? []) putBackChartLines(db, row)
+  for (const level of journal.chart_levels ?? []) putBackChartLevel(db, level) // 0089: after its instrument and its card
 }
 
 /**

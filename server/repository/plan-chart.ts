@@ -50,7 +50,10 @@ export function markNewPlanOnChart(db: Db, card: Card): Card {
   return changed.changes === 0 ? card : (getCard(db, card.id) ?? card)
 }
 
-const LINE_COLUMNS = ['card_id', 'show_entry', 'show_stop', 'show_target', 'set_at'].join(', ')
+/** Every column a row holds (0081, 0089) — what the reads and a restore's put-back name. */
+const LINE_COLUMNS = ['card_id', 'show_entry', 'show_stop', 'show_target', 'set_at', 'show_cancel', 'show_invalidation'].join(', ')
+/** What his press on the three switches writes — never the two level lines, which keep what they were (0089, D-1127). */
+const PRESS_COLUMNS = ['card_id', 'show_entry', 'show_stop', 'show_target', 'set_at'].join(', ')
 const lineRowOf = (row: unknown): PlanChartLinesRow => PlanChartLinesRowSchema.parse(row)
 
 /**
@@ -61,8 +64,8 @@ const lineRowOf = (row: unknown): PlanChartLinesRow => PlanChartLinesRowSchema.p
  * 1. the plan's switch — on, or off when what he asked for draws nothing of the plan (`drawsNothing`, the caller's
  *    rule, judged here on the card read in this transaction: a line the plan has, never the three booleans alone);
  * 2. the three flags — as he asked, or all back to on when the plan goes off;
- * 3. the row deleted when every flag is at its default, so one state has one shape (PLAN-CANCEL-1B appends its two
- *    lines' `= 0` here, and its flags are never gated on these three).
+ * 3. the row deleted when every flag is at its default, so one state has one shape — the two level lines (0089) off too:
+ *    their flags are never gated on these three, so a plan going off with C or I on keeps its row (1, 1, 1, c, i).
  *
  * ★'s reach and no more: a live card of a kind a trade is recorded from — its row's `card_id` read from that same
  * predicate — never a mechanical (twin) card; no revision, no `updated_at`. A card in the bin, another kind or none:
@@ -79,10 +82,10 @@ export function setChartLines(db: Db, cardId: string, wanted: ChartLines, drawsN
     const flags = off ? ALL_LINES : wanted
     db.prepare(`UPDATE cards SET show_on_chart = ? WHERE id = ? AND kind IN (${kinds}) AND ${visible('live')}`).run(off ? 0 : 1, cardId, ...LINK_SOURCE_KIND_IDS)
     db.prepare(
-      `INSERT INTO plan_chart_lines (${LINE_COLUMNS}) SELECT id, ?, ?, ?, ? FROM cards WHERE id = ? AND kind IN (${kinds}) AND ${visible('live')}
+      `INSERT INTO plan_chart_lines (${PRESS_COLUMNS}) SELECT id, ?, ?, ?, ? FROM cards WHERE id = ? AND kind IN (${kinds}) AND ${visible('live')}
        ON CONFLICT (card_id) DO UPDATE SET show_entry = excluded.show_entry, show_stop = excluded.show_stop, show_target = excluded.show_target, set_at = excluded.set_at`,
     ).run(flags.entry ? 1 : 0, flags.stop ? 1 : 0, flags.target ? 1 : 0, at, cardId, ...LINK_SOURCE_KIND_IDS)
-    db.prepare('DELETE FROM plan_chart_lines WHERE card_id = ? AND show_entry = 1 AND show_stop = 1 AND show_target = 1').run(cardId)
+    db.prepare('DELETE FROM plan_chart_lines WHERE card_id = ? AND show_entry = 1 AND show_stop = 1 AND show_target = 1 AND show_cancel = 0 AND show_invalidation = 0').run(cardId)
     // Both read back as stored, never as meant (data-integrity-reviewer's note 1 on the diff).
     return { show_on_chart: getCard(db, cardId)?.show_on_chart === 1 ? 1 : 0, chart_lines: chartLinesOfCard(db, cardId) }
   })()
@@ -111,5 +114,5 @@ export function listAllChartLines(db: Db): PlanChartLinesRow[] {
 
 /** A row as it was, by a restore — a plain insert: the backup's pre-flight has already refused a second row, a non-plan and a row at its defaults. */
 export function putBackChartLines(db: Db, row: PlanChartLinesRow): void {
-  db.prepare(`INSERT INTO plan_chart_lines (${LINE_COLUMNS}) VALUES (@card_id, @show_entry, @show_stop, @show_target, @set_at)`).run(lineRowOf(row))
+  db.prepare(`INSERT INTO plan_chart_lines (${LINE_COLUMNS}) VALUES (@card_id, @show_entry, @show_stop, @show_target, @set_at, @show_cancel, @show_invalidation)`).run(lineRowOf(row))
 }
