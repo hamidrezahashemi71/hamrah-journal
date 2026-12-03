@@ -18,17 +18,25 @@
 //|   B3  a frozen day is stale once its broker day has ended        |
 //|   L1-L4 the journal's plans file (PLAN-LINES-1, D-962): parse -  |
 //|       half-written files wait - draw, remove, and a stale file   |
+//|   L5-L12 indicator 1.03's journal files (CHART-1, D-1130), on    |
+//|       the journal's own byte fixtures: C and I, his levels      |
+//|       read, drawn, removed and stale, the settings, the status  |
+//|       file's bytes, today's high and low                         |
+//|   R1  the fixtures you copied into prep\selftest\ read back     |
+//|       byte for byte (never into prep\ itself: the journal       |
+//|       empties a file of its own names there)                     |
 //| One line per case in the Experts tab, and the same lines in      |
 //|   Common\Files\HamrahJournal\prep\selftest\selftest-result.txt   |
 //| (the journal reads only prep\*.csv, never this folder). Copy     |
 //| that folder to indicator\tests\selftest-output\ in the journal.  |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.01"
-#property description "Runs Hamrah Prep's arithmetic on fixtures F1-F5. Draws and places nothing."
+#property version   "1.02"
+#property description "Runs Hamrah Prep's arithmetic and file reading on fixtures. Draws and places nothing."
 
 #include <HamrahJournal\HamrahPrep.mqh>
 #include <HamrahJournal\HamrahPlanLines.mqh>
+#include <HamrahJournal\HamrahChartFiles.mqh>
 #include <HamrahJournal\PrepFixtures.mqh>
 
 const string SELFTEST_DIR = "HamrahJournal\\prep\\selftest\\";
@@ -227,6 +235,7 @@ void OnStart()
    Check("B3", b3, "a frozen day is drawn only while its broker day lasts");
 
    PlanCases();
+   ChartCases();
    WriteResult();
   }
 
@@ -354,6 +363,223 @@ void PlanCases()
          StringFormat("yesterday %s; other login %s; other symbol %s; 23:59:59 %s; 00:00 next day %s", s_old == PLAN_NONE ? "nothing" : "DRAWS",
                       s_login == PLAN_NONE ? "nothing" : "DRAWS", s_symbol == PLAN_NONE ? "nothing" : "DRAWS", s_late == PLAN_OK ? "draws" : "NOTHING",
                       s_next == PLAN_NONE ? "nothing" : "DRAWS"));
+  }
+
+//+------------------------------------------------------------------+
+//| L5-L12, R1 - indicator 1.03's journal files (CHART-1, D-1130), on |
+//| the journal's own byte fixtures (PrepFixtures.mqh, generated from |
+//| indicator\tests\fixtures - the bytes the writers are pinned to).  |
+//+------------------------------------------------------------------+
+const string FX_PLAN = "00000000-0000-4000-8000-00000000a001";
+const string FX_LEVEL = "00000000-0000-4000-8000-00000000000";
+
+bool HasChar(const string s, const int ch)
+  {
+   for(int i = 0; i < StringLen(s); i++)
+      if((int)StringGetCharacter(s, i) == ch)
+         return(true);
+   return(false);
+  }
+
+int FindLevel(const LevelLine &lines[], const string name)
+  {
+   for(int i = 0; i < ArraySize(lines); i++)
+      if(lines[i].name == name)
+         return(i);
+   return(-1);
+  }
+
+//| The items 1.03 declares, at its own input defaults (HamrahPrep.mq5). |
+void DefaultItems(ChartItem &items[])
+  {
+   ChartItemsOf(items, false, true, true, true, true, true, true, true, "typed", true, 100,
+                clrWhiteSmoke, clrHotPink, clrDeepSkyBlue, clrSilver, clrGray, clrAqua, clrCrimson, clrMediumPurple);
+  }
+
+void ChartCases()
+  {
+   long now = (long)D'2026.11.25 10:00';
+   // L5: the plans file's C and I rows - the order's cancel level and the plan's invalidation, dotted, each its own colour.
+   PlanLine ci[];
+   int bad = 0;
+   int s5 = PlanParse(ChartTextOf(FX_PLANS_96440_XAUUSD_CI, ArraySize(FX_PLANS_96440_XAUUSD_CI)), 96440, "XAUUSD", 2, now, ci, bad);
+   int c5 = FindPlan(ci, "PLAN_" + FX_PLAN + "_C");
+   int i5 = FindPlan(ci, "PLAN_" + FX_PLAN + "_I");
+   bool l5 = s5 == PLAN_OK && ArraySize(ci) == 5 && bad == 0 && c5 >= 0 && i5 >= 0 && ci[c5].points == 410350 && ci[i5].points == 409820
+             && ci[c5].text == "LONG 10:42 CANCEL 4103.50" && ci[i5].text == "LONG 10:42 INVAL 4098.20"
+             && PlanStyleOf("C", false) == STYLE_DOT && PlanStyleOf("I", false) == STYLE_DOT && PlanStyleOf("E", false) == STYLE_SOLID && PlanStyleOf("E", true) == STYLE_DOT
+             && PlanColorOf("C", clrGold, clrRed, clrLimeGreen, clrCrimson, clrMediumPurple) == clrCrimson
+             && PlanColorOf("I", clrGold, clrRed, clrLimeGreen, clrCrimson, clrMediumPurple) == clrMediumPurple
+             && PlanColorOf("T", clrGold, clrRed, clrLimeGreen, clrCrimson, clrMediumPurple) == clrLimeGreen;
+   Check("L5-cancel-inval", l5, StringFormat("%d lines, %d refused; %s | %s", ArraySize(ci), bad, c5 >= 0 ? ci[c5].text : "no C", i5 >= 0 ? ci[i5].text : "no I"));
+
+   // L6: his levels - ten, zones with their edges, his Farsi as the UTF-8 bytes say, a label with commas; half a file waits.
+   string levels = ChartTextOf(FX_LEVELS_96440_XAUUSD, ArraySize(FX_LEVELS_96440_XAUUSD));
+   LevelLine got[];
+   int s6 = LevelsParse(levels, 96440, "XAUUSD", 2, now, got, bad);
+   int z = FindLevel(got, "LVL_" + FX_LEVEL + "3");
+   bool l6 = s6 == PLAN_OK && ArraySize(got) == 10 && bad == 0 && z == 2 && got[z].kind == "Z" && got[z].lo == 362500 && got[z].hi == 362890 && got[z].price == "3625.00-3628.90"
+             && got[0].kind == "-" && got[0].hi == 0 && got[0].price == "3640.50" && StringLen(got[0].label) == 27 && (int)StringGetCharacter(got[0].label, 0) == 0x0633
+             && HasChar(got[0].label, 0x200C) && HasChar(got[0].label, 0x061B) && StringLen(got[4].label) == 45 && HasChar(got[4].label, 0x060C)
+             && got[8].kind == "R" && got[8].lo == 355838 && got[9].kind == "N" && got[9].label == "a note, with a comma, kept from yesterday";
+   LevelLine none[];
+   int s6_cut = LevelsParse(StringSubstr(levels, 0, StringFind(levels, "#end")), 96440, "XAUUSD", 2, now, none, bad);
+   int s6_empty = LevelsParse(ChartTextOf(FX_LEVELS_96440_XAUUSD_EMPTY, ArraySize(FX_LEVELS_96440_XAUUSD_EMPTY)), 96440, "XAUUSD", 2, now, none, bad);
+   Check("L6-levels-parse", l6 && s6_cut == PLAN_WAIT && s6_empty == PLAN_OK && ArraySize(none) == 0,
+         StringFormat("%d levels, %d refused; the first's label %d characters; no #end %s; an empty file %s", ArraySize(got), bad, ArraySize(got) > 0 ? StringLen(got[0].label) : -1,
+                      s6_cut == PLAN_WAIT ? "waits" : "DRAWS", s6_empty == PLAN_OK ? "draws nothing" : "IS NOT READ"));
+
+   // L7: a line is one object, a zone its two edges and a band; its text his words or its price; colour and style by kind.
+   string names[];
+   int n_line = ArraySize(got) > 0 ? LevelNames(got[0], names) : 0;
+   int n_zone = z >= 0 ? LevelNames(got[z], names) : 0;
+   bool l7 = n_line == 1 && n_zone == 3 && names[1] == "LVL_" + FX_LEVEL + "3_U" && names[2] == "LVL_" + FX_LEVEL + "3_B"
+             && z >= 0 && LevelTextOf(got[z], false) == "3625.00-3628.90" && LevelTextOf(got[9], true) == got[9].label
+             && LevelColorOf("R", clrWhiteSmoke, clrHotPink, clrDeepSkyBlue, clrSilver, clrGray) == clrHotPink
+             && LevelColorOf("-", clrWhiteSmoke, clrHotPink, clrDeepSkyBlue, clrSilver, clrGray) == clrWhiteSmoke
+             && LevelStyleOf("S") == STYLE_DASH && LevelStyleOf("Z") == STYLE_SOLID && LevelStyleOf("N") == STYLE_DOT && LevelStyleOf("-") == STYLE_DASHDOT;
+   Check("L7-levels-draw", l7, StringFormat("a line %d object, a zone %d", n_line, n_zone));
+
+   // L8: only <prefix>LVL_ names the file no longer holds go - a plan line, a prep line, the corner, today's high, his own never.
+   string existing[];
+   ArrayResize(existing, 8);
+   existing[0] = "HP_PDH";
+   existing[1] = "HP_CORNER1";
+   existing[2] = "HP_DAY_H";
+   existing[3] = "HP_PLAN_" + FX_PLAN + "_E";
+   existing[4] = "HP_LVL_" + FX_LEVEL + "3_U";
+   existing[5] = "HP_LVL_gone";
+   existing[6] = "HP_LVL_gone_B";
+   existing[7] = "his trendline";
+   string gone[];
+   int n_gone = LevelGone(existing, got, "HP_", gone);
+   LevelLine empty[];
+   string all_gone[];
+   int n_all = LevelGone(existing, empty, "HP_", all_gone);
+   bool l8 = n_gone == 2 && gone[0] == "HP_LVL_gone" && gone[1] == "HP_LVL_gone_B" && n_all == 3;
+   for(int i = 0; i < n_all; i++)
+      l8 = l8 && StringFind(all_gone[i], "HP_LVL_") == 0;
+   Check("L8-levels-remove", l8, StringFormat("levels held: %d deleted; none held: %d deleted - never a plan, prep or his own object", n_gone, n_all));
+
+   // L9: yesterday's file, another login's or symbol's draw nothing; today's draws until broker midnight.
+   int s_old = LevelsParse(levels, 96440, "XAUUSD", 2, (long)D'2026.11.26 00:00:00', none, bad);
+   int s_login = LevelsParse(levels, 53238766, "XAUUSD", 2, now, none, bad);
+   int s_symbol = LevelsParse(levels, 96440, "EURUSD", 2, now, none, bad);
+   int s_late = LevelsParse(levels, 96440, "XAUUSD", 2, (long)D'2026.11.25 23:59:59', none, bad);
+   Check("L9-levels-stale", s_old == PLAN_NONE && s_login == PLAN_NONE && s_symbol == PLAN_NONE && s_late == PLAN_OK && ArraySize(none) == 10,
+         StringFormat("next day %s; other login %s; other symbol %s; 23:59:59 %s", s_old == PLAN_NONE ? "nothing" : "DRAWS", s_login == PLAN_NONE ? "nothing" : "DRAWS",
+                      s_symbol == PLAN_NONE ? "nothing" : "DRAWS", s_late == PLAN_OK ? "draws" : "NOTHING"));
+
+   // L10: the journal's settings - its four applied; a key not declared passed by; a value it cannot use is the input's.
+   ChartItem items[];
+   DefaultItems(items);
+   int unknown = 0;
+   int s10 = SettingsParse(ChartTextOf(FX_SETTINGS_96440, ArraySize(FX_SETTINGS_96440)), 96440, items, unknown, bad);
+   int h = ChartItemAt(items, "alert_atr5_h");
+   bool l10 = s10 == PLAN_OK && unknown == 0 && bad == 0 && h >= 0 && items[h].value == "150" && items[h].from_file
+              && items[ChartItemAt(items, "day_hl")].value == "1" && items[ChartItemAt(items, "level_text")].value == "price" && !items[ChartItemAt(items, "plans")].from_file;
+   ChartItem odd[];
+   DefaultItems(odd);
+   string odd_file = "#hamrah-indicator v1,96440\r\nkey,value\r\nalert_atr5_h,151\r\nday_hl,2\r\nfont_size,9\r\ncolor_plan_c,#12345\r\n#end,4\r\n";
+   int s_odd = SettingsParse(odd_file, 96440, odd, unknown, bad);
+   bool odd_ok = s_odd == PLAN_OK && unknown == 1 && bad == 3 && odd[ChartItemAt(odd, "alert_atr5_h")].value == "100" && !odd[ChartItemAt(odd, "day_hl")].from_file;
+   int s_other = SettingsParse(ChartTextOf(FX_SETTINGS_96440, ArraySize(FX_SETTINGS_96440)), 53238766, odd, unknown, bad);
+   int s_half = SettingsParse("#hamrah-indicator v1,96440\r\nkey,value\r\nday_hl,1\r\n", 96440, items, unknown, bad);
+   Check("L10-settings", l10 && odd_ok && s_other == PLAN_NONE && !odd[ChartItemAt(odd, "day_hl")].from_file && s_half == PLAN_WAIT && items[h].value == "150",
+         StringFormat("the fixture: %d set from the journal; an odd file: %d unknown, %d unusable; another login's %s; half a file %s", 4, unknown, bad,
+                      s_other == PLAN_NONE ? "ignored" : "APPLIED", s_half == PLAN_WAIT ? "waits" : "APPLIED"));
+
+   // L11: the status file, byte for byte the one the journal reads (status.ts, its fixture); a colour both ways.
+   ChartDrawn drawn[];
+   ArrayResize(drawn, 3);
+   drawn[0].file = "plans";
+   drawn[0].day = "2026-11-25";
+   drawn[0].rows = 5;
+   drawn[0].refused = 0;
+   drawn[1].file = "levels";
+   drawn[1].day = "2026-11-25";
+   drawn[1].rows = 10;
+   drawn[1].refused = 0;
+   drawn[2].file = "settings";
+   drawn[2].day = "-";
+   drawn[2].rows = 4;
+   drawn[2].refused = 0;
+   string status = StatusText(96440, "XAUUSD", "M5", "1.03", true, items, drawn);
+   string want = ChartTextOf(FX_STATUS_96440_XAUUSD_M5, ArraySize(FX_STATUS_96440_XAUUSD_M5));
+   color purple = clrBlack;
+   bool l11 = status == want && ChartColorText(clrMediumPurple) == "#9370db" && ChartColorOf("#9370db", purple) && purple == clrMediumPurple;
+   int differs = 0;
+   while(differs < StringLen(status) && differs < StringLen(want) && StringGetCharacter(status, differs) == StringGetCharacter(want, differs))
+      differs++;
+   Check("L11-status-bytes", l11, l11 ? StringFormat("%d characters, as the journal reads them", StringLen(status)) : StringFormat("differs at character %d", differs));
+
+   DayHighLow();
+   SelftestRead();
+  }
+
+//| L12: today's high and low on the prep's own day - a 23:56 bar is |
+//| today's with a 23:55 day end, yesterday's at midnight.           |
+void DayHighLow()
+  {
+   long wed = (long)D'2026.11.25';
+   PrepBar m1[];
+   Add(m1, wed - 600, 400000, 410000, 401000, 400000);   // Tuesday 23:50
+   Add(m1, wed - 240, 400000, 420000, 405000, 400000);   // Tuesday 23:56 - Wednesday's with a 23:55 day end
+   Add(m1, wed + 300, 400000, 411000, 406000, 400000);   // 00:05
+   Add(m1, wed + 36000, 400000, 412500, 404000, 400000); // 10:00, still forming
+   long hi = 0;
+   long lo = 0;
+   long hi0 = 0;
+   long lo0 = 0;
+   long hi_none = 0;
+   long lo_none = 0;
+   bool at_2355 = DayHlFold(m1, wed, 1435, hi, lo);
+   bool at_midnight = DayHlFold(m1, wed, 0, hi0, lo0);
+   bool none = DayHlFold(m1, wed + PREP_DAY, 1435, hi_none, lo_none);
+   Check("L12-day-hl", at_2355 && hi == 420000 && lo == 404000 && at_midnight && hi0 == 412500 && lo0 == 404000 && !none,
+         StringFormat("23:55 day end: %s - %s; midnight: %s - %s (moving the day's start one bar changes it)", PrepFixed(lo, 2), PrepFixed(hi, 2), PrepFixed(lo0, 2), PrepFixed(hi0, 2)));
+  }
+
+//| R1: each fixture, copied by you into prep\selftest\ (never prep\: |
+//| the journal empties a file of its names there), read back as the |
+//| indicator reads a journal file - every byte the embedded one.    |
+bool SameFile(const string name, const uchar &want[])
+  {
+   if(!FileIsExist(SELFTEST_DIR + name, FILE_COMMON))
+      return(false);
+   int handle = FileOpen(SELFTEST_DIR + name, FILE_READ | FILE_BIN | FILE_COMMON | FILE_SHARE_READ | FILE_SHARE_WRITE);
+   if(handle == INVALID_HANDLE)
+      return(false);
+   int size = (int)FileSize(handle);
+   uchar bytes[];
+   ArrayResize(bytes, size);
+   int got = size > 0 ? (int)FileReadArray(handle, bytes, 0, size) : 0;
+   FileClose(handle);
+   if(got != size || size != ArraySize(want))
+      return(false);
+   for(int i = 0; i < size; i++)
+      if(bytes[i] != want[i])
+         return(false);
+   return(ChartTextOf(bytes, size) == ChartTextOf(want, ArraySize(want)));
+  }
+
+void SelftestRead()
+  {
+   string missing = "";
+   if(!SameFile(FX_LEVELS_96440_XAUUSD_NAME, FX_LEVELS_96440_XAUUSD))
+      missing += " " + FX_LEVELS_96440_XAUUSD_NAME;
+   if(!SameFile(FX_LEVELS_96440_XAUUSD_EMPTY_NAME, FX_LEVELS_96440_XAUUSD_EMPTY))
+      missing += " " + FX_LEVELS_96440_XAUUSD_EMPTY_NAME;
+   if(!SameFile(FX_PLANS_96440_XAUUSD_CI_NAME, FX_PLANS_96440_XAUUSD_CI))
+      missing += " " + FX_PLANS_96440_XAUUSD_CI_NAME;
+   if(!SameFile(FX_SETTINGS_96440_NAME, FX_SETTINGS_96440))
+      missing += " " + FX_SETTINGS_96440_NAME;
+   if(!SameFile(FX_SETTINGS_96440_EMPTY_NAME, FX_SETTINGS_96440_EMPTY))
+      missing += " " + FX_SETTINGS_96440_EMPTY_NAME;
+   if(!SameFile(FX_STATUS_96440_XAUUSD_M5_NAME, FX_STATUS_96440_XAUUSD_M5))
+      missing += " " + FX_STATUS_96440_XAUUSD_M5_NAME;
+   Check("R1-selftest-read", missing == "", missing == "" ? "six fixtures read back from prep - selftest, byte for byte"
+         : "not in prep - selftest, or not its bytes (copy indicator - tests - fixtures there):" + missing);
   }
 
 //+------------------------------------------------------------------+

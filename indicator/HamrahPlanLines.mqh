@@ -14,6 +14,10 @@
 //| kind: E entry, S stop, T target. source: field (a price he       |
 //| typed - drawn solid) or approx (a figure read from the plan's    |
 //| text - drawn dotted). A plan with no stop has no S row.          |
+//| Since 1.03 (CHART-1, PLAN-CANCEL-1B items 1-4): C the order's    |
+//| cancel level, I the plan's invalidation - always dotted, each    |
+//| its own colour, labelled CANCEL and INVAL. 1.02 refuses those    |
+//| two rows as rows it cannot read and draws the rest.             |
 //|                                                                  |
 //| Stale: the header's day is not the broker's calendar day now     |
 //| (the journal re-stamps the file at broker midnight while it      |
@@ -113,6 +117,16 @@ bool PlanIdOk(const string id)
    return(true);
   }
 
+//| A line's word on the chart: E S T as they are, C and I spelled.  |
+string PlanKindWord(const string kind)
+  {
+   if(kind == "C")
+      return("CANCEL");
+   if(kind == "I")
+      return("INVAL");
+   return(kind);
+  }
+
 //| One row: plan_id,label,side,kind,price,source.                   |
 bool PlanRowOf(const string row, const int digits, PlanLine &line)
   {
@@ -123,7 +137,7 @@ bool PlanRowOf(const string row, const int digits, PlanLine &line)
    string source = f[5];
    if(!PlanIdOk(f[0]) || f[1] == "")
       return(false);
-   if(kind != "E" && kind != "S" && kind != "T")
+   if(kind != "E" && kind != "S" && kind != "T" && kind != "C" && kind != "I")
       return(false);
    if(source != "field" && source != "approx")
       return(false);
@@ -134,7 +148,7 @@ bool PlanRowOf(const string row, const int digits, PlanLine &line)
    line.kind = kind;
    line.points = points;
    line.approx = source == "approx";
-   line.text = f[1] + " " + kind + " " + f[4];
+   line.text = f[1] + " " + PlanKindWord(kind) + " " + f[4];
    return(true);
   }
 
@@ -206,6 +220,19 @@ color PlanColorOf(const string kind, const color entry, const color stop, const 
   }
 
 ENUM_LINE_STYLE PlanStyleOf(const bool approx) { return(approx ? STYLE_DOT : STYLE_SOLID); }
+
+//| 1.03: the cancel and invalidation lines in their own colours, and |
+//| always dotted - they are levels, never a price he typed.         |
+color PlanColorOf(const string kind, const color entry, const color stop, const color target, const color cancel, const color inval)
+  {
+   if(kind == "C")
+      return(cancel);
+   if(kind == "I")
+      return(inval);
+   return(PlanColorOf(kind, entry, stop, target));
+  }
+
+ENUM_LINE_STYLE PlanStyleOf(const string kind, const bool approx) { return(approx || kind == "C" || kind == "I" ? STYLE_DOT : STYLE_SOLID); }
 
 //| The plan lines on the chart that the file no longer holds. Only  |
 //| names under <prefix>PLAN_ - a prep line or the corner never.     |

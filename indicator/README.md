@@ -21,8 +21,8 @@ recorder and the executor are untouched. It computes **once a day**, from closed
 
 ## Install (once — you do this; a session never touches the terminal)
 
-1. Copy five files into each terminal's data folder (MetaEditor → File → Open Data Folder → `MQL5\`):
-   - `HamrahPrep.mqh`, `HamrahPlanLines.mqh` and `tests\PrepFixtures.mqh` → `MQL5\Include\HamrahJournal\`
+1. Copy six files into each terminal's data folder (MetaEditor → File → Open Data Folder → `MQL5\`):
+   - `HamrahPrep.mqh`, `HamrahPlanLines.mqh`, `HamrahChartFiles.mqh` and `tests\PrepFixtures.mqh` → `MQL5\Include\HamrahJournal\`
    - `HamrahPrep.mq5` → `MQL5\Indicators\HamrahJournal\`
    - `tests\PrepSelfTest.mq5` → `MQL5\Scripts\HamrahJournal\`
 2. Open `HamrahPrep.mq5` in MetaEditor and press **Compile**; then `PrepSelfTest.mq5`. Expect **0 errors** for each.
@@ -107,10 +107,20 @@ five-second pass, then this indicator's five-second timer) the plan is on this c
 
 ## The self-test — before attaching
 
-1. Drag **PrepSelfTest** (Navigator → Scripts → HamrahJournal) onto an **XAUUSD** chart. It draws and places nothing.
-2. The Experts tab prints one line per case — F1-prices, F1-context, F1-round, F1-touches, F2, F3, F4, F4-red-proof,
+1. Copy the six files of `indicator\tests\fixtures\` into `Common\Files\HamrahJournal\prep\selftest\` (create the folder
+   if it is not there) — **never into `prep\` itself**: four of them are named as the journal's own files, and the
+   journal would empty them on its next tick. They are the journal's files byte for byte (CHART-1, D-1130).
+2. Drag **PrepSelfTest** (Navigator → Scripts → HamrahJournal) onto an **XAUUSD** chart. It draws and places nothing.
+3. The Experts tab prints one line per case — F1-prices, F1-context, F1-round, F1-touches, F2, F3, F4, F4-red-proof,
    F5-bytes, F5-alerts, CTX-close, B1, B2-day-end, B2-monday, B2-monday-touches, B3, L1-parse, L2-draw, L3-remove,
-   L4-stale — then `PrepSelfTest: 20 cases, 0 failed.` on Alpari's XAUUSD. **Every line must PASS.**
+   L4-stale, L5-cancel-inval, L6-levels-parse, L7-levels-draw, L8-levels-remove, L9-levels-stale, L10-settings,
+   L11-status-bytes, L12-day-hl, R1-selftest-read — then `PrepSelfTest: 29 cases, 0 failed.` on Alpari's XAUUSD
+   (26 cases where F1 is one SKIPPED line). **Every line must PASS.**
+   - **L5–L12** (1.03, CHART-1) run on the journal's own byte fixtures, built into `PrepFixtures.mqh` by
+     `server\dev\chart-fixtures.ts`: the plans file's cancel and invalidation lines, his levels (Farsi read from the
+     UTF-8 bytes), the settings, the status file the journal reads — byte for byte — and today's high and low.
+   - **R1** reads the fixtures you copied in step 1 back, byte for byte, as the indicator reads a journal file. A FAIL
+     names the files it did not find there.
    - **F1** is 2026-11-09 on this chart's own history, settled from the connector's M1 bars (NOTE-1A, D-963): close
      4100.13; touches at the 09:30 freeze over Friday and Monday (D-982) PDH 8 · PDL 1 · OR-H 3 · OR-L 6 — the old 48 h
      read Monday alone, 4 · 0 · 3 · 1. On a chart without that day, or another broker's, it is one SKIPPED line — never
@@ -121,7 +131,7 @@ five-second pass, then this indicator's five-second timer) the plan is on this c
    - **L1–L4** are the plan lines (below): the journal's file read, drawn, removed, and a stale one drawing nothing.
    - **F2** is SIG-A's own fixture day (2026-10-09, UP 0.77 · 11.9); `pnpm verify` holds that its figures are SIG-A's.
    - **F4-red-proof** passes when moving the window's end one bar later *changes* the result — proof F4 can fail.
-3. Copy `Common\Files\HamrahJournal\prep\selftest\` into the journal as `indicator\tests\selftest-output\` and paste the
+4. Copy `Common\Files\HamrahJournal\prep\selftest\selftest-result.txt` into the journal's `indicator\tests\selftest-output\` and paste the
    lines into the session that asks for them.
 
 ## V-PREP-1 — your check (spec §9)

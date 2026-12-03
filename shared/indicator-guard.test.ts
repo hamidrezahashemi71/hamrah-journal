@@ -14,6 +14,9 @@ import { ROOT } from './source-files.ts'
  * Red-proof, against this file alone: a `SendNotification(text);` planted in `indicator/HamrahPrep.mq5` — "the real
  * indicator, its include, its self-test and its fixture" failed on P2. PLAN-LINES-1 (D-962): an `OrderSend(request,
  * result);` planted in `indicator/HamrahPlanLines.mqh` failed the real-sources case on P1 — the fifth source is scanned.
+ * CHART-1 (D-1130): a `FileDelete(name, FILE_COMMON);` planted in `indicator/HamrahChartFiles.mqh` failed it on P3 — the
+ * sixth source is scanned, and its floor below holds the reading of the journal's files and the status it writes; a
+ * Farsi comment planted in it failed the ASCII line.
  */
 const FILE = 'indicator/HamrahPrep.mq5'
 const rulesIn = (source: string): IndicatorRule[] => [...new Set(indicatorViolations(FILE, source).map((violation) => violation.rule))].sort()
@@ -33,6 +36,7 @@ describe('P1 — a trade name, or a library this scan cannot read', () => {
 
   it.each([
     ['its own include', '#include <HamrahJournal\\HamrahPrep.mqh>'],
+    ['the journal files’ include (CHART-1)', '#include <HamrahJournal\\HamrahChartFiles.mqh>'],
     ['the self-test’s fixture', '#include <HamrahJournal\\PrepFixtures.mqh>'],
     ['a name that merely starts with Buy', 'long BuyLevel = 0;'],
     ['an alert', 'Alert("HP: price near PDH");'],
@@ -83,7 +87,7 @@ describe('P4, P5 — its one folder', () => {
 })
 
 describe('the real indicator, its include, its self-test and its fixture', () => {
-  it('are exactly the five sources, none compiled beside them, and none breaks a rule', () => {
+  it('are exactly the six sources, none compiled beside them, and none breaks a rule', () => {
     const walk = (directory: string): string[] => readdirSync(join(ROOT, directory)).flatMap((name) => {
       const path = `${directory}/${name}`
       return statSync(join(ROOT, path)).isDirectory() ? (name === 'selftest-output' ? [] : walk(path)) : [path]
@@ -93,6 +97,8 @@ describe('the real indicator, its include, its self-test and its fixture', () =>
     expect(files.filter((path) => /\.(mq5|mqh|ex5)$/.test(path)).sort()).toEqual([...INDICATOR_SOURCES].sort())
     const violations = INDICATOR_SOURCES.flatMap((path) => indicatorViolations(path, readFileSync(join(ROOT, path), 'utf8')))
     expect(violations).toEqual([])
+    // Every source is plain ASCII (CHART-1): Farsi in MQL5 source is D-937's encoding risk — his words travel in the files.
+    for (const path of INDICATOR_SOURCES) expect(/[^\t\n\r\x20-\x7e]/.test(readFileSync(join(ROOT, path), 'utf8')), path).toBe(false)
     // A floor: the scan read the code that writes the file and sounds the alert, not an empty folder.
     const indicator = readFileSync(join(ROOT, FILE), 'utf8')
     expect(indicator).toMatch(/FileOpen\(PREP_DIR \+ name/)
@@ -101,5 +107,8 @@ describe('the real indicator, its include, its self-test and its fixture', () =>
     expect(indicator).toMatch(/EventSetTimer\(5\)/)
     expect(indicator).toMatch(/FileOpen\(PREP_DIR \+ name, FILE_READ/)
     expect(readFileSync(join(ROOT, 'indicator/HamrahPlanLines.mqh'), 'utf8')).toMatch(/PlanParse\(/)
+    // …and 1.03's pure half (CHART-1): his levels, the settings, the status it writes, today's high and low — scanned above too.
+    const chartFiles = readFileSync(join(ROOT, 'indicator/HamrahChartFiles.mqh'), 'utf8')
+    for (const name of ['LevelsParse(', 'SettingsParse(', 'StatusText(', 'DayHlFold(', 'LevelGone(']) expect(chartFiles).toContain(name)
   })
 })
