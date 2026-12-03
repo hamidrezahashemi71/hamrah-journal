@@ -1,0 +1,134 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+import { TAB_SIZE } from '../client/features/plan-pin/pip.ts'
+import { openDb } from '../server/db/connection.ts'
+import { dataPathsOf } from '../server/db/paths.ts'
+import { currentRun } from '../server/dev/test-ports.ts'
+import { recordOffset } from '../server/repository/broker-clock-offsets.ts'
+import { brokerDayOfUnix, brokerNowUnix } from '../shared/broker-day.ts'
+import { localDay } from '../shared/time.ts'
+import { openDayOf } from './account-api.ts'
+import { shardJournalRoot } from './seed-definitions.ts'
+
+/**
+ * **«پنل پلن‌ها»'s tabs and «سطوح» — his levels from a paste to the indicator's file, in a REAL always-on-top window**
+ * (CHART-1, the plan's §2.1–§2.4 and §6; D-1133). A cross-process journey, the session's one new spec: a login bound to
+ * the account with its clock measured (seeded in this shard's own journal), the panel opened by its button, «سطوح»
+ * pressed, his own example pasted (Ctrl+V) — then the bytes of this shard's `levels_<login>_XAUUSD.csv`, written before
+ * the write answered; the heading kept in the box with its reason; «برداشتن همه» → `#end,0`; «واگرد» → back; a status
+ * file written by the test plays the indicator → «کشیده‌شده 9 از 9»; and the tab at its asked size, 320 px, in both
+ * directions (the list scrolls, the box stays, the window never scrolls sideways).
+ *
+ * **Cannot see**: MetaTrader reading the file, its drawing, and Farsi shaped on the chart — his hand tests H4–H5.
+ */
+
+const ZWNJ = '‌'
+const EN = '–'
+const HAMZA = 'ٔ'
+/** His example (note #N-X4FHS item 2), as the plan's §1.1 copied it: a heading and eight rows — nine levels. */
+const PASTE = [
+  'سطح\tمعنی',
+  `3640.50\tسقف پایین${ZWNJ}تر صبح؛ مرز کانال`,
+  `3631.50\tسقف پایین${ZWNJ}تر قبلی`,
+  `3625.00${EN}3628.90\tناحیه${HAMZA} فروش؛ چهار تست در 90 دقیقه${HAMZA} اخیر`,
+  `3619.30${EN}3620.50\tحمایت میانی M1`,
+  `3612.00${EN}3613.74\tOR-L، شکسته و پس${ZWNJ}گرفته${ZWNJ}شده؛ آخرین تست 3612.00`,
+  '3607.50\tکف روز',
+  '3600.60\tکف دیروز صبح و RN 3600',
+  `3577.20 / 3558.38\tکف پولبک دیروز / PDL و لبه${HAMZA} بالایی گپ`,
+].join('\n')
+
+const PREP = path.join(currentRun().dataRoot, 'mt5-prep')
+const pinButton = (page: Page): Locator => page.getByRole('button', { name: 'Plans panel', exact: true })
+
+test.beforeEach(async ({ context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+})
+
+/** An account bound to a login of its own, its broker clock measured at UTC+0 today — so it has a day and a file. */
+async function boundAccount(page: Page, name: string): Promise<{ accountId: string; login: number; day: string }> {
+  const login = 90_000_000 + Math.floor(Math.random() * 9_000_000)
+  const response = await page.request.post('/api/accounts', {
+    data: { name, account_type: 'PROP', broker: 'FTMO', currency: 'USD', opened_on: localDay(), initial_balance_minor: 1_000_000, risk_pct_max_bp: null, rr_min_hundredths: null, mt5_account_number: login },
+  })
+  expect(response.ok(), await response.text()).toBe(true)
+  const accountId = ((await response.json()) as { id: string }).id
+  const now = new Date()
+  const day = brokerDayOfUnix(brokerNowUnix(now, 0)) // the broker's day at UTC+0, the clock measured below
+  const db = openDb(dataPathsOf(shardJournalRoot()).dbFile)
+  try {
+    expect(recordOffset(db, { account_id: accountId, login, broker_day: day, offset_minutes: 0, measured_at: now.toISOString() }), 'its clock measured').toBe(true)
+  } finally {
+    db.close()
+  }
+  fs.mkdirSync(PREP, { recursive: true })
+  return { accountId, login, day }
+}
+
+const fileOf = (login: number): string => path.join(PREP, `levels_${String(login)}_XAUUSD.csv`)
+const linesOf = (login: number): string[] => (fs.existsSync(fileOf(login)) ? fs.readFileSync(fileOf(login), 'utf8').split('\r\n') : [])
+
+test('his example pasted in «سطوح» reaches the levels file at once; remove all, undo, and the indicator’s report', async ({ page, context }, info) => {
+  const { accountId, login, day } = await boundAccount(page, `Levels (${info.project.name})`)
+  await openDayOf(page, accountId, localDay())
+  const [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
+
+  // The tabs: «پلن‌ها» first and shown; «سطوح» pressed.
+  await expect(panel.getByRole('tab')).toHaveText(['Plans', 'Levels'])
+  await expect(panel.getByRole('tab', { name: 'Plans' })).toHaveAttribute('aria-selected', 'true')
+  await panel.getByRole('tab', { name: 'Levels' }).click()
+  await expect(panel.getByRole('tab', { name: 'Levels' })).toHaveAttribute('aria-selected', 'true')
+  await expect(panel.getByRole('tabpanel')).toContainText('No level today.')
+  await panel.getByLabel('Symbol').selectOption('XAUUSD')
+
+  // Paste is the press: nine levels written, the heading kept in the box with its reason (never dropped silently).
+  const box = panel.locator('[data-levels-box]')
+  await page.evaluate((text) => navigator.clipboard.writeText(text), PASTE)
+  await box.focus()
+  await panel.keyboard.press('ControlOrMeta+V')
+  const rows = panel.locator('[data-level-row]')
+  await expect(rows).toHaveCount(9)
+  await expect(box).toHaveValue('سطح\tمعنی')
+  await expect(panel.locator('[data-kept-read="heading"]')).toContainText('a heading — no price')
+  await expect(rows.first()).toContainText('3640.50')
+  await expect(rows.nth(2)).toContainText(`3625.00${EN}3628.90`)
+
+  // The file was written before the write answered: its head, nine rows, the count, his words in UTF-8.
+  const written = linesOf(login)
+  expect(written[0]).toBe(`#hamrah-levels v1,${String(login)},XAUUSD,${day}`)
+  expect(written.filter((line) => /^[0-9a-f-]{36},/.test(line))).toHaveLength(9)
+  expect(written).toContain('#end,9')
+  expect(fs.readFileSync(fileOf(login)).includes(Buffer.from(`سقف پایین${ZWNJ}تر صبح؛ مرز کانال`, 'utf8'))).toBe(true)
+
+  // «برداشتن همه»: the file says none; «واگرد» within 15 s brings all nine back.
+  await panel.locator('[data-levels-remove-all]').click()
+  await expect(rows).toHaveCount(0)
+  expect(linesOf(login)).toContain('#end,0')
+  await expect(panel.locator('[data-levels-undo]')).toContainText('9 level(s) removed')
+  await panel.locator('[data-levels-undo]').getByRole('button', { name: 'Undo' }).click()
+  await expect(rows).toHaveCount(9)
+  expect(linesOf(login)).toContain('#end,9')
+
+  // The indicator, played: its status file says it drew the nine — the head says so within a read or two.
+  const fixture = fs.readFileSync(path.join('indicator', 'tests', 'fixtures', 'status_96440_XAUUSD_M5.txt'), 'utf8')
+  const status = fixture.replace('v1,96440,', `v1,${String(login)},`).replace(/drawn,levels,[^,]+,10,0/, `drawn,levels,${day},9,0`)
+  fs.writeFileSync(path.join(PREP, `status_${String(login)}_XAUUSD_M5.txt`), status)
+  await expect(panel.locator('[data-levels-drawn]')).toContainText('drawn 9 of 9', { timeout: 12_000 })
+
+  // At the size its press asks (320 × 420), in either direction: nothing sideways, the list scrolls, the box stays.
+  await panel.setViewportSize(TAB_SIZE)
+  expect(await panel.evaluate(() => document.documentElement.scrollWidth), 'no sideways scroll at 320 px').toBeLessThanOrEqual(TAB_SIZE.width)
+  const list = panel.locator('[data-levels-list]')
+  expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight), 'nine levels scroll inside the list').toBe(true)
+  await list.evaluate((element) => { element.scrollTop = element.scrollHeight })
+  await expect(box).toBeInViewport()
+  expect(await panel.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight), 'the window itself never scrolls').toBe(0)
+  const overlap = await rows.first().evaluate((row) => {
+    const [price, label] = [row.children[0], row.children[1]].map((child) => child?.getBoundingClientRect())
+    return price === undefined || label === undefined ? null : Math.max(0, Math.min(price.right, label.right) - Math.max(price.left, label.left))
+  })
+  expect(overlap, 'the price and his words never overlap').toBe(0)
+})

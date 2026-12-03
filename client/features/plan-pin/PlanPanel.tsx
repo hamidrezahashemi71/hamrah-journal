@@ -4,13 +4,14 @@ import { useChartLinesSlot } from '../../app/chartLinesSlot.ts'
 import { writeToClipboard, type ClipboardView, type CopyOutcome } from '../../app/clipboard.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Icon } from '../../design/icons/index.ts'
-import { IconButton } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { PLAN_PRICE_WORDS } from '../cards/index.ts'
 import type { CopyField } from '../cards/risk/clipboardValue.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { NoInstrumentLine } from '../terminal/checklist/NoInstrument.tsx'
 import { PIN_WORDS } from './locale/index.ts'
+import { PanelHead, type PanelLinesShown } from './PanelHead.tsx'
+import { TabbedPanel } from './TabbedPanel.tsx'
 import type { PanelFigure, PanelRead, PanelRow } from './rows.ts'
 import styles from './PlanPanel.module.css'
 
@@ -29,11 +30,7 @@ export function copyFigure(view: ClipboardView, value: string): Promise<CopyOutc
   return writeToClipboard(value, view)
 }
 
-/** PANEL-2's one choice of the panel: whether every plan's line switches show (remembered by the caller), and its press. */
-export interface PanelLinesShown {
-  readonly shown: boolean
-  readonly onShow: (shown: boolean) => void
-}
+export type { PanelLinesShown } from './PanelHead.tsx'
 
 type OnCopy = (row: PanelRow, field: CopyField, value: string, shown: Element) => void
 
@@ -42,12 +39,13 @@ type OnCopy = (row: PanelRow, field: CopyField, value: string, shown: Element) =
  * by a portal, so it reads the app's language and lists like any other part of the page. Presentational: what to show is
  * `panelReadOf`'s, what a press did is the caller's `pressed`, whether the switches show is the caller's `lines`.
  *
- * - **The head** names the account, and — only where a page provides the `chart-lines` slot (off means absent) — holds
- *   the one chart icon that shows or hides every plan's line switches (his Q2 = A of 2026-11-30).
+ * - **The head** (`PanelHead`) names the account, and — only where a page provides the `chart-lines` slot (off means
+ *   absent) — holds the one chart icon that shows or hides every plan's line switches (his Q2 = A of 2026-11-30).
  * - **The plans** (`PlansBody`), one block of TWO lines each (his Q1 = A): `time · side · symbol · lots`, then the three
  *   prices as the folded #plan says them — «E · SL · TP» in the indicator's colours. The lots and each price are one
  *   press to copy. The list scrolls under the head: four plans in one view at the size the window opens with, a fifth
- *   scrolls. CHART-1 places its tabs between the head and the plans; the plans themselves do not change.
+ *   scrolls. **Where the slot gives tabs** (CHART-1, D-1133) a tablist stands between the head and the plans
+ *   (`TabbedPanel`): the plans are «پلن‌ها»'s content, unchanged; no tabs given, nothing of this changes.
  */
 export function PlanPanel({ account, read, pressed, onCopy, lines }: {
   readonly account: string
@@ -57,33 +55,19 @@ export function PlanPanel({ account, read, pressed, onCopy, lines }: {
   readonly lines: PanelLinesShown
 }) {
   const chartLines = useChartLinesSlot()
+  const plans = <PlansBody read={read} pressed={pressed} onCopy={onCopy} linesShown={chartLines !== null && lines.shown} />
+  const tabs = chartLines?.panelTabs
   return (
     <main className={styles.panel} data-plan-panel={read.state}>
-      <PanelHead account={account} lines={chartLines === null ? null : lines} />
-      <PlansBody read={read} pressed={pressed} onCopy={onCopy} linesShown={chartLines !== null && lines.shown} />
-    </main>
-  )
-}
-
-function PanelHead({ account, lines }: { readonly account: string; readonly lines: PanelLinesShown | null }) {
-  const words = useWords(PIN_WORDS)
-  return (
-    <header className={styles.head}>
-      <h1 className={styles.heading}>
-        {words.heading} <span aria-hidden="true">·</span> <bdi dir="auto">{account}</bdi>
-      </h1>
-      {lines !== null && (
-        <IconButton
-          icon="chart"
-          size="mark" // the ★'s own box, so the head is no taller than its heading
-          label={words.lines}
-          hint={lines.shown ? words.linesShown : words.linesHidden}
-          aria-pressed={lines.shown}
-          data-pin-lines-shown={lines.shown ? 'shown' : 'hidden'}
-          onClick={() => { lines.onShow(!lines.shown) }}
-        />
+      {tabs === undefined ? (
+        <>
+          <PanelHead account={account} lines={chartLines === null ? null : lines} />
+          {plans}
+        </>
+      ) : (
+        <TabbedPanel account={account} tabs={tabs} plans={plans} plansCount={read.state === 'ready' ? read.rows.length : 0} lines={lines} />
       )}
-    </header>
+    </main>
   )
 }
 

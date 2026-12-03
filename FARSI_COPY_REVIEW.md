@@ -6405,7 +6405,7 @@ strings (rows 1–29) are session 3's, the send dialog's (30–31) commit 11's. 
 
 - Counted for row 36: his levels not removed (`removed_at IS NULL`) — a level he removed is not one he would lose.
 
-## 158. PANEL-2 (in CHART-1, session 3) — «پنل پلن‌ها» compact: the chart switches put away behind one icon (D-1132) — **PROPOSED**, his word owed before the gate
+## 158. PANEL-2 and CHART-1C — «پنل پلن‌ها» compact, and the new words of the panel's tabs (D-1132 …) — **PROPOSED**, his word owed before the gate
 
 English is the source (O4). The head's one chart icon (his Q2 = A of 2026-11-30): its name, and its tooltip's second line by
 its state. **Gone with the boxes**: §127's «کپی نشد» (a figure's caption after a refused copy) — a refused copy now shows the
@@ -6416,3 +6416,4 @@ bang in its sign's place, and §127's approved sentence under the list says why;
 | **1** | `lines` (`client/features/plan-pin/locale`) | the head's chart icon: its name, read aloud and the tooltip's first line | Lines on the chart | خط‌های روی چارت |
 | **2** | `linesShown` (same) | its tooltip's second line while the switches show | Shown under each plan — press to hide them | زیر هر پلن پیداست — برای پنهان کردن بزنید |
 | **3** | `linesHidden` (same) | … while they are put away (the default) | Hidden — press to show them under each plan | پنهان است — برای نشان دادن زیر هر پلن بزنید |
+| **4** | `levels.symbol` (`client/features/plan-lines/locale`) — CHART-1 commit 9 | «سطوح»'s symbol picker, shown with two instruments or more (not in the plan's §7) | Symbol | نماد |

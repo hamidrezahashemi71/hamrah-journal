@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { localDay } from '../../../shared/time.ts'
+import { useChartLinesSlot } from '../../app/chartLinesSlot.ts'
 import type { CopyOutcome } from '../../app/clipboard.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast } from '../../design/index.ts'
@@ -53,6 +54,7 @@ export function PlanPinButton({ host, source }: { readonly host: PipHost | null;
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
   const say = useToast()
+  const tabbed = useChartLinesSlot()?.panelTabs !== undefined // CHART-1: the tablist takes its room in the asked height
   const [pip, setPip] = useState<Window | null>(null)
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export function PlanPinButton({ host, source }: { readonly host: PipHost | null;
       return
     }
     try {
-      const opened = await host?.requestWindow(panelSizeOf(source.openPlans.data?.length ?? 0))
+      const opened = await host?.requestWindow(panelSizeOf(source.openPlans.data?.length ?? 0, tabbed ? 'tabbed' : 'plans'))
       if (opened === undefined) return
       adoptDocument(document, opened.document)
       setPip(opened)

@@ -88,3 +88,6 @@ export function levelRoutes(deps: {
       return c.json({ overrides: store.read() })
     })
 }
+
+/** The four routes' type, for the panel's typed client (`client/features/plan-lines/chartApi.ts`) — a type, no server code bundled. */
+export type LevelRoutesType = ReturnType<typeof levelRoutes>

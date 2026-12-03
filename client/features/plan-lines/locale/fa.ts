@@ -22,6 +22,33 @@ const words: Words<typeof en> = {
   },
   reason: {
     longLabel: (max) => `معنا بیش از ${max} نویسه است`, // §157 row 37, APPROVED 2026-12-03 (CHART-1)
+    heading: 'سرخط — قیمتی ندارد', // §157 rows 5–9, APPROVED 2026-12-03 03:01
+    noPrice: 'اول خط قیمتی نیست',
+    finer: (symbol, decimals) => `ریزتر از ${decimals} رقم اعشار ${symbol}`,
+    sameEdges: 'دو قیمت بازه یکی است',
+    tooMany: (max) => `امروز برای این نماد بیش از ${max} سطح`,
+  },
+  tabs: { plans: 'پلن‌ها', levels: 'سطوح', indicator: 'اندیکاتور' }, // §157 row 1
+  levels: {
+    box: 'سطوح — بنویسید یا بچسبانید: یک قیمت یا یک بازه، سپس معنایش', // §157 rows 2–4 (row 4 in Claude's words, his word), 10–18
+    keys: 'Enter روی چارت می‌گذارد · Shift+Enter خط تازه',
+    unread: (n) => `${String(n)} خط خوانده نشد — همین‌جا درست کنید، بعد Enter`,
+    onChart: (n) => `روی چارت (${String(n)})`,
+    drawn: (n, total, age) => `کشیده‌شده ${String(n)} از ${String(total)} · ${age} پیش`,
+    removeAll: 'برداشتن همه',
+    removeOne: (price) => `برداشتن ${price}`,
+    removed: (n) => `${String(n)} سطح برداشته شد`,
+    undo: 'واگرد',
+    keep: 'بعد از امروز بماند',
+    kept: 'ماندگار',
+    empty: 'امروز سطحی نیست. سطح‌هایتان را اینجا بچسبانید — هر خط یک قیمت یا بازه و معنایش.',
+    notSaved: 'سطوح ذخیره نشد — هنوز در کادر هست.',
+    notRunning: (last) => `HamrahPrep روی چارت‌های این حساب دیده نمی‌شود (آخرین بار ${last}) — سطوح نگه داشته می‌شوند و وقتی اجرا شود کشیده می‌شوند.`,
+    symbol: 'نماد', // §158 row 4, PROPOSED
+  },
+  kind: { none: 'سطح', resistance: 'مقاومت', support: 'حمایت', zone: 'ناحیه', note: 'یادداشت' }, // §157 row 15
+  ind: {
+    notSaved: 'تنظیم ذخیره نشد — همان‌طور که بود ماند.', // §157 row 29
   },
 }
 

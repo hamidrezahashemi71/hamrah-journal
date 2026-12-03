@@ -8,3 +8,6 @@ export { clockTime } from './time.ts'
 export { OWN_CLICK_SELECTOR } from './cardClick.ts'
 /** A plan's three price marks, «E · SL · TP» — the folded card's and «پنل پلن‌ها»'s, one set (UX-12 item 10; PANEL-2). */
 export { PLAN_PRICE_WORDS } from './kinds/plan/prices/locale/index.ts'
+/** A duration in his words — «12 s», «3 min 5 s» — and those words: the stop lines' (UX-8), «سطوح»'s «… پیش» too (CHART-1). */
+export { durationText } from './kinds/trade/stops/stopLines.ts'
+export { STOP_WORDS } from './kinds/trade/stops/locale/index.ts'

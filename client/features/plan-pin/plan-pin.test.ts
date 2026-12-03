@@ -15,7 +15,7 @@ import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { PIN_WORDS } from './locale/index.ts'
 import { PANEL_LINES_STORAGE_KEY, readPanelLines, writePanelLines } from './panelLines.ts'
 import { guardMayRead, setPanelOpen } from './panelOpen.ts'
-import { panelSizeOf, pipHostOf, PLANS_IN_VIEW, type PipHost } from './pip.ts'
+import { fitWindow, panelSizeOf, pipHostOf, PLANS_IN_VIEW, TAB_SIZE, tabSizeOf, type PipHost } from './pip.ts'
 import { PlanPinButton, type PlanPinSource } from './PlanPinButton.tsx'
 import { copyFigure, PlanPanel, type PanelLinesShown, type Pressed } from './PlanPanel.tsx'
 import { panelReadOf, panelRowsOf, type PanelRead } from './rows.ts'
@@ -29,7 +29,9 @@ import { panelReadOf, panelRowsOf, type PanelRead } from './rows.ts'
  * Red-proofs, each against this file alone: an approximate plan offering its lots; a failed re-read keeping the old
  * numbers; a framed page given a host; the guard's gate ignoring the panel; a figure copied as its rendered text. PANEL-2:
  * a lacking price drawn «—»; the switches drawn while put away; the icon drawn with no slot; a sign whose place is not
- * kept; the opening size not held at four plans; a storage that throws read as shown.
+ * kept; the opening size not held at four plans; a storage that throws read as shown. CHART-1 (D-1133): the tablist drawn
+ * with no tabs given; the plans left out of their own tab; a tab's size not asked for the plans' count; a refused
+ * resize let through.
  */
 const ACCOUNT = '11111111-1111-4111-8111-00000000000a'
 const TODAY = '2026-11-16'
@@ -335,6 +337,63 @@ describe('whether the switches show, remembered', () => {
   it('reads hidden, never an error, from a storage that throws — and says the choice was not kept', () => {
     expect(readPanelLines(() => throwing)).toBe(false)
     expect(writePanelLines(() => throwing, true)).toBe(false)
+  })
+})
+
+/**
+ * **The panel with tabs** (CHART-1, the plan's §2.4; D-1133): where the module's slot gives tabs, a tablist between the
+ * head and the plans — «پلن‌ها» shown, the plans exactly as PANEL-2 draws them inside its panel; given none, no tablist.
+ */
+describe('the panel with the module’s tabs', () => {
+  const lines = (id: string) => createElement('span', { 'data-slot-lines': id })
+  const tabbed: ChartLinesSlot = {
+    cardMark: () => null, panelLines: lines,
+    panelTabs: { plans: 'Plans', others: [{ key: 'levels', label: 'Levels', panel: createElement('p', { 'data-levels-stand-in': '' }) }] },
+  }
+  const drawWith = (slot: ChartLinesSlot): string =>
+    renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(ChartLinesSlotContext, { value: slot },
+      createElement(PlanPanel, { account: 'Alpari demo', read: ready([GOLD_PLAN]), pressed: null, onCopy: () => undefined, lines: HIDDEN }))))
+
+  it('draws the tablist between the head and the plans, «پلن‌ها» shown and its panel the plans themselves', () => {
+    const markup = drawWith(tabbed)
+    const head = markup.indexOf('</header>')
+    const list = markup.indexOf('role="tablist"')
+    const panel = markup.indexOf('role="tabpanel"')
+    expect(head).toBeGreaterThan(-1)
+    expect(list).toBeGreaterThan(head)
+    expect(panel).toBeGreaterThan(list)
+    expect(markup.indexOf('data-pin-plans')).toBeGreaterThan(panel)
+    expect(markup).toMatch(/aria-selected="true"[^>]*data-tab="plans"/)
+    expect(markup).toContain(`data-pin-row="${GOLD_PLAN.id}"`)
+    expect(markup).not.toContain('data-levels-stand-in')
+    expect(markup, 'the head’s chart icon is the plans’').toContain('data-pin-lines-shown')
+  })
+
+  it('draws no tablist where the slot gives none — the panel as PANEL-2 left it', () => {
+    const markup = drawWith({ cardMark: tabbed.cardMark, panelLines: tabbed.panelLines })
+    expect(markup).not.toContain('role="tab')
+    expect(markup).toContain('</header><section')
+  })
+})
+
+describe('the size a tab asks for when he presses it', () => {
+  it('is the plans’ own height with the tablist for «پلن‌ها», and room for a box and a list for the others', () => {
+    expect(panelSizeOf(2, 'tabbed').height).toBe(panelSizeOf(2).height + 40)
+    expect(tabSizeOf('plans', 2)).toEqual(panelSizeOf(2, 'tabbed'))
+    expect(tabSizeOf('plans', 9)).toEqual(panelSizeOf(4, 'tabbed'))
+    expect(tabSizeOf('levels', 2)).toEqual(TAB_SIZE)
+    expect(TAB_SIZE).toEqual({ width: 320, height: 420 })
+  })
+
+  it('asks the window for that content height, its width kept, the window’s frame added', () => {
+    const asked: number[][] = []
+    fitWindow({ outerWidth: 336, outerHeight: 470, innerHeight: 420, resizeTo: (width, height) => { asked.push([width, height]) } }, { width: 320, height: 200 })
+    expect(asked).toEqual([[336, 250]])
+  })
+
+  it('lets a refused resize go: the window stays his', () => {
+    const view = { outerWidth: 320, outerHeight: 470, innerHeight: 420, resizeTo: (): never => { throw new Error('NotAllowedError') } }
+    expect(() => { fitWindow(view, TAB_SIZE) }).not.toThrow()
   })
 })
 

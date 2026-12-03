@@ -8,6 +8,7 @@ import { drawing as batteryLow } from './drawings/batteryLow.tsx'
 import { drawing as bell } from './drawings/bell.tsx'
 import { drawing as bell16 } from './drawings/bell16.tsx'
 import { drawing as book16 } from './drawings/book16.tsx'
+import { drawing as bookmark } from './drawings/bookmark.tsx'
 import { drawing as box16 } from './drawings/box16.tsx'
 import { drawing as calculator } from './drawings/calculator.tsx'
 import { drawing as candles } from './drawings/candles.tsx'
@@ -158,6 +159,8 @@ export const ICONS = {
   pause,
   play,
   stop,
+  // «بعد از امروز بماند» on a chart level of his (CHART-1, D-1133): Lucide `bookmark`, unchanged — never "pin", the plans panel's word.
+  bookmark,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS

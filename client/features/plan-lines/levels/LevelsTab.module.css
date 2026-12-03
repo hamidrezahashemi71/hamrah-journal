@@ -1,0 +1,103 @@
+/*
+ * «سطوح» (CHART-1, the plan's §2.4; D-1133) — in «پنل پلن‌ها»'s window, about 320 px wide: the box and its kept lines stay,
+ * the list scrolls under them. Tokens and logical properties only.
+ */
+.tab {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
+  font-size: var(--text-sm);
+}
+
+.line,
+.undo {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.failed {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-xs);
+}
+
+/* The lines the box kept: each as he wrote it, its reason after it — a ✖ and words, never the colour alone. */
+.kept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.keptHead {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.keptList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cross {
+  color: var(--danger);
+}
+
+.keptText {
+  overflow-wrap: anywhere;
+}
+
+.reason {
+  color: var(--text-secondary);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.list {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* One level a row: price · meaning · kind · keep · remove. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 6.5rem auto auto;
+  align-items: center;
+  gap: var(--space-1);
+  padding-block: var(--space-hairline);
+  border-block-start: 1px solid var(--border);
+}
+
+.price {
+  white-space: nowrap;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kind {
+  min-inline-size: 0;
+}
+
+.keptMark {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}

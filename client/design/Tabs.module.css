@@ -1,0 +1,36 @@
+/*
+ * A row of tabs (CHART-1, the plan's §2.4) — 32 px on the surface's ground, a hairline under the row; the tab shown in the
+ * primary ink over a 2-px rule in it, the others secondary. Tokens and logical properties only.
+ */
+.tabs {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  border-block-end: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.tab {
+  min-block-size: var(--space-8);
+  padding-block: 0;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+}
+
+.tab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.tab[aria-selected='true'] {
+  border-block-end-color: var(--text-primary);
+  color: var(--text-primary);
+}

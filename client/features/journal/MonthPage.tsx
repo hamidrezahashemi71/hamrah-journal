@@ -56,7 +56,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const news = useNewsDays(accountId, month) // the month's news days, from the recorder's calendar (WRAP-2)
   const { account, view, dayView, openPlans, instruments } = data
   // The chart-lines module's two slots — the card's icon, the panel's switches — from this page's open plans (D-1067).
-  const chartLines = useMemo(() => chartLinesSlot(openPlans.data), [openPlans.data])
+  const chartLines = useMemo(() => chartLinesSlot(openPlans.data, accountId), [openPlans.data, accountId])
 
   // The day's fold state, lifted out of `CardList` on day 17 §4 because `DayControls` sits above the list (D-209).
   const folds = useCardFolds()

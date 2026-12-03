@@ -263,7 +263,8 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   under the code's own word, D-1118) the same way. **`pause` and `play`** (PAUSE-1, D-1122): Lucide again — `play`'s polygon
   written as a path, its same points, for the pack draws only paths, circles, rects, ellipses, lines and groups; a media mark,
   drawn the same in both directions. **`stop`**, a filled square, is drawn here: the pack's `square`, an outline, keeps its one
-  meaning, "a position closed".
+  meaning, "a position closed". **`bookmark`** (CHART-1, D-1133): Lucide again, unchanged — «بعد از امروز بماند» on a
+  chart level of his, never "pin" (the plans panel's word).
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -417,6 +418,17 @@ Source: `client/design/SelectMenu.tsx` · Exports: `SelectMenu`, `NO_VALUE`
 ### StepperInput
 Source: `client/design/StepperInput.tsx` · Exports: `StepperInput`
 - A text number box + two step buttons (out of tab order); wheel steps only while focused; text, never a float.
+
+### Tabs
+Source: `client/design/Tabs.tsx` · Exports: `Tabs`, `tabIdsOf`
+- **A row of tabs, one variant** (CHART-1, the plan's §2.4; D-1133): WAI-ARIA's tablist — `role="tablist"` named by `label`,
+  each tab a `button` `role="tab"` with `aria-selected` and `aria-controls` its panel (`tabIdsOf` gives both ids; the
+  panel, `role="tabpanel"` `aria-labelledby` its tab, is the caller's). Only the shown tab is in the Tab order; ← → move
+  along the row as the page reads (turned by its direction), Home and End to its ends, and moving selects.
+- 32 px on `--bg-surface`, a `--border` hairline under the row; the shown tab in `--text-primary` over a 2-px rule in it,
+  the others `--text-secondary` — a rule as well as the ink (law 1). No portal: it works in «پنل پلن‌ها»'s window.
+- Users: «پنل پلن‌ها»'s three tabs «پلن‌ها» · «سطوح» · «اندیکاتور» (CHART-1). Don't: a second tab component (the day
+  bar's `DayTabs` is the day picker, not a tablist of panels); a tab that navigates.
 
 ### PointMenu
 Source: `client/design/PointMenu.tsx` · Exports: `PointMenu`
@@ -1058,7 +1070,7 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
   press (it is undoable); the R preview as a float.
 
 ### «پنل پلن‌ها» — the open plans' numbers, always on top (PIN-1; compact since PANEL-2)
-Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/pip.ts`, `client/features/plan-pin/panelLines.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`, `client/features/plan-lines/PanelLines.tsx`, `client/app/chartLinesSlot.ts`
+Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/pip.ts`, `client/features/plan-pin/panelLines.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`, `client/features/plan-lines/PanelLines.tsx`, `client/app/chartLinesSlot.ts`, `client/features/plan-pin/TabbedPanel.tsx`, `client/features/plan-lines/levels/LevelsTab.tsx`, `client/features/plan-lines/levels/LevelList.tsx`
 - **The button** (D-1005) is a `ghost` `sm` `Button` «پنل پلن‌ها» in the day view's toolbar, before «حساب‌ها» («محاسبهٔ حجم»
   left the bar with UX-10A item 4, D-1015: the calculator is the sidebar's entry and the `C` key).
   - It is `aria-pressed` while the window is open, and pressing it again closes the window.
@@ -1097,17 +1109,37 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
     a screen reader), the bang in `--danger` for 5 s after a refused one, with the number selected and the approved
     sentence in a `role="alert"` line under the list. That is the panel's own channel: the toast host is the journal,
     hidden behind MetaTrader (D-1006).
+- **Its tabs** (CHART-1, the plan's §2.4; D-1133), where the `chart-lines` module's slot gives them (`panelTabs`): the
+  shelf's `Tabs` between the head and the plans — «پلن‌ها» (the plans above, unchanged, and the only tab with the head's
+  chart icon) · «سطوح» (· «اندیکاتور», commit 10). It opens on «پلن‌ها». **A tab's press asks the window for its tab's
+  size** — the plans their own height (`tabSizeOf`), the others 320 × 420 — the one moment the API allows it; refused,
+  the tab scrolls inside. With no tabs given the panel is exactly as above.
+- **«سطوح»** — his levels for the chart: a `Field` «سطوح — بنویسید یا بچسبانید…» over a `TextArea` of four rows
+  (`dir="auto"`), its `note` the keys; **a paste reads at once**, Enter or Ctrl+Enter reads what is typed, Shift+Enter is a
+  new line. Every level read is written in one press; **the box then keeps only the lines not read** — a heading too —
+  each listed under it as he wrote it, a ✖ in `--danger` and its reason in words. A write that did not arrive puts his
+  whole text back with «سطوح ذخیره نشد — هنوز در کادر هست.» (`role="alert"`). Then the head line at `--text-xs`: «روی
+  چارت (N)» · «کشیده‌شده n از t · … پیش» (the freshest chart's report) · «برداشتن همه» (a ghost `sm` with the bin) — or,
+  with no chart answering, «HamrahPrep … دیده نمی‌شود (آخرین بار HH:MM)…». One row a level, a hairline above it: the
+  price LTR and tabular (a zone «lo–hi»), his meaning on one line (the whole in its title), its kind (the shelf's native
+  `Select`: a Radix menu would open in the journal), «بعد از امروز بماند» (`IconButton` `bookmark`, `aria-pressed`) on
+  today's levels — an earlier day's kept level says «ماندگار» and is no press — and «برداشتن {p}» (`IconButton`
+  `delete`). The list scrolls; the box stays. Every removal shows «N سطح برداشته شد · واگرد» for 15 s (`role="status"`) —
+  here, for the journal's toasts are behind MetaTrader. No colour swatch: a level's colour is the indicator's (C14).
 - **The lines, each said in words**:
   - no open plan → «پلن بازی نیست.»;
   - a plan with approximate figures only → its line, and nothing to copy;
   - a read that failed → its line, and **no number at all**.
 - **Don't**:
   - money of any kind (balance, P&L, risk);
-  - a send, an edit or any write but the chart lines (D-1067 amends D-1005's "no write" to "the chart lines only");
+  - a send, an edit or any write but the chart's (D-1067 amends D-1005's "no write" to "the chart lines only"; CHART-1
+    adds his levels);
   - a toast for its copy;
-  - a read or a timer of its own (it is the page's two reads);
+  - a read or a timer of its own for the plans (they are the page's two reads) — «سطوح» reads its levels on open, after
+    its writes and on the day's bus, and the indicator's status on open, ~1.5 s after a write and every 5 s while it is
+    the tab shown (D-1133), no read at any other time;
   - a menu or a portal of the app's (they would open in the journal);
-  - the window resized by the page (D-1132: only the size it opens at).
+  - the window resized by the page but at its open and at a tab's press (D-1132, D-1133).
 
 ### «شرط‌های لغو» — when a sent order is cancelled (UX-10C)
 Source: `client/features/plan-executor/CancelConditions.tsx`, `client/features/plan-executor/conditions.ts`, `client/features/plan-executor/conditionText.ts`, `client/features/plan-executor/ExecutorLine.tsx`

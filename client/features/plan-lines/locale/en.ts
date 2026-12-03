@@ -32,6 +32,39 @@ const words = {
    */
   reason: {
     longLabel: (max: string): string => `the meaning is longer than ${max} characters`,
+    /** §157 rows 5–9 (CHART-1C): a heading (no digit at all), no price where the line starts, finer than the symbol's scale, a range of one price, past the ceiling. */
+    heading: 'a heading — no price',
+    noPrice: 'no price at the start of the line',
+    finer: (symbol: string, decimals: string): string => `finer than ${symbol}’s ${decimals} decimals`,
+    sameEdges: 'the range’s two prices are the same',
+    tooMany: (max: string): string => `more than ${max} levels today for this symbol`,
+  },
+  /** «پنل پلن‌ها»'s three tabs (§157 row 1; ruled 2026-11-25 17:27). */
+  tabs: { plans: 'Plans', levels: 'Levels', indicator: 'Indicator' },
+  /** «سطوح» — his levels for the chart (§157 rows 2–4, 10–18; D-1133). */
+  levels: {
+    box: 'Levels — type or paste: a price or a range, then its meaning',
+    keys: 'Enter puts them on the chart · Shift+Enter a new line',
+    unread: (n: number): string => `${String(n)} line(s) not read — correct them here, then Enter`,
+    onChart: (n: number): string => `On the chart (${String(n)})`,
+    drawn: (n: number, total: number, age: string): string => `drawn ${String(n)} of ${String(total)} · ${age} ago`,
+    removeAll: 'Remove all',
+    removeOne: (price: string): string => `Remove ${price}`,
+    removed: (n: number): string => `${String(n)} level(s) removed`,
+    undo: 'Undo',
+    keep: 'Keep after today',
+    kept: 'kept',
+    empty: 'No level today. Paste your levels here — each line a price or a range and its meaning.',
+    notSaved: 'The levels were not saved — they are still in the box.',
+    notRunning: (last: string): string => `HamrahPrep is not seen on this account’s charts (last ${last}) — your levels are kept and drawn when it runs.`,
+    /** The symbol picker's name, shown with two instruments or more — §158 row 4, PROPOSED. */
+    symbol: 'Symbol',
+  },
+  /** A level's kind — its colour and style on the chart only (§157 row 15); keyed by the schema's kinds, lower-cased. */
+  kind: { none: 'Level', resistance: 'Resistance', support: 'Support', zone: 'Zone', note: 'Note' },
+  /** «اندیکاتور» (§157 rows 19–29); a write of the levels' rows that did not reach the journal says row 29's words too. */
+  ind: {
+    notSaved: 'The setting was not saved — it is as it was.',
   },
 }
 

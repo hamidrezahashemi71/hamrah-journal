@@ -17,6 +17,24 @@ import type { Card } from '../../shared/schemas/card.ts'
 export interface ChartLinesSlot {
   readonly cardMark: (card: Card, open: boolean) => ReactNode
   readonly panelLines: (planId: string) => ReactNode
+  /**
+   * The panel's tabs beside «پلن‌ها» (CHART-1, D-1133): «سطوح» and «اندیکاتور». Absent, the panel has no tabs — PANEL-2's
+   * panel exactly; present, `PlanPanel` draws the tablist, «پلن‌ها» its own plans under the name the module gives it.
+   */
+  readonly panelTabs?: PanelTabs
+}
+
+/** One tab the module adds to «پنل پلن‌ها»: its key, its name, its content. */
+export interface PanelTab {
+  readonly key: string
+  readonly label: ReactNode
+  readonly panel: ReactNode
+}
+
+/** The plans tab's name — the module's words name all three (§157 row 1) — and the module's own tabs, in their order. */
+export interface PanelTabs {
+  readonly plans: ReactNode
+  readonly others: readonly PanelTab[]
 }
 
 export const ChartLinesSlotContext = createContext<ChartLinesSlot | null>(null)
