@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { isStatusFileOf } from '../../shared/chart-indicator/status.ts'
 import { isJournalFileName } from '../../shared/plan-lines/names.ts'
 import { PREP_FOLDER_ENV, prepFolder } from '../prep/files.ts'
 
@@ -32,6 +33,24 @@ export interface PlanLinesFiles {
   write(name: string, bytes: Uint8Array): void
 }
 
+/** What the routes read of the folder, apart from the pass's writes. */
+export interface StatusReader {
+  /**
+   * **The indicator's status files of one login** (CHART-1, D-1129) — `status_<login>_<SYMBOL>_<TF>.txt`, read and never
+   * written: each at most 16 KB, with when it was last written (the same machine's clock). One being rewritten this
+   * instant, or gone, is left out — the tab reads again in 5 s.
+   */
+  statuses(login: number): StatusFile[]
+}
+
+export interface StatusFile {
+  readonly name: string
+  readonly text: string
+  readonly writtenMs: number
+}
+
+const STATUS_MAX_BYTES = 16 * 1024
+
 const isMissing = (cause: unknown): boolean => cause instanceof Error && 'code' in cause && cause.code === 'ENOENT'
 
 /**
@@ -46,7 +65,7 @@ export function planLinesFolder(env: NodeJS.ProcessEnv): string | null {
   return dataRoot !== '' && override === '' ? null : prepFolder(env)
 }
 
-export function createPlanLinesFiles(folder: string | null): PlanLinesFiles {
+export function createPlanLinesFiles(folder: string | null): PlanLinesFiles & StatusReader {
   const own = (name: string): string => {
     if (folder === null || !isJournalFileName(name) || name !== path.basename(name)) throw new Error(`not one of the journal's files: ${name}`)
     return path.join(folder, name)
@@ -83,6 +102,32 @@ export function createPlanLinesFiles(folder: string | null): PlanLinesFiles {
       const temp = `${target}.tmp`
       fs.writeFileSync(temp, bytes)
       fs.renameSync(temp, target)
+    },
+    statuses(login) {
+      if (folder === null) return []
+      let entries: fs.Dirent[]
+      try {
+        entries = fs.readdirSync(folder, { withFileTypes: true })
+      } catch (cause: unknown) {
+        if (isMissing(cause)) return []
+        throw cause
+      }
+      return entries.filter((entry) => entry.isFile() && isStatusFileOf(login, entry.name)).flatMap((entry): StatusFile[] => {
+        // Opened once, and judged by what that handle holds — never a name swapped between a look and a read (the reviewer's note 6).
+        let handle: number | null = null
+        try {
+          handle = fs.openSync(path.join(folder, entry.name), 'r')
+          const stat = fs.fstatSync(handle)
+          if (!stat.isFile() || stat.size > STATUS_MAX_BYTES) return []
+          const bytes = Buffer.alloc(stat.size)
+          const read = fs.readSync(handle, bytes, 0, stat.size, 0)
+          return [{ name: entry.name, text: bytes.subarray(0, read).toString('latin1'), writtenMs: stat.mtimeMs }]
+        } catch {
+          return []
+        } finally {
+          if (handle !== null) fs.closeSync(handle)
+        }
+      })
     },
   }
 }

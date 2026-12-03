@@ -1,0 +1,24 @@
+#hamrah-prep-status v1,96440,XAUUSD,M5,1.03,running
+item,day_hl,flag,1,file,,,,,Today's high and low (live)
+item,prep_pdh_pdl,flag,1,input,,,,,PDH and PDL
+item,prep_or,flag,1,input,,,,,OR-H and OR-L
+item,prep_rn,flag,1,input,,,,,RN
+item,prep_mm,flag,1,input,,,,,MM
+item,corner,flag,1,input,,,,,Corner label
+item,plans,flag,1,input,,,,,Plans' lines
+item,levels,flag,1,input,,,,,My levels
+item,level_text,choice,price,file,,,,typed|price,Level text on the chart
+item,alert_near,flag,1,input,,,,,Alert near a prep level
+item,alert_atr5_h,hundredths,150,file,25,300,25,,Distance x ATR(14, M5)
+item,color_level_none,color,#f5f5f5,input,,,,,Level colour
+item,color_level_r,color,#ff69b4,file,,,,,Resistance colour
+item,color_level_s,color,#00bfff,input,,,,,Support colour
+item,color_level_z,color,#c0c0c0,input,,,,,Zone colour
+item,color_level_n,color,#808080,input,,,,,Note colour
+item,color_day_hl,color,#00ffff,input,,,,,Today's high and low colour
+item,color_plan_c,color,#dc143c,input,,,,,Cancel line colour
+item,color_plan_i,color,#9370db,input,,,,,Invalidation line colour
+drawn,plans,2026-11-25,5,0
+drawn,levels,2026-11-25,10,0
+drawn,settings,-,4,0
+#end,22

@@ -71,3 +71,44 @@ export const ChartLevelRowSchema = z
   .refine((row) => Date.parse(row.updated_at) >= Date.parse(row.created_at), { message: 'a level is never changed before it was drawn', path: ['updated_at'] })
   .refine((row) => row.removed_at === null || Date.parse(row.removed_at) >= Date.parse(row.created_at), { message: 'a level is never removed before it was drawn', path: ['removed_at'] })
 export type ChartLevelRow = z.infer<typeof ChartLevelRowSchema>
+
+/**
+ * **What one symbol's file may carry at once** — today's levels and his kept ones (the plan's §2.1 ceiling). The parser
+ * leaves the rest of a paste in the box past it; a write that would take the file past it is refused whole.
+ */
+export const CHART_LEVELS_CEILING = 40
+
+/** A level he adds: the client's own id (a retry after a lost answer adds nothing twice), and what the parser read. */
+const LevelAddSchema = z
+  .strictObject({
+    id: IdSchema,
+    price_scaled: ScaledPriceSchema,
+    upper_scaled: ScaledPriceSchema.nullable(),
+    /** The scale the client read the price at — the instrument's now, or the write is refused (never drawn ten times off). */
+    price_scale: PriceScaleSchema,
+    label: ChartLevelLabelSchema,
+    /** Absent: none for a line, a zone for two prices (the plan's §2.1). */
+    kind: ChartLevelKindSchema.nullable().optional(),
+  })
+  .refine((level) => level.upper_scaled === null || level.upper_scaled > level.price_scaled, { message: 'a zone has its upper edge above its price', path: ['upper_scaled'] })
+
+/** A level's row of the panel: its kind ([▾]) and «بعد از امروز بماند» ([⌖]) — nothing else (scope-warden, CHART-1B). */
+const LevelChangeSchema = z
+  .strictObject({ id: IdSchema, kind: ChartLevelKindSchema.nullable().optional(), kept: z.boolean().optional() })
+  .refine((change) => 'kind' in change || 'kept' in change, 'a change names its kind, its keep, or both')
+
+/**
+ * **One write of his levels — explicit operations, never a whole set** (the plan's §2.1; data-integrity-reviewer's MAJOR
+ * 2–4 on the plan): absence never removes, so a stale panel or a second window can never take away a level it did not
+ * see. `day` is the day the panel read — refused unless it is still the header's day (`headerCallVerdict`). Every
+ * operation is idempotent; one id twice, in one list or two, refuses the write.
+ */
+export const ChartLevelsWriteSchema = z.strictObject({
+  symbol: SymbolSchema,
+  day: LocalDaySchema,
+  add: z.array(LevelAddSchema).max(CHART_LEVELS_CEILING).default([]),
+  change: z.array(LevelChangeSchema).max(CHART_LEVELS_CEILING).default([]),
+  remove: z.array(IdSchema).max(CHART_LEVELS_CEILING).default([]),
+  revive: z.array(IdSchema).max(CHART_LEVELS_CEILING).default([]),
+})
+export type ChartLevelsWrite = z.infer<typeof ChartLevelsWriteSchema>

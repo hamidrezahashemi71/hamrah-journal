@@ -1,4 +1,5 @@
 import { decimalProblem, parsePriceToScaled } from '../price.ts'
+import { CHART_LEVELS_CEILING } from '../schemas/chart-level.ts'
 
 /**
  * **His levels, read from what he types or pastes** (CHART-1, D-1126; `specs\plans\CHART-1_PLAN.md` §2.1). Pure: no clock,
@@ -25,8 +26,8 @@ import { decimalProblem, parsePriceToScaled } from '../price.ts'
  * box. Only a blank line leaves no result. A line is read whole or not at all — never half its levels.
  */
 
-/** What the file of one symbol may carry at once — today's levels and the kept ones (§2.1's ceiling). */
-export const LEVELS_CEILING = 40
+/** What the file of one symbol may carry at once — today's levels and the kept ones (§2.1's ceiling; the write's own). */
+export const LEVELS_CEILING = CHART_LEVELS_CEILING
 
 /** The longest meaning a level keeps (0089's CHECK) — counted in characters, as SQLite's `length()` counts them. */
 export const LABEL_MAX = 120

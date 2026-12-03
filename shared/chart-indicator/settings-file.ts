@@ -1,3 +1,5 @@
+import { INDICATOR_KEY, INDICATOR_VALUE } from '../schemas/chart-indicator.ts'
+
 /**
  * **The journal's settings file — what «اندیکاتور» overrides of the indicator's display inputs** (CHART-1, D-1128; the
  * plan's §2.2–2.3). Pure. One file per bound login, `settings_<login>.csv`; the indicator applies only its own login's,
@@ -35,8 +37,8 @@ export function settingsFileName(login: number): string {
   return `${SETTINGS_PREFIX}${String(login)}.csv`
 }
 
-const KEY = /^[a-z][a-z0-9_]{0,39}$/
-const VALUE = /^[0-9A-Za-z#_.-]{1,32}$/
+const KEY = INDICATOR_KEY
+const VALUE = INDICATOR_VALUE
 
 /** The whole file as text, and the keys it left out. Throws only on a login no file could carry. */
 export function settingsText(file: SettingsFile): { readonly text: string; readonly skipped: readonly string[] } {

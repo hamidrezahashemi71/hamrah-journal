@@ -1,7 +1,12 @@
+import type { Hono } from 'hono'
+
 import { emptiedJournalFile } from '../../shared/plan-lines/names.ts'
 import type { Db } from '../db/connection.ts'
+import { PLAN_CHART_PATH } from '../http/plan-chart-routes.ts'
+import { createIndicatorStore } from '../plan-chart/indicator-store.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { createPlanLinesFiles, planLinesFolder, type PlanLinesFiles } from './files.ts'
+import { levelRoutes } from './level-routes.ts'
 import { accountFilesOf, journalFilesOf, writesFilesFor, type WantedFile } from './wanted.ts'
 
 /**
@@ -30,16 +35,20 @@ export interface PlanLinesPass {
 }
 
 /**
- * **The `chart-lines` module's one door into the server** (CHART-1, D-1128; the plan's §2.5): its files in the prep folder,
- * its pass on the loop, and the one write its routes will ask for (`writeAccount`, session 2) — so `live/mount.ts` calls one
- * function. Here, in the file `live/mount.ts` already imported, because the import ratchet admits no new core → module
- * edge (D-1054); not switchable yet ("off" paths are MOD-2's work), but this is its one door. His journal alone writes
- * into the prep folder (`planLinesFolder`); off in the simulator. His overrides of the indicator's display inputs are none
- * until «اندیکاتور»'s store (session 2) — a plain dependency, nothing around it (scope-warden).
+ * **The `chart-lines` module's one door into the server** (CHART-1, D-1128, D-1129; the plan's §2.5): its files in the prep
+ * folder, its pass on the loop, «اندیکاتور»'s store, and its four routes (`level-routes.ts`, under `/api/plan-chart`) — so
+ * `live/mount.ts` calls one function. Here, in the file `live/mount.ts` already imported, because the import ratchet admits
+ * no new core → module edge (D-1054) — which is also why the routes are registered here, where the level write can ask the
+ * pass for its file, and not beside the plan-chart switch in `createApp`. Not switchable yet ("off" paths are MOD-2's
+ * work), but this is its one door. His journal alone writes into the prep folder (`planLinesFolder`); off in the simulator.
  */
-export function mountPlanLines(deps: { readonly db: Db; readonly env: NodeJS.ProcessEnv; readonly sim: boolean }): PlanLinesPass {
+export function mountPlanLines(deps: { readonly app: Hono; readonly db: Db; readonly env: NodeJS.ProcessEnv; readonly dataRoot: string; readonly sim: boolean }): PlanLinesPass {
   const folder = planLinesFolder(deps.env)
-  return createPlanLinesPass({ db: deps.db, files: folder === null ? null : createPlanLinesFiles(folder), sim: deps.sim, overrides: () => ({}) })
+  const files = folder === null ? null : createPlanLinesFiles(folder)
+  const store = createIndicatorStore(deps.dataRoot) // one per process: it remembers what it read
+  const pass = createPlanLinesPass({ db: deps.db, files, sim: deps.sim, overrides: () => store.read() })
+  deps.app.route(PLAN_CHART_PATH, levelRoutes({ db: deps.db, now: () => new Date(), pass, store, files: deps.sim ? null : files }))
+  return pass
 }
 
 const sameBytes = (a: Uint8Array | null, b: Uint8Array): boolean => a !== null && a.length === b.length && a.every((byte, index) => byte === b[index])
@@ -110,9 +119,9 @@ export function createPlanLinesPass(deps: {
       }
     },
     writeAccount(accountId, now) {
-      const files = writable()
-      if (files === null) return 'none'
       try {
+        const files = writable() // inside the guard: a folder that cannot be read is `pending`, never a 500 (the reviewer's minor 2)
+        if (files === null) return 'none'
         const account = getAccount(deps.db, accountId)
         if (account === null || !writesFilesFor(deps.db, account)) return 'none'
         const own = accountFilesOf(deps.db, account, now, deps.overrides())
