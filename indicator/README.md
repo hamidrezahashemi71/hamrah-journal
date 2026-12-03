@@ -21,8 +21,9 @@ recorder and the executor are untouched. It computes **once a day**, from closed
 
 ## Install (once — you do this; a session never touches the terminal)
 
-1. Copy six files into each terminal's data folder (MetaEditor → File → Open Data Folder → `MQL5\`):
-   - `HamrahPrep.mqh`, `HamrahPlanLines.mqh`, `HamrahChartFiles.mqh` and `tests\PrepFixtures.mqh` → `MQL5\Include\HamrahJournal\`
+1. Copy seven files into each terminal's data folder (MetaEditor → File → Open Data Folder → `MQL5\`):
+   - `HamrahPrep.mqh`, `HamrahPlanLines.mqh`, `HamrahChartFiles.mqh`, `HamrahChartDraw.mqh` and `tests\PrepFixtures.mqh` →
+     `MQL5\Include\HamrahJournal\`
    - `HamrahPrep.mq5` → `MQL5\Indicators\HamrahJournal\`
    - `tests\PrepSelfTest.mq5` → `MQL5\Scripts\HamrahJournal\`
 2. Open `HamrahPrep.mq5` in MetaEditor and press **Compile**; then `PrepSelfTest.mq5`. Expect **0 errors** for each.

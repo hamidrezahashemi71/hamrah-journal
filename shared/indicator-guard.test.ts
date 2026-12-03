@@ -16,7 +16,8 @@ import { ROOT } from './source-files.ts'
  * result);` planted in `indicator/HamrahPlanLines.mqh` failed the real-sources case on P1 — the fifth source is scanned.
  * CHART-1 (D-1130): a `FileDelete(name, FILE_COMMON);` planted in `indicator/HamrahChartFiles.mqh` failed it on P3 — the
  * sixth source is scanned, and its floor below holds the reading of the journal's files and the status it writes; a
- * Farsi comment planted in it failed the ASCII line.
+ * Farsi comment planted in it failed the ASCII line. Commit 7: an `OrderSend(request, result);` planted in
+ * `indicator/HamrahChartDraw.mqh` failed it on P1 — the seventh source, the drawing moved out of the indicator, is scanned.
  */
 const FILE = 'indicator/HamrahPrep.mq5'
 const rulesIn = (source: string): IndicatorRule[] => [...new Set(indicatorViolations(FILE, source).map((violation) => violation.rule))].sort()
@@ -87,7 +88,7 @@ describe('P4, P5 — its one folder', () => {
 })
 
 describe('the real indicator, its include, its self-test and its fixture', () => {
-  it('are exactly the six sources, none compiled beside them, and none breaks a rule', () => {
+  it('are exactly the seven sources, none compiled beside them, and none breaks a rule', () => {
     const walk = (directory: string): string[] => readdirSync(join(ROOT, directory)).flatMap((name) => {
       const path = `${directory}/${name}`
       return statSync(join(ROOT, path)).isDirectory() ? (name === 'selftest-output' ? [] : walk(path)) : [path]
