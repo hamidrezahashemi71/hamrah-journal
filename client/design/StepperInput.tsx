@@ -39,7 +39,8 @@ export function StepperInput({ value, step, labels, onStep, ...props }: StepperI
     if (element === null) return
 
     function onWheel(event: WheelEvent): void {
-      if (document.activeElement !== element || event.deltaY === 0) return
+      // The box's own document: in «پنل پلن‌ها»'s window the journal's `document` never holds the focus (CHART-1).
+      if (element === null || element.ownerDocument.activeElement !== element || event.deltaY === 0) return
       event.preventDefault()
       move(event.deltaY < 0 ? 1 : -1, 'wheel')
     }

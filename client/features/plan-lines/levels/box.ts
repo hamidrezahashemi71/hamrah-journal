@@ -16,7 +16,10 @@ export type KeptLine = Extract<LineReading, { read: 'heading' } | { read: 'unrea
 export interface BoxPress {
   readonly adds: readonly LevelAdd[]
   readonly kept: readonly KeptLine[]
-  /** The box's text after the press: the kept lines, one per line. */
+  /**
+   * The box's text after the press: the kept lines, one per line, **and a line break after the last** — the caret lands
+   * on a line of its own, so his next paste never glues its first row onto a kept heading (the review of commit 9).
+   */
   readonly text: string
 }
 
@@ -33,7 +36,7 @@ export function boxPressOf(text: string, priceScale: number, room: number, newId
       kept.push(reading)
     }
   }
-  return { adds, kept, text: kept.map((line) => line.text).join('\n') }
+  return { adds, kept, text: kept.length === 0 ? '' : `${kept.map((line) => line.text).join('\n')}\n` }
 }
 
 /** The box after a press that did not reach the journal: his whole text, untouched (UX rule 4 — nothing is lost). */

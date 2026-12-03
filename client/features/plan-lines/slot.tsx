@@ -20,8 +20,9 @@ export function chartLinesSlot(openPlans: readonly OpenPlan[] | null, accountId:
     panelTabs: {
       plans: <TabName of="plans" />,
       others: [
-        { key: 'levels', label: <TabName of="levels" />, panel: <LevelsTab accountId={accountId} /> },
-        { key: 'indicator', label: <TabName of="indicator" />, panel: <IndicatorTab accountId={accountId} /> },
+        // Keyed by the account: the panel stays open across a switch, and nothing typed for one account may reach another.
+        { key: 'levels', label: <TabName of="levels" />, panel: <LevelsTab key={accountId} accountId={accountId} /> },
+        { key: 'indicator', label: <TabName of="indicator" />, panel: <IndicatorTab key={accountId} accountId={accountId} /> },
       ],
     },
     cardMark: (card, open) => <ChartLinesToggle card={card} open={open} lines={byId.get(card.id)?.chart_lines ?? ALL_LINES} />,

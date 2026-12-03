@@ -7,9 +7,10 @@ import { parseStatus } from '../../../../shared/chart-indicator/status.ts'
 import { LanguageContext, wordsFor } from '../../../app/locale/useWords.ts'
 import type { ChartStatusRead } from '../levels/drawn.ts'
 import { PLAN_LINES_WORDS } from '../locale/index.ts'
-import { chartLinesOf, hundredthsOf, hundredthsText, itemsShownOf, overridesWith } from './indicatorItems.ts'
+import { chartLinesOf, hundredthsFor, hundredthsOf, hundredthsText, itemsShownOf, overridesWith } from './indicatorItems.ts'
 import { ItemControl } from './ItemControl.tsx'
 import { itemWordsOf } from './itemWords.ts'
+import { createSaveQueue } from './saveQueue.ts'
 
 /**
  * **«اندیکاتور»** (CHART-1, the plan's §2.2; D-1134) — pure helpers and static markup (D-034) on the indicator's own
@@ -68,6 +69,39 @@ describe('the distance, as text', () => {
     expect(hundredthsOf('0.25')).toBe('25')
     expect(hundredthsOf('1.505')).toBeNull()
     expect(hundredthsOf('x')).toBeNull()
+  })
+
+  it('takes only what the indicator will: within the item’s least and most, and on its step (the review of commit 10)', () => {
+    const distance = { min: 25, max: 300, step: 25 }
+    expect(hundredthsFor('1.25', distance)).toBe('125')
+    expect(hundredthsFor('3', distance)).toBe('300')
+    expect(hundredthsFor('1.30', distance), 'off its step: 1.03 would keep its input').toBeNull()
+    expect(hundredthsFor('0.20', distance)).toBeNull()
+    expect(hundredthsFor('3.25', distance)).toBeNull()
+    expect(hundredthsFor('1.30', { min: null, max: null, step: null })).toBe('130')
+  })
+})
+
+describe('his saves, one after another', () => {
+  it('sends each set only after the one before it answered, in his order — a failed one stops none (the review of commit 10)', async () => {
+    const sent: string[] = []
+    const answers: (() => void)[] = []
+    const put = (value: string): Promise<void> => new Promise<void>((resolve, reject) => {
+      sent.push(value)
+      answers.push(value === 'b' ? () => { reject(new Error('refused')) } : resolve)
+    })
+    const save = createSaveQueue(put)
+    const done = [save('a'), save('b').catch(() => 'failed'), save('c')]
+    await new Promise((resolve) => { setTimeout(resolve, 0) })
+    expect(sent).toEqual(['a'])
+    answers[0]?.()
+    await new Promise((resolve) => { setTimeout(resolve, 0) })
+    expect(sent).toEqual(['a', 'b'])
+    answers[1]?.()
+    await new Promise((resolve) => { setTimeout(resolve, 0) })
+    expect(sent).toEqual(['a', 'b', 'c'])
+    answers[2]?.()
+    expect(await Promise.all(done)).toEqual([undefined, 'failed', undefined])
   })
 })
 

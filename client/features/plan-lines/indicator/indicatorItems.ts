@@ -55,6 +55,20 @@ export function hundredthsText(value: string): string {
   return `${String(Number(padded.slice(0, -2)))}.${padded.slice(-2)}`
 }
 
+/**
+ * **The distance he typed, as the indicator will take it** — hundredths within the item's own least and most and ON its
+ * step, or null: 1.03 refuses a value off its step (`ChartValueOk`) and keeps its input's, so the tab must never store
+ * one and show it in force (the review of commit 10).
+ */
+export function hundredthsFor(text: string, item: { readonly min: number | null; readonly max: number | null; readonly step: number | null }): string | null {
+  const hundredths = hundredthsOf(text)
+  if (hundredths === null) return null
+  const value = Number(hundredths)
+  const least = item.min ?? 0
+  if (value < least || (item.max !== null && value > item.max)) return null
+  return item.step !== null && item.step > 0 && (value - least) % item.step !== 0 ? null : hundredths
+}
+
 export function hundredthsOf(text: string): string | null {
   const match = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(text.trim())
   if (match === null) return null

@@ -8,6 +8,7 @@ import { readIndicator, saveIndicator, type IndicatorRead } from '../chartApi.ts
 import { PLAN_LINES_WORDS } from '../locale/index.ts'
 import { lastSeenText } from '../levels/drawn.ts'
 import { createStatusPoll, type StatusPoll } from '../statusPoll.ts'
+import { createSaveQueue } from './saveQueue.ts'
 import { ItemControl } from './ItemControl.tsx'
 import { chartLinesOf, itemsShownOf, overridesWith } from './indicatorItems.ts'
 import styles from './IndicatorTab.module.css'
@@ -35,6 +36,19 @@ export function IndicatorTab({ accountId }: { readonly accountId: string }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const poll = useRef<StatusPoll | null>(null)
+  // One save after another, each the whole set as it stood at his press (the review of commit 10).
+  const queue = useRef(createSaveQueue(async (next: IndicatorOverrides) => {
+    setBusy(true)
+    try {
+      setOverrides((await saveIndicator(next)).overrides)
+      poll.current?.afterWrite()
+    } catch {
+      setFailed(true)
+      setOverrides(null) // back to what the journal last said it holds
+    } finally {
+      setBusy(false)
+    }
+  }))
 
   useEffect(() => {
     const status = createStatusPoll(async () => { setRead(await readIndicator(accountId)) }, {
@@ -57,17 +71,10 @@ export function IndicatorTab({ accountId }: { readonly accountId: string }) {
   ] as const
   const ago = (ms: number): string => durationText(Math.round(ms / 1000), units)
 
-  async function save(next: IndicatorOverrides): Promise<void> {
-    setBusy(true)
+  function save(next: IndicatorOverrides): void {
     setFailed(false)
-    try {
-      setOverrides((await saveIndicator(next)).overrides)
-      poll.current?.afterWrite()
-    } catch {
-      setFailed(true)
-    } finally {
-      setBusy(false)
-    }
+    setOverrides(next) // shown at once: his next press builds on this one, never on the set before it
+    void queue.current(next)
   }
 
   return (
@@ -91,7 +98,7 @@ export function IndicatorTab({ accountId }: { readonly accountId: string }) {
           <h2 className={styles.head}>{words.ind[name]}</h2>
           <ul className={styles.items}>
             {of.map((shown) => (
-              <ItemControl key={shown.item.key} shown={shown} busy={busy} onChange={(value) => { void save(overridesWith(mine, shown.item.key, value)) }} />
+              <ItemControl key={shown.item.key} shown={shown} busy={busy} onChange={(value) => { save(overridesWith(mine, shown.item.key, value)) }} />
             ))}
           </ul>
         </section>
@@ -99,7 +106,7 @@ export function IndicatorTab({ accountId }: { readonly accountId: string }) {
       {failed && <p className={styles.failed} role="alert">{words.ind.notSaved}</p>}
       {Object.keys(mine).length > 0 && (
         <p className={styles.reset}>
-          <Button variant="ghost" size="sm" disabled={busy} data-indicator-reset onClick={() => { void save({}) }}>{words.ind.reset}</Button>
+          <Button variant="ghost" size="sm" disabled={busy} data-indicator-reset onClick={() => { save({}) }}>{words.ind.reset}</Button>
         </p>
       )}
     </section>

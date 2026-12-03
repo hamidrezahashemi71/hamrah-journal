@@ -68,7 +68,11 @@ export function LevelsTab({ accountId }: { readonly accountId: string }) {
     setBusy(true)
     try {
       const answer = await writeLevels(accountId, { symbol: shown.symbol, day: data.day, add: [], change: [], remove: [], revive: [], ...operations })
-      if ('refused' in answer) return false
+      // Refused (another day began, the scale moved, a row gone): read again, so the next press is judged on what is there.
+      if ('refused' in answer) {
+        levels.reload()
+        return false
+      }
       levels.reload()
       poll.current?.afterWrite()
       return true
@@ -134,7 +138,7 @@ export function LevelsTab({ accountId }: { readonly accountId: string }) {
             aria-describedby={describedBy}
             rows={4}
             value={text}
-            disabled={busy}
+            readOnly={busy} // never `disabled`: a disabled box drops the focus, and his next Ctrl+V would go nowhere
             data-levels-box
             onKeyDown={onKeyDown}
             onChange={onChange}

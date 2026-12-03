@@ -1,10 +1,10 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { useWords } from '../../../app/locale/useWords.ts'
 import { Select, StepperInput } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { PLAN_LINES_WORDS } from '../locale/index.ts'
-import { hundredthsOf, hundredthsText, type ItemShown } from './indicatorItems.ts'
+import { hundredthsFor, hundredthsText, type ItemShown } from './indicatorItems.ts'
 import { itemWordsOf } from './itemWords.ts'
 import styles from './IndicatorTab.module.css'
 
@@ -35,7 +35,7 @@ export function ItemControl({ shown, busy, onChange }: { readonly shown: ItemSho
     return (
       <li className={styles.item} data-item={item.key}>
         <span className={styles.well}>
-          <input id={id} type="color" className={styles.color} value={value} disabled={busy} onChange={(event) => { onChange(event.currentTarget.value) }} />
+          <ColourWell id={id} value={value} busy={busy} onChange={onChange} />
         </span>
         <label htmlFor={id} dir="auto">{named.label}</label>
         {fromInput}
@@ -55,6 +55,27 @@ export function ItemControl({ shown, busy, onChange }: { readonly shown: ItemSho
   )
 }
 
+/**
+ * **A colour well that saves once, when he closes the picker** (the review of commit 10): React's `onChange` on a colour
+ * input fires on every movement inside the picker, so the well follows him locally and only the native `change` — the
+ * picker closed on his choice — saves it. Listened to on the element itself (the panel's window is another document).
+ */
+function ColourWell({ id, value, busy, onChange }: { readonly id: string; readonly value: string; readonly busy: boolean; readonly onChange: (value: string) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [moving, setMoving] = useState<string | null>(null)
+  useEffect(() => {
+    const element = input.current
+    if (element === null) return undefined
+    const chosen = (): void => {
+      setMoving(null)
+      if (element.value !== value) onChange(element.value)
+    }
+    element.addEventListener('change', chosen)
+    return () => { element.removeEventListener('change', chosen) }
+  }, [value, onChange])
+  return <input ref={input} id={id} type="color" className={styles.color} value={moving ?? value} disabled={busy} data-item-colour onChange={(event) => { setMoving(event.currentTarget.value) }} />
+}
+
 function Hundredths({ shown, label, busy, labels, onChange, fromInput }: {
   readonly shown: ItemShown
   readonly label: string
@@ -68,11 +89,9 @@ function Hundredths({ shown, label, busy, labels, onChange, fromInput }: {
   const [text, setText] = useState<string | null>(null)
   const step = { scale: 100, step: item.step ?? 25, min: item.min ?? 0, max: item.max, start: Number(value) } as const
   const commit = (next: string): void => {
-    const hundredths = hundredthsOf(next)
+    const hundredths = hundredthsFor(next, item) // off its range or its step: the box goes back to what is in force
     setText(null)
     if (hundredths === null || hundredths === value) return
-    const number = Number(hundredths)
-    if ((item.min !== null && number < item.min) || (item.max !== null && number > item.max)) return
     onChange(hundredths)
   }
   return (

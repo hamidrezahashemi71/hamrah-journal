@@ -105,7 +105,7 @@ test('his example pasted in «سطوح» reaches the levels file at once; remove
   await panel.keyboard.press('ControlOrMeta+V')
   const rows = panel.locator('[data-level-row]')
   await expect(rows).toHaveCount(9)
-  await expect(box).toHaveValue('سطح\tمعنی')
+  await expect(box).toHaveValue('سطح\tمعنی\n') // the kept heading, then a line of its own for the next paste
   await expect(panel.locator('[data-kept-read="heading"]')).toContainText('a heading — no price')
   await expect(rows.first()).toContainText('3640.50')
   await expect(rows.nth(2)).toContainText(`3625.00${EN}3628.90`)
@@ -115,6 +115,7 @@ test('his example pasted in «سطوح» reaches the levels file at once; remove
   expect(written[0]).toBe(`#hamrah-levels v1,${String(login)},XAUUSD,${day}`)
   expect(written.filter((line) => /^[0-9a-f-]{36},/.test(line))).toHaveLength(9)
   expect(written).toContain('#end,9')
+  await expect(box, 'the box keeps the focus through its write').toBeFocused()
   expect(fs.readFileSync(fileOf(login)).includes(Buffer.from(`سقف پایین${ZWNJ}تر صبح؛ مرز کانال`, 'utf8'))).toBe(true)
 
   // «برداشتن همه»: the file says none; «واگرد» within 15 s brings all nine back.
@@ -126,9 +127,18 @@ test('his example pasted in «سطوح» reaches the levels file at once; remove
   await expect(rows).toHaveCount(9)
   expect(linesOf(login)).toContain('#end,9')
 
-  // The indicator, played: its status file says it drew the nine — the head says so within a read or two.
-  playIndicator(login, day, 9)
-  await expect(panel.locator('[data-levels-drawn]')).toContainText('drawn 9 of 9', { timeout: 12_000 })
+  // A second paste, after the kept heading: it lands on a line of its own, never glued to it (the review of commit 9).
+  await page.evaluate((text) => navigator.clipboard.writeText(text), '3590.00\tکف تازه')
+  await box.focus()
+  await panel.keyboard.press('ControlOrMeta+End')
+  await panel.keyboard.press('ControlOrMeta+V')
+  await expect(rows).toHaveCount(10)
+  await expect(box).toHaveValue('سطح\tمعنی\n')
+  expect(linesOf(login)).toContain('#end,10')
+
+  // The indicator, played: its status file says it drew the ten — the head says so within a read or two.
+  playIndicator(login, day, 10)
+  await expect(panel.locator('[data-levels-drawn]')).toContainText('drawn 10 of 10', { timeout: 12_000 })
 
   // At the size its press asks (320 × 420), in either direction: nothing sideways, the list scrolls, the box stays.
   await panel.setViewportSize(TAB_SIZE)
@@ -168,6 +178,10 @@ test('«اندیکاتور» draws the switches the indicator declares; a press 
   await expect(or.getByRole('checkbox')).not.toBeChecked()
   await expect(or).not.toContainText('as the indicator’s input')
   await expect.poll(() => settingsOf(login)).toContain('prep_or,0')
+
+  // A colour, once the picker closes on it — one save, not one per movement (the review of commit 10).
+  await panel.locator('[data-item="color_level_r"] input[type="color"]').fill('#123456')
+  await expect.poll(() => settingsOf(login)).toContain('color_level_r,#123456')
 
   // «Back to the indicator's inputs»: no override left, the file says none.
   await panel.locator('[data-indicator-reset]').click()

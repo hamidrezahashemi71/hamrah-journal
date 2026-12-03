@@ -52,7 +52,15 @@ describe('a press of the box', () => {
   it('keeps in the box only the lines it did not read — the heading too — as he wrote them, each with why', () => {
     const press = boxPressOf(PASTE, 100, 40, ids)
     expect(press.kept.map((line) => [line.line, line.read === 'heading' ? 'heading' : line.reason])).toEqual([[1, 'heading'], [6, 'noPrice'], [7, 'finer']])
-    expect(press.text).toBe(['سطح\tمعنی', 'x3600\tنادرست', '3607.505\tریزتر'].join('\n'))
+    expect(press.text).toBe(`${['سطح\tمعنی', 'x3600\tنادرست', '3607.505\tریزتر'].join('\n')}\n`)
+  })
+
+  it('leaves a line break after the kept lines, so his next paste starts a line of its own (the review of commit 9)', () => {
+    const first = boxPressOf('سطح\tمعنی\n3640.50\tسقف', 100, 40, ids)
+    expect(first.text).toBe('سطح\tمعنی\n')
+    const second = boxPressOf(`${first.text}3631.50\tسقف قبلی`, 100, 40, ids)
+    expect(second.adds.map((add) => add.price_scaled)).toEqual([363_150])
+    expect(second.kept.map((line) => line.read)).toEqual(['heading'])
   })
 
   it('keeps a line past the room in the box, never half of it', () => {
@@ -132,6 +140,18 @@ describe('the status, read while the tab shows', () => {
     poll.start()
     await flush()
     poll.afterWrite()
+    expect(clock.due()).toEqual([{ ms: STATUS_AFTER_WRITE_MS }])
+  })
+
+  it('keeps the short wait when a write comes while a read is out (the review of commit 9)', async () => {
+    const clock = handClock()
+    let finish: () => void = () => undefined
+    const poll = createStatusPoll(() => new Promise<void>((resolve) => { finish = resolve }), clock)
+    poll.start()
+    poll.afterWrite()
+    expect(clock.due(), 'nothing scheduled while the read is out').toEqual([])
+    finish()
+    await flush()
     expect(clock.due()).toEqual([{ ms: STATUS_AFTER_WRITE_MS }])
   })
 

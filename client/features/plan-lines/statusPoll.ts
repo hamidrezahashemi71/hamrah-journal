@@ -25,6 +25,8 @@ export function createStatusPoll(read: () => Promise<void>, clock: PollClock): S
   let running = false
   let inFlight = false
   let again = false
+  /** A write came while a read was out: the next wait is the short one (the review of commit 9). */
+  let soon = false
   let timer: number | null = null
 
   const schedule = (ms: number): void => {
@@ -52,7 +54,8 @@ export function createStatusPoll(read: () => Promise<void>, clock: PollClock): S
       void once()
       return
     }
-    schedule(STATUS_EVERY_MS)
+    schedule(soon ? STATUS_AFTER_WRITE_MS : STATUS_EVERY_MS)
+    soon = false
   }
 
   return {
@@ -68,7 +71,9 @@ export function createStatusPoll(read: () => Promise<void>, clock: PollClock): S
       timer = null
     },
     afterWrite: () => {
-      if (running) schedule(STATUS_AFTER_WRITE_MS)
+      if (!running) return
+      if (inFlight) soon = true
+      else schedule(STATUS_AFTER_WRITE_MS)
     },
   }
 }
