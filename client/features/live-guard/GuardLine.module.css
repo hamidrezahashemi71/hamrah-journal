@@ -19,6 +19,18 @@
   color: var(--danger);
 }
 
+/*
+ * The guard's time while the last read is not known current — past 20 s, after waking, or MetaTrader not answering
+ * (the owner's decision 3, D-1145): the last read's own warning rust (`MtRead.module.css` `.stale`) and its ⚠. It sits
+ * in the row's one line as the edge's mark does; the row never grows (`.row`, one line high).
+ */
+.faintStale {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--caution);
+}
+
 /* While the side column is not drawn the line is a quiet text button, as the alerts' fold header is. */
 .faintPress {
   display: inline-flex;

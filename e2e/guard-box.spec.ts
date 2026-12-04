@@ -128,9 +128,16 @@ test('the last read: fresh in the ordinary ink; past 20 s in the warning rust wi
   await openDayOf(page, accountId, today)
 
   const time = lastRead(page).locator('[data-mt-read-time]')
+  // «وضعیت روز»'s faint line: its «Watching 12:30» wears the same state, from the same memory (the owner, decision 3; D-1145).
+  const row = page.locator('[data-strip-row="guard"]')
+  const faintTime = row.locator('[data-faint-read]')
   await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'fresh')
   await expect(time).toHaveCSS('color', await tokenColour(page, '--text-primary'))
   await expect(lastRead(page).locator('[data-mt-read-mark]')).toHaveCount(0)
+  await expect(faintTime).toHaveAttribute('data-faint-read', 'fresh')
+  await expect(faintTime.locator('bdi')).toHaveCSS('color', await tokenColour(page, '--text-faint'))
+  await expect(faintTime.locator('[data-faint-read-mark]')).toHaveCount(0)
+  const oneRow = (await row.boundingBox())?.height
   await expect(lastRead(page).locator('[data-mt-read-age]')).toHaveText(/^\d{1,2} s ago$/)
   // An empty day: an empty read cannot be told to be his, so no change line at all (data-integrity-reviewer's MINOR 2) —
   // the day's read in hand first, so the count is not read before it.
@@ -147,7 +154,12 @@ test('the last read: fresh in the ordinary ink; past 20 s in the warning rust wi
   await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
   await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'stale')
   await expect(time).toHaveCSS('color', await tokenColour(page, '--caution'))
+  await expect(faintTime).toHaveAttribute('data-faint-read', 'stale')
+  await expect(faintTime.locator('bdi')).toHaveCSS('color', await tokenColour(page, '--caution'))
+  expect((await row.boundingBox())?.height).toBe(oneRow) // the mark in the row's one line: it never grows
   await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'fresh', { timeout: 10_000 })
+  await expect(faintTime).toHaveAttribute('data-faint-read', 'fresh')
+  await expect(faintTime.locator('[data-faint-read-mark]')).toHaveCount(0)
 
   // The guard's read 25 s old at every answer: the warning rust, the time and the age, with its ⚠ named.
   behindMs = 25_000
@@ -156,6 +168,10 @@ test('the last read: fresh in the ordinary ink; past 20 s in the warning rust wi
   await expect(lastRead(page).locator('[data-mt-read-age]')).toHaveCSS('color', await tokenColour(page, '--caution'))
   await expect(lastRead(page).locator('[data-mt-read-mark]')).toHaveAttribute('aria-label', 'not current')
   await expect(lastRead(page).locator('[data-mt-read-age]')).toHaveText(/^2\d s ago$/)
+  await expect(faintTime).toHaveAttribute('data-faint-read', 'stale')
+  await expect(faintTime.locator('bdi')).toHaveCSS('color', await tokenColour(page, '--caution'))
+  await expect(faintTime.locator('[data-faint-read-mark]')).toHaveAttribute('aria-label', 'not current')
+  await expect(guardLine(page)).toHaveText(/^Risk left 75 % Trades 2 of 3 Watching \d\d:\d\d$/) // its words unchanged
 })
 
 test('folded, its rail says the risk left as a share of the budget, in its state — remembered by this browser', async ({ page }) => {

@@ -544,7 +544,9 @@ Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/G
   risk used cannot be told; the drawing alone with no budget. No box while the guard is off.
 - **The faint line** (`data-strip-row="guard"`, one of «وضعیت روز»'s two reserved rows, D-638 as amended): the risk left as the
   rail's share, the trades of their most, the guard in two words — `--text-faint`, a `--space-2` gap between pairs, **colour
-  only at the edge**; blank on a past day. It never says what the end row under it says (the pause, «پایان روز»). Beside the
+  only at the edge — and on the guard's time while the last read is not known current**: past 20 s, after waking, or
+  MetaTrader not answering, its time (or the word in its place) wears the last read's own `--caution` and ⚠ «به‌روز نیست»,
+  read from the last read's one memory (`useReadMark`, D-1145), in the row's one line; blank on a past day. It never says what the end row under it says (the pause, «پایان روز»). Beside the
   box it is text; with no column it is a press (▸/◂, ▾ open) whose tooltip is the now and whose press opens it in place under
   the line, the cards moving by his press (`hamrah.guardNow`, folded on a fresh browser).
 - **The balance hidden** (A6): no figure that is money — tenths of the day's start: the budget rounded down, the risk used
@@ -553,7 +555,7 @@ Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/G
   the pause or the stop moved off the end row.
 
 ### «آخرین خواندن از متاتریدر» — the start column before the day (GUARD-BOX-1 C5)
-Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtReadLine.tsx`, `client/features/mt-read/ReadParts.tsx`, `client/features/mt-read/MtReadScope.tsx`, `client/features/side-column/StartColumn.tsx`
+Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtReadLine.tsx`, `client/features/mt-read/ReadParts.tsx`, `client/features/mt-read/FaintRead.tsx`, `client/features/mt-read/MtReadScope.tsx`, `client/features/side-column/StartColumn.tsx`
 - **The start column** (D-1143): the side column's mirror, fixed on the day's inline-start side between the rail and the day,
   drawn only while that side leaves `--feed-room` (`useStartColumnFits`), at the side column's layer, its empty width passing
   clicks through. Today only. **CLOCK-1's clock goes first in it**; until then this box stands there alone.

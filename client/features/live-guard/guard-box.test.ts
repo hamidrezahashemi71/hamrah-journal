@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { DayRulesToday } from '../../../shared/schemas/day-mood.ts'
+import { LanguageContext } from '../../app/locale/useWords.ts'
+import type { ReadMark } from '../mt-read/index.ts'
 import { RailFigure } from './GuardBox.tsx'
 import { FaintPairs } from './GuardLine.tsx'
 import { GuardNow } from './GuardNow.tsx'
@@ -110,7 +112,7 @@ describe('with the balance hidden', () => {
 })
 
 describe('«وضعیت روز»\'s faint line', () => {
-  const faint = (over: Partial<GuardNowInput> = {}): string => renderToStaticMarkup(createElement(FaintPairs, { now: guardNowOf(input(over), en), words: en }))
+  const faint = (over: Partial<GuardNowInput> = {}): string => renderToStaticMarkup(createElement(FaintPairs, { now: guardNowOf(input(over), en), words: en, read: null }))
   const nearBudget: BudgetStatus = { ...BUDGET, used: { state: 'known', open_risk_minor: 0, used_minor: 18_000 } }
 
   it('says the risk left as the rail\'s share, the trades of their most, the guard in two words — and not the pause', () => {
@@ -140,5 +142,50 @@ describe('«وضعیت روز»\'s faint line', () => {
     const unread = faint({ status: { ...watching, trades: null, unavailable: ['R6'] } })
     expect(text(unread)).toMatch(/^Risk left 75 % Trades \? Watching \d\d:\d\d$/)
     expect(unread).toContain('data-faint-state="unknown"')
+  })
+})
+
+describe('the faint line\'s time wears the last read\'s state (the owner, 2026-12-04, decision 3; D-1145)', () => {
+  const faint = (over: Partial<GuardNowInput>, read: ReadMark | null): string => renderToStaticMarkup(createElement(LanguageContext, { value: 'en' },
+    createElement(FaintPairs, { now: guardNowOf(input(over), en), words: en, read })))
+  const edgeDay: Partial<GuardNowInput> = { status: { ...watching, budget: { ...BUDGET, used: { state: 'known', open_risk_minor: 0, used_minor: 27_000 } }, trades: { n: 2, max: 2 } } }
+
+  it('fresh: the time faint, as the line — no rust, no mark', () => {
+    const line = faint({}, 'fresh')
+    expect(line).toContain('data-faint-read="fresh"')
+    expect(line).not.toContain('_faintStale_')
+    expect(line).not.toContain('data-faint-read-mark')
+  })
+
+  it('past 20 s, or after waking: the time in the last read\'s rust, its ⚠ named — the words unchanged', () => {
+    const line = faint({}, 'stale')
+    expect(line).toMatch(/data-faint-read="stale"[^>]*>Watching <span class="[^"]*_faintStale_[^"]*"><svg[^>]*aria-label="not current"[^>]*data-faint-read-mark/)
+    expect([...line.matchAll(/_faintStale_/g)]).toHaveLength(1)
+    expect([...line.matchAll(/data-faint-read-mark/g)]).toHaveLength(1)
+    expect(text(line)).toBe(text(faint({}, 'fresh')))
+  })
+
+  it('MetaTrader not answering: no time is read — the word in its place wears the rust and the mark', () => {
+    for (const reason of ['connector', 'terminal'] as const) {
+      const line = faint({ status: { state: 'absent', reason } }, 'silent')
+      expect(line).toMatch(/data-faint-read="silent"><span class="[^"]*_faintStale_[^"]*"><svg[^>]*aria-label="not current"/)
+      expect(text(line)).toBe(reason === 'connector' ? 'Not running' : 'Waiting')
+    }
+    expect(faint({ status: { state: 'unreadable' } }, 'silent')).toContain('_faintStale_')
+  })
+
+  it('the edge keeps its own ink: only the time is the read\'s', () => {
+    const line = faint(edgeDay, 'stale')
+    expect([...line.matchAll(/_faintEdge_/g)]).toHaveLength(2)
+    expect([...line.matchAll(/_faintStale_/g)]).toHaveLength(1)
+  })
+
+  it('while the guard is quiet, or nothing is read: no rust, no mark', () => {
+    const quiet = faint({ status: { state: 'starting' } }, 'quiet')
+    expect(quiet).toContain('data-faint-read="quiet"')
+    expect(quiet).not.toContain('_faintStale_')
+    const none = faint({}, null)
+    expect(none).not.toContain('data-faint-read')
+    expect(none).not.toContain('_faintStale_')
   })
 })
