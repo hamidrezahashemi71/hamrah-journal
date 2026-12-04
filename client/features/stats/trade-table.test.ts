@@ -64,8 +64,12 @@ describe('the balance’s veil, row by row', () => {
     for (const rules of [shown, looked]) expect(table([line({})], rules)).not.toContain('data-veiled')
   })
 
-  it('another account’s rules veil nothing here', () => {
-    expect(table([line({})], veiledRules({ accountId: 'another' }))).not.toContain('data-veiled')
+  // The owner, 2026-12-04 (D-1142): the switch fails CLOSED — another account's read, even one that says «shown», says
+  // nothing of this account. It replaced "another account's rules veil nothing here", which pinned the old fail-open.
+  it('another account’s rules say nothing of this one: hidden until its own read says shown', () => {
+    const html = table([line({})], veiledRules({ accountId: 'another', today: { day: TODAY, balance_shown: true } as DayRulesToday }))
+    for (const figure of MONEY) expect(html).not.toContain(figure)
+    expect(html.match(/data-veiled/g)).toHaveLength(3)
   })
 })
 

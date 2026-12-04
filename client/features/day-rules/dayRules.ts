@@ -12,8 +12,10 @@ import { localDay } from '../../../shared/time.ts'
  *   for this session only: it is held in memory under the account and the day, so a reload or the rollover veils
  *   again, and each look is counted for the day review (`reveals.ts`).
  *
- * **While the rules are still loading, the figures are veiled** — a prop account's balance must not flash on screen
- * before the answer arrives. A read that failed veils nothing: the screen is then as it was before GREEN-2.
+ * **The switch fails CLOSED** (the owner, 2026-12-04; D-1142, replacing "a read that failed veils nothing"): the figures
+ * are veiled until a read of this account's rules has said the balance shows — while it is on its way, after it failed,
+ * and for an account the read is not of. Each figure then wears the hidden form it already has (`Veiled`, R, % of the
+ * day's start); never a wrong number.
  */
 export interface DayRulesState {
   readonly accountId: string | null
@@ -42,7 +44,10 @@ export function useDayRules(accountId: string | null): DayRulesToday | null {
 }
 
 export interface BalanceVeil {
-  /** The balance is off for today — by his switch or by the account's type — whether or not he is looking now. */
+  /**
+   * The balance is off for today — by his switch, by the account's type, or because no read has yet said it shows (fails
+   * closed, D-1142) — whether or not he is looking now.
+   */
   readonly off: boolean
   /** He pressed the eye to look, this session, today. */
   readonly revealed: boolean
@@ -57,13 +62,26 @@ export function useBalanceVeil(accountId: string | null): BalanceVeil {
   const mine = accountId !== null && state.accountId === accountId
   const day = rulesDay(state.today)
   const revealed = mine && state.revealed.has(revealKey(accountId, day))
-  const off = mine && !state.unveiled && (state.status === 'loading' || (state.status === 'ready' && state.today?.balance_shown === false))
+  // Shown only once a read of THIS account's rules said so (D-1142): loading, failed, another account's read — or no
+  // account yet (the header while its account loads) — hides it.
+  const answered = mine && state.status === 'ready'
+  const off = !state.unveiled && !(answered && state.today?.balance_shown === true)
+  // Unread, the broker's day may still be the day before his tab's: that one is hidden too, never an earlier one.
+  const from = answered ? day : dayBefore(day)
   return {
     off,
     revealed,
     reveal: state.reveal,
     hide: state.hide,
     // Today's and later: in the half hour his tab is a day ahead of the broker's, its cards are still the live day's.
-    veiled: (of?: string) => off && !revealed && (of === undefined || of >= day),
+    veiled: (of?: string) => off && !revealed && (of === undefined || of >= from),
   }
+}
+
+/** The calendar day before `day` — UTC arithmetic on the date alone, as `journal/month.ts`' `shiftDay`. */
+function dayBefore(day: string): string {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+  const before = new Date(Date.UTC(year, month - 1, date - 1))
+  const pad = (value: number, width = 2): string => String(value).padStart(width, '0')
+  return `${pad(before.getUTCFullYear(), 4)}-${pad(before.getUTCMonth() + 1)}-${pad(before.getUTCDate())}`
 }

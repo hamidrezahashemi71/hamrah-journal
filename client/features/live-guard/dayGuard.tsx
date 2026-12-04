@@ -21,7 +21,8 @@ export interface DayGuard {
   readonly live: boolean
 }
 
-const DayGuardContext = createContext<DayGuard | null>(null)
+/** Exported for the static-markup tests that draw a host with a read in hand (D-034); the app provides it by `DayGuardScope`. */
+export const DayGuardContext = createContext<DayGuard | null>(null)
 
 export function DayGuardScope({ accountId, day, today, children }: { accountId: string; day: string | null; today: string; children: ReactNode }) {
   const live = day !== null && day === today
