@@ -46,13 +46,28 @@ export function freshId(deps: Pick<CancelDeps, 'db' | 'files' | 'randomBytes'>, 
   }
 }
 
-/** A CANCEL or CANCEL_ALL file in place, for the account's login; its id. Throws, writing nothing, with no token or clock. */
-function writeCancelFile(deps: CancelDeps, accountId: string, login: number, target: string | null, reason: CancelReason, instant: Date): string {
+/**
+ * **A cancel not written because the account's broker clock was never measured** (D-1146) — it names the orders it was
+ * for, so the pass can say it once per order while that lasts, not on every tick; nothing was written.
+ */
+export class NoBrokerClock extends Error {
+  readonly orderIds: readonly string[]
+  constructor(orderIds: readonly string[]) {
+    super(`[executor] the broker’s clock is not known: the cancel of ${orderIds.join(', ')} was not written`)
+    this.orderIds = orderIds
+  }
+}
+
+/**
+ * A CANCEL or CANCEL_ALL file in place, for the account's login; its id. Throws, writing nothing, with no token or clock —
+ * `NoBrokerClock` for the clock, naming `orderIds`, the orders the file was for.
+ */
+function writeCancelFile(deps: CancelDeps, accountId: string, login: number, target: string | null, reason: CancelReason, instant: Date, orderIds: readonly string[]): string {
   const token = deps.token.read()
   if (token === null) throw new Error('[executor] no token is set: the cancel was not written')
   // The account's measured clock, not the guard's last judging: «لغو سفارش» must work while the guard is not reading.
   const offset = clockBasis(listOffsetsFor(deps.db, accountId, login), null)?.storedFrom?.offset_minutes
-  if (offset === undefined) throw new Error('[executor] the broker’s clock is not known: the cancel was not written')
+  if (offset === undefined) throw new NoBrokerClock(orderIds)
   const created = brokerStampIso(brokerNowUnix(instant, offset))
   const id = freshId(deps, login)
   const request: ExecRequest = target === null
@@ -83,8 +98,9 @@ export function writeCancel(
   const pending = orders.filter((order) => order.status === 'PLACED' && order.cancel_id === null && (windowed === 'any-age' || isLiveAt(order, instant.getTime())))
   const first = pending[0]
   if (first === undefined) return []
-  const id = writeCancelFile(deps, first.account_id, login, target === 'one' ? first.id : null, reason, instant)
-  return markCancelled(deps.db, target === 'one' ? [first.id] : pending.map((order) => order.id), id, reason, instant.toISOString())
+  const ids = target === 'one' ? [first.id] : pending.map((order) => order.id)
+  const id = writeCancelFile(deps, first.account_id, login, target === 'one' ? first.id : null, reason, instant, ids)
+  return markCancelled(deps.db, ids, id, reason, instant.toISOString())
 }
 
 /**
@@ -107,7 +123,7 @@ export function cancelByOwner(deps: CancelDeps, order: ExecutorOrder): string[] 
   if (state === 'open' || order.cancel_id === null) return { refused: 'not-live' }
   const spent = { orderId: order.id, spentId: order.cancel_id, atMs: instant.getTime() }
   if (!spentCancelHolds(deps.db, spent)) return { refused: 'not-live' }
-  const id = writeCancelFile(deps, order.account_id, order.login, order.id, 'OWNER', instant)
+  const id = writeCancelFile(deps, order.account_id, order.login, order.id, 'OWNER', instant, [order.id])
   if (replaceSpentCancel(deps.db, { ...spent, newId: id, at: instant.toISOString() })) return [order.id]
   const report = deps.report ?? console.error
   report(new Error(`[executor] the second cancel ${id} of ${order.id} was written, but its row was not swapped`))
@@ -129,7 +145,7 @@ export function retryJournalCancel(deps: CancelDeps, order: ExecutorOrder, due: 
   // One instant for the judging and the writing (the reviewer's note 1 on 0085): the next wait is measured from `at`.
   const take = { orderId: order.id, spentId: order.cancel_id, spentReason: order.cancel_reason, spentTry: order.cancel_try, afterMs: due.afterMs, atMs: Date.parse(at), tryNo: due.tryNo, reason }
   if (!journalTakeHolds(deps.db, take)) return false
-  const id = writeCancelFile(deps, order.account_id, order.login, order.id, reason, instant)
+  const id = writeCancelFile(deps, order.account_id, order.login, order.id, reason, instant, [order.id])
   if (takeForJournal(deps.db, { ...take, newId: id, at })) return true
   const report = deps.report ?? console.error
   report(new Error(`[executor] the journal's try ${String(due.tryNo)} ${id} of ${order.id} was written, but its row was not swapped`))

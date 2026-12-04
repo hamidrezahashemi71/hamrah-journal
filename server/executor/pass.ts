@@ -13,7 +13,7 @@ import { getDayEnd } from '../repository/day-ends.ts'
 import { keptRetcodeOf, markCancelRefused } from '../repository/executor-cancels.ts'
 import { applyAck, listAwaitingAnswers } from '../repository/executor-orders.ts'
 import { getClosure } from '../repository/plan-closures.ts'
-import { writeCancel } from './cancel.ts'
+import { NoBrokerClock, writeCancel } from './cancel.ts'
 import { followChart } from './follow-chart.ts'
 import { announceRefusals, type RefusedCancel } from './refused-notice.ts'
 import { retryRefused } from './retry-pass.ts'
@@ -38,7 +38,10 @@ import { createSettlePass } from './settle-pass.ts'
  *    ticks reads nothing as red: an unread day is not a red one, so nothing is removed on a guess.
  *
  * A failure is reported and the rest of the tick goes on; the next tick tries again (a cancel is marked only once its
- * file is in place, `writeCancel`).
+ * file is in place, `writeCancel`). **A cancel that cannot be written for want of the broker's clock is said once per
+ * order** while that lasts (D-1146) — as a closed plan's old order with no token is not thrown every tick — and still tried
+ * every tick, so it is written the first tick after a clock is measured; an order not met so in a tick is forgotten, and
+ * said again if it is.
  *
  * **A refused cancel is said on the desktop, once** (EXEC-CANCEL-1, D-1090; his rulings of 2026-11-23 14:34 and 14:38): any
  * cancel's — his, a closed plan's, E-6's — each leaves an order the journal meant to remove; one window per moment, naming
@@ -62,6 +65,8 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
   const report = deps.report ?? console.error
   const follow = (order: ExecutorOrder, status: ExecutorOrder['status']): void => { followChart(deps.db, order, status, report) }
   const settle = createSettlePass({ ...deps, report, follow })
+  /** The orders whose cancel was last said to wait for the broker's clock — said again only once forgotten (D-1146). */
+  let unclockedSaid = new Set<string>()
 
   function readAnswers(order: ExecutorOrder, at: string): void {
     for (let n = order.last_ack_n + 1; ; n += 1) {
@@ -129,6 +134,17 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
       const instant = deps.now()
       const at = instant.toISOString()
       const refused: RefusedCancel[] = []
+      // A cancel's failure for want of the clock, said only for an order not said already; any other failure as before.
+      const unclocked = new Set<string>()
+      const failed = (cause: unknown): void => {
+        if (!(cause instanceof NoBrokerClock)) {
+          report(cause)
+          return
+        }
+        const fresh = cause.orderIds.some((id) => !unclockedSaid.has(id) && !unclocked.has(id))
+        for (const id of cause.orderIds) unclocked.add(id)
+        if (fresh) report(cause)
+      }
       // Read once a tick, before the answers: a cancel that cannot be written is neither tried nor thrown every tick (the
       // reviewer's minor 2) — and a read that throws counts as none, reported, so the answers are still read.
       let tokenSet = false
@@ -150,7 +166,7 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
       announceRefusals(deps, refused, report)
       settle(instant)
       // The journal's own refused cancels whose next try is due — after the answers, before any first cancel (D-1100).
-      if (tokenSet) retryRefused(deps, (order) => reasonNowOf(order, instant), instant, report)
+      if (tokenSet) retryRefused(deps, (order) => reasonNowOf(order, instant), instant, failed)
       // Not yet cancelled, at any age (UX-10C, M7: an order whose end never came may still be in MetaTrader). A SENT one is
       // skipped by `writeCancel` until its PLACED answer (M2).
       const unended = listAwaitingAnswers(deps.db).filter((order) => order.cancel_id === null)
@@ -160,7 +176,7 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
         try {
           if (planClosed(order) && (tokenSet || isLiveAt(order, instant.getTime()))) writeCancel(deps, order.login, [order], 'PLAN_CLOSED', 'one', 'any-age')
         } catch (cause: unknown) {
-          report(cause)
+          failed(cause)
         }
       }
       const byAccount = new Map<string, ExecutorOrder[]>()
@@ -172,9 +188,10 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
         try {
           dayGate(accountId, Number(login), orders, instant)
         } catch (cause: unknown) {
-          report(cause)
+          failed(cause)
         }
       }
+      unclockedSaid = unclocked
     },
   }
 }
