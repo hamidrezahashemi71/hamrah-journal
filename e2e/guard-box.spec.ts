@@ -2,10 +2,11 @@ import { expect, test, type Locator, type Page, type Route } from '@playwright/t
 
 import { GUARD_BOX_OPEN_KEY } from '../client/features/live-guard/guardFolds.ts'
 import type { GuardStatus } from '../shared/live-guard/status.ts'
+import { nowIsoWithOffset } from '../shared/time.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { guardLine, guardNow } from './guard-now.ts'
 import { tokenColour } from './helpers.ts'
-import { todayAndYesterday } from './journal-api.ts'
+import { postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
  * **The guard's now: a box under «سشن‌ها», and «وضعیت روز»'s one faint line** (GUARD-BOX-1 §2.2–§2.3, his rulings of
@@ -17,7 +18,11 @@ import { todayAndYesterday } from './journal-api.ts'
  * screen: where the box stands, what it says at each width, and that the faint line's press is the same now.
  *
  * The account's day: a budget of 2,000.00 with 496.00 used — 75 % of it left, calm; trade 2 of 3 — near; the daily
- * drawdown 1.2 % of 5 % — calm; the total 10.0 % of 12 % — at the edge. No stale case here: that is C5's.
+ * drawdown 1.2 % of 5 % — calm; the total 10.0 % of 12 % — at the edge.
+ *
+ * **«آخرین خواندن از متاتریدر»** (C5, D-1143) stands on the day's other side, in the start column: its time is the stubbed
+ * status's `at` — 12:30:00 here, as the guard's sentence says; its state is the run's distance from 12:30, so the fresh,
+ * stale and waking case answers an `at` of the moment of each request, or 25 s before it.
  */
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 const WIDE = { width: 1440, height: 900 }
@@ -36,16 +41,18 @@ const watching = (accountId: string, day: string): GuardStatus => ({
   reader: 'answering', recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })
 
-async function guardedDay(page: Page, name: string): Promise<{ accountId: string; today: string; yesterday: string }> {
+/** `at`: the guard's read as each request is answered — fixed at 12:30 unless the case says otherwise. */
+async function guardedDay(page: Page, name: string, at?: () => string): Promise<{ accountId: string; today: string; yesterday: string }> {
   const { today, yesterday } = todayAndYesterday()
   const accountId = await accountByApi(page, name, NO_RULES)
   await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({
-    json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: watching(accountId, today) },
+    json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: { ...watching(accountId, today), ...(at === undefined ? {} : { at: at() }) } },
   }))
   return { accountId, today, yesterday }
 }
 
 const box = (page: Page): Locator => page.locator('[data-side-column] [data-guard-box]')
+const lastRead = (page: Page): Locator => page.locator('[data-start-column] [data-mt-read="box"]')
 const MEASURES = ['Risk left 1,504.00 of 2,000.00 USD', 'Trades 2 of 3', 'Daily drawdown 1.2 % of 5 %', 'Total drawdown 10.0 % of 12 %']
 const STATES = ['calm', 'near', 'calm', 'edge']
 
@@ -96,8 +103,60 @@ for (const size of [WIDE, { width: 1920, height: 1080 }]) {
     await expect(page.locator('[data-strip-row="guard"] button')).toHaveCount(0)
     await expect(page.locator('[data-guard-disclosure]')).toHaveCount(0)
     await expect(page.locator('[data-guard-now]')).toHaveCount(1)
+
+    // C5 (D-1143): the last read from MetaTrader on the day's OTHER side — the start column, between the rail and the
+    // day, disjoint from both; its line not repeated in the box's now while it is drawn.
+    await expect(lastRead(page)).toBeVisible()
+    await expect(lastRead(page).locator('[data-mt-read-time]')).toHaveText('12:30:00')
+    await expect(page.locator('[data-mt-read="line"]')).toHaveCount(0)
+    const [start, rail] = [await boxOf('[data-start-column] [data-mt-read="box"]'), await boxOf('[data-rail]')]
+    if (start === null || rail === null) throw new Error('the start box and the rail are drawn')
+    if (rtl) {
+      expect(start.x).toBeGreaterThanOrEqual(day.x + day.width)
+      expect(start.x + start.width).toBeLessThanOrEqual(rail.x)
+    } else {
+      expect(start.x + start.width).toBeLessThanOrEqual(day.x)
+      expect(start.x).toBeGreaterThanOrEqual(rail.x + rail.width)
+    }
   })
 }
+
+test('the last read: fresh in the ordinary ink; past 20 s in the warning rust with ⚠; after the page wakes, not fresh until the next read', async ({ page }) => {
+  await page.setViewportSize(WIDE)
+  let behindMs = 0
+  const { accountId, today } = await guardedDay(page, 'Last read', () => nowIsoWithOffset(new Date(Date.now() - behindMs)))
+  await openDayOf(page, accountId, today)
+
+  const time = lastRead(page).locator('[data-mt-read-time]')
+  await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'fresh')
+  await expect(time).toHaveCSS('color', await tokenColour(page, '--text-primary'))
+  await expect(lastRead(page).locator('[data-mt-read-mark]')).toHaveCount(0)
+  await expect(lastRead(page).locator('[data-mt-read-age]')).toHaveText(/^\d{1,2} s ago$/)
+  // An empty day: an empty read cannot be told to be his, so no change line at all (data-integrity-reviewer's MINOR 2) —
+  // the day's read in hand first, so the count is not read before it.
+  await expect(page.getByText('Nothing logged on this day yet. Start with a card.')).toBeVisible()
+  await expect(lastRead(page).locator('[data-mt-read-change]')).toHaveCount(0)
+  await expect(lastRead(page).getByRole('button')).toHaveCount(0) // no press to read again (Q1 = A)
+  // A card of his on the day, and no fill, close or move: «No change today», with nothing to go to.
+  await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: 'A note of his' })
+  await page.reload()
+  await expect(lastRead(page).locator('[data-mt-read-change="none"]')).toHaveText('No change today')
+  await expect(lastRead(page).getByRole('button')).toHaveCount(0)
+
+  // Waking (a tab shown again, a laptop opened): the read in hand is not known current until the next one arrives.
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'stale')
+  await expect(time).toHaveCSS('color', await tokenColour(page, '--caution'))
+  await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'fresh', { timeout: 10_000 })
+
+  // The guard's read 25 s old at every answer: the warning rust, the time and the age, with its ⚠ named.
+  behindMs = 25_000
+  await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'stale', { timeout: 10_000 })
+  await expect(time).toHaveCSS('color', await tokenColour(page, '--caution'))
+  await expect(lastRead(page).locator('[data-mt-read-age]')).toHaveCSS('color', await tokenColour(page, '--caution'))
+  await expect(lastRead(page).locator('[data-mt-read-mark]')).toHaveAttribute('aria-label', 'not current')
+  await expect(lastRead(page).locator('[data-mt-read-age]')).toHaveText(/^2\d s ago$/)
+})
 
 test('folded, its rail says the risk left as a share of the budget, in its state — remembered by this browser', async ({ page }) => {
   await page.setViewportSize(WIDE)
@@ -135,10 +194,15 @@ test('at 1280 there is no box: the faint line is a press, and it opens the same 
   await expect(press).toHaveAttribute('aria-label', 'The live guard now — press for all of it')
   await expect(guardLine(page)).toHaveText('Risk left 75 % Trades 2 of 3 Watching 12:30')
 
+  await expect(page.locator('[data-start-column]')).toHaveCount(0)
   const cardsBefore = await page.locator('[data-alert-strip]').boundingBox()
   const now = await guardNow(page)
-  // The same now, line for line, with the same markers on the same text.
-  expect(await now.locator(':scope > *').allTextContents()).toEqual(inBox)
+  // The same now, line for line, with the same markers on the same text — and, with no start column here, the last read
+  // from MetaTrader as its last line (§2.6, D-1143).
+  const atNarrow = await now.locator(':scope > *').allTextContents()
+  expect(atNarrow.slice(0, -1)).toEqual(inBox)
+  await expect(now.locator(':scope > :last-child')).toHaveAttribute('data-mt-read', 'line')
+  await expect(now.locator('[data-mt-read="line"] [data-mt-read-time]')).toHaveText('12:30:00')
   await expect(now.locator('[data-measure]')).toHaveText(MEASURES)
   await expect(press).toHaveAttribute('aria-label', 'Fold')
   // His press moved what is under it down, as the alerts' fold does; pressed again, it folds.
@@ -154,4 +218,6 @@ test('a past day has no box, and its faint line\'s row is blank', async ({ page 
   await expect(page.locator('[data-side-column] [data-sessions-box]')).toBeVisible()
   await expect(page.locator('[data-guard-box]')).toHaveCount(0)
   await expect(page.locator('[data-strip-row="guard"]')).toBeEmpty()
+  await expect(page.locator('[data-start-column]')).toHaveCount(0)
+  await expect(page.locator('[data-mt-read]')).toHaveCount(0)
 })

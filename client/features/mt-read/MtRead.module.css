@@ -1,0 +1,111 @@
+/*
+ * «آخرین خواندن از متاتریدر» (GUARD-BOX-1 §2.6; D-1143): the box in the start column and the line in the guard's now.
+ * The time prominent in the ordinary ink while fresh; past 20 s the time and its age in the warning rust with ⚠ — the
+ * caution token, never the danger one: a read not known current is a warning, not a loss. No new token.
+ */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  pointer-events: auto;
+}
+
+.box p {
+  margin: 0;
+}
+
+/* The title, faint and small, as a side box's heading: its hairline under it. */
+.title {
+  margin: 0;
+  padding-block-end: var(--space-1);
+  border-block-end: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+
+/* The read's time: prominent in the box — 15 px, semibold, tabular. */
+.time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fresh {
+  color: var(--text-primary);
+}
+
+.stale,
+.silent {
+  color: var(--caution);
+}
+
+.silent {
+  font-weight: var(--weight-semibold);
+}
+
+.faint {
+  color: var(--text-faint);
+}
+
+.quiet {
+  color: var(--text-secondary);
+}
+
+.mark {
+  align-self: center;
+  flex: none;
+}
+
+/* The last change: small and secondary; in the box a press to its card, as the feed's lines. */
+.change {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.press {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.press:hover,
+.press:focus-visible {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+/* The line in the guard's now: pairs that wrap only between pairs (UI_DESIGN_SYSTEM §4), its time at the line's size. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  margin: 0;
+}
+
+.pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.line .time {
+  font-size: var(--text-sm);
+}

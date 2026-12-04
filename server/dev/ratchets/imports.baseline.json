@@ -322,7 +322,6 @@
       "client/features/journal/DaySideColumn.tsx -> client/features/mistakes-box/MistakesBox.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/position-feed/PositionFeed.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/sessions/SessionsBox.tsx",
-      "client/features/journal/DaySideColumn.tsx -> client/features/side-column/SideColumn.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/tips/LikedTips.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/tips/TipsProvider.tsx",
       "client/features/journal/DaySideColumn.tsx -> client/features/wait/WaitBox.tsx",

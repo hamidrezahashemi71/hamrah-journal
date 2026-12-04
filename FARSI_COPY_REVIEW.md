@@ -6468,3 +6468,27 @@ English is the source (O4). Kept, not reviewed again: the box's title «نگهب
 | **25** | `now.faint.close` (same) | the open disclosure's fold | Fold | جمع کردن *(§75)* |
 
 Row 4's «؟» is drawn from a key of its own, `now.unknownFigure` («؟»; "?" in English) — on the rail, on a measure whose figure cannot be told, and on the faint line — the mark the approved row names, not a new word (C4, D-1141).
+
+## 161. GUARD-BOX-1 C5 — «آخرین خواندن از متاتریدر», the last read from MetaTrader in a start column before the day (D-1143) — **APPROVED by the owner, 2026-12-04 18:35, every row as proposed** (BATCH 5, session 3; the plan's §6 rows 26–39, row 31 cut with the press; rows 40–41 added in the build; shown to him in one table and asked once before the session's last commit)
+
+English is the source (O4). Kept, not reviewed again: the guard's two words in the box while it reads no account of his (§160 rows 18–23); «#NN» as the feed writes it (§74). Every figure Latin and isolated (`ltr`, D-1139); the time to the second, his clock. No press to read again in this section: its words are GUARD-READ-1's (the plan's §6 last row).
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **26** | `title` (`client/features/mt-read/locale/fa.ts`) | the start column's box title; the line's name in the guard's now | Last read from MetaTrader | آخرین خواندن از متاتریدر *(his)* |
+| **27** | `ago(seconds)` (same) | the read's age beside its time, under a minute («{s}» isolated) | {s} s ago | {s} ثانیه پیش |
+| **28** | `agoMin(minutes)` (same) | the same, a minute and after | {m} min ago | {m} دقیقه پیش |
+| **29** | `silent` (same) | the connector, MetaTrader or its route not answering, or an answer it cannot read — in the warning ink | MetaTrader is not answering | متاتریدر جواب نمی‌دهد *(his)* |
+| **30** | `lastAnswer(time)` (same) | faint after row 29: the last answer this visit saw | last answer {time} | آخرین پاسخ {time} |
+| **32** | `lastChange(time, number, what)` (same) | under the time: the newest of today's position events; in the box a press to its card | Last change {time} · {number} {what} | آخرین تغییر {time} · {number} {what} |
+| **33** | `what.fill` (same) | row 32's {what}: a fill | filled | پر شد *(§150)* |
+| **34** | `what.partial` (same) | a partial close | part closed | بخشی بسته شد |
+| **35** | `what.closed` (same) | a close | closed | بسته شد *(§74)* |
+| **36** | `what.sl` (same) | a stop moved | stop moved | حد ضرر جابه‌جا شد |
+| **37** | `what.tp` (same) | a target moved | target moved | حد سود جابه‌جا شد |
+| **38** | `noChange` (same) | in place of row 32 on a day with no event | No change today | امروز تغییری نبوده |
+| **39** | `lastChangeHint` (same) | row 32's and row 38's tooltip: what it covers | Today’s fills, closes and stop or target moves | پر شدن، بستن و جابه‌جایی حد ضرر یا حد سودِ امروز |
+| **40** | `what.exit` (same) | a closing deal whose volume is not known — the feed's own «exit», which claims neither a partial nor a close | exit | خروج *(§74's word)* |
+| **41** | `stale` (same) | the ⚠'s name beside a read past 20 s, or not seen since the page woke — never colour alone | not current | به‌روز نیست |
+
+Rows 40 and 41 are the build's: the feed has a fifth event the plan's list did not name (row 40, §74's word kept), and the warning mark needs a name (row 41).

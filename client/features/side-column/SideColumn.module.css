@@ -18,6 +18,26 @@
   pointer-events: none;
 }
 
+/*
+ * The start column (GUARD-BOX-1 C5, D-1143): the mirror, on the day's inline-start side between the rail and the day.
+ * `--start-edge` is the day column's inline-start edge from the window's; the column stands the same half of
+ * `--feed-room`'s spare from the day as the side column does on the other side.
+ */
+.start {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--start-edge) - var(--feed-inline-size) - (var(--feed-room) - var(--feed-inline-size)) / 2);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  inline-size: var(--feed-inline-size);
+  max-block-size: 100vh;
+  padding-block: var(--space-4);
+  overflow-y: auto;
+  pointer-events: none;
+}
+
 .box {
   display: flex;
   flex-direction: column;

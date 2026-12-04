@@ -123,7 +123,8 @@ function stopOf(rules: DayRulesToday | null, status: GuardStatus | null, account
   return stop === 'DAY_END' ? { reason: 'DAY_END' } : null
 }
 
-function wordOf(status: GuardStatus | null, accountId: string): GuardWord | null {
+/** The guard in two words — the faint line's, and «آخرین خواندن از متاتریدر»'s while it reads no account of his (D-1143). */
+export function wordOf(status: GuardStatus | null, accountId: string): GuardWord | null {
   if (status === null || status.state === 'off') return null
   if (status.state === 'watching') return status.account_id === accountId ? { key: 'watching', at: clockTime(status.at) } : { key: 'otherAccount' }
   if (status.state === 'starting') return { key: 'starting' }

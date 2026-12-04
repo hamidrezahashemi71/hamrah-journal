@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { clockAt, SIM_CLOCK_API, SimClockSchema, type SimClock, type SimClockOp } from '../../../shared/sim/clock.ts'
 import { SIM_TRADE_API, SimTradeAnswerSchema, type SimTrade, type SimTradeAnswer } from '../../../shared/sim/trade.ts'
+import { markPlayedClock } from '../../app/clockKind.ts'
 
 /**
  * **What the page knows of the simulator: only what its clock says** (SIM-1, D-735). The SIM journal's page loads
@@ -16,6 +17,9 @@ const simOf = (): SimWindow['__hamrahSim'] => (window as unknown as SimWindow)._
 
 /** True on the simulator's page; false on his journal's. Fixed for the page's life. */
 export const isSim = (): boolean => simOf() !== undefined
+
+// The page's `Date` is the played clock here (D-735): core's slot says so to whatever measures an age (D-1143).
+if (typeof window !== 'undefined' && isSim()) markPlayedClock()
 
 export function simClock(): SimClock | null {
   return simOf()?.clock ?? null

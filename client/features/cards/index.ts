@@ -11,3 +11,8 @@ export { PLAN_PRICE_WORDS } from './kinds/plan/prices/locale/index.ts'
 /** A duration in his words — «12 s», «3 min 5 s» — and those words: the stop lines' (UX-8), «سطوح»'s «… پیش» too (CHART-1). */
 export { durationText } from './kinds/trade/stops/stopLines.ts'
 export { STOP_WORDS } from './kinds/trade/stops/locale/index.ts'
+/** The day read's cards and its stored stop and target moves — the last change from MetaTrader reads them (GUARD-BOX-1 C5, D-1143). */
+export { useDayCards } from './dayCards.ts'
+export { useDayLevelMoves } from './kinds/trade/stops/levelMoves.ts'
+/** A stamp's clock to the second, as written — «آخرین خواندن از متاتریدر»'s time (D-1143). */
+export { clockTimeSeconds } from './time.ts'

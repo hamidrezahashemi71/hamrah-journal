@@ -1,9 +1,11 @@
 import { createContext, useContext, type ReactNode } from 'react'
 
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Resource } from '../../app/useResource.ts'
 import { useWeightInputs } from '../day-context/useWeightInputs.ts'
 import { useConditionSound } from '../plan-conditions/sound.ts'
 import type { WeightInputs } from '../day-context/weightInputs.ts'
+import { MtReadScope } from '../mt-read/index.ts'
 import type { AlertsAnswer } from './api.ts'
 import { useGuardChanges } from './recorded.ts'
 import { useAlerts } from './useAlerts.ts'
@@ -14,6 +16,9 @@ import { useAlerts } from './useAlerts.ts'
  * pollers, so the read is held here — once per day panel — and both take it from this context.
  *
  * `live` is today's view: a past day's alerts are a record, read once, and carry no status about now.
+ *
+ * It holds the day's memory of the guard's last read too (`MtReadScope`, GUARD-BOX-1 C5, D-1143): today's status only, so
+ * «آخرین خواندن از متاتریدر» and its one timer exist on today alone.
  */
 export interface DayGuard {
   readonly alerts: Resource<AlertsAnswer | null>
@@ -24,7 +29,14 @@ export interface DayGuard {
 /** Exported for the static-markup tests that draw a host with a read in hand (D-034); the app provides it by `DayGuardScope`. */
 export const DayGuardContext = createContext<DayGuard | null>(null)
 
-export function DayGuardScope({ accountId, day, today, children }: { accountId: string; day: string | null; today: string; children: ReactNode }) {
+export function DayGuardScope({ accountId, day, today, instruments, children }: {
+  accountId: string
+  day: string | null
+  today: string
+  /** The account's instruments: a stop or target move is an event only with its price scale (the feed's rule). */
+  instruments: readonly Instrument[]
+  children: ReactNode
+}) {
   const live = day !== null && day === today
   const alerts = useAlerts(accountId, day, live)
   // What the server changed by itself — a card the guard wrote, the clock measured, the calendar fresh — re-reads the
@@ -34,7 +46,11 @@ export function DayGuardScope({ accountId, day, today, children }: { accountId: 
   useConditionSound(live ? alerts.data?.plan_conditions : undefined, day)
   // What a size is weighted by (CTX-1). With no day there is nothing to size, so nothing is read.
   const weights = useWeightInputs(day === null ? undefined : accountId, alerts.data?.guard ?? null)
-  return <DayGuardContext.Provider value={{ alerts, weights, live }}>{children}</DayGuardContext.Provider>
+  return (
+    <DayGuardContext.Provider value={{ alerts, weights, live }}>
+      <MtReadScope accountId={accountId} day={day} status={live ? (alerts.data?.guard ?? null) : null} instruments={instruments}>{children}</MtReadScope>
+    </DayGuardContext.Provider>
+  )
 }
 
 /** Null outside a day panel. */

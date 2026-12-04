@@ -1,11 +1,13 @@
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { DayFilter } from '../card-filter/useCardFilter.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
-import { GuardBox } from '../live-guard/index.ts'
+import { GuardBox, GuardWord } from '../live-guard/index.ts'
 import { MistakesBox } from '../mistakes-box/MistakesBox.tsx'
+import { MtReadBox } from '../mt-read/index.ts'
+import { useGoToCard } from '../position-feed/index.ts'
 import { PositionFeed } from '../position-feed/PositionFeed.tsx'
 import { SessionsBox } from '../sessions/SessionsBox.tsx'
-import { SideColumn } from '../side-column/SideColumn.tsx'
+import { SideColumn, StartColumn } from '../side-column/index.ts'
 import { SignalsBox, useSignals } from '../signals/index.ts'
 import { LikedTipsBox } from '../tips/LikedTips.tsx'
 import { useTips } from '../tips/TipsProvider.tsx'
@@ -18,6 +20,8 @@ import type { DayView } from './api.ts'
  * tips directly under it (MENTOR-1B, SMB7 item 3, as ruled); then the sessions now (FIELD-3), the guard's now — today only
  * (GUARD-BOX-1, D-1141: under «سشن‌ها», ruled 2026-11-23 15:33) — the waiting list (WAIT-1),
  * today's position events (FIELD-1G, D-624 — today only, UX-11 item 30), and the day's shadow signals (SIG-A, D-856; on every day since SIG-HIST-1, D-1075 — folded on a past day).
+ * On the other side of the day, the start column: «آخرین خواندن از متاتریدر» — today only, nothing while the guard is off
+ * (GUARD-BOX-1 C5, D-1143; CLOCK-1's clock goes above it).
  * Moved out of `DayPanel.tsx` whole when a fourth box took that file past its ceiling; «گفت‌وگو» left it for its own
  * floating button (UX-7 item 5, D-850).
  */
@@ -34,7 +38,10 @@ export function DaySideColumn({ accountId, day, today, currency, view, instrumen
   // Read here, outside the column, so a drawn column asks for nothing a narrow window does not (SIG-A, D-857).
   const signals = useSignals(accountId, day, true) // every day (SIG-HIST-1, D-1075): the day's list, folded on a past day
   const tips = useTips() // today's look, held by the app (MENTOR-1B) — the column reads nothing of its own
+  const goTo = useGoToCard(folds, filter)
   return (
+    <>
+    {day === today && <StartColumn><MtReadBox quiet={<GuardWord accountId={accountId} />} onGo={goTo} /></StartColumn>}
     <SideColumn>
       {view !== null && <MistakesBox cards={view.cards} folds={folds} filter={filter} />}
       {day === today && tips !== null && tips.day !== null && <LikedTipsBox tips={tips.tips} />}
@@ -44,5 +51,6 @@ export function DaySideColumn({ accountId, day, today, currency, view, instrumen
       {day === today && <PositionFeed accountId={accountId} day={day} view={view} instruments={instruments} folds={folds} filter={filter} />}
       <SignalsBox key={day} view={signals.data} accountId={accountId} instruments={instruments} today={day === today} />
     </SideColumn>
+    </>
   )
 }

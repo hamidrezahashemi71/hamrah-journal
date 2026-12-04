@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { attributeText, ltr } from '../../app/locale/isolate.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { Icon } from '../../design/icons/index.ts'
+import { MtReadLine } from '../mt-read/index.ts'
+import { useStartColumnFits } from '../side-column/index.ts'
 import type en from './locale/en.ts'
 import type { GuardNow as Now, Measure, MeasureState, Stop } from './now/guardNow.ts'
 import styles from './GuardNow.module.css'
@@ -17,8 +19,11 @@ type GuardWords = Words<typeof en>
  * Colour for a measure's state, by his word (D-140 / D-031 amended for this box only): calm in the ordinary ink, near in
  * the warning rust with ⚠, at the edge in the danger ink with the filled alert; never green. The mark carries the state's
  * word, so it is never colour alone. The floating figure is a small line — not emphasised (ruled).
+ *
+ * Last, wherever the start column is not drawn, «آخرین خواندن از متاتریدر» as one line (§2.6, D-1143).
  */
 export function GuardNow({ now, words }: { now: Now; words: GuardWords }) {
+  const start = useStartColumnFits()
   return (
     <div className={styles.now} data-guard-now>
       {now.stop !== null && <p className={styles.stop} data-guard-stop={now.stop.reason}>{stopText(now.stop, words)}</p>}
@@ -33,6 +38,7 @@ export function GuardNow({ now, words }: { now: Now; words: GuardWords }) {
       {now.small.map((line) => (
         <p key={line.key} className={styles.small} data-guard-small={line.key} {...markerOf(line.marker)} title={line.hint ?? undefined}>{line.line}</p>
       ))}
+      {!start.fits && <MtReadLine />}
     </div>
   )
 }

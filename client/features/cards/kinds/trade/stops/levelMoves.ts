@@ -17,3 +17,8 @@ export function useLevelMoves(positionTicket: string | null): readonly TimelineM
   const moves = useContext(LevelMovesContext)
   return positionTicket === null ? NONE : (moves[positionTicket] ?? NONE)
 }
+
+/** Every position's moves in the day read — for a reader of the whole day (the last change from MetaTrader, D-1143). */
+export function useDayLevelMoves(): LevelMovesByPosition {
+  return useContext(LevelMovesContext)
+}

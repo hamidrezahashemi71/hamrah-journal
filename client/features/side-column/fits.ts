@@ -18,3 +18,13 @@ export function pxOf(token: string): number | null {
   const match = /^(\d+)px$/.exec(token.trim())
   return match === null ? null : Number(match[1])
 }
+
+/**
+ * **The room before the column** (GUARD-BOX-1 C5, the start column; D-1143): between the navigation rail's inline-end edge
+ * and the column's inline-start edge — the rail's right to the column's left in English, the column's right to the
+ * rail's left in Farsi. The rail put away is a box of no width at the window's inline-start edge, so the room is then the
+ * window's from that edge.
+ */
+export function roomBefore(column: { readonly left: number; readonly right: number }, rail: { readonly left: number; readonly right: number }, direction: 'rtl' | 'ltr'): number {
+  return Math.floor(direction === 'rtl' ? rail.left - column.right : column.left - rail.right)
+}

@@ -142,7 +142,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       The day's one read of the guard (FIELD-1B, D-580), around the header too since UX-6A (D-809): its strip is inside
       «وضعیت روز», and the open #trade cards in the day panel read the same status.
     */}
-    <DayGuardScope accountId={accountId} day={day} today={today}>
+    <DayGuardScope accountId={accountId} day={day} today={today} instruments={instrumentRows}>
     <NoInstrumentScope accountId={accountId} instruments={instruments.data}>{/* TERM-1 item 4: one root cause, one line */}
     <div className={styles.page}>
       {/*

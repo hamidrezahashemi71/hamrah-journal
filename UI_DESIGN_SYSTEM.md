@@ -552,6 +552,27 @@ Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/G
 - Don't: a fifth emphasised figure; green for "fine"; the now drawn twice in one host; a press to read again here (Q1 = A);
   the pause or the stop moved off the end row.
 
+### «آخرین خواندن از متاتریدر» — the start column before the day (GUARD-BOX-1 C5)
+Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtReadLine.tsx`, `client/features/mt-read/ReadParts.tsx`, `client/features/mt-read/MtReadScope.tsx`, `client/features/side-column/StartColumn.tsx`
+- **The start column** (D-1143): the side column's mirror, fixed on the day's inline-start side between the rail and the day,
+  drawn only while that side leaves `--feed-room` (`useStartColumnFits`), at the side column's layer, its empty width passing
+  clicks through. Today only. **CLOCK-1's clock goes first in it**; until then this box stands there alone.
+- **The box** (`data-mt-read="box"`, not foldable, no `SideBox` fold): the title `--text-faint` `--text-xs` over a hairline; the
+  time of the guard's last answered read (his clock, to the second) **prominent** — `--text-base`, semibold, tabular, isolated,
+  `--text-primary`; its age «3 ثانیه پیش» `--text-faint` beside it, stepping once a second (and at the bound); under it the last change
+  («آخرین تغییر 14:22 · #03 پر شد», `--text-xs`, `--text-secondary`), a press to its card as the feed's lines, what it covers
+  as its tooltip; «امروز تغییری نبوده» when nothing changed — and no change line at all until a card of his on the day is
+  in hand (an empty read cannot be told to be his).
+- **Stale** — past 20 s, or not seen since the page woke: the time and the age in `--caution` with ⚠ named «به‌روز نیست»;
+  **never the fresh ink on a read not known current**. **Silent** (MetaTrader or its connector not answering): «متاتریدر جواب
+  نمی‌دهد», `--caution`, semibold, «آخرین پاسخ …» faint after it when this visit saw one. Starting, another account, not bound:
+  the guard's two words (§160). The guard off: nothing drawn. No money.
+- **Where the start column is not drawn** the same read is one line (`data-mt-read="line"`) at the end of the guard's now — the
+  side box, the faint line's disclosure, its tooltip — pairs that wrap only between pairs; its last change text, not a press;
+  nothing while the guard is not reading his account (the now's sentence says it).
+- Don't: a press to read again (none drawn, not a disabled one, until GUARD-READ-1); a second timer; the danger ink for a stale
+  read; the line and the box on one screen.
+
 ### Chat panel («گفت‌وگو»)
 Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/ChatPanel.tsx`
 - A floating button on today's tab, bottom-start beside the sidebar's (its name and tooltip «باز کردن گفت‌وگو»), above
