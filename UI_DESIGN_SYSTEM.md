@@ -287,6 +287,7 @@ Source: `client/design/Speaker.tsx` · Exports: `Speaker`
 - **Icon only.** `label` — what it voices, the same in both states — is the accessible name and the tooltip's first line;
   `hint` — the state and what a press does — the tooltip's second line. **`aria-pressed="true"` means the voice is on**,
   for every speaker. `voice` is its `data-voice` marker. One press flips it; what the press writes is the caller's.
+  `onToggle` is handed the click, so a speaker on a `<summary>` cancels it and never opens or closes the run (D-1137).
 - A thin composition of `Tooltip` and `Icon`, as `IconButton`'s `mark` is — not a variant of it (`mark` fills behind the
   glyph when pressed; a voice does not). Styles: `Speaker.module.css`.
 - Do: every voice's switch is this (§4 «A voice: the speaker»). Don't: a word button or a checkbox for a voice; the bell
@@ -685,6 +686,11 @@ Source: `client/features/tips/TipCard.tsx`, `client/features/tips/TipsProvider.t
   ruling, 2026-11-24 06:55); two fills of one tick are one window, two lines, one chime. Its switch is Settings → the
   account → «اعلان‌ها» (on by default); it sounds on a stopped day and with a position open; a trade with no plan makes no
   sound. No stacking rule yet: a day of fills can lie in the corner, the latest on top (NOTIF-1's).
+- **And a new shadow signal** (DESK-NOTIFY-1 part A, D-1136): «10:44 · XAUUSD خرید · سایه», the marks «E1 · SL · TP» on a line
+  of their own, the signal bar's broker minute «کندل 10:42 بروکر» in the mentor's place; no mark, no sound, no answer row; the
+  tip's own seconds, paused under the pointer (a signal is an invitation that expires); its one press «باز کردن ژورنال» opens
+  the signal's day. Only by the signals box's speaker (off by default); never on a stopped or paused day, never after its
+  8 minutes; held while the journal cannot tell whether the day is stopped, and in the tips' calm hold.
 - **The day's useful tips** (SMB7 item 3): a `SideBox` beside the day's cards, today only — his liked tips, quiet —
   directly under the mistakes box (SMB7-A, R4).
 - Don't: a tip in the sticky foot (it would lie over the cards — S5); a tip that pulses, counts down or colours itself;
@@ -925,8 +931,12 @@ Source: `client/features/settled-link/SettledTradeLine.tsx`, `client/features/se
 - Don't: a colour of money for the pair; a line to another day; drawing the result under its trade (that is attach's).
 
 ### A silenced alert (UX-8 B1)
-Source: `client/features/live-guard/AlertRow.tsx`, `client/features/live-guard/alertFold.ts`
-- After «ساکت تا پایان روز» the alert's line stays in the day's list in `--text-secondary` at regular weight, and is not
+Source: `client/features/live-guard/AlertRow.tsx`, `client/features/live-guard/alertFold.ts`, `client/features/live-guard/MuteTodayToggle.tsx`
+- **Its switch is the alert's voice** (DESK-NOTIFY-1B, D-1137): the `Speaker` at the line's end — on while the alert may reach
+  him; pressed, the crossed speaker one step fainter, its tooltip «ساکت تا پایان روز بروکر — برای شنیدن دوباره بزنید.» — never
+  the words on the line. Its 24-px box is centred on the 11-px line (a box with no text has no baseline) and its glyph stays
+  inside the line's height. Offered only on a line that reached the Telegram step, as before.
+- After silencing, the alert's line stays in the day's list in `--text-secondary` at regular weight, and is not
   pinned while the list is folded; for R29, the mood gate's banner is not drawn for the rest of that broker day. The rule
   still holds (S6): silence quiets the voice, never the gate.
 - Don't: removing the line; a strikethrough; hiding the gate's row on the send dialog.
@@ -945,8 +955,17 @@ Source: `client/design/Speaker.tsx`, `client/features/settings/voices/VoicesBloc
 - **No switch is the desktop door's** (D-1095): each voice checks its own before it speaks. EXEC-CANCEL-1's refused-cancel
   window has none, by his ruling — it is about a live order.
 - Its users are listed here as they are built: **Settings → the account → «اعلان‌ها»** (D-1097) — one row, «صدای پر شدن
-  پلن», on by default, the account's on the server (0084); DESK-NOTIFY-1B converts the guard's «ساکت تا پایان روز», the
-  tips' «desktop» and «صدای شرط‌های پلن», and adds the signals box's (its switch is in the box only, no Settings row).
+  پلن», on by default, the account's on the server (0084); **the signals box's head** (D-1136) — today's box only, off by
+  default, no Settings row; **an alert's line** (D-1137, §4 «A silenced alert»); **Settings → «ژورنال» → «نکته‌ها»**, the
+  rotation's window, and **Settings → «هشدارها» → «صدای شرط‌های پلن»** (D-1137) — voice rows, kept by the category's «ذخیره»
+  as before. The Settings rows share one style, `Settings.module.css` `.voiceRow` / `.voiceName`.
+- **A voice's test** (his ruling, item 6; D-1137): a press that turns a voice ON plays **its own** sound once, at half its
+  loudness (`client/app/voiceTest.ts`) — the fill's chime (the very bytes the window plays, `shared/sound/chime.ts`), after
+  the journal has said it is on, never in the simulator; the conditions' tone, at once. A voice with no sound of the journal's
+  plays nothing: the signal's and the tips' windows, and an alert's voice (Windows' toast and the phone's push).
+- **Named and not converted** (D-1137): Telegram per rule and its levels (the `telegram` module's routing; NOTIF-1 rebuilds
+  the channel), a #note's reminder and the wait box's «یادآوری در پایان» (the bell's — a reminder, not a voice), «نادیده» on
+  R22/R23 (its meaning is "this release does not concern me"), and price alerts (they speak through the alert's line).
 - Don't: a voice switch with visible words outside Settings; "off" drawn by colour alone; a second off ink.
 
 ### Mistake suggestion and the mistakes box (SMB7-A)

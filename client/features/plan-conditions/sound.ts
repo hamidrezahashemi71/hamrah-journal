@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
 import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
+import { isVoiceTest, TEST_SOFTLY } from '../../app/voiceTest.ts'
 import { firedSince } from './lines.ts'
 
 /**
@@ -35,14 +36,17 @@ export function writeConditionSound(choice: ConditionSound, storage: () => Writa
   }
 }
 
+/** The tone's loudness when a rule fires — a voice's test plays it at `TEST_SOFTLY` of this (item 6, D-1137). */
+export const CONDITION_TONE_PEAK = 0.08
+
 /** A quarter-second tone, fading out. A browser that will not play (no audio, a policy) plays nothing, silently. */
-export function playConditionTone(): void {
+export function playConditionTone(peak: number = CONDITION_TONE_PEAK): void {
   try {
     const context = new AudioContext()
     const tone = context.createOscillator()
     const gain = context.createGain()
     tone.frequency.value = 660
-    gain.gain.setValueAtTime(0.08, context.currentTime)
+    gain.gain.setValueAtTime(peak, context.currentTime)
     gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.25)
     tone.connect(gain).connect(context.destination)
     tone.start()
@@ -51,6 +55,16 @@ export function playConditionTone(): void {
   } catch {
     // No sound is the quiet failure of an optional sound.
   }
+}
+
+/**
+ * **His speaker pressed** (DESK-NOTIFY-1B, D-1137): the choice flipped — kept by the category's «ذخیره» — and, when the press
+ * turns it ON, the tone once, softly, as the test (his ruling, item 6). It plays in the simulator too: the tone is this page's.
+ */
+export function pressedConditionSound(choice: ConditionSound, test: () => void = () => { playConditionTone(CONDITION_TONE_PEAK * TEST_SOFTLY) }): ConditionSound {
+  const next: ConditionSound = choice === 'on' ? 'off' : 'on'
+  if (isVoiceTest(choice === 'on', next === 'on')) test()
+  return next
 }
 
 /**

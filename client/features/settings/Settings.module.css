@@ -144,6 +144,24 @@
   color: var(--text-secondary);
 }
 
+/*
+ * **A voice's row** (DESK-NOTIFY-1, D-1097; UI_DESIGN_SYSTEM §4 «A voice: the speaker»): in Settings a switch keeps its name as
+ * the row's text — 13 px, the secondary ink — and the speaker sits at the row's end (scope-warden's cut 1). Every voice in
+ * Settings wears it: the fill's sound, and since DESK-NOTIFY-1B (D-1137) the tips' window and the plan conditions' tone —
+ * moved here from `voices/Voices.module.css` so the three blocks share one sheet they already read.
+ */
+.voiceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.voiceName {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
 /* A tick and the (i) of its hint (UX-6A item 6, D-814): beside the label, outside it, so a press never ticks the box. */
 .tickRow {
   display: flex;

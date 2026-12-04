@@ -124,8 +124,25 @@ test('a «حساب» save sends that category’s routes, in the pane’s order,
 /**
  * DESK-NOTIFY-1 (0084, D-1097): «اعلان‌ها» — the fill's sound is on for a new account; one press writes that one voice, as
  * pressed, outside the category's save (nothing left to save, no leave question); it is the server's, so a reload keeps it.
+ * DESK-NOTIFY-1B item 6 (D-1137): turning it back ON plays its chime once, at half loudness, as the test — turning it off, none.
+ * The page's Web Audio is counted, not heard: every source started, and the gain it went through.
  */
 test('«اعلان‌ها»: the fill’s speaker is on, a press writes that voice alone, and a reload keeps it off', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    const started: number[] = []
+    Object.assign(window, { soundTests: started })
+    const Real = window.AudioContext
+    window.AudioContext = class extends Real {
+      override createBufferSource(): AudioBufferSourceNode {
+        const source = super.createBufferSource()
+        const start = source.start.bind(source)
+        source.connect = ((node: GainNode) => { Object.assign(source, { through: node.gain.value }); return node }) as unknown as typeof source.connect
+        source.start = () => { started.push((source as unknown as { through: number }).through); start() }
+        return source
+      }
+    }
+  })
+  const tests = (): Promise<number[]> => page.evaluate(() => (window as unknown as { soundTests: number[] }).soundTests)
   const name = `Voices (${testInfo.project.name})`
   const accountId = await accountByApi(page, name, NO_RULES)
   await openSettings(page, 'account', accountId)
@@ -152,8 +169,13 @@ test('«اعلان‌ها»: the fill’s speaker is on, a press writes that voi
   expect(writes).toEqual([`PUT /api/live/accounts/${accountId}/voices`])
   await expect(page.locator('[data-settings-save]')).toBeDisabled()
   expect(await (await page.request.get(`/api/live/accounts/${accountId}/voices`)).json()).toEqual({ signal_notice: 0, fill_sound: 0 })
+  expect(await tests()).toEqual([]) // turned off: no test
   await page.reload()
   await expect(page.locator('[data-voices] [data-voice="fill_sound"]')).toHaveAttribute('aria-pressed', 'false')
+  // On again: the chime once, at half loudness (`TEST_SOFTLY`), once the journal has said it is on.
+  await page.locator('[data-voices] [data-voice="fill_sound"]').click()
+  await expect(page.locator('[data-voices] [data-voice="fill_sound"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(tests).toEqual([0.5])
 })
 
 test('leaving a category with an edit asks first — the nav, the sidebar and the back button alike', async ({ page }) => {

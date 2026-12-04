@@ -9,7 +9,7 @@ import type { BlockProps } from '../CategoryForm.tsx'
 import settings from '../Settings.module.css'
 import { readVoices, saveVoice } from './api.ts'
 import { VOICES_WORDS } from './locale/index.ts'
-import styles from './Voices.module.css'
+import { pressVoice, voiceTestFor } from './voicePress.ts'
 
 /**
  * **Settings → the account → «اعلان‌ها»** (DESK-NOTIFY-1, D-1097; his ruling of 2026-11-23 15:25: "its speaker switch in
@@ -17,7 +17,8 @@ import styles from './Voices.module.css'
  * (`instant`), outside the category's «ذخیره»: the switch is the account's, on the server (0084), because the chime must
  * come while the page is closed. The row keeps its name as its text, the speaker at its end (UI_DESIGN_SYSTEM §4 «A voice:
  * the speaker»). A failed write is an error toast and the face stays as it was. The signals' notice has no row here — its
- * switch is the signals box's (DESK-NOTIFY-1B).
+ * switch is the signals box's (DESK-NOTIFY-1B). A press that turns a voice on plays its sound once, softly, as the test —
+ * after the journal has said it is on, never in the simulator (item 6, D-1137; `voicePress.ts`).
  */
 export function VoicesBlock({ account }: BlockProps) {
   return account === null ? null : <Voices key={account.id} account={account} />
@@ -40,7 +41,7 @@ function Voices({ account }: { account: Account }) {
     if (writing.current) return
     writing.current = true
     try {
-      setPressed(await saveVoice(account.id, 'fill_sound', !on))
+      setPressed(await pressVoice(voices, 'fill_sound', (next) => saveVoice(account.id, 'fill_sound', next), voiceTestFor('fill_sound', account.account_type)))
     } catch (cause: unknown) {
       say({ key: 'voices-save', tone: 'error', text: errorText(cause, words.saveError) })
     } finally {
@@ -51,8 +52,8 @@ function Voices({ account }: { account: Account }) {
   return (
     <fieldset className={`${settings.section} ${settings.form}`} data-voices>
       <legend className={settings.legend}>{words.title}</legend>
-      <div className={styles.row}>
-        <span className={styles.name}>{words.fill.label}</span>
+      <div className={settings.voiceRow}>
+        <span className={settings.voiceName}>{words.fill.label}</span>
         <Speaker on={on} label={words.fill.label} hint={on ? words.fill.on : words.fill.off} voice="fill_sound" onToggle={() => { void press() }} />
       </div>
     </fieldset>

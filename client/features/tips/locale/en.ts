@@ -32,6 +32,9 @@ const en = {
     windowSeconds: "Seconds the tip's window stays",
     desktop: "The mentor's tip in a window in the screen's corner",
     desktopHint: 'At random times, after you first open the journal that day; never while a dialog of the journal is open.',
+    /** Its speaker's tooltip, on and off (DESK-NOTIFY-1B, §150 row 11, D-1137). */
+    desktopOn: 'On — the mentor’s window comes at its times. Press to turn it off.',
+    desktopOff: 'Off — no window. Press to turn it on.',
     machine: "These are this computer's settings — not in a backup. Tips are never sent to Telegram.",
     loadError: 'The tips’ settings were not read.',
     saveError: 'The tips’ settings were not saved',

@@ -392,8 +392,10 @@ test('an alert that was not pushed breaks a run of repeats and stays in sight', 
 
 /**
  * **The Telegram gate on the screen** (FIELD-1C, D-585, D-586): the run of R13a his screenshot had — one sent, four held
- * back as repeats — says so on its line's tooltip, and «ساکت کردن امروز» on that line mutes it for the broker day, shows
- * the badge, and undoes it from the same place. Every row stays in the page throughout: the screen never hides an alert.
+ * back as repeats — says so on its line's tooltip, and the alert's voice on that line silences it for the broker day and
+ * undoes it from the same place. Since DESK-NOTIFY-1B (D-1137) the voice is the `Speaker`: no words on the line, its name and
+ * its two tooltips §150 rows 8–10, `aria-pressed` the voice ON (its sense flipped, by design), `data-mute-today` still `on` =
+ * silenced. Every row stays in the page throughout: the screen never hides an alert.
  */
 test('a run the gate held back counts its unsent messages, and its line mutes for today and undoes it', async ({ page }) => {
   const { today } = todayAndYesterday()
@@ -420,17 +422,40 @@ test('a run the gate held back counts its unsent messages, and its line mutes fo
   await expect(summary).toHaveAttribute('data-telegram-not-sent', '4')
 
   const toggle = summary.locator('[data-mute-today]')
-  await expect(toggle).toHaveText('Mute today')
-  await toggle.click()
+  const speaker = toggle.locator('button[data-voice="mute_today"]')
+  // On: the sounding speaker, named for what it voices — and no words on the line.
+  await expect(toggle).toHaveAttribute('data-mute-today', 'off')
+  await expect(speaker).toHaveAttribute('aria-pressed', 'true')
+  await expect(speaker).toHaveAttribute('aria-label', 'This alert’s voice')
+  await expect(speaker).toHaveAttribute('data-icon', 'volume2')
+  await expect(toggle).toHaveText('')
+  // Its 14-px glyph whole inside the line's own height: the box has no baseline, so its cell is centred.
+  const line = await summary.boundingBox()
+  const glyph = await speaker.locator('svg').boundingBox()
+  if (line === null || glyph === null) throw new Error('the summary and its speaker are drawn')
+  expect(glyph.y).toBeGreaterThanOrEqual(line.y)
+  expect(glyph.y + glyph.height).toBeLessThanOrEqual(line.y + line.height)
+  await speaker.hover()
+  await expect(page.locator('[data-tooltip]').filter({ hasText: 'On — press to silence it everywhere until the broker day ends; its rule still holds.' }).first()).toBeVisible()
+  await speaker.click()
+  // Silenced: the crossed speaker, not pressed, the same name; its tooltip says how to hear it again.
   await expect(toggle).toHaveAttribute('data-mute-today', 'on')
-  await expect(toggle).toHaveText('Muted until the day ends')
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expect(speaker).toHaveAttribute('aria-pressed', 'false')
+  await expect(speaker).toHaveAttribute('data-icon', 'volumeX')
+  await expect(speaker).toHaveAttribute('aria-label', 'This alert’s voice')
+  // A press closes a tooltip until the pointer comes back (Radix): away, and onto it again.
+  await page.mouse.move(0, 0)
+  await speaker.hover()
+  await expect(page.locator('[data-tooltip]').filter({ hasText: 'Silent until the broker day ends — press to hear it again.' }).first()).toBeVisible()
   // The press acted for the line, and did not open the run.
   await expect(page.locator('[data-alert-run="R13a"] [data-alert]').first()).toBeHidden()
   expect(presses).toEqual([`PUT ${first.id}/mute-today`])
 
-  await toggle.click()
+  await speaker.click()
   await expect(toggle).toHaveAttribute('data-mute-today', 'off')
+  await expect(speaker).toHaveAttribute('aria-pressed', 'true')
+  await expect(speaker).toHaveAttribute('data-icon', 'volume2')
+  await expect(page.locator('[data-alert-run="R13a"] [data-alert]').first()).toBeHidden()
   expect(presses).toEqual([`PUT ${first.id}/mute-today`, `DELETE ${first.id}/mute-today`])
   await expect(page.locator('[data-alert-strip] [data-alert]')).toHaveCount(5)
 })
@@ -536,14 +561,16 @@ test('a level-3 run stays one line while folded, and its line mutes for today', 
   await expect(strip.locator('[data-alert]').filter({ hasText: 'R3' })).toHaveCount(0)
 
   const toggle = run.locator('summary [data-mute-today]')
-  await toggle.click()
+  await toggle.locator('button[data-voice="mute_today"]').click()
   // Silenced, it no longer holds the folded strip's sight; the day's count still says it happened.
   await expect(run).toHaveCount(0)
   await expect(strip.locator('[data-alert-summary]')).toHaveText('6 alerts · Level 3: 5 · Level 2: 1')
 
   await strip.locator('[data-alert-fold] > [aria-expanded]').click() // the alerts' fold, not «مکث»'s menu press
   await expect(strip.locator('[data-alert-fold]')).toHaveAttribute('data-alert-fold', 'open')
-  await expect(toggle).toHaveText('Muted until the day ends')
+  await expect(toggle).toHaveAttribute('data-mute-today', 'on')
+  await expect(toggle.locator('button[data-voice="mute_today"]')).toHaveAttribute('aria-pressed', 'false')
+  await expect(toggle.locator('button[data-voice="mute_today"]')).toHaveAttribute('data-icon', 'volumeX')
   await run.locator('summary').click()
   await expect(run.locator('[data-alert]')).toHaveCount(5)
   await expect(run.locator('[data-alert][data-alert-silenced]')).toHaveCount(5)

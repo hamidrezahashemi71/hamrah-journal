@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto'
+
 import { describe, expect, it } from 'vitest'
 
-import { CHIME_RATE, chimeWav } from './chime.ts'
+import { CHIME_RATE, chimeWav } from '../../shared/sound/chime.ts'
 
 /**
  * **The journal's own chime is a WAV that `SoundPlayer` plays** (DESK-NOTIFY-1 part B, D-1095) — the RIFF/PCM header (mono,
@@ -25,5 +27,11 @@ describe('the chime', () => {
     expect(view.getUint32(40, true)).toBe(samples * 2)
     expect(bytes.length).toBe(44 + samples * 2)
     expect(chimeWav()).toEqual(bytes)
+  })
+
+  // DESK-NOTIFY-1B item 6 (D-1137): moved to `shared/sound/` so the page plays the same sound as a voice's test — the very
+  // bytes the window played before the move (15 920, hashed at a81b6af5), so his ear's hand test H1 still holds.
+  it('is byte for byte the chime of before its move to shared/sound', () => {
+    expect([bytes.length, createHash('sha256').update(bytes).digest('hex')]).toEqual([15_920, 'ac6cd3c709b4dddfaceab60c8593f287a54c2e748e22fe5c3fa0e834b4a1b29d'])
   })
 })

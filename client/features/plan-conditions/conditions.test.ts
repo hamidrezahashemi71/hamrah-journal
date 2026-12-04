@@ -8,7 +8,8 @@ import { LanguageContext, wordsFor } from '../../app/locale/useWords.ts'
 import { ConditionLines } from './ConditionLines.tsx'
 import { conditionLine, firedSince, latestCondition, stripCondition } from './lines.ts'
 import { PLAN_CONDITIONS_WORDS } from './locale/index.ts'
-import { CONDITION_SOUND_STORAGE_KEY, readConditionSound, writeConditionSound } from './sound.ts'
+import { ConditionSoundSection } from './ConditionSoundSection.tsx'
+import { CONDITION_SOUND_STORAGE_KEY, pressedConditionSound, readConditionSound, writeConditionSound } from './sound.ts'
 
 /**
  * **A plan's rule that fired, as he reads it** (SIG-A engine, D-860): one calm line each on the card, the latest alone on
@@ -69,6 +70,25 @@ describe('the sound', () => {
   it('is off by default, and off when the browser will not say', () => {
     expect(readConditionSound(memory)).toBe('off')
     expect(readConditionSound(() => { throw new Error('blocked') })).toBe('off')
+  })
+
+  // DESK-NOTIFY-1B (D-1137): a voice's row — its name as the row's text, the speaker at its end; turning it on is the test.
+  it('in Settings: «صدای شرط‌های پلن» as the row’s text, its speaker off by default, named the same', () => {
+    const markup = renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' }, createElement(ConditionSoundSection)))
+    const speaker = /<button[^>]*data-voice="condition_sound"[^>]*>/.exec(markup)?.[0] ?? ''
+    expect(markup).toContain(`>${fa.sound.title}</span>`)
+    expect(speaker).toContain('aria-pressed="false"')
+    expect(speaker).toContain(`aria-label="${fa.sound.title}"`)
+    expect(markup).not.toContain('type="checkbox"')
+  })
+
+  it('a press flips it; turning it ON plays the tone once as the test, turning it off none', () => {
+    const played: string[] = []
+    const test = (): void => { played.push('tone') }
+    expect(pressedConditionSound('off', test)).toBe('on')
+    expect(played).toEqual(['tone'])
+    expect(pressedConditionSound('on', test)).toBe('off')
+    expect(played).toEqual(['tone'])
   })
 
   it('is kept when turned on, under its own key', () => {

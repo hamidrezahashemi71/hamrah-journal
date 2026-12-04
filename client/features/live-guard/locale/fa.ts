@@ -110,12 +110,11 @@ const words: Words<typeof en> = {
   telegramTest: 'ژورنال همراه — پیام آزمایشی. هشدارهای سطح‌هایی که انتخاب کرده‌اید اینجا می‌رسند.',
   // «نادیده» is his own word (2026-10-14).
   news: { ignore: 'نادیده', ignored: 'نادیده گرفته شد — دوباره هشدار بده' },
+  // §150 rows 8–10 — APPROVED 2026-11-24 (DESK-NOTIFY-1B, D-1137): the speaker's name and its tooltip, on and silenced.
   muteToday: {
-    mute: 'ساکت کردن امروز',
-    // §70 — his ruling (FIELD-1D's brief, 2026-10-18).
-    muted: 'ساکت تا پایان روز',
-    hint: 'تا پایان روز بروکر، این هشدار به تلگرام فرستاده نمی‌شود. اینجا همچنان نشان داده می‌شود.',
-    undoHint: 'این هشدار دوباره به تلگرام فرستاده شود.',
+    label: 'صدای این هشدار',
+    on: 'روشن — بزنید تا تا پایان روز بروکر همه‌جا ساکت شود؛ قانونش همچنان اجرا می‌شود.',
+    off: 'ساکت تا پایان روز بروکر — برای شنیدن دوباره بزنید.',
     notSent: (count: number): string => `${String(count)} پیام به تلگرام فرستاده نشد`,
   },
   // §75 — APPROVED by the owner, 2026-10-19 (FIELD-3's brief): the two tooltips shortened, his Q1. «سطح» is §61's; the

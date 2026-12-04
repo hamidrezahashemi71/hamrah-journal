@@ -10,6 +10,7 @@ import { LessonRow } from '../lessons/LessonRow.tsx'
 import { LikedList } from './LikedTips.tsx'
 import { ReviewTipLines, TipCountsLine } from './ReviewTips.tsx'
 import { TipCard } from './TipCard.tsx'
+import { TipSettingsForm } from './TipSettingsBlock.tsx'
 
 /**
  * **A tip of the mentor, as markup** (MENTOR-1B; no DOM layer here, D-034): both variants say his lesson, its mentor and
@@ -22,6 +23,20 @@ const tip = (over: Partial<ShownTip> = {}): ShownTip => ({
   impression_id: '11111111-0000-4000-8000-000000000001', lesson_id: '00000000-0000-4000-8000-000000000002', text_fa: 'در معاملهٔ باز، به سود و زیان لحظه‌ای نگاه نکن.',
   mentor: 'Jeff Holden (SMB)', source_kind: 'VIDEO', polarity: 'WEAKNESS', reason: 'PRE_SESSION', slot: 'TODAY_TOP',
   shown_at: '2026-11-03T09:30:00+03:30', response: null, card_id: null, ...over,
+})
+
+// DESK-NOTIFY-1B (D-1137): the rotation's window is a voice — its row's name, its speaker at the end, §150 row 11; no checkbox.
+describe('Settings → «نکته‌ها»: the window’s speaker', () => {
+  const form = (desktop: boolean): string => html(createElement(TipSettingsForm, { stored: { max_per_day: 3, repeat_gap_days: 7, window_seconds: 30, desktop } }))
+  const speakerOf = (markup: string): string => /<button[^>]*data-voice="tips_desktop"[^>]*>/.exec(markup)?.[0] ?? ''
+
+  it('on or off as stored, named by the row’s own words, and no checkbox for it', () => {
+    expect(speakerOf(form(true))).toContain('aria-pressed="true"')
+    expect(speakerOf(form(false))).toContain('aria-pressed="false"')
+    expect(speakerOf(form(true))).toContain('aria-label="نکتهٔ منتور در پنجره‌ای در گوشهٔ صفحه"')
+    expect(form(true)).toContain('>نکتهٔ منتور در پنجره‌ای در گوشهٔ صفحه</span>')
+    expect(form(true)).not.toContain('type="checkbox"')
+  })
 })
 
 describe('the tip card', () => {

@@ -26,7 +26,9 @@ const words: Words<typeof en> = {
   structural: (level: string, time: string): string => `لغو ساختاری رخ داد: لمس ${level} · ${time}`,
   sound: {
     title: 'صدای شرط‌های پلن',
-    label: 'یک صدای کوتاه وقتی یکی از قواعد اجرای پلن رخ می‌دهد',
+    // §150 row 12 — APPROVED 2026-11-24 (DESK-NOTIFY-1B, D-1137): the speaker's tooltip; its name is `title`.
+    on: 'روشن — وقتی قاعدهٔ یک پلن بزند، صدایی کوتاه. برای خاموش کردن بزنید.',
+    off: 'خاموش. برای روشن کردن بزنید.',
   },
 }
 

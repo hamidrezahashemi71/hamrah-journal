@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react'
+
 import { Icon } from './icons/index.ts'
 import styles from './Speaker.module.css'
 import { Tooltip } from './Tooltip.tsx'
@@ -14,6 +16,8 @@ import { Tooltip } from './Tooltip.tsx'
  * - `hint`: the state and what a press does — the tooltip's second line, so the words he would have read are one hover
  *   or one Tab away.
  * - `voice`: its marker, `data-voice` — what a spec finds it by.
+ * - `onToggle`: the press, with its click — a speaker inside a `<summary>` cancels the click so the press never opens or
+ *   closes the run (the guard's mute, DESK-NOTIFY-1B).
  *
  * A thin composition of the shelf's `Tooltip` and `Icon`, as `IconButton`'s `mark` is — not a variant of it (`mark`
  * fills behind the glyph when pressed; a voice does not). Its 24-px box holds the 14-px glyph; the one focus ring.
@@ -23,7 +27,7 @@ export interface SpeakerProps {
   readonly label: string
   readonly hint: string
   readonly voice: string
-  readonly onToggle: () => void
+  readonly onToggle: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
 export function Speaker({ on, label, hint, voice, onToggle }: SpeakerProps) {

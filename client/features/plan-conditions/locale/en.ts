@@ -24,7 +24,9 @@ const en = {
   /** Settings → «هشدارها»: this browser's, off by default. */
   sound: {
     title: 'Plan condition sound',
-    label: 'A short sound when one of a plan’s execution rules fires',
+    // §150 row 12 (DESK-NOTIFY-1B, D-1137) — the speaker's tooltip; its name is `title`.
+    on: 'On — a short tone when a plan’s rule fires. Press to turn it off.',
+    off: 'Off. Press to turn it on.',
   },
 }
 

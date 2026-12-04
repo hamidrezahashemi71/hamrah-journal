@@ -87,12 +87,14 @@ const words = {
   telegramTest: 'Hamrah journal - test message. Alerts of the levels you chose will arrive here.',
   /** «نادیده» on a release's row (5L-D): no more warnings about it today — and the way back. */
   news: { ignore: 'Ignore', ignored: 'Ignored — warn again' },
-  /** «ساکت کردن امروز» (FIELD-1C, §70): this rule and subject go to Telegram no more until the broker day ends. */
+  /**
+   * This alert's voice on its line (FIELD-1C; one silence everywhere since UX-8 B1, D-981) — a `Speaker` since DESK-NOTIFY-1B
+   * (§150 rows 8–10, D-1137): its name, then the tooltip's second line, on and silenced.
+   */
   muteToday: {
-    mute: 'Mute today',
-    muted: 'Muted until the day ends',
-    hint: 'Stop sending this alert to Telegram until the broker day ends. It is still shown here.',
-    undoHint: 'Send this alert to Telegram again.',
+    label: 'This alert’s voice',
+    on: 'On — press to silence it everywhere until the broker day ends; its rule still holds.',
+    off: 'Silent until the broker day ends — press to hear it again.',
     notSent: (count: number): string => (count === 1 ? '1 message not sent to Telegram' : `${String(count)} messages not sent to Telegram`),
   },
   /**

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { TipSettingsSchema, type TipSettings } from '../../../shared/schemas/tip-settings.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Field, InfoHint, TextInput } from '../../design/index.ts'
+import { Field, InfoHint, Speaker, TextInput } from '../../design/index.ts'
 import { useDirty, useSettingsBlock } from '../settings/CategoryForm.tsx'
 import settings from '../settings/Settings.module.css'
 import { readTipSettings, saveTipSettings } from './api.ts'
@@ -11,7 +11,9 @@ import { TIPS_WORDS } from './locale/index.ts'
 
 /**
  * **Settings → «ژورنال» → «نکته‌ها»** (MENTOR-1B, spec §4–§5, SMB7 item 2): «حداکثر نکته در روز», «فاصلهٔ تکرار», how
- * long the window stays, and whether the rotation speaks in it at all — through the category's one «ذخیره» (D-819).
+ * long the window stays, and whether the rotation speaks in it at all — through the category's one «ذخیره» (D-819). That last is
+ * a voice's row since DESK-NOTIFY-1B (D-1137): its name as the row's text, the `Speaker` at its end (§150 row 11); the window
+ * has no sound, so turning it on plays nothing.
  * This machine's file (`tips.json`), in no backup, and said so; no Telegram switch — tips reach no phone (scope-warden).
  */
 export function TipSettingsBlock() {
@@ -26,7 +28,8 @@ type NumberField = keyof typeof BOUNDS
 
 const whole = (text: string): number => (/^\d{1,3}$/.test(text.trim()) ? Number(text.trim()) : -1)
 
-function TipSettingsForm({ stored }: { stored: TipSettings }) {
+/** The block's form over the stored settings — exported for `tips-render.test.ts`. */
+export function TipSettingsForm({ stored }: { stored: TipSettings }) {
   const words = useWords(TIPS_WORDS).settings
   const errorText = useErrorText()
   const [texts, setTexts] = useState<Record<NumberField, string>>({
@@ -67,13 +70,13 @@ function TipSettingsForm({ stored }: { stored: TipSettings }) {
       <h3 className={settings.legend}>{words.title}</h3>
       {number('max_per_day', words.maxPerDay, words.maxPerDayHint)}
       {number('repeat_gap_days', words.repeatGap)}
-      <span className={settings.tickRow}>
-        <label className={settings.tick}>
-          <input type="checkbox" checked={desktop} data-tip-setting="desktop" onChange={(event) => { setDesktop(event.target.checked) }} />
-          <span>{words.desktop}</span>
-        </label>
-        <InfoHint text={words.desktopHint} />
-      </span>
+      <div className={settings.voiceRow}>
+        <span className={settings.tickRow}>
+          <span className={settings.voiceName}>{words.desktop}</span>
+          <InfoHint text={words.desktopHint} />
+        </span>
+        <Speaker on={desktop} label={words.desktop} hint={desktop ? words.desktopOn : words.desktopOff} voice="tips_desktop" onToggle={() => { setDesktop(!desktop) }} />
+      </div>
       {number('window_seconds', words.windowSeconds)}
       <p className={settings.meta}>{words.machine}</p>
     </section>

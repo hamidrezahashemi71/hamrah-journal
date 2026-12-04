@@ -140,7 +140,7 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
     settings: prefixed('guard', ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates']),
     labels: from(AI_CHAT_WORDS, ({ settings: w }) => [w.title, w.model, w.budget, w.gates]),
   },
-  'condition-sound': { category: 'alerts', save: 'category', settings: ['browser.condition_sound'], labels: from(PLAN_CONDITIONS_WORDS, ({ sound: w }) => [w.title, w.label]) },
+  'condition-sound': { category: 'alerts', save: 'category', settings: ['browser.condition_sound'], labels: from(PLAN_CONDITIONS_WORDS, ({ sound: w }) => [w.title]) }, // its row's name (a voice's row since D-1137)
   'telegram-rules': {
     category: 'alerts', save: 'category',
     settings: prefixed('telegram-prefs', ['muted_rules', 'repeat_minutes']),
