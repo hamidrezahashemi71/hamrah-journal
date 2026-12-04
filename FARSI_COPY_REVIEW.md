@@ -6435,7 +6435,7 @@ not reviewed again: «اعلان‌ها» (§150 row 1), the window's × «بس�
 | **5** | `cancelled` (same), English only | the why of a journal's cancel — the card's English says "Cancel sent: …", which an ended order is past | Cancelled: {reason} | لغو شد: {reason} *(the card's, approved)* |
 | **6** | `removedPrice` (same) | the why of a price removal, without the card's time | Removed: the Bid reached {level} | برداشته شد: Bid به {level} رسید *(the card's, approved, less « · {time} بروکر»)* |
 
-## 160. GUARD-BOX-1 — the guard's now as a side box under «سشن‌ها», «وضعیت روز» keeps one faint line (D-1139 …) — **PROPOSED**, for the owner's ruling (BATCH 5, session 2; the plan's §6 rows 1–25, shown to him in one table and asked once before the session's last commit)
+## 160. GUARD-BOX-1 — the guard's now as a side box under «سشن‌ها», «وضعیت روز» keeps one faint line (D-1139 … D-1141) — **APPROVED by the owner, 2026-12-04 15:53, every row as proposed** (BATCH 5, session 2; the plan's §6 rows 1–25, shown to him in one table and asked once before the session's last commit)
 
 English is the source (O4). Kept, not reviewed again: the box's title «نگهبان ریسک» (§40), the guard's sentences (§40), the budget's sentence (§42, now the risk line's tooltip), the prop and ceilings lines (§77, §80), «معامله n از max» (§79), PAUSE-1's state line (§156). Figures Latin and isolated; a percentage with a space before its sign; never money on the rail or the faint line. Rows 26–39 (the last read from MetaTrader) are session 3's.
 
@@ -6466,3 +6466,5 @@ English is the source (O4). Kept, not reviewed again: the box's title «نگهب
 | **23** | `now.faint.otherAccount` (same) | the same | Other account | حساب دیگر |
 | **24** | `now.faint.open` (same) | the faint line's name as a button, while the side column is not drawn | The live guard now — press for all of it | نگهبان ریسک الان — برای دیدن همه بزنید |
 | **25** | `now.faint.close` (same) | the open disclosure's fold | Fold | جمع کردن *(§75)* |
+
+Row 4's «؟» is drawn from a key of its own, `now.unknownFigure` («؟»; "?" in English) — on the rail, on a measure whose figure cannot be told, and on the faint line — the mark the approved row names, not a new word (C4, D-1141).

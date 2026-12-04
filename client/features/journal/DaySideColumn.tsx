@@ -1,6 +1,7 @@
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { DayFilter } from '../card-filter/useCardFilter.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
+import { GuardBox } from '../live-guard/index.ts'
 import { MistakesBox } from '../mistakes-box/MistakesBox.tsx'
 import { PositionFeed } from '../position-feed/PositionFeed.tsx'
 import { SessionsBox } from '../sessions/SessionsBox.tsx'
@@ -14,15 +15,17 @@ import type { DayView } from './api.ts'
 /**
  * **The day's side column and its boxes, in order** (D-636) — beside the day, when the window leaves room: first the
  * day's trades that carry one of Holden's seven mistakes (SMB7-A, R4, D-928 — only when one does) with today's useful
- * tips directly under it (MENTOR-1B, SMB7 item 3, as ruled); then the sessions now (FIELD-3), the waiting list (WAIT-1),
+ * tips directly under it (MENTOR-1B, SMB7 item 3, as ruled); then the sessions now (FIELD-3), the guard's now — today only
+ * (GUARD-BOX-1, D-1141: under «سشن‌ها», ruled 2026-11-23 15:33) — the waiting list (WAIT-1),
  * today's position events (FIELD-1G, D-624 — today only, UX-11 item 30), and the day's shadow signals (SIG-A, D-856; on every day since SIG-HIST-1, D-1075 — folded on a past day).
  * Moved out of `DayPanel.tsx` whole when a fourth box took that file past its ceiling; «گفت‌وگو» left it for its own
  * floating button (UX-7 item 5, D-850).
  */
-export function DaySideColumn({ accountId, day, today, view, instruments, folds, filter }: {
+export function DaySideColumn({ accountId, day, today, currency, view, instruments, folds, filter }: {
   accountId: string
   day: string
   today: string
+  currency: string
   view: DayView | null
   instruments: readonly Instrument[]
   folds: CardFolds
@@ -35,7 +38,9 @@ export function DaySideColumn({ accountId, day, today, view, instruments, folds,
     <SideColumn>
       {view !== null && <MistakesBox cards={view.cards} folds={folds} filter={filter} />}
       {day === today && tips !== null && tips.day !== null && <LikedTipsBox tips={tips.tips} />}
-      <SessionsBox /><WaitBox accountId={accountId} live={day === today} />
+      <SessionsBox />
+      {day === today && <GuardBox accountId={accountId} today={today} currency={currency} />}
+      <WaitBox accountId={accountId} live={day === today} />
       {day === today && <PositionFeed accountId={accountId} day={day} view={view} instruments={instruments} folds={folds} filter={filter} />}
       <SignalsBox key={day} view={signals.data} accountId={accountId} instruments={instruments} today={day === today} />
     </SideColumn>

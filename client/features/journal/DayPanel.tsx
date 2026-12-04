@@ -156,7 +156,7 @@ export function DayPanel({
     <div className={styles.body} {...panel} {...swipe} data-news-day={newsLines(news).length > 0 ? '' : undefined}>
       {/* The day's one read of the guard is `MonthPage`'s since UX-6A (D-809): its strip went up into «وضعیت روز». */}
       <PlanFromCardContext.Provider value={onPlan}>
-      {day !== null && <DaySideColumn accountId={accountId} day={day} today={today} view={dayView.data} instruments={instruments} folds={folds} filter={filter} />}
+      {day !== null && <DaySideColumn accountId={accountId} day={day} today={today} currency={currency} view={dayView.data} instruments={instruments} folds={folds} filter={filter} />}
       {/* «گفت‌وگو», today's tab only: a floating button and its panel, at every width (UX-7 item 5, D-850). */}
       {day !== null && day === today && <ChatLauncher accountId={accountId} day={day} instruments={instruments} onPlan={onPlan} />}
       <ClockNotice changes={clockChanges} accountId={accountId} />

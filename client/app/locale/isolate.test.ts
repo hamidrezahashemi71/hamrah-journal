@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { ltr, ltrPlain, sentence } from './isolate.ts'
+import { attributeText, ltr, ltrPlain, sentence } from './isolate.ts'
 
 /**
  * **A figure keeps its sign and its unit inside a Farsi sentence** (D-163; GUARD-BOX-1 C1, D-1139): on screen through a
@@ -24,5 +24,18 @@ describe('ltrPlain', () => {
 describe('ltr and sentence (unchanged)', () => {
   it('isolate the figure with an element and add no character to the text', () => {
     expect(renderToStaticMarkup(sentence('افت ', ltr('9.78%')))).toBe('افت <bdi dir="ltr">9.78%</bdi>')
+  })
+})
+
+describe('attributeText', () => {
+  it('keeps each isolated figure isolated in an attribute — the marks where the screen has its <bdi>', () => {
+    const said = sentence('سقف ریسک روزانه ', ltr('2,000.00 USD'), ' · ریسک مصرف‌شده ', ltr('496.00 USD'), '.')
+    expect(attributeText(said)).toBe(`سقف ریسک روزانه ${ltrPlain('2,000.00 USD')} · ریسک مصرف‌شده ${ltrPlain('496.00 USD')}.`)
+  })
+
+  it('leaves plain words plain, and draws nothing for nothing', () => {
+    expect(attributeText('Daily risk budget 2,000.00 USD.')).toBe('Daily risk budget 2,000.00 USD.')
+    expect(attributeText(null)).toBe('')
+    expect(attributeText([false, 'a', 1])).toBe('a1')
   })
 })

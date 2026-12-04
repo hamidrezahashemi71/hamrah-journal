@@ -1,0 +1,144 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+
+import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/status.ts'
+import type { DayRulesToday } from '../../../shared/schemas/day-mood.ts'
+import { RailFigure } from './GuardBox.tsx'
+import { FaintPairs } from './GuardLine.tsx'
+import { GuardNow } from './GuardNow.tsx'
+import en from './locale/en.ts'
+import fa from './locale/fa.ts'
+import { guardNowOf, type GuardNowInput, type Rail } from './now/guardNow.ts'
+
+/**
+ * **The guard's now, drawn** (GUARD-BOX-1 §2.2, §4.1; D-1141) — static markup, as every component test here (D-034): the
+ * rail's figure in its state; the floating figure not emphasised; the lines in their order; with the balance hidden, no
+ * currency code and no money figure in the box or the disclosure (one component, `GuardNow`, for both); «وضعیت روز»'s faint
+ * line — faint, colour only at the edge, never the pause the end row under it says.
+ */
+const MINE = 'acct-mine'
+type Watching = Extract<GuardStatus, { state: 'watching' }>
+const BUDGET: BudgetStatus = {
+  budget_minor: 30_000, halved: true, used: { state: 'known', open_risk_minor: 2_500, used_minor: 7_500 },
+  lock: { state: 'waiting', trigger_minor: 20_000, level_minor: 10_000, secured: { state: 'known', secured_minor: 0 } },
+}
+const watching: Watching = {
+  state: 'watching', account_id: MINE, login: 53_270_668, at: '2026-12-04T15:26:00+03:30', broker_day: '2026-12-04', unavailable: [], unpriced: [],
+  scale_differs: [], no_recorder: [], budget: BUDGET, sizing: null, trades: { n: 1, max: 2 }, day_pnl_minor: -5_000, balance_at_day_start_minor: 1_000_000,
+  prop: { basis: 'balance_sod', basis_minor: 1_000_000, open_risk: { limit_bp: 200, limit_minor: 20_000, used: { state: 'known', open_risk_minor: 6_000 } }, floating: { limit_bp: 200, limit_minor: 20_000, loss_minor: 2_000 }, floating_minor: -2_000 },
+  prop_drawdown: {
+    daily: { limit_bp: 500, setting: 'equity_sod', basis: { state: 'known', basis_minor: 1_000_000, from: 'balance' }, freeze: null, ceiling: { limit_bp: 500, base_minor: 1_000_000, limit_minor: 50_000, used_minor: 11_001, room_minor: null } },
+    total: { mode: 'static', limit_bp: 1_200, base_minor: 1_000_000, limit_minor: 120_000, used_minor: 61_000, room_minor: null },
+  },
+  reader: 'never', recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
+}
+const RULES: DayRulesToday = { day: '2026-12-04', gate: null, balance_shown: true, day_end: null, missed_urge: null, first_touch_warning: '', pause: null, live_orders: 0, trading_day: null }
+const input = (over: Partial<GuardNowInput> = {}): GuardNowInput => ({
+  status: watching, accountId: MINE, currency: 'USD', veiled: false, rules: RULES, alerts: [], pause: null, noInstrument: false,
+  condition: null, survive: null, ruleFindings: null, ...over,
+})
+const drawn = (over: Partial<GuardNowInput> = {}): string => renderToStaticMarkup(createElement(GuardNow, { now: guardNowOf(input(over), en), words: en }))
+const rail = (one: Rail): string => renderToStaticMarkup(createElement(RailFigure, { rail: one, words: en }))
+const text = (markup: string): string => markup.replace(/<[^>]+>/g, '')
+
+describe('the rail', () => {
+  it('shows the risk left as a share of the budget, in its state, its mark named by the state\'s word', () => {
+    expect(rail({ shows: 'share', share: 75, state: 'calm' })).toContain('data-guard-rail="calm"')
+    expect(text(rail({ shows: 'share', share: 75, state: 'calm' }))).toBe('75%')
+    expect(rail({ shows: 'share', share: 75, state: 'calm' })).not.toContain('data-state-mark')
+    expect(rail({ shows: 'share', share: 40, state: 'near' })).toContain('data-state-mark="near"')
+    expect(rail({ shows: 'share', share: 40, state: 'near' })).toContain('aria-label="near its limit"')
+    expect(rail({ shows: 'share', share: -20, state: 'edge' })).toContain('<bdi dir="ltr">−20%</bdi>')
+    expect(rail({ shows: 'share', share: -20, state: 'edge' })).toContain('aria-label="at its limit"')
+  })
+
+  it('says «?» in the warning state when the risk used cannot be told, and nothing with no budget set', () => {
+    expect(rail({ shows: 'unknown' })).toContain('data-guard-rail="unknown"')
+    expect(text(rail({ shows: 'unknown' }))).toBe('?')
+    expect(rail({ shows: 'none' })).toBe('')
+  })
+
+  it('says it «؟» in Farsi (§160 row 4, approved), isolated, its mark named in Farsi', () => {
+    const farsi = renderToStaticMarkup(createElement(RailFigure, { rail: { shows: 'unknown' }, words: fa }))
+    expect(farsi).toContain('<bdi dir="ltr">؟</bdi>')
+    expect(farsi).toContain('aria-label="نامعلوم"')
+  })
+})
+
+describe('the box\'s lines', () => {
+  it('come in order: the stop, the pause, R1\'s fact, the sentence, the four measures, the small lines', () => {
+    const markup = drawn({ rules: { ...RULES, day_end: { ended_by: 'MANUAL', at: '2026-12-04T10:00:00.000Z', note: null } }, pause: 'Paused until 14:30 broker',
+      alerts: [{ id: 'r1', account_id: MINE, rule: 'R1', level: 3, subject: '', step: 100, broker_day: '2026-12-04', broker_time: '2026-12-04T13:00:00', day: '2026-12-04', occurred_at: '2026-12-04T14:30:00+03:30', measured: {} }] })
+    const order = ['data-guard-stop="DAY_END"', 'data-guard-pause', 'data-guard-limit-reached', 'data-guard="watching"', 'data-measure="left"', 'data-measure="trades"',
+      'data-measure="daily"', 'data-measure="total"', 'data-prop=""', 'data-phone="never"'].map((marker) => markup.indexOf(marker))
+    expect(order.every((at) => at >= 0)).toBe(true)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(text(markup)).toContain('Day ended')
+    expect(text(markup)).toContain('The daily loss limit was reached today')
+  })
+
+  it('draws each measure as pairs — name, figure, «of» limit — with the marker the specs read', () => {
+    const markup = drawn()
+    expect(markup).toMatch(/data-measure="left" data-measure-state="calm" data-budget="" title="Daily risk budget 300\.00 USD · used 75\.00 USD · left 225\.00 USD\."/)
+    expect(text(markup)).toContain('Risk left 225.00 of 300.00 USD')
+    expect(text(markup)).toContain('Trades 1 of 2')
+    expect(text(markup)).toContain('Daily drawdown 1.2 % of 5 %')
+    expect(text(markup)).toContain('Total drawdown 6.1 % of 12 %')
+    expect(markup).toContain('data-trades="near"')
+    expect(markup).toContain('data-prop-ceilings="total"')
+    expect(markup).toContain('<bdi dir="ltr">225.00</bdi>')
+  })
+
+  it('never emphasises the floating figure: it is a small line, not a measure', () => {
+    const markup = drawn()
+    const prop = markup.slice(markup.indexOf('<p', markup.lastIndexOf('<p', markup.indexOf('data-prop=""'))))
+    expect(prop.startsWith('<p') && !prop.slice(0, prop.indexOf('>')).includes('data-measure')).toBe(true)
+    expect(text(markup)).toContain('floating −0.2% of 2%')
+    expect([...markup.matchAll(/data-measure="/g)]).toHaveLength(4)
+  })
+})
+
+describe('with the balance hidden', () => {
+  it('has no currency code and no money figure — the box and the disclosure draw this one component', () => {
+    const markup = drawn({ veiled: true })
+    expect(markup).not.toContain('USD')
+    expect(text(markup)).not.toMatch(/\d+\.\d{2}(?! ?%)/)
+    expect(text(markup)).toContain('Risk left 2.2 % of 3.0 %')
+    expect(markup).toContain('used 0.8 %')
+  })
+})
+
+describe('«وضعیت روز»\'s faint line', () => {
+  const faint = (over: Partial<GuardNowInput> = {}): string => renderToStaticMarkup(createElement(FaintPairs, { now: guardNowOf(input(over), en), words: en }))
+  const nearBudget: BudgetStatus = { ...BUDGET, used: { state: 'known', open_risk_minor: 0, used_minor: 18_000 } }
+
+  it('says the risk left as the rail\'s share, the trades of their most, the guard in two words — and not the pause', () => {
+    const line = text(faint({ pause: 'Paused until 14:30 broker' }))
+    expect(line).toMatch(/^Risk left 75 % Trades 1 of 2 Watching \d\d:\d\d$/)
+    expect(text(faint({ status: { ...watching, budget: null, trades: null } }))).toMatch(/^Watching \d\d:\d\d$/)
+    expect(text(faint({ status: { state: 'starting' } }))).toBe('Starting')
+  })
+
+  it('is faint while near: no danger ink, no mark — colour only at the edge', () => {
+    const near = faint({ status: { ...watching, budget: nearBudget } })
+    expect(near).toContain('data-faint-state="near"')
+    expect(near).not.toContain('_faintEdge_')
+    expect(near).not.toContain('data-state-mark')
+    const edge = faint({ status: { ...watching, budget: { ...BUDGET, used: { state: 'known', open_risk_minor: 0, used_minor: 27_000 } }, trades: { n: 2, max: 2 } } })
+    expect([...edge.matchAll(/_faintEdge_/g)]).toHaveLength(2)
+    expect([...edge.matchAll(/data-state-mark="edge"/g)]).toHaveLength(2)
+  })
+
+  it('says «?» for a risk used it cannot tell, faint', () => {
+    const unknown = faint({ status: { ...watching, budget: { ...BUDGET, used: { state: 'unknown', reason: 'no-stop' } } } })
+    expect(text(unknown)).toMatch(/^Risk left \? Trades/)
+    expect(unknown).not.toContain('_faintEdge_')
+  })
+
+  it('keeps the trades when their most is set but today\'s deals are not read — «?», never dropped (A3; C4 note 5)', () => {
+    const unread = faint({ status: { ...watching, trades: null, unavailable: ['R6'] } })
+    expect(text(unread)).toMatch(/^Risk left 75 % Trades \? Watching \d\d:\d\d$/)
+    expect(unread).toContain('data-faint-state="unknown"')
+  })
+})

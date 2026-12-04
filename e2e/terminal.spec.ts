@@ -533,7 +533,9 @@ test('confirm an instrument here, go back to the day: the clock line goes by its
   await page.reload()
   await page.evaluate(() => { (window as unknown as { notReloaded: boolean }).notReloaded = true })
   const noClock = page.locator('[data-context-no-clock]')
-  const stripClock = page.locator('[data-guard="clock"]')
+  // GUARD-BOX-1 (D-1141): the strip says the unmeasured clock in the faint line's two words, «Waiting» — the sentence is
+  // the guard's now's — and «Watching» once it is measured.
+  const stripClock = page.locator('[data-strip-row="guard"] [data-guard-word="waiting"]')
   await expect(noClock).toBeVisible()
   await expect(stripClock).toBeVisible()
 

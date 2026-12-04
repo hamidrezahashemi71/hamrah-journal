@@ -5,6 +5,7 @@ import { REVEALS_STORAGE_KEY } from '../client/features/day-rules/reveals.ts'
 import type { GuardStatus } from '../shared/live-guard/status.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
+import { guardLine, guardNow } from './guard-now.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 import { openSettings, saveSettings } from './helpers.ts'
 import { newCardButton } from './kind-row.ts'
@@ -95,7 +96,12 @@ test('the strip says the day’s trades against his most', async ({ page }, test
   await answerGuard(page, accountId, today, { n: 0, max: 2 })
   await setMood(page, accountId, today, 'IMPATIENT')
   await openDayOf(page, accountId, today)
-  await expect(page.locator('[data-trades]')).toHaveText('Trade 0 of 2')
+  // GUARD-BOX-1 (D-1141; §160 row 6, «Trades», approved 2026-12-04): the trades are a pair of «وضعیت روز»'s faint line,
+  // and an emphasised measure of the guard's now — calm at 0 of 2.
+  await expect(guardLine(page)).toHaveText('Risk left 100 % Trades 0 of 2 Watching 12:30')
+  const trades = (await guardNow(page)).locator('[data-trades]')
+  await expect(trades).toHaveText('Trades 0 of 2')
+  await expect(trades).toHaveAttribute('data-trades', 'calm')
   await expect(page.locator('[data-sizing]')).toHaveCount(0)
 })
 

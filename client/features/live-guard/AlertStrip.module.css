@@ -14,22 +14,17 @@
 }
 
 /*
- * The lines above the alerts (FIELD-3 item 2, D-638): one line each on every day, blank where they do not apply — BUG-2's
- * reserved rows (D-569). What the guard is doing stays one faint line, never louder than an alert; a line longer than the
- * column is cut, and its tooltip holds it whole.
+ * The guard's faint line above the alerts (GUARD-BOX-1, D-1141; D-638 amended): one line on every day, blank on a past
+ * day — BUG-2's reserved row (D-569). Never louder than an alert: faint, colour only at the edge; a line longer than the
+ * column is cut.
  */
 .row {
   margin: 0;
   block-size: 1lh;
   overflow: hidden;
-  color: var(--text-secondary);
+  color: var(--text-faint);
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-/* «قوانین: N ناسازگاری» (SURVIVE-1): quieter than the notices beside it — a setting to fix, not a figure of now. */
-.muted {
-  color: var(--text-faint);
 }
 
 /* «پایان روز»'s line (GREEN-3 D): one line on every day, the button at its inline end. The sizing fold that once took

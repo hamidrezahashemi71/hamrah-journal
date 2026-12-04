@@ -519,11 +519,38 @@ Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/
 - `SideBox` (D-636): an `<aside>` with a heading and a fold button, or, folded, a rail button (icon + count) — each with
   `aria-expanded` and a label. Each box remembers its own fold. The column is drawn only when it fits (D-625).
 - Users, in order: the mistakes box (SMB7-A, only when a trade carries a core tag) with the day's useful tips under it,
-  then sessions, wait list, position feed, shadow signals («گفت‌وگو» left for its own button, D-850). The tips and the
+  then sessions, the guard's now (GUARD-BOX-1, D-1141 — today only, under «سشن‌ها», drawn once the guard has said what it
+  is doing), wait list, position feed, shadow signals («گفت‌وگو» left for its own button, D-850). The tips, the guard and the
   position feed are **today's only**: on any other day the column holds no box of them — no heading, no «فقط امروز», no
   empty box (UX-11 item 30, D-1069). **The shadow signals are on every day** (SIG-HIST-1, D-1075): a past day's box has
   its own title, **opens folded each time** and remembers no fold; a summary line on top, one line per signal whose time
   and side are its press (`aria-expanded`), the levels under it, hidden while folded. Don't: a box with its own chrome.
+
+### The guard's now — a side box, and «وضعیت روز»'s one faint line (GUARD-BOX-1)
+Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/GuardBox.tsx`, `client/features/live-guard/GuardLine.tsx`, `client/features/live-guard/now/guardNow.ts`
+- **One component, three hosts** (D-1141): `GuardNow` is the side box's body, the faint line's disclosure and its tooltip —
+  one view model (`guardNowOf`, D-1140), so the now is never said two ways. Top to bottom: the stop (`--danger`, semibold), the
+  pause in words (`--text-primary`, semibold — a pause is not a stop), R1's fact (`--danger`, regular), the guard's sentence
+  (`--text-secondary`), the **four emphasised measures**, then the small lines (`--text-primary`, regular).
+- **A measure is pairs** (§4 «The pair»): its name `--text-faint`; its figure `--text-sm`, semibold, tabular, isolated
+  (`<bdi dir="ltr">`), in its state's ink with its mark before it; «از» and the limit `--text-faint`. Risk left, trades,
+  the daily drawdown, the total — each only when he set it; set but not read, «?» in the warning state, never absent. The
+  risk line's tooltip is §42's whole sentence. **The floating figure is a small line, never emphasised** (ruled).
+- **Three states, no green** (D-031 / D-140 amended for this box only, by his word): calm `--text-primary` with no mark;
+  near — at half its limit — `--caution` with ⚠; the edge — at ⅘, the moment R30/R31 speak at level 3 — `--danger` with the
+  filled alert (its circle filled, its bar cut in `--bg-page`). Each mark is named by its state's word: never colour alone.
+- **The box** (`SideBox`, `data-guard-box`): today only, under «سشن‌ها»; its fold remembered (`hamrah.guardBox`). Folded, the rail's
+  figure is the risk left as a share of today's budget, «75%», in its state's ink with its mark; «?» in the warning ink when the
+  risk used cannot be told; the drawing alone with no budget. No box while the guard is off.
+- **The faint line** (`data-strip-row="guard"`, one of «وضعیت روز»'s two reserved rows, D-638 as amended): the risk left as the
+  rail's share, the trades of their most, the guard in two words — `--text-faint`, a `--space-2` gap between pairs, **colour
+  only at the edge**; blank on a past day. It never says what the end row under it says (the pause, «پایان روز»). Beside the
+  box it is text; with no column it is a press (▸/◂, ▾ open) whose tooltip is the now and whose press opens it in place under
+  the line, the cards moving by his press (`hamrah.guardNow`, folded on a fresh browser).
+- **The balance hidden** (A6): no figure that is money — tenths of the day's start: the budget rounded down, the risk used
+  up, what is left their difference (so they add up); the level the lock's stops must keep up; the rail a share.
+- Don't: a fifth emphasised figure; green for "fine"; the now drawn twice in one host; a press to read again here (Q1 = A);
+  the pause or the stop moved off the end row.
 
 ### Chat panel («گفت‌وگو»)
 Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/ChatPanel.tsx`

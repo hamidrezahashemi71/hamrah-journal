@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { shortMoodName } from '../../../../shared/day-mood/gate.ts'
 import type { Mood } from '../../../../shared/schemas/day-mood.ts'
 import ceiling from './ceiling-en.ts'
+import now from './now-en.ts'
 import prop from './prop-en.ts'
 
 /**
@@ -114,6 +115,8 @@ const words = {
   prop,
   /** The prop firm's own ceilings (PROP-2, §80): `ceiling-en.ts`. */
   ceiling,
+  /** The guard's now — the side box, its rail, the faint line (GUARD-BOX-1, §160): `now-en.ts`. */
+  now,
   side: { LONG: 'long', SHORT: 'short' },
   units: { h: 'h', min: 'min', s: 's' },
   guard: {

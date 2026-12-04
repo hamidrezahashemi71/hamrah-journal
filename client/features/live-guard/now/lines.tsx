@@ -1,18 +1,17 @@
 import type { ReactNode } from 'react'
 
 import { formatMinor } from '../../../../shared/money.ts'
-import { floatingTenths, tenthsText } from '../../../../shared/live-guard/prop.ts'
+import { floatingTenths, tenthsOfPercentUp, tenthsText } from '../../../../shared/live-guard/prop.ts'
 import type { BudgetStatus, GuardStatus } from '../../../../shared/live-guard/status.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import { clockTime } from '../../cards/index.ts'
-import { ceilingStripText } from '../ceilingText.ts'
 import type en from '../locale/en.ts'
 import { propStripText } from '../propText.ts'
 
 /**
- * **The guard's lines, from its status** — moved whole from `AlertStrip.tsx` (GUARD-BOX-1 C3, D-1140), so the strip and
- * the guard's now (`guardNow.ts`) say each line with one function. Pure: the status and the words in, the line out.
- * Nothing in them changed with the move — each says exactly what the strip said before it.
+ * **The guard's lines, from its status** — moved whole from `AlertStrip.tsx` (GUARD-BOX-1 C3, D-1140); since C4 (D-1141)
+ * the guard's now (`guardNow.ts`) is their one caller, and the strip's own rows they fed are gone (the budget's, the
+ * trades', the ceilings' — now the box's measures). Pure: the status and the words in, the line out.
  */
 type GuardWords = Words<typeof en>
 
@@ -33,22 +32,22 @@ export function percentOfDayStart(guard: GuardStatus) {
   }
 }
 
+/**
+ * **A figure that must never read smaller than it is, as a percentage of the day's start, rounded UP** (A6, D-1141) —
+ * hidden, the level the profit lock's stops must keep: 1,249.00 of 100,000.00 is «1.3 %», not «1.2 %», so a stop keeping
+ * 1.21 % never reads as keeping all of it. What is left and the budget keep `floatingTenths`' rounding (a positive amount
+ * down — less left, a smaller ceiling — both against him).
+ */
+export function roundedUpOfDayStart(guard: GuardStatus) {
+  const basis = guard.state === 'watching' ? guard.balance_at_day_start_minor : null
+  return (minor: number): string => {
+    const tenths = basis === null ? null : tenthsOfPercentUp(minor, basis)
+    return tenths === null ? '?' : percentText(tenths)
+  }
+}
+
 /** Signed tenths of a percent as the strip writes them: «2.3 %», «−0.4 %». */
 export const percentText = (tenths: number): string => `${tenths < 0 ? '−' : ''}${tenthsText(tenths)} %`
-
-/** «معامله n از max» (GREEN-2, Q2) — once he has set a most, and today's deals were read; full at the most. */
-export function tradesLine(guard: GuardStatus, accountId: string, words: GuardWords): { line: ReactNode; full: boolean } | null {
-  if (guard.state !== 'watching' || guard.account_id !== accountId || guard.trades === null) return null
-  const { n, max } = guard.trades
-  return { line: words.guard.trades(String(n), String(max)), full: n >= max }
-}
-
-/** The prop firm's ceilings, as one line and its tooltip (PROP-2, D-676) — nothing while the guard watches another account. */
-export function ceilingLine(guard: GuardStatus, accountId: string, words: GuardWords): { line: ReactNode; hint: string } | null {
-  if (guard.state !== 'watching' || guard.account_id !== accountId) return null
-  const parts = ceilingStripText(guard.prop_drawdown, words)
-  return parts === null ? null : { line: parts.map((part, index) => <span key={index}>{index > 0 ? ' · ' : ''}{part}</span>), hint: words.ceiling.strip.hint }
-}
 
 /** The prop firm's two limits, as one line and its tooltip (PROP-1, D-650) — nothing while the guard watches another account. */
 export function propLine(guard: GuardStatus, accountId: string, words: GuardWords): { line: ReactNode; hint: string } | null {
@@ -79,25 +78,6 @@ export function lookoutLines(guard: GuardStatus, accountId: string, words: Guard
   ]
 }
 
-/**
- * The daily risk budget as sentences of one line, in order: the budget with what is used and left (or why that is not
- * known), that it is halved, the profit lock, and — on an account with no recorder — which rules it does without.
- * Empty when this account is not the one being watched, or today's deals were not read.
- */
-export function budgetLines(guard: GuardStatus, accountId: string, words: GuardWords, money: (minor: number) => string): ReactNode[] {
-  if (guard.state !== 'watching' || guard.account_id !== accountId) return []
-  const connectorOnly = guard.no_recorder.length > 0 ? [words.guard.connectorOnly(guard.no_recorder.join(', '))] : []
-  const opening = guard.day_basis === 'opening' ? [words.guard.openingBasis] : [] // D-829: what the day is judged from, said
-  return [...opening, ...(guard.budget === null ? [] : budgetParts(guard.budget, words, money)), ...connectorOnly]
-}
-
-/** The budget's sentences in the strip's order: §42's, «halved», the lock. The guard's now says each where it belongs. */
-export function budgetParts(budget: BudgetStatus, words: GuardWords, money: (minor: number) => string): ReactNode[] {
-  const said = budgetSentence(budget, words, money)
-  const lock = lockLine(budget, words, money)
-  return [...(said === null ? [] : [said]), ...(budget.budget_minor !== null && budget.halved ? [words.guard.budgetHalved] : []), ...(lock === null ? [] : [lock])]
-}
-
 /** §42's sentence: the budget, the risk used and what is left — or why the risk used is not known. Null with no budget set. */
 export function budgetSentence(budget: BudgetStatus, words: GuardWords, money: (minor: number) => string): ReactNode {
   if (budget.budget_minor === null) return null
@@ -106,12 +86,36 @@ export function budgetSentence(budget: BudgetStatus, words: GuardWords, money: (
     : words.guard.budgetUnknown(money(budget.budget_minor), words.guard.unknown[budget.used.reason])
 }
 
-/** The profit lock's sentence — waiting at its trigger, or on with what the stops keep. Null with no lock set. */
-export function lockLine(budget: BudgetStatus, words: GuardWords, money: (minor: number) => string): ReactNode {
+/**
+ * **The budget in tenths of the day's start, with the balance hidden** (A6, D-1141; data-integrity-reviewer's C4 note 4):
+ * the budget rounded DOWN, the risk used rounded UP, and what is left their difference — so the three add up, and each is
+ * against him. Null with no start balance to measure by; `used` null while the risk used is not known.
+ */
+export function budgetTenths(budgetMinor: number, usedMinor: number | null, sod: number | null): { limit: number; used: number | null } | null {
+  const limit = sod === null ? null : floatingTenths(budgetMinor, sod)
+  if (limit === null || sod === null) return null
+  return { limit, used: usedMinor === null ? null : tenthsOfPercentUp(usedMinor, sod) }
+}
+
+/** §42's sentence with the balance hidden: `budgetTenths`' three figures — the same the risk line prints. */
+export function budgetSentenceOfDayStart(budget: BudgetStatus, words: GuardWords, sod: number | null): ReactNode {
+  if (budget.budget_minor === null) return null
+  const tenths = budgetTenths(budget.budget_minor, budget.used.state === 'known' ? budget.used.used_minor : null, sod)
+  const limit = tenths === null ? '?' : percentText(tenths.limit)
+  if (budget.used.state !== 'known') return words.guard.budgetUnknown(limit, words.guard.unknown[budget.used.reason])
+  const used = tenths === null ? null : tenths.used
+  return tenths === null || used === null ? words.guard.budget(limit, '?', '?') : words.guard.budget(limit, percentText(used), percentText(tenths.limit - used))
+}
+
+/**
+ * The profit lock's sentence — waiting at its trigger, or on with what the stops keep. Null with no lock set. `need` writes
+ * what the stops MUST keep: hidden, rounded up (`roundedUpOfDayStart`), so a shortfall never reads as met (A6).
+ */
+export function lockLine(budget: BudgetStatus, words: GuardWords, money: (minor: number) => string, need: (minor: number) => string = money): ReactNode {
   if (budget.lock === null) return null
   const { state, trigger_minor, level_minor, secured } = budget.lock
   if (state === 'waiting') return words.guard.lockWaiting(money(trigger_minor))
-  return secured.state === 'known' ? words.guard.lockActive(money(secured.secured_minor), money(level_minor)) : words.guard.lockActiveUnknown(money(level_minor))
+  return secured.state === 'known' ? words.guard.lockActive(money(secured.secured_minor), need(level_minor)) : words.guard.lockActiveUnknown(need(level_minor))
 }
 
 /** The one line about the guard itself; null when there is nothing to say (no guard runs in this process). */

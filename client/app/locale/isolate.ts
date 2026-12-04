@@ -1,4 +1,4 @@
-import { createElement, Fragment, type ReactElement, type ReactNode } from 'react'
+import { createElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react'
 
 /**
  * **A figure inside a sentence, isolated left to right** — PHASE3 spec §4, amending D-155 (D-163).
@@ -37,4 +37,18 @@ const PDI = String.fromCodePoint(0x2069)
  */
 export function ltrPlain(text: string): string {
   return `${LRI}${text}${PDI}`
+}
+
+/**
+ * **A sentence as an ATTRIBUTE's text, each isolated figure still isolated** (GUARD-BOX-1, D-1141): what `ltr()` drew as a
+ * `<bdi dir="ltr">` becomes `ltrPlain()`'s two marks — so a Farsi tooltip keeps its figures' signs where the screen has
+ * them. For an attribute only (D-155): the drawn text keeps its `<bdi>`.
+ */
+export function attributeText(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number' || typeof node === 'bigint') return String(node)
+  if (Array.isArray(node)) return node.map((child: ReactNode) => attributeText(child)).join('')
+  if (!isValidElement<{ children?: ReactNode; dir?: string }>(node)) return ''
+  const inner = attributeText(node.props.children)
+  return node.type === 'bdi' && node.props.dir === 'ltr' ? ltrPlain(inner) : inner
 }

@@ -1,0 +1,109 @@
+/*
+ * The guard's now (GUARD-BOX-1 §2.2, D-1141; UI_DESIGN_SYSTEM §4 «The guard's now»). Three states, no green (D-031 / D-140
+ * amended for this box only, by his word): calm the ordinary ink, near the warning rust, the edge the danger ink — each
+ * with its mark, so never colour alone. Every ink clears 4.5:1 on every ground of all three themes (the plan's §1.5): no
+ * new token.
+ */
+.now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+}
+
+.now p {
+  margin: 0;
+}
+
+/* The day stopped, by the server's own facts: the danger ink, bold. */
+.stop {
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+}
+
+/* A pause is not a stop: said bold, in the ordinary ink (PAUSE-1's own words). */
+.pause {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+/* R1's fact — a fact, not a stop (§1.6): the danger ink, not bold. */
+.fact {
+  color: var(--danger);
+}
+
+/* The guard's sentence (§40), small and secondary. */
+.sentence {
+  color: var(--text-secondary);
+}
+
+/* An emphasised line: pairs that wrap only between pairs (§2.5). */
+.measure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  color: var(--text-faint);
+}
+
+.measure > span {
+  white-space: nowrap;
+}
+
+.name {
+  color: var(--text-faint);
+}
+
+.figure {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.calm {
+  color: var(--text-primary);
+}
+
+.near,
+.unknown {
+  color: var(--caution);
+}
+
+.edge {
+  color: var(--danger);
+}
+
+.mark {
+  align-self: center;
+  flex: none;
+}
+
+/* The edge's mark is the filled alert: the circle in the ink, its bar cut out of it. */
+.mark[data-state-mark='edge'] circle {
+  fill: currentColor;
+}
+
+.mark[data-state-mark='edge'] line {
+  stroke: var(--bg-page);
+}
+
+/* A small line: ordinary ink, regular weight — the floating figure among them, not emphasised (ruled). */
+.small {
+  color: var(--text-primary);
+  font-weight: var(--weight-regular);
+}
+
+/* The folded rail's figure (§2.2): the risk left as a share of today's budget, its mark above it — 32 px wide. */
+.railFigure {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}

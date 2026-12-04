@@ -6,6 +6,7 @@ import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 import ceiling from './ceiling-fa.ts'
+import now from './now-fa.ts'
 import prop from './prop-fa.ts'
 
 /**
@@ -130,6 +131,7 @@ const words: Words<typeof en> = {
   },
   prop,
   ceiling,
+  now,
   side: { LONG: 'خرید', SHORT: 'فروش' },
   units: { h: 'ساعت', min: 'دقیقه', s: 'ثانیه' },
   guard: {

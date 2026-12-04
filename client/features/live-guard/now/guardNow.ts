@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react'
 
 import { formatMinor } from '../../../../shared/money.ts'
-import { bpText, floatingTenths, tenthsOfPercentUp, tenthsText } from '../../../../shared/live-guard/prop.ts'
+import { bpText, tenthsOfPercentUp, tenthsText } from '../../../../shared/live-guard/prop.ts'
 import type { Ceiling } from '../../../../shared/live-guard/prop-drawdown.ts'
 import type { GuardStatus } from '../../../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../../../shared/schemas/alert-event.ts'
 import type { DayRulesToday, Mood } from '../../../../shared/schemas/day-mood.ts'
+import { sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import { clockTime } from '../../cards/index.ts'
 import type en from '../locale/en.ts'
 import { dayStopOf, limitReachedToday } from './dayStop.ts'
-import { budgetSentence, guardLine, lockLine, lookoutLines, moneyIn, percentOfDayStart, percentText, phoneLine, propLine } from './lines.tsx'
+import { budgetSentence, budgetSentenceOfDayStart, budgetTenths, guardLine, lockLine, lookoutLines, moneyIn, percentOfDayStart, percentText, phoneLine, propLine, roundedUpOfDayStart } from './lines.tsx'
 import { leftShareOfBudget, riskStateOf, shareState, type RiskState } from './riskState.ts'
 
 /**
@@ -43,9 +44,9 @@ export interface GuardNowInput {
 
 /** The day stopped, with what its words name (§6 rows 14–16). */
 export type Stop =
-  | { readonly kind: 'DAY_END' }
-  | { readonly kind: 'R29'; readonly mood: Mood }
-  | { readonly kind: 'R6'; readonly n: number; readonly max: number }
+  | { readonly reason: 'DAY_END' }
+  | { readonly reason: 'R29'; readonly mood: Mood }
+  | { readonly reason: 'R6'; readonly n: number; readonly max: number }
 
 /** "Cannot be told" is a warning, never calm (§1.6). */
 export type MeasureState = RiskState | 'unknown'
@@ -62,7 +63,10 @@ export interface Measure {
 }
 
 /** The folded rail's figure: none (the drawing alone), «؟», or the share of today's budget left in its state. */
-export type Rail = { readonly kind: 'none' } | { readonly kind: 'unknown' } | { readonly kind: 'share'; readonly share: number; readonly state: RiskState }
+export type Rail = { readonly shows: 'none' } | { readonly shows: 'unknown' } | { readonly shows: 'share'; readonly share: number; readonly state: RiskState }
+
+/** A share of the budget as written: «75 %» on the faint line, «75%» on the 32-px rail; over the budget «−20 %». */
+export const shareText = (share: number, gap = ' '): string => `${share < 0 ? '−' : ''}${String(Math.abs(share))}${gap}%`
 
 /** The guard in two words, for the faint line (§6 rows 18–23). */
 export type GuardWord = { readonly key: 'watching'; readonly at: string } | { readonly key: 'starting' | 'notRunning' | 'waiting' | 'idle' | 'otherAccount' }
@@ -96,6 +100,7 @@ export function guardNowOf(input: GuardNowInput, words: GuardWords): GuardNow {
   const stop = stopOf(rules, status, accountId)
   const mine = status !== null && status.state === 'watching' && status.account_id === accountId ? status : null
   const money = mine !== null && input.veiled ? percentOfDayStart(mine) : moneyIn(input.currency)
+  const need = mine !== null && input.veiled ? roundedUpOfDayStart(mine) : money // A6: hidden, what the stops must keep rounded up
   const line = status === null || (input.noInstrument && status.state === 'clock') ? null : guardLine(status, accountId, words)
   return {
     stop,
@@ -104,17 +109,18 @@ export function guardNowOf(input: GuardNowInput, words: GuardWords): GuardNow {
     status: status === null || line === null ? null : { state: status.state, line },
     word: wordOf(status, accountId),
     measures: mine === null ? [] : measuresOf(mine, input, stop !== null),
-    riskSentence: mine?.budget == null ? null : budgetSentence(mine.budget, words, money),
-    small: smallLines(input, mine, words, money),
+    riskSentence: mine?.budget == null ? null
+      : input.veiled ? budgetSentenceOfDayStart(mine.budget, words, mine.balance_at_day_start_minor) : budgetSentence(mine.budget, words, money),
+    small: smallLines(input, mine, words, money, need),
     rail: railOf(mine, stop !== null),
   }
 }
 
 function stopOf(rules: DayRulesToday | null, status: GuardStatus | null, accountId: string): Stop | null {
   const stop = dayStopOf({ rules, status, accountId })
-  if (stop === 'R29' && rules?.gate != null) return { kind: 'R29', mood: rules.gate.mood }
-  if (stop === 'R6' && status?.state === 'watching' && status.trades !== null) return { kind: 'R6', ...status.trades }
-  return stop === 'DAY_END' ? { kind: 'DAY_END' } : null
+  if (stop === 'R29' && rules?.gate != null) return { reason: 'R29', mood: rules.gate.mood }
+  if (stop === 'R6' && status?.state === 'watching' && status.trades !== null) return { reason: 'R6', ...status.trades }
+  return stop === 'DAY_END' ? { reason: 'DAY_END' } : null
 }
 
 function wordOf(status: GuardStatus | null, accountId: string): GuardWord | null {
@@ -133,7 +139,8 @@ function measuresOf(status: Watching, input: GuardNowInput, stopped: boolean): M
   const risk = riskMeasure(status, input)
   const drawdown = status.prop_drawdown ?? null
   return [
-    ...(risk === null ? [] : [stopped ? { ...risk, state: 'edge' as const } : risk]),
+    // A stopped day puts the risk at the edge (§1.6, D-1141's stated exception to A5) — never a risk that cannot be told.
+    ...(risk === null ? [] : [stopped && risk.state !== 'unknown' ? { ...risk, state: 'edge' as const } : risk]),
     ...(status.trades !== null
       ? [{ key: 'trades' as const, state: stateOr(riskStateOf(status.trades.n, status.trades.max)), figure: String(status.trades.n), limit: String(status.trades.max) }]
       : status.unavailable.includes('R6') ? [unknown('trades', null)] : []),
@@ -147,8 +154,9 @@ function measuresOf(status: Watching, input: GuardNowInput, stopped: boolean): M
 }
 
 /**
- * The risk left: money once, its code at the end («225.00» of «300.00 USD»); hidden, tenths of the day's start, each
- * rounded against him (`floatingTenths`: what is left down, an overrun up in size). Its state from the printed figure.
+ * The risk left: money once, its code at the end («225.00» of «300.00 USD»); hidden, tenths of the day's start by
+ * `budgetTenths` — the budget down, the risk used up, what is left their difference, so the line and §42's sentence under
+ * it add up and each is against him. Its state from the printed figures.
  */
 function riskMeasure(status: Watching, input: GuardNowInput): Measure | null {
   const budget = status.budget
@@ -160,14 +168,11 @@ function riskMeasure(status: Watching, input: GuardNowInput): Measure | null {
     const used = budget.used.used_minor
     return { key: 'left', state: stateOr(riskStateOf(used, limitMinor)), figure: formatMinor(limitMinor - used), limit }
   }
-  const sod = status.balance_at_day_start_minor
-  const limitTenths = sod === null ? null : floatingTenths(limitMinor, sod)
-  if (limitTenths === null) return unknown('left', null)
-  const limit = percentText(limitTenths)
-  if (budget.used.state !== 'known' || sod === null) return unknown('left', limit)
-  const leftTenths = floatingTenths(limitMinor - budget.used.used_minor, sod)
-  if (leftTenths === null) return unknown('left', limit)
-  return { key: 'left', state: stateOr(riskStateOf(limitTenths - leftTenths, limitTenths)), figure: percentText(leftTenths), limit }
+  const tenths = budgetTenths(limitMinor, budget.used.state === 'known' ? budget.used.used_minor : null, status.balance_at_day_start_minor)
+  if (tenths === null) return unknown('left', null)
+  const limit = percentText(tenths.limit)
+  if (tenths.used === null) return unknown('left', limit)
+  return { key: 'left', state: stateOr(riskStateOf(tenths.used, tenths.limit)), figure: percentText(tenths.limit - tenths.used), limit }
 }
 
 /** A prop ceiling: its drawdown in tenths of its own base, rounded up (as the strip says it); the limit as he typed it. */
@@ -179,16 +184,16 @@ function ceilingMeasure(key: 'daily' | 'total', ceiling: Ceiling | null, limitBp
 }
 
 function railOf(status: Watching | null, stopped: boolean): Rail {
-  if (status === null) return { kind: 'none' }
+  if (status === null) return { shows: 'none' }
   const budget = status.budget
-  if (budget === null) return status.unavailable.includes('R9') ? { kind: 'unknown' } : { kind: 'none' }
-  if (budget.budget_minor === null) return { kind: 'none' }
+  if (budget === null) return status.unavailable.includes('R9') ? { shows: 'unknown' } : { shows: 'none' }
+  if (budget.budget_minor === null) return { shows: 'none' }
   const share = leftShareOfBudget(budget)
-  return share === null ? { kind: 'unknown' } : { kind: 'share', share, state: stopped ? 'edge' : shareState(share) }
+  return share === null ? { shows: 'unknown' } : { shows: 'share', share, state: stopped ? 'edge' : shareState(share) }
 }
 
 /** §2.2's small lines, in its order: the prop limits, the lock, tomorrow, halved, the basis, no recorder, phone, lookouts, the plan rule, the findings. */
-function smallLines(input: GuardNowInput, status: Watching | null, words: GuardWords, money: (minor: number) => string): SmallLine[] {
+function smallLines(input: GuardNowInput, status: Watching | null, words: GuardWords, money: (minor: number) => string, need: (minor: number) => string): SmallLine[] {
   const lines: SmallLine[] = []
   const add = (key: string, line: ReactNode, marker: readonly [string, string] | null = null, hint: string | null = null): void => {
     if (line !== null && line !== undefined) lines.push({ key, line, marker, hint })
@@ -196,9 +201,9 @@ function smallLines(input: GuardNowInput, status: Watching | null, words: GuardW
   if (status !== null) {
     const prop = propLine(status, input.accountId, words)
     if (prop !== null) add('prop', prop.line, ['data-prop', ''], prop.hint)
-    if (status.budget !== null) add('lock', lockLine(status.budget, words, money))
+    if (status.budget !== null) add('lock', lockLine(status.budget, words, money, need))
   }
-  if (input.survive !== null) add('survive', input.survive.line, ['data-survive', input.survive.state], input.survive.hint)
+  if (input.survive !== null) add('survive', sentence(...input.survive.line), ['data-survive', input.survive.state], input.survive.hint)
   if (status !== null) {
     if (status.budget !== null && status.budget.budget_minor !== null && status.budget.halved) add('halved', words.guard.budgetHalved)
     if (status.day_basis === 'opening') add('opening', words.guard.openingBasis)

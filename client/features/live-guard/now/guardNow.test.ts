@@ -51,14 +51,14 @@ describe('the four measures', () => {
   it('draws no line for what he has not set: no most of trades, no budget, no prop ceilings', () => {
     const none = now({ status: watching({ trades: null, budget: null, prop_drawdown: null }) })
     expect(none.measures).toEqual([])
-    expect(none.rail).toEqual({ kind: 'none' })
+    expect(none.rail).toEqual({ shows: 'none' })
     expect(now({ status: watching({ budget: { ...BUDGET, budget_minor: null } }) }).measures.map((one) => one.key)).toEqual(['trades', 'daily', 'total'])
   })
 
   it('says a risk used that cannot be told as «؟», in the warning state, the limit still said', () => {
     const unknown = now({ status: watching({ budget: { ...BUDGET, used: { state: 'unknown', reason: 'no-stop' } } }) })
     expect(unknown.measures[0]).toEqual({ key: 'left', state: 'unknown', figure: null, limit: '300.00 USD' })
-    expect(unknown.rail).toEqual({ kind: 'unknown' })
+    expect(unknown.rail).toEqual({ shows: 'unknown' })
   })
 
   it('says what is set but was not read as unknown — never a line that disappears (A3)', () => {
@@ -69,7 +69,7 @@ describe('the four measures', () => {
       { key: 'daily', state: 'unknown', figure: null, limit: null },
       { key: 'total', state: 'unknown', figure: null, limit: null },
     ])
-    expect(unread.rail).toEqual({ kind: 'unknown' })
+    expect(unread.rail).toEqual({ shows: 'unknown' })
     const noBasis = now({ status: watching({ prop_drawdown: { ...DRAWDOWN, daily: { ...DRAWDOWN.daily!, ceiling: null } } }) })
     expect(noBasis.measures[2]).toEqual({ key: 'daily', state: 'unknown', figure: null, limit: '5 %' })
   })
@@ -85,10 +85,18 @@ describe('the four measures', () => {
 describe('the stop, the pause and R1\'s fact', () => {
   it('puts the risk left at the edge on a stopped day, and leaves the drawdowns their own states', () => {
     const stopped = now({ rules: { ...RULES, gate: { mood: 'ANGRY', at: '2026-12-04T09:00:00.000Z', silenced: true } } })
-    expect(stopped.stop).toEqual({ kind: 'R29', mood: 'ANGRY' })
+    expect(stopped.stop).toEqual({ reason: 'R29', mood: 'ANGRY' })
     expect(stopped.measures.map((one) => [one.key, one.state])).toEqual([['left', 'edge'], ['trades', 'near'], ['daily', 'calm'], ['total', 'near']])
-    expect(stopped.rail).toEqual({ kind: 'share', share: 75, state: 'edge' })
-    expect(now({ status: watching({ trades: { n: 2, max: 2 } }) }).stop).toEqual({ kind: 'R6', n: 2, max: 2 })
+    expect(stopped.rail).toEqual({ shows: 'share', share: 75, state: 'edge' })
+    expect(now({ status: watching({ trades: { n: 2, max: 2 } }) }).stop).toEqual({ reason: 'R6', n: 2, max: 2 })
+  })
+
+  it('never turns a risk that cannot be told into the edge on a stopped day — it stays unknown, as the rail says (C4 note 2)', () => {
+    const unread: BudgetStatus = { ...BUDGET, used: { state: 'unknown', reason: 'no-stop' } }
+    const stopped = now({ status: watching({ budget: unread }), rules: { ...RULES, day_end: { ended_by: 'MANUAL', at: '2026-12-04T10:00:00.000Z', note: null } } })
+    expect(stopped.stop).toEqual({ reason: 'DAY_END' })
+    expect(stopped.measures[0]).toMatchObject({ key: 'left', state: 'unknown', figure: null })
+    expect(stopped.rail).toEqual({ shows: 'unknown' })
   })
 
   it('says the pause in PAUSE-1\'s own words, handed in', () => {
@@ -110,11 +118,32 @@ describe('with the balance hidden', () => {
   it('says no figure that is money — the risk in tenths of the day\'s start, the lock in %, the rail\'s share', () => {
     const veiled = now({ veiled: true })
     expect(veiled.measures[0]).toEqual({ key: 'left', state: 'calm', figure: '2.2 %', limit: '3.0 %' })
-    expect(veiled.rail).toEqual({ kind: 'share', share: 75, state: 'calm' })
+    expect(veiled.rail).toEqual({ shows: 'share', share: 75, state: 'calm' })
     const said = [...veiled.measures.flatMap((one) => [one.figure, one.limit]), textOfNode(veiled.riskSentence), ...veiled.small.map((one) => textOfNode(one.line))].join(' | ')
     expect(said).not.toContain('USD')
     expect(said).not.toMatch(/\d,?\d{3}\.\d{2}|\d+\.\d{2}(?! ?%)/)
     expect(textOfNode(veiled.small.find((one) => one.key === 'lock')?.line)).toContain('%')
+  })
+
+  it('rounds the risk used UP in the tooltip\'s sentence — 75.00 of 10,000.00 is 0.8 %, never 0.7 % (A6)', () => {
+    expect(textOfNode(now({ veiled: true }).riskSentence)).toBe('Daily risk budget 3.0 % · used 0.8 % · left 2.2 %.')
+    expect(textOfNode(now().riskSentence)).toBe('Daily risk budget 300.00 USD · used 75.00 USD · left 225.00 USD.')
+  })
+
+  it('makes the line and its sentence add up: the budget down, the used up, what is left their difference (C4 note 4)', () => {
+    // 3 % of 1,234,567: 37,037 of a day start that makes it 2.99999 % — «2.9 %»; 17,840 used is 1.445 % — «1.5 %», so «1.4 %» left.
+    const odd = now({ veiled: true, status: watching({ balance_at_day_start_minor: 1_234_567, budget: { ...BUDGET, budget_minor: 37_037, used: { state: 'known', open_risk_minor: 0, used_minor: 17_840 } } }) })
+    expect(odd.measures[0]).toEqual({ key: 'left', state: 'near', figure: '1.4 %', limit: '2.9 %' })
+    expect(textOfNode(odd.riskSentence)).toBe('Daily risk budget 2.9 % · used 1.5 % · left 1.4 %.')
+  })
+
+  it('rounds what the lock\'s stops must keep UP — 12.5 of 1,000 is 1.3 %, so 1.21 % kept never reads as all of it (C4 note 1)', () => {
+    const lock = (secured: NonNullable<BudgetStatus['lock']>['secured']) => {
+      const budget: BudgetStatus = { ...BUDGET, lock: { state: 'active', trigger_minor: 20_000, level_minor: 12_500, secured } }
+      return textOfNode(now({ veiled: true, status: watching({ budget }) }).small.find((one) => one.key === 'lock')?.line)
+    }
+    expect(lock({ state: 'known', secured_minor: 12_100 })).toBe('Profit lock is on: no new entries. Your stops keep 1.2 % of 1.3 %.')
+    expect(lock({ state: 'unknown', reason: 'no-stop' })).toBe('Profit lock is on: no new entries. Your stops must keep 1.3 %.')
   })
 
   it('states a share from the printed tenths: 2.2 % left of 3.0 % is calm, 1.5 % of 3.0 % near', () => {
@@ -135,7 +164,7 @@ describe('the guard\'s sentence and its two words', () => {
   it('another account: the sentence alone — no figures, the rail\'s drawing alone', () => {
     const other = now({ status: watching({ account_id: 'acct-other' }) })
     expect(other.measures).toEqual([])
-    expect(other.rail).toEqual({ kind: 'none' })
+    expect(other.rail).toEqual({ shows: 'none' })
     expect(other.word).toEqual({ key: 'otherAccount' })
     expect(other.status?.line).toBe(en.guard.otherAccount)
     expect(other.small).toEqual([])
@@ -148,7 +177,7 @@ describe('the guard\'s sentence and its two words', () => {
     expect(now({ status: { state: 'clock' } }).word).toEqual({ key: 'waiting' })
     expect(now({ status: { state: 'unbound', login: 1 } }).word).toEqual({ key: 'idle' })
     expect(now({ status: { state: 'unreadable' } }).word).toEqual({ key: 'notRunning' })
-    expect(now({ status: { state: 'off' } })).toMatchObject({ word: null, status: null, measures: [], rail: { kind: 'none' } })
+    expect(now({ status: { state: 'off' } })).toMatchObject({ word: null, status: null, measures: [], rail: { shows: 'none' } })
     expect(now({ status: null })).toMatchObject({ word: null, status: null, measures: [] })
   })
 

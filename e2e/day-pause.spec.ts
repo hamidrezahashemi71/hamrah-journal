@@ -250,14 +250,17 @@ for (const width of [1280, 390] as const) {
     const strip = page.locator('[data-alert-strip]')
     const guardRow = strip.locator('[data-strip-row="guard"]')
     const endRow = strip.locator('[data-strip-row="day-end"]')
-    const above = strip.locator('[data-strip-row="notices"]')
+    // GUARD-BOX-1 (D-1141; D-638 amended to two rows): the row above the end row is now the guard's faint line — the
+    // budget's and the notices' rows are the guard's now. PAUSE-1 point 8: the presses stay on the end row, unmoved.
+    await expect(strip.locator('[data-strip-row]')).toHaveCount(2)
     for (const state of ['not paused', 'paused'] as const) {
       if (state === 'paused') await pause(page, '30')
       const press = strip.locator(state === 'paused' ? '[data-day-pause-resume]' : '[data-day-pause]')
-      const [guard, end, row, glyph] = [await box(guardRow), await box(endRow), await box(above), await box(press)]
+      await expect(endRow.locator(state === 'paused' ? '[data-day-pause-resume]' : '[data-day-pause]')).toHaveCount(1)
+      const [guard, end, glyph] = [await box(guardRow), await box(endRow), await box(press)]
       expect(Math.abs(end.height - guard.height), `${state}: the end row ${String(end.height)} px, the guard's ${String(guard.height)}`).toBeLessThanOrEqual(0.5)
       expect([glyph.width, glyph.height], `${state}: the press's box`).toEqual([20, 20])
-      expect(glyph.y, `${state}: the press clears the row above`).toBeGreaterThanOrEqual(row.y + row.height)
+      expect(glyph.y, `${state}: the press clears the row above`).toBeGreaterThanOrEqual(guard.y + guard.height)
     }
   })
 }

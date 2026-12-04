@@ -5,6 +5,7 @@ import { MOOD_ASK_PIN_KEY } from '../client/features/day-mood/moodAsked.ts'
 import type { GuardStatus } from '../shared/live-guard/status.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
+import { guardNow } from './guard-now.ts'
 import { openSettings, saveSettings } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 
@@ -121,7 +122,7 @@ test('12 % below the initial balance puts the breach banner on the header, and a
   await expect(page.locator('[data-prop-breach]')).toHaveCount(0)
 })
 
-test('the strip says the two ceilings after PROP-1’s line, in a span of their own', async ({ page }, testInfo) => {
+test('the guard’s now says the two ceilings, each an emphasised measure of its own, and no PROP-1 line', async ({ page }, testInfo) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, `FeneFX strip (${testInfo.project.name})`, NO_RULES)
   const guard: GuardStatus = {
@@ -141,6 +142,13 @@ test('the strip says the two ceilings after PROP-1’s line, in a span of their 
   }
   await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard } }))
   await openDayOf(page, accountId, today)
-  await expect(page.locator('[data-strip-row="notices"] [data-prop-ceilings]')).toHaveText('Daily drawdown 1.2% of 5% · total drawdown 0.4% of 12%')
+  // GUARD-BOX-1 (D-1141, his ruling of 2026-11-23: four emphasised numbers): the notices row's one ceilings span is two
+  // measures of the guard's now — each its figure, «of», its limit, and the ceilings' hint as its tooltip.
+  const ceilings = (await guardNow(page)).locator('[data-prop-ceilings]')
+  await expect(ceilings).toHaveText(['Daily drawdown 1.2 % of 5 %', 'Total drawdown 0.4 % of 12 %'])
+  await expect(ceilings.nth(0)).toHaveAttribute('data-prop-ceilings', 'daily')
+  await expect(ceilings.nth(1)).toHaveAttribute('data-prop-ceilings', 'total')
+  await expect(ceilings.nth(0)).toHaveAttribute('data-measure-state', 'calm')
+  await expect(ceilings.nth(0)).toHaveAttribute('title', 'The prop firm’s own ceilings — your own budget fires first. Daily: from the broker’s midnight. Total: below its base.')
   await expect(page.locator('[data-prop]')).toHaveCount(0)
 })

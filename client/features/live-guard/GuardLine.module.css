@@ -1,0 +1,48 @@
+/*
+ * «وضعیت روز»'s faint line of the guard (GUARD-BOX-1 §2.3, D-1141) — its row is the strip's (`.row` in
+ * AlertStrip.module.css, one line high on every day); these are its pairs, its press and the now it opens in place.
+ */
+.faint {
+  color: var(--text-faint);
+}
+
+/* Pairs, a gap between them where a mid-dot would have been (UI_DESIGN_SYSTEM §4 «The pair»). */
+.pair + .pair {
+  margin-inline-start: var(--space-2);
+}
+
+/* A figure at the edge — the one colour the line has. */
+.faintEdge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--danger);
+}
+
+/* While the side column is not drawn the line is a quiet text button, as the alerts' fold header is. */
+.faintPress {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  max-inline-size: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-faint);
+  font: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.faintPress:hover .faint {
+  color: var(--text-secondary);
+}
+
+/* His press opened the guard's now in place under the line. */
+.disclosure {
+  padding-block: var(--space-1);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--border);
+}

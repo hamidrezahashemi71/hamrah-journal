@@ -5,6 +5,7 @@ import type { GuardStatus } from '../shared/live-guard/status.ts'
 import type { AlertEvent } from '../shared/schemas/alert-event.ts'
 import { localDay } from '../shared/time.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
+import { guardLine, guardNow } from './guard-now.ts'
 import { postCard } from './journal-api.ts'
 
 /**
@@ -83,12 +84,14 @@ for (const width of [390, 1280]) {
       const strip = page.locator('[data-alert-strip]')
 
       await openDayOf(page, accountId, today)
-      await expect(strip.locator('[data-guard="watching"]')).toBeVisible()
-      await expect(strip.locator('[data-budget]')).toBeVisible()
-      await expect(strip.locator('[data-phone="never"]')).toBeAttached()
-      // The prop line leads the notices row — the row FIELD-3 reserved — so it costs the region no height.
-      await expect(strip.locator('[data-strip-row="notices"] [data-prop]')).toHaveText('Open risk 1.2% of 2% · floating −0.4% of 2%')
-      await expect(strip.locator('[data-prop]')).toHaveAttribute('title', 'Floating = equity − balance: open swap is in it, the commission of closing is not.')
+      // GUARD-BOX-1 (D-1141; D-638 amended from four reserved rows to two): «وضعیت روز» keeps the guard's faint line and
+      // «پایان روز»'s; the budget's, the notices' and the guard's own lines are the guard's now, behind the faint line's
+      // press at these widths — folded, so it costs the region no height.
+      await expect(strip.locator('[data-strip-row]')).toHaveCount(2)
+      await expect(strip.locator('[data-strip-row]').nth(0)).toHaveAttribute('data-strip-row', 'guard')
+      await expect(strip.locator('[data-strip-row]').nth(1)).toHaveAttribute('data-strip-row', 'day-end')
+      await expect(guardLine(page)).toHaveText('Risk left 75 % Watching 12:30')
+      await expect(strip.locator('[data-guard-now]')).toHaveCount(0)
       await expect(strip.locator('[data-alert-summary]')).toHaveText('4 alerts · Level 3: 3 · Level 1: 1')
       if (fold === 'folded') {
         // Three runs of level 3 in two lines: the latest, and «+2 more» that opens the fold.
@@ -99,10 +102,23 @@ for (const width of [390, 1280]) {
       }
       seen['today, three at level 3'] = await firstCardTop(page)
 
+      // Pressed, the guard's now opens under the line with everything the guard can say here (the cards move by his
+      // press, as the alerts' fold moves them) — the prop line among the small lines, its floating figure not emphasised.
+      const now = await guardNow(page)
+      await expect(now.locator('[data-guard="watching"]')).toBeVisible()
+      await expect(now.locator('[data-budget]')).toHaveText('Risk left 1,504.00 of 2,000.00 USD')
+      await expect(now.locator('[data-phone="never"]')).toBeVisible()
+      await expect(now.locator('[data-guard-small="prop"][data-prop]')).toHaveText('Open risk 1.2% of 2% · floating −0.4% of 2%')
+      await expect(now.locator('[data-prop]')).toHaveAttribute('title', 'Floating = equity − balance: open swap is in it, the commission of closing is not.')
+      await expect(now.locator('[data-prop] [data-measure]')).toHaveCount(0)
+
       await openDayOf(page, accountId, thirty)
       await expect(strip.locator('[data-alert-summary]')).toHaveText('30 alerts · Level 2: 30')
       await expect(strip.locator('[data-guard]')).toHaveCount(0)
       await expect(strip.locator('[data-prop]')).toHaveCount(0)
+      // A past day: both rows keep their place, the faint line's blank.
+      await expect(strip.locator('[data-strip-row]')).toHaveCount(2)
+      await expect(strip.locator('[data-strip-row="guard"]')).toBeEmpty()
       await expect(strip.locator('[data-alert]')).toHaveCount(fold === 'open' ? 30 : 0)
       seen['thirty alerts'] = await firstCardTop(page)
 
@@ -117,16 +133,22 @@ for (const width of [390, 1280]) {
   }
 }
 
-test('«+N» opens the fold, and a long line is cut with its whole text in the tooltip', { tag: '@folded' }, async ({ page }) => {
+test('«+N» opens the fold, and the guard’s faint line stays one line at 390 px, its press saying what it opens', { tag: '@folded' }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 })
   const today = dayBefore(0)
   const accountId = await accountByApi(page, 'Region more', NO_RULES)
   await answerAlerts(page, { [today]: [2, 3, 4].map((n) => levelThree(accountId, today, n)) }, watching(accountId, today))
   await openDayOf(page, accountId, today)
 
-  const budget = page.locator('[data-strip-row="budget"]')
-  await expect(budget).toHaveAttribute('title', /^Daily risk budget 2,000\.00 USD · used 496\.00 USD · left 1,504\.00 USD\. Profit lock at \+2,000\.00 USD\.$/)
-  expect(await budget.evaluate((row) => row.scrollWidth > row.clientWidth), 'the budget line is longer than the column at 390 px').toBe(true)
+  // GUARD-BOX-1 (D-1141): the budget's row is gone; the one line left is the faint line, and it stays one line high at
+  // 390 px — cut with an ellipsis inside its press, never wrapped — whatever it holds.
+  const row = page.locator('[data-strip-row="guard"]')
+  await expect(guardLine(page)).toHaveText('Risk left 75 % Watching 12:30')
+  const press = row.locator('button[aria-expanded]')
+  const [rowBox, pressBox] = [await row.boundingBox(), await press.boundingBox()]
+  // The row is clipped to one line (`1lh`); the press inside it would still measure two had it wrapped.
+  expect(pressBox?.height ?? NaN, 'the faint line’s press is one line high at 390 px').toBeLessThanOrEqual((rowBox?.height ?? NaN) + 0.5)
+  await expect(press).toHaveAttribute('aria-label', 'The live guard now — press for all of it')
 
   await page.locator('[data-alert-more]').click()
   await expect(page.locator('[data-alert-fold]')).toHaveAttribute('data-alert-fold', 'open')

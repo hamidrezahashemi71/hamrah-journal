@@ -29,6 +29,7 @@
 /* Folded: the rail alone, at the column's edge nearest the day — where the box's own start edge was. */
 .box[data-position-feed='folded'],
 .box[data-sessions-box='folded'],
+.box[data-guard-box='folded'],
 .box[data-wait-box='folded'],
 .box[data-signals-box='folded'],
 .box[data-liked-tips='folded'],

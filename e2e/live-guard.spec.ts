@@ -10,6 +10,7 @@ import type { AlertPush } from '../shared/schemas/alert-push.ts'
 import type { MutedToday, TelegramSkip } from '../shared/schemas/telegram-prefs.ts'
 import type { TelegramSend } from '../shared/schemas/telegram-send.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
+import { guardLine, guardNow } from './guard-now.ts'
 import { loss, postCard, todayAndYesterday } from './journal-api.ts'
 import { newCardButton } from './kind-row.ts'
 
@@ -71,7 +72,10 @@ const watching = (accountId: string, day: string, reader: 'answering' | 'silent'
   unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, prop: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader, recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })
 
-/** The addendum's account (5L-B1): 100,000.00 at day start, budget 2,000.00, 496.00 used, the lock still waiting. */
+/**
+ * The addendum's budget (5L-B1): 2,000.00, 496.00 used, the lock still waiting. Against `watching`'s day start of 10,050.00
+ * (not the addendum's 100,000.00) — read only with the balance shown; a hidden-balance case must set its own day start.
+ */
 const BUDGET: BudgetStatus = {
   budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: 49_600, used_minor: 49_600 },
   lock: { state: 'waiting', trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: -49_600 } },
@@ -96,6 +100,7 @@ test('with no guard running and no alerts, the day view keeps the strip’s plac
   // The strip keeps its rows' place (FIELD-3, D-638) and says nothing in them: no guard line, no alert.
   await expect(page.locator('[data-alert-strip] [data-alert-summary]')).toHaveText('0 alerts')
   await expect(page.locator('[data-guard]')).toHaveCount(0)
+  await expect(page.locator('[data-strip-row="guard"]')).toBeEmpty()
   await expect(page.locator('[data-alert-strip] [data-alert]')).toHaveCount(0)
   // Longer than the strip's five-second beat: with the guard off there is nothing to wait for, so nothing is asked.
   await page.waitForTimeout(6_000)
@@ -109,7 +114,10 @@ test('today’s alerts read as rows: when, which rule, and the figures — and t
   await openDayOf(page, accountId, today)
 
   const strip = page.locator('[data-alert-strip]')
-  await expect(strip.locator('[data-guard="watching"]')).toHaveText('Live guard is watching MetaTrader — last checked 12:30.')
+  // GUARD-BOX-1 (D-1141): «وضعیت روز» keeps one faint line — here the guard in two words, no budget or most set — and
+  // its press opens the guard's now, whose sentence is the one this line used to be.
+  await expect(guardLine(page)).toHaveText('Watching 12:30')
+  await expect((await guardNow(page)).locator('[data-guard="watching"]')).toHaveText('Live guard is watching MetaTrader — last checked 12:30.')
   const rows = strip.locator('[data-alert]')
   await expect(rows).toHaveText([
     '12:11R1Daily loss at 50% of your limit: 100.50 USD of 201.00 USD.',
@@ -142,7 +150,9 @@ test('an alert that could not be pushed stays marked as unsent, with why', async
   ])
   await expect(rows.nth(1).locator('[data-push]')).toHaveCount(0)
   await expect(rows.nth(2)).toContainText('over your 100.00 USD per trade. Not sent to your phone')
-  // The recorder is answering, so nothing is said about the account as a whole.
+  // The recorder is answering, so nothing is said about the account as a whole — in the guard's now, where it would be.
+  const now = await guardNow(page)
+  await expect(now.locator('[data-guard="watching"]')).toBeVisible()
   await expect(page.locator('[data-phone]')).toHaveCount(0)
 })
 
@@ -154,14 +164,17 @@ test('an account with no recorder says once that it has no phone alerts, and mar
   await answerAlerts(page, alerts, watching(accountId, today, 'never'), alerts.map((alert) => pushOf(alert, 'unsent', -3)))
   await openDayOf(page, accountId, today)
 
-  await expect(page.locator('[data-phone="never"]')).toHaveText('No phone alerts on this account: no recorder runs in its MetaTrader. Alerts show here and as a Windows notification.')
+  const now = await guardNow(page)
+  await expect(now.locator('[data-phone="never"]')).toHaveText('No phone alerts on this account: no recorder runs in its MetaTrader. Alerts show here and as a Windows notification.')
+  await expect(page.locator('[data-phone="never"]')).toHaveCount(1)
   await expect(page.locator('[data-guard="watching"]')).toHaveCount(1)
   await expect(page.locator('[data-push]')).toHaveCount(0)
 
   await page.unroute('**/api/live/accounts/*/alerts*')
   await answerAlerts(page, [], watching(accountId, today, 'silent'))
   await page.reload()
-  await expect(page.locator('[data-phone="silent"]')).toHaveText('Phone alerts are not going out: the recorder in MetaTrader has stopped answering.')
+  // The press is remembered: the guard's now is still open after the reload.
+  await expect((await guardNow(page)).locator('[data-phone="silent"]')).toHaveText('Phone alerts are not going out: the recorder in MetaTrader has stopped answering.')
 })
 
 /** 5L-B1: the budget's one line — B, the risk used and what is left, and the profit lock — and its rules as rows. */
@@ -177,7 +190,15 @@ test('today’s budget reads in one line, and its alerts as rows', async ({ page
   await answerAlerts(page, alerts, withBudget(watching(accountId, today), BUDGET))
   await openDayOf(page, accountId, today)
 
-  await expect(page.locator('[data-budget]')).toHaveText('Daily risk budget 2,000.00 USD · used 496.00 USD · left 1,504.00 USD. Profit lock at +2,000.00 USD.')
+  // GUARD-BOX-1 (D-1141, his ruling of 2026-11-23): the budget's line is the guard's now — the risk left as an
+  // emphasised pair, §42's whole sentence its tooltip, the lock a small line under the measures — and the faint line's
+  // share of it.
+  await expect(guardLine(page)).toHaveText('Risk left 75 % Watching 12:30')
+  const now = await guardNow(page)
+  await expect(now.locator('[data-budget]')).toHaveText('Risk left 1,504.00 of 2,000.00 USD')
+  await expect(now.locator('[data-budget]')).toHaveAttribute('title', 'Daily risk budget 2,000.00 USD · used 496.00 USD · left 1,504.00 USD.')
+  await expect(now.locator('[data-budget]')).toHaveAttribute('data-measure-state', 'calm')
+  await expect(now.locator('[data-guard-small]')).toHaveText(['Profit lock at +2,000.00 USD.'])
   await expect(page.locator('[data-alert]')).toHaveText([
     '12:11R15Today: daily risk budget 2,000.00 USD. Risk per trade 1,000.00 USD. Profit lock at +2,000.00 USD, keeping 1,000.00 USD.',
     '12:12R9Risk used today is 2,000.01 USD — over your daily risk budget of 2,000.00 USD. 2 positions together.',
@@ -212,16 +233,25 @@ test('a budget whose risk is not known says why, a locked day says what the stop
   const stopless: BudgetStatus = { budget_minor: 100_000, halved: true, used: unknown, lock: { state: 'waiting', trigger_minor: 200_000, level_minor: 100_000, secured: unknown } }
   await answerAlerts(page, [], withBudget(watching(accountId, today, 'never'), stopless, ['R16']))
   await openDayOf(page, accountId, today)
-  await expect(page.locator('[data-budget]')).toHaveText(
-    'Daily risk budget 1,000.00 USD · risk used is unknown: an open position has no stop. Halved today: the day began in drawdown. Profit lock at +2,000.00 USD. '
-    + 'From the connector only: R16 is not available on this account, which has no recorder.',
-  )
+  // GUARD-BOX-1 (D-1141): what was one line is the risk left — «?», in the warning state — with §42's sentence as its
+  // tooltip, and the small lines under it in §2.2's order: the lock, halved, from the connector only, the phone.
+  await expect(guardLine(page)).toHaveText('Risk left ? Watching 12:30')
+  const now = await guardNow(page)
+  await expect(now.locator('[data-budget]')).toHaveText('Risk left ? of 1,000.00 USD')
+  await expect(now.locator('[data-budget]')).toHaveAttribute('title', 'Daily risk budget 1,000.00 USD · risk used is unknown: an open position has no stop.')
+  await expect(now.locator('[data-budget]')).toHaveAttribute('data-measure-state', 'unknown')
+  await expect(now.locator('[data-guard-small]')).toHaveText([
+    'Profit lock at +2,000.00 USD.',
+    'Halved today: the day began in drawdown.',
+    'From the connector only: R16 is not available on this account, which has no recorder.',
+    'No phone alerts on this account: no recorder runs in its MetaTrader. Alerts show here and as a Windows notification.',
+  ])
 
   await page.unroute('**/api/live/accounts/*/alerts*')
   const locked: BudgetStatus = { ...BUDGET, lock: { state: 'active', trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: 90_000 } } }
   await answerAlerts(page, [], withBudget(watching(accountId, today), locked))
   await page.reload()
-  await expect(page.locator('[data-budget]')).toContainText('Profit lock is on: no new entries. Your stops keep 900.00 USD of 1,000.00 USD.')
+  await expect((await guardNow(page)).locator('[data-guard-small="lock"]')).toHaveText('Profit lock is on: no new entries. Your stops keep 900.00 USD of 1,000.00 USD.')
 })
 
 /**
@@ -254,12 +284,15 @@ test('an open symbol the account does not define, and one it defines at another 
   await first
   await expect(newCardButton(page, 'PLAN')).toBeEnabled()
 
-  const status = page.locator('[data-guard="watching"]')
+  const now = await guardNow(page)
+  const status = now.locator('[data-guard="watching"]')
   await expect(status.locator('[data-guard-unpriced]')).toHaveText([
     'Risk is not computed for BTCUSD: this account does not define it. Define it from MetaTrader, on the MetaTrader page.',
     'Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales. The guard’s other rules still run.',
   ])
-  await expect(page.locator('[data-budget]')).toHaveText('Daily risk budget 1,000.00 USD · risk used is unknown: this account has no usable definition of an open symbol.')
+  // GUARD-BOX-1 (D-1141): the budget's sentence is the risk line's tooltip; the line says «?» of the budget.
+  await expect(now.locator('[data-budget]')).toHaveText('Risk left ? of 1,000.00 USD')
+  await expect(now.locator('[data-budget]')).toHaveAttribute('title', 'Daily risk budget 1,000.00 USD · risk used is unknown: this account has no usable definition of an open symbol.')
 
   // Only the scale differs: the sentence about defining is not said, because the symbol is defined.
   await page.unroute('**/api/live/accounts/*/alerts*')
@@ -295,7 +328,7 @@ test('a card written behind the page appears without a reload, once the guard sa
   let guard: GuardStatus = watching(accountId, today)
   await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard } }))
   await openDayOf(page, accountId, today)
-  await expect(page.locator('[data-guard="watching"]')).toBeVisible()
+  await expect(guardLine(page)).toHaveAttribute('data-guard-word', 'watching')
 
   await postCard(page, loss(accountId, today, 1_035))
   // The status has not moved: two beats pass and the page has asked for nothing of its cards.
@@ -311,12 +344,15 @@ test('a silent guard says why: MetaTrader is not running, or is on an account th
   const accountId = await accountByApi(page, 'Guard waiting', NO_RULES)
   await answerAlerts(page, [], { state: 'absent', reason: 'terminal' })
   await openDayOf(page, accountId, today)
-  await expect(page.locator('[data-guard="absent"]')).toHaveText('Live guard is waiting: MetaTrader is not running.')
+  // GUARD-BOX-1 (D-1141): the faint line says it in two words; its press, the whole sentence.
+  await expect(guardLine(page)).toHaveText('Waiting')
+  await expect((await guardNow(page)).locator('[data-guard="absent"]')).toHaveText('Live guard is waiting: MetaTrader is not running.')
 
   await page.unroute('**/api/live/accounts/*/alerts*')
   await answerAlerts(page, [], { state: 'unbound', login: 96_938 })
   await page.reload()
-  await expect(page.locator('[data-guard="unbound"]')).toHaveText('Live guard is idle: MetaTrader is on account 96938, which no journal account is linked to.')
+  await expect(guardLine(page)).toHaveText('Idle')
+  await expect((await guardNow(page)).locator('[data-guard="unbound"]')).toHaveText('Live guard is idle: MetaTrader is on account 96938, which no journal account is linked to.')
 })
 
 test('a past day keeps its alerts as a record, with nothing said about now', async ({ page }) => {
@@ -326,6 +362,8 @@ test('a past day keeps its alerts as a record, with nothing said about now', asy
   await openDayOf(page, accountId, yesterday)
   await expect(page.locator('[data-alert]')).toHaveText(['12:12R3XAUUSD has had no stop for 2 min.'])
   await expect(page.locator('[data-guard]')).toHaveCount(0)
+  // The faint line's row keeps its place on a past day, blank (D-638 as amended, D-1141).
+  await expect(page.locator('[data-strip-row="guard"]')).toBeEmpty()
 })
 
 /**
@@ -487,8 +525,8 @@ test('folded by default: the counts by level, and today’s level-3 alerts in si
   await expect(header).toHaveAttribute('aria-expanded', 'false')
   await expect(strip.locator('[data-alert-summary]')).toHaveText('4 alerts · Level 3: 1 · Level 2: 2 · Level 1: 1')
   await expect(strip.locator('[data-alert]')).toHaveText(['12:14R2XAUUSD 0.10 lot was opened after the daily limit was reached.'])
-  // The guard's own line is above the fold, never in it.
-  await expect(strip.locator('[data-guard="watching"]')).toBeVisible()
+  // The guard's own line is above the fold, never in it — its faint line, since GUARD-BOX-1 (D-1141).
+  await expect(strip.locator('[data-strip-row="guard"] [data-guard-line][data-guard-word="watching"]')).toBeVisible()
 
   alerts.push(alertOf(accountId, today, 5, { rule: 'R2', level: 3, subject: 'POSITION:386900002', measured: { symbol: 'XAUUSD', volume_lots_hundredths: 20 } }))
   alerts.push(alertOf(accountId, today, 6, {}))
@@ -589,7 +627,10 @@ test.describe('in Farsi', () => {
     await openDayOf(page, accountId, today)
 
     const strip = page.locator('[data-alert-strip]')
-    await expect(strip.locator('[data-guard="watching"]')).toContainText('نگهبان ریسک متاتریدر را زیر نظر دارد')
+    // GUARD-BOX-1 (D-1141; §160 row 18, approved 2026-12-04): the faint line, its time Latin and isolated.
+    await expect(guardLine(page)).toHaveText('زیر نظر 12:30')
+    await expect(guardLine(page).locator('bdi')).toHaveText(['12:30'])
+    await expect((await guardNow(page)).locator('[data-guard="watching"]')).toContainText('نگهبان ریسک متاتریدر را زیر نظر دارد')
     const rows = strip.locator('[data-alert]')
     await expect(rows.nth(0)).toContainText('سقف ضرر روزانهٔ شما')
     await expect(rows.nth(0).locator('bdi')).toHaveText(['50%', '100.50 USD', '201.00 USD'])
@@ -603,16 +644,22 @@ test.describe('in Farsi', () => {
     await answerAlerts(page, [], withBudget(watching(accountId, today, 'never'), BUDGET, ['R16']))
     await openDayOf(page, accountId, today)
 
-    const line = page.locator('[data-budget]')
-    await expect(line).toContainText('سقف ریسک روزانه')
-    await expect(line).toContainText('ریسک مصرف‌شده')
-    await expect(line).toContainText('باقی‌مانده')
-    await expect(line).toContainText('حفظ سود از')
-    await expect(line.locator('bdi')).toHaveText(['2,000.00 USD', '496.00 USD', '1,504.00 USD', '+2,000.00 USD', 'R16'])
-    await expect(page.locator('[data-phone="never"]')).toContainText('نوتیفیکیشن ویندوز')
+    // GUARD-BOX-1 (D-1141; §160 rows 5 and 9, approved 2026-12-04): the risk left as a pair, its figures Latin and
+    // isolated; §42's sentence, his words, is its tooltip — each figure isolated there too, with the attribute's marks.
+    const now = await guardNow(page)
+    const line = now.locator('[data-budget]')
+    await expect(line).toHaveText('ریسک باقی‌مانده 1,504.00 از 2,000.00 USD')
+    await expect(line.locator('bdi')).toHaveText(['1,504.00', '2,000.00 USD'])
+    await expect(line).toHaveAttribute('title', 'سقف ریسک روزانه ⁦2,000.00 USD⁩ · ریسک مصرف‌شده ⁦496.00 USD⁩ · باقی‌مانده ⁦1,504.00 USD⁩.')
+    const lock = now.locator('[data-guard-small="lock"]')
+    await expect(lock).toContainText('حفظ سود از')
+    await expect(lock.locator('bdi')).toHaveText(['+2,000.00 USD'])
+    await expect(now.locator('[data-phone="never"]')).toContainText('نوتیفیکیشن ویندوز')
     // §41's follow-up (5L-B2): the first is the phone's, and says so.
-    await expect(page.locator('[data-phone="never"]')).toContainText('این حساب نوتیفیکیشن تلفن ندارد')
+    await expect(now.locator('[data-phone="never"]')).toContainText('این حساب نوتیفیکیشن تلفن ندارد')
     // §42's fifth answer: «بدون ثبت‌کننده», its reason clause dropped.
-    await expect(line).toContainText('بدون ثبت‌کننده:')
+    const connectorOnly = now.locator('[data-guard-small="connector-only"]')
+    await expect(connectorOnly).toContainText('بدون ثبت‌کننده:')
+    await expect(connectorOnly.locator('bdi')).toHaveText(['R16'])
   })
 })
