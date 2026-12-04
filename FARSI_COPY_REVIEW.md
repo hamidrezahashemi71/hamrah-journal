@@ -6434,3 +6434,35 @@ not reviewed again: «اعلان‌ها» (§150 row 1), the window's × «بس�
 | **4** | `line` (`shared/live-guard/order-end-words.ts`) | the window's line and the toast's — one per end; a part that is missing is left out with its «·» | {time} · {why} · {symbol} {side} · {ref} | {time} · {why} · {symbol} {side} · {ref} — e.g. «13:10 · برداشته شد: Bid به 3564.50 رسید · XAUUSD خرید · P-CSSP2» |
 | **5** | `cancelled` (same), English only | the why of a journal's cancel — the card's English says "Cancel sent: …", which an ended order is past | Cancelled: {reason} | لغو شد: {reason} *(the card's, approved)* |
 | **6** | `removedPrice` (same) | the why of a price removal, without the card's time | Removed: the Bid reached {level} | برداشته شد: Bid به {level} رسید *(the card's, approved, less « · {time} بروکر»)* |
+
+## 160. GUARD-BOX-1 — the guard's now as a side box under «سشن‌ها», «وضعیت روز» keeps one faint line (D-1139 …) — **PROPOSED**, for the owner's ruling (BATCH 5, session 2; the plan's §6 rows 1–25, shown to him in one table and asked once before the session's last commit)
+
+English is the source (O4). Kept, not reviewed again: the box's title «نگهبان ریسک» (§40), the guard's sentences (§40), the budget's sentence (§42, now the risk line's tooltip), the prop and ceilings lines (§77, §80), «معامله n از max» (§79), PAUSE-1's state line (§156). Figures Latin and isolated; a percentage with a space before its sign; never money on the rail or the faint line. Rows 26–39 (the last read from MetaTrader) are session 3's.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `now.close` (`client/features/live-guard/locale/now-fa.ts`) | the box's fold button (its name and tooltip) | Fold the live guard | جمع کردن نگهبان ریسک |
+| **2** | `now.rail(left)` (same) | the folded rail's name, a budget set (`{left}` isolated with `ltrPlain`) | Live guard — {left} of today's risk budget left. Press to open. | نگهبان ریسک — {left} از سقف ریسک امروز باقی است. برای باز کردن بزنید. |
+| **3** | `now.railNone` (same) | the folded rail's name, no budget set / not watching | Live guard. Press to open. | نگهبان ریسک. برای باز کردن بزنید. |
+| **4** | `now.railUnknown` (same) | the folded rail's name, the risk used unknown («؟» on the rail) | Live guard — today's risk used is unknown. Press to open. | نگهبان ریسک — ریسک مصرف‌شدهٔ امروز نامعلوم است. برای باز کردن بزنید. |
+| **5** | `now.left` (same) | the first emphasised line's name | Risk left | ریسک باقی‌مانده *(«باقی‌مانده» §42)* |
+| **6** | `now.trades` (same) | the second emphasised line's name («1 از 2») | Trades | معامله *(§79)* |
+| **7** | `now.daily` (same) | the third emphasised line's name | Daily drawdown | افت روزانه *(§80)* |
+| **8** | `now.total` (same) | the fourth emphasised line's name | Total drawdown | افت کل *(§80)* |
+| **9** | `now.of` (same) | between a figure and its limit | of | از |
+| **10** | `now.state.near` (same) | a figure's state, in its accessible name and tooltip (with ⚠) | near its limit | نزدیک حد |
+| **11** | `now.state.edge` (same) | a figure's state, the same (with the filled alert mark) | at its limit | در لبهٔ حد |
+| **12** | `now.state.unknown` (same) | a figure that cannot be told («؟», ⚠) | cannot be told | نامعلوم *(§40)* |
+| **13** | `now.limitReached` (same) | the box's first lines — R1's fact, not a stop (§1.6) | The daily loss limit was reached today | سقف ضرر روزانهٔ امروز پر شد |
+| **14** | `now.stop.R6(n, max)` (same) | the box's first line, the day stopped by the trades' count | Day stopped — trade {n} of {max} | روز متوقف است — معامله {n} از {max} |
+| **15** | `now.stop.R29(mood)` (same) | the same, by the mood gate (his mood's own short name) | Day stopped — mood {mood} | روز متوقف است — حال {mood} |
+| **16** | `now.stop.dayEnd` (same) | the same, by his «پایان روز» | Day ended | روز تمام شد *(day-end's)* |
+| **17** | `now.faint.left(pct)` (same) | «وضعیت روز»'s faint line, the risk left as the share of today's budget | Risk left {pct} | ریسک باقی‌مانده {pct} |
+| **18** | `now.faint.watching(time)` (same) | the faint line, the guard in two words | Watching {time} | زیر نظر {time} |
+| **19** | `now.faint.starting` (same) | the same | Starting | در حال شروع |
+| **20** | `now.faint.notRunning` (same) | the same (no connector, an old connector, an answer it could not read) | Not running | کار نمی‌کند |
+| **21** | `now.faint.waiting` (same) | the same (MetaTrader not running, the broker's clock not measured) | Waiting | منتظر |
+| **22** | `now.faint.idle` (same) | the same (MetaTrader on a login no account is linked to) | Idle | بیکار *(§40's word)* |
+| **23** | `now.faint.otherAccount` (same) | the same | Other account | حساب دیگر |
+| **24** | `now.faint.open` (same) | the faint line's name as a button, while the side column is not drawn | The live guard now — press for all of it | نگهبان ریسک الان — برای دیدن همه بزنید |
+| **25** | `now.faint.close` (same) | the open disclosure's fold | Fold | جمع کردن *(§75)* |
