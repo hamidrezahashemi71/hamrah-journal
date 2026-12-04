@@ -1,19 +1,15 @@
 import { isLastRefusal, triesSaidOf, type JournalReason } from '../../shared/executor/cancel-retry.ts'
-import { redDayGate } from '../../shared/executor/day-gates.ts'
 import {
   ackFileOf, CANCEL_REFUSAL_CODES, type CancelRefusalCode,
 } from '../../shared/executor/protocol.ts'
 import { parseAck } from '../../shared/executor/protocol-read.ts'
-import { JUDGED_FRESH_MS } from '../../shared/executor/send-gates.ts'
 import { awaitsDayGate, isLive, isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
-import { headerCallDay } from '../http/account-broker-day.ts'
-import { getAccount } from '../repository/accounts.ts'
 import { getCard } from '../repository/cards.ts'
-import { getDayEnd } from '../repository/day-ends.ts'
 import { keptRetcodeOf, markCancelRefused } from '../repository/executor-cancels.ts'
 import { applyAck, listAwaitingAnswers } from '../repository/executor-orders.ts'
 import { getClosure } from '../repository/plan-closures.ts'
 import { NoBrokerClock, writeCancel } from './cancel.ts'
+import { dayReasonOf } from './day-reason.ts'
 import { followChart } from './follow-chart.ts'
 import { announceRefusals, type RefusedCancel } from './refused-notice.ts'
 import { retryRefused } from './retry-pass.ts'
@@ -101,20 +97,9 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
     return plan === null || plan.deleted_at !== null || plan.missed_at !== null || getClosure(deps.db, plan.id) !== null
   }
 
-  /** E-6's reading of the day for these orders: the first red gate by a fresh judging, or his «پایان روز» — or none. */
-  function dayReasonOf(accountId: string, orders: readonly ExecutorOrder[], instant: Date): JournalReason | null {
-    const account = getAccount(deps.db, accountId)
-    if (account === null) return null
-    const today = headerCallDay(deps.db, account, instant)
-    const dayEnded = today !== null && getDayEnd(deps.db, accountId, today) !== null
-    const judged = deps.judgedOf(accountId)
-    const fresh = judged !== null && judged.accountId === accountId && instant.getTime() - judged.atMs <= JUDGED_FRESH_MS
-    const reason = fresh ? redDayGate(judged, dayEnded, orders.map((order) => order.risk_minor)) : dayEnded ? 'DAY_END' : null
-    return reason === 'OWNER' ? null : reason
-  }
-
+  /** E-6: the day's reading for these orders (`day-reason.ts` — the same one the guard's status is lent, D-1147), then the cancel. */
   function dayGate(accountId: string, login: number, orders: readonly ExecutorOrder[], instant: Date): void {
-    const reason = dayReasonOf(accountId, orders, instant)
+    const reason = dayReasonOf(deps, accountId, orders, instant)
     if (reason !== null) writeCancel(deps, login, orders, reason, 'all')
   }
 
@@ -125,7 +110,7 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
   function reasonNowOf(order: ExecutorOrder, instant: Date): JournalReason | null {
     if (planClosed(order)) return 'PLAN_CLOSED'
     const others = listAwaitingAnswers(deps.db).filter((one) => one.account_id === order.account_id && one.id !== order.id && isLiveAt(one, instant.getTime()))
-    return dayReasonOf(order.account_id, [order, ...others], instant)
+    return dayReasonOf(deps, order.account_id, [order, ...others], instant)
   }
 
 

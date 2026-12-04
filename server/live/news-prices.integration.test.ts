@@ -22,7 +22,7 @@ import { createCalendarSource } from './calendar-source.ts'
 import { createNewsPass } from './news.ts'
 import { createPricePass } from './prices.ts'
 import { createGuard, type Guard } from './tick.ts'
-import { NO_ENDS } from './judged-day.ts'
+import { NO_DAY_GATE, NO_ENDS } from './judged-day.ts'
 
 /**
  * **5L-D through the live guard's tick, end to end against a real database**: the recorder's calendar as R22/R23 and
@@ -60,7 +60,7 @@ const quotes: QuoteSource = { readQuote }
 function guardOn(): Guard {
   const news = createNewsPass({ db: temp.db, calendar: createCalendarSource({ files: { read: (name) => (name === `calendar-${String(LOGIN)}.csv` ? calendar : null) } }) })
   const prices = createPricePass({ db: temp.db, quotes })
-  return createGuard({ endsOf: NO_ENDS,
+  return createGuard({ endsOf: NO_ENDS, dayGateOf: NO_DAY_GATE,
     db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory: () => Promise.resolve(history) },
     stops: { readRecorderFiles: () => Promise.resolve([]) }, now: () => now, newId: () => testId('alert'), deliver, news, prices,
   })

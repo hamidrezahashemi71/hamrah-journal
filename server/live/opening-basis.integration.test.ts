@@ -13,7 +13,7 @@ import { DEALS } from '../test-support/deals-snapshot.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createGuard } from './tick.ts'
-import { NO_ENDS } from './judged-day.ts'
+import { NO_DAY_GATE, NO_ENDS } from './judged-day.ts'
 
 /**
  * **An account first funded today, through one real tick** (TERM-1 item 00, D-829) — his live defect of 2026-10-30,
@@ -54,7 +54,7 @@ let accountId: string
 let history: DealsSnapshot
 let live: LiveSnapshot
 
-const guardOn = (instruments?: InstrumentAuto) => createGuard({ endsOf: NO_ENDS,
+const guardOn = (instruments?: InstrumentAuto) => createGuard({ endsOf: NO_ENDS, dayGateOf: NO_DAY_GATE,
   db: temp.db, ...(instruments === undefined ? {} : { instruments }),
   live: { readLive: () => Promise.resolve({ state: 'present', snapshot: live }) },
   terminal: { readHistory: () => Promise.resolve({ state: 'present', snapshot: history }) },

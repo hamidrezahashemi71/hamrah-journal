@@ -39,7 +39,7 @@ const UNSET_PROP = [expect.objectContaining({ key: 'a' }), expect.objectContaini
 
 function journal(status: GuardStatus = { state: 'off' }) {
   const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, now: () => NOW })
-  mountLive(app, { db: temp.db, now: () => NOW, status: () => status })
+  mountLive(app, { db: temp.db, now: () => NOW, status: () => status, readNow: () => null })
   const account = createAccount(temp.db, makeAccount())
   const fire = (overrides: Partial<AlertEvent>): AlertEvent => {
     const alert: AlertEvent = {

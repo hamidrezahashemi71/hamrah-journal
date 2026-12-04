@@ -30,7 +30,7 @@ const AT = '2026-11-24T15:00:00+03:30'
 
 function journal() {
   const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, now: () => NOW })
-  mountLive(app, { db: temp.db, now: () => NOW, status: () => ({ state: 'off' }) })
+  mountLive(app, { db: temp.db, now: () => NOW, status: () => ({ state: 'off' }), readNow: () => null })
   const account = createAccount(temp.db, makeAccount())
   const press = (id: string, body: unknown) =>
     app.request(`/api/live/accounts/${id}/voices`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

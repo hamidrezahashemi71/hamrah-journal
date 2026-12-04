@@ -22,6 +22,7 @@ function guardThat(tick: () => Promise<void>): Guard & { ticks: number } {
       return tick()
     },
     status: () => ({ state: 'starting' as const }),
+    ask: () => null,
   }
   return guard
 }

@@ -10,7 +10,7 @@ import { DEALS } from '../test-support/deals-snapshot.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createGuard } from './tick.ts'
-import { NO_ENDS } from './judged-day.ts'
+import { NO_DAY_GATE, NO_ENDS } from './judged-day.ts'
 
 /**
  * **The read that does not answer for the balance, through real ticks** (HOTFIX-BASIS-1, D-1007) — 53270668 on
@@ -68,7 +68,7 @@ let reads: number
 let snapshot: LiveSnapshot
 let deals: DealsSnapshot
 
-const guardOn = () => createGuard({ endsOf: NO_ENDS,
+const guardOn = () => createGuard({ endsOf: NO_ENDS, dayGateOf: NO_DAY_GATE,
   db: temp.db,
   live: { readLive: () => Promise.resolve({ state: 'present', snapshot }) },
   terminal: { readHistory: () => { reads += 1; return Promise.resolve({ state: 'present', snapshot: deals }) } },

@@ -19,16 +19,25 @@ import { getGuardSettings, getVoices, saveAiRules, saveDayRules, saveExecRules, 
 import { VoiceSwitchSchema } from '../../shared/schemas/voice-settings.ts'
 import { listPlanConditionsOfDay } from '../repository/plan-condition-events.ts'
 
+interface LiveDeps {
+  readonly db: Db
+  readonly now: () => Date
+  readonly status: () => GuardStatus
+  /** His «خواندن دوباره» handed to the guard (D-1147): the count to wait for, or null while it is not watching this account. */
+  readonly readNow: (accountId: string) => number | null
+}
+
 /**
  * **What the live guard fired and what it is doing, and its thresholds** (5L-A).
  *
  * **Nothing here reads MetaTrader.** The alerts are rows the guard's own loop wrote, and the status is handed in as a
  * function — so the page may re-read this every few seconds without one request ever reaching the terminal, and this
- * file imports nothing from `server/terminal/` or `server/live/` (D-241's isolation holds).
+ * file imports nothing from `server/terminal/` or `server/live/` (D-241's isolation holds). «خواندن دوباره»'s ask is handed
+ * in the same way (`readNow`): it raises a count the guard's next tick reads, and reaches nothing itself.
  *
  * Mounted at the start (`start/journal.ts`, through `live/mount.ts`), beside the terminal's routes, because the status belongs to the process that runs the loop.
  */
-export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; status: () => GuardStatus }) {
+export function liveRoutes({ db, now, status, readNow }: LiveDeps) {
   return new Hono()
     /** The alerts of one of his day tabs, oldest first, beside what the guard is doing now. */
     .get('/accounts/:id/alerts', zValidator('query', z.strictObject({ day: LocalDaySchema })), (c) => {
@@ -143,12 +152,24 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
       const { voice, on } = c.req.valid('json')
       return c.json(saveVoice(db, id, voice, on, nowIsoWithOffset(now())))
     })
+    /**
+     * **«خواندن دوباره»** (GUARD-READ-1 G1, D-1147; the plan's §3.7, Q1 = A): a whole read of MetaTrader at the guard's next
+     * tick — the live state and the deals. **It reads nothing itself** (B3): it raises the guard's count in memory and answers
+     * it, 202 `{ asked }`; the page counts the read done once the status's `deals_asked` reaches it. 409 while the guard is not
+     * watching this account (off included) — there is no read to ask for.
+     */
+    .post('/accounts/:id/read-now', (c) => {
+      const id = c.req.param('id')
+      if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
+      const asked = readNow(id)
+      return asked === null ? c.json({ refused: 'not-watching' } as const, 409) : c.json({ asked }, 202)
+    })
 }
 
 export const LIVE_PATH = '/api/live'
 
 /** How the start mounts it (`live/mount.ts`); the integration test mounts it the same way. */
-export function mountLive(app: Hono, deps: { db: Db; now: () => Date; status: () => GuardStatus }): void {
+export function mountLive(app: Hono, deps: LiveDeps): void {
   app.route(LIVE_PATH, liveRoutes(deps))
 }
 

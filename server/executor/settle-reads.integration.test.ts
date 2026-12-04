@@ -101,7 +101,7 @@ function start(): void {
   pass = createExecutorPass({ ...deps(), due, report: (cause) => reported.push(cause) })
   guard = createGuard({
     db: temp.db, live: { readLive: () => Promise.resolve(live()) }, terminal: { readHistory }, stops: { readRecorderFiles: () => Promise.resolve(null) },
-    now: () => now, newId: () => testId('alert'), deliver: () => 'never', onJudged, endsOf: (id) => judgings.endsOf(id), report: (cause) => { throw cause },
+    now: () => now, newId: () => testId('alert'), deliver: () => 'never', onJudged, endsOf: (id) => judgings.endsOf(id), dayGateOf: (id, at) => judgings.dayGateOf(id, at), report: (cause) => { throw cause },
   })
   loop = loopTick({ passes: [['executor', () => { pass.tick() }]], guard, on: true, after: [], report: (cause) => { throw cause } })
 }

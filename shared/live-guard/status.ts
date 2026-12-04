@@ -5,6 +5,7 @@ import type { PropDrawdown } from './prop-drawdown.ts'
 import type { ReaderState } from './notify/plan-pushes.ts'
 import type { SizingStatus } from './sizing-status.ts'
 import type { SurviveFacts } from '../survive/tomorrow.ts'
+import type { Mood } from '../schemas/day-mood.ts'
 
 /** The daily risk budget as the day view shows it (5L-B1, `budget.ts`). */
 export interface BudgetStatus {
@@ -33,6 +34,19 @@ export function budgetStatusOf(budget: DayBudget | null, locked: boolean): Budge
     lock: budget.lock === null ? null : { state: locked ? 'active' : 'waiting', ...budget.lock, secured: budget.secured },
   }
 }
+
+/**
+ * **Whether the day is stopped, as E-6 reads it now** (GUARD-READ-1, D-1147) — the executor's own reading (`dayGateOf`,
+ * `server/executor/day-reason.ts`) lent to the guard's status, the one source of "stopped" the page reads: R1's limit, R6 at
+ * his most (its count and most), the mood gate (the mood that holds), R9's room below a live order's risk — the orders are
+ * removed, the day not stopped — and his «پایان روز». In E-6's own order.
+ */
+export type DayGate =
+  | { readonly rule: 'R1' }
+  | { readonly rule: 'R6'; readonly n: number; readonly max: number }
+  | { readonly rule: 'R29'; readonly mood: Mood }
+  | { readonly rule: 'R9' }
+  | { readonly rule: 'DAY_END' }
 
 /**
  * **What the live guard is doing right now** — said on the day view beside its alerts, because a guard that is silent
@@ -140,4 +154,16 @@ export type GuardStatus =
        * the history or today's deals were not read).
        */
       readonly weights: { readonly news_active: readonly string[] | null; readonly drawdown_active: boolean | null }
+      /**
+       * «خواندن دوباره»'s answer (GUARD-READ-1, D-1147): the asked count the latest deals read that landed connected took
+       * (`read-asks.ts`) — a press is read once this reaches the count its route answered — and that read's moment, for
+       * display only. Null before any read landed in this run of the journal; absent from an older server's status.
+       */
+      readonly deals_asked?: number | null
+      readonly deals_at?: string | null
+      /**
+       * Whether the day is stopped, as E-6 reads it at this judging (`DayGate`): null — not stopped. Absent from an older
+       * server's status, and when the reading could not be made — the page then reads his «پایان روز» alone.
+       */
+      readonly day_gate?: DayGate | null
     }

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 
 import type { Hono } from 'hono'
 
+import type { DayGate } from '../../shared/live-guard/status.ts'
 import type { Dealt } from '../../shared/plan-lapse.ts'
 import type { Db } from '../db/connection.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
@@ -12,6 +13,7 @@ import type { EndsMark, JudgedDay } from '../live/judged-day.ts'
 import { endsMarkOf } from '../repository/executor-orders.ts'
 import { countDecisions } from '../repository/executor-settles.ts'
 import { answering, dealtOfJudged } from './day-facts.ts'
+import { dayGateOf } from './day-reason.ts'
 import { createDueReads, type DueReads } from './due-reads.ts'
 import { createExecFiles, execFolder } from './exec-files.ts'
 import { createExecutorPass, type ExecutorPass } from './pass.ts'
@@ -47,6 +49,11 @@ export interface ExecutorJudgings {
    * and the due moments that have come (EXEC-SENT-1): one more read for each. A due moment is no end: `judgedOf` reads on.
    */
   readonly endsOf: (accountId: string) => EndsMark
+  /**
+   * **Whether the day is stopped, as E-6 reads it now** (GUARD-READ-1, D-1147) — lent to the guard's status, the page's one
+   * source of "stopped": `dayGateOf` (`day-reason.ts`), read only, over the latest judging this keeps. Writes nothing.
+   */
+  readonly dayGateOf: (accountId: string, now: Date) => DayGate | null
 }
 
 export function executorJudgings(db: Db, due: Pick<DueReads, 'of'> | null = null): ExecutorJudgings {
@@ -65,6 +72,7 @@ export function executorJudgings(db: Db, due: Pick<DueReads, 'of'> | null = null
     judgedOf,
     dealtOf: (accountId) => dealtOfJudged(judgedOf(accountId)),
     endsOf: (accountId) => ({ ...ends(accountId), due: due?.of(accountId) ?? 0 }),
+    dayGateOf: (accountId, now) => dayGateOf({ db, judgedOf }, accountId, now),
   }
 }
 

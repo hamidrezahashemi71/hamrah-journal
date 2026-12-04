@@ -109,7 +109,7 @@ beforeEach(() => {
   guard = createGuard({
     db: temp.db, live: { readLive: () => Promise.resolve(LIVE) }, terminal: { readHistory }, stops: { readRecorderFiles: () => Promise.resolve(null) },
     now: () => now, newId: () => testId('alert'), deliver: () => 'never', instruments: createInstrumentAuto({ db: temp.db, terminal: { readSpecification } }),
-    onJudged, endsOf: (id) => judgings.endsOf(id), report: (cause) => { throw cause },
+    onJudged, endsOf: (id) => judgings.endsOf(id), dayGateOf: (id, at) => judgings.dayGateOf(id, at), report: (cause) => { throw cause },
   })
   setHistory()
 })

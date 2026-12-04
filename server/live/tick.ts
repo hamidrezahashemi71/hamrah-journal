@@ -7,7 +7,7 @@ import { positionIdOf, rowOf } from '../../shared/live-guard/pyramid-view.ts'
 import { stopsGivenHeartbeat } from '../../shared/live-guard/recorder-present.ts'
 import { splitDay } from '../../shared/live-guard/split-day.ts'
 import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
-import type { GuardStatus } from '../../shared/live-guard/status.ts'
+import type { DayGate, GuardStatus } from '../../shared/live-guard/status.ts'
 import { frozenState } from '../../shared/survive/tomorrow.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { sideOfDeal } from '../../shared/schemas/deal.ts'
@@ -31,6 +31,7 @@ import type { Deliver } from './deliver.ts'
 import type { EndsMark, JudgedDay } from './judged-day.ts'
 import { cacheKey, createDealsCache } from './deals-cache.ts'
 import { createLevelMoveLook } from './level-moves.ts'
+import { createReadAsks } from './read-asks.ts'
 import { createRecording } from './recording.ts'
 import { watchingStatusOf } from './status-of.ts'
 import type { NewsPass } from './news.ts'
@@ -89,12 +90,14 @@ export interface GuardDeps {
   readonly instruments?: InstrumentAuto // TERM-1: confirms the account's instruments from the deals read (`deals-cache.ts`, D-831)
   readonly onJudged?: (judged: JudgedDay) => void // each judging, handed on whole: EXEC-1's send gates and E-6 (D-709)
   readonly endsOf: (accountId: string) => EndsMark | null // the executor's ended orders: the deals read again after each (DEALS-1); never left out
+  readonly dayGateOf: (accountId: string, now: Date) => DayGate | null // E-6's reading of the day, lent by the executor (D-1147); never left out
   readonly report?: (cause: unknown) => void
 }
 
 export interface Guard {
   tick(): Promise<void>
   status(): GuardStatus
+  ask(accountId: string): number | null // «خواندن دوباره» (D-1147): a whole read at the next tick, its count; null unless watching it
 }
 
 export function createGuard(deps: GuardDeps): Guard {
@@ -109,7 +112,8 @@ export function createGuard(deps: GuardDeps): Guard {
     db: deps.db, newId: deps.newId, ...(deps.afterWrite === undefined ? {} : { afterWrite: deps.afterWrite }), ...(deps.report === undefined ? {} : { report: deps.report }),
   })
 
-  const dealsFor = createDealsCache(deps)
+  const asks = createReadAsks() // his «خواندن دوباره», counted (GUARD-READ-1): in memory, from 0 at every start
+  const dealsFor = createDealsCache({ ...deps, asks })
 
   /** Delivery never stops the judging: a queue file that could not be read this tick is reported, and read the next. */
   function handOn(input: Parameters<Deliver>[0]): void {
@@ -138,7 +142,7 @@ export function createGuard(deps: GuardDeps): Guard {
     if (account === null) return (status = { state: 'unbound', login }, false)
 
     const now = deps.now()
-    const { read, atMs: dealsAtMs, ends: dealsEnds } = await dealsFor(account, snapshot, now)
+    const { read, atMs: dealsAtMs, ends: dealsEnds, seq } = await dealsFor(account, snapshot, now)
 
     // The broker's clock, by the measurements kept for this login — the read above has just added its own.
     const basis = clockBasis(listOffsetsFor(deps.db, account.id, login), null)
@@ -156,7 +160,7 @@ export function createGuard(deps: GuardDeps): Guard {
     const files = stopMoves.files()
     const unrecorded = read === null || settings.auto_record !== 1 || account.archived_at !== null ? [] : recording.look({
       account, snapshot: read, brokerDay: broker_day, recorder: files.entries, now,
-      signature: [cacheKey(snapshot), ...snapshot.positions.map((position) => String(position.stop_scaled)), String(files.atMs)].join('|'),
+      signature: [cacheKey(snapshot), ...snapshot.positions.map((position) => String(position.stop_scaled)), String(files.atMs), String(seq)].join('|'), // the read's number: a forced read's deals become cards (B4)
     })
     // STOP-HIST-1: every SL/TP line of today's and the open positions, kept once per read of the files.
     if (files.entries !== null) {
@@ -222,14 +226,25 @@ export function createGuard(deps: GuardDeps): Guard {
     status = watchingStatusOf({
       account, login, at, brokerDay: broker_day, facts, evaluation, fired, settings, deals: read?.deals ?? [],
       recordedAt: recording.recordedAt(), movesAt: keepMoves.movesAt(), reader, news: deps.news, prices: deps.prices,
+      asks: asks.of(account.id), dayGate: dayGateNow(account.id, now),
     })
     // Last, after the alerts are stored and handed on, so a slow bars read never delays the judging: a position
     // closed today takes how far it went, read once per change of MetaTrader's state (EXIT-PRICE part 2, D-477).
     if (read !== null && split !== null && settings.auto_record === 1 && account.archived_at === null) {
-      await excursions(`${account.id}|${cacheKey(snapshot)}`, { account, login, deals: read.deals, closings: split.today.deals, now })
+      await excursions(`${account.id}|${cacheKey(snapshot)}|${String(seq)}`, { account, login, deals: read.deals, closings: split.today.deals, now })
     }
     return true
   }
 
-  return { tick, status: () => status }
+  /** E-6's reading, lent (D-1147): one that throws is reported and said as not known — the status still stands, as before. */
+  function dayGateNow(accountId: string, now: Date): DayGate | null | undefined {
+    try {
+      return deps.dayGateOf(accountId, now)
+    } catch (cause: unknown) {
+      ;(deps.report ?? console.error)(cause)
+      return undefined
+    }
+  }
+
+  return { tick, status: () => status, ask: (accountId) => (status.state === 'watching' && status.account_id === accountId ? asks.ask(accountId) : null) }
 }

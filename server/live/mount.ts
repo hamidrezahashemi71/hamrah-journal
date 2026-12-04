@@ -165,7 +165,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   const edge = createEdgeHealthPass({ db, bars: ohlc, newId, sim: instance === 'SIM', otherReading: () => outcomeDays.reading() })
   // SIG-HIST-1 (D-1073): every shadow signal's outcome by the same rule, the day after its day — never beside the weekly read.
   const outcomeDays = createOutcomeDaysPass({ db, bars: ohlc, sim: instance === 'SIM', otherReading: () => edge.reading() })
-  const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged, endsOf: executor.endsOf })
+  const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged, endsOf: executor.endsOf, dayGateOf: executor.dayGateOf })
   // PREP-1 (D-939): the indicator's 09:30 files, read on the same tick — the run, its levels and the card, once; off in SIM.
   const prep = createPrepPass({ db, files: createPrepFiles(prepFolder(env)), calendar, status: () => (on ? guard.status() : { state: 'off' as const }), now: () => new Date(), newId, sim: instance === 'SIM' })
   // PLAN-LINES-1 (D-960), CHART-1 (D-1128): his plans, his levels and his indicator settings, written into the same folder for the
@@ -176,7 +176,8 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
   const { pass: tips, door: tipsDoor } = mountTips({ app, db, dataRoot, newId, afterWrite, window: tipWindow, language: () => appLanguage.read(), status: () => (on ? guard.status() : { state: 'off' }), origin })
   door = tipsDoor
-  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), laterOf(signals.changedAt(), outcomeDays.changedAt()), conditions.changedAt(), [breakouts, outcomes, tips, prep, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
+  // «خواندن دوباره» (GUARD-READ-1, D-1147): his ask goes to the guard's count — refused while it is off; the route reads nothing.
+  mountLive(app, { db, now: () => new Date(), readNow: (accountId) => (on ? guard.ask(accountId) : null), status: () => (on ? withPassStamps(guard.status(), laterOf(signals.changedAt(), outcomeDays.changedAt()), conditions.changedAt(), [breakouts, outcomes, tips, prep, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
   app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId), withheldOf: (accountId) => outcomeDays.withheldOf(accountId), watching: (accountId) => watched()?.accountId === accountId, csv: { pickFolder: folderPickerFor(env), exportRoot, dataRoot, newId } }))
   app.route(EDGE_HEALTH_PATH, edgeHealthRoutes({ db }))
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))

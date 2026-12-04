@@ -3,12 +3,14 @@ import type { Fired, GuardFacts } from '../../shared/live-guard/facts.ts'
 import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
 import { positionsOpenedToday } from '../../shared/live-guard/positions-today.ts'
 import { sizingStatusOf } from '../../shared/live-guard/sizing-status.ts'
-import { budgetStatusOf, type GuardStatus } from '../../shared/live-guard/status.ts'
+import { budgetStatusOf, type DayGate, type GuardStatus } from '../../shared/live-guard/status.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Deal } from '../../shared/schemas/deal.ts'
 import type { GuardSettings } from '../../shared/schemas/guard-settings.ts'
+import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { NewsPass } from './news.ts'
 import type { PricePass } from './prices.ts'
+import type { AskCounts } from './read-asks.ts'
 
 /** The status of a guard judging an account — what the page reads of one look (`GuardStatus`'s `watching`). */
 export type WatchingStatus = Extract<GuardStatus, { readonly state: 'watching' }>
@@ -32,11 +34,16 @@ export interface WatchingInput {
   readonly reader: ReaderState
   readonly news: NewsPass | undefined
   readonly prices: PricePass | undefined
+  /** His «خواندن دوباره»'s counts for this account (`read-asks.ts`, D-1147). */
+  readonly asks: AskCounts
+  /** E-6's reading of the day (D-1147); undefined when it could not be made — the field is then left out. */
+  readonly dayGate: DayGate | null | undefined
 }
 
 /**
  * **The status a look leaves for the page** (5L-A …) — moved out of `tick.ts` whole, with nothing changed, when GUARD-READ-1
- * would have taken that file past the ~250-line rule (the plan's §3.7). Pure: it reads only what the tick hands it.
+ * would have taken that file past the ~250-line rule (the plan's §3.7). Pure: it reads only what the tick hands it. GUARD-READ-1
+ * (D-1147) adds what his «خواندن دوباره» waits for (`deals_asked`, `deals_at`) and E-6's reading of the day (`day_gate`).
  */
 export function watchingStatusOf(input: WatchingInput): WatchingStatus {
   const { account, evaluation, facts, settings } = input
@@ -56,5 +63,8 @@ export function watchingStatusOf(input: WatchingInput): WatchingStatus {
     calendar: input.news?.calendar() ?? 'none',
     price_unjudged: input.prices?.unjudged() ?? [],
     weights: { news_active: input.news?.active() ?? null, drawdown_active: evaluation.drawdown?.active ?? null },
+    deals_asked: input.asks.doneAtMs === null ? null : input.asks.done,
+    deals_at: input.asks.doneAtMs === null ? null : nowIsoWithOffset(new Date(input.asks.doneAtMs)),
+    ...(input.dayGate === undefined ? {} : { day_gate: input.dayGate }),
   }
 }

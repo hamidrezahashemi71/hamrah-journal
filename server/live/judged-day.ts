@@ -1,5 +1,6 @@
 import type { Evaluation } from '../../shared/live-guard/evaluate.ts'
 import type { GuardFacts } from '../../shared/live-guard/facts.ts'
+import type { DayGate } from '../../shared/live-guard/status.ts'
 import type { OrdersRead } from '../../shared/schemas/day-order.ts'
 import type { Deal } from '../../shared/schemas/deal.ts'
 
@@ -56,3 +57,6 @@ export const endsKeyOf = (mark: EndsMark | null): string => (mark === null ? '' 
 
 /** A guard with no executor beside it (a test of the guard alone): no end ever forces a read. */
 export const NO_ENDS = (): EndsMark | null => null
+
+/** A guard with no executor beside it (a test of the guard alone): no E-6 reading, so the status says no stop (D-1147). */
+export const NO_DAY_GATE = (): DayGate | null => null

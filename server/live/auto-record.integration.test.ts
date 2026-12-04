@@ -29,7 +29,7 @@ import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
 import type { Deliver } from './deliver.ts'
 import { createGuard, type Guard } from './tick.ts'
-import { NO_ENDS } from './judged-day.ts'
+import { NO_DAY_GATE, NO_ENDS } from './judged-day.ts'
 import type { BarsSource } from '../terminal/bars-source.ts'
 
 /**
@@ -116,7 +116,7 @@ const liveOf = (): LiveSnapshot => {
   return { account: { number: LOGIN, currency: 'USD', balance_minor, equity_minor: balance_minor }, positions: [...moment.positions] }
 }
 
-const guardOn = (report?: (cause: unknown) => void): Guard => createGuard({ endsOf: NO_ENDS,
+const guardOn = (report?: (cause: unknown) => void): Guard => createGuard({ endsOf: NO_ENDS, dayGateOf: NO_DAY_GATE,
   db: temp.db, live: { readLive: () => Promise.resolve({ state: 'present', snapshot: liveOf() }) },
   terminal: { readHistory: () => Promise.resolve({ state: 'present', snapshot: historyOf() }) },
   stops: { readRecorderFiles: () => Promise.resolve(recorderFiles) }, now: () => moment.now, newId: () => crypto.randomUUID(), deliver, afterWrite, ...(report === undefined ? {} : { report }), ...(bars === undefined ? {} : { bars }),
@@ -259,6 +259,25 @@ describe('the cards it writes', () => {
     await seen(guardOn(), AT_CLOSE)
     expect(written()).toEqual([['TRADE', TRADE], ['RESULT', FIRST], ['RESULT', SECOND]])
     expect(cardOf(SECOND).settles_card_id).toBe(cardOf(TRADE).id)
+  })
+
+  it('writes a round trip only his «خواندن دوباره» reads — at exactly no money, so neither the balance nor the positions moved — at that very tick (GUARD-READ-1, B4)', async () => {
+    bars = {
+      readBars: (symbol) => Promise.resolve({
+        state: 'present', snapshot: { symbol, timeframe: 'M1', price_scale: 100, bars: [{ time: at(11, 15), high_scaled: 415_600, low_scaled: 412_700 }] },
+      }),
+    }
+    const guard = guardOn()
+    await seen(guard, AT_ENTRY)
+    const roundIn = deal(800_000_011, 'IN', at(11, 10), { position_id: POSITION + 1 })
+    const roundOut = deal(800_000_012, 'OUT', at(11, 20), { position_id: POSITION + 1 })
+    const unseen: Moment = { deals: [OPENED, roundIn, roundOut], positions: [open(10)], now: nowAt(at(11, 25)) }
+    await seen(guard, unseen)
+    expect(written(), 'nothing changed that the guard reads: the deals are not read again').toEqual([['TRADE', TRADE]])
+    expect(guard.ask(accountId)).toBe(1)
+    await seen(guard, { ...unseen, now: nowAt(at(11, 25) + 5) })
+    expect(written()).toEqual([['TRADE', TRADE], ['TRADE', roundIn.ticket], ['RESULT', roundOut.ticket]])
+    expect(cardOf(roundIn.ticket), 'and its excursion, at the same tick').toMatchObject({ mfe_price_scaled: 415_600, mae_price_scaled: 412_700, excursion_timeframe: 'M1' })
   })
 
   it('is the same on an account with no recorder, and when the recorder’s files were not read at all', async () => {
