@@ -23,3 +23,18 @@ export function ltr(text: string): ReactElement {
 export function sentence(...parts: ReactNode[]): ReactElement {
   return createElement(Fragment, null, ...parts)
 }
+
+/** U+2066 LEFT-TO-RIGHT ISOLATE and U+2069 POP DIRECTIONAL ISOLATE: the isolate `<bdi dir="ltr">` draws, as two characters. */
+const LRI = String.fromCodePoint(0x2066)
+const PDI = String.fromCodePoint(0x2069)
+
+/**
+ * **A figure isolated left to right inside an ATTRIBUTE** (GUARD-BOX-1, D-1139) — a native `title`, an `aria-label`: text
+ * that takes no element, so a `<bdi>` cannot reach it, and a signed figure in a Farsi label would lose its sign to the
+ * paragraph exactly as an unwrapped one does on screen. The two marks around it are the telegram path's `LRI` / `PDI`
+ * (`server/live/telegram-text.ts`). **Attributes only, never rendered text** (D-155): a mark in the text would land in
+ * `textContent`, which `e2e/screen-vs-row.ts` parses figures out of — on screen a figure goes through `ltr()`.
+ */
+export function ltrPlain(text: string): string {
+  return `${LRI}${text}${PDI}`
+}

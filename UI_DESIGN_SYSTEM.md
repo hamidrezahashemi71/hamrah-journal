@@ -841,6 +841,14 @@ Source: `client/features/cards/kinds/plan/prices/PlanPrices.tsx`, `client/featur
 - **The pair** — the one way of writing figures side by side on one line: a short mark in `--text-faint`, its figure in its own
   ink at `--weight-medium`, tabular, `--text-sm`; `--space-3` between pairs, **no mid-dot**; a pair never breaks, the line
   wraps between pairs. The mark carries the meaning, the ink only repeats it (law 1).
+- **The pair in a Farsi line** (GUARD-BOX-1 C1, D-1139 — the edge-health line, «سلامت لبه 60 روز −4.01R  20 روز ترند  افت 9.78%»):
+  the name may be words («افت», «روز ترند») and comes in the order the language reads — name first, or **figure first**
+  («20 روز ترند»); a figure with no name of its own stands alone («−0.35R» after the gap's money). **Each figure is its own
+  left-to-right isolate** (`ltr()`, a `<bdi dir="ltr">`) — a signed figure with its unit as one («−42.00 USD», «9.78%») — so its
+  sign and its unit never leave it; unisolated, the bidi algorithm moved his R figure's minus onto the day count and the %
+  to the number's left. No shelf component (a local pair class per feature until a third caller); the words are the
+  approved sentence's, « · » replaced by the gap. An ATTRIBUTE that carries a figure (a native `title`, an `aria-label`)
+  cannot hold a `<bdi>`: it isolates with `ltrPlain()` (U+2066 … U+2069) — attributes only, never rendered text (D-155).
 - One `<bdi dir="ltr" role="group">` in either language (prices are a mirroring exception, law 5), named by the card's own
   captions («قیمت ورود 3607.35، حد ضرر 3611.63، حد سود 3598.80»). An inactive plan's three inks are `--text-secondary`.
 - Don't: on an open or a compact card, on a #trade; a copy press on it (the open card's figures copy); the profit colour.

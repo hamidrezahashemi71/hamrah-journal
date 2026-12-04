@@ -1,6 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { localDay } from '../shared/time.ts'
+import { accountByApi, openDayOf } from './account-api.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { apply } from './form-cases.ts'
@@ -224,5 +226,29 @@ test.describe('in Farsi', () => {
     const [dayX, monthX, clockX] = await partEdges(status, ['12', 'Sep', '14:30'])
     expect.soft(dayX, '"12 Sep" reads left to right: the day number is left of the month').toBeLessThan(monthX ?? Number.NaN)
     expect.soft(clockX, 'the sentence runs right to left: the clock, said last, is left of the day').toBeLessThan(dayX ?? Number.NaN)
+  })
+
+  /**
+   * **«سلامت لبه 60 روز» keeps each figure whole** (GUARD-BOX-1 C1, D-1139; his screenshot of 2026-11-23): one plain string
+   * drew «-20 · 4.01R روز ترند · افت %9.78» — the minus beside the day count, the % on the wrong side. His week's run is
+   * served (−401 hundredths of R, 20 trend days, 978 bp), nothing written.
+   */
+  test('the edge-health line keeps every figure whole — −4.01R with its minus, 20, 9.78% with its sign on its side', async ({ page }) => {
+    const accountId = await accountByApi(page, `Edge line bidi ${test.info().project.name}`, { risk_pct_max_bp: null, rr_min_hundredths: null })
+    await page.route('**/api/edge-health/accounts/*', async (route) => route.fulfill({
+      json: {
+        currency: 'USD', week: null,
+        health: { period_from: '2026-09-23', period_to: '2026-11-21', days: 60, trend_days: 20, trades: 31, sum_r_hundredths: -401, net_minor: -40_100, max_dd_bp: 978, max_dd_minor: 97_800, few_trend_days: false },
+      },
+    }))
+    await openDayOf(page, accountId, localDay())
+
+    const figures = page.locator('[data-edge-line="health"] [data-edge-figure]')
+    await expect(figures).toHaveText(['−4.01R', '20', '9.78%'])
+    for (const figure of await figures.all()) await readsLeftToRight(figure)
+    const [minusX, fourX] = await partEdges(figures.first(), ['−', '4'])
+    expect.soft(minusX, '−4.01R keeps its minus: left of its 4').toBeLessThan(fourX ?? Number.NaN)
+    const [nineX, percentX] = await partEdges(figures.nth(2), ['9', '%'])
+    expect.soft(nineX, '9.78% keeps its sign on its side: right of the 9').toBeLessThan(percentX ?? Number.NaN)
   })
 })

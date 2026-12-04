@@ -27,9 +27,10 @@ const words: Words<typeof prop> = {
     ok: (pct: string, limit: string): ReactNode => sentence('ضرر شناور به زیر 75 % حد برگشت: ', ltr(`−${pct} %`), ' از ', ltr(`${limit} %`)),
   },
   dayStart: 'امروز: قوانین پراپ.',
-  dayLimits: (parts: string, basis: string): ReactNode => sentence(parts, ' (', basis, ').'),
-  openRiskLimit: (limit: string): string => `حد ریسک باز ${limit} %`,
-  floatingLimit: (limit: string): string => `حد ضرر شناور ${limit} %`,
+  dayLimits: (parts: ReactNode, basis: string): ReactNode => sentence(parts, ' (', basis, ').'),
+  // GUARD-BOX-1 C1 (D-1139): each limit its own isolate — bare, its % stood on the number's left.
+  openRiskLimit: (limit: string): ReactNode => sentence('حد ریسک باز ', ltr(`${limit} %`)),
+  floatingLimit: (limit: string): ReactNode => sentence('حد ضرر شناور ', ltr(`${limit} %`)),
   basis: { balance_sod: 'از بالانس شروع روز', equity_now: 'از اکوئیتی' },
   strip: {
     openRisk: (pct: string, limit: string): ReactNode => sentence('ریسک باز ', ltr(`${pct} %`), ' از ', ltr(`${limit} %`)),

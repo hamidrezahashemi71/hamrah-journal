@@ -13,9 +13,34 @@
   margin: 0;
 }
 
-/* Under 8 trend days the sample is small: the whole line recedes (the brief's «نمونه کم», greyed). */
-.few {
+/*
+ * A line of pairs (GUARD-BOX-1 C1, D-1139; UI_DESIGN_SYSTEM §4 «The pair»): a name faint, its figure in the ordinary ink, a
+ * step heavier; `--space-3` between pairs in place of the mid-dot; a pair never breaks, the line wraps between pairs.
+ */
+.pairs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.pair {
+  white-space: nowrap;
+}
+
+.name {
   color: var(--text-faint);
+}
+
+.figure {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+/* Under 8 trend days the sample is small: the whole line recedes (the brief's «نمونه کم», greyed) — its figures too. */
+.few .figure {
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
 }
 
 .line {

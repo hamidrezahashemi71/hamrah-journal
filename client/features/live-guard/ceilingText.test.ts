@@ -1,9 +1,13 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { PropDrawdown } from '../../../shared/live-guard/prop-drawdown.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
 import { ceilingLimitsNote, ceilingStripText, r30Text, r31Text } from './ceilingText.ts'
+import { textOfNode } from './collapse.ts'
 import en from './locale/en.ts'
+import fa from './locale/fa.ts'
 
 /**
  * **R30 and R31 on screen, and the strip's ceilings** (PROP-2, D-676), in English as the e2e reads them.
@@ -54,9 +58,16 @@ describe('R30 and R31 as sentences', () => {
   })
 
   it('notes R15’s ceilings, and nothing when neither was set', () => {
-    expect(ceilingLimitsNote({ prop_daily_dd_max_bp: 500, prop_daily_dd_basis: 'equity_sod', prop_total_dd_max_bp: 1_200, prop_total_dd_mode: 'static' }, en)).toEqual([
+    const both = { prop_daily_dd_max_bp: 500, prop_daily_dd_basis: 'equity_sod', prop_total_dd_max_bp: 1_200, prop_total_dd_mode: 'static' }
+    expect(ceilingLimitsNote(both, en).map(textOfNode)).toEqual([
       'daily drawdown limit 5% (of the equity at the broker’s midnight) · total drawdown limit 12% (of the initial balance).',
     ])
     expect(ceilingLimitsNote({ budget_minor: 20_000 }, en)).toEqual([])
+    // GUARD-BOX-1 C1 (D-1139): in Farsi the same words, each limit its own isolate — bare, its % stood on the number's left.
+    const [note] = ceilingLimitsNote(both, fa)
+    expect(textOfNode(note)).toBe('حد افت روزانه 5 % (از اکوئیتی نیمه‌شب بروکر) · حد افت کل 12 % (از موجودی اولیه).')
+    const html = renderToStaticMarkup(createElement('p', null, note))
+    expect(html).toContain('حد افت روزانه <bdi dir="ltr">5 %</bdi> (')
+    expect(html).toContain('حد افت کل <bdi dir="ltr">12 %</bdi> (')
   })
 })

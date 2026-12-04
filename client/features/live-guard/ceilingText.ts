@@ -3,8 +3,10 @@ import type { ReactNode } from 'react'
 import { bpText, tenthsOfPercentUp, tenthsText } from '../../../shared/live-guard/prop.ts'
 import { BASIS_SUBJECT, type PropDrawdown } from '../../../shared/live-guard/prop-drawdown.ts'
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
+import { sentence } from '../../app/locale/isolate.ts'
 import type { Words } from '../../app/locale/words.ts'
 import type en from './locale/en.ts'
+import { joined } from './propText.ts'
 
 /**
  * **R30 and R31 as sentences, R15's ceilings note, and the strip's ceilings** (PROP-2, D-676) — `alertText`'s for these
@@ -56,7 +58,7 @@ export function ceilingLimitsNote(measured: Measured, words: GuardWords): ReactN
     ...(daily === null ? [] : [said.dailyLimit(bpText(daily), measured.prop_daily_dd_basis === 'balance_sod' ? said.basis.balance_sod : said.basis.equity_sod)]),
     ...(total === null ? [] : [said.totalLimit(bpText(total), measured.prop_total_dd_mode === 'trailing' ? said.mode.trailing : said.mode.static)]),
   ]
-  return parts.length === 0 ? [] : [`${parts.join(' · ')}.`]
+  return parts.length === 0 ? [] : [sentence(joined(parts), '.')]
 }
 
 /**

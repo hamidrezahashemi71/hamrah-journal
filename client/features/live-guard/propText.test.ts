@@ -1,3 +1,5 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { PropFigures } from '../../../shared/live-guard/prop.ts'
@@ -53,6 +55,10 @@ describe('R15 with the prop limits', () => {
     expect(said('R15', measured)).toBe('Today: the prop limits.')
     expect(alertNotes(alert('R15', measured), en, 'USD').map(textOfNode)).toEqual(['Open risk limit 2% · floating loss limit 1.5% (of the day’s start balance).'])
     expect(plain(textOfNode(alertNotes(alert('R15', measured), fa, 'USD')[0]))).toBe('حد ریسک باز 2 % · حد ضرر شناور 1.5 % (از بالانس شروع روز).')
+    // GUARD-BOX-1 C1 (D-1139): each limit its own isolate in what is drawn — bare, its % stood on the number's left.
+    const html = renderToStaticMarkup(createElement('p', null, alertNotes(alert('R15', measured), fa, 'USD')[0]))
+    expect(html).toContain('حد ریسک باز <bdi dir="ltr">2 %</bdi>')
+    expect(html).toContain('حد ضرر شناور <bdi dir="ltr">1.5 %</bdi>')
     expect(said('R15', { budget_minor: 200_000, ...measured })).toBe('Today: daily risk budget 2,000.00 USD.')
   })
 })

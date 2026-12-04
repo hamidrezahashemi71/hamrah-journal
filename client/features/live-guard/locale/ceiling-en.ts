@@ -23,8 +23,8 @@ const ceiling = {
     ok: (pct: string, limit: string): ReactNode => `Prop total drawdown is back to normal: ${pct}% of ${limit}%.`,
   },
   /** After R15's sentence: the ceilings in force that day. */
-  dailyLimit: (limit: string, basis: string): string => `daily drawdown limit ${limit}% (${basis})`,
-  totalLimit: (limit: string, mode: string): string => `total drawdown limit ${limit}% (${mode})`,
+  dailyLimit: (limit: string, basis: string): ReactNode => `daily drawdown limit ${limit}% (${basis})`,
+  totalLimit: (limit: string, mode: string): ReactNode => `total drawdown limit ${limit}% (${mode})`,
   basis: { equity_sod: 'of the equity at the broker’s midnight', balance_sod: 'of the day’s start balance' },
   mode: { static: 'of the initial balance', trailing: 'of the balance peak' },
   /** The strip's line (D-676), after PROP-1's. */

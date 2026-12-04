@@ -25,9 +25,9 @@ const prop = {
   /** R15 on a day with no budget, only the prop limits — the limits follow as its note. */
   dayStart: 'Today: the prop limits.',
   /** After R15's sentence: the limits in force, and what they are a percentage of. */
-  dayLimits: (parts: string, basis: string): ReactNode => `${parts} (${basis}).`,
-  openRiskLimit: (limit: string): string => `Open risk limit ${limit}%`,
-  floatingLimit: (limit: string): string => `floating loss limit ${limit}%`,
+  dayLimits: (parts: ReactNode, basis: string): ReactNode => sentence(parts, ` (${basis}).`),
+  openRiskLimit: (limit: string): ReactNode => `Open risk limit ${limit}%`,
+  floatingLimit: (limit: string): ReactNode => `floating loss limit ${limit}%`,
   basis: { balance_sod: 'of the day’s start balance', equity_now: 'of equity' },
   /** The strip's line (D-650). */
   strip: {

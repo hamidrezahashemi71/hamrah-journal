@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { bpText, floatingTenths, tenthsOfPercentUp, tenthsText, type PropFigures } from '../../../shared/live-guard/prop.ts'
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
+import { sentence } from '../../app/locale/isolate.ts'
 import type { Words } from '../../app/locale/words.ts'
 import type en from './locale/en.ts'
 
@@ -67,8 +68,11 @@ export function propLimitsNote(measured: Measured, words: GuardWords): ReactNode
     ...(floating === null ? [] : [words.prop.floatingLimit(bpText(floating))]),
   ]
   const basis = measured.prop_basis === 'equity_now' ? words.prop.basis.equity_now : words.prop.basis.balance_sod
-  return [words.prop.dayLimits(parts.join(' · '), basis)]
+  return [words.prop.dayLimits(joined(parts), basis)]
 }
+
+/** The parts of one note as one sentence, « · » between them — each part keeps its own isolates (GUARD-BOX-1 C1, D-1139). */
+export const joined = (parts: readonly ReactNode[]): ReactNode => sentence(...parts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part])))
 
 /** The strip's figure for a floating P/L: signed, one decimal. */
 export function floatingPctText(floatingMinor: number, basisMinor: number): string {

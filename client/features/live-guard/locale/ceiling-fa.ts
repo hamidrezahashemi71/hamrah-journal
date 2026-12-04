@@ -26,8 +26,9 @@ const words: Words<typeof ceiling> = {
     breach: (pct: string, limit: string): ReactNode => sentence('افت کل پراپ — نقض: ', ...pctOf(pct, limit)),
     ok: (pct: string, limit: string): ReactNode => sentence('افت کل پراپ به حالت عادی برگشت: ', ...pctOf(pct, limit)),
   },
-  dailyLimit: (limit: string, basis: string): string => `حد افت روزانه ${limit} % (${basis})`,
-  totalLimit: (limit: string, mode: string): string => `حد افت کل ${limit} % (${mode})`,
+  // GUARD-BOX-1 C1 (D-1139): each limit its own isolate — bare, its % stood on the number's left.
+  dailyLimit: (limit: string, basis: string): ReactNode => sentence('حد افت روزانه ', ltr(`${limit} %`), ` (${basis})`),
+  totalLimit: (limit: string, mode: string): ReactNode => sentence('حد افت کل ', ltr(`${limit} %`), ` (${mode})`),
   basis: { equity_sod: 'از اکوئیتی نیمه‌شب بروکر', balance_sod: 'از بالانس شروع روز' },
   mode: { static: 'از موجودی اولیه', trailing: 'از سقف بالانس' },
   strip: {
