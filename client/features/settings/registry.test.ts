@@ -56,7 +56,7 @@ describe('the settings registry (UX-6B, D-819)', () => {
   it('keeps exactly the signals’ notice outside every block — the box’s switch, by his ruling', () => {
     expect(KEPT_OUTSIDE_SETTINGS.filter((setting) => !keysOf('voices', VoiceSettingsSchema.shape).includes(setting))).toEqual([])
     expect(placed.filter((one) => KEPT_OUTSIDE_SETTINGS.includes(one.setting))).toEqual([])
-    expect(BLOCKS.voices).toMatchObject({ category: 'account', save: 'instant', settings: ['voices.fill_sound'] })
+    expect(BLOCKS.voices).toMatchObject({ category: 'account', save: 'instant', settings: ['voices.fill_sound', 'voices.order_end_sound'] })
   })
 
   it('no setting is in two blocks', () => {

@@ -6417,3 +6417,20 @@ bang in its sign's place, and §127's approved sentence under the list says why;
 | **2** | `linesShown` (same) | its tooltip's second line while the switches show | Shown under each plan — press to hide them | زیر هر پلن پیداست — برای پنهان کردن بزنید |
 | **3** | `linesHidden` (same) | … while they are put away (the default) | Hidden — press to show them under each plan | پنهان است — برای نشان دادن زیر هر پلن بزنید |
 | **4** | `levels.symbol` (`client/features/plan-lines/locale`) — CHART-1 commit 9 | «سطوح»'s symbol picker, shown with two instruments or more (not in the plan's §7) | Symbol | نماد |
+
+## 159. ORDER-END-1 part 2 — an order of a plan that ends without a fill is told: one desktop window with its own sound, one toast on the day's page, and its speaker in «اعلان‌ها» (D-1138) — **APPROVED** by the owner, 2026-12-04 — every row as proposed (shown to him in one table in DESK-NOTIFY-1B, BATCH 5, session 1, asked once before its last commit)
+
+English is the source (O4). The why of each end is the card's own approved words (plan-executor's locale): «منقضی شد»,
+«برداشته شد: Bid به {level} رسید» (its « · {time} بروکر» left out — the window and the toast say the time first), «لغو شد:
+{reason}» and its reasons («پلن بسته شد», «حد ضرر روزانه», «سقف معاملات روز», «قانون Q1», «بودجهٔ روز», «پایان روز»); the quiet
+line «{time} بروکر» is §148 row 4 / §150 row 18; the sides are the plans' own. Latin digits; never money, never a size. Kept,
+not reviewed again: «اعلان‌ها» (§150 row 1), the window's × «بستن».
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `orderEnd.label` (`client/features/settings/voices/locale`) | Settings → the account → «اعلان‌ها», the second row's text and its speaker's name | Notice when a plan's order ends unfilled | اعلان پایان سفارش پلن بدون پر شدن |
+| **2** | `orderEnd.on` (same) | its tooltip, on | On — a soft sound, and a note in the screen's corner and on the day's page, when a plan's order ends without filling. It closes by itself. | روشن — وقتی سفارش یک پلن بدون پر شدن تمام شود، صدایی آرام و یادداشتی در گوشهٔ صفحه و در صفحهٔ روز؛ خودش بسته می‌شود. |
+| **3** | `orderEnd.off` (same) | its tooltip, off | Off — an order's end is only written on its plan. | خاموش — پایان سفارش فقط روی پلنش نوشته می‌شود. |
+| **4** | `line` (`shared/live-guard/order-end-words.ts`) | the window's line and the toast's — one per end; a part that is missing is left out with its «·» | {time} · {why} · {symbol} {side} · {ref} | {time} · {why} · {symbol} {side} · {ref} — e.g. «13:10 · برداشته شد: Bid به 3564.50 رسید · XAUUSD خرید · P-CSSP2» |
+| **5** | `cancelled` (same), English only | the why of a journal's cancel — the card's English says "Cancel sent: …", which an ended order is past | Cancelled: {reason} | لغو شد: {reason} *(the card's, approved)* |
+| **6** | `removedPrice` (same) | the why of a price removal, without the card's time | Removed: the Bid reached {level} | برداشته شد: Bid به {level} رسید *(the card's, approved, less « · {time} بروکر»)* |

@@ -8,7 +8,7 @@ import type { Db } from '../db/connection.ts'
 import { TIPS_PATH, tipRoutes } from '../http/tip-routes.ts'
 import type { LoopPass } from '../live/mount.ts'
 import { rotationHeld } from '../domain/tips/hold.ts'
-import { chimeFileIn } from './chime.ts'
+import { soundFilesIn } from './chime.ts'
 import { createTipMemory, openCountOf } from './memory.ts'
 import { tipPalette, type TipPalette } from './palette.ts'
 import { createTipPass } from './pass.ts'
@@ -48,7 +48,7 @@ export function mountTips({ app, db, dataRoot, newId, afterWrite, window, langua
     pass: createTipPass({ ...deps, window, language, afterWrite, palette, report: console.error }),
     door: deskDoorOf({
       window, palette, theme: () => memory.theme(), language, report: console.error, seconds: () => store.read().window_seconds, origin,
-      chime: window === TIP_WINDOW_OFF ? () => null : chimeFileIn(tmpdir(), console.error),
+      chime: window === TIP_WINDOW_OFF ? () => null : soundFilesIn(tmpdir(), console.error),
       held: (accountId, nowMs) => rotationHeld({ busyUntilMs: memory.busyUntilMs(), positionsChangedAtMs: memory.positions(accountId, openCountOf(status(), accountId), nowMs) }, nowMs),
     }),
   }

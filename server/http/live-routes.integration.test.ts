@@ -166,7 +166,7 @@ describe('the guard’s thresholds', () => {
     expect(await (await app.request(`/api/live/accounts/${account.id}/guard-settings`)).json()).toEqual(whole)
     // The backup's row also carries the retired `stale_plans` (D-1030), at the table's DEFAULT.
     // The backup's row: the retired `stale_plans` and the two voices (0084) ride in it at their defaults — no form writes them.
-    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...whole, stale_plans: 'ASK', signal_notice: 0, fill_sound: 1, updated_at: '2026-10-12T12:30:00+03:30' }])
+    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...whole, stale_plans: 'ASK', signal_notice: 0, fill_sound: 1, order_end_sound: 1, updated_at: '2026-10-12T12:30:00+03:30' }])
   })
 
   it.each([

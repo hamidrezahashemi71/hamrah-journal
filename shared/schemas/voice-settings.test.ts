@@ -7,20 +7,22 @@ import { GuardSettingsRowSchema, GuardSettingsSchema } from './guard-settings.ts
 import { VOICE_COLUMNS, VOICE_DEFAULTS, VoiceSwitchSchema } from './voice-settings.ts'
 
 /**
- * **The two voices' schema** (DESK-NOTIFY-1, 0084; D-1097): `VOICE_DEFAULTS` is what migration 0084 writes as each
- * column's DEFAULT (one default, two places — `migrate-desk-notify1.integration.test.ts` reads the table's too); a press
- * names only a voice; the forms' set never holds one, the stored row always does.
+ * **The voices' schema** (DESK-NOTIFY-1, 0084, D-1097; ORDER-END-1 part 2, 0090, D-1138): `VOICE_DEFAULTS` is what each voice's
+ * own migration writes as its column's DEFAULT (one default, two places — the stepped migration tests read the table's too); a
+ * press names only a voice; the forms' set never holds one, the stored row always does.
  */
-const MIGRATION = readFileSync(fileURLToPath(new URL('../../server/db/migrations/0084_desk_notify1.sql', import.meta.url)), 'utf8')
+const MIGRATIONS = ['0084_desk_notify1.sql', '0090_order_end.sql']
+  .map((name) => readFileSync(fileURLToPath(new URL(`../../server/db/migrations/${name}`, import.meta.url)), 'utf8'))
 
 describe('the voices', () => {
-  it('default as 0084 writes them — the signals’ notice off, the fill’s sound on', () => {
+  it('default as their migrations write them — the signals’ notice off, the fill’s sound on, the order’s end on (0090)', () => {
     const written = Object.fromEntries(VOICE_COLUMNS.map((column) => {
-      const match = new RegExp(`ADD COLUMN ${column} INTEGER NOT NULL DEFAULT (\\d)\\b`).exec(MIGRATION)
-      return [column, match === null ? null : Number(match[1])]
+      const pattern = new RegExp(`ADD COLUMN ${column} INTEGER NOT NULL DEFAULT (\\d)\\b`)
+      const found = MIGRATIONS.map((text) => pattern.exec(text)).filter((match) => match !== null)
+      return [column, found.length === 1 ? Number(found[0]?.[1]) : null]
     }))
     expect(written).toEqual(VOICE_DEFAULTS)
-    expect(VOICE_DEFAULTS).toEqual({ signal_notice: 0, fill_sound: 1 })
+    expect(VOICE_DEFAULTS).toEqual({ signal_notice: 0, fill_sound: 1, order_end_sound: 1 })
   })
 
   it('takes a press of one voice only, never a column name it does not know', () => {

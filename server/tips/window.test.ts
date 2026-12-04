@@ -182,6 +182,16 @@ describe('the door’s additions (DESK-NOTIFY-1, D-1095)', () => {
     expect(drawn.map((one) => noticeWindowEnv(one).HAMRAH_TIP_SOUND)).toEqual([file, '', ''])
   })
 
+  // ORDER-END-1 part 2 (D-1138): an order's end asks for its own sound — its own file, never the fill's chime.
+  it('hands each sound its own file: the fill its chime, an order’s end its own', () => {
+    const { window, drawn } = drawnBy()
+    const files = { fill: 'C:\\Temp\\hamrah-journal-chime.wav', end: 'C:\\Temp\\hamrah-journal-end.wav' }
+    const door = doorOver(window, { chime: (sound) => files[sound] })
+    door.say({ lines: ['an end'], quiet: '', mark: 'none', stay: 'timed', sound: 'end' })
+    door.say({ lines: ['a fill'], quiet: '', mark: 'none', stay: 'until-closed', sound: 'fill' })
+    expect(drawn.map((one) => noticeWindowEnv(one).HAMRAH_TIP_SOUND)).toEqual([files.end, files.fill])
+  })
+
   it('holds as the tips do, by its own hold', () => {
     const asked: [string, number][] = []
     const door = doorOver(TIP_WINDOW_OFF, { held: (accountId, nowMs) => { asked.push([accountId, nowMs]); return accountId === 'busy' } })

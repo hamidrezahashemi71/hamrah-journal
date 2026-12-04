@@ -197,7 +197,7 @@ export const GuardSettingsRowSchema = z
     ...aiRuleRowFields,
     ...planBuildRuleRowFields,
     ...identityRowFields,
-    ...voiceRowFields, // 0084 (DESK-NOTIFY-1): the two voices — kept by a backup, never in the forms' set
+    ...voiceRowFields, // 0084 (DESK-NOTIFY-1), 0090 (ORDER-END-1): the voices — kept by a backup, never in the forms' set
     end_moods: dayRuleFields.end_moods.default([...DAY_RULE_DEFAULTS.end_moods]),
     balance_intraday: dayRuleFields.balance_intraday.default(DAY_RULE_DEFAULTS.balance_intraday),
     first_touch_warning: dayRuleFields.first_touch_warning.default(DAY_RULE_DEFAULTS.first_touch_warning),

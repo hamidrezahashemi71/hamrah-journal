@@ -57,6 +57,8 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   // LIVE-1 (0057): the predicate itself reads the bin — a #live is live only while its trade is not in it.
   'server/repository/card-visibility.ts#visible': "the predicate's own subquery: a #live's trade in the bin hides the #live with it",
   'server/repository/deleted-cards.ts#liveImagePaths': "a trade's #live cards in every state: the CASCADE destroys them all, so all their files go",
+  // ORDER-END-1 part 2 (D-1138): PLAN_CLOSED is written exactly when the plan went to the bin; the order ended is his still.
+  'server/repository/order-ends.ts#listFreshOrderEnds': 'an order that ended unfilled is told with its plan’s ref whatever became of the plan — PLAN_CLOSED is the bin itself',
   'server/repository/rb-check.ts#readRbFacts': 'reads a journal before 0014 (D-329): 0007’s soft delete as that schema had it — visible() names 0057’s column',
   'server/repository/card-attachments.ts#attachmentChain': 'a loop is a loop in every state: the chain upward reads cards in the bin too (LIVE-1)',
   'server/repository/card-attachments.ts#putBackNesting': "a restore's second pass: every card it put back, in whatever state the file holds it",

@@ -1,9 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import type { Card } from '../../../shared/schemas/card.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanHandHold } from '../../../shared/schemas/plan-hand-hold.ts'
 import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
 import { readExecutorAccount } from './api.ts'
+import { useOrderEndToasts, type PlanOfOrder } from './orderEndToast.ts'
 import { useDayOrders } from './useDayOrders.ts'
 
 /**
@@ -52,11 +54,13 @@ interface ScopeProps {
   /** The day's orders, asked again — the day's own read, stable from render to render. */
   readonly readOrders: (signal: AbortSignal) => Promise<readonly ExecutorOrder[]>
   readonly changed: () => void
+  /** The day's cards — what an ended order's toast names of its plan (ORDER-END-1 part 2, D-1138). */
+  readonly plans?: readonly Pick<Card, 'id' | 'ref' | 'symbol' | 'direction'>[] | undefined
   readonly children: ReactNode
 }
 
 /** The day's scope: the switch read once per account; a read that fails leaves the button off — never on by a guess. */
-export function PlanExecutorScope({ accountId, currency, orders, sweeps, holds, readOrders, changed, children }: ScopeProps) {
+export function PlanExecutorScope({ accountId, currency, orders, sweeps, holds, readOrders, changed, plans, children }: ScopeProps) {
   const [enabled, setEnabled] = useState(false)
   useEffect(() => {
     const abort = new AbortController()
@@ -74,6 +78,10 @@ export function PlanExecutorScope({ accountId, currency, orders, sweeps, holds, 
     })
   }, [])
   const now = useDayOrders(orders, readOrders, changed)
+  // ORDER-END-1 part 2 (D-1138): an order of the day's plans that ended unfilled says so in a toast, once — the window's own line.
+  const byId = useMemo(() => new Map((plans ?? []).map((plan) => [plan.id, plan])), [plans])
+  const planOf = useCallback((planId: string | null): PlanOfOrder | null => (planId === null ? null : byId.get(planId) ?? null), [byId])
+  useOrderEndToasts(accountId, now.orders, planOf)
   const value: PlanExecutorView = {
     accountId, enabled, currency, changed, replacing, setReplacing, readAt: now.readAt,
     ordersOf: (planId) => now.orders.filter((order) => order.plan_card_id === planId),

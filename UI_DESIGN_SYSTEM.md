@@ -691,6 +691,11 @@ Source: `client/features/tips/TipCard.tsx`, `client/features/tips/TipsProvider.t
   tip's own seconds, paused under the pointer (a signal is an invitation that expires); its one press «باز کردن ژورنال» opens
   the signal's day. Only by the signals box's speaker (off by default); never on a stopped or paused day, never after its
   8 minutes; held while the journal cannot tell whether the day is stopped, and in the tips' calm hold.
+- **And an order of his plans that ended without a fill** (ORDER-END-1 part 2, D-1138): «13:10 · برداشته شد: Bid به 3564.50 رسید ·
+  XAUUSD خرید · P-CSSP2» — his minute, why (the card's own words), the order, the plan's id — a line each when several end
+  together; the end's broker minute in the mentor's place; no mark, no press; **its own soft sound** (E5 → C5, quieter than the
+  fill's chime); the tips' seconds (30), paused under the pointer. Never his own cancel, a hand removal or a catch-up. The day's
+  page says the same line once in an `info` toast. Its switch: Settings → the account → «اعلان‌ها», on by default.
 - **The day's useful tips** (SMB7 item 3): a `SideBox` beside the day's cards, today only — his liked tips, quiet —
   directly under the mistakes box (SMB7-A, R4).
 - Don't: a tip in the sticky foot (it would lie over the cards — S5); a tip that pulses, counts down or colours itself;
@@ -954,13 +959,14 @@ Source: `client/design/Speaker.tsx`, `client/features/settings/voices/VoicesBloc
   the name 13 px `--text-secondary`; applied as pressed (`instant`), outside the category's «ذخیره».
 - **No switch is the desktop door's** (D-1095): each voice checks its own before it speaks. EXEC-CANCEL-1's refused-cancel
   window has none, by his ruling — it is about a live order.
-- Its users are listed here as they are built: **Settings → the account → «اعلان‌ها»** (D-1097) — one row, «صدای پر شدن
-  پلن», on by default, the account's on the server (0084); **the signals box's head** (D-1136) — today's box only, off by
+- Its users are listed here as they are built: **Settings → the account → «اعلان‌ها»** (D-1097) — «صدای پر شدن پلن», on by
+  default, the account's on the server (0084), and «اعلان پایان سفارش پلن بدون پر شدن» (D-1138, 0090), on by default; **the signals box's head** (D-1136) — today's box only, off by
   default, no Settings row; **an alert's line** (D-1137, §4 «A silenced alert»); **Settings → «ژورنال» → «نکته‌ها»**, the
   rotation's window, and **Settings → «هشدارها» → «صدای شرط‌های پلن»** (D-1137) — voice rows, kept by the category's «ذخیره»
   as before. The Settings rows share one style, `Settings.module.css` `.voiceRow` / `.voiceName`.
 - **A voice's test** (his ruling, item 6; D-1137): a press that turns a voice ON plays **its own** sound once, at half its
-  loudness (`client/app/voiceTest.ts`) — the fill's chime (the very bytes the window plays, `shared/sound/chime.ts`), after
+  loudness (`client/app/voiceTest.ts`) — the fill's chime or an order end's own sound (the very bytes the window plays,
+  `shared/sound/chime.ts`), after
   the journal has said it is on, never in the simulator; the conditions' tone, at once. A voice with no sound of the journal's
   plays nothing: the signal's and the tips' windows, and an alert's voice (Windows' toast and the phone's push).
 - **Named and not converted** (D-1137): Telegram per rule and its levels (the `telegram` module's routing; NOTIF-1 rebuilds

@@ -24,9 +24,11 @@ import type { StopFileSource } from '../terminal/stop-files.ts'
 import type { CalendarSource } from './calendar-source.ts'
 import { createDelivery } from './deliver.ts'
 import { createFillVoice } from './fill-voice.ts'
+import { createOrderEndVoice } from './order-end-voice.ts'
 import { guardEnabled, loopTick, startGuardLoop } from './loop.ts'
 import { getVoices } from '../repository/guard-settings.ts'
 import { listFreshPlanTrades } from '../repository/plan-fills.ts'
+import { listFreshOrderEnds } from '../repository/order-ends.ts'
 import { createNewsPass } from './news.ts'
 import { createNotifyFiles, notifyFolder } from './notify-files.ts'
 import { createPricePass } from './prices.ts'
@@ -216,7 +218,9 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   ]
   // DESK-NOTIFY-1 part B (D-1098): a #trade the tick wrote from a plan's fill is heard — read after the guard, whatever it did.
   const fills = createFillVoice({ freshPlanTrades: (sinceMs) => listFreshPlanTrades(db, sinceMs), soundOn: (accountId) => getVoices(db, accountId).fill_sound === 1, door: { say: (request) => { door.say(request) } }, language: () => appLanguage.read(), startedAtMs: hostNowMs() })
-  startLoop({ tick: loopTick({ passes, guard, on, after: [() => { fills.afterGuard(new Date()) }], report: console.error }) })
+  // ORDER-END-1 part 2 (D-1138): an order that ended unfilled, told after the executor's pass has written — reads only, never on the order path.
+  const ends = createOrderEndVoice({ freshOrderEnds: (sinceMs) => listFreshOrderEnds(db, sinceMs), soundOn: (accountId) => getVoices(db, accountId).order_end_sound === 1, door: { say: (request) => { door.say(request) } }, language: () => appLanguage.read(), startedAtMs: hostNowMs() })
+  startLoop({ tick: loopTick({ passes, guard, on, after: [() => { fills.afterGuard(new Date()) }, () => { ends.afterGuard(new Date()) }], report: console.error }) })
   return { guard: on, passes: [...passes.map(([name]) => name), ...(on ? ['guard'] : [])] }
 }
 

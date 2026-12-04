@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { VoiceSettings } from '../../../../shared/schemas/voice-settings.ts'
-import { playChimeSoftly } from '../../../app/voiceTest.ts'
+import { playChimeSoftly, playEndSoftly } from '../../../app/voiceTest.ts'
 import { pressVoice, voiceTestFor } from './voicePress.ts'
 
 /**
@@ -9,13 +9,16 @@ import { pressVoice, voiceTestFor } from './voicePress.ts'
  * simulator, whose journal has no desktop window; the signal's window is silent. The test plays only once the journal has said
  * the voice is ON: a press that turns it off, a write that did not arrive, or one that came back still off, plays nothing.
  */
-const OFF: VoiceSettings = { signal_notice: 0, fill_sound: 0 }
-const ON: VoiceSettings = { signal_notice: 0, fill_sound: 1 }
+const OFF: VoiceSettings = { signal_notice: 0, fill_sound: 0, order_end_sound: 0 }
+const ON: VoiceSettings = { signal_notice: 0, fill_sound: 1, order_end_sound: 0 }
 
 describe('what a voice plays as its test', () => {
   it('the fill’s chime on a working account; nothing in the simulator; nothing for the signal’s silent window', () => {
     for (const type of ['DEMO', 'LIVE', 'PROP'] as const) expect(voiceTestFor('fill_sound', type)).toBe(playChimeSoftly)
     expect(voiceTestFor('fill_sound', 'SIM')).toBeNull()
+    // ORDER-END-1 part 2 (D-1138): an order's end plays its own sound, never the fill's chime; none in the simulator either.
+    for (const type of ['DEMO', 'LIVE', 'PROP'] as const) expect(voiceTestFor('order_end_sound', type)).toBe(playEndSoftly)
+    expect(voiceTestFor('order_end_sound', 'SIM')).toBeNull()
     expect(voiceTestFor('signal_notice', 'LIVE')).toBeNull()
   })
 })

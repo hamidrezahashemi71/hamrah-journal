@@ -6,6 +6,7 @@ import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { Theme } from '../../shared/theme.ts'
 import { DESK_OPEN_WORDS, TIP_ANSWER_WORDS } from '../../shared/tips/words.ts'
 import { TipResponseSchema, type TipResponse } from '../../shared/tips/wire.ts'
+import type { DeskSound } from './chime.ts'
 import type { TipPalette } from './palette.ts'
 
 /**
@@ -31,7 +32,8 @@ export interface TipWindowRequest {
 /**
  * **One notice of the journal for the desktop window — the journal's one desktop door** (EXEC-CANCEL-1, D-1090; built as
  * DESK-NOTIFY-1's plan §2.1 asks, so that session only adds to it). Never a tip, never a Windows notification, never
- * Telegram. DESK-NOTIFY-1 (D-1095) added `stay: 'timed'`, `open`, `sound` and `calmHeld`, and nothing else — no switch is
+ * Telegram. DESK-NOTIFY-1 (D-1095) added `stay: 'timed'`, `open`, `sound` and `calmHeld`, and ORDER-END-1 part 2 (D-1138) a
+ * second sound, `end`, and nothing else — no switch is
  * ever the door's: each caller checks its own before calling, and a refused cancel has none. The executor declares its
  * own narrower `say` (`CancelNoticeDoor`), to which this wider one is assignable — so none of this touched it.
  */
@@ -49,8 +51,8 @@ export interface DeskNoticeRequest {
   readonly stay: 'until-closed' | 'timed'
   /** The window's one press opens this address — this journal's origin and a `#/accounts/…` hash, nothing else (`opensThisJournal`). */
   readonly open?: string
-  /** The journal's own chime (`chime.ts`), played once as the window appears. */
-  readonly sound?: 'fill'
+  /** The journal's own sound (`chime.ts`), played once as the window appears: a fill's chime, or an order's end (D-1138). */
+  readonly sound?: DeskSound
 }
 
 export interface DeskDoor {
@@ -182,8 +184,8 @@ export interface DeskDoorDeps {
   readonly seconds: () => number
   /** This journal's own origin — the only one a notice's press may open. */
   readonly origin: string
-  /** The chime's file, written once a process (`chimeFileIn`); null — none, the window is drawn silent. */
-  readonly chime: () => string | null
+  /** A sound's file, written once a process (`soundFilesIn`); null — none, the window is drawn silent. */
+  readonly chime: (sound: DeskSound) => string | null
   /** S5, the tips' own hold for an account at an instant (`rotationHeld` over the tips' memory). */
   readonly held: (accountId: string, nowMs: number) => boolean
 }
@@ -208,7 +210,7 @@ export function deskDoorOf(deps: DeskDoorDeps): DeskDoor {
         const spoken = deps.language()
         const allowed = open !== undefined && opensThisJournal(open, deps.origin)
         if (open !== undefined && !allowed) deps.report(new Error(`[desk] a notice's press may open only this journal's own page — left out: ${open}`))
-        const soundPath = sound === 'fill' ? deps.chime() : null
+        const soundPath = sound === undefined ? null : deps.chime(sound)
         deps.window({
           ...request, rtl: spoken === 'fa', close: TIP_ANSWER_WORDS[spoken].close, palette: colours, seconds: deps.seconds(), openWord: DESK_OPEN_WORDS[spoken],
           ...(allowed ? { open } : {}), ...(soundPath === null ? {} : { soundPath }),

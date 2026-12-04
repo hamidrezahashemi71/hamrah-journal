@@ -134,7 +134,7 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
   },
   // DESK-NOTIFY-1 (0084, D-1097): the fill's sound, the account's own and on the server — applied as pressed, like the theme.
   // The signals' notice (`voices.signal_notice`) is the signals box's switch alone, by his ruling — in no block here.
-  voices: { category: 'account', save: 'instant', settings: ['voices.fill_sound'], labels: from(VOICES_WORDS, (w) => [w.title, w.fill.label]) },
+  voices: { category: 'account', save: 'instant', settings: ['voices.fill_sound', 'voices.order_end_sound'], labels: from(VOICES_WORDS, (w) => [w.title, w.fill.label, w.orderEnd.label]) },
   'ai-rules': {
     category: 'chat', save: 'category',
     settings: prefixed('guard', ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates']),

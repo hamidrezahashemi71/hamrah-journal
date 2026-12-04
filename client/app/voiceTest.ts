@@ -1,4 +1,4 @@
-import { chimeWav } from '../../shared/sound/chime.ts'
+import { chimeWav, endWav } from '../../shared/sound/chime.ts'
 
 /**
  * **A voice's test** (DESK-NOTIFY-1B item 6, D-1137; his ruling: "turning a voice's speaker ON plays its sound once, softly, as
@@ -46,3 +46,6 @@ export function playWavSoftly(bytes: Uint8Array, open: () => SoundOut = () => ne
 
 /** The fill's chime (§2.4) — the very bytes the desktop window plays. */
 export const playChimeSoftly = (): void => { playWavSoftly(chimeWav()) }
+
+/** An order's end (ORDER-END-1 part 2, D-1138) — its own sound, the very bytes its window plays. */
+export const playEndSoftly = (): void => { playWavSoftly(endWav()) }

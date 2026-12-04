@@ -38,7 +38,7 @@ export function DayCards({ accountId, view, filter, folds, currency, instruments
   // The one read the day's orders are watched by (ORDER-END-1): the day's own, whatever the density and however many are open.
   const readOrders = useCallback((signal: AbortSignal) => readDay(accountId, view.day, signal).then((read) => read.executor_orders ?? []), [accountId, view.day])
   return (
-    <DayTagsContext.Provider value={{ list: view.tag_list ?? [], byCard: view.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={view.executor_orders} sweeps={view.plan_sweeps} holds={view.hand_holds} readOrders={readOrders} changed={onClosureChange}><GoToCardScope folds={folds} filter={filter}><DayPausesScope accountId={accountId} day={view.day}>
+    <DayTagsContext.Provider value={{ list: view.tag_list ?? [], byCard: view.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={view.executor_orders} sweeps={view.plan_sweeps} holds={view.hand_holds} readOrders={readOrders} changed={onClosureChange} plans={view.cards}><GoToCardScope folds={folds} filter={filter}><DayPausesScope accountId={accountId} day={view.day}>
       <CardList
         cards={filter.day === null ? view.cards : filter.day.shown.map((one) => one.card)}
         tacked={tackedOf(view.cards)} // whatever the filter leaves of them (DAY-PIN-1)

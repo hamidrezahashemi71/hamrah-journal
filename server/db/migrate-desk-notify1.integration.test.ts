@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { VOICE_DEFAULTS } from '../../shared/schemas/voice-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { getGuardSettings, getVoices, saveGuardSettings } from '../repository/guard-settings.ts'
+import { getGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -25,6 +25,8 @@ import { MIGRATIONS_DIR } from './migrate.ts'
  * Red-proofed against this file alone: `fill_sound`'s DEFAULT written 0 (the two places disagree).
  */
 const MIGRATION = '0084_desk_notify1.sql'
+/** 0084's two voices at their defaults — `VOICE_DEFAULTS` less what later migrations added. */
+const AT_0084 = { signal_notice: VOICE_DEFAULTS.signal_notice, fill_sound: VOICE_DEFAULTS.fill_sound }
 const BEFORE = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql') && file < MIGRATION).sort()
 
 let temp: TempDb
@@ -76,9 +78,11 @@ describe('0084 on a journal that already exists', () => {
     expect(rows()).toEqual(before.map((row) => ({ ...row, signal_notice: 0, fill_sound: 1 })))
     expect([read('signal_notice').type, read('fill_sound').type]).toEqual(['integer', 'integer'])
     expect(getGuardSettings(journal, saved)).toEqual({ ...DEFAULT_GUARD_SETTINGS, auto_record: 0, executor_enabled: 1, max_trades_per_day: 3 })
-    expect(getVoices(journal, saved)).toEqual(VOICE_DEFAULTS)
-    // An account with no row reads the same defaults, and nothing is written for it.
-    expect(getVoices(journal, unsaved)).toEqual(VOICE_DEFAULTS)
+    // Read by hand: a journal stopped at 0084 has 0084's two voices, not every voice `getVoices` names now (0090 added a third;
+    // data-integrity-reviewer's M1 on ORDER-END-1 part 2).
+    expect(journal.prepare('SELECT signal_notice, fill_sound FROM account_guard_settings WHERE account_id = ?').get(saved)).toEqual(AT_0084)
+    // An account with no row has nothing written for it — it reads `VOICE_DEFAULTS`.
+    expect(journal.prepare('SELECT COUNT(*) AS n FROM account_guard_settings WHERE account_id = ?').get(unsaved)).toEqual({ n: 0 })
     expect(rows()).toHaveLength(1)
     expect(journal.pragma('integrity_check')).toEqual([{ integrity_check: 'ok' }])
   })
@@ -87,7 +91,7 @@ describe('0084 on a journal that already exists', () => {
     apply()
     const columns = journal.prepare('PRAGMA table_info(account_guard_settings)').all() as { name: string; dflt_value: string | null; notnull: number }[]
     const of = (name: string) => columns.find((column) => column.name === name)
-    expect({ signal_notice: Number(of('signal_notice')?.dflt_value), fill_sound: Number(of('fill_sound')?.dflt_value) }).toEqual(VOICE_DEFAULTS)
+    expect({ signal_notice: Number(of('signal_notice')?.dflt_value), fill_sound: Number(of('fill_sound')?.dflt_value) }).toEqual(AT_0084)
     expect([of('signal_notice')?.notnull, of('fill_sound')?.notnull]).toEqual([1, 1])
   })
 

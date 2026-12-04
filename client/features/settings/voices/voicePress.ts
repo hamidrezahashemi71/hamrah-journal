@@ -1,15 +1,18 @@
 import type { AccountType } from '../../../../shared/schemas/primitives.ts'
 import type { VoiceColumn, VoiceSettings } from '../../../../shared/schemas/voice-settings.ts'
-import { isVoiceTest, playChimeSoftly } from '../../../app/voiceTest.ts'
+import { isVoiceTest, playChimeSoftly, playEndSoftly } from '../../../app/voiceTest.ts'
 
 /**
  * **What a voice's speaker plays when a press turns it on** (DESK-NOTIFY-1B item 6, D-1137) — the voice's own sound, softly, as
- * the test; null where the journal makes none: the signal's window is silent, and **the simulator's journal has no desktop window
+ * the test — the fill's chime, an order end's own sound (D-1138); null where the journal makes none: the signal's window is
+ * silent, and **the simulator's journal has no desktop window
  * at all** (`tipWindowFor`), so a fill's chime would be a promise it never keeps there.
  */
+const TESTS: Readonly<Record<VoiceColumn, (() => void) | null>> = { fill_sound: playChimeSoftly, order_end_sound: playEndSoftly, signal_notice: null }
+
 export function voiceTestFor(voice: VoiceColumn, accountType: AccountType): (() => void) | null {
   if (accountType === 'SIM') return null
-  return voice === 'fill_sound' ? playChimeSoftly : null
+  return TESTS[voice]
 }
 
 /**

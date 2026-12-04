@@ -39,8 +39,8 @@ afterEach(() => {
 })
 
 const NOW = new Date('2026-10-27T10:00:00+03:30')
-/** His two voices, both away from their defaults (0084): the signals' notice on, the fill's sound off. */
-const VOICES = { signal_notice: 1, fill_sound: 0 } as const
+/** His three voices, all away from their defaults (0084, 0090): the signals' notice on, the fill's sound off, the end's off. */
+const VOICES = { signal_notice: 1, fill_sound: 0, order_end_sound: 0 } as const
 const AT = '2026-10-12T12:16:38+03:30'
 const MINE = {
   no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
@@ -82,6 +82,7 @@ function journal() {
   saveGuardSettings(temp.db, account.id, MINE, AT)
   saveVoice(temp.db, account.id, 'signal_notice', true, AT)
   saveVoice(temp.db, account.id, 'fill_sound', false, AT)
+  saveVoice(temp.db, account.id, 'order_end_sound', false, AT)
   const alerts = [
     alertOf(account.id, '5b7f0c1e-9a3d-4f61-8e2a-0c4d6b1e7f20'),
     alertOf(account.id, '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', { rule: 'R1', subject: '', step: 50, level: 1, measured: { day_pnl_minor: -10_000 } }),
@@ -128,6 +129,7 @@ describe('the live guard across a restore', () => {
     saveGuardSettings(temp.db, account.id, { ...MINE, no_stop_seconds: 5 }, AT)
     saveVoice(temp.db, account.id, 'fill_sound', true, AT)
     saveVoice(temp.db, account.id, 'signal_notice', false, AT)
+    saveVoice(temp.db, account.id, 'order_end_sound', true, AT)
     saveGuardSettings(temp.db, untouched.id, MINE, AT)
     saveVoice(temp.db, untouched.id, 'signal_notice', true, AT)
     recordAlert(temp.db, alertOf(account.id, '9d2e3f40-5b6c-4d7e-8f90-a1b2c3d4e5f6', { step: 7 }))
@@ -177,8 +179,8 @@ describe('the live guard across a restore', () => {
     const stored = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
     const file = path.join(stored.directory, 'journal.json')
     const backup = JSON.parse(fs.readFileSync(file, 'utf8')) as { account_guard_settings: Record<string, unknown>[] }
-    const rows = backup.account_guard_settings.map(({ signal_notice, fill_sound, ...row }) => {
-      expect([signal_notice, fill_sound]).toEqual([1, 0])
+    const rows = backup.account_guard_settings.map(({ signal_notice, fill_sound, order_end_sound, ...row }) => {
+      expect([signal_notice, fill_sound, order_end_sound]).toEqual([1, 0, 0])
       return row
     })
     fs.writeFileSync(file, JSON.stringify({ ...backup, account_guard_settings: rows }))
@@ -187,6 +189,24 @@ describe('the live guard across a restore', () => {
 
     expect(getGuardSettings(temp.db, account.id)).toEqual(MINE)
     expect(getVoices(temp.db, account.id)).toEqual(VOICE_DEFAULTS)
+  })
+
+  // data-integrity-reviewer's m-c on ORDER-END-1 part 2 (D-1138): a backup taken between 0084 and 0090 keeps his two voices and
+  // reads the third at its default — on.
+  it('restores a settings row from before 0090 with his two voices kept and the order’s end at its default — on', () => {
+    const { account, restore } = journal()
+    const stored = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+    const file = path.join(stored.directory, 'journal.json')
+    const backup = JSON.parse(fs.readFileSync(file, 'utf8')) as { account_guard_settings: Record<string, unknown>[] }
+    const rows = backup.account_guard_settings.map(({ order_end_sound, ...row }) => {
+      expect(order_end_sound).toBe(0)
+      return row
+    })
+    fs.writeFileSync(file, JSON.stringify({ ...backup, account_guard_settings: rows }))
+
+    restore(stored.name)
+
+    expect(getVoices(temp.db, account.id)).toEqual({ signal_notice: 1, fill_sound: 0, order_end_sound: 1 })
   })
 
   it('restores a settings row from before 0051 with «قواعد پلن»’s defaults, as the migration would have left it', () => {

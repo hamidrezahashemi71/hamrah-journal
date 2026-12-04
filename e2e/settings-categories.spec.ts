@@ -168,7 +168,7 @@ test('«اعلان‌ها»: the fill’s speaker is on, a press writes that voi
   await expect(speaker).toHaveAttribute('data-icon', 'volumeX')
   expect(writes).toEqual([`PUT /api/live/accounts/${accountId}/voices`])
   await expect(page.locator('[data-settings-save]')).toBeDisabled()
-  expect(await (await page.request.get(`/api/live/accounts/${accountId}/voices`)).json()).toEqual({ signal_notice: 0, fill_sound: 0 })
+  expect(await (await page.request.get(`/api/live/accounts/${accountId}/voices`)).json()).toEqual({ signal_notice: 0, fill_sound: 0, order_end_sound: 1 })
   expect(await tests()).toEqual([]) // turned off: no test
   await page.reload()
   await expect(page.locator('[data-voices] [data-voice="fill_sound"]')).toHaveAttribute('aria-pressed', 'false')

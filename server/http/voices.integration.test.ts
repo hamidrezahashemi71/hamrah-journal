@@ -53,14 +53,14 @@ describe('the voices’ routes', () => {
     const { account, press } = journal()
     const answer = await press(account.id, { voice: 'fill_sound', on: false })
     expect(answer.status).toBe(200)
-    expect(await answer.json()).toEqual({ signal_notice: 0, fill_sound: 0 })
+    expect(await answer.json()).toEqual({ signal_notice: 0, fill_sound: 0, order_end_sound: 1 })
     expect(getGuardSettings(temp.db, account.id)).toEqual(DEFAULT_GUARD_SETTINGS)
-    expect(listAllGuardSettings(temp.db)).toMatchObject([{ account_id: account.id, signal_notice: 0, fill_sound: 0, stale_plans: 'ASK', updated_at: '2026-11-24T15:30:00+03:30' }])
+    expect(listAllGuardSettings(temp.db)).toMatchObject([{ account_id: account.id, signal_notice: 0, fill_sound: 0, order_end_sound: 1, stale_plans: 'ASK', updated_at: '2026-11-24T15:30:00+03:30' }])
   })
 
   it('a first press of the notice leaves the fill’s sound at its DEFAULT — on (data-integrity-reviewer’s note)', async () => {
     const { account, press } = journal()
-    expect(await (await press(account.id, { voice: 'signal_notice', on: true })).json()).toEqual({ signal_notice: 1, fill_sound: 1 })
+    expect(await (await press(account.id, { voice: 'signal_notice', on: true })).json()).toEqual({ signal_notice: 1, fill_sound: 1, order_end_sound: 1 })
     expect(getGuardSettings(temp.db, account.id)).toEqual(DEFAULT_GUARD_SETTINGS)
   })
 
@@ -69,7 +69,7 @@ describe('the voices’ routes', () => {
     saveGuardSettings(temp.db, account.id, { ...DEFAULT_GUARD_SETTINGS, no_stop_seconds: 45, auto_record: 0, executor_enabled: 1 }, AT)
     saveVoice(temp.db, account.id, 'signal_notice', true, AT)
     await press(account.id, { voice: 'fill_sound', on: false })
-    expect(getVoices(temp.db, account.id)).toEqual({ signal_notice: 1, fill_sound: 0 })
+    expect(getVoices(temp.db, account.id)).toEqual({ signal_notice: 1, fill_sound: 0, order_end_sound: 1 })
     expect(getGuardSettings(temp.db, account.id)).toEqual({ ...DEFAULT_GUARD_SETTINGS, no_stop_seconds: 45, auto_record: 0, executor_enabled: 1 })
   })
 
@@ -82,7 +82,7 @@ describe('the voices’ routes', () => {
     expect((await dayRules(account.id, { ...RULES, missed_urge_minutes: 45 })).status).toBe(200)
     saveExecRules(temp.db, account.id, { executor_enabled: 1, plan_lapse_minutes: 90 }, AT)
     saveGuardSettings(temp.db, account.id, { ...getGuardSettings(temp.db, account.id), no_stop_seconds: 30 }, AT)
-    expect(getVoices(temp.db, account.id)).toEqual({ signal_notice: 0, fill_sound: 0 })
+    expect(getVoices(temp.db, account.id)).toEqual({ signal_notice: 0, fill_sound: 0, order_end_sound: 1 })
     expect(getGuardSettings(temp.db, account.id)).toMatchObject({ ...RULES, missed_urge_minutes: 45, executor_enabled: 1, plan_lapse_minutes: 90, no_stop_seconds: 30 })
   })
 

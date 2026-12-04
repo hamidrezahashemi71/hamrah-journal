@@ -64,7 +64,7 @@ const IDENTITY_COLUMNS = ['identity_text', 'setup_challenge_from'] as const
 const ALL_COLUMNS: readonly string[] = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS, ...AI_RULE_COLUMNS, ...PLAN_BUILD_RULE_COLUMNS, ...IDENTITY_COLUMNS]
 const SETTINGS = ALL_COLUMNS.join(', ')
 /**
- * A backup's row: every setting, the retired columns, and the two voices (0084, DESK-NOTIFY-1) — which are not in
+ * A backup's row: every setting, the retired columns, and the voices (0084, DESK-NOTIFY-1; 0090, ORDER-END-1) — which are not in
  * `ALL_COLUMNS`: no form's read or save names them, so a form's «ذخیره» can never write a voice back (`saveVoice`).
  */
 const STORED = [...ALL_COLUMNS, ...RETIRED_COLUMNS, ...VOICE_COLUMNS]
@@ -160,7 +160,7 @@ export function saveGuardSettings(db: Db, accountId: string, settings: GuardSett
   return getGuardSettings(db, accountId)
 }
 
-/** The account's two voices (0084, DESK-NOTIFY-1): its row's, or `VOICE_DEFAULTS` when it has none. Read at each decision. */
+/** The account's voices (0084, DESK-NOTIFY-1; 0090, ORDER-END-1): its row's, or `VOICE_DEFAULTS` when it has none. Read at each decision. */
 export function getVoices(db: Db, accountId: string): VoiceSettings {
   const row = db.prepare(`SELECT ${VOICE_COLUMNS.join(', ')} FROM account_guard_settings WHERE account_id = ?`).get(accountId) as Record<string, unknown> | undefined
   return row === undefined ? VOICE_DEFAULTS : VoiceSettingsSchema.parse(row)
