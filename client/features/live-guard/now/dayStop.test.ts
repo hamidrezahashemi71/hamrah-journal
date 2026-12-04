@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import type { GuardStatus } from '../../../../shared/live-guard/status.ts'
+import type { DayGate, GuardStatus } from '../../../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../../../shared/schemas/alert-event.ts'
 import type { DayRulesToday } from '../../../../shared/schemas/day-mood.ts'
-import { dayStopOf, limitReachedToday } from './dayStop.ts'
+import { dayStopOf, limitReachedToday, stopsTheDay } from './dayStop.ts'
 
 /**
  * **The day's stop and R1's fact, as the box says them — display only** (GUARD-BOX-1 §1.6, §4.1; D-1140;
- * data-integrity-reviewer A1/A2): only the server's own facts stop the day; R1 is a fact of THIS broker day's 100 % row.
+ * data-integrity-reviewer A1/A2): the stop is E-6's own reading, lent to the guard's status (GUARD-READ-1, D-1147/D-1148),
+ * and his «پایان روز» where there is none; R1 is a fact of THIS broker day's 100 % row. Red-proofs, this file alone: the
+ * mood gate still read from the day rules; the count of trades still read from the status; another account's day gate
+ * taken; his «پایان روز» over E-6's own R1; R9 read as a stopped day.
  */
 const MINE = 'acct-mine'
 const watching = (over: Partial<Extract<GuardStatus, { state: 'watching' }>> = {}): GuardStatus => ({
@@ -22,29 +25,42 @@ const r1 = (step: number, broker_day: string, account_id = MINE): AlertEvent => 
   id: `r1-${String(step)}-${broker_day}`, account_id, rule: 'R1', level: 3, subject: '', step, broker_day, broker_time: `${broker_day}T23:10:00`,
   day: '2026-12-04', occurred_at: '2026-12-04T00:40:00+03:30', measured: {},
 })
+const DAY_END = { ended_by: 'MANUAL', at: '2026-12-04T10:00:00.000Z', note: null } as const
+const GATE = { mood: 'ANGRY', at: '2026-12-04T09:00:00.000Z', silenced: false } as const
 
 describe('whether the day is stopped', () => {
-  it('stops at his most of trades — the server\'s own count, n = max', () => {
-    expect(dayStopOf({ rules: rules(), status: watching({ trades: { n: 2, max: 2 } }), accountId: MINE })).toBe('R6')
-    expect(dayStopOf({ rules: rules(), status: watching({ trades: { n: 1, max: 2 } }), accountId: MINE })).toBeNull()
+  it('is E-6\'s own reading while the guard watches this account — each of its five, as lent', () => {
+    const gates: DayGate[] = [{ rule: 'R1' }, { rule: 'R6', n: 2, max: 2 }, { rule: 'R29', mood: 'GREEDY' }, { rule: 'R9' }, { rule: 'DAY_END' }]
+    for (const gate of gates) expect(dayStopOf({ rules: rules(), status: watching({ day_gate: gate }), accountId: MINE })).toEqual(gate)
   })
 
-  it('stops on the mood gate — silenced too: silence hides the voice, never the gate (D-981)', () => {
-    const gate = { mood: 'ANGRY', at: '2026-12-04T09:00:00.000Z', silenced: false } as const
-    expect(dayStopOf({ rules: rules({ gate }), status: watching(), accountId: MINE })).toBe('R29')
-    expect(dayStopOf({ rules: rules({ gate: { ...gate, silenced: true } }), status: watching(), accountId: MINE })).toBe('R29')
+  it('E-6\'s order stands over his «پایان روز»: its R1 first', () => {
+    expect(dayStopOf({ rules: rules({ day_end: DAY_END }), status: watching({ day_gate: { rule: 'R1' } }), accountId: MINE })).toEqual({ rule: 'R1' })
   })
 
-  it('stops on his «پایان روز» — first, over the gate and the count', () => {
-    const day_end = { ended_by: 'MANUAL', at: '2026-12-04T10:00:00.000Z', note: null } as const
-    const gate = { mood: 'ANGRY', at: '2026-12-04T09:00:00.000Z', silenced: false } as const
-    expect(dayStopOf({ rules: rules({ day_end, gate }), status: watching({ trades: { n: 3, max: 2 } }), accountId: MINE })).toBe('DAY_END')
+  it('his «پایان روز» while E-6 says none — the seconds between his press and the guard\'s next tick', () => {
+    expect(dayStopOf({ rules: rules({ day_end: DAY_END }), status: watching({ day_gate: null }), accountId: MINE })).toEqual({ rule: 'DAY_END' })
+    expect(dayStopOf({ rules: rules(), status: watching({ day_gate: null }), accountId: MINE })).toBeNull()
   })
 
-  it('is not stopped with none of them, nor by another account\'s count, nor with nothing read', () => {
-    expect(dayStopOf({ rules: rules(), status: watching(), accountId: MINE })).toBeNull()
-    expect(dayStopOf({ rules: rules(), status: watching({ account_id: 'acct-other', trades: { n: 2, max: 2 } }), accountId: MINE })).toBeNull()
+  it('reads the mood gate and the count of trades no more: only E-6 stops the day by them (the interim reading gone)', () => {
+    expect(dayStopOf({ rules: rules({ gate: GATE }), status: watching({ day_gate: null }), accountId: MINE })).toBeNull()
+    expect(dayStopOf({ rules: rules(), status: watching({ day_gate: null, trades: { n: 2, max: 2 } }), accountId: MINE })).toBeNull()
+  })
+
+  it('not watching this account, or no gate lent: his «پایان روز» alone — never another account\'s gate', () => {
+    expect(dayStopOf({ rules: rules({ gate: GATE }), status: watching({ account_id: 'acct-other', day_gate: { rule: 'R1' } }), accountId: MINE })).toBeNull()
+    expect(dayStopOf({ rules: rules({ day_end: DAY_END }), status: watching({ account_id: 'acct-other', day_gate: { rule: 'R1' } }), accountId: MINE })).toEqual({ rule: 'DAY_END' })
+    expect(dayStopOf({ rules: rules({ day_end: DAY_END }), status: { state: 'absent', reason: 'terminal' }, accountId: MINE })).toEqual({ rule: 'DAY_END' })
+    expect(dayStopOf({ rules: rules({ day_end: DAY_END, gate: GATE }), status: watching(), accountId: MINE })).toEqual({ rule: 'DAY_END' })
+    expect(dayStopOf({ rules: rules({ gate: GATE }), status: watching(), accountId: MINE })).toBeNull()
     expect(dayStopOf({ rules: null, status: null, accountId: MINE })).toBeNull()
+  })
+
+  it('R9 removes orders — it is no stopped day; every other stop is', () => {
+    expect(stopsTheDay({ rule: 'R9' })).toBe(false)
+    expect(stopsTheDay(null)).toBe(false)
+    for (const gate of [{ rule: 'R1' }, { rule: 'R6', n: 1, max: 1 }, { rule: 'R29', mood: 'ANGRY' }, { rule: 'DAY_END' }] as const) expect(stopsTheDay(gate)).toBe(true)
   })
 })
 

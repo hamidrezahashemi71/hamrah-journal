@@ -27,9 +27,12 @@ const now = {
   state: { near: 'near its limit', edge: 'at its limit', unknown: 'cannot be told' },
   /** R1's fact (§1.6): said, never a stop. */
   limitReached: 'The daily loss limit was reached today',
+  /** E-6's own reading, lent to the status (D-1148): R1 and R9 are §163 rows 6–7. R9 removes orders; it is no stopped day. */
   stop: {
+    R1: 'Day stopped — daily loss limit',
     R6: (n: string, max: string): ReactNode => `Day stopped — trade ${n} of ${max}`,
     R29: (mood: Mood): ReactNode => `Day stopped — mood ${shortMoodName(mood, 'en')}`,
+    R9: 'Orders being removed — their risk is more than the budget left',
     dayEnd: 'Day ended',
   },
   /** «وضعیت روز»'s faint line: the guard in two words, and the line's names as a button. */

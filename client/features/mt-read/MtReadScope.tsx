@@ -7,13 +7,17 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { useDayCards, useDayLevelMoves } from '../cards/index.ts'
 import type { ReadState } from './freshness.ts'
 import { dayChangeOf, type DayChange } from './lastChange.ts'
+import type { Again } from './readAgain.ts'
 import { useFreshness } from './useFreshness.ts'
+import { useReadAgain } from './useReadAgain.ts'
 
 /** What «آخرین خواندن از متاتریدر» says, wherever it is drawn: the read, and the last thing that changed today. */
 export interface MtRead {
   readonly read: ReadState
   /** Nothing until the day in hand is known to be his (`dayChangeOf`); then its newest event, or none. */
   readonly change: DayChange
+  /** «خواندن دوباره» (D-1148): what it says, and the press — null while there is no read of this account to read again. */
+  readonly again: Again | null
 }
 
 const MtReadContext = createContext<MtRead | null>(null)
@@ -27,6 +31,9 @@ const MtReadContext = createContext<MtRead | null>(null)
  * The last change is the newest of the day's position events, from the day read the page already holds (`DayRead`) — the
  * feed's own source; nothing is asked here. Only this account's cards of this day are read, and nothing is said until
  * one of them is in hand (`dayChangeOf`, the review's MINOR 2).
+ *
+ * And «خواندن دوباره», held here beside the read it makes current (`useReadAgain`, GUARD-READ-1 G2, D-1148): one press for
+ * the box and the line, its 20 s measured on the same timer's clock.
  */
 export function MtReadScope({ accountId, day, status, instruments, children }: {
   accountId: string
@@ -37,7 +44,8 @@ export function MtReadScope({ accountId, day, status, instruments, children }: {
   instruments: readonly Instrument[]
   children: ReactNode
 }) {
-  const read = useFreshness(accountId, status)
+  const { read, nowPerf } = useFreshness(accountId, status)
+  const again = useReadAgain(accountId, status, read, nowPerf)
   const cards = useDayCards()
   const levelMoves = useDayLevelMoves()
   const change = useMemo(() => dayChangeOf(cards, accountId, day, (mine) => positionFeed({
@@ -45,7 +53,7 @@ export function MtReadScope({ accountId, day, status, instruments, children }: {
     levelMoves,
     priceScaleOf: (symbol) => (symbol === null ? null : definitionFor(instruments, symbol)?.price_scale ?? null),
   })), [cards, levelMoves, instruments, accountId, day])
-  return <MtReadContext value={{ read, change }}>{children}</MtReadContext>
+  return <MtReadContext value={{ read, change, again }}>{children}</MtReadContext>
 }
 
 /** Null outside a day panel. */

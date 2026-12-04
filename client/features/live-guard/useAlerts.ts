@@ -7,6 +7,13 @@ import { readAlerts, RULES_CHANGED, type AlertsAnswer } from './api.ts'
 /** How often today's alerts are re-read. The server's guard looks at MetaTrader on the same beat. */
 export const REFRESH_MS = 5000
 
+/** The events a page wakes by — the last read's memory forgets on the same ones (`mt-read/useFreshness.ts`). */
+const WAKES: readonly { readonly target: 'document' | 'window'; readonly type: string }[] = [
+  { target: 'document', type: 'visibilitychange' },
+  { target: 'document', type: 'resume' },
+  { target: 'window', type: 'pageshow' },
+]
+
 /**
  * **A day's alerts, re-read every five seconds while they can still change** (5L-A, D-386).
  *
@@ -15,6 +22,9 @@ export const REFRESH_MS = 5000
  * - **only while the tab is visible** — a hidden journal asks nothing, unless its plans panel is open (PIN-1, his Q1:
  *   the panel sits over MetaTrader exactly while the journal is covered, and must not keep a filled plan);
  * - **never when this process runs no guard** (`off`): nothing will ever arrive, so nothing is asked again.
+ *
+ * And at once when the page wakes (GUARD-READ-1 G2, D-1148; BATCH 5's inherited point 1, 7a): a tab shown again, a page
+ * back from the cache, a frozen page resumed — so the last read's rust lasts until the journal answers, not a whole beat.
  *
  * It reads the journal's own rows. No request here reaches MetaTrader.
  */
@@ -32,6 +42,17 @@ export function useAlerts(accountId: string, day: string | null, live: boolean):
     }, REFRESH_MS)
     return () => {
       window.clearInterval(timer)
+    }
+  }, [live, guardRuns, reload])
+
+  useEffect(() => {
+    if (!live || !guardRuns) return
+    const woke = (): void => {
+      if (document.visibilityState === 'visible') reload()
+    }
+    for (const wake of WAKES) (wake.target === 'document' ? document : window).addEventListener(wake.type, woke)
+    return () => {
+      for (const wake of WAKES) (wake.target === 'document' ? document : window).removeEventListener(wake.type, woke)
     }
   }, [live, guardRuns, reload])
 

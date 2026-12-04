@@ -10,7 +10,8 @@ import { guardNowOf, type GuardNowInput } from './guardNow.ts'
 
 /**
  * **The guard's now, as data** (GUARD-BOX-1 §3.3, §4.1; D-1140): the four measures with figure, limit and state; set but
- * not read is `unknown`, never absent (A3); a stopped day puts the risk at the edge; R1's fact; with the balance hidden no
+ * not read is `unknown`, never absent (A3); a stopped day puts the risk at the edge — E-6's own stop, lent to the status
+ * (D-1148), R9's removal of orders not one; R1's fact, not said twice while E-6's R1 is the stop; with the balance hidden no
  * figure is money (A6); another account, absent, starting.
  */
 const MINE = 'acct-mine'
@@ -84,17 +85,36 @@ describe('the four measures', () => {
 
 describe('the stop, the pause and R1\'s fact', () => {
   it('puts the risk left at the edge on a stopped day, and leaves the drawdowns their own states', () => {
-    const stopped = now({ rules: { ...RULES, gate: { mood: 'ANGRY', at: '2026-12-04T09:00:00.000Z', silenced: true } } })
-    expect(stopped.stop).toEqual({ reason: 'R29', mood: 'ANGRY' })
+    // GUARD-READ-1 (D-1148): the stop is E-6's own, lent to the status — no longer the day rules' mood gate read here.
+    const stopped = now({ status: watching({ day_gate: { rule: 'R29', mood: 'ANGRY' } }) })
+    expect(stopped.stop).toEqual({ rule: 'R29', mood: 'ANGRY' })
     expect(stopped.measures.map((one) => [one.key, one.state])).toEqual([['left', 'edge'], ['trades', 'near'], ['daily', 'calm'], ['total', 'near']])
     expect(stopped.rail).toEqual({ shows: 'share', share: 75, state: 'edge' })
-    expect(now({ status: watching({ trades: { n: 2, max: 2 } }) }).stop).toEqual({ reason: 'R6', n: 2, max: 2 })
+    expect(now({ status: watching({ trades: { n: 2, max: 2 }, day_gate: { rule: 'R6', n: 2, max: 2 } }) }).stop).toEqual({ rule: 'R6', n: 2, max: 2 })
+  })
+
+  it('says R9 — E-6 removing orders — without putting the risk or the rail at the edge: it is no stopped day', () => {
+    const removing = now({ status: watching({ day_gate: { rule: 'R9' } }) })
+    expect(removing.stop).toEqual({ rule: 'R9' })
+    expect(removing.measures[0]).toMatchObject({ key: 'left', state: 'calm' })
+    expect(removing.rail).toEqual({ shows: 'share', share: 75, state: 'calm' })
+  })
+
+  it('says R1 once: while E-6\'s own R1 stops the day, its 100 % row\'s fact is not said again', () => {
+    const row: AlertEvent = {
+      id: 'r1-100', account_id: MINE, rule: 'R1', level: 3, subject: '', step: 100, broker_day: '2026-12-04', broker_time: '2026-12-04T13:00:00',
+      day: '2026-12-04', occurred_at: '2026-12-04T14:30:00+03:30', measured: {},
+    }
+    const stopped = now({ status: watching({ day_gate: { rule: 'R1' } }), alerts: [row] })
+    expect(stopped.stop).toEqual({ rule: 'R1' })
+    expect(stopped.limitReached).toBe(false)
+    expect(now({ status: watching({ day_gate: null }), alerts: [row] }).limitReached).toBe(true)
   })
 
   it('never turns a risk that cannot be told into the edge on a stopped day — it stays unknown, as the rail says (C4 note 2)', () => {
     const unread: BudgetStatus = { ...BUDGET, used: { state: 'unknown', reason: 'no-stop' } }
     const stopped = now({ status: watching({ budget: unread }), rules: { ...RULES, day_end: { ended_by: 'MANUAL', at: '2026-12-04T10:00:00.000Z', note: null } } })
-    expect(stopped.stop).toEqual({ reason: 'DAY_END' })
+    expect(stopped.stop).toEqual({ rule: 'DAY_END' })
     expect(stopped.measures[0]).toMatchObject({ key: 'left', state: 'unknown', figure: null })
     expect(stopped.rail).toEqual({ shows: 'unknown' })
   })

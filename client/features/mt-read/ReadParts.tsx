@@ -7,6 +7,7 @@ import { ageParts, type ReadState } from './freshness.ts'
 import type { LastChange } from './lastChange.ts'
 import type en from './locale/en.ts'
 import styles from './MtRead.module.css'
+import type { Again, PressSays } from './readAgain.ts'
 
 export type ReadWords = Words<typeof en>
 
@@ -48,6 +49,32 @@ export function ReadNow({ read, words }: { read: Exclude<ReadState, { shows: 'no
 function ageText(ageMs: number, words: ReadWords) {
   const age = ageParts(ageMs)
   return age.unit === 's' ? words.ago(String(age.value)) : words.agoMin(String(age.value))
+}
+
+/**
+ * **«خواندن دوباره»** (GUARD-READ-1 G2, D-1148): the press — a quiet one, ↻ and its words, the tooltip saying what it reads —
+ * and what it says beside it: «در حال خواندن…», «خوانده شد 15:26:07» (the read's own moment), «هنوز خوانده نشد» in the
+ * warning rust. Never disabled. `as`: a button where it can be reached; its words alone where it cannot (the tooltip).
+ */
+export function ReadAgain({ again, words, as }: { again: Again; words: ReadWords; as: 'button' | 'text' }) {
+  const said = saidOf(again.says, words)
+  if (as === 'text' && said === null) return null
+  return (
+    <span className={styles.again} data-mt-read-again={again.says.says}>
+      {as === 'button' && (
+        <button type="button" className={`${styles.change} ${styles.press} ${styles.againPress}`} title={words.again.hint} onClick={again.press}>
+          <Icon name="reload" size="feed" className={styles.mark} />{words.again.press}
+        </button>
+      )}
+      {said !== null && <span className={again.says.says === 'notRead' ? styles.stale : styles.change} data-mt-read-said>{said}</span>}
+    </span>
+  )
+}
+
+function saidOf(says: PressSays, words: ReadWords) {
+  if (says.says === 'reading') return words.again.reading
+  if (says.says === 'read') return words.again.read(clockTimeSeconds(says.at))
+  return says.says === 'notRead' ? words.again.notRead : null
 }
 
 /** «آخرین تغییر 14:22 · #03 پر شد», or «امروز تغییری نبوده»; with `onGo`, a press to the event's card, as the feed's lines. */

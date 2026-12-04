@@ -6,7 +6,7 @@ import { ltr, sentence } from '../../../app/locale/isolate.ts'
  * **«آخرین خواندن از متاتریدر»'s words** (GUARD-BOX-1 C5, the week note's item 8; D-1143) — FARSI_COPY_REVIEW §161,
  * APPROVED 2026-12-04 18:35 (the plan's §6 rows 26–39, row 31 cut; rows 40–41 added in the build). English is the source
  * (O4). Every figure arrives as text and is isolated here (`ltr`), so a time, an age or a #NN keeps its place in a Farsi
- * line (D-1139).
+ * line (D-1139). «خواندن دوباره» (`again`): §163 rows 1–5, APPROVED 2026-12-04 23:18 (GUARD-READ-1, D-1148).
  */
 const words = {
   /** Row 26 — the box's title, and the line's name before its time. */
@@ -28,6 +28,15 @@ const words = {
   noChange: 'No change today',
   /** Row 39 — the last change's tooltip: what it covers. */
   lastChangeHint: 'Today’s fills, closes and stop or target moves',
+  /** §163 rows 1–5 — the press, its tooltip, and what it says beside it until his read comes. */
+  again: {
+    press: 'Read again',
+    hint: 'Reads everything from MetaTrader again now — positions, orders and today’s deals',
+    reading: 'Reading…',
+    /** Row 4 — the read's own moment, his clock. */
+    read: (time: string): ReactNode => sentence('Read ', ltr(time)),
+    notRead: 'Not read yet',
+  },
 }
 
 export default words

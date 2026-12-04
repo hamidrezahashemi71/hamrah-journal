@@ -99,7 +99,7 @@ describe('with the day\'s rules read failed', () => {
   const guard: DayGuard = { alerts: { data: answer, error: null, loading: false, reload: () => undefined }, weights: { state: 'none' }, live: true }
   function Box() {
     const now = useGuardNow({ accountId: MINE, today: TODAY, currency: 'USD', noInstrument: false })
-    return now === null ? null : createElement(GuardNow, { now, words: en })
+    return now === null ? null : createElement(GuardNow, { now, words: en, host: 'box' })
   }
   const box = (rules: DayRulesState): string => draw(rules, createElement(DayGuardContext, { value: guard }, createElement(Box)))
 

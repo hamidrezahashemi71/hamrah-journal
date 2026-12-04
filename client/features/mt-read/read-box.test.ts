@@ -9,25 +9,30 @@ import { UNKNOWN_CHANGE, type DayChange, type LastChange } from './lastChange.ts
 import { MtReadBox } from './MtReadBox.tsx'
 import { MtReadLine } from './MtReadLine.tsx'
 import { MtReadContext } from './MtReadScope.tsx'
+import type { Again, PressSays } from './readAgain.ts'
 
 /**
  * **«آخرین خواندن از متاتریدر», drawn** (GUARD-BOX-1 §2.6; D-1143) — static markup, as every component test here (D-034):
  * the box in the start column and the line in the guard's now, from one read. A read that is not fresh is NEVER in the
  * fresh ink — the warning rust with its ⚠, named; the silence in the warning ink with the last answer seen; the guard's own
- * words while it reads no account of his; nothing with the guard off; no press to read again (none drawn, not a disabled
- * one — Q1 = A); no change line at all until the day in hand is known to be his. Red-proofs, against this file alone: a
- * stale read drawn in the fresh ink; its mark dropped; a press drawn; an unknown day said as «no change today».
+ * words while it reads no account of his; nothing with the guard off; no change line at all until the day in hand is
+ * known to be his. «خواندن دوباره» (GUARD-READ-1 G2, D-1148; Q1 = A, ruled): under the time in the box, after it in the line
+ * — a button where it can be reached, its words alone in the tooltip; never a disabled one; what it says beside it.
+ * Red-proofs, against this file alone: a stale read drawn in the fresh ink; its mark dropped; an unknown day said as «no
+ * change today»; the press drawn in the tooltip; «not read yet» in the ordinary ink; the press drawn disabled.
  */
 const AT = '2026-12-04T15:26:05+03:30'
 const CHANGE: LastChange = { time: '14:22', number: 3, what: 'fill', cardId: 'trade-3' }
 const KNOWN: DayChange = { known: true, last: CHANGE }
 const NO_CHANGE: DayChange = { known: true, last: null }
 
-function drawn(component: typeof MtReadBox | typeof MtReadLine, read: ReadState | null, change: DayChange = KNOWN, language: Language = 'en'): string {
+const again = (says: PressSays): Again => ({ says, press: () => undefined })
+
+function drawn(component: typeof MtReadBox | typeof MtReadLine, read: ReadState | null, change: DayChange = KNOWN, language: Language = 'en', pressed: Again | null = null, press: 'button' | 'text' = 'button'): string {
   const host: ReactNode = component === MtReadBox
     ? createElement(MtReadBox, { quiet: createElement('span', { 'data-quiet-slot': '' }, 'Starting'), onGo: () => undefined })
-    : createElement(MtReadLine)
-  const inScope = read === null ? host : createElement(MtReadContext.Provider, { value: { read, change } }, host)
+    : createElement(MtReadLine, { press })
+  const inScope = read === null ? host : createElement(MtReadContext.Provider, { value: { read, change, again: pressed } }, host)
   return renderToStaticMarkup(createElement(LanguageContext.Provider, { value: language }, inScope))
 }
 const text = (markup: string): string => markup.replace(/<[^>]+>/g, '')
@@ -105,12 +110,36 @@ describe('the box', () => {
     expect(text(drawn(MtReadBox, FRESH, UNKNOWN_CHANGE))).toBe('Last read from MetaTrader15:26:05 3 s ago')
   })
 
-  it('draws ONE press — the last change — and none to read again (Q1 = A: none drawn, not a disabled one)', () => {
-    for (const read of [FRESH, STALE, { shows: 'silent', lastAnswerAt: AT } as const, { shows: 'quiet' } as const]) {
-      const box = drawn(MtReadBox, read)
-      expect([...box.matchAll(/<button/g)]).toHaveLength(1)
+  // CHANGED by the ruling (Q1 = A; GUARD-READ-1 builds the press, D-1148): was «ONE press — and none to read again».
+  it('draws two presses with a read of his — the last change and «خواندن دوباره» — never a disabled one; one without', () => {
+    for (const read of [FRESH, STALE]) {
+      const box = drawn(MtReadBox, read, KNOWN, 'en', again({ says: 'none' }))
+      expect([...box.matchAll(/<button/g)]).toHaveLength(2)
       expect(box).not.toContain('disabled')
     }
+    for (const read of [{ shows: 'silent', lastAnswerAt: AT } as const, { shows: 'quiet' } as const]) {
+      expect([...drawn(MtReadBox, read).matchAll(/<button/g)]).toHaveLength(1)
+    }
+  })
+
+  it('draws «خواندن دوباره» under the time — ↻ and his word, its tooltip what it reads — and what it says beside it', () => {
+    const idle = drawn(MtReadBox, FRESH, NO_CHANGE, 'en', again({ says: 'none' }))
+    expect(idle).toMatch(/<p><span class="_again_\w+" data-mt-read-again="none"><button type="button" class="[^"]*" title="Reads everything from MetaTrader again now — positions, orders and today’s deals"><svg[^>]*aria-hidden="true"/)
+    expect(text(idle)).toBe('Last read from MetaTrader15:26:05 3 s agoRead againNo change today')
+    expect(idle).not.toContain('data-mt-read-said')
+    expect(text(drawn(MtReadBox, FRESH, NO_CHANGE, 'en', again({ says: 'reading' })))).toContain('Read againReading…')
+    const read = drawn(MtReadBox, FRESH, NO_CHANGE, 'en', again({ says: 'read', at: '2026-12-04T15:26:07+03:30' }))
+    expect(read).toContain('data-mt-read-again="read"')
+    expect(read).toContain('Read <bdi dir="ltr">15:26:07</bdi>')
+    const notRead = drawn(MtReadBox, FRESH, NO_CHANGE, 'en', again({ says: 'notRead' }))
+    expect(notRead).toMatch(/<span class="_stale_\w+" data-mt-read-said="true">Not read yet<\/span>/)
+  })
+
+  it('says «خواندن دوباره» in his words, the read\'s time isolated', () => {
+    expect(text(drawn(MtReadBox, FRESH, NO_CHANGE, 'fa', again({ says: 'reading' })))).toContain('خواندن دوبارهدر حال خواندن…')
+    expect(drawn(MtReadBox, FRESH, NO_CHANGE, 'fa', again({ says: 'read', at: '2026-12-04T15:26:07+03:30' }))).toContain('خوانده شد <bdi dir="ltr">15:26:07</bdi>')
+    expect(text(drawn(MtReadBox, FRESH, NO_CHANGE, 'fa', again({ says: 'notRead' })))).toContain('هنوز خوانده نشد')
+    expect(drawn(MtReadBox, FRESH, NO_CHANGE, 'fa', again({ says: 'none' }))).toContain('title="همین حالا همه‌چیز را دوباره از متاتریدر می‌خواند — پوزیشن‌ها، سفارش‌ها و معامله‌های امروز"')
   })
 
   it('in Farsi: his words, each figure isolated', () => {
@@ -123,7 +152,7 @@ describe('the box', () => {
 })
 
 describe('the line in the guard\'s now', () => {
-  it('is the same read in one line, its last change text — never a press', () => {
+  it('is the same read in one line, its last change text — never a press to it', () => {
     const line = drawn(MtReadLine, FRESH)
     expect(line).toContain('data-mt-read="line"')
     expect(text(line)).toBe('Last read from MetaTrader 15:26:05 3 s ago Last change 14:22 · #03 filled')
@@ -141,6 +170,16 @@ describe('the line in the guard\'s now', () => {
     expect(text(drawn(MtReadLine, { shows: 'silent', lastAnswerAt: null }))).toContain('MetaTrader is not answering')
     expect(drawn(MtReadLine, { shows: 'quiet' })).toBe('')
     expect(drawn(MtReadLine, { shows: 'none' })).toBe('')
+  })
+
+  it('draws «خواندن دوباره» after the time — a button where the line can be reached, its words alone in the tooltip', () => {
+    const button = drawn(MtReadLine, FRESH, NO_CHANGE, 'en', again({ says: 'reading' }), 'button')
+    expect([...button.matchAll(/<button/g)]).toHaveLength(1)
+    expect(text(button)).toBe('Last read from MetaTrader 15:26:05 3 s ago Read againReading… No change today')
+    const tooltip = drawn(MtReadLine, FRESH, NO_CHANGE, 'en', again({ says: 'reading' }), 'text')
+    expect(tooltip).not.toContain('<button')
+    expect(text(tooltip)).toBe('Last read from MetaTrader 15:26:05 3 s ago Reading… No change today')
+    expect(drawn(MtReadLine, FRESH, NO_CHANGE, 'en', again({ says: 'none' }), 'text')).not.toContain('data-mt-read-again')
   })
 
   it('says no change at all until the day in hand is known to be his', () => {

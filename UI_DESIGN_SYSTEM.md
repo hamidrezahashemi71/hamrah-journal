@@ -531,7 +531,10 @@ Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/G
 - **One component, three hosts** (D-1141): `GuardNow` is the side box's body, the faint line's disclosure and its tooltip —
   one view model (`guardNowOf`, D-1140), so the now is never said two ways. Top to bottom: the stop (`--danger`, semibold), the
   pause in words (`--text-primary`, semibold — a pause is not a stop), R1's fact (`--danger`, regular), the guard's sentence
-  (`--text-secondary`), the **four emphasised measures**, then the small lines (`--text-primary`, regular).
+  (`--text-secondary`), the **four emphasised measures**, then the small lines (`--text-primary`, regular). **The stop is
+  E-6's own** (`day_gate`, lent to the status — GUARD-READ-1, D-1147/D-1148): R1, R6, R29, «روز تمام شد», and R9's «سفارش‌ها
+  برداشته می‌شوند — …» in the same ink, which alone does not put the risk and the rail at the edge (R9 is no stopped day);
+  R1's fact is not said while R1 is the stop. `GuardNow` takes its host as a variant (`host`: box, disclosure, tooltip).
 - **A measure is pairs** (§4 «The pair»): its name `--text-faint`; its figure `--text-sm`, semibold, tabular, isolated
   (`<bdi dir="ltr">`), in its state's ink with its mark before it; «از» and the limit `--text-faint`. Risk left, trades,
   the daily drawdown, the total — each only when he set it; set but not read, «?» in the warning state, never absent. The
@@ -551,11 +554,12 @@ Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/G
   the line, the cards moving by his press (`hamrah.guardNow`, folded on a fresh browser).
 - **The balance hidden** (A6): no figure that is money — tenths of the day's start: the budget rounded down, the risk used
   up, what is left their difference (so they add up); the level the lock's stops must keep up; the rail a share.
-- Don't: a fifth emphasised figure; green for "fine"; the now drawn twice in one host; a press to read again here (Q1 = A);
+- Don't: a fifth emphasised figure; green for "fine"; the now drawn twice in one host; a press to read again anywhere but
+  the last read's own box or line (D-1148); a stop of the page's own reading;
   the pause or the stop moved off the end row.
 
 ### «آخرین خواندن از متاتریدر» — the start column before the day (GUARD-BOX-1 C5)
-Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtReadLine.tsx`, `client/features/mt-read/ReadParts.tsx`, `client/features/mt-read/FaintRead.tsx`, `client/features/mt-read/MtReadScope.tsx`, `client/features/side-column/StartColumn.tsx`
+Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtReadLine.tsx`, `client/features/mt-read/ReadParts.tsx`, `client/features/mt-read/FaintRead.tsx`, `client/features/mt-read/MtReadScope.tsx`, `client/features/mt-read/useReadAgain.ts`, `client/features/side-column/StartColumn.tsx`
 - **The start column** (D-1143): the side column's mirror, fixed on the day's inline-start side between the rail and the day,
   drawn only while that side leaves `--feed-room` (`useStartColumnFits`), at the side column's layer, its empty width passing
   clicks through. Today only. **CLOCK-1's clock goes first in it**; until then this box stands there alone.
@@ -572,8 +576,13 @@ Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtRead
 - **Where the start column is not drawn** the same read is one line (`data-mt-read="line"`) at the end of the guard's now — the
   side box, the faint line's disclosure, its tooltip — pairs that wrap only between pairs; its last change text, not a press;
   nothing while the guard is not reading his account (the now's sentence says it).
-- Don't: a press to read again (none drawn, not a disabled one, until GUARD-READ-1); a second timer; the danger ink for a stale
-  read; the line and the box on one screen.
+- **«خواندن دوباره»** (GUARD-READ-1, Q1 = A ruled; D-1148): a quiet press — ↻ (`reload`, 12 px) and his word, `--text-xs`,
+  `--text-secondary`, underlined on hover and focus, its tooltip what it reads — under the time in the box, after it in the
+  line; in the faint line's tooltip its words alone (no press can be reached there). Beside it, in one pair: «در حال خواندن…»,
+  «خوانده شد 15:26:07» (the read's own moment, his clock), or «هنوز خوانده نشد» in `--caution` — past 20 s on the one timer,
+  still listening, or refused. Drawn only while there is a read of his to read again; **never disabled**.
+- Don't: a disabled press; a second timer (the press's 20 s are the read's own timer's); a cause guessed for «هنوز خوانده
+  نشد»; the danger ink for a stale read; the line and the box on one screen.
 
 ### Chat panel («گفت‌وگو»)
 Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/ChatPanel.tsx`

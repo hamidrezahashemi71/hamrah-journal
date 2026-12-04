@@ -3,21 +3,22 @@ import type { ReactNode } from 'react'
 import { formatMinor } from '../../../../shared/money.ts'
 import { bpText, tenthsOfPercentUp, tenthsText } from '../../../../shared/live-guard/prop.ts'
 import type { Ceiling } from '../../../../shared/live-guard/prop-drawdown.ts'
-import type { GuardStatus } from '../../../../shared/live-guard/status.ts'
+import type { DayGate, GuardStatus } from '../../../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../../../shared/schemas/alert-event.ts'
-import type { DayRulesToday, Mood } from '../../../../shared/schemas/day-mood.ts'
+import type { DayRulesToday } from '../../../../shared/schemas/day-mood.ts'
 import { sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import { clockTime } from '../../cards/index.ts'
 import type en from '../locale/en.ts'
-import { dayStopOf, limitReachedToday } from './dayStop.ts'
+import { dayStopOf, limitReachedToday, stopsTheDay } from './dayStop.ts'
 import { budgetSentence, budgetSentenceOfDayStart, budgetTenths, guardLine, lockLine, lookoutLines, moneyIn, percentOfDayStart, percentText, phoneLine, propLine, roundedUpOfDayStart } from './lines.tsx'
 import { leftShareOfBudget, riskStateOf, shareState, type RiskState } from './riskState.ts'
 
 /**
  * **The guard's now, as data — pure** (GUARD-BOX-1 §3.3, D-1140): one view model for the three hosts of `GuardNow` (the
- * side box, the faint line's disclosure, its tooltip), so each says the same thing. Nothing judges here: the stop is the
- * server's own facts (`dayStop.ts`), every measure the guard's own figure — this only says where each figure stands.
+ * side box, the faint line's disclosure, its tooltip), so each says the same thing. Nothing judges here: the stop is E-6's
+ * own reading, lent to the status (`dayStop.ts`, D-1148), every measure the guard's own figure — this only says where each
+ * figure stands.
  */
 type GuardWords = Words<typeof en>
 type Watching = Extract<GuardStatus, { state: 'watching' }>
@@ -42,11 +43,8 @@ export interface GuardNowInput {
   readonly ruleFindings: string | null
 }
 
-/** The day stopped, with what its words name (§6 rows 14–16). */
-export type Stop =
-  | { readonly reason: 'DAY_END' }
-  | { readonly reason: 'R29'; readonly mood: Mood }
-  | { readonly reason: 'R6'; readonly n: number; readonly max: number }
+/** The day stopped as E-6 reads it, with what its words name (§6 rows 14–16, §163 rows 6–7; D-1148) — R9 removes orders only. */
+export type Stop = DayGate
 
 /** "Cannot be told" is a warning, never calm (§1.6). */
 export type MeasureState = RiskState | 'unknown'
@@ -82,7 +80,7 @@ export interface SmallLine {
 export interface GuardNow {
   readonly stop: Stop | null
   readonly pause: string | null
-  /** R1's fact (a 100 % row of this broker day) — said, never read as a stop. */
+  /** R1's fact (a 100 % row of this broker day) — said, never read as a stop; not said while E-6's R1 is the stop. */
   readonly limitReached: boolean
   /** The guard's one sentence (§40) and its state; null when there is nothing to say. */
   readonly status: { readonly state: string; readonly line: ReactNode } | null
@@ -97,7 +95,8 @@ export interface GuardNow {
 
 export function guardNowOf(input: GuardNowInput, words: GuardWords): GuardNow {
   const { status, accountId, rules } = input
-  const stop = stopOf(rules, status, accountId)
+  const stop = dayStopOf({ rules, status, accountId })
+  const stopped = stopsTheDay(stop)
   const mine = status !== null && status.state === 'watching' && status.account_id === accountId ? status : null
   const money = mine !== null && input.veiled ? percentOfDayStart(mine) : moneyIn(input.currency)
   const need = mine !== null && input.veiled ? roundedUpOfDayStart(mine) : money // A6: hidden, what the stops must keep rounded up
@@ -105,22 +104,15 @@ export function guardNowOf(input: GuardNowInput, words: GuardWords): GuardNow {
   return {
     stop,
     pause: input.pause,
-    limitReached: limitReachedToday({ alerts: input.alerts, status, accountId }),
+    limitReached: stop?.rule !== 'R1' && limitReachedToday({ alerts: input.alerts, status, accountId }),
     status: status === null || line === null ? null : { state: status.state, line },
     word: wordOf(status, accountId),
-    measures: mine === null ? [] : measuresOf(mine, input, stop !== null),
+    measures: mine === null ? [] : measuresOf(mine, input, stopped),
     riskSentence: mine?.budget == null ? null
       : input.veiled ? budgetSentenceOfDayStart(mine.budget, words, mine.balance_at_day_start_minor) : budgetSentence(mine.budget, words, money),
     small: smallLines(input, mine, words, money, need),
-    rail: railOf(mine, stop !== null),
+    rail: railOf(mine, stopped),
   }
-}
-
-function stopOf(rules: DayRulesToday | null, status: GuardStatus | null, accountId: string): Stop | null {
-  const stop = dayStopOf({ rules, status, accountId })
-  if (stop === 'R29' && rules?.gate != null) return { reason: 'R29', mood: rules.gate.mood }
-  if (stop === 'R6' && status?.state === 'watching' && status.trades !== null) return { reason: 'R6', ...status.trades }
-  return stop === 'DAY_END' ? { reason: 'DAY_END' } : null
 }
 
 /** The guard in two words — the faint line's, and «آخرین خواندن از متاتریدر»'s while it reads no account of his (D-1143). */

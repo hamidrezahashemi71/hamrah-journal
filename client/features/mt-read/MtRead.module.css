@@ -90,6 +90,21 @@
   text-decoration: underline;
 }
 
+/* «خواندن دوباره» (GUARD-READ-1, D-1148): a quiet press, ↻ and its words, and what it says beside it — one pair. */
+.again {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  white-space: nowrap;
+  font-size: var(--text-xs);
+}
+
+.againPress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 /* The line in the guard's now: pairs that wrap only between pairs (UI_DESIGN_SYSTEM §4), its time at the line's size. */
 .line {
   display: flex;

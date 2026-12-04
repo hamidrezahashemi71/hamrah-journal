@@ -6503,3 +6503,17 @@ away from the header: «آمار»'s trades and the reconcile dialog's two balan
 |---|---|---|---|---|
 | **1** | `eye.show` | the eye's name and tooltip while the figures are hidden | Show balance | نمایش موجودی |
 | **2** | `eye.hide` | its name and tooltip during a look | Hide balance | پنهان کردن موجودی |
+
+## 163. GUARD-READ-1 — «خواندن دوباره», a real read of MetaTrader on his press, and E-6's own "stopped" in the guard's now (D-1147, D-1148) — **APPROVED by the owner, 2026-12-04 23:18, every row as proposed** (GUARD-READ-1, its one session; shown to him in one table and asked once)
+
+English is the source (O4). Every figure Latin and isolated (`ltr`, D-1139); row 4's time to the second, his clock — the read's own moment. Rows 1–5 sit in «آخرین خواندن از متاتریدر» (§161): under the time in the start column's box, after it in the guard's now; in the faint line's tooltip the words alone (no press can be reached there). Rows 6–7 are the guard's now's stop line beside §160's R6, R29 and «روز تمام شد»: E-6's own reading, lent to the status (D-1147) — R9 is no stopped day, so its words say what E-6 does, not "the day stopped".
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `again.press` (`client/features/mt-read/locale/fa.ts`) | the press, ↻ before it | Read again | خواندن دوباره *(his)* |
+| **2** | `again.hint` (same) | the press's tooltip: what it reads | Reads everything from MetaTrader again now — positions, orders and today’s deals | همین حالا همه‌چیز را دوباره از متاتریدر می‌خواند — پوزیشن‌ها، سفارش‌ها و معامله‌های امروز |
+| **3** | `again.reading` (same) | beside the press, from the press until a later status says its count | Reading… | در حال خواندن… |
+| **4** | `again.read(time)` (same) | the same, once read — the read's own moment | Read {time} | خوانده شد {time} |
+| **5** | `again.notRead` (same) | the same, past 20 s with no read (still listening), or refused — in the warning ink; never a guessed cause | Not read yet | هنوز خوانده نشد |
+| **6** | `now.stop.R1` (`client/features/live-guard/locale/now-fa.ts`) | the guard's now's stop line: E-6's R1 | Day stopped — daily loss limit | روز متوقف است — سقف ضرر روزانه |
+| **7** | `now.stop.R9` (same) | the same: E-6 removing the orders whose risk is more than the budget left — no stopped day | Orders being removed — their risk is more than the budget left | سفارش‌ها برداشته می‌شوند — ریسکشان از بودجهٔ باقی‌مانده بیشتر است |

@@ -26,8 +26,10 @@ const words: Words<typeof now> = {
   state: { near: 'نزدیک حد', edge: 'در لبهٔ حد', unknown: 'نامعلوم' },
   limitReached: 'سقف ضرر روزانهٔ امروز پر شد',
   stop: {
+    R1: 'روز متوقف است — سقف ضرر روزانه',
     R6: (n: string, max: string): ReactNode => sentence('روز متوقف است — معامله ', ltr(n), ' از ', ltr(max)),
     R29: (mood: Mood): ReactNode => `روز متوقف است — حال ${shortMoodName(mood, 'fa')}`,
+    R9: 'سفارش‌ها برداشته می‌شوند — ریسکشان از بودجهٔ باقی‌مانده بیشتر است',
     dayEnd: 'روز تمام شد',
   },
   faint: {

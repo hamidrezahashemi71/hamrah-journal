@@ -64,7 +64,7 @@ export function GuardLine({ accountId, today, currency, noInstrument }: { accoun
       <div className={strip.row} data-strip-row="guard">
         {pairs !== null && !press && <span className={styles.faint} {...marks}>{pairs}</span>}
         {press && (
-          <Tooltip text={shown ? words.now.faint.close : <GuardNow now={now} words={words} />}>
+          <Tooltip text={shown ? words.now.faint.close : <GuardNow now={now} words={words} host="tooltip" />}>
             <button type="button" className={styles.faintPress} aria-expanded={shown} aria-label={shown ? words.now.faint.close : words.now.faint.open} onClick={toggle}>
               <span className={strip.chevron} aria-hidden="true">{shown ? '▾' : rtl ? '◂' : '▸'}</span>
               <span className={styles.faint} {...marks}>{pairs}</span>
@@ -72,7 +72,7 @@ export function GuardLine({ accountId, today, currency, noInstrument }: { accoun
           </Tooltip>
         )}
       </div>
-      {press && shown && <div className={styles.disclosure} data-guard-disclosure><GuardNow now={now} words={words} /></div>}
+      {press && shown && <div className={styles.disclosure} data-guard-disclosure><GuardNow now={now} words={words} host="disclosure" /></div>}
     </>
   )
 }

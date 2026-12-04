@@ -9,6 +9,8 @@ import type en from './en.ts'
  * rows 26–39, row 31 cut, rows 40–41 added).
  * «آخرین خواندن از متاتریدر» and «متاتریدر جواب نمی‌دهد» are his words; «پر شد» §150's, «بسته شد» and «خروج» §74's,
  * «حد ضرر» and «حد سود» the glossary's.
+ * §163 rows 1–5 — «خواندن دوباره» — **APPROVED by the owner, 2026-12-04 23:18, every row as proposed** (GUARD-READ-1, D-1148);
+ * «خواندن دوباره» is his word.
  */
 const words: Words<typeof en> = {
   title: 'آخرین خواندن از متاتریدر',
@@ -21,6 +23,13 @@ const words: Words<typeof en> = {
   what: { fill: 'پر شد', partial: 'بخشی بسته شد', closed: 'بسته شد', exit: 'خروج', sl: 'حد ضرر جابه‌جا شد', tp: 'حد سود جابه‌جا شد' },
   noChange: 'امروز تغییری نبوده',
   lastChangeHint: 'پر شدن، بستن و جابه‌جایی حد ضرر یا حد سودِ امروز',
+  again: {
+    press: 'خواندن دوباره',
+    hint: 'همین حالا همه‌چیز را دوباره از متاتریدر می‌خواند — پوزیشن‌ها، سفارش‌ها و معامله‌های امروز',
+    reading: 'در حال خواندن…',
+    read: (time: string): ReactNode => sentence('خوانده شد ', ltr(time)),
+    notRead: 'هنوز خوانده نشد',
+  },
 }
 
 export default words

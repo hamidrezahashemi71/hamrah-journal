@@ -43,6 +43,7 @@ const QUIET: Readonly<Record<string, string | undefined>> = {
   'client/features/plan-lines/chartApi.ts#saveIndicator': 'his overrides of the indicator’s display — chart-indicator.json beside the journal and the settings files (CHART-1, D-1134); nothing the day view reads, and «اندیکاتور» reads itself again',
   'client/features/plan-lines/chartApi.ts#writeLevels': 'his chart levels — their own table and file (CHART-1, D-1133); nothing the day view reads, and «سطوح» reads itself again',
   'client/features/plan-lapse/api.ts#pingLapseHold': 'his screen telling the server a plan is in front of him, every 20 s (UX-11A2, D-1037) — kept in memory, nothing the day view reads',
+  'client/features/mt-read/api.ts#askReadNow': '«خواندن دوباره»: asks the guard for a whole read at its next tick (GUARD-READ-1, D-1147) — a count in the guard’s memory, no row; what the read finds comes back on the guard’s own poll, which announces (`guardChangeOf`)',
 }
 
 function writersOf(path: string): { name: string; announces: boolean }[] {

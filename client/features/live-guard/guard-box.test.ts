@@ -6,6 +6,7 @@ import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/statu
 import type { DayRulesToday } from '../../../shared/schemas/day-mood.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import type { ReadMark } from '../mt-read/index.ts'
+import { MtReadContext, type MtRead } from '../mt-read/MtReadScope.tsx'
 import { RailFigure } from './GuardBox.tsx'
 import { FaintPairs } from './GuardLine.tsx'
 import { GuardNow } from './GuardNow.tsx'
@@ -40,7 +41,7 @@ const input = (over: Partial<GuardNowInput> = {}): GuardNowInput => ({
   status: watching, accountId: MINE, currency: 'USD', veiled: false, rules: RULES, alerts: [], pause: null, noInstrument: false,
   condition: null, survive: null, ruleFindings: null, ...over,
 })
-const drawn = (over: Partial<GuardNowInput> = {}): string => renderToStaticMarkup(createElement(GuardNow, { now: guardNowOf(input(over), en), words: en }))
+const drawn = (over: Partial<GuardNowInput> = {}): string => renderToStaticMarkup(createElement(GuardNow, { now: guardNowOf(input(over), en), words: en, host: 'box' }))
 const rail = (one: Rail): string => renderToStaticMarkup(createElement(RailFigure, { rail: one, words: en }))
 const text = (markup: string): string => markup.replace(/<[^>]+>/g, '')
 
@@ -78,6 +79,33 @@ describe('the box\'s lines', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b))
     expect(text(markup)).toContain('Day ended')
     expect(text(markup)).toContain('The daily loss limit was reached today')
+  })
+
+  it('says E-6\'s R1 and R9 in their own words (§163 rows 6–7): R1 a stopped day, R9 the orders it removes', () => {
+    const r1 = drawn({ status: { ...watching, day_gate: { rule: 'R1' } } })
+    expect(r1).toContain('data-guard-stop="R1"')
+    expect(text(r1)).toContain('Day stopped — daily loss limit')
+    const r9 = drawn({ status: { ...watching, day_gate: { rule: 'R9' } } })
+    expect(r9).toContain('data-guard-stop="R9"')
+    expect(text(r9)).toContain('Orders being removed — their risk is more than the budget left')
+    expect(text(r9)).not.toContain('Day stopped')
+  })
+
+  it('draws «خواندن دوباره» as a button in the box and the disclosure — its words alone in the tooltip (D-1148)', () => {
+    const read: MtRead = {
+      read: { shows: 'read', at: '2026-12-04T15:26:05+03:30', fresh: true, ageMs: 2_000 },
+      change: { known: true, last: null },
+      again: { says: { says: 'reading' }, press: () => undefined },
+    }
+    const host = (one: 'box' | 'disclosure' | 'tooltip'): string => renderToStaticMarkup(createElement(LanguageContext.Provider, { value: 'en' },
+      createElement(MtReadContext.Provider, { value: read }, createElement(GuardNow, { now: guardNowOf(input(), en), words: en, host: one }))))
+    for (const one of ['box', 'disclosure'] as const) {
+      expect(host(one)).toMatch(/<button type="button"[^>]*title="Reads everything from MetaTrader again now — positions, orders and today’s deals"/)
+      expect(text(host(one))).toContain('Read againReading…')
+    }
+    expect(host('tooltip')).not.toContain('<button')
+    expect(text(host('tooltip'))).toContain('Reading…')
+    expect(text(host('tooltip'))).not.toContain('Read again')
   })
 
   it('draws each measure as pairs — name, figure, «of» limit — with the marker the specs read', () => {

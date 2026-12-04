@@ -43,7 +43,7 @@ export function GuardBox({ accountId, today, currency }: { accountId: string; to
       open={open}
       onToggle={toggle}
     >
-      <GuardNow now={now} words={words} />
+      <GuardNow now={now} words={words} host="box" />
     </SideBox>
   )
 }

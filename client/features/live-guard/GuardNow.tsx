@@ -20,13 +20,14 @@ type GuardWords = Words<typeof en>
  * the warning rust with ⚠, at the edge in the danger ink with the filled alert; never green. The mark carries the state's
  * word, so it is never colour alone. The floating figure is a small line — not emphasised (ruled).
  *
- * Last, wherever the start column is not drawn, «آخرین خواندن از متاتریدر» as one line (§2.6, D-1143).
+ * Last, wherever the start column is not drawn, «آخرین خواندن از متاتریدر» as one line (§2.6, D-1143) — with «خواندن دوباره»
+ * a button in the box and the disclosure, its words alone in the tooltip, where a button cannot be pressed (`host`, D-1148).
  */
-export function GuardNow({ now, words }: { now: Now; words: GuardWords }) {
+export function GuardNow({ now, words, host }: { now: Now; words: GuardWords; host: 'box' | 'disclosure' | 'tooltip' }) {
   const start = useStartColumnFits()
   return (
     <div className={styles.now} data-guard-now>
-      {now.stop !== null && <p className={styles.stop} data-guard-stop={now.stop.reason}>{stopText(now.stop, words)}</p>}
+      {now.stop !== null && <p className={styles.stop} data-guard-stop={now.stop.rule}>{stopText(now.stop, words)}</p>}
       {now.pause !== null && <p className={styles.pause} data-guard-pause>{now.pause}</p>}
       {now.limitReached && <p className={styles.fact} data-guard-limit-reached>{words.now.limitReached}</p>}
       {now.status !== null && (
@@ -38,14 +39,16 @@ export function GuardNow({ now, words }: { now: Now; words: GuardWords }) {
       {now.small.map((line) => (
         <p key={line.key} className={styles.small} data-guard-small={line.key} {...markerOf(line.marker)} title={line.hint ?? undefined}>{line.line}</p>
       ))}
-      {!start.fits && <MtReadLine />}
+      {!start.fits && <MtReadLine press={host === 'tooltip' ? 'text' : 'button'} />}
     </div>
   )
 }
 
 function stopText(stop: Stop, words: GuardWords): ReactNode {
-  if (stop.reason === 'R6') return words.now.stop.R6(String(stop.n), String(stop.max))
-  if (stop.reason === 'R29') return words.now.stop.R29(stop.mood)
+  if (stop.rule === 'R6') return words.now.stop.R6(String(stop.n), String(stop.max))
+  if (stop.rule === 'R29') return words.now.stop.R29(stop.mood)
+  if (stop.rule === 'R1') return words.now.stop.R1
+  if (stop.rule === 'R9') return words.now.stop.R9
   return words.now.stop.dayEnd
 }
 

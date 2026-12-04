@@ -35,8 +35,10 @@ const WAKES: readonly { readonly target: 'document' | 'window'; readonly type: s
  * - `visibilitychange`, `pageshow` and `resume` forget too. Until the next answer the read is not fresh, whatever the
  *   clocks say — and when it comes, on the journal the read's own instant judges it.
  * - A page read that fails changes nothing: the status in hand is the same, so its age keeps growing.
+ *
+ * It hands out its own monotonic `now` beside the read — «خواندن دوباره»'s 20 s are measured on it (D-1148): no second timer.
  */
-export function useFreshness(accountId: string, status: GuardStatus | null): ReadState {
+export function useFreshness(accountId: string, status: GuardStatus | null): { readonly read: ReadState; readonly nowPerf: number } {
   const played = isPlayedClock()
   const [memory, setMemory] = useState<ReadMemory>(NO_MEMORY)
   const [clocks, setClocks] = useState<Clocks>(readClocks)
@@ -93,7 +95,7 @@ export function useFreshness(accountId: string, status: GuardStatus | null): Rea
   }, [])
 
   const own = memory.accountId === accountId
-  return freshnessOf({
+  const read = freshnessOf({
     status,
     accountId,
     sinceAdvanceMs: own ? sinceAdvance(memory, clocks.perf) : Number.NaN,
@@ -101,4 +103,5 @@ export function useFreshness(accountId: string, status: GuardStatus | null): Rea
     playedClock: played,
     lastAnswerAt: own ? memory.lastAnswerAt : null,
   })
+  return { read, nowPerf: clocks.perf }
 }
