@@ -10,6 +10,7 @@ import type { Words } from '../../app/locale/words.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
 import { listAccounts } from '../accounts/api.ts'
+import { AccountRules } from '../day-rules/index.ts'
 import { IdentityHeader } from '../routine/IdentityHeader.tsx'
 import { ShadowSignalsSection } from '../signals/index.ts'
 import { ExecutionBlock, EquityBlock, MissedBlock } from './Blocks.tsx'
@@ -60,8 +61,10 @@ function AccountStats({ account }: { account: Account }) {
   const [to, setTo] = useState(localDay())
   const valid = from !== '' && to !== '' && from <= to
   const report = useResource((signal) => (valid ? readStats(account.id, from, to, signal) : Promise.resolve(null)), [account.id, from, to])
+  // Its figures read the veil of THIS account's rules (D-1144), held for the page's life — keyed by the account — so a
+  // range's re-read of the report reads no rules again.
   return (
-    <>
+    <AccountRules accountId={account.id}>
       <IdentityHeader accountId={account.id} />{/* his identity and the one-setup challenge (SMB7-C, R4) */}
       <div className={styles.range} data-stats-range>
         <Field label={words.from}>{({ id }) => <TextInput id={id} type="date" dir="ltr" value={from} max={to} onChange={(event) => { setFrom(event.target.value) }} />}</Field>
@@ -72,7 +75,7 @@ function AccountStats({ account }: { account: Account }) {
         : <StatsBody report={report.data} />}
       {valid && <ShadowSignalsSection accountId={account.id} from={from} to={to} />}{/* the `signals` module's, through its door (D-1076) */}
       {valid && <StatsExports accountId={account.id} from={from} to={to} />}
-    </>
+    </AccountRules>
   )
 }
 
@@ -86,7 +89,11 @@ export function loadErrorText(words: Pick<Words<typeof en>, 'loadError' | 'failu
   return words.loadError(failure === null ? error : words.failure[failure])
 }
 
-/** **The report, in the page's one order** (`sections.ts`) — part 1's blocks and, since STATS-1B, the six it held places for. */
+/**
+ * **The report, in the page's one order** (`sections.ts`) — part 1's blocks and, since STATS-1B, the six it held places for.
+ * Its figures read the veil of the rules around it — on the page, the report's own account's (`AccountStats`, D-1144) —
+ * and the trades offer that account's eye.
+ */
 export function StatsBody({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS)
   const [unit, setUnit] = useStatsUnit()

@@ -1,0 +1,16 @@
+/* The eye of one account's hidden balance (D-1144): the month header's eye, as it is drawn there (MonthHeader.module.css). */
+.eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.eye:hover {
+  color: var(--text-primary);
+}

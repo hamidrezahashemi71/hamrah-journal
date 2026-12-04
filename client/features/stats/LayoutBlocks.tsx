@@ -1,6 +1,7 @@
 import type { StatsReport } from '../../../shared/schemas/stats.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { formatPct } from '../cards/risk/format.ts'
+import { VeilEye } from '../day-rules/index.ts'
 import { DailyChart } from './charts/DailyChart.tsx'
 import { SegmentBar } from './charts/SegmentBar.tsx'
 import { UnitToggle } from './ExpectancyTiles.tsx'
@@ -48,13 +49,17 @@ export function OutcomeBlock({ report }: { report: StatsReport }) {
 
 /**
  * **The trade table on «آمار»** (STATS-1C B4, D-987): the range's closed trades, newest first, in the one table the day's
- * page draws too (`TradeTable`, UX-10B). Behind a native `<details>`, no sort, filter or paging (scope-warden).
+ * page draws too (`TradeTable`, UX-10B). Behind a native `<details>`, no sort, filter or paging (scope-warden). Its heading
+ * carries the account's eye while its balance is hidden (D-1144): today's rows are the money the veil covers here.
  */
 export function TradesTable({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS)
   return (
     <section className={styles.block} aria-labelledby="stats-trades" data-stats-section="trades">
-      <h2 id="stats-trades" className={styles.heading}>{words.trades.title}</h2>
+      <div className={styles.headingRow}>
+        <h2 id="stats-trades" className={styles.heading}>{words.trades.title}</h2>
+        {report.trades.length > 0 && <VeilEye accountId={report.account_id} />}
+      </div>
       {report.trades.length === 0 ? <p className={styles.quiet}>{words.none}</p> : (
         <details className={styles.details}>
           <summary>{words.trades.summary(report.trades.length)}</summary>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 
 import type { DayRulesToday } from '../../../shared/schemas/day-mood.ts'
 import { DAY_CHANGED } from '../../app/dayChanged.ts'
@@ -13,6 +13,14 @@ const REFRESH_MS = 60_000
 
 type Read = { readonly accountId: string; readonly status: 'loading' | 'ready' | 'failed'; readonly today: DayRulesToday | null }
 
+type Looks = readonly [ReadonlySet<string>, Dispatch<SetStateAction<ReadonlySet<string>>>]
+
+/**
+ * The looks he took this session, held by the outermost provider and shared with every one inside it (`AccountRules`,
+ * D-1144): a look is one account's on one day, wherever he took it — so the eye on «آمار» and the header's agree.
+ */
+const LooksContext = createContext<Looks | null>(null)
+
 /**
  * **Reads today's day rules for the account on screen, for every view under it** (GREEN-2, D-666). Again when he sets
  * a mood, when «قوانین روز» is saved, on every write the bus announces (UX-7 item 4), when the window comes back into
@@ -23,7 +31,10 @@ type Read = { readonly accountId: string; readonly status: 'loading' | 'ready' |
  */
 export function DayRulesProvider({ accountId, children }: { accountId: string | null; children: ReactNode }) {
   const [read, setRead] = useState<Read | null>(null)
-  const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set())
+  const shared = useContext(LooksContext)
+  const [ownRevealed, setOwnRevealed] = useState<ReadonlySet<string>>(() => new Set())
+  const own = useMemo<Looks>(() => [ownRevealed, setOwnRevealed], [ownRevealed])
+  const [revealed, setRevealed] = shared ?? own
   const [unveiled] = useState(() => veilPinnedOff(() => window.localStorage))
 
   useEffect(() => {
@@ -80,5 +91,6 @@ export function DayRulesProvider({ accountId, children }: { accountId: string | 
     reveal,
     hide,
   }), [accountId, mine, unveiled, revealed, reveal, hide])
-  return <DayRulesContext value={value}>{children}</DayRulesContext>
+  const provided = <DayRulesContext value={value}>{children}</DayRulesContext>
+  return shared === null ? <LooksContext value={own}>{provided}</LooksContext> : provided
 }

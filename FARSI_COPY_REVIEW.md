@@ -6492,3 +6492,14 @@ English is the source (O4). Kept, not reviewed again: the guard's two words in t
 | **41** | `stale` (same) | the ⚠'s name beside a read past 20 s, or not seen since the page woke — never colour alone | not current | به‌روز نیست |
 
 Rows 40 and 41 are the build's: the feed has a fifth event the plan's list did not name (row 40, §74's word kept), and the warning mark needs a name (row 41).
+
+## 162. The eye of one account's hidden balance — on «آمار» and in the reconcile dialog (BATCH 5, decision 1 of its report; D-1144)
+
+**APPROVED by the owner 2026-12-04 19:46, both rows as proposed** (asked once, in one table). The month header's own eye
+words (journal `header.showBalance` / `header.hideBalance`), reused for the same eye where a page draws one account's money
+away from the header: «آمار»'s trades and the reconcile dialog's two balances (`client/features/day-rules/VeilEye.tsx`).
+
+| # | key (day-rules) | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `eye.show` | the eye's name and tooltip while the figures are hidden | Show balance | نمایش موجودی |
+| **2** | `eye.hide` | its name and tooltip during a look | Hide balance | پنهان کردن موجودی |

@@ -1,7 +1,12 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Route } from '@playwright/test'
+
+import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { VEIL_PIN_KEY } from '../client/features/day-rules/veil.ts'
+import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 
 import { accountByApi, openDayOf } from './account-api.ts'
-import { goldPlan, loss, patchAccount, postCard, todayAndYesterday } from './journal-api.ts'
+import { goldPlan, loss, patchAccount, postCard, showBalanceDuringDay, todayAndYesterday } from './journal-api.ts'
 
 /**
  * **«آمار» — the statistics page, as he reaches it** (STATS-1A, D-893): from the sidebar to the account's report, its
@@ -52,4 +57,58 @@ test('the equity chart runs left to right in either direction, and «ذخیره�
 
   await page.getByRole('button', { name: 'Save CSV' }).click()
   await expect(page.locator('[data-stats-answer]')).toHaveText('No folder chosen — nothing was written.')
+})
+
+/**
+ * **«آمار» reads the veil of the account it shows, and offers that account's eye** (the owner, 2026-12-04, decision 1;
+ * D-1144): the app's day rules are the last day page's account, so after item 0 (D-1142) «آمار» of any other drew its money
+ * hidden with nothing to lift it. Without the veil's pin (its subject); the mood picker's and the rest stay. The report is
+ * the server's for a seeded PROP account (its balance off by default), with one closed trade of today added — a journal
+ * cannot hold one without the sync — so the table has money the veil covers.
+ */
+test.describe('the balance’s veil on «آمار» — its own account’s', () => {
+  test.use({
+    storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...HARNESS_PINS.filter((pin) => pin.name !== VEIL_PIN_KEY)] }] },
+  })
+
+  async function tradesOf(page: Page, accountId: string) {
+    const { today } = todayAndYesterday()
+    const row = {
+      card_id: 'trade-1', journal_day: today, occurred_at: `${today}T10:42:00+03:30`, setup: null,
+      figure: { net_minor: 94_200, r_hundredths: 200, r_n: 1 }, plan_adherence: 'YES', rr_hundredths: 200, symbol: 'XAUUSD', direction: 'LONG',
+      entry: '4024.58', stop: '4020.00', target: '4033.74', swap_minor: -1_234, commission_minor: -7_000, closed_day: today,
+    }
+    await page.route('**/api/stats/accounts/**', async (route: Route) => {
+      const response = await route.fetch()
+      const report = (await response.json()) as Record<string, unknown>
+      await route.fulfill({ response, json: { ...report, trades: [row] } })
+    })
+    await page.goto(`/#/stats?account=${accountId}`)
+    const section = page.locator('[data-stats-section="trades"]')
+    await section.locator('summary').click()
+    return { section, net: section.locator('tr[data-trade="trade-1"] [data-cell="net"]') }
+  }
+
+  test('shown by its own rules while the app reads another account’s: its money, and no eye', async ({ page }, info) => {
+    const other = await accountByApi(page, `Stats veil — the rules’ ${info.project.name}`, NO_RULES)
+    const shown = await seeded(page, `Stats veil — shown ${info.project.name}`)
+    await showBalanceDuringDay(page, shown)
+    await openDayOf(page, other, todayAndYesterday().today) // the app's day rules are this other account's now
+    const { section, net } = await tradesOf(page, shown)
+    await expect(net).toContainText('942.00')
+    await expect(section.locator('[data-veil-eye]')).toHaveCount(0)
+  })
+
+  test('hidden by its own rules: «••••», and its own eye lifts it', async ({ page }, info) => {
+    const hidden = await seeded(page, `Stats veil — hidden ${info.project.name}`)
+    const { section, net } = await tradesOf(page, hidden)
+    await expect(net).toHaveText('••••·+2.00R') // the money veiled, its R kept (D-667)
+    await section.locator(`[data-veil-eye="${hidden}"]`).click() // drawn once its own read has answered (D-1144)
+    await expect(net).toContainText('942.00')
+    // One look, wherever it was taken: its day page, reached without a reload, shows the balance it lifted (D-667's look).
+    const { today } = todayAndYesterday()
+    await page.evaluate((hash) => { window.location.hash = hash }, `#/accounts/${hidden}/${today.slice(0, 7)}?day=${today}`)
+    await expect(page.locator('[data-balance-tile] [data-balance-eye]')).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('[data-balance-hidden]')).toHaveCount(0)
+  })
 })

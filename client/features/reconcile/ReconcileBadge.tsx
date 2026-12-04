@@ -6,7 +6,7 @@ import type { Account } from '../../../shared/schemas/account.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Resource } from '../../app/useResource.ts'
 import { Button, Dialog } from '../../design/index.ts'
-import { useBalanceVeil } from '../day-rules/dayRules.ts'
+import { AccountRules, useBalanceVeil, VeilEye } from '../day-rules/index.ts'
 import { VEIL } from '../day-rules/veil.ts'
 import { SyncPanel } from '../day-sync/SyncPanel.tsx'
 import { RECONCILE_WORDS } from './locale/index.ts'
@@ -33,9 +33,6 @@ interface ReconcileBadgeProps {
 export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileBadgeProps) {
   const words = useWords(RECONCILE_WORDS)
   const [open, setOpen] = useState(false)
-  // G8 (D-667): the two balances it compares are the balance itself — «••••» while it is hidden. The difference stays:
-  // it says what is missing from the journal, not where the account stands.
-  const veiled = useBalanceVeil(account.id).veiled()
   const answer = reconciliation.data
   if (answer === null) return null
 
@@ -51,7 +48,6 @@ export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileB
     )
   }
 
-  const money = (minor: number): string => (veiled ? VEIL : `${formatMinor(minor)} ${account.currency}`)
   return (
     <span className={styles.differs}>
       <span className={styles.oneLine} ref={(element) => { titleFromText(element) }} role="status" data-reconcile="differs" data-reconcile-difference={answer.difference_minor}>
@@ -59,13 +55,27 @@ export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileB
       </span>
       <Button variant="ghost" size="sm" data-sync-missing onClick={() => { setOpen(true) }}>{words.syncMissing}</Button>
       <Dialog open={open} title={words.title} onClose={() => { setOpen(false) }}>
-        <p className={styles.note}>{words.figures(money(answer.journal_minor), money(answer.mt5_minor))}</p>
+        {/* Its account's rules are read while it is open alone: the dialog keeps its children while closed (D-1144). */}
+        {open && <AccountRules accountId={account.id}><Figures account={account} journalMinor={answer.journal_minor} mt5Minor={answer.mt5_minor} /></AccountRules>}
         <ReconcileCauses differs={answer} currency={account.currency} />
         {/* `onBound` is the page's re-read too: a difference is only shown for a linked account, so nothing is linked from here. */}
         <SyncPanel account={account} scope={{ over: 'every-day' }} onSynced={onSynced} onBound={onSynced} onClose={() => { setOpen(false) }} />
       </Dialog>
     </span>
   )
+}
+
+/**
+ * **The two balances it compares** — the balance itself, «••••» while THIS account's is hidden (G8, D-667), with this
+ * account's eye beside them (D-1144): inside `AccountRules`, so on `#/accounts` it is the reconciled account's own
+ * rules, not the last account's he was on. The difference stays: it says what is missing from the journal, not where
+ * the account stands.
+ */
+function Figures({ account, journalMinor, mt5Minor }: { account: Account; journalMinor: number; mt5Minor: number }) {
+  const words = useWords(RECONCILE_WORDS)
+  const veiled = useBalanceVeil(account.id).veiled()
+  const money = (minor: number): string => (veiled ? VEIL : `${formatMinor(minor)} ${account.currency}`)
+  return <p className={styles.note} data-reconcile-figures>{words.figures(money(journalMinor), money(mt5Minor))} <VeilEye accountId={account.id} /></p>
 }
 
 /**

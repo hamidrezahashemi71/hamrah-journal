@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route, type TestInfo } from '@playwright/
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
+import { VEIL_PIN_KEY } from '../client/features/day-rules/veil.ts'
 import SYNC_EN from '../client/features/day-sync/locale/en.ts'
 import RECONCILE_EN from '../client/features/reconcile/locale/en.ts'
 import RECONCILE_FA from '../client/features/reconcile/locale/fa.ts'
@@ -18,7 +19,7 @@ import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { localDay } from '../shared/time.ts'
 import { openDayOf } from './account-api.ts'
-import { withoutSyncOnly } from './journal-api.ts'
+import { showBalanceDuringDay, withoutSyncOnly } from './journal-api.ts'
 
 /**
  * **The reconciliation badge and "sync what's missing"** (day 23B-2) — the acceptance, on screen: his 10-06 leaves the
@@ -169,6 +170,54 @@ test('stays one line inside the tile at a phone’s width, and says the whole of
   const middle = text.y + text.height / 2
   expect(middle > sync.y && middle < sync.y + sync.height, 'the text and the button on one line').toBe(true)
   for (const box of [text, sync]) expect(box.x >= tile.x - 1 && box.x + box.width <= tile.x + tile.width + 1, 'inside the tile').toBe(true)
+})
+
+/**
+ * **The dialog reads the veil of the account it reconciles, and offers that account's eye** (the owner, 2026-12-04,
+ * decision 1; D-1144): on `#/accounts` the app's day rules are the last account's he was on — none, in a fresh browser —
+ * so after item 0 (D-1142) every other account's two balances were «••••» with no eye. Without the veil's pin (its subject,
+ * as `day-rules.spec.ts`); the mood picker's and the rest stay. A PROP account's balance is off by default.
+ */
+const PINS_BUT_THE_VEIL = HARNESS_PINS.filter((pin) => pin.name !== VEIL_PIN_KEY)
+
+test.describe('the balance’s veil in the dialog — its own account’s', () => {
+  test.use({
+    storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...PINS_BUT_THE_VEIL] }] },
+  })
+
+  /** Its rules are read once its dialog opens, not for every row of the page (data-integrity-reviewer, finding 2). */
+  async function dialogOf(page: Page, accountId: string) {
+    const reads: string[] = []
+    page.on('request', (request) => { if (request.url().includes(`/api/day-mood/accounts/${accountId}/today`)) reads.push(request.url()) })
+    await page.goto('/#/accounts')
+    const row = page.locator(`[data-account-row="${accountId}"]`)
+    await expect(row.locator('[data-reconcile]')).toHaveAttribute('data-reconcile', 'differs')
+    await page.waitForTimeout(500) // a read the closed dialog asked for would be on its way by now
+    expect(reads).toEqual([])
+    await row.getByRole('button', { name: RECONCILE_EN.syncMissing }).click()
+    await expect.poll(() => reads.length).toBeGreaterThan(0) // its read, on opening (in dev, React's StrictMode sends it twice)
+    return page.getByRole('dialog', { name: RECONCILE_EN.title })
+  }
+
+  test('hidden by its own rules: «••••», and its own eye lifts it', async ({ page }, info) => {
+    const login = loginFor(info)
+    const accountId = await accountBoundTo(page, login)
+    await serve(page, accountId, login)
+    const dialog = await dialogOf(page, accountId)
+    await expect(dialog).toContainText('Journal •••• · MetaTrader ••••')
+    await dialog.locator(`[data-veil-eye="${accountId}"]`).click()
+    await expect(dialog).toContainText('Journal 10,000.00 USD · MetaTrader 9,814.61 USD')
+  })
+
+  test('shown by its own rules, whoever’s the app reads: its two balances, and no eye', async ({ page }, info) => {
+    const login = loginFor(info)
+    const accountId = await accountBoundTo(page, login)
+    await showBalanceDuringDay(page, accountId)
+    await serve(page, accountId, login)
+    const dialog = await dialogOf(page, accountId)
+    await expect(dialog).toContainText('Journal 10,000.00 USD · MetaTrader 9,814.61 USD')
+    await expect(dialog.locator('[data-veil-eye]')).toHaveCount(0)
+  })
 })
 
 test.describe('in Farsi', () => {

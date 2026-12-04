@@ -36,6 +36,8 @@ const en = {
     loadError: 'The day rules could not be read.',
     saveError: 'Not saved — try again.',
   },
+  /** §162 — the eye of one account's hidden balance on «آمار» and in the reconcile dialog (D-1144): the header eye's words. */
+  eye: { show: 'Show balance', hide: 'Hide balance' },
 }
 
 export default en

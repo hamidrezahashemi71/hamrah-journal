@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test'
 
 import type { CreateCardInput } from '../shared/schemas/card-input.ts'
 import { EXIT_FACT_COLUMNS } from '../shared/schemas/exit-facts.ts'
+import type { GuardSettings } from '../shared/schemas/guard-settings.ts'
 import { localDay } from '../shared/time.ts'
 
 /**
@@ -73,6 +74,19 @@ export function goldPlan(accountId: string, day: string, stopScaled: number, lot
     risk_pct_bp: 100,
     risk_input_mode: 'PERCENT',
   }
+}
+
+/**
+ * His «show the balance during the day» switch ON for this account (Settings → «قوانین روز», GREEN-2) — the account's
+ * other day rules as stored. A PROP account has it off until he says otherwise.
+ */
+export async function showBalanceDuringDay(page: Page, accountId: string): Promise<void> {
+  const stored = (await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json()) as GuardSettings
+  const { max_trades_per_day, end_moods, first_touch_warning, missed_urge_minutes } = stored
+  const saved = await page.request.put(`/api/live/accounts/${accountId}/day-rules`, {
+    data: { max_trades_per_day, end_moods, first_touch_warning, missed_urge_minutes, balance_intraday: 1 },
+  })
+  expect(saved.ok(), await saved.text()).toBe(true)
 }
 
 export function loss(accountId: string, day: string, lossMinor: number): CreateCardInput {

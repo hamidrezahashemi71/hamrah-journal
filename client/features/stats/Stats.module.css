@@ -35,6 +35,13 @@
   font-weight: var(--weight-semibold);
 }
 
+/* A heading with a control at its end on the same line — the trades' eye (D-1144). */
+.headingRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .subheading {
   margin: 0;
   font-size: var(--text-sm);

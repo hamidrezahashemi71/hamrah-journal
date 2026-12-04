@@ -33,6 +33,8 @@ const words: Words<typeof en> = {
     loadError: 'قوانین روز خوانده نشد.',
     saveError: 'ذخیره نشد — دوباره امتحان کنید.',
   },
+  // §162 — APPROVED by the owner 2026-12-04 19:46: the header eye's words (journal `header.showBalance` / `header.hideBalance`), for the eye on «آمار» and in the reconcile dialog.
+  eye: { show: 'نمایش موجودی', hide: 'پنهان کردن موجودی' },
 }
 
 export default words
