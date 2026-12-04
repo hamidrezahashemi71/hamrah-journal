@@ -18,6 +18,11 @@ import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
  * SIG-A's condition engine is held the same way (D-860, the owner's "NEVER an order, a stop move, a Telegram or a
  * toast"): a rule that fired is a line to read, and nothing it can reach acts.
  *
+ * **One exception, his (DESK-NOTIFY-1 part A, D-1136, narrowing D-856 for the window only):** a new signal may raise the journal's
+ * own desktop window, by his switch (`server/signals/notice.ts`). The door is HANDED IN by the composition root — never imported:
+ * `server/tips/` (the door's own code, its window and its sound) is forbidden here with the rest, so the window stays the only
+ * way out, and nothing here reaches an alert row, a Telegram send, a phone push, a Windows toast or an order.
+ *
  * And the four tables are append-only (`server/repository/signals.ts`, `plan-condition-events.ts`, the quality labels):
  * no file in `server/` updates or deletes one of their rows — the account's delete takes them by cascade.
  */
@@ -36,7 +41,7 @@ const ENTRIES = [
 ]
 
 const FORBIDDEN: readonly RegExp[] = [
-  /^server\/executor\//,
+  /^server\/executor\//, /^server\/tips\//,
   /^server\/live\/telegram/, /^server\/live\/deliver\.ts$/, /^server\/live\/notify-files\.ts$/, /^server\/live\/toast\.ts$/,
   /^server\/repository\/alert-events\.ts$/, /^server\/repository\/alert-pushes\.ts$/, /^server\/repository\/telegram-sends\.ts$/,
 ]

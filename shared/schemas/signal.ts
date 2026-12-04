@@ -92,6 +92,8 @@ export const SignalsDayViewSchema = z.strictObject({
   history: z.array(SignalHistoryRowSchema),
   /** The account's currency, for the figures' money. */
   currency: CurrencySchema,
+  /** His `signal_notice` (0084): each new signal of today raises the desktop window — the box's speaker (DESK-NOTIFY-1, D-1136). */
+  notice: z.boolean(),
 })
 export type SignalsDayView = z.infer<typeof SignalsDayViewSchema>
 

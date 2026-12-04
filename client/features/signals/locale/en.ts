@@ -11,6 +11,16 @@ const en = {
   titlePast: 'This day’s signals (shadow)',
   closePast: 'Fold this day’s signals',
   emptyPast: 'No shadow signal on this day',
+  /**
+   * The head's speaker (DESK-NOTIFY-1 part A, D-1136) — `FARSI_COPY_REVIEW.md` §150 rows 2–4, APPROVED 2026-11-24; its save
+   * error is row 19, APPROVED 2026-11-25 (the voices' own words). `label` is its name and its tooltip's first line.
+   */
+  notice: {
+    label: 'Desktop notice for new signals',
+    on: 'On — each new signal of today shows in the screen’s corner. Press to turn it off.',
+    off: 'Off — new signals stay in this box. Press to be told on the desktop.',
+    saveError: 'The setting was not saved — it is as it was.',
+  },
   /** The line on top: the count, each outcome that occurs, and how many he took — zero counts left out. */
   summary: {
     signals: (n: string): string => `${n} signal${n === '1' ? '' : 's'}`,

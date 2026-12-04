@@ -6,6 +6,9 @@ import type { BarsRangeAnswer } from '../../../shared/schemas/bars-range.ts'
 import type { SignalsDayView, SignalsRangeView } from '../../../shared/schemas/signal.ts'
 import type { SignalTable, SignalTableFilters } from '../../../shared/schemas/signal-table.ts'
 import type { CsvAnswer } from '../../../shared/schemas/stats.ts'
+import type { VoiceSettings } from '../../../shared/schemas/voice-settings.ts'
+import type { LiveAppType } from '../../../server/http/live-routes.ts'
+import { announced } from '../../app/dayChanged.ts'
 import { useResource, unwrap, type Resource } from '../../app/useResource.ts'
 
 /**
@@ -36,6 +39,16 @@ export async function readSignalTable(accountId: string, from: string, to: strin
 /** «ذخیرهٔ CSV» of the range: written to a folder he picks, outside the journal — the day is unchanged. */
 export async function saveShadowCsv(accountId: string, from: string, to: string): Promise<CsvAnswer> {
   return unwrap<CsvAnswer>(await signals.accounts[':id'].csv.$post({ param: { id: accountId }, json: { from, to } }))
+}
+
+const live = hc<LiveAppType>('/api/live')
+
+/**
+ * **The box's speaker** (DESK-NOTIFY-1 part A, D-1136): his `signal_notice` on or off — the account's voices' one write, said on
+ * the write bus, so the day's view reads it again. Answers the account's voices as stored.
+ */
+export async function setSignalNotice(accountId: string, on: boolean): Promise<VoiceSettings> {
+  return announced(unwrap<VoiceSettings>(await live.accounts[':id'].voices.$put({ param: { id: accountId }, json: { voice: 'signal_notice', on } })))
 }
 
 const terminal = hc<TerminalAppType>('/api/terminal')

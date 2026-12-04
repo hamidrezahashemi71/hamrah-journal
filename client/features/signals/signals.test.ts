@@ -1,13 +1,13 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Signal, SignalsDayView } from '../../../shared/schemas/signal.ts'
 import { localDateTime } from '../../../shared/time.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import { newestFirst, readSignalsOpen, signalRowView, SIGNALS_STORAGE_KEY, writeSignalsOpen } from './rows.ts'
-import { SignalList, type SignalPlanPress } from './SignalsBox.tsx'
+import { noticeHeadOf, SignalList, SignalsBox, type SignalPlanPress } from './SignalsBox.tsx'
 
 /**
  * **«سیگنال‌های امروز (سایه)»** (SIG-A, D-856): a row per signal on his clock, the broker's minute in its tooltip; the
@@ -20,7 +20,7 @@ const SIGNAL: Signal = {
   e1_scaled: 4_161_815, sl_scaled: 4_155_245, tp_scaled: 4_174_954, atr_scaled: 6_570, price_scale: 1000, broker_offset_minutes: 180,
   context_in_force: 'NONE', news_blocked: null, status: 'SHADOW', detected_at: '2026-10-09T11:23:05+03:30',
 }
-const view = (signals: Signal[], reading: SignalsDayView['reading'] = 'OK', plans: SignalsDayView['plans'] = []): SignalsDayView => ({ day: '2026-10-09', signals, reading, plans, history: [], currency: 'USD' })
+const view = (signals: Signal[], reading: SignalsDayView['reading'] = 'OK', plans: SignalsDayView['plans'] = []): SignalsDayView => ({ day: '2026-10-09', signals, reading, plans, history: [], currency: 'USD', notice: false })
 const html = (language: Language, shown: SignalsDayView | null, plan?: SignalPlanPress): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(SignalList, { view: shown, ...(plan === undefined ? {} : { plan }) })))
 const LATER = { ...SIGNAL, id: 'c9b6a3b7-1f4d-4d62-8b2e-6e8e4d1f0b22', signal_time: SIGNAL.signal_time + 3600 }
@@ -118,5 +118,36 @@ describe('newest first, and a #plan from a row (UX-11 item 29, D-1052)', () => {
       expect(press).toContain('data-state="closed"')
       expect(press).not.toMatch(/\sdisabled=""/)
     }
+  })
+})
+
+/**
+ * **The box's speaker** (DESK-NOTIFY-1 part A, D-1136; his ruling of 2026-11-23 15:23): one press in today's head — the shelf's
+ * `Speaker`, its face the account's switch as the day's view reads it (off by default); a past day's box has none.
+ */
+describe('the box’s speaker — a new signal on the desktop', () => {
+  const box = (today: boolean, notice: boolean): string => renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' as Language },
+    createElement(SignalsBox, { view: { ...view([SIGNAL]), notice }, accountId: SIGNAL.account_id, instruments: [], today })))
+  const speakers = (markup: string): string[] => markup.match(/<button[^>]*data-voice="signal_notice"[^>]*>/g) ?? []
+  // Today's box as he left it open — its heading drawn (a folded box draws only its rail).
+  beforeEach(() => { vi.stubGlobal('window', { localStorage: { getItem: (key: string) => (key === SIGNALS_STORAGE_KEY ? 'open' : null) } }) })
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('today: one speaker in the head, on or off as the account’s switch, named the same in both', () => {
+    for (const notice of [false, true]) {
+      const [speaker, ...more] = speakers(box(true, notice))
+      expect(more).toEqual([])
+      expect(speaker).toContain(`aria-pressed="${String(notice)}"`)
+      expect(speaker).toContain(`data-icon="${notice ? 'volume2' : 'volumeX'}"`)
+      expect(speaker).toContain('aria-label="اعلان سیگنال‌های تازه روی دسکتاپ"')
+    }
+  })
+
+  it('a past day: no speaker, whatever the switch; nor before the day’s view is read', () => {
+    expect(noticeHeadOf(false, { ...view([SIGNAL]), notice: true }, SIGNAL.account_id)).toEqual({})
+    expect(noticeHeadOf(false, view([SIGNAL]), SIGNAL.account_id)).toEqual({})
+    expect(noticeHeadOf(true, null, SIGNAL.account_id)).toEqual({})
+    expect(Object.keys(noticeHeadOf(true, view([SIGNAL]), SIGNAL.account_id))).toEqual(['headAction'])
+    expect(speakers(box(false, true))).toEqual([])
   })
 })

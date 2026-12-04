@@ -31,7 +31,7 @@ const history: SignalHistoryRow[] = [
   line(2, judged('UNFILLED', 0), 'UNKNOWN'),
   line(3, { state: 'NO_BAR' }),
 ]
-const view = (rows: SignalHistoryRow[] = history, shown: Signal[] = signals): SignalsDayView => ({ day: '2026-11-18', signals: shown, reading: 'OK', plans: [], history: rows, currency: 'USD' })
+const view = (rows: SignalHistoryRow[] = history, shown: Signal[] = signals): SignalsDayView => ({ day: '2026-11-18', signals: shown, reading: 'OK', plans: [], history: rows, currency: 'USD', notice: false })
 const html = (language: Language, shown: SignalsDayView, today = false): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(SignalList, { view: shown, today })))
 

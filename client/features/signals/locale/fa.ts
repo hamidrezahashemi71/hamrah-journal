@@ -11,6 +11,13 @@ const words: Words<typeof en> = {
   titlePast: 'سیگنال‌های این روز (سایه)',
   closePast: 'جمع کردن سیگنال‌های این روز',
   emptyPast: 'در این روز سیگنال سایه‌ای نبود',
+  // §150 rows 2–4 (DESK-NOTIFY-1 part A) — APPROVED 2026-11-24; row 19, the voices' save error, APPROVED 2026-11-25.
+  notice: {
+    label: 'اعلان سیگنال‌های تازه روی دسکتاپ',
+    on: 'روشن — هر سیگنال تازهٔ امروز در گوشهٔ صفحه نشان داده می‌شود. برای خاموش کردن بزنید.',
+    off: 'خاموش — سیگنال‌های تازه فقط در همین جعبه می‌مانند. برای اعلان روی دسکتاپ بزنید.',
+    saveError: 'تنظیم ذخیره نشد — همان‌طور که بود ماند.',
+  },
   summary: {
     signals: (n: string): string => `${n} سیگنال`,
     TARGET: (n: string): string => `${n} تارگت`,

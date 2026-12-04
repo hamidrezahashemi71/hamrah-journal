@@ -6,6 +6,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { addContextProposal, getContextProposal } from '../repository/context-proposals.ts'
 import { listAllDayContexts } from '../repository/day-contexts.ts'
+import { saveVoice } from '../repository/guard-settings.ts'
 import { addSignal } from '../repository/signals.ts'
 import { makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -54,6 +55,16 @@ describe('GET /api/signals/accounts/:id/days/:day', () => {
   it('is 404 for an account it does not hold, and writes nothing on any request', async () => {
     expect((await signals().request(`/accounts/${testId('ghost')}/days/${DAY}`)).status).toBe(404)
     expect((await signals().request(`/accounts/${accountId}/days/${DAY}`, { method: 'POST' })).status).toBe(404)
+  })
+
+  // DESK-NOTIFY-1 part A (D-1136): the box's speaker reads the account's switch from the day's view — off by default.
+  it('says whether the account’s new signals reach the desktop: off until he turns it on, and back off', async () => {
+    const notice = async (): Promise<boolean> => ((await (await signals().request(`/accounts/${accountId}/days/${DAY}`)).json()) as SignalsDayView).notice
+    expect(await notice()).toBe(false)
+    saveVoice(temp.db, accountId, 'signal_notice', true, '2026-10-14T11:00:00+03:30')
+    expect(await notice()).toBe(true)
+    saveVoice(temp.db, accountId, 'signal_notice', false, '2026-10-14T11:01:00+03:30')
+    expect(await notice()).toBe(false)
   })
 })
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Signal, SignalsDayView } from '../../../shared/schemas/signal.ts'
@@ -14,6 +14,7 @@ import { readBarsRange } from './api.ts'
 import { SIGNALS_WORDS } from './locale/index.ts'
 import { planText, reachedSince, sinceWindow } from './reached.ts'
 import { daySummary, newestFirst, readSignalsOpen, signalRowView, summaryText, writeSignalsOpen } from './rows.ts'
+import { NoticeSpeaker } from './NoticeSpeaker.tsx'
 import { SignalRow, type SignalPlanPress } from './SignalRow.tsx'
 import { signalSeed } from './signalSeed.ts'
 import styles from './Signals.module.css'
@@ -72,10 +73,16 @@ export function SignalsBox({ view, accountId, instruments, today }: { view: Sign
   return (
     <SideBox marker="data-signals-box" title={today ? words.title : words.titlePast} closeLabel={today ? words.close : words.closePast} railLabel={words.rail} open={open} onToggle={toggle}
       railCount={count > 0 ? <span className="tabular">{count}</span> : null}
-      railIcon={<Icon name="trend" size="glyph" />}>
+      railIcon={<Icon name="trend" size="glyph" />}
+      {...noticeHeadOf(today, view, accountId)}>
       <SignalList view={view} today={today} {...(onPlan === undefined ? {} : { plan: { reading, shut, press: (signal: Signal) => { void press(signal) } } })} />
     </SideBox>
   )
+}
+
+/** Today's box only: a new signal on the desktop, by his press (DESK-NOTIFY-1 part A, D-1136). A past day has none. */
+export function noticeHeadOf(today: boolean, view: SignalsDayView | null, accountId: string): { readonly headAction?: ReactNode } {
+  return today && view !== null ? { headAction: <NoticeSpeaker accountId={accountId} stored={view.notice} /> } : {}
 }
 
 /** The box's body, drawn from the day's view alone — what `signals.test.ts` renders. */

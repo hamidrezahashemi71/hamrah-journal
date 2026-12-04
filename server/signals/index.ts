@@ -7,6 +7,7 @@
  * replaced (UX-11B4's precedent, "the edge moves up").
  */
 export { createSignalPass, watchedOf, type Watched } from './pass.ts'
+export { createSignalNotice, signalNoticeReads } from './notice.ts'
 export { createEdgeHealthPass } from '../edge-health/pass.ts'
 export { createOutcomeDaysPass } from '../edge-health/outcome-days-pass.ts'
 export { SIGNALS_PATH, signalRoutes } from './routes.ts'

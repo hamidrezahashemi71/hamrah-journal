@@ -49,7 +49,7 @@ import { createOutcomePass } from '../breakouts/outcome-pass.ts'
 import { EDGE_HEALTH_PATH, edgeHealthRoutes } from '../http/edge-health-routes.ts'
 import { createBreakoutPass } from '../breakouts/pass.ts'
 import { createConditionPass } from '../plan-conditions/pass.ts'
-import { createEdgeHealthPass, createOutcomeDaysPass, createSignalPass, SIGNALS_PATH, signalRoutes, watchedOf, type Watched } from '../signals/index.ts'
+import { createEdgeHealthPass, createOutcomeDaysPass, createSignalNotice, createSignalPass, signalNoticeReads, SIGNALS_PATH, signalRoutes, watchedOf, type Watched } from '../signals/index.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { createPrepFiles, prepFolder } from '../prep/files.ts'
 import { createPrepPass } from '../prep/pass.ts'
@@ -153,7 +153,9 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   // condition engine (D-860, on in it), which takes the open positions from the guard's own read.
   const ohlc = createOhlcBarsSource(connectorUrl)
   const live = rememberingPositions(createLiveSource(connectorUrl))
-  const signals = createSignalPass({ db, bars: ohlc, calendar, newId, sim: instance === 'SIM' })
+  // DESK-NOTIFY-1 part A (D-1136): a new signal on the desktop, by his switch — the door handed in, never imported by the module.
+  const notice = createSignalNotice({ ...signalNoticeReads(db), door: { say: (request) => { door.say(request) }, calmHeld: (accountId, nowMs) => door.calmHeld(accountId, nowMs) }, judgedOf: executor.judgedOf, language: () => appLanguage.read(), origin })
+  const signals = createSignalPass({ db, bars: ohlc, calendar, newId, sim: instance === 'SIM', notice })
   const conditions = createConditionPass({ db, bars: ohlc, quotes, positions: () => live.openPositions(), dealtOf: executor.dealtOf, newId })
   const breakouts = createBreakoutPass({ db, bars: ohlc, calendar, hostNowMs })
   const outcomes = createOutcomePass({ db, bars: ohlc, hostNowMs })

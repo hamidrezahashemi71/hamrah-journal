@@ -49,6 +49,12 @@
   font-weight: var(--weight-medium);
 }
 
+/* The heading's one press beside the fold (D-1136): it takes the free space before it, so it stands next to the fold. */
+.headAction {
+  display: inline-flex;
+  margin-inline-start: auto;
+}
+
 .fold,
 .rail {
   border: 0;

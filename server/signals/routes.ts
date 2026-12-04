@@ -12,6 +12,7 @@ import type { Db } from '../db/connection.ts'
 import type { WithheldWhy } from '../edge-health/outcome-days-pass.ts'
 import type { FolderPicker } from '../export/pick-folder.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { getVoices } from '../repository/guard-settings.ts'
 import { plansOfSignals } from '../repository/signal-plans.ts'
 import { listSignalsOfDay, listSignalsOfRange } from '../repository/signals.ts'
 import { exportShadowSignals } from './csv.ts'
@@ -59,7 +60,10 @@ export function signalRoutes({ db, readingOf, withheldOf = () => new Map(), watc
       const account = getAccount(db, id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
       const signals = listSignalsOfDay(db, id, day)
-      const view: SignalsDayView = { day, signals, reading: readingOf(id), plans: plansOfSignals(db, id, signals.map((signal) => signal.id)), history: linesOf(id)(signals), currency: account.currency }
+      const view: SignalsDayView = {
+        day, signals, reading: readingOf(id), plans: plansOfSignals(db, id, signals.map((signal) => signal.id)), history: linesOf(id)(signals), currency: account.currency,
+        notice: getVoices(db, id).signal_notice === 1, // the box's speaker (DESK-NOTIFY-1, D-1136)
+      }
       return c.json(view)
     })
     .get('/accounts/:id/history', zValidator('param', AccountParams), zValidator('query', StatsRangeSchema), (c) => {

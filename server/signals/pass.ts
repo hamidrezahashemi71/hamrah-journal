@@ -2,7 +2,7 @@ import { brokerDayOfUnix, brokerDayStart, brokerNowUnix } from '../../shared/bro
 import { clockBasis } from '../../shared/clock-history.ts'
 import { isMarketClosedDay } from '../../shared/market-closed.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
-import { SignalSchema, type SignalReading } from '../../shared/schemas/signal.ts'
+import { SignalSchema, type Signal, type SignalReading } from '../../shared/schemas/signal.ts'
 import { m5FromM1, M1_SECONDS, settledOnly } from '../../shared/sp2l/bars.ts'
 import { contextDueAt, contextReadWindow, proposalOfBars } from '../../shared/sp2l/context-proposal.ts'
 import { detectSp2l } from '../../shared/sp2l/detect.ts'
@@ -20,6 +20,7 @@ import { noteDetectorMinute, noteRead } from '../repository/day-watch.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { addSignal } from '../repository/signals.ts'
 import type { OhlcBarsSource } from '../terminal/bars-source.ts'
+import type { SignalNotice } from './notice.ts'
 import { readWindow, type WindowRead } from './read.ts'
 import { signalRows } from './rows.ts'
 
@@ -52,7 +53,9 @@ import { signalRows } from './rows.ts'
  *
  * **SHADOW.** No alert, no `alert_events` row (a level-2 or 3 row there would reach Telegram), no toast, no weight, no
  * gate, nothing near the executor (D-388, D-696) — `shadow-only.test.ts` holds what this folder may reach. Off in
- * the simulator: a replayed day is not today's market (SIM-4 imports the detector itself).
+ * the simulator: a replayed day is not today's market (SIM-4 imports the detector itself). **One exception, his
+ * (DESK-NOTIFY-1, D-1136):** the rows a minute's transaction inserted are handed, after it returned, to `notice` — the
+ * journal's own desktop window, handed in by the composition root, by his switch only (`notice.ts`).
  */
 /** Ninety bars before the first signal bar: its 10-bar mean range and 14-bar ATR read ROWS before it, gaps or none. */
 export const LOOKBACK_FROM_MINUTE = 9 * 60
@@ -66,6 +69,8 @@ export interface SignalPassDeps {
   readonly newId: () => string
   readonly sim: boolean
   readonly report?: (cause: unknown) => void
+  /** A new signal on the desktop (DESK-NOTIFY-1 part A, D-1136): handed the rows inserted, after the write; none in a test that mounts none. */
+  readonly notice?: SignalNotice | undefined
 }
 
 /** The account the guard watches, and the login MetaTrader is on — null when it watches none. */
@@ -96,6 +101,7 @@ interface Look {
   readonly brokerNow: number
   readonly dayStart: number
   readonly at: string
+  readonly now: Date
   /** Not Saturday or Sunday — a day the market prints, so a look is worth writing down (WATCH-1). */
   readonly marketDay: boolean
 }
@@ -144,17 +150,24 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
       // Every call of the day, an adopted re-check included (UX-11 item 31, D-1053): a signal is stamped once, at its minute.
       calls: listDayContexts(deps.db, look.accountId, brokerDayOfUnix(look.dayStart)), calendar: deps.calendar.of(look.login), detectedAt: look.at, newId: deps.newId,
     })
-    let added = false
+    const kept: Signal[] = []
     deps.db.transaction(() => {
       for (const row of rows) {
         // A row the schema refuses (levels collapsed onto E1 by rounding, say) is said once and skipped — never a
         // rollback that would cost every later hit of the day, minute after minute.
         const checked = SignalSchema.safeParse(row)
-        if (checked.success) added = addSignal(deps.db, checked.data) || added
-        else refusedOnce(`${row.account_id}|${row.symbol}|${String(row.signal_time)}`, checked.error)
+        if (!checked.success) refusedOnce(`${row.account_id}|${row.symbol}|${String(row.signal_time)}`, checked.error)
+        else if (addSignal(deps.db, checked.data)) kept.push(checked.data)
       }
     })()
-    if (added) changed = look.at
+    if (kept.length === 0) return
+    changed = look.at
+    // After the write returned, never inside it: a rolled-back write has thrown out of `detect` and announces nothing (D-1136).
+    try {
+      deps.notice?.kept(kept, look.now)
+    } catch (cause: unknown) {
+      (deps.report ?? console.error)(cause)
+    }
   }
 
   /** A watch fact not written is said once per account, day and writer — and the pass goes on (WATCH-1). */
@@ -194,7 +207,7 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
     if (symbol === null || instrument === null) return
     pinned.set(day, symbol)
     const at: Look = {
-      accountId: account.id, login: watched.login, symbol, priceScale: instrument.price_scale, offset, brokerNow, dayStart, at: nowIsoWithOffset(now),
+      accountId: account.id, login: watched.login, symbol, priceScale: instrument.price_scale, offset, brokerNow, dayStart, at: nowIsoWithOffset(now), now,
       marketDay: !isMarketClosedDay(brokerDayOfUnix(dayStart)),
     }
     if (at.marketDay && brokerNow - dayStart < (DETECT_TO_MINUTE + 1) * M1_SECONDS) noteWatch('read', at, () => { noteRead(deps.db, { account_id: account.id, time: minuteOf(brokerNow) }) })
@@ -204,6 +217,12 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
 
   return {
     tick(now, watched) {
+      // The held notices are judged again on every loop tick, whatever the look is doing — no timer of its own (D-1136).
+      try {
+        deps.notice?.tick(now)
+      } catch (cause: unknown) {
+        (deps.report ?? console.error)(cause)
+      }
       if (busy) return
       busy = true
       void look(now, watched)
