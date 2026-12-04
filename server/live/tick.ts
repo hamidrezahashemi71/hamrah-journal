@@ -3,13 +3,11 @@ import { brokerDayOfUnix, brokerDayStart, brokerNowUnix } from '../../shared/bro
 import { clockBasis } from '../../shared/clock-history.ts'
 import { evaluate } from '../../shared/live-guard/evaluate.ts'
 import type { Fired, GuardFacts } from '../../shared/live-guard/facts.ts'
-import { positionsOpenedToday } from '../../shared/live-guard/positions-today.ts'
 import { positionIdOf, rowOf } from '../../shared/live-guard/pyramid-view.ts'
 import { stopsGivenHeartbeat } from '../../shared/live-guard/recorder-present.ts'
 import { splitDay } from '../../shared/live-guard/split-day.ts'
 import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
-import { sizingStatusOf } from '../../shared/live-guard/sizing-status.ts'
-import { budgetStatusOf, type GuardStatus } from '../../shared/live-guard/status.ts'
+import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { frozenState } from '../../shared/survive/tomorrow.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { sideOfDeal } from '../../shared/schemas/deal.ts'
@@ -34,6 +32,7 @@ import type { EndsMark, JudgedDay } from './judged-day.ts'
 import { cacheKey, createDealsCache } from './deals-cache.ts'
 import { createLevelMoveLook } from './level-moves.ts'
 import { createRecording } from './recording.ts'
+import { watchingStatusOf } from './status-of.ts'
 import type { NewsPass } from './news.ts'
 import type { PricePass } from './prices.ts'
 import type { InstrumentAuto } from '../terminal/instrument-auto.ts'
@@ -220,23 +219,10 @@ export function createGuard(deps: GuardDeps): Guard {
     handOn({ watched: { account, login }, fired: stored, now })
     deps.onJudged?.({ accountId: account.id, facts, evaluation, deals: read?.deals ?? [], dealsAtMs, dealsEnds, ordersRead: read === null ? null : { login: read.account.number, orders: read.orders, refused: read.orders_refused.length, connected: read.connected ?? null }, atMs: now.getTime() })
 
-    const locked = [...fired, ...evaluation.alerts].some((alert) => alert.rule === 'R13')
-    status = {
-      state: 'watching', account_id: account.id, login, at, broker_day,
-      unavailable: evaluation.unavailable, unpriced: evaluation.unpriced, scale_differs: evaluation.scaleDiffers, no_recorder: evaluation.noRecorder,
-      budget: budgetStatusOf(evaluation.budget, locked),
-      sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, read?.deals ?? []),
-      prop: evaluation.prop, prop_drawdown: evaluation.propDrawdown, survive: evaluation.survive, open_positions: snapshot.positions.length,
-      trades: settings.max_trades_per_day === null || evaluation.figures === null ? null : { n: positionsOpenedToday(facts, evaluation.figures), max: settings.max_trades_per_day },
-      recorded_at: recording.recordedAt(),
-      moves_at: keepMoves.movesAt(),
-      day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
-      balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null, day_basis: evaluation.basis,
-      reader,
-      calendar: deps.news?.calendar() ?? 'none',
-      price_unjudged: deps.prices?.unjudged() ?? [],
-      weights: { news_active: deps.news?.active() ?? null, drawdown_active: evaluation.drawdown?.active ?? null },
-    }
+    status = watchingStatusOf({
+      account, login, at, brokerDay: broker_day, facts, evaluation, fired, settings, deals: read?.deals ?? [],
+      recordedAt: recording.recordedAt(), movesAt: keepMoves.movesAt(), reader, news: deps.news, prices: deps.prices,
+    })
     // Last, after the alerts are stored and handed on, so a slow bars read never delays the judging: a position
     // closed today takes how far it went, read once per change of MetaTrader's state (EXIT-PRICE part 2, D-477).
     if (read !== null && split !== null && settings.auto_record === 1 && account.archived_at === null) {
