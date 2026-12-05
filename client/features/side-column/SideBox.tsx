@@ -12,7 +12,7 @@ import { Icon } from '../../design/icons/index.ts'
  * plan's scope-warden cut 6 — one slot, not a general API).
  */
 export function SideBox({ marker, title, closeLabel, railLabel, railIcon, railCount, open, onToggle, headAction, children }: {
-  marker: 'data-position-feed' | 'data-sessions-box' | 'data-guard-box' | 'data-wait-box' | 'data-signals-box' | 'data-liked-tips' | 'data-mistakes-box'
+  marker: 'data-position-feed' | 'data-day-results' | 'data-sessions-box' | 'data-guard-box' | 'data-wait-box' | 'data-signals-box' | 'data-liked-tips' | 'data-mistakes-box'
   title: string
   closeLabel: string
   railLabel: string

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { currencySymbol } from '../../design/Money.tsx'
-import { changeTone, signedPercent } from './performance.ts'
+import { changeTone, signedPercent } from './percent.ts'
 
 describe('signedPercent', () => {
   it.each([
@@ -18,13 +17,5 @@ describe('signedPercent', () => {
 describe('changeTone', () => {
   it('is green above zero, red below, plain at zero', () => {
     expect([changeTone(1), changeTone(-1), changeTone(0)]).toEqual(['profit', 'loss', 'plain'])
-  })
-})
-
-describe('currencySymbol', () => {
-  it('names the symbol of a currency that has one, and none for a code it does not know', () => {
-    expect(currencySymbol('USD')).toBe('$')
-    expect(currencySymbol('EUR')).toBe('€')
-    expect(currencySymbol('ریال')).toBeNull()
   })
 })

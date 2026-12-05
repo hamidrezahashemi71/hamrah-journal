@@ -6532,3 +6532,40 @@ rows 4–6 in the box beside a chart's column on «آمار» (and read aloud).
 | **4** | `pointer.hint` (`client/features/stats/locale/fa.ts`) | after a chart's question, its name for the keyboard (read aloud) | use ← and → to read each point | با ← و → هر نقطه را بخوانید |
 | **5** | `pointer.trade(k)` (same) | the box's title on «امید ریاضی در طول زمان»: the trade's number in close order | trade {k} | معاملهٔ {k} |
 | **6** | `pointer.unknown` (same) | a line's value where its R is not known — never a money fallback | not known | نامعلوم *(the «R نامعلوم» of the expectancy tile)* |
+
+## 165. DAY-STATS-1 C2 + C3 — «کارنامهٔ روز», a day's own results in the position feed's slot, and its narrow line in «وضعیت روز» (D-1158) — **PROPOSED** (BATCH 6, session 3; the plan's §6 rows 1–28, every string at once; rows 29–30 added in the build; row 21 reworded by C1's review)
+
+English is the source (O4). Every figure Latin and isolated (`ltr`, D-1157); in an attribute (the rail's name) by `ltrPlain`. A line is pairs (UI_DESIGN_SYSTEM §4): in Farsi the figure comes first where Farsi says it so («11 معامله»), the name first where it reads so («میانگین برد +1.02R»). Not new, not asked: «خرید» / «فروش» (the app's), «در حال خواندن…» and «دوباره» (COMMON). The narrow line in «وضعیت روز» (C3) is built from rows 5, 9 and 10 and the net R — no string of its own. His words: «کارنامهٔ روز», «طبق پلن» (the block of 2026-11-25); «برد», «باخت», «میانگین برد», «میانگین باخت» («آمار»'s §123); «سربه‌سر» (§14); «تا حدی» (HOUG-1's); «پله», «پیرامید» (§43, §69); «جمع کردن» (§75).
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `title` (`client/features/day-results/locale/fa.ts`) | the box's title | The day's results | کارنامهٔ روز *(his)* |
+| **2** | `close` (same) | the box's fold button (its name and tooltip) | Fold the day's results | جمع کردن کارنامهٔ روز |
+| **3** | `rail(r)` (same) | the folded rail's name, every closed trade with an R (`{r}` e.g. −1.42R) | The day's results — net {r}. Press to open. | کارنامهٔ روز — خالص {r}. برای باز کردن بزنید. |
+| **4** | `railNone` (same) | the folded rail's name, no closed trade (or the read on its way) | The day's results. Press to open. | کارنامهٔ روز. برای باز کردن بزنید. |
+| **5** | `trades(n)` (same) | line 1: the day's #trade cards | Trades {n} | {n} معامله |
+| **6** | `ideas(n)` (same) | line 1, only when ideas ≠ trades | Ideas {n} | {n} ایده |
+| **7** | `ideasHint` (same) | the ideas' tooltip | The legs of one pyramid are one idea | پله‌های یک پیرامید یک ایده‌اند |
+| **8** | `open(n)` (same) | line 1, only when one is still open | Open {n} | {n} باز |
+| **9** | `wins(n)` (same) | line 2 (and the narrow line) | Won {n} | {n} برد |
+| **10** | `losses(n)` (same) | line 2 (and the narrow line) | Lost {n} | {n} باخت |
+| **11** | `flat(n)` (same) | line 2, only when one netted exactly 0 | Breakeven {n} | {n} سربه‌سر |
+| **12** | `flatHint` (same) | the breakeven's tooltip | Net exactly 0 | خالص دقیقاً صفر |
+| **13** | `net` (same) | line 3's name, before the money and the R | Net | خالص |
+| **14** | `rOf(n, of)` (same) | line 3, faint after the R, when not every closed trade has one | R for {n} of {of} | R برای {n} از {of} |
+| **15** | `noR` (same) | line 3, when no closed trade has an R | No R | بدون R |
+| **16** | `avgWin` (same) | line 4: a winner's mean R | Average win | میانگین برد |
+| **17** | `avgLoss` (same) | line 4: a loser's mean R | Average loss | میانگین باخت |
+| **18** | `balance` (same) | line 5's name, before start → end | Balance | بالانس |
+| **19** | `changeHint` (same) | the change's tooltip («+0.77%») | The day's profit or loss over the balance it started from — deposits and withdrawals are not in it | سود یا زیان روز نسبت به بالانس شروع روز — واریز و برداشت در آن نیست |
+| **20** | `againstStart` (same) | line 5 with the balance hidden: the % alone | Against the day's start | نسبت به شروع روز |
+| **21** | `movedOtherwise` (same) | one faint line under line 5, when the balance's change differs from the trades' net — **reworded from the plan's «…هم جابه‌جا شد»**: C1's review (NOTE 2) found the difference runs BOTH ways, and an open trade's own costs are among its causes (MINOR 1); «و برداشت» added by C2's review (NOTE 6: a withdrawal moves it too) | The balance's change differs from the trades' net — a close on another day, a result with no trade, a deposit or withdrawal, or an open trade's costs | تغییر بالانس با خالص معامله‌های روز فرق دارد — بستن در روزی دیگر، نتیجهٔ بدون معامله، واریز و برداشت، یا هزینهٔ معاملهٔ باز |
+| **22** | `adherence(yes, of)` (same) | line 6, over the closed trades | Per plan {yes} of {of} | طبق پلن {yes} از {of} *(his)* |
+| **23** | `partly(n)` (same) | line 6, faint, only when > 0 | Partly {n} | {n} تا حدی |
+| **24** | `unanswered(n)` (same) | line 6, faint, only when > 0 — never «نه» | Unanswered {n} | {n} بی‌پاسخ |
+| **25** | `best` (same) | line 7's name, the press | Best trade | بهترین معامله |
+| **26** | `bestGo(side, time)` (same) | the press's name and tooltip; with no side known, the second form | Go to the {side} trade of {time} · Go to the trade of {time} | رفتن به معاملهٔ {side} {time} · رفتن به معاملهٔ {time} |
+| **27** | `none` (same) | the box on a day with no trade | No trade was recorded on this day. | در این روز معامله‌ای ثبت نشد. |
+| **28** | `loadError` (same) | the box when its read failed, before «دوباره» | The day's results were not read. | کارنامهٔ روز خوانده نشد. |
+| **29** | `railPartial(n, of)` (same) — *added in the build: §2.2's rail label* | the folded rail's name when not every closed trade has an R (no figure drawn) | The day's results — R for {n} of {of}. Press to open. | کارنامهٔ روز — R برای {n} از {of}. برای باز کردن بزنید. |
+| **30** | `avgOf(n, of)` (same) — *added in the build: §2.2 line 4's «3 از 5»* | line 4, faint after a side's mean R, when fewer than all its trades have one | {n} of {of} | {n} از {of} |

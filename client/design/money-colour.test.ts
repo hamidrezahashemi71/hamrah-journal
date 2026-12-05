@@ -24,6 +24,7 @@ const MONEY_SHEETS: Readonly<Record<'--loss' | '--profit', readonly string[]>> =
     'client/features/journal/DayTabs.module.css', // a day's tab tinted by its net
     'client/features/journal/MonthHeader.module.css', // the month's net
     'client/features/day-context/ContextToggle.module.css', // the market's fall, pressed DOWN — as his chart's falling candle
+    'client/features/day-results/DayResults.module.css', // «کارنامهٔ روز»: the day's R and its change, each by its own sign (D-1158)
   ],
   '--profit': [
     'client/design/Money.module.css',
@@ -32,6 +33,7 @@ const MONEY_SHEETS: Readonly<Record<'--loss' | '--profit', readonly string[]>> =
     'client/features/day-context/ContextToggle.module.css', // the market's rise, pressed UP
     'client/features/cards/kinds/trade/stops/StopLines.module.css', // a stop past the entry: profit locked in
     'client/features/position-feed/PositionFeed.module.css', // the same lock, in the feed
+    'client/features/day-results/DayResults.module.css',
   ],
 }
 

@@ -529,9 +529,10 @@ Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/
   `aria-expanded` and a label. Each box remembers its own fold. The column is drawn only when it fits (D-625).
 - Users, in order: the mistakes box (SMB7-A, only when a trade carries a core tag) with the day's useful tips under it,
   then sessions, the guard's now (GUARD-BOX-1, D-1141 — today only, under «سشن‌ها», drawn once the guard has said what it
-  is doing), wait list, position feed, shadow signals («گفت‌وگو» left for its own button, D-850). The tips, the guard and the
+  is doing), wait list, position feed — **or, in its slot, «کارنامهٔ روز»** (DAY-STATS-1, D-1158: a past day, and today once
+  ended and flat) — shadow signals («گفت‌وگو» left for its own button, D-850). The tips, the guard and the
   position feed are **today's only**: on any other day the column holds no box of them — no heading, no «فقط امروز», no
-  empty box (UX-11 item 30, D-1069). **The shadow signals are on every day** (SIG-HIST-1, D-1075): a past day's box has
+  empty box (UX-11 item 30, D-1069); the feed's slot holds the day's results there. **The shadow signals are on every day** (SIG-HIST-1, D-1075): a past day's box has
   its own title, **opens folded each time** and remembers no fold; a summary line on top, one line per signal whose time
   and side are its press (`aria-expanded`), the levels under it, hidden while folded. Don't: a box with its own chrome.
 
@@ -566,6 +567,29 @@ Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/G
 - Don't: a fifth emphasised figure; green for "fine"; the now drawn twice in one host; a press to read again anywhere but
   the last read's own box or line (D-1148); a stop of the page's own reading;
   the pause or the stop moved off the end row.
+
+### «کارنامهٔ روز» — a day's own results, in the position feed's slot (DAY-STATS-1)
+Source: `client/features/day-results/DayResultsBox.tsx`, `client/features/day-results/ResultLines.tsx`, `client/features/day-results/ResultsRail.tsx`, `client/features/day-results/view.ts`, `client/features/day-results/place.ts`
+- **Where** (D-1158, `dayResultsPlace` — one pure decision for both hosts): a past day, in the feed's slot (after the waiting
+  list, before the signals); today only once ended by his stop AND MetaTrader holds no open position — "cannot tell" is never
+  flat, so the feed stays; the broker's still-live day after his midnight shows neither; nothing of it on a live day of the
+  simulator's page. Its fold remembered (`hamrah.dayResults`), open unless folded.
+- **Seven lines of pairs** (§4 «The pair», a local pair class): trades (ideas — one pyramid is one idea — only when they
+  differ; «باز» only when one is), W · L (a breakeven — a net of exactly 0 — only when there is one), the net in money and
+  in R (each its own sign and ink; «R برای n از m» faint when not every closed trade has an R, «بدون R» with none), the mean
+  R of a winner and of a loser (a side's «n از m» faint), the balance start → end in ONE left-to-right run with the
+  currency once, and the change over the start toned by the P/L's own sign (none for a start ≤ 0); «طبق پلن n از m» with
+  «تا حدی» and «بی‌پاسخ» faint (an unanswered trade is never «نه»); the best trade by R as a press to its card (the feed's —
+  unfolded, through the filter, flashed once), with two or more closed. A day of no trade says so; a balance that moved by more
+  than its trades says so in one faint line.
+- **The balance hidden** (G8, failing closed — D-1142, D-1144): the net's R alone, «نسبت به شروع روز» and the %, no balance,
+  no money anywhere, no moved line. It follows the balance itself and the header's eye; «آمار»'s own eye is «آمار»'s.
+- **The rail**: the `chart` drawing and the day's net R in its ink — two decimals, «R» faint on its own line; from ±10 R one
+  decimal rounded against him; the figure only when every closed trade has an R (the name then says how many do).
+- **Colour**: `--profit` / `--loss` on the money, the R figures and the change, each with its sign (law 1); every other figure
+  the ordinary ink. No ground, no motion: the box looks the same on a red day and a green day.
+- Don't: a figure counted here (every one is C1's answer, «آمار»'s own functions); a running tally beside an open trade; a
+  partial R sum shown as the day's; money on the rail.
 
 ### «آخرین خواندن از متاتریدر» — the start column before the day (GUARD-BOX-1 C5)
 Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtReadLine.tsx`, `client/features/mt-read/ReadParts.tsx`, `client/features/mt-read/FaintRead.tsx`, `client/features/mt-read/MtReadScope.tsx`, `client/features/mt-read/useReadAgain.ts`, `client/features/side-column/StartColumn.tsx`

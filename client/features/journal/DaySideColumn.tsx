@@ -1,7 +1,10 @@
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import { isPlayedClock } from '../../app/clockKind.ts'
 import type { DayFilter } from '../card-filter/useCardFilter.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
-import { GuardBox, GuardWord } from '../live-guard/index.ts'
+import { DayResultsBox, dayResultsPlace, openPositionsOf } from '../day-results/index.ts'
+import { useDayRules } from '../day-rules/index.ts'
+import { GuardBox, GuardWord, useDayGuard } from '../live-guard/index.ts'
 import { MistakesBox } from '../mistakes-box/MistakesBox.tsx'
 import { MtReadBox } from '../mt-read/index.ts'
 import { useGoToCard } from '../position-feed/index.ts'
@@ -19,7 +22,9 @@ import type { DayView } from './api.ts'
  * day's trades that carry one of Holden's seven mistakes (SMB7-A, R4, D-928 — only when one does) with today's useful
  * tips directly under it (MENTOR-1B, SMB7 item 3, as ruled); then the sessions now (FIELD-3), the guard's now — today only
  * (GUARD-BOX-1, D-1141: under «سشن‌ها», ruled 2026-11-23 15:33) — the waiting list (WAIT-1),
- * today's position events (FIELD-1G, D-624 — today only, UX-11 item 30), and the day's shadow signals (SIG-A, D-856; on every day since SIG-HIST-1, D-1075 — folded on a past day).
+ * in the position events' slot either today's events (FIELD-1G, D-624 — while today is live) or «کارنامهٔ روز», the day's own
+ * results (DAY-STATS-1, D-1158 — a past day, or today once ended and flat: `dayResultsPlace`), and the day's shadow signals
+ * (SIG-A, D-856; on every day since SIG-HIST-1, D-1075 — folded on a past day).
  * On the other side of the day, the start column: «آخرین خواندن از متاتریدر» — today only, nothing while the guard is off
  * (GUARD-BOX-1 C5, D-1143; CLOCK-1's clock goes above it).
  * Moved out of `DayPanel.tsx` whole when a fourth box took that file past its ceiling; «گفت‌وگو» left it for its own
@@ -39,6 +44,10 @@ export function DaySideColumn({ accountId, day, today, currency, view, instrumen
   const signals = useSignals(accountId, day, true) // every day (SIG-HIST-1, D-1075): the day's list, folded on a past day
   const tips = useTips() // today's look, held by the app (MENTOR-1B) — the column reads nothing of its own
   const goTo = useGoToCard(folds, filter)
+  const rules = useDayRules(accountId)
+  const guard = useDayGuard() // today's live read only: a past day's status is a record, never about now
+  const openPositions = openPositionsOf(guard?.live === true ? (guard.alerts.data?.guard ?? null) : null, accountId)
+  const place = dayResultsPlace({ day, localToday: today, rules, openPositions, playedClock: isPlayedClock() })
   return (
     <>
     {day === today && <StartColumn><MtReadBox quiet={<GuardWord accountId={accountId} />} onGo={goTo} /></StartColumn>}
@@ -48,9 +57,11 @@ export function DaySideColumn({ accountId, day, today, currency, view, instrumen
       <SessionsBox />
       {day === today && <GuardBox accountId={accountId} today={today} currency={currency} />}
       <WaitBox accountId={accountId} live={day === today} />
-      {day === today && <PositionFeed accountId={accountId} day={day} view={view} instruments={instruments} folds={folds} filter={filter} />}
+      {place === 'feed' && <PositionFeed accountId={accountId} day={day} view={view} instruments={instruments} folds={folds} filter={filter} />}
+      {(place === 'past' || place === 'ended') && <DayResultsBox key={`${accountId}:${day}`} accountId={accountId} day={day} onGo={goTo} />}
       <SignalsBox key={day} view={signals.data} accountId={accountId} instruments={instruments} today={day === today} />
     </SideColumn>
     </>
   )
 }
+
