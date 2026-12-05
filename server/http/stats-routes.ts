@@ -6,12 +6,13 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import type { Account } from '../../shared/schemas/account.ts'
-import { IdSchema } from '../../shared/schemas/primitives.ts'
+import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { StatsRangeSchema, type CsvAnswer, type StatsExportAnswer, type StatsReport } from '../../shared/schemas/stats.ts'
 import type { StatsFailure } from '../../shared/stats-failure.ts'
 import { AnalyticsRefused, exportAnalytics } from '../analytics/export.ts'
 import { readAnalyticsOn, tablesOf, withReadOnly } from '../analytics/read.ts'
 import { folderOf, maskLogin, nameWithoutLogin } from '../domain/day-export/names.ts'
+import { dayResultsOf } from '../domain/stats/day-results.ts'
 import { statsMarkdown } from '../domain/stats/markdown.ts'
 import { statsOf } from '../domain/stats/report.ts'
 import { StatsRefused } from '../domain/stats/rows.ts'
@@ -37,6 +38,7 @@ export interface StatsDeps extends ExportDeps {
 }
 
 const Params = z.strictObject({ id: IdSchema })
+const DayParams = z.strictObject({ id: IdSchema, day: LocalDaySchema })
 /** Every read reaches back to the account's start: a peak and a carried position need what came before the range. */
 const ACCOUNT_START = '0000-01-01'
 
@@ -79,6 +81,7 @@ export function reportOf({ db, dbFile }: Pick<StatsDeps, 'db' | 'dbFile'>, accou
  * datasets through their one read (`readAnalyticsOn`) on a connection that cannot write; nothing is stored.
  *
  * - `GET  …/accounts/:id?from&to`   the report of a range, by journal day
+ * - `GET  …/accounts/:id/days/:day` «کارنامهٔ روز»: one day's results, counted by the report's own functions (D-1155)
  * - `POST …/accounts/:id/csv`       «ذخیرهٔ CSV»: his folder from Windows' dialog, then the CLI's own `exportAnalytics`
  *                                   into it — the same bytes, the same refusals (never into `data\`, WORK and SIM apart)
  * - `POST …/accounts/:id/ai-export` «خروجی برای AI», the weekly variant: the range's day packages (`exportDays`) and
@@ -100,6 +103,25 @@ export function statsRoutes(deps: StatsDeps) {
       } catch (cause: unknown) {
         if (cause instanceof StatsRefused) return c.json({ error: cause.message }, 409)
         // B3 (D-981): a named failure for the page, the cause and its stack for the log — never a bare «internal error».
+        const failure = statsFailureOfCause(cause)
+        console.error(`${faultLine('GET', c.req.path, cause instanceof Error ? cause : new Error(String(cause)))}\n  → ${failure}`)
+        return c.json({ error: failure } satisfies { error: StatsFailure }, 500)
+      }
+    })
+    /**
+     * «کارنامهٔ روز» (DAY-STATS-1 C1, D-1155): one journal day's results by the report's own functions (`dayResultsOf`) —
+     * a read of that day's datasets alone, on its own read-only connection; its money as it is, the veil the page's.
+     */
+    .get('/accounts/:id/days/:day', zValidator('param', DayParams), (c) => {
+      const { id, day } = c.req.valid('param')
+      const account = accountOf(id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      try {
+        return c.json(withReadOnly(deps.dbFile, (reader) =>
+          dayResultsOf(tablesOf(readAnalyticsOn(reader, { accountId: account.id, from: day, to: day })), { account: whoOfAccount(account), day })))
+      } catch (cause: unknown) {
+        if (cause instanceof StatsRefused) return c.json({ error: cause.message }, 409)
+        // As the report's read (B3, D-981): a named failure for the page, the cause and its stack for the log.
         const failure = statsFailureOfCause(cause)
         console.error(`${faultLine('GET', c.req.path, cause instanceof Error ? cause : new Error(String(cause)))}\n  → ${failure}`)
         return c.json({ error: failure } satisfies { error: StatsFailure }, 500)

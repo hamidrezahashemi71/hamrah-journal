@@ -4,7 +4,7 @@ import { breakoutRows } from './breakout-rows.ts'
 import { breakoutsOf } from './breakouts.ts'
 import { capsOf } from './caps.ts'
 import { captureOf } from './capture.ts'
-import { cellsOf, listsOf, mistakesOf, type ClosedTrade } from './cells.ts'
+import { cellsOf, closedOf, listsOf, mistakesOf, type ClosedTrade } from './cells.ts'
 import { dailyOf } from './daily.ts'
 import { afterPeakDays, dayReadings, equityPoints } from './equity.ts'
 import { executionOf } from './execution.ts'
@@ -16,7 +16,7 @@ import { playsOf } from './plays.ts'
 import { mainTagsOf } from './main-tags.ts'
 import { entryVerdictOf, processOf } from './process.ts'
 import { rollingOf } from './rolling.ts'
-import { dayRows, planRows, tradeRows, whoOf, type DayRow, type PlanRow, type Table, type TradeRow, type Who } from './rows.ts'
+import { dayRows, planRows, tradeRows, whoOf, type DayRow, type PlanRow, type Table, type Who } from './rows.ts'
 import { skillsOf, type SkillRules } from './skills.ts'
 import { speedOf } from './speed.ts'
 import { tradesTableOf } from './trades-table.ts'
@@ -40,9 +40,6 @@ export function missedOf(plans: readonly PlanRow[]): StatsReport['missed'] {
   }
   return counted
 }
-
-const closedOf = (trades: readonly TradeRow[]): ClosedTrade[] =>
-  trades.flatMap((trade) => (trade.closed && trade.net_minor !== null ? [{ ...trade, figure: { net_minor: trade.net_minor, r_hundredths: trade.r_hundredths } }] : []))
 
 /** Closed trades by the #plan they were recorded from. */
 function byPlan(closed: readonly ClosedTrade[]): Map<string, ClosedTrade[]> {

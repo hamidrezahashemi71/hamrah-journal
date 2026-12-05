@@ -7,6 +7,14 @@ import type { TradeRow } from './rows.ts'
 /** A closed trade, with the figure it adds to every cell it is in. */
 export type ClosedTrade = TradeRow & { readonly figure: Figure }
 
+/**
+ * **The closed trades, as «آمار» reads them** — a trade counts once it is closed with its net known (any settling card
+ * closes one in the datasets' reading), its figure the net and the R of `v_trades_enriched`. Shared by the report and the
+ * day's results (DAY-STATS-1 C1, D-1155), so the two never count a different set.
+ */
+export const closedOf = (trades: readonly TradeRow[]): ClosedTrade[] =>
+  trades.flatMap((trade) => (trade.closed && trade.net_minor !== null ? [{ ...trade, figure: { net_minor: trade.net_minor, r_hundredths: trade.r_hundredths } }] : []))
+
 const PLAN_AGE_SHORT_MIN = 10
 const PLAN_AGE_LONG_MIN = 60
 const LOSS_GAP_MIN = 15
