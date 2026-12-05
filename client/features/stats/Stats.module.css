@@ -35,11 +35,12 @@
   font-weight: var(--weight-semibold);
 }
 
-/* A heading with a control at its end on the same line — the trades' eye (D-1144). */
-.headingRow {
-  display: flex;
+/* «آمار»'s own eye beside the period's two dates, on their boxes' line (STATS-EYE-1, D-1156). */
+.rangeEye {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  align-self: flex-end;
+  min-block-size: var(--space-8);
 }
 
 .subheading {

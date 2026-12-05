@@ -10,6 +10,10 @@ export { VEIL } from './veil.ts'
 /** A page that draws one account's money reads that account's rules, and offers its eye (D-1144). */
 export { AccountRules } from './AccountRules.tsx'
 export { VeilEye } from './VeilEye.tsx'
+/** A page's own hide of its money, and its eye — «آمار»'s (STATS-EYE-1, D-1156): never more shown than the rule allows. */
+export { PageMoneyScope } from './PageMoneyScope.tsx'
+export { PageEye } from './PageEye.tsx'
+export type { PageMoney } from './dayRules.ts'
 /** Today's rules as read, and the event that has them read again — for «مکث» (PAUSE-1, D-1122), a pause's one state. */
 export { useDayRules } from './dayRules.ts'
 export { DAY_RULES_CHANGED } from './api.ts'

@@ -89,27 +89,66 @@ test.describe('the balance’s veil on «آمار» — its own account’s', ()
     return { section, net: section.locator('tr[data-trade="trade-1"] [data-cell="net"]') }
   }
 
-  test('shown by its own rules while the app reads another account’s: its money, and no eye', async ({ page }, info) => {
+  // CHANGED BY HIS RULING (2026-12-05 13:58, STATS-EYE-1, D-1156): the eye is «آمار»'s own, ONE, beside the period — no
+  // longer in the trades heading. The same states and the same money; where each case found the eye, it finds it there.
+  test('shown by its own rules while the app reads another account’s: its money, and the page’s eye to hide it', async ({ page }, info) => {
     const other = await accountByApi(page, `Stats veil — the rules’ ${info.project.name}`, NO_RULES)
     const shown = await seeded(page, `Stats veil — shown ${info.project.name}`)
     await showBalanceDuringDay(page, shown)
     await openDayOf(page, other, todayAndYesterday().today) // the app's day rules are this other account's now
     const { section, net } = await tradesOf(page, shown)
     await expect(net).toContainText('942.00')
-    await expect(section.locator('[data-veil-eye]')).toHaveCount(0)
+    await expect(section.locator('[data-veil-eye], [data-page-eye]')).toHaveCount(0)
+    await expect(page.locator(`[data-stats-range] [data-page-eye="${shown}"]`)).toHaveAttribute('aria-label', 'Hide balance')
   })
 
   test('hidden by its own rules: «••••», and its own eye lifts it', async ({ page }, info) => {
     const hidden = await seeded(page, `Stats veil — hidden ${info.project.name}`)
-    const { section, net } = await tradesOf(page, hidden)
+    const { net } = await tradesOf(page, hidden)
     await expect(net).toHaveText('••••·+2.00R') // the money veiled, its R kept (D-667)
-    await section.locator(`[data-veil-eye="${hidden}"]`).click() // drawn once its own read has answered (D-1144)
+    await page.locator(`[data-stats-range] [data-page-eye="${hidden}"]`).click() // drawn once its own read has answered (D-1144)
     await expect(net).toContainText('942.00')
     // One look, wherever it was taken: its day page, reached without a reload, shows the balance it lifted (D-667's look).
     const { today } = todayAndYesterday()
     await page.evaluate((hash) => { window.location.hash = hash }, `#/accounts/${hidden}/${today.slice(0, 7)}?day=${today}`)
     await expect(page.locator('[data-balance-tile] [data-balance-eye]')).toHaveAttribute('aria-pressed', 'false')
     await expect(page.locator('[data-balance-hidden]')).toHaveCount(0)
+  })
+
+  /**
+   * **«آمار»'s own eye: ONE, beside the period, for every block** (STATS-EYE-1, D-1156; the owner's ruling 2026-12-05). The
+   * seeded PROP account's balance is hidden by its rule. The eye's first press is the header's own look, counted once for
+   * the day review; then the page's own hide (the look kept — the day page still shows what he lifted); then shown again
+   * with no second look. Left hidden, the page remembers it: back on «آمار», hidden though the look is held. The table of
+   * states is `day-rules/page-eye.test.ts`'s and `stats/stats-eye.test.ts`'s; this is the journey.
+   */
+  test('one eye beside the period hides every block’s money and remembers it; a hidden balance is lifted by one look', async ({ page }, info) => {
+    const hidden = await seeded(page, `Stats eye — ${info.project.name}`)
+    const { section, net } = await tradesOf(page, hidden)
+    const eye = page.locator(`[data-stats-range] [data-page-eye="${hidden}"]`)
+    await expect(eye).toHaveAttribute('aria-label', 'Show balance')
+    await expect(page.locator('[data-page-eye], [data-veil-eye]')).toHaveCount(1) // one eye on the page: the period's
+    await expect(net).toHaveText('••••·+2.00R')
+    await eye.click() // the look — the header's own
+    await expect(net).toContainText('942.00')
+    await eye.click() // the page's own hide: the look kept
+    await expect(net).toHaveText('••••·+2.00R')
+    await expect(eye).toHaveAttribute('aria-label', 'Show balance')
+    await eye.click() // shown again: no second look
+    await expect(net).toContainText('942.00')
+    const looks = await page.evaluate(() => Object.values(JSON.parse(window.localStorage.getItem('hamrah.balanceReveals') ?? '{}') as Record<string, number>))
+    expect(looks).toEqual([1])
+    await eye.click() // hidden again, and left so
+    await expect(net).toHaveText('••••·+2.00R')
+
+    const { today } = todayAndYesterday()
+    await page.evaluate((hash) => { window.location.hash = hash }, `#/accounts/${hidden}/${today.slice(0, 7)}?day=${today}`)
+    await expect(page.locator('[data-balance-tile] [data-balance-eye]')).toHaveAttribute('aria-pressed', 'false') // the look held
+    await expect(page.locator('[data-balance-hidden]')).toHaveCount(0)
+    await page.evaluate((hash) => { window.location.hash = hash }, `#/stats?account=${hidden}`)
+    await section.locator('summary').click()
+    await expect(net).toHaveText('••••·+2.00R') // remembered: the page's own hide, though the look is held
+    await expect(eye).toHaveAttribute('aria-label', 'Show balance')
   })
 
   /**

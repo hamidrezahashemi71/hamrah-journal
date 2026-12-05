@@ -33,6 +33,14 @@ const NONE: DayRulesState = { accountId: null, status: 'failed', today: null, un
 
 export const DayRulesContext = createContext<DayRulesState>(NONE)
 
+/**
+ * **A page's own hide** (STATS-EYE-1, D-1156): a page with its own eye — «آمار» — may veil every figure under it, whatever
+ * the rule says and whatever look he holds (`hidden`). It never shows more than the rule: `by-rule` leaves the rule alone.
+ * Outside such a page — the day page, the cards, the guard — `by-rule`, and nothing changes.
+ */
+export type PageMoney = 'by-rule' | 'hidden'
+export const PageMoneyContext = createContext<PageMoney>('by-rule')
+
 /** The day the rules are of: the account's broker day, or his own when the server could name none (no clock). */
 export const rulesDay = (today: DayRulesToday | null): string => today?.day ?? localDay()
 export const revealKey = (accountId: string, day: string): string => `${accountId}:${day}`
@@ -51,14 +59,20 @@ export interface BalanceVeil {
   readonly off: boolean
   /** He pressed the eye to look, this session, today. */
   readonly revealed: boolean
+  /** This account's rules, read or failed — not on their way, not another account's: a look here lifts its own (D-1144). */
+  readonly canLook: boolean
   readonly reveal: () => void
   readonly hide: () => void
-  /** Whether a figure of `day` is veiled now. Without a day: the balance itself, which is always today's. */
+  /**
+   * Whether a figure of `day` is veiled now. Without a day: the balance itself, which is always today's. Always while a
+   * page's own hide is on (`PageMoneyContext`, D-1156); `off` and `revealed` stay the rule's.
+   */
   readonly veiled: (day?: string) => boolean
 }
 
 export function useBalanceVeil(accountId: string | null): BalanceVeil {
   const state = useContext(DayRulesContext)
+  const page = useContext(PageMoneyContext)
   const mine = accountId !== null && state.accountId === accountId
   const day = rulesDay(state.today)
   const revealed = mine && state.revealed.has(revealKey(accountId, day))
@@ -71,10 +85,11 @@ export function useBalanceVeil(accountId: string | null): BalanceVeil {
   return {
     off,
     revealed,
+    canLook: mine && state.status !== 'loading',
     reveal: state.reveal,
     hide: state.hide,
     // Today's and later: in the half hour his tab is a day ahead of the broker's, its cards are still the live day's.
-    veiled: (of?: string) => off && !revealed && (of === undefined || of >= from),
+    veiled: (of?: string) => page === 'hidden' || (off && !revealed && (of === undefined || of >= from)),
   }
 }
 

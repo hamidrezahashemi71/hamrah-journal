@@ -1415,7 +1415,12 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   balance's veil the page draws no money** but the trade table's rows of past days (STATS-HIDE-1, D-1150): each money figure
   «••••» with its R beside it, the two charts with an R drawn in R with both chips held (disabled — no word added), the
   curve's axis «••••» and no currency, its shape kept, the cap tiles' sums «••••» and their % kept — one answer for the page,
-  the balance's own (`StatsMoneyScope`), so a tile, an axis and a legend never disagree. **A chart says the column under
+  the balance's own (`StatsMoneyScope`), so a tile, an axis and a legend never disagree. **«آمار»'s own eye** (STATS-EYE-1,
+  D-1156; `day-rules/PageEye.tsx`): ONE eye — the header's, its words — beside the period's two dates, for every block; it
+  hides the page's money whatever the balance's rule says (this browser remembers it, `hamrah.statsMoney`) and shows no more
+  than the rule allows: a balance the rule hides is lifted by the header's own look, counted once, and a hide never ends that
+  look; no eye while its account's rules are on their way or are another account's. R and % stay; the exports carry the
+  money whatever the eye says. **A chart says the column under
   the pointer** (UX-13 item 5, D-1154; `charts/ChartPointer.tsx`, on the three charts): the frame one Tab stop
   named by its question and how to read it, ← → a column (left to right in both languages), Esc and leaving hide it; a
   hairline and a ring on each line there, a box beside it in the page's direction, never outside the frame — the date

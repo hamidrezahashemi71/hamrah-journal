@@ -9,10 +9,11 @@ import type { RollingPoint } from '../../../shared/schemas/stats-expectancy.ts'
 import type { StatsReport } from '../../../shared/schemas/stats.ts'
 import { localDay } from '../../../shared/time.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
-import { DayRulesContext, type DayRulesState } from '../day-rules/dayRules.ts'
+import { DayRulesContext, PageMoneyContext, type DayRulesState } from '../day-rules/dayRules.ts'
 import { VEIL } from '../day-rules/veil.ts'
 import { MoneyR } from './MoneyR.tsx'
 import { amount, block, expectancy, pair, REPORT, text } from './stats-fixture.ts'
+import { StatsMoneyScope, useStatsMoney } from './statsMoney.tsx'
 import { StatsBody } from './StatsPage.tsx'
 
 /**
@@ -139,6 +140,42 @@ describe('«آمار» with the balance hidden', () => {
   it('fails closed outside a page that says whose money it is — a MoneyR alone is «••••»', () => {
     const alone = text(renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(MoneyR, { figure: pair(942, 200, 1), currency: 'USD' }))))
     expect(alone).toBe(`${VEIL}·+2.00R`)
+  })
+})
+
+/**
+ * **«آمار» hidden by its own eye** (STATS-EYE-1, D-1156): under the page's own hide every block follows it, though the
+ * rule shows the balance or a look lifted it — the trade table EVERY row, a past day's too; the answer the pointer's box and
+ * its aria-live line read is the scope's (`charts/pointer.ts` draws no money while it is veiled). The exports are not the
+ * page. Red-proofs: the page's hide ignored by the veil (every place); the trade table's rows read without it.
+ */
+const pageHidden = (rules: DayRulesState): string =>
+  renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(DayRulesContext, { value: rules },
+    createElement(PageMoneyContext, { value: 'hidden' }, createElement(StatsBody, { report: FULL })))))
+const hiddenByPage = [pageHidden(rulesOf('shown')), pageHidden(rulesOf('hidden', FULL.account_id, { revealed: new Set([`${FULL.account_id}:${TODAY}`]) }))]
+
+describe('«آمار» hidden by its own eye (STATS-EYE-1, D-1156)', () => {
+  it.each(PLACES)('%s: none, though the rule shows it or a look lifted it', (_place, of) => {
+    for (const markup of hiddenByPage) expect(moneyIn(of(markup))).toEqual([])
+  })
+
+  it('the trade table too, EVERY row — a past day’s money as well (D-1018 hides today’s alone; the page’s eye all)', () => {
+    expect(moneyIn(block('trades', shown)).length).toBeGreaterThan(0) // the same rows, shown
+    for (const markup of hiddenByPage) expect(moneyIn(block('trades', markup))).toEqual([])
+  })
+
+  it('the answer the pointer’s box and its aria-live line read: veiled under the page’s hide, whatever the rule', () => {
+    const answer = (money: 'by-rule' | 'hidden'): string => {
+      const Probe = () => createElement('i', null, useStatsMoney())
+      return text(renderToStaticMarkup(createElement(DayRulesContext, { value: rulesOf('shown') },
+        createElement(PageMoneyContext, { value: money }, createElement(StatsMoneyScope, { accountId: FULL.account_id, children: createElement(Probe) })))))
+    }
+    expect([answer('by-rule'), answer('hidden')]).toEqual(['shown', 'veiled'])
+  })
+
+  it('the exports are not the page: «ذخیرهٔ CSV» and «خروجی برای AI» read no veil and no eye', () => {
+    const source = fs.readFileSync(path.join(import.meta.dirname, 'StatsExports.tsx'), 'utf8')
+    expect(source).not.toMatch(/day-rules|useBalanceVeil|useStatsMoney|PageMoney|statsChoice/)
   })
 })
 

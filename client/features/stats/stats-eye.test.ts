@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
@@ -7,19 +7,21 @@ import type { StatsReport } from '../../../shared/schemas/stats.ts'
 import { localDay } from '../../../shared/time.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import { DayRulesContext, type DayRulesState } from '../day-rules/dayRules.ts'
+import { PageEye, PageMoneyScope, type PageMoney } from '../day-rules/index.ts'
 import { REPORT } from './stats-fixture.ts'
+import { STATS_MONEY_KEY, readStatsChoice, writeStatsChoice } from './statsChoice.ts'
 import { StatsBody } from './StatsPage.tsx'
 
 /**
- * **«آمار» reads the veil of the account it shows, and offers that account's eye** (the owner, 2026-12-04, decision 1 of
- * BATCH 5's report; D-1144). Item 0 (D-1142) made the switch fail closed, so «آمار» for an account other than the one
- * whose day rules the app reads — the day page's, else the last one he was on — drew its money hidden with no eye to
- * lift it; nor had «آمار» an eye for the rules account itself.
+ * **«آمار»'s own eye, above its blocks** (STATS-EYE-1, D-1156; the owner's ruling 2026-12-05, session 1's question 1: «آمار»
+ * gets its own show / hide). Before it, D-1144 put the account's eye in the trades heading, and only while the rule hid
+ * the balance. CHANGED BY THAT RULING: D-1144's six cases here asserted the eye in the trades section; the eye is now ONE
+ * control beside the period, for every block, so each case asserts it there — the same states, the same money, never
+ * loosened — and the table grows by the page's own hide.
  *
- * Static markup (D-034): the body under the rules around it. That the page puts its own account's rules around it, and
- * that their read then decides, is `e2e/stats.spec.ts`'s; `AccountRules` itself, `day-rules/account-rules.test.ts`'s.
- * Written before the fix: RED on the old code for the eye. The eye's two bounds (data-integrity-reviewer, findings 1 and
- * 3): none outside its own account's rules, none while their read is on its way.
+ * Static markup (D-034): the page's pieces as `AccountStats` puts them — the page's hide (`PageMoneyScope`) around the period's
+ * row with its eye (`PageEye`) and the body. That the page holds its choice, remembers it and wires the eye is
+ * `e2e/stats.spec.ts`'s; the presses and the look counted once, `day-rules/page-eye.test.ts`'s.
  */
 // Today by his clock: while the page's own read is on its way, today is his tab's day (D-1142) — the rows are today's.
 const TODAY = localDay()
@@ -38,46 +40,88 @@ const rules = (accountId: string, shown: boolean, over: Partial<DayRulesState> =
   unveiled: false, revealed: new Set(), reveal: () => undefined, hide: () => undefined, ...over,
 })
 
-const page = (state: DayRulesState, accountId: string): string =>
-  renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(DayRulesContext, { value: state }, createElement(StatsBody, { report: report(accountId) }))))
+const page = (state: DayRulesState, accountId: string, money: PageMoney = 'by-rule'): string =>
+  renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(DayRulesContext, { value: state },
+    createElement(PageMoneyScope, { money, children: createElement(Fragment, null,
+      createElement('div', { 'data-stats-range': '' }, createElement(PageEye, { accountId, onMoney: () => undefined })),
+      createElement(StatsBody, { report: report(accountId) })) }))))
 
-/** The trades section alone: the money «آمار» veils today. */
+/** The trades section alone, and the period's row alone. */
 const trades = (markup: string): string => /data-stats-section="trades"[\s\S]*?<\/section>/.exec(markup)?.[0] ?? ''
+const range = (markup: string): string => /<div data-stats-range="">[\s\S]*?<\/div>/.exec(markup)?.[0] ?? ''
+const LOOKED = { revealed: new Set([`${SHOWN}:${TODAY}`]) }
 
-describe('«آمار» and the balance’s veil', () => {
+describe('«آمار» and the balance’s veil — one eye, beside the period', () => {
   it('under another account’s rules: not that answer taken for its own — hidden, and no eye (it would lift the other)', () => {
-    const section = trades(page(rules(RULES, true), SHOWN))
-    for (const figure of MONEY) expect(section).not.toContain(figure)
-    expect(section).not.toContain('data-veil-eye')
+    const markup = page(rules(RULES, true), SHOWN)
+    for (const figure of MONEY) expect(trades(markup)).not.toContain(figure)
+    expect(markup).not.toMatch(/data-(page|veil)-eye/)
   })
 
   it('its own rules on their way: hidden, and no eye yet', () => {
-    const section = trades(page(rules(SHOWN, false, { status: 'loading', today: null }), SHOWN))
-    for (const figure of MONEY) expect(section).not.toContain(figure)
-    expect(section).not.toContain('data-veil-eye')
+    const markup = page(rules(SHOWN, false, { status: 'loading', today: null }), SHOWN)
+    for (const figure of MONEY) expect(trades(markup)).not.toContain(figure)
+    expect(markup).not.toMatch(/data-(page|veil)-eye/)
   })
 
   it('its own rules’ read failed: hidden (fails closed), and the eye to lift it', () => {
-    const section = trades(page(rules(SHOWN, false, { status: 'failed', today: null }), SHOWN))
-    for (const figure of MONEY) expect(section).not.toContain(figure)
-    expect(section).toMatch(/<button[^>]*aria-label="Show balance"[^>]*data-veil-eye="acct-on-stats"/)
+    const markup = page(rules(SHOWN, false, { status: 'failed', today: null }), SHOWN)
+    for (const figure of MONEY) expect(trades(markup)).not.toContain(figure)
+    expect(range(markup)).toMatch(/<button[^>]*aria-label="Show balance"[^>]*data-page-eye="acct-on-stats"/)
   })
 
   it('the rules account with its balance hidden: hidden, and the eye to lift it', () => {
-    const section = trades(page(rules(SHOWN, false), SHOWN))
-    for (const figure of MONEY) expect(section).not.toContain(figure)
-    expect(section).toMatch(/<button[^>]*aria-label="Show balance"[^>]*data-veil-eye="acct-on-stats"/)
+    const markup = page(rules(SHOWN, false), SHOWN)
+    for (const figure of MONEY) expect(trades(markup)).not.toContain(figure)
+    expect(range(markup)).toMatch(/<button[^>]*aria-label="Show balance"[^>]*data-page-eye="acct-on-stats"/)
   })
 
   it('a look: the money in the page, and the eye hides it again', () => {
-    const section = trades(page(rules(SHOWN, false, { revealed: new Set([`${SHOWN}:${TODAY}`]) }), SHOWN))
-    for (const figure of MONEY) expect(section).toContain(figure)
-    expect(section).toMatch(/<button[^>]*aria-pressed="false"[^>]*aria-label="Hide balance"[^>]*data-veil-eye="acct-on-stats"/)
+    const markup = page(rules(SHOWN, false, LOOKED), SHOWN)
+    for (const figure of MONEY) expect(trades(markup)).toContain(figure)
+    expect(range(markup)).toMatch(/<button[^>]*aria-pressed="false"[^>]*aria-label="Hide balance"[^>]*data-page-eye="acct-on-stats"/)
   })
 
-  it('shown by its own read: the money in the page, and no eye', () => {
-    const section = trades(page(rules(SHOWN, true), SHOWN))
-    for (const figure of MONEY) expect(section).toContain(figure)
-    expect(section).not.toContain('data-veil-eye')
+  it('shown by its own read: the money in the page, and the eye to hide it', () => {
+    const markup = page(rules(SHOWN, true), SHOWN)
+    for (const figure of MONEY) expect(trades(markup)).toContain(figure)
+    expect(range(markup)).toMatch(/<button[^>]*aria-pressed="false"[^>]*aria-label="Hide balance"[^>]*data-page-eye="acct-on-stats"/)
+  })
+
+  it('the page hidden by its own eye — shown by the rule, or by a look — no money, and the eye to show it again', () => {
+    for (const state of [rules(SHOWN, true), rules(SHOWN, false, LOOKED)]) {
+      const markup = page(state, SHOWN, 'hidden')
+      for (const figure of MONEY) expect(trades(markup)).not.toContain(figure)
+      expect(range(markup)).toMatch(/<button[^>]*aria-pressed="true"[^>]*aria-label="Show balance"[^>]*data-page-eye="acct-on-stats"/)
+    }
+  })
+
+  it('the eye is the page’s, ONE: none left in the trades heading', () => {
+    expect(trades(page(rules(SHOWN, false), SHOWN))).not.toMatch(/data-(page|veil)-eye/)
+    expect(page(rules(SHOWN, false), SHOWN).match(/<button[^>]*data-page-eye/g)).toHaveLength(1)
+  })
+})
+
+describe('«آمار»’s choice, remembered by this browser', () => {
+  const memory = (held: Record<string, string> = {}) => ({
+    held,
+    getItem: (key: string): string | null => held[key] ?? null,
+    setItem: (key: string, value: string): void => { held[key] = value },
+  })
+  const refusing = { getItem: (): string | null => { throw new Error('blocked') }, setItem: (): void => { throw new Error('blocked') } }
+
+  it('is the rule’s unless this browser said hidden — and says it back', () => {
+    const storage = memory()
+    expect(readStatsChoice(() => storage)).toBe('by-rule')
+    expect(writeStatsChoice(() => storage, 'hidden')).toBe(true)
+    expect(storage.held).toEqual({ [STATS_MONEY_KEY]: 'hidden' })
+    expect(readStatsChoice(() => storage)).toBe('hidden')
+    writeStatsChoice(() => storage, 'by-rule')
+    expect([storage.held[STATS_MONEY_KEY], readStatsChoice(() => storage)]).toEqual(['shown', 'by-rule'])
+  })
+
+  it('a storage that throws reads as the rule’s and writes nothing — never an error', () => {
+    expect(readStatsChoice(() => refusing)).toBe('by-rule')
+    expect(writeStatsChoice(() => refusing, 'hidden')).toBe(false)
   })
 })
