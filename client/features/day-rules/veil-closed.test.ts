@@ -96,7 +96,7 @@ describe('with the day\'s rules read failed', () => {
     prop: null, reader: 'never', recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
   }
   const answer: AlertsAnswer = { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: watching }
-  const guard: DayGuard = { alerts: { data: answer, error: null, loading: false, reload: () => undefined }, weights: { state: 'none' }, live: true }
+  const guard: DayGuard = { alerts: { data: answer, error: null, loading: false, reload: () => undefined }, weights: { state: 'none' }, live: true, ownRead: true }
   function Box() {
     const now = useGuardNow({ accountId: MINE, today: TODAY, currency: 'USD', noInstrument: false })
     return now === null ? null : createElement(GuardNow, { now, words: en, host: 'box' })

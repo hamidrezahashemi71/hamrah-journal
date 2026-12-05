@@ -4,7 +4,7 @@ import type { DayFilter } from '../card-filter/useCardFilter.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 import { DayResultsBox, dayResultsPlace, openPositionsOf } from '../day-results/index.ts'
 import { useDayRules } from '../day-rules/index.ts'
-import { GuardBox, GuardWord, useDayGuard } from '../live-guard/index.ts'
+import { GuardBox, GuardWord, todaysStatus, useDayGuard } from '../live-guard/index.ts'
 import { MistakesBox } from '../mistakes-box/MistakesBox.tsx'
 import { MtReadBox } from '../mt-read/index.ts'
 import { useGoToCard } from '../position-feed/index.ts'
@@ -45,8 +45,7 @@ export function DaySideColumn({ accountId, day, today, currency, view, instrumen
   const tips = useTips() // today's look, held by the app (MENTOR-1B) — the column reads nothing of its own
   const goTo = useGoToCard(folds, filter)
   const rules = useDayRules(accountId)
-  const guard = useDayGuard() // today's live read only: a past day's status is a record, never about now
-  const openPositions = openPositionsOf(guard?.live === true ? (guard.alerts.data?.guard ?? null) : null, accountId)
+  const openPositions = openPositionsOf(todaysStatus(useDayGuard()), accountId)
   const place = dayResultsPlace({ day, localToday: today, rules, openPositions, playedClock: isPlayedClock() })
   return (
     <>

@@ -6,4 +6,4 @@
 export { GuardBox } from './GuardBox.tsx'
 export { GuardWord } from './GuardWord.tsx'
 /** The day panel's one read of the guard — «کارنامهٔ روز» reads today's open positions from it (DAY-STATS-1, D-1158). */
-export { useDayGuard } from './dayGuard.tsx'
+export { todaysStatus, useDayGuard } from './dayGuard.tsx'
