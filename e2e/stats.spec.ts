@@ -171,7 +171,13 @@ test.describe('the balance’s veil on «آمار» — its own account’s', ()
 
     const shown = await seeded(page, `Stats pointer — shown ${info.project.name}`)
     await showBalanceDuringDay(page, shown)
+    // Both accounts before the page's first load: «آمار» reads its list of accounts once, so the hash-only goto below to an
+    // account made after it found none and drew the journal's oldest instead — alone that was one of this spec's, hidden
+    // alike, and the case passed; in the gate's shard 2 it was another spec's, with no trade (red in both projects, the gate
+    // of 2026-12-05 on d0b47cb2). The title says which account is drawn, so a fallback cannot pass for it again.
+    const hidden = await seeded(page, `Stats pointer — hidden ${info.project.name}`)
     await page.goto(`/#/stats?account=${shown}`)
+    await expect(page.getByText(`Statistics — Stats pointer — shown ${info.project.name}`, { exact: true })).toBeVisible()
     await expect(frame).toBeVisible()
     await expect(tooltip).toHaveCount(0)
     // The chart stands below the 720-px window: a mouse sent to a box under the fold reaches no element. In view first.
@@ -197,8 +203,8 @@ test.describe('the balance’s veil on «آمار» — its own account’s', ()
     await expect(curve.locator('[data-chart-tooltip]')).toContainText(`${today} ·`)
     await expect(curve.locator('[data-chart-row="Balance"]')).not.toContainText('••••')
 
-    const hidden = await seeded(page, `Stats pointer — hidden ${info.project.name}`)
     await page.goto(`/#/stats?account=${hidden}`)
+    await expect(page.getByText(`Statistics — Stats pointer — hidden ${info.project.name}`, { exact: true })).toBeVisible()
     await expect(frame).toBeVisible()
     await frame.focus()
     await expect(tooltip).toContainText('trade 22')
