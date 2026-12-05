@@ -95,7 +95,8 @@ test('a lesson’s tags: the row’s «…», the chip, the filter, and the form
   const row = page.locator(`[data-lesson-id="${lesson.id}"]`)
   await row.locator('[data-card-menu]').click()
   await page.locator(`[data-card-menu-content] [data-tag-option="${name}"]`).click()
-  await page.keyboard.press('Escape')
+  // The pick closes the menu by itself (UX-13 item 1, his ruling) — the Esc after it replaced by the menu having closed.
+  await expect(page.locator('[data-card-menu-content]')).toHaveCount(0)
   await expect(row.locator(`[data-lesson-tags] [data-tag="${name}"]`)).toBeVisible()
   await expect.poll(carried).toEqual([tag.id])
 
@@ -123,7 +124,8 @@ test('a lesson’s tags: the row’s «…», the chip, the filter, and the form
   await expect(form).toBeVisible()
   await form.locator('[data-lesson-form-tags] [data-card-menu]').click()
   await page.locator(`dialog [data-card-menu-content] [data-tag-option="${name}"]`).click()
-  await page.keyboard.press('Escape')
+  // Closed by the pick: an Esc here would reach the form and ask the unsaved-edits question (UX-13 item 1).
+  await expect(page.locator('dialog [data-card-menu-content]')).toHaveCount(0)
   await expect(form.locator('[data-lesson-tags]')).toHaveCount(0)
   await page.locator('[data-lesson-save]').click()
   await dialogClosed(page)

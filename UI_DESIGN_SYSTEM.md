@@ -453,7 +453,7 @@ Source: `client/design/HeaderMenuSearch.tsx`, `client/design/menuSearch.ts` · E
   scrolled inside; what stands after it in the menu stays in view.
 - A list folded under one item (`HeaderMenuFold`, UX-10A item 1): one press opens or folds it, the menu stays open, `aria-expanded` says which, the chevron turned by the page's direction — «زیر کارتی قدیمی‌تر»'s cards, folded by default.
 - **Inside a modal** (TAG-2, D-1085): the menu is drawn inside the `<dialog>` its trigger sits in (`portalTargetOf`), for a modal's page is inert — the lesson form's tags; anywhere else on `body`, as every card's. Esc closes the menu, never the modal under it (Radix takes it first, D-149).
-- **His tags, one component** (TAG-2, D-1084): `TagPicker` (sections — one «برچسب‌ها», or one per account by its name — ticks that keep the menu open, «مدیریت برچسب‌ها») and `TagChipList` (`of` `card` | `lesson`) live in `client/features/tags` behind its `index.ts`; a card's header and a lesson's row and form use them. Don't: a second tag picker or chip.
+- **His tags, one component** (TAG-2, D-1084): `TagPicker` (sections — one «برچسب‌ها», or one per account by its name — a search box always at the top, the tags four rows high with the ticked first, a pick that closes the menu (UX-13 item 1, D-1153), «مدیریت برچسب‌ها») and `TagChipList` (`of` `card` | `lesson`) live in `client/features/tags` behind its `index.ts`; a card's header and a lesson's row and form use them. Don't: a second tag picker or chip.
 
 ### RecentChanges
 Source: `client/design/RecentChanges.tsx` · Exports: `RecentChanges`, `DisclosureButton`

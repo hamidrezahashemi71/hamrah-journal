@@ -4,5 +4,6 @@
  * copy. The card's own callers (`CardList`, `ReadScreen`) predate the door and reach the files as the baseline records.
  */
 export { TagChipList } from './TagChips.tsx'
-export { TagPicker, useTagTicks, type TagSection } from './TagMenu.tsx'
+export { TagPicker, useTagTicks } from './TagMenu.tsx'
+export type { TagSection } from './tagRows.ts'
 export { TAG_WORDS } from './locale/index.ts'

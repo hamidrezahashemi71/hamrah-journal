@@ -9,6 +9,10 @@ const en = {
   menuTags: 'Tags',
   archived: 'archived',
   manage: 'Manage tags…',
+  /** The menu's search box, its placeholder and its name (UX-13 item 1) — §164, PROPOSED. */
+  search: 'Find a tag',
+  /** Under the box when no tag's name holds what is typed. */
+  noMatch: 'No tag by that name.',
   noTags: 'No tags yet — make them in Settings → Tags.',
   saveError: 'The tags were not saved.',
   /** Settings → «برچسب‌ها». */

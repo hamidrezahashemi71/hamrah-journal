@@ -43,9 +43,8 @@ test('a tag made in Settings goes on a card from its «…» menu, shows folded,
   await row.locator('[data-card-menu]').click()
   const menu = page.locator('[data-card-menu-content]')
   await menu.locator('[data-tag-option="news"]').click()
-  // The tick saves at once and leaves the menu open; Esc closes it.
-  await expect(menu).toBeVisible()
-  await page.keyboard.press('Escape')
+  // The pick saves at once and closes the menu — one tag a visit (UX-13 item 1, his ruling; the old "stays open, Esc closes
+  // it" replaced, not loosened).
   await expect(menu).toHaveCount(0)
   // A day opens folded: the chip is on the folded card's header.
   await expect(row.locator('[data-card-tags] [data-tag="news"]')).toContainText('📰 news')
@@ -311,6 +310,65 @@ test('the strip is small; while a filter is on one line says so and stays in vie
   await expect(line).toHaveCount(0)
   await expect(button).toBeFocused()
   await expect(page.locator('ol > li[data-card-id]')).toHaveCount(13)
+})
+
+test('the tag menu: the box has the focus, an empty Enter writes nothing, a search narrows and Enter picks, ticked first, four rows high, a letter on a row lands in the box (UX-13 item 1)', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Tag search', NO_RULES)
+  const ids = new Map<string, string>()
+  for (const name of ['news', 'هم‌جهت روند', 'خلاف روند', 'London', 'NY open', 'swing']) ids.set(name, await tag(page, accountId, name))
+  const note = await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: 'Searching tags.' })
+  const carried = async (): Promise<string[]> =>
+    ((await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json()) as { tags: Record<string, string[]> }).tags[note.id] ?? []
+
+  await openDayOf(page, accountId, today)
+  const row = cardRow(page, 'Searching tags.')
+  const menu = page.locator('[data-card-menu-content]')
+  const search = menu.locator('[data-menu-search]')
+  await row.locator('[data-card-menu]').click()
+  await expect(search).toBeFocused()
+  // Enter on the empty box: nothing written, the menu still open (data-integrity-reviewer's MAJOR 1 on the plan).
+  await page.keyboard.press('Enter')
+  await expect(menu).toBeVisible()
+  expect(await carried()).toEqual([])
+  // Four rows high: the fifth tag is below the list's edge until scrolled.
+  const list = menu.locator('[data-menu-list]')
+  const edge = await list.boundingBox()
+  const fifth = await menu.locator('[data-tag-option="NY open"]').boundingBox()
+  if (edge === null || fifth === null) throw new Error('the list and its fifth row have a size')
+  expect(edge.height).toBeLessThanOrEqual(4 * 28 + 1)
+  expect(fifth.y).toBeGreaterThanOrEqual(edge.y + edge.height - 1)
+  // A search narrows by any part of the name, the way he writes it: «همجهت» with no half-space finds «هم‌جهت روند».
+  await page.keyboard.type('همجهت')
+  await expect(menu.locator('[data-tag-option]')).toHaveCount(1)
+  await expect(menu.locator('[data-tag-option="هم‌جهت روند"]')).toHaveAttribute('data-enter', '')
+  await page.keyboard.press('Enter')
+  await expect(menu).toHaveCount(0)
+  await expect.poll(carried).toEqual([ids.get('هم‌جهت روند')])
+  await expect(row.locator('[data-card-menu]')).toBeFocused()
+
+  // Open again: the query is gone, the ticked tag is the first row; with the pointer resting on a row, a letter lands in the box.
+  await row.locator('[data-card-menu]').click()
+  await expect(search).toHaveValue('')
+  await expect(menu.locator('[data-tag-option]').first()).toHaveAttribute('data-tag-option', 'هم‌جهت روند')
+  await expect(menu.locator('[data-tag-option]').first()).toHaveAttribute('aria-checked', 'true')
+  await menu.locator('[data-tag-option="London"]').hover()
+  await expect(menu.locator('[data-tag-option="London"]')).toBeFocused()
+  await page.keyboard.type('sw')
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('sw')
+  await expect(menu.locator('[data-tag-option]')).toHaveCount(1)
+  // A press on a row picks it and closes the menu: one tag a visit.
+  await menu.locator('[data-tag-option="swing"]').click()
+  await expect(menu).toHaveCount(0)
+  await expect.poll(carried).toEqual([ids.get('هم‌جهت روند'), ids.get('swing')])
+  // No match says so; Esc closes the menu, nothing written.
+  await row.locator('[data-card-menu]').click()
+  await page.keyboard.type('zzz')
+  await expect(menu).toContainText('No tag by that name.')
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  expect(await carried()).toEqual([ids.get('هم‌جهت روند'), ids.get('swing')])
 })
 
 test.describe('on a phone', () => {
