@@ -59,6 +59,9 @@ const box = async (locator: Locator) => {
 }
 
 test('the pause press opens its menu; «15 minutes» pauses and says until when; the early play asks once, «Stay paused» keeps it', async ({ page }, testInfo) => {
+  // This run's day ends at his own midnight (no login): from 23:45 a 15-minute pause would pass it, and the menu rightly shuts
+  // it (`choiceRows`) — as «Until…» below, this case needs a timed pause that still fits the day.
+  test.skip(new Date(Date.now() + 20 * 60_000).getDate() !== new Date().getDate(), 'within 20 minutes of his midnight: «15 minutes» is shut')
   await openToday(page, `Pause (${testInfo.project.name})`)
   await expect(page.locator('[data-day-pause]')).toHaveAttribute('aria-label', 'Pause')
   await expect(page.locator('[data-day-pause]')).toHaveAttribute('aria-haspopup', 'menu')
@@ -135,6 +138,9 @@ test('«Until…» opens a time box whose keys are its own: a typed "1" stays in
  * The #note under a card stays open. (S6's ✖ row in the send dialog is `plan-executor.spec`'s; its words, the send-gates tests'.)
  */
 test('while paused every door of a new plan is shut and says why — the bar, N then 2, «Duplicate», a form left open', async ({ page }, testInfo) => {
+  // Its subject is a timed pause's sentence («paused until …»): the server refuses one that would pass the day's end — his own
+  // midnight here (no login) — so near it this case has no pause to take (as «Until…» and «15 minutes»).
+  test.skip(new Date(Date.now() + 20 * 60_000).getDate() !== new Date().getDate(), 'within 20 minutes of his midnight: no 15-minute pause fits the day')
   const accountId = await openToday(page, `Pause doors (${testInfo.project.name})`)
   const { today } = todayAndYesterday()
   const plan = await postCard(page, {
@@ -150,7 +156,7 @@ test('while paused every door of a new plan is shut and says why — the bar, N 
   await page.keyboard.press('2')
   const form = page.getByRole('dialog')
   await form.locator('textarea').first().fill('a plan half written')
-  const paused = await page.request.put(`/api/day-mood/accounts/${accountId}/day-pause`, { data: { until: 'minutes', minutes: 30 } })
+  const paused = await page.request.put(`/api/day-mood/accounts/${accountId}/day-pause`, { data: { until: 'minutes', minutes: 15 } })
   expect(paused.status()).toBe(201)
   await page.keyboard.press('Control+Enter')
   await expect(form.locator('[data-form-refusal]')).toContainText(/^The day is paused until \d\d:\d\d — no new plan until then\. Your text is kept\.$/)
@@ -222,7 +228,9 @@ test('a hand trade opened inside a pause wears «opened during a pause» — a t
 /** The stop (PAUSE-1 §2.7, D-1123): the square says what ending does before why, and Enter as it opens ends nothing. */
 test('the square asks first: what ending does — the pause too — and Enter as it opens does not end the day', async ({ page }, testInfo) => {
   await openToday(page, `Pause stop (${testInfo.project.name})`)
-  await pause(page, '60')
+  // The open pause: any pause ends with the day, and it is never shut. A timed one is shut once it would pass the day's end —
+  // here his own midnight (no login) — so '60' left this case red from 23:00 (BATCH 6's gate of 2026-12-05, both projects).
+  await pause(page, 'resumed')
   const square = page.locator('[data-day-end]')
   await expect(square).toHaveAttribute('aria-label', 'End the day')
   await square.click()
@@ -254,7 +262,7 @@ for (const width of [1280, 390] as const) {
     // budget's and the notices' rows are the guard's now. PAUSE-1 point 8: the presses stay on the end row, unmoved.
     await expect(strip.locator('[data-strip-row]')).toHaveCount(2)
     for (const state of ['not paused', 'paused'] as const) {
-      if (state === 'paused') await pause(page, '30')
+      if (state === 'paused') await pause(page, 'resumed') // the open pause: its press is the same play, never shut by the hour
       const press = strip.locator(state === 'paused' ? '[data-day-pause-resume]' : '[data-day-pause]')
       await expect(endRow.locator(state === 'paused' ? '[data-day-pause-resume]' : '[data-day-pause]')).toHaveCount(1)
       const [guard, end, glyph] = [await box(guardRow), await box(endRow), await box(press)]
