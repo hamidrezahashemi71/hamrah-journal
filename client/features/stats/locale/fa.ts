@@ -24,6 +24,8 @@ const fa: Words<typeof en> = {
     UNKNOWN: 'خطای سرور — جزئیاتش در لاگ سرور ثبت شد',
   },
   accountsError: (why: string): string => `حساب‌ها خوانده نشد: ${why}`,
+  /** §166 — PROPOSED (D-1162). */
+  unknownAccount: 'هیچ‌یک از حساب‌های باز شما این نشانی را ندارد.',
   empty: 'در این بازه معامله‌ای نیست — بازه را بزرگ‌تر کنید، یا اول یک معامله ثبت کنید.',
   mode: { SIM: 'شبیه‌ساز', MECHANICAL: 'مکانیکی' },
   small: 'نمونه کم',

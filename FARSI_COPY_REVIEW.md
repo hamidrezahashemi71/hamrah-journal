@@ -6569,3 +6569,11 @@ English is the source (O4). Every figure Latin and isolated (`ltr`, D-1157); in 
 | **28** | `loadError` (same) | the box when its read failed, before «دوباره» | The day's results were not read. | کارنامهٔ روز خوانده نشد. |
 | **29** | `railPartial(n, of)` (same) — *added in the build: §2.2's rail label* | the folded rail's name when not every closed trade has an R (no figure drawn) | The day's results — R for {n} of {of}. Press to open. | کارنامهٔ روز — R برای {n} از {of}. برای باز کردن بزنید. |
 | **30** | `avgOf(n, of)` (same) — *added in the build: §2.2 line 4's «3 از 5»* | line 4, faint after a side's mean R, when fewer than all its trades have one | {n} of {of} | {n} از {of} |
+
+## 166. BATCH 7 session 1 — «آمار» for an address naming no open account; the #note's folded day and time; a live trade's sign (D-1162 …) — **PROPOSED** (asked once, in one table, before this session's last commit)
+
+English is the source (O4). Figures Latin and isolated (`ltr`, D-1157). Reused, not new: «بازگشت به حساب‌ها» (`COMMON_WORDS.backToAccounts`, approved).
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `unknownAccount` (`client/features/stats/locale/fa.ts`) | «آمار» opened at an address that names none of his open accounts (made in another tab, archived, deleted) — the one quiet line above «بازگشت به حساب‌ها»; no figures | No open account of yours has this address. | هیچ‌یک از حساب‌های باز شما این نشانی را ندارد. |

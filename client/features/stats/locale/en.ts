@@ -19,6 +19,8 @@ const en = {
   },
   /** The accounts list, which shared «The statistics could not be read» with the report until B3. */
   accountsError: (why: string): string => `The accounts could not be read: ${why}`,
+  /** An address naming none of his open accounts (D-1162) — `FARSI_COPY_REVIEW.md` §166, PROPOSED. */
+  unknownAccount: 'No open account of yours has this address.',
   /** Nothing in the range: says what to do next (UX rule 8). */
   empty: 'No trade in this range — widen the range, or record a trade first.',
   mode: { SIM: 'Simulator', MECHANICAL: 'Mechanical player' },

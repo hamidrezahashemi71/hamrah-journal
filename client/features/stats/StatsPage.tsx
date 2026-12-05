@@ -8,7 +8,8 @@ import { readLastAccount } from '../../app/landing.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
+import { Button, Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { listAccounts } from '../accounts/api.ts'
 import { AccountRules, PageEye, PageMoneyScope } from '../day-rules/index.ts'
 import { IdentityHeader } from '../routine/IdentityHeader.tsx'
@@ -27,6 +28,7 @@ import { RollingBlock } from './RollingBlock.tsx'
 import { STATS_SECTIONS, type StatsSectionId } from './sections.ts'
 import { SkillTiles } from './SkillTiles.tsx'
 import { StatsExports } from './StatsExports.tsx'
+import { statsAccountOf } from './statsAccount.ts'
 import { useStatsChoice } from './statsChoice.ts'
 import { StatsMoneyScope } from './statsMoney.tsx'
 import { useStatsUnit } from './unit.ts'
@@ -34,25 +36,38 @@ import { SpeedBlock, VersusBlock } from './VersusSpeed.tsx'
 import styles from './Stats.module.css'
 
 /**
- * **«آمار» — the statistics page** (STATS-1A, D-893; `#/stats?account=:id`). One account — the one the address names,
- * else the sidebar's — over a range of journal days, by default its whole life to today: two date boxes, no presets
+ * **«آمار» — the statistics page** (STATS-1A, D-893; `#/stats?account=:id`). One account — the one the address names (an
+ * address naming none of his open accounts is said, with no figures: D-1162), else the sidebar's — over a range of journal days, by default its whole life to today: two date boxes, no presets
  * (scope-warden's cut). Everything on it is the server's report of ANALYTICS-1's datasets (`readStats`); the page
  * draws and computes nothing. Re-read when the account or the range changes.
  */
 export function StatsPage({ accountId }: { readonly accountId: string | null }) {
   const accounts = useResource(listAccounts, [])
   const words = useWords(STATS_WORDS)
-  const listed = accounts.data?.filter((account) => account.archived_at === null) ?? []
-  const wanted = accountId ?? readLastAccount(() => window.localStorage)
-  const account = listed.find((one) => one.id === wanted) ?? listed[0] ?? null
+  // An address naming none of his open accounts is said, never answered with another's figures (`statsAccountOf`, D-1162).
+  const account = statsAccountOf(accounts.data, accountId, readLastAccount(() => window.localStorage))
+  const named = account === 'unknown' ? null : account
   return (
     <div className={styles.page}>
-      <Toolbar title={account === null ? words.title : `${words.title} — ${account.name}`} />
+      <Toolbar title={named === null ? words.title : `${words.title} — ${named.name}`} />
       <div className={styles.body}>
         {accounts.error !== null ? <p className={styles.error} role="alert">{words.accountsError(accounts.error)}</p>
+          : account === 'unknown' ? <UnknownAccount />
           : account === null ? <Skeleton variant="sync-rows" label={words.title} />
           : <AccountStats key={account.id} account={account} />}
       </div>
+    </div>
+  )
+}
+
+/** An address naming none of his open accounts (D-1162): one quiet line and the way back to them — no account's figures. */
+export function UnknownAccount() {
+  const words = useWords(STATS_WORDS)
+  const common = useWords(COMMON_WORDS)
+  return (
+    <div className={styles.unknown} data-stats-unknown-account>
+      <p className={styles.quiet}>{words.unknownAccount}</p>
+      <Button variant="secondary" onClick={() => { window.location.hash = '#/accounts' }}>{common.backToAccounts}</Button>
     </div>
   )
 }
