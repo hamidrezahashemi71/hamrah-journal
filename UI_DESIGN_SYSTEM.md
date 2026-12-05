@@ -569,7 +569,7 @@ Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/G
   the pause or the stop moved off the end row.
 
 ### «کارنامهٔ روز» — a day's own results, in the position feed's slot (DAY-STATS-1)
-Source: `client/features/day-results/DayResultsBox.tsx`, `client/features/day-results/ResultLines.tsx`, `client/features/day-results/ResultsRail.tsx`, `client/features/day-results/view.ts`, `client/features/day-results/place.ts`
+Source: `client/features/day-results/DayResultsBox.tsx`, `client/features/day-results/DayResultsLine.tsx`, `client/features/day-results/ResultLines.tsx`, `client/features/day-results/ResultsRail.tsx`, `client/features/day-results/view.ts`, `client/features/day-results/place.ts`
 - **Where** (D-1158, `dayResultsPlace` — one pure decision for both hosts): a past day, in the feed's slot (after the waiting
   list, before the signals); today only once ended by his stop AND MetaTrader holds no open position — "cannot tell" is never
   flat, so the feed stays; the broker's still-live day after his midnight shows neither; nothing of it on a live day of the
@@ -588,6 +588,10 @@ Source: `client/features/day-results/DayResultsBox.tsx`, `client/features/day-re
   decimal rounded against him; the figure only when every closed trade has an R (the name then says how many do).
 - **Colour**: `--profit` / `--loss` on the money, the R figures and the change, each with its sign (law 1); every other figure
   the ordinary ink. No ground, no motion: the box looks the same on a red day and a green day.
+- **At a narrow width** (C3, D-1159; `client/features/day-results/DayResultsLine.tsx`): on a past day, while the column is
+  not drawn, one line in «وضعیت روز»'s reserved guard row — «11 معامله 5 برد 6 باخت −1.42R», `--text-faint` `--text-xs`,
+  every figure isolated and none toned, the R only when every closed trade has one; the row's own ellipsis. Plain text: no
+  press, no tooltip. Blank with the column drawn, on a day with no #trade, and on today (the row is the guard's).
 - Don't: a figure counted here (every one is C1's answer, «آمار»'s own functions); a running tally beside an open trade; a
   partial R sum shown as the day's; money on the rail.
 

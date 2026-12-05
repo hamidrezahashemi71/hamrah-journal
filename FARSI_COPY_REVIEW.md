@@ -6533,7 +6533,7 @@ rows 4–6 in the box beside a chart's column on «آمار» (and read aloud).
 | **5** | `pointer.trade(k)` (same) | the box's title on «امید ریاضی در طول زمان»: the trade's number in close order | trade {k} | معاملهٔ {k} |
 | **6** | `pointer.unknown` (same) | a line's value where its R is not known — never a money fallback | not known | نامعلوم *(the «R نامعلوم» of the expectancy tile)* |
 
-## 165. DAY-STATS-1 C2 + C3 — «کارنامهٔ روز», a day's own results in the position feed's slot, and its narrow line in «وضعیت روز» (D-1158) — **PROPOSED** (BATCH 6, session 3; the plan's §6 rows 1–28, every string at once; rows 29–30 added in the build; row 21 reworded by C1's review)
+## 165. DAY-STATS-1 C2 + C3 — «کارنامهٔ روز», a day's own results in the position feed's slot, and its narrow line in «وضعیت روز» (D-1158, D-1159) — **APPROVED AS PROPOSED by the owner 2026-12-05 16:47** (all 30 rows, asked once in one table before the last commit; BATCH 6, session 3; the plan's §6 rows 1–28, every string at once; rows 29–30 added in the build; row 21 reworded by C1's review)
 
 English is the source (O4). Every figure Latin and isolated (`ltr`, D-1157); in an attribute (the rail's name) by `ltrPlain`. A line is pairs (UI_DESIGN_SYSTEM §4): in Farsi the figure comes first where Farsi says it so («11 معامله»), the name first where it reads so («میانگین برد +1.02R»). Not new, not asked: «خرید» / «فروش» (the app's), «در حال خواندن…» and «دوباره» (COMMON). The narrow line in «وضعیت روز» (C3) is built from rows 5, 9 and 10 and the net R — no string of its own. His words: «کارنامهٔ روز», «طبق پلن» (the block of 2026-11-25); «برد», «باخت», «میانگین برد», «میانگین باخت» («آمار»'s §123); «سربه‌سر» (§14); «تا حدی» (HOUG-1's); «پله», «پیرامید» (§43, §69); «جمع کردن» (§75).
 

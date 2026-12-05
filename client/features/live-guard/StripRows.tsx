@@ -4,7 +4,8 @@ import styles from './AlertStrip.module.css'
 
 /**
  * **The strip's two rows above the alerts, always drawn** (FIELD-3 item 2, D-638 — amended by GUARD-BOX-1, D-1141, from
- * four rows to two): the guard's one faint line (`GuardLine`, which owns its reserved row and its disclosure), and
+ * four rows to two): the guard's one faint line (`GuardLine`, which owns its reserved row and its disclosure — today; on any
+ * other day the row is the strip's, holding a past day's results in one faint line, DAY-STATS-1 C3, D-1159), and
  * «پایان روز»'s line. Each is one line high on every day — today with its words, a past day or a read still on its way
  * blank — so the cards below start at the same height whatever the day holds (BUG-2's reserved rows, D-569). What the
  * budget's, the notices' and the guard's own rows said is the guard's now (the side box, or the faint line's press).

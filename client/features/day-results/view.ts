@@ -70,7 +70,7 @@ export interface DayResultsView {
 export function dayResultsView(results: DayResults, { veiled }: { veiled: boolean }): DayResultsView {
   const { trades, closed, adherence, best, balance } = results
   const net = closed.net
-  const everyR = net !== null && net.r_hundredths !== null && net.r_n === closed.n ? net.r_hundredths : null
+  const everyR = everyROf(closed)
   const lines: Line[] = trades.n === 0 ? [{ key: 'none' }] : [
     { key: 'trades', trades: trades.n, ideas: trades.ideas_n === trades.n ? null : trades.ideas_n, open: trades.open_n > 0 ? trades.open_n : null },
     { key: 'outcomes', wins: closed.wins.n, losses: closed.losses.n, flat: closed.flat_n > 0 ? closed.flat_n : null },
@@ -86,8 +86,23 @@ export function dayResultsView(results: DayResults, { veiled }: { veiled: boolea
   if (closed.n >= 2 && best !== null && bestR !== null) {
     lines.push({ key: 'best', cardId: best.card_id, r: rFigure(bestR), direction: best.direction, occurredAt: best.occurred_at })
   }
-  const narrow = trades.n === 0 ? null : { trades: trades.n, wins: closed.wins.n, losses: closed.losses.n, r: everyR === null ? null : signedR(everyR) }
-  return { lines, rail: railOf(closed.n, net, everyR), narrow }
+  return { lines, rail: railOf(closed.n, net, everyR), narrow: narrowOf(results) }
+}
+
+/**
+ * The narrow line's figures (C3, D-1159) — the host's own read of them, with no veil to ask: they hold no money. Null on a
+ * day with no #trade; the R only when every closed trade has one.
+ */
+export function narrowOf({ trades, closed }: DayResults): Narrow | null {
+  if (trades.n === 0) return null
+  const everyR = everyROf(closed)
+  return { trades: trades.n, wins: closed.wins.n, losses: closed.losses.n, r: everyR === null ? null : signedR(everyR) }
+}
+
+/** The day's net R only when EVERY closed trade has one (M4) — never a partial sum passed off as the day's. */
+function everyROf(closed: DayResults['closed']): number | null {
+  const net = closed.net
+  return net !== null && net.r_hundredths !== null && net.r_n === closed.n ? net.r_hundredths : null
 }
 
 type Net = DayResults['closed']['net']

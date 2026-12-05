@@ -54,6 +54,14 @@
   color: var(--text-faint);
 }
 
+/* The narrow line (C3, D-1159): in «وضعیت روز»'s reserved row while the column is not drawn — plain faint text, every
+   figure in the same ink (a faint line is faint; the sign carries it), cut with the row's own ellipsis if ever too long. */
+.narrow {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The best trade's press (the feed's own: to its card, unfolded, through the filter, flashed once). */
 .best {
   display: inline-flex;

@@ -5,7 +5,8 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * `FARSI_COPY_REVIEW.md` §165 — **PROPOSED** (DAY-STATS-1 C2 + C3, BATCH 6 session 3; the plan's §6, every string at once).
+ * `FARSI_COPY_REVIEW.md` §165 — **APPROVED AS PROPOSED by the owner 2026-12-05 16:47** (DAY-STATS-1 C2 + C3, BATCH 6
+ * session 3; the plan's §6, every string at once).
  * His words reused: «کارنامهٔ روز» and «طبق پلن» (his, the block of 2026-11-25), «برد» / «باخت» / «میانگین برد» /
  * «میانگین باخت» («آمار»'s §123), «سربه‌سر» (§14), «خالص» (the review's), «تا حدی» (HOUG-1's), «پله» / «پیرامید» (§43, §69),
  * «جمع کردن» (§75), «خرید» / «فروش» (the app's). Figures Latin and isolated (`ltr`, D-1157).

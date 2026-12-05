@@ -306,7 +306,7 @@ test('at 1280 there is no box: the faint line is a press, and it opens the same 
   await expect(page.locator('[data-guard-disclosure]')).toHaveCount(0)
 })
 
-test('a past day has no box, and its faint line\'s row is blank', async ({ page }) => {
+test('a past day has no box, and its faint line\'s row is blank — at 1280 too, on a day with no #trade', async ({ page }) => {
   await page.setViewportSize(WIDE)
   const { accountId, yesterday } = await guardedDay(page, 'Guard box past')
   await openDayOf(page, accountId, yesterday)
@@ -315,4 +315,12 @@ test('a past day has no box, and its faint line\'s row is blank', async ({ page 
   await expect(page.locator('[data-strip-row="guard"]')).toBeEmpty()
   await expect(page.locator('[data-start-column]')).toHaveCount(0)
   await expect(page.locator('[data-mt-read]')).toHaveCount(0)
+  // Changed by design, DAY-STATS-1 C3 (D-1159): a past day's row is its results' narrow line while the column is not drawn —
+  // and a day with no #trade has none. Read once the line's own read has answered, so blank is its answer, not its wait.
+  await expect(page.locator('[data-day-results-line="none"]')).toBeVisible()
+  const read = page.waitForResponse((response) => /\/api\/stats\/accounts\/[^/]+\/days\/[^/]+$/.test(new URL(response.url()).pathname))
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await read
+  await expect(page.locator('[data-day-results]')).toHaveCount(0)
+  await expect(page.locator('[data-strip-row="guard"]')).toBeEmpty()
 })

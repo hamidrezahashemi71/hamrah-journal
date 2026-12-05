@@ -15,7 +15,8 @@ import { goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
  * results are answered in the browser with his own 2026-11-24 (C1's figures, recounted to the cent); that the route counts
  * them as «آمار» does is `day-results.integration.test.ts`'s pin, and that the box words them right is `view.test.ts`'s. The
  * guard's status is answered as `guard-box.spec.ts` answers it (a test run starts no guard, D-386). This is the screen:
- * where the box stands, its rail, its press, and when today's box appears — the cards, the rules and the day's end are real.
+ * where the box stands, its rail, its press, and when today's box appears — the cards, the rules and the day's end are real;
+ * and, at a narrow width, its one faint line in «وضعیت روز»'s reserved row (C3, D-1159).
  */
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 const WIDE = { width: 1440, height: 900 }
@@ -169,4 +170,29 @@ test('today, ended by his stop: the feed stays while a position is open, and the
   await expect(box(page)).toHaveAttribute('data-day-results', 'open')
   await expect(page.locator('[data-position-feed]')).toHaveCount(0)
   await expect(box(page).locator('[data-day-results-line]')).toHaveText(LINES)
+})
+
+test('at 1280 a past day\'s results are one faint line in «وضعیت روز»\'s reserved row; with the column drawn the row is blank', async ({ page }) => {
+  await page.setViewportSize(WIDE)
+  const { yesterday } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Results narrow', NO_RULES)
+  await answerResults(page)
+  await openDayOf(page, accountId, yesterday)
+  const row = page.locator('[data-strip-row="guard"]')
+  // The column drawn: the box beside the day, the row blank.
+  await expect(box(page).locator('[data-day-results-line]')).toHaveText(LINES)
+  await expect(row).toBeEmpty()
+
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await expect(page.locator('[data-day-results]')).toHaveCount(0)
+  await expect(row).toHaveText('Trades 11 Won 5 Lost 6 −1.42R')
+  // Plain faint text: no press, no colour — the R's sign carries it.
+  await expect(row.locator('button')).toHaveCount(0)
+  const faint = await tokenColour(page, '--text-faint')
+  await expect(row.locator('[data-day-results-narrow]')).toHaveCSS('color', faint)
+  await expect(row.locator('bdi').last()).toHaveCSS('color', faint)
+  // One line, never wrapped: the row is as high as its line.
+  const [line, rowBox] = [await row.locator('[data-day-results-narrow]').boundingBox(), await row.boundingBox()]
+  if (line === null || rowBox === null) throw new Error('the line and its row are drawn')
+  expect(line.height).toBeLessThanOrEqual(rowBox.height + 0.5)
 })
