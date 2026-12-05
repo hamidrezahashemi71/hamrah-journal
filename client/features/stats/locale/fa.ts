@@ -171,6 +171,12 @@ const fa: Words<typeof en> = {
     notYet: (n: number, needed: number): string => `با ${String(needed)} معاملهٔ بسته رسم می‌شود — تا الان ${String(n)}.`,
     latest: 'آخرین',
   },
+  // §164 (UX-13A, PROPOSED).
+  pointer: {
+    hint: 'با ← و → هر نقطه را بخوانید',
+    trade: (k: number): string => `معاملهٔ ${String(k)}`,
+    unknown: 'نامعلوم',
+  },
   plays: {
     title: 'به تفکیک پلی',
     columns: { play: 'پلی', winRate: 'نرخ برد', expectancy: 'امید ریاضی', net: 'خالص' },

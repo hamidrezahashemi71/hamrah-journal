@@ -31,4 +31,15 @@ describe('drawRolling', () => {
     expect(drawing?.w20).toHaveLength(2)
     expect(drawing?.yTicks.map((tick) => tick.value)).toEqual([40, 0, -20])
   })
+
+  it('hands each trade of the shorter window as a column: its x, and each line’s y there or null (UX-13 item 5)', () => {
+    const drawing = drawRolling([point(20, 300, 40), point(21, 100, null), point(22, 200, -20)], [point(21, 150, 15), point(22, 250, 25)], 'r')
+    expect(drawing?.columns.map((column) => column.k)).toEqual([20, 21, 22])
+    expect(drawing?.columns.map((column) => column.x)).toEqual([SIZE.left, 312, SIZE.width - SIZE.right])
+    expect(drawing?.columns[1]?.w20, 'no R: no ring, never one at 0').toBeNull()
+    expect(drawing?.columns[0]?.w50, 'the longer window not full yet').toBeNull()
+    // 170 px of plot over 0.60R (0.40 to −0.20): the longer window's 0.25R sits 43 px under the top (42.5).
+    expect(drawing?.columns[2]?.w50).toBe(SIZE.top + 43)
+    expect(drawing?.columns[0]?.w20, 'the top of the range').toBe(SIZE.top)
+  })
 })

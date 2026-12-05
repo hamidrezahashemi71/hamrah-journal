@@ -1415,7 +1415,13 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   balance's veil the page draws no money** but the trade table's rows of past days (STATS-HIDE-1, D-1150): each money figure
   «••••» with its R beside it, the two charts with an R drawn in R with both chips held (disabled — no word added), the
   curve's axis «••••» and no currency, its shape kept, the cap tiles' sums «••••» and their % kept — one answer for the page,
-  the balance's own (`StatsMoneyScope`), so a tile, an axis and a legend never disagree. **Bars and a line
+  the balance's own (`StatsMoneyScope`), so a tile, an axis and a legend never disagree. **A chart says the column under
+  the pointer** (UX-13 item 5, D-1154; `charts/ChartPointer.tsx`, «امید ریاضی در طول زمان» first): the frame one Tab stop
+  named by its question and how to read it, ← → a column (left to right in both languages), Esc and leaving hide it; a
+  hairline and a ring on each line there, a box beside it in the page's direction, never outside the frame — the date
+  (Gregorian and Jalali), each line's value by its legend's word in the unit shown, from the point's own integers; the
+  same words read aloud. **While the money is veiled the box says no money**: R whatever the switch, «نامعلوم» where the R is
+  not known, «••••» where a figure has none (`charts/pointer.ts`, its unit test). **Bars and a line
   share one axis** when they are one measure (the daily P&L and its running total, STATS-1C B2): bars in `--chart-equity`
   growing from zero, their sign told by their side of it, the line `--chart-balance` — never a profit or loss tint.
   **The expectancy tile's second line** (PLAYS-1C, D-1003): trades whose risk he typed afterwards, kept apart under a

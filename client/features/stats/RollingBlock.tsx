@@ -24,7 +24,7 @@ export function RollingBlock({ report, unit, onUnit }: { report: StatsReport; un
       {w20.length === 0 ? <p className={styles.quiet}>{words.notYet(report.closed_n, ROLLING_WINDOWS.w20)}</p> : (
         <>
           <UnitToggle name="stats-unit-rolling" unit={drawn} money={money} onChange={onUnit} currency={report.currency} />
-          <RollingChart w20={w20} w50={w50} unit={drawn} currency={report.currency} />
+          <RollingChart w20={w20} w50={w50} unit={drawn} money={money} currency={report.currency} />
         </>
       )}
     </section>

@@ -13,6 +13,18 @@ export interface RollingDrawing {
   readonly zeroY: number
   readonly yTicks: readonly YTick[]
   readonly xTicks: readonly { readonly x: number; readonly day: string; readonly k: number }[]
+  /**
+   * Each trade of the shorter window, left to right — its x, and the y of each line drawn there, null where that line has
+   * no value (UX-13 item 5: the pointer's columns; the projection's own numbers, no new arithmetic).
+   */
+  readonly columns: readonly RollingColumn[]
+}
+
+export interface RollingColumn {
+  readonly k: number
+  readonly x: number
+  readonly w20: number | null
+  readonly w50: number | null
 }
 
 const plotWidth = SIZE.width - SIZE.left - SIZE.right
@@ -43,7 +55,13 @@ export function drawRolling(w20: readonly RollingPoint[], w50: readonly RollingP
     }
     return found.filter((run) => run.length > 0).map((run) => run.map((mark) => `${String(mark.x)},${String(mark.y)}`).join(' '))
   }
+  const yOf = (point: RollingPoint | undefined): number | null => {
+    const value = point === undefined ? null : rollingValue(point, unit)
+    return value === null ? null : y(value)
+  }
+  const longer = new Map(w50.map((point) => [point.k, point]))
   return {
+    columns: w20.map((point) => ({ k: point.k, x: x(point.k), w20: yOf(point), w50: yOf(longer.get(point.k)) })),
     w20: runs(w20),
     w50: runs(w50),
     zeroY: y(0),

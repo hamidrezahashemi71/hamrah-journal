@@ -146,7 +146,7 @@ describe('a money draw on «آمار» is a named one', () => {
   // Every file of the page that draws money itself (`Money`, `formatMinor`) — each behind the page's veil or a row's (D-1018).
   // A new block that draws money must say how it is hidden, and be named here: the list is the place that holds it. Its
   // helpers (`.ts`) are read too — a money string built outside a component is still drawn (the review's M1).
-  const NAMED = ['KpiRow.tsx', 'MoneyR.tsx', 'TradeTable.tsx', 'charts/DailyChart.tsx', 'charts/EquityChart.tsx', 'charts/RollingChart.tsx']
+  const NAMED = ['KpiRow.tsx', 'MoneyR.tsx', 'TradeTable.tsx', 'charts/DailyChart.tsx', 'charts/EquityChart.tsx', 'charts/RollingChart.tsx', 'charts/pointer.ts']
   const root = path.resolve(import.meta.dirname)
   const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? files(path.join(dir, entry.name))

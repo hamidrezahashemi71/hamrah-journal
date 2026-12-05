@@ -178,6 +178,15 @@ const en = {
     notYet: (n: number, needed: number): string => `Drawn from ${String(needed)} closed trades — ${String(n)} so far.`,
     latest: 'latest',
   },
+  /** A chart says the column under the pointer (UX-13 item 5) — §164, PROPOSED. */
+  pointer: {
+    /** After a chart's question, its name for the keyboard. */
+    hint: 'use ← and → to read each point',
+    /** The rolling chart's column: the trade's number in close order. */
+    trade: (k: number): string => `trade ${String(k)}`,
+    /** A line with no value at that point — an R not known, never a money fallback. */
+    unknown: 'not known',
+  },
   plays: {
     title: 'By play',
     columns: { play: 'Play', winRate: 'Win rate', expectancy: 'Expectancy', net: 'Net' },

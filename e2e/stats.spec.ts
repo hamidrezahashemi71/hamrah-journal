@@ -111,4 +111,57 @@ test.describe('the balance’s veil on «آمار» — its own account’s', ()
     await expect(page.locator('[data-balance-tile] [data-balance-eye]')).toHaveAttribute('aria-pressed', 'false')
     await expect(page.locator('[data-balance-hidden]')).toHaveCount(0)
   })
+
+  /**
+   * **A chart says the trade under the pointer** (UX-13 item 5, D-1154): «امید ریاضی در طول زمان» with three trades of
+   * the shorter window — the report's own, its rolling points put in (a journal cannot hold a closed trade without the
+   * sync). The box follows the mouse and ← →, Esc hides it; behind the account's veil every value is R, «not known» where
+   * the R is not, and no money. Which value and which side are `charts/pointer.test.ts`'s.
+   */
+  test('a chart says the trade under the pointer, by the mouse and by ← →; behind the veil, in R', async ({ page }, info) => {
+    const { today, yesterday } = todayAndYesterday()
+    const point = (k: number, day: string, net_minor: number, r_hundredths: number | null) => ({ k, day, mean: { net_minor, r_hundredths, r_n: 1 } })
+    const rolling = { w20: [point(20, yesterday, 12_550, 30), point(21, today, -3_700, -100), point(22, today, 800, null)], w50: [] }
+    await page.route('**/api/stats/accounts/**', async (route: Route) => {
+      const response = await route.fetch()
+      const report = (await response.json()) as Record<string, unknown>
+      await route.fulfill({ response, json: { ...report, rolling } })
+    })
+    const frame = page.locator('[data-stats-section="rolling"] [data-chart-ltr]')
+    const tooltip = frame.locator('[data-chart-tooltip]')
+
+    const shown = await seeded(page, `Stats pointer — shown ${info.project.name}`)
+    await showBalanceDuringDay(page, shown)
+    await page.goto(`/#/stats?account=${shown}`)
+    await expect(frame).toBeVisible()
+    await expect(tooltip).toHaveCount(0)
+    const box = await frame.locator('svg').boundingBox()
+    if (box === null) throw new Error('the rolling chart is not drawn')
+    await page.mouse.move(box.x + 2, box.y + box.height / 2)
+    await expect(tooltip).toContainText(`${yesterday} ·`)
+    await expect(tooltip).toContainText('trade 20')
+    await expect(tooltip).toContainText('+125.50')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 60) // off the chart: the box goes
+    await expect(tooltip).toHaveCount(0)
+    await frame.focus() // one Tab stop: the latest trade
+    await expect(tooltip).toContainText('trade 22')
+    await expect(tooltip).toContainText('+8.00')
+    await page.keyboard.press('ArrowLeft')
+    await expect(tooltip).toContainText('trade 21')
+    await expect(tooltip).toContainText('−37.00')
+    await page.keyboard.press('Escape')
+    await expect(tooltip).toHaveCount(0)
+
+    const hidden = await seeded(page, `Stats pointer — hidden ${info.project.name}`)
+    await page.goto(`/#/stats?account=${hidden}`)
+    await expect(frame).toBeVisible()
+    await frame.focus()
+    await expect(tooltip).toContainText('trade 22')
+    await expect(tooltip).toContainText('not known') // its R not known: never its money
+    await page.keyboard.press('ArrowLeft')
+    await expect(tooltip).toContainText('−1.00R')
+    await page.keyboard.press('ArrowLeft')
+    await expect(tooltip).toContainText('+0.30R')
+    await expect(tooltip).not.toContainText('125.50')
+  })
 })

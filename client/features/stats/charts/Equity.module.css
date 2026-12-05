@@ -95,6 +95,58 @@
   stroke-width: 1.5;
 }
 
+/* UX-13 item 5 (D-1154): a chart that says the column under the pointer — the frame one Tab stop, the box beside the
+   column inside it, a hairline and a ring on each line there (the line's own stroke, the page's fill). */
+.pointed {
+  position: relative;
+  max-inline-size: 560px;
+  border-radius: var(--radius-sm);
+}
+
+.hairline {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.ring {
+  fill: var(--bg-page);
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+}
+
+.tooltip {
+  position: absolute;
+  inset-block-start: var(--space-1);
+  inline-size: 200px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+.tipTitle,
+.tipRow {
+  margin: 0;
+}
+
+.tipTitle {
+  color: var(--text-secondary);
+}
+
+/* What the box says, read aloud — seen by no one. */
+.live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .legend {
   list-style: none;
   margin: 0;

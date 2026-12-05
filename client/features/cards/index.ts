@@ -4,6 +4,8 @@ export type { CardSeed } from './kinds/types.ts'
 export { useSettlingCards } from './settlements/settlements.ts'
 /** The clock a card shows, read off its own stamp — for a feature that names a card by its time (DAY-PIN-1). */
 export { clockTime } from './time.ts'
+/** Hundredths of R as the trade card prints them — for «آمار»'s chart pointer (UX-13 item 5, D-1154). */
+export { signedR } from './kinds/trade/outcome/excursionText.ts'
 /** What on a card has a press of its own — and so a menu of its own (UX-12 item 7). */
 export { OWN_CLICK_SELECTOR } from './cardClick.ts'
 /** A plan's three price marks, «E · SL · TP» — the folded card's and «پنل پلن‌ها»'s, one set (UX-12 item 10; PANEL-2). */
