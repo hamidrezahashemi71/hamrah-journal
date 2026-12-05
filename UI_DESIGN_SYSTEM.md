@@ -440,9 +440,17 @@ Source: `client/design/PointMenu.tsx` · Exports: `PointMenu`
 - Don't: an entry that is not also in the card's «…» — a right click alone is not discoverable, and touch has none.
 
 ### HeaderMenu
-Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuAction`, `HeaderMenuCheck`, `HeaderMenuFold`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuNote`, `HeaderMenuSeparator`, `useHeaderMenuClose`
+Source: `client/design/HeaderMenu.tsx` · Exports: `HeaderMenu`, `HeaderMenuAction`, `HeaderMenuCheck`, `HeaderMenuFold`, `HeaderMenuLabel`, `HeaderMenuLink`, `HeaderMenuList`, `HeaderMenuNote`, `HeaderMenuSeparator`, `useHeaderMenuClose`
+Source: `client/design/HeaderMenuSearch.tsx`, `client/design/menuSearch.ts` · Exports: `HeaderMenuSearch` — the search box inside a menu (UX-13 item 1, D-1152)
 - A card's «…» (Radix DropdownMenu, portalled above the sticky bar): tag ticks, one link out, overflowed actions, and a command (`HeaderMenuAction`: «خواندن», READ-1).
 - **A command whose answer is read in the menu** (`closes="when-answered"`, PAUSE-1, D-1124): the menu stays open while it is answered; the command closes it on success (`useHeaderMenuClose`), and a refusal stays inline in a `HeaderMenuNote` (D-818) — «تکثیر» refused while the day is paused. Every other command closes at once.
+- **A pick closes or stays** — `HeaderMenuCheck`'s `after` (UX-13 item 1, D-1152): `close` (a tag: one a visit, the focus
+  back on «…»), `stay` (the attach list's ticks, set in one visit).
+- **A search inside a menu** (`HeaderMenuSearch`): a box at the top of what it filters, always there, the focus when the
+  menu opens; a letter typed on any row lands in it (Radix's typeahead never sees it); ↓ goes to the first row shown below
+  it; a plain Enter is its caller's — never an auto-repeated one; Esc, Tab and Ctrl+Enter pass on (`menuSearch.ts`).
+- **A list four rows high** (`HeaderMenuList rows={4}`): `--menu-row` (28 px, an item's least height) × 4, the rest
+  scrolled inside; what stands after it in the menu stays in view.
 - A list folded under one item (`HeaderMenuFold`, UX-10A item 1): one press opens or folds it, the menu stays open, `aria-expanded` says which, the chevron turned by the page's direction — «زیر کارتی قدیمی‌تر»'s cards, folded by default.
 - **Inside a modal** (TAG-2, D-1085): the menu is drawn inside the `<dialog>` its trigger sits in (`portalTargetOf`), for a modal's page is inert — the lesson form's tags; anywhere else on `body`, as every card's. Esc closes the menu, never the modal under it (Radix takes it first, D-149).
 - **His tags, one component** (TAG-2, D-1084): `TagPicker` (sections — one «برچسب‌ها», or one per account by its name — ticks that keep the menu open, «مدیریت برچسب‌ها») and `TagChipList` (`of` `card` | `lesson`) live in `client/features/tags` behind its `index.ts`; a card's header and a lesson's row and form use them. Don't: a second tag picker or chip.

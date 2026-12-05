@@ -42,6 +42,8 @@
 }
 
 .content {
+  /* One row of the menu — an item's least height, and the unit of `HeaderMenuList`'s (UX-13 item 1). */
+  --menu-row: 28px;
   z-index: 30;
   min-inline-size: 12rem;
   /* Never wider than a phone's screen less its two gutters. */
@@ -66,7 +68,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-block-size: 28px;
+  min-block-size: var(--menu-row);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
@@ -75,7 +77,9 @@
   outline: none;
 }
 
-.item[data-highlighted] {
+/* A row the focus is on — and, with a search box (UX-13 item 1), the row a plain Enter in the box picks (`data-enter`). */
+.item[data-highlighted],
+.item[data-enter] {
   background: var(--bg-surface);
 }
 
@@ -95,6 +99,17 @@
   padding: var(--space-1) var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-xs);
+}
+
+/* `HeaderMenuSearch`: the box across the menu, a row's air around it. */
+.search {
+  padding: var(--space-1);
+}
+
+/* `HeaderMenuList rows={4}`: four rows high, the rest scrolled inside. */
+.list {
+  max-block-size: calc(var(--menu-row) * 4);
+  overflow-y: auto;
 }
 
 .separator {

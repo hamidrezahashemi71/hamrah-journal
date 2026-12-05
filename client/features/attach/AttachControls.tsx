@@ -53,6 +53,7 @@ export function AttachMenuSection({ card }: { card: Card }) {
       {open && parents.length === 0 && <HeaderMenuNote>{words.menuNone}</HeaderMenuNote>}
       {open && parents.map((parent) => (
         <HeaderMenuCheck
+          after="stay"
           key={parent.id}
           checked={card.attached_to_card_id === parent.id}
           disabled={false}

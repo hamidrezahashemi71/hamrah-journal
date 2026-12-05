@@ -47,6 +47,7 @@ export function TagPicker({ label, sections, carried, onChange, first, more }: {
                 key={tag.id}
                 checked={carried.includes(tag.id)}
                 disabled={false}
+                after="stay"
                 onChange={(on) => { tick(tag.id, on) }}
                 data-tag-option={tag.name}
               >
