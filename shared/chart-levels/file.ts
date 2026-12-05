@@ -17,7 +17,8 @@ import { ChartLevelLabelSchema, type ChartLevelKind, type ChartLevelRow } from '
  * - **The day is in the header**: the indicator draws only a file of its broker day, so at broker midnight yesterday's
  *   levels leave the chart by themselves — a kept level is written again under the new day.
  * - **`kind`**: `-` none, `R` resistance, `S` support, `Z` zone, `N` note — only its colour and style.
- * - **`upper`** is empty for a line. **`label` is last** and may hold commas: the reader joins the rest of the row.
+ * - **`upper`** is empty for a line. **`label` is last** and may hold commas: the reader joins the rest of the row. Never
+ *   empty: a level with no meaning carries its price text (`priceText`, CHART-FIX-1).
  * - **A row the file cannot carry is skipped and said, never thrown** (data-integrity-reviewer's MAJOR 5 on the plan):
  *   a label with a control character, or a level whose scale is no longer its instrument's (it would be drawn ten times
  *   off). One bad row never takes the other levels off the chart.
@@ -54,6 +55,14 @@ export function levelsFileName(login: number, symbol: string): string {
   return `${LEVELS_PREFIX}${String(login)}_${symbol}.csv`
 }
 
+/**
+ * **A level with no meaning is written with its price as its label** (CHART-FIX-1, D-1149): indicator 1.03 refuses a row
+ * whose label is empty (`LevelRowOf`), so a level he typed as a price alone was counted and never drawn. The text is the
+ * indicator's own `line.price` — the price, or a zone's `lo-hi` — exactly what its `level_text` = price draws. The table
+ * keeps the empty meaning and the panel shows the row as he typed it; only the file says the price.
+ */
+const priceText = (price: string, upper: string): string => (upper === '' ? price : `${price}-${upper}`)
+
 const SAFE_ID = /^[0-9A-Za-z-]{1,40}$/
 const SAFE_SYMBOL = /^[\x21-\x2b\x2d-\x7e]+$/
 
@@ -72,8 +81,9 @@ export function levelsText(file: LevelsFile): { readonly text: string; readonly 
     else if (row.price_scale !== file.priceScale) skipped.push({ id: row.id, why: 'scale' })
     else if (!ChartLevelLabelSchema.safeParse(row.label).success) skipped.push({ id: row.id, why: 'label' })
     else {
+      const price = formatScaled(row.price_scaled, row.price_scale)
       const upper = row.upper_scaled === null ? '' : formatScaled(row.upper_scaled, row.price_scale)
-      lines.push([row.id, LETTER[row.kind ?? 'NONE'], formatScaled(row.price_scaled, row.price_scale), upper, row.label].join(','))
+      lines.push([row.id, LETTER[row.kind ?? 'NONE'], price, upper, row.label === '' ? priceText(price, upper) : row.label].join(','))
     }
   }
   const text = [`${LEVELS_HEAD},${String(file.login)},${file.symbol},${file.brokerDay}`, LEVELS_COLUMNS, ...lines, `#end,${String(lines.length)}`]

@@ -27,3 +27,7 @@
 # CHART-1's byte fixtures (D-1128): the journal's three files as indicator 1.03 reads them — CRLF, the levels file UTF-8 —
 # pinned by the writers' tests and read by the indicator's self-test (session 2): never converted.
 /indicator/tests/fixtures/** -text
+
+# CHART-FIX-1's fixture (D-1149): a level with no meaning, written with its price — pinned by `shared/chart-levels/price-alone.test.ts`;
+# outside indicator/, so 1.03's six self-test files stay as they are. Never converted.
+/shared/chart-levels/fixtures/** -text
