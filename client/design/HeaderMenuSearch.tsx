@@ -1,4 +1,4 @@
-import { use, useEffect, useRef, type KeyboardEvent } from 'react'
+import { use, useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 
 import { TextInput } from './Field.tsx'
 import styles from './HeaderMenu.module.css'
@@ -51,6 +51,19 @@ export function HeaderMenuSearch({ label, query, onQuery, onEnter }: {
       />
     </div>
   )
+}
+
+/**
+ * **A row the pointer leaves never takes the focus from the box** (BATCH 6's gate, D-1160) — every row of a `HeaderMenu`
+ * is given it. Radix hands the focus to the menu itself when the pointer leaves a row (its roving focus then passes it to a
+ * row); a search that narrows the list slides rows from under a pointer at rest, so the box lost his typing between two
+ * letters and his Enter pressed whatever row the focus had landed on («Manage tags…» among them). Prevented here, Radix's
+ * own handler does not run. The pointer moving ONTO a row still focuses that row; a menu with no box, or with the focus
+ * on a row, is as Radix makes it.
+ */
+export function keepTheBoxFocused(event: PointerEvent<HTMLElement>): void {
+  const box = event.currentTarget.closest('[role="menu"]')?.querySelector('[data-menu-search]')
+  if (box instanceof HTMLElement && box === document.activeElement) event.preventDefault()
 }
 
 /** The first row of the menu below the box that can be pressed — what ↓ goes to. */

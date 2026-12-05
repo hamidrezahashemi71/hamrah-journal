@@ -448,7 +448,9 @@ Source: `client/design/HeaderMenuSearch.tsx`, `client/design/menuSearch.ts` · E
   back on «…»), `stay` (the attach list's ticks, set in one visit).
 - **A search inside a menu** (`HeaderMenuSearch`): a box at the top of what it filters, always there, the focus when the
   menu opens; a letter typed on any row lands in it (Radix's typeahead never sees it); ↓ goes to the first row shown below
-  it; a plain Enter is its caller's — never an auto-repeated one; Esc, Tab and Ctrl+Enter pass on (`menuSearch.ts`).
+  it; a plain Enter is its caller's — never an auto-repeated one; Esc, Tab and Ctrl+Enter pass on (`menuSearch.ts`). A row
+  the pointer leaves — or that a narrowing search slides from under it — never takes the focus from the box (every row's
+  `keepTheBoxFocused`, D-1160).
 - **A list four rows high** (`HeaderMenuList rows={4}`): `--menu-row` (28 px, an item's least height) × 4, the rest
   scrolled inside; what stands after it in the menu stays in view.
 - A list folded under one item (`HeaderMenuFold`, UX-10A item 1): one press opens or folds it, the menu stays open, `aria-expanded` says which, the chevron turned by the page's direction — «زیر کارتی قدیمی‌تر»'s cards, folded by default.

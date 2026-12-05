@@ -371,6 +371,41 @@ test('the tag menu: the box has the focus, an empty Enter writes nothing, a sear
   expect(await carried()).toEqual([ids.get('هم‌جهت روند'), ids.get('swing')])
 })
 
+/**
+ * A search narrows the list under a pointer at rest: what stood under it slides away, and the box keeps the focus (BATCH 6's
+ * gate of 2026-12-05, the case above red at «a letter on a row lands in the box»). With room below the card the menu opens
+ * downward: after «s» «Manage tags…» has slid up under the pointer, after «w» it slides on — and a row the pointer leaves
+ * must not take the focus from the box, or his next Enter presses whatever row the focus landed on.
+ */
+test.describe('with room below the card', () => {
+  test.use({ viewport: { width: 1280, height: 1600 } })
+
+  test('the tag menu: a search that slides a row from under the resting pointer leaves the focus in the box', async ({ page }) => {
+    const { today } = todayAndYesterday()
+    const accountId = await accountByApi(page, 'Tag search, pointer at rest', NO_RULES)
+    for (const name of ['news', 'هم‌جهت روند', 'خلاف روند', 'London', 'NY open', 'swing']) await tag(page, accountId, name)
+    await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: 'Rows sliding.' })
+    await openDayOf(page, accountId, today)
+    const menu = page.locator('[data-card-menu-content]')
+    const search = menu.locator('[data-menu-search]')
+    const manage = menu.locator('a[role="menuitem"]')
+    const hovered = () => manage.evaluate((link) => link.matches(':hover'))
+    await cardRow(page, 'Rows sliding.').locator('[data-card-menu]').click()
+    await expect(menu).toHaveAttribute('data-side', 'bottom')
+    await menu.locator('[data-tag-option="London"]').hover()
+    await expect(menu.locator('[data-tag-option="London"]')).toBeFocused()
+    await page.keyboard.press('s')
+    await expect(menu.locator('[data-tag-option]')).toHaveCount(2)
+    await expect.poll(hovered).toBe(true)
+    await expect(search).toBeFocused()
+    await page.keyboard.press('w')
+    await expect(menu.locator('[data-tag-option]')).toHaveCount(1)
+    await expect.poll(hovered).toBe(false)
+    await expect(search).toBeFocused()
+    await expect(search).toHaveValue('sw')
+  })
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 800 } })
 

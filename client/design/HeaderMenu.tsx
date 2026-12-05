@@ -4,6 +4,7 @@ import { createContext, use, useRef, useState, type ReactNode } from 'react'
 
 import { useCardOverflow } from './cardOverflow.tsx'
 import styles from './HeaderMenu.module.css'
+import { keepTheBoxFocused } from './HeaderMenuSearch.tsx'
 import { MenuSearchSlot, rowKeyOf, type MenuSearchBox } from './menuSearch.ts'
 import { portalTargetOf } from './portalTarget.ts'
 
@@ -26,7 +27,8 @@ import { portalTargetOf } from './portalTarget.ts'
  * **With a search box** (`HeaderMenuSearch`, UX-13 item 1, D-1152) the box is the focus when the menu opens (it takes it
  * as it mounts; Radix's focus scope, finding the focus already inside, leaves it there), and a plain character pressed on a
  * row goes into it: the content's `onKeyDown` is composed BEFORE Radix's, whose own runs only when the event is not
- * prevented — so its typeahead never moves the focus to a row while he types a name.
+ * prevented — so its typeahead never moves the focus to a row while he types a name. And a row the pointer leaves — or that
+ * a narrowing search slides from under it — never takes the focus from the box (`keepTheBoxFocused`, every row, D-1160).
  */
 const MenuClose = createContext<() => void>(() => undefined)
 
@@ -59,7 +61,10 @@ export function HeaderMenu({ label, children }: { label: string; children: React
           }}
         >
           {overflow.map((entry) => (
-            <Menu.Item key={entry.key} className={styles.item} disabled={entry.disabled} onSelect={() => { entry.target.click() }} data-card-menu-action>
+            <Menu.Item
+              key={entry.key} className={styles.item} disabled={entry.disabled} onSelect={() => { entry.target.click() }} onPointerLeave={keepTheBoxFocused}
+              data-card-menu-action
+            >
               {entry.label}
             </Menu.Item>
           ))}
@@ -93,6 +98,7 @@ export function HeaderMenuCheck({ checked, disabled, after, onChange, children, 
       disabled={disabled}
       onCheckedChange={onChange}
       onSelect={(event) => { if (after === 'stay') event.preventDefault() }}
+      onPointerLeave={keepTheBoxFocused}
       {...data}
     >
       <span className={styles.tick} aria-hidden="true">{checked ? '✓' : ''}</span>
@@ -109,7 +115,7 @@ export function HeaderMenuCheck({ checked, disabled, after, onChange, children, 
 export function HeaderMenuFold({ open, onToggle, children, ...data }: { open: boolean; onToggle: () => void; children: ReactNode } & Record<`data-${string}`, string>) {
   const rtl = useDirection() === 'rtl'
   return (
-    <Menu.Item className={styles.item} aria-expanded={open} onSelect={(event) => { event.preventDefault(); onToggle() }} {...data}>
+    <Menu.Item className={styles.item} aria-expanded={open} onSelect={(event) => { event.preventDefault(); onToggle() }} onPointerLeave={keepTheBoxFocused} {...data}>
       <span className={styles.tick} aria-hidden="true">{open ? '▾' : rtl ? '◂' : '▸'}</span>
       {children}
     </Menu.Item>
@@ -128,7 +134,7 @@ export function HeaderMenuList({ rows, children }: { rows: 4; children: ReactNod
 /** A way out of the menu — «مدیریت برچسب‌ها». */
 export function HeaderMenuLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Menu.Item className={styles.item} asChild>
+    <Menu.Item className={styles.item} onPointerLeave={keepTheBoxFocused} asChild>
       <a href={href}>{children}</a>
     </Menu.Item>
   )
@@ -146,7 +152,10 @@ export function HeaderMenuAction({ onSelect, disabled = false, closes = 'at-once
   children: ReactNode
 } & { [key: `data-${string}`]: string }) {
   return (
-    <Menu.Item className={styles.item} disabled={disabled} onSelect={(event) => { if (closes === 'when-answered') event.preventDefault(); onSelect() }} {...data}>
+    <Menu.Item
+      className={styles.item} disabled={disabled} onSelect={(event) => { if (closes === 'when-answered') event.preventDefault(); onSelect() }}
+      onPointerLeave={keepTheBoxFocused} {...data}
+    >
       {children}
     </Menu.Item>
   )
