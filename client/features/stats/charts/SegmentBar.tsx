@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react'
+
 import type { OutcomePart, Outcomes } from '../../../../shared/schemas/stats-layout.ts'
+import { attributeText } from '../../../app/locale/isolate.ts'
 import styles from './Segment.module.css'
 
 /** A block this narrow prints no count on itself — its n is in the legend beside it (dataviz: no label that will not fit). */
@@ -16,14 +19,15 @@ export function SegmentBar({ outcomes, names, label, countOf }: {
   outcomes: Outcomes
   names: Readonly<Record<OutcomePart, string>>
   label: string
-  countOf: (n: number, shareBp: number | null) => string
+  countOf: (n: number, shareBp: number | null) => ReactNode
 }) {
   const shown = outcomes.parts.filter((part) => part.n > 0)
   const toneOf = (part: OutcomePart): string | null => {
     const at = shown.findIndex((one) => one.part === part)
     return at < 0 ? null : ((at % 2 === 0 ? styles.light : styles.mid) ?? null)
   }
-  const spoken = outcomes.parts.map((part) => `${names[part.part]} ${countOf(part.n, part.share_bp)}`).join(' · ')
+  // Its share isolated as in the legend: an attribute takes no element, so as two marks (BIDI-1, D-1157; `attributeText`).
+  const spoken = outcomes.parts.map((part) => `${names[part.part]} ${attributeText(countOf(part.n, part.share_bp))}`).join(' · ')
   return (
     <figure className={styles.figure} data-outcome-bar>
       <figcaption className={styles.question}>{label}</figcaption>

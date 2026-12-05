@@ -1,6 +1,9 @@
+import { createElement, Fragment, type ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { RollingPoint } from '../../../shared/schemas/stats-expectancy.ts'
+import FA from './locale/fa.ts'
 import { block, expectancy, html, pair, REPORT, rWithoutMoney, text } from './stats-fixture.ts'
 import { isSmallSample, unitOf } from './unit.ts'
 
@@ -162,5 +165,36 @@ describe('the trade table (B4)', () => {
     expect(text(block('trades'))).toContain('Closed trades (2)')
     const fa = text(block('trades', html(REPORT, 'fa')))
     for (const word of ['طبق پلن', 'R:R هدف', 'بله', 'پاسخ داده نشده']) expect(fa).toContain(word)
+  })
+})
+
+/**
+ * **In Farsi, every figure of a sentence isolated left to right** (BIDI-1, D-1157; GUARD-BOX-1_PLAN §1.4 row 10): in a
+ * right-to-left line a figure after a Farsi word is read as Arabic digits — its % leaves for the left, a minus its figure.
+ * Each sentence's words are what they were; each figure stands in its own `bdi`. Red-proof: an interval's figures bare.
+ */
+describe('in Farsi, every figure of a sentence isolated left to right (BIDI-1, D-1157)', () => {
+  const drawn = (node: ReactNode): string => renderToStaticMarkup(createElement(Fragment, null, node))
+  const isolated = (figure: string): string => `<bdi dir="ltr">${figure}</bdi>`
+
+  it.each([
+    ['the profit factor', FA.equity.profitFactor('1.85', 12), 'ضریب سود 1.85 (n 12)', ['1.85']],
+    ['the largest fall, of the peak', FA.equity.ofPeak('9.78%', 4), '9.78% از سقف · 4 معامله', ['9.78%']],
+    ['the move captured', FA.capture.median('40.00%', 5), 'میانهٔ ضبط: 40.00% (n 5)', ['40.00%']],
+    ['the expectancy’s interval, signed', FA.expectancy.interval('−0.18R', '+0.64R'), 'بازهٔ اطمینان 95%: −0.18R تا +0.64R', ['95%', '−0.18R', '+0.64R']],
+    ['the win–loss ratio', FA.expectancy.ratio('1.67', '1.39'), 'نسبت 1.67 · به R 1.39', ['1.67', '1.39']],
+    ['the KPI win rate', FA.kpi.winRateValue('45.00%', 9, 20), '45.00% (9 از 20)', ['45.00%']],
+    ['a cap used', FA.kpi.used(true, '120.00 USD', '1,000.00 USD', '12.00%'), '≤ 120.00 USD از 1,000.00 USD (12.00%)', ['≤ 120.00 USD', '1,000.00 USD', '12.00%']],
+    ['the outcomes’ win rate', FA.outcomes.winRate('45.00%', 9, 20), 'نرخ برد 45.00% (9 از 20)', ['45.00%']],
+    ['an outcome’s count and share, beside its name in the legend', FA.outcomes.count(9, '45.00%'), '9 · 45.00%', ['45.00%']],
+  ] as const)('%s', (_place, node, words, figures) => {
+    const markup = drawn(node)
+    expect(markup.replace(/<[^>]+>/g, '')).toBe(words) // the words unchanged
+    for (const figure of figures) expect(markup).toContain(isolated(figure))
+  })
+
+  it('the outcome bar’s spoken name keeps each share isolated, as two marks (an attribute takes no element)', () => {
+    const bar = /<div[^>]*data-chart-ltr[^>]*aria-label="([^"]*)"/.exec(block('outcomes', html(REPORT, 'fa')))?.[1] ?? ''
+    expect(bar).toMatch(/\u2066\d+\.\d{2}%\u2069/)
   })
 })

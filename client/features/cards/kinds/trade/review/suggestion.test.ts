@@ -73,6 +73,8 @@ describe('a one-press tag holds its card until the re-read (m3)', () => {
   })
 })
 
+/** A markup's words, its tags gone — where a figure is isolated (BIDI-1) the sentence still reads as it did. */
+const text = (markup: string): string => markup.replace(/<[^>]+>/g, '')
 const html = (suspect: MistakeSuspect, layout: SuggestionLayout, language: Language = 'fa'): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(SuggestionLine, { suspect, layout, busy: false, onAccept: () => undefined, onDismiss: () => undefined })))
 
@@ -93,8 +95,12 @@ describe('the suggestion row', () => {
     expect(html(widened, 'full', 'en')).toContain('The stop widened 2×')
     const early: MistakeSuspect = { card_id: 'trade-1', mistake: 'EXITED_EARLY', evidence: { rule: 'EARLY_EXIT', aim: 'TARGET', aim_r_hundredths: 227 } }
     expect(html(early, 'full')).toContain('خروج زودهنگام؟')
-    expect(html(early, 'full')).toContain('خروج دستی؛ بعد از خروج، پلن به هدفش رسید (2.27R)')
-    expect(html({ ...early, evidence: { rule: 'EARLY_EXIT', aim: 'FOLLOW_MARK', aim_r_hundredths: 150 } }, 'full')).toContain('بعد از خروج، پلن به 1.50R رسید')
+    // The R isolated left to right in the Farsi line (BIDI-1, D-1157): its words read as before, the figure in its `bdi`.
+    const followed = html({ ...early, evidence: { rule: 'EARLY_EXIT', aim: 'FOLLOW_MARK', aim_r_hundredths: 150 } }, 'full')
+    expect(text(html(early, 'full'))).toContain('خروج دستی؛ بعد از خروج، پلن به هدفش رسید (2.27R)')
+    expect(text(followed)).toContain('بعد از خروج، پلن به 1.50R رسید')
+    expect(html(early, 'full')).toContain('<bdi dir="ltr">2.27R</bdi>')
+    expect(followed).toContain('<bdi dir="ltr">1.50R</bdi>')
     expect(html(chase, 'full', 'en')).toContain('Record this mistake')
   })
 })

@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
@@ -60,11 +63,11 @@ const fa: Words<typeof en> = {
       boundHint: 'برآورد از بدترین حرکت معامله‌ها — اکوئیتی واقعی روز از این پایین‌تر نرفته است',
       peak: 'سقف', r31: 'حد کل (R31)', r30: 'حد روزانه (R30)',
     },
-    profitFactor: (value: string, n: number): string => `ضریب سود ${value} (n ${String(n)})`,
+    profitFactor: (value: string, n: number): ReactNode => sentence('ضریب سود ', ltr(value), ` (n ${String(n)})`),
     noLoss: (n: number): string => `ضریب سود: بدون زیان (n ${String(n)})`,
     caption: '1.3–2.0 بازهٔ شروع',
     drawdown: 'بیشترین افت',
-    ofPeak: (pct: string, n: number): string => `${pct} از سقف · ${String(n)} معامله`,
+    ofPeak: (pct: string, n: number): ReactNode => sentence(ltr(pct), ` از سقف · ${String(n)} معامله`),
     streak: 'طولانی‌ترین زنجیرهٔ زیان',
     trades: (n: number): string => `${String(n)} معامله`,
     worstDay: 'بدترین روز',
@@ -119,7 +122,7 @@ const fa: Words<typeof en> = {
   capture: {
     title: 'ضبط حرکت',
     trades: (n: number): string => `معامله با خوانش حرکت: ${String(n)}`,
-    median: (pct: string, n: number): string => `میانهٔ ضبط: ${pct} (n ${String(n)})`,
+    median: (pct: string, n: number): ReactNode => sentence('میانهٔ ضبط: ', ltr(pct), ` (n ${String(n)})`),
     available: 'بهترین حرکت‌ها',
     realised: 'محقق‌شده',
     givenBack: 'پس‌داده',
@@ -150,14 +153,14 @@ const fa: Words<typeof en> = {
   expectancy: {
     title: 'امید ریاضی',
     mean: 'امید ریاضی هر معامله',
-    interval: (low: string, high: string): string => `بازهٔ اطمینان 95%: ${low} تا ${high}`,
+    interval: (low: string, high: string): ReactNode => sentence('بازهٔ اطمینان ', ltr('95%'), ': ', ltr(low), ' تا ', ltr(high)),
     n: (n: number, withR: number): string => `n ${String(n)} · با R ${String(withR)}`,
     unknownR: (n: number): string => `R نامعلوم: ${String(n)}`,
     small: 'نمونه کم است',
     winLoss: 'میانگین برد · میانگین باخت',
     win: 'میانگین برد',
     loss: 'میانگین باخت',
-    ratio: (money: string, r: string): string => `نسبت ${money} · به R ${r}`,
+    ratio: (money: string, r: string): ReactNode => sentence('نسبت ', ltr(money), ' · به R ', ltr(r)),
     noRatio: 'نسبت: یک سود و یک زیان لازم است',
     flat: (n: number): string => `خالص دقیقاً صفر: ${String(n)}`,
     typedLater: 'ریسک بعداً واردشده:', // §126, APPROVED 2026-11-20 — the queue's own words
@@ -186,12 +189,12 @@ const fa: Words<typeof en> = {
   kpi: {
     title: 'نمای کلی',
     winRate: 'نرخ برد',
-    winRateValue: (pct: string, wins: number, n: number): string => `${pct} (${String(wins)} از ${String(n)})`,
+    winRateValue: (pct: string, wins: number, n: number): ReactNode => sentence(ltr(pct), ` (${String(wins)} از ${String(n)})`),
     trades: 'معامله‌ها',
     tradesValue: (closed: number, open: number): string => `${String(closed)} بسته · ${String(open)} باز`,
     daily: 'افت روزانه',
     total: 'افت کل',
-    used: (bound: boolean, used: string, cap: string, pct: string): string => `${bound ? '≤ ' : ''}${used} از ${cap} (${pct})`,
+    used: (bound: boolean, used: string, cap: string, pct: string): ReactNode => sentence(ltr(`${bound ? '≤ ' : ''}${used}`), ' از ', ltr(cap), ' (', ltr(pct), ')'),
     worstDay: (day: string): string => `بدترین روز ${day}`,
     unmeasured: (n: number): string => `اندازه‌گیری نشده: ${String(n)} روز`,
     noneMeasured: (n: number): string => `روزی اندازه‌گیری نشد — ${String(n)} روز بی‌خوانش`,
@@ -202,8 +205,8 @@ const fa: Words<typeof en> = {
     title: 'نتیجهٔ معامله‌ها',
     question: 'معامله‌های بسته‌ام چطور تمام شدند؟',
     part: { win: 'برد', loss: 'باخت', breakeven: 'سربه‌سر', early_exit: 'خروج پیش از هدف', outside_plan: 'خارج از پلن' },
-    winRate: (pct: string, wins: number, n: number): string => `نرخ برد ${pct} (${String(wins)} از ${String(n)})`,
-    count: (n: number, pct: string): string => `${String(n)} · ${pct}`,
+    winRate: (pct: string, wins: number, n: number): ReactNode => sentence('نرخ برد ', ltr(pct), ` (${String(wins)} از ${String(n)})`),
+    count: (n: number, pct: string): ReactNode => sentence(`${String(n)} · `, ltr(pct)),
   },
   daily: {
     title: 'سود و زیان روزانه',

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 /**
  * **«آیین پیش‌بازار», his identity and the one-setup challenge** (SMB7-C) — `FARSI_COPY_REVIEW.md` §116, APPROVED by the owner, 2026-11-20. The
  * steps' names are `playbook/MARKET_PREP.md`'s stages; figures stay Latin (P1). Never «کانتکست» in Farsi: the day's
@@ -27,8 +29,9 @@ const en = {
   /** His sentence, quoted, at the flow's start (S6). */
   identity: (text: string): string => `«${text}»`,
   identityMissing: 'No identity sentence yet — write it in Settings › Account › «Identity and challenge».',
-  account: (budget: string, daily: string, total: string, half: string): string =>
-    `Account: today’s budget ${budget} · to the daily limit ${daily} · to the total limit ${total} · half risk (3% from peak): ${half}`,
+  // `halved` is the word «(half)» below, or null: the budget's figure stands apart from it so the Farsi line can isolate it.
+  account: (budget: string, halved: string | null, daily: string, total: string, half: string): ReactNode =>
+    `Account: today’s budget ${budget}${halved === null ? '' : ` ${halved}`} · to the daily limit ${daily} · to the total limit ${total} · half risk (3% from peak): ${half}`,
   accountUnknown: 'Account: unknown — the guard is not watching this account',
   halved: '(half)',
   yes: 'yes',

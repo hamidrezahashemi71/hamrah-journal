@@ -53,9 +53,9 @@ const words = {
   },
   survival: {
     capName: 'survival risk',
-    live: (value: string): string => `Survival risk ${value} %`,
+    live: (value: string): ReactNode => `Survival risk ${value} %`,
     off: 'Survival risk: off until the worst drawdown and the total drawdown are both set.',
-    above: (value: string): string => `Above the survival risk ${value} % — see Settings → Account.`,
+    above: (value: string): ReactNode => `Above the survival risk ${value} % — see Settings → Account.`,
   },
   settings: {
     worstDd: 'Strategy’s worst drawdown (R)',

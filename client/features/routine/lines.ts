@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { holdsScenario } from '../../../shared/card-kinds/link.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { newsOf, type NewsDay } from '../../../shared/news/news-days.ts'
@@ -35,12 +37,12 @@ export function doneText(row: DayRoutineRow, words: RoutineWords): string {
 }
 
 /** MARKET_PREP step 0's account line: SURVIVE-1's facts as the guard last measured them (`prepAccountOf`). */
-export function accountLineOf(facts: PrepAccountFacts | null, currency: string, words: RoutineWords): string {
+export function accountLineOf(facts: PrepAccountFacts | null, currency: string, words: RoutineWords): ReactNode {
   if (facts === null) return words.accountUnknown
   const money = (minor: number | null): string => (minor === null ? UNKNOWN_FIGURE : `${formatMinor(minor)} ${currency}`)
-  const budget = facts.budget_minor === null ? UNKNOWN_FIGURE : `${money(facts.budget_minor)}${facts.budget_halved ? ` ${words.halved}` : ''}`
+  const halved = facts.budget_minor !== null && facts.budget_halved ? words.halved : null
   const half = facts.half_risk === null ? UNKNOWN_FIGURE : facts.half_risk ? words.yes : words.no
-  return words.account(budget, money(facts.daily_room_minor), money(facts.total_room_minor), half)
+  return words.account(money(facts.budget_minor), halved, money(facts.daily_room_minor), money(facts.total_room_minor), half)
 }
 
 /** Today's high-impact releases, broker clock first (MARKET_PREP's ±15 windows are on it); unknown said as such. */

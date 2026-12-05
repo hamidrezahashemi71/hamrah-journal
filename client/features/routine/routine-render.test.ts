@@ -145,8 +145,12 @@ describe('step 2 — the scenarios and the No-Trade line', () => {
 describe('the lines', () => {
   it('the account line from the guard’s facts — «—» for what it does not know, never 0', () => {
     expect(accountLineOf(null, 'USD', fa)).toBe('حساب: نامعلوم — نگهبان این حساب را نمی‌پاید')
-    expect(accountLineOf({ budget_minor: 20_000, budget_halved: true, daily_room_minor: null, total_room_minor: 150_000, half_risk: false }, 'USD', fa))
+    // Each figure isolated left to right in the Farsi line (BIDI-1, D-1157): its words read as before, «(نصف)» outside it.
+    const line = renderToStaticMarkup(createElement('p', null, accountLineOf({ budget_minor: 20_000, budget_halved: true, daily_room_minor: null, total_room_minor: 150_000, half_risk: false }, 'USD', fa)))
+    expect(line.replace(/<[^>]+>/g, ''))
       .toBe('حساب: بودجهٔ امروز 200.00 USD (نصف) · تا سقف روزانه — · تا سقف کل 1,500.00 USD · نصف ریسک (3% از پیک): نه')
+    for (const figure of ['200.00 USD', '1,500.00 USD', '3%']) expect(line).toContain(`<bdi dir="ltr">${figure}</bdi>`)
+    expect(line).not.toContain('<bdi dir="ltr">200.00 USD (نصف)</bdi>')
   })
 
   it('today’s news: unknown, none, or each release on the broker’s clock first', () => {

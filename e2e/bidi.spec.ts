@@ -251,4 +251,41 @@ test.describe('in Farsi', () => {
     const [nineX, percentX] = await partEdges(figures.nth(2), ['9', '%'])
     expect.soft(nineX, '9.78% keeps its sign on its side: right of the 9').toBeLessThan(percentX ?? Number.NaN)
   })
+
+  /**
+   * **«آمار»'s Farsi sentences keep each figure whole** (BIDI-1, D-1157; GUARD-BOX-1_PLAN §1.4 row 10): «نرخ برد 45.00%»
+   * drew its % left of the 45, and the expectancy's «بازهٔ اطمینان 95%: −0.18R …» its minus beside the wrong side. The
+   * report is the server's for a new account, its outcomes and expectancy served — a journal cannot close a trade without
+   * the sync — and nothing written.
+   */
+  test('«آمار» keeps 45.00% with its sign on its side, and the interval’s 95% and −0.18R whole', async ({ page }) => {
+    const accountId = await accountByApi(page, `Stats bidi ${test.info().project.name}`, { risk_pct_max_bp: null, rr_min_hundredths: null })
+    await page.route('**/api/stats/accounts/**', async (route) => {
+      const response = await route.fetch()
+      const report = (await response.json()) as { execution: Record<string, unknown> } & Record<string, unknown>
+      await route.fulfill({
+        response,
+        json: {
+          ...report,
+          execution: { ...report.execution, trades_n: 20 },
+          win_rate: { n: 20, wins_n: 9, bp: 4500 },
+          outcomes: { n: 20, parts: [{ part: 'win', n: 9, share_bp: 4500 }, { part: 'loss', n: 8, share_bp: 4000 }, { part: 'breakeven', n: 1, share_bp: 500 }, { part: 'early_exit', n: 1, share_bp: 500 }, { part: 'outside_plan', n: 1, share_bp: 500 }] },
+          expectancy: { net_minor: 98, r_hundredths: 23, r_n: 12, n: 12, r_unknown_n: 0, r_low_hundredths: -18, r_high_hundredths: 64 },
+        },
+      })
+    })
+    await page.goto(`/#/stats?account=${accountId}`)
+
+    const rate = page.locator('[data-cell="outcome-win-rate"]')
+    await expect(rate).toHaveText('نرخ برد 45.00% (9 از 20)')
+    const [fourX, percentX] = await partEdges(rate, ['45', '%'])
+    expect.soft(fourX, '45.00% keeps its sign on its side: right of the 45').toBeLessThan(percentX ?? Number.NaN)
+
+    const interval = page.locator('[data-cell="expectancy"] [data-expectancy] span').filter({ hasText: /^بازهٔ اطمینان/ })
+    await expect(interval).toHaveText('بازهٔ اطمینان 95%: −0.18R تا +0.64R')
+    const [ninetyX, signX] = await partEdges(interval, ['95', '%'])
+    expect.soft(ninetyX, '95% keeps its sign on its side: right of the 95').toBeLessThan(signX ?? Number.NaN)
+    const [minusX, zeroX] = await partEdges(interval, ['−', '0.18'])
+    expect.soft(minusX, '−0.18R keeps its minus: left of its 0.18').toBeLessThan(zeroX ?? Number.NaN)
+  })
 })

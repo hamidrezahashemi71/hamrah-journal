@@ -1,5 +1,5 @@
 import { useDirection } from '@radix-ui/react-direction'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { currentContext } from '../../../shared/day-context/alignment.ts'
 import { prepAccountOf } from '../../../shared/prep/account.ts'
@@ -152,7 +152,7 @@ export function RoutineFlow({ accountId, day, currency, news, prep, cards, instr
 }
 
 /** Step 0, with the mood read only once it is on screen — the offer row asks the journal for nothing of it. */
-function BeforeChart({ accountId, day, identity, account, news, onSeen }: { accountId: string; day: string; identity: string | null; account: string; news: readonly string[]; onSeen: () => void }) {
+function BeforeChart({ accountId, day, identity, account, news, onSeen }: { accountId: string; day: string; identity: string | null; account: ReactNode; news: readonly string[]; onSeen: () => void }) {
   const words = useWords(ROUTINE_WORDS)
   const moods = useDayMoods(accountId, day)
   return <BeforeChartStep words={words} identity={identity} account={account} news={news} mood={<MoodControl accountId={accountId} day={day} moods={moods} />} onSeen={onSeen} />

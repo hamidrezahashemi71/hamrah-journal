@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ReactNode } from 'react'
+import { createElement, Fragment, type ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { Finding } from '../../../shared/survive/consistency.ts'
@@ -54,5 +55,21 @@ describe('«سازگاری قوانین»', () => {
     expect(textOfNode(c.detail)).toBe('خودت 1 % · پراپ 0.73 %')
     expect(findingDetail(finding({ key: 'a', field: 'prop_daily_dd_max_bp', ours_bp: null, theirs_bp: null, missing: ['prop_daily_dd_max_bp', 'prop_target_bp'] }), fa).detail)
       .toBe('خالی: افت روزانه، هدف سود')
+  })
+})
+
+/**
+ * **The survival risk in a Farsi line, its figure isolated left to right** (BIDI-1, D-1157; GUARD-BOX-1_PLAN §1.4 row 8):
+ * a bare «1.50 %» after a Farsi word is laid out as Arabic digits — its % on the left. Red-proof: the read-out's figure bare.
+ */
+describe('the survival risk said in Farsi (BIDI-1, D-1157)', () => {
+  const drawn = (node: ReactNode): string => renderToStaticMarkup(createElement(Fragment, null, node))
+
+  it.each([
+    ['the survival box’s read-out', fa.survival.live('1.50'), 'ریسک بقا 1.50 %'],
+    ['the account form’s warning above it', fa.survival.above('1.50'), 'بالاتر از ریسک بقا 1.50 % — تنظیمات ← حساب.'],
+  ] as const)('%s: the words unchanged, «1.50 %» in its own bdi', (_place, node, words) => {
+    expect(drawn(node).replace(/<[^>]+>/g, '')).toBe(words)
+    expect(drawn(node)).toContain('<bdi dir="ltr">1.50 %</bdi>')
   })
 })

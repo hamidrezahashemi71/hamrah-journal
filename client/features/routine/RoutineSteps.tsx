@@ -90,7 +90,7 @@ export function RoutineFrame({ words, step, back, slideRef, onKeyDown, onLater, 
 
 /** Step 0: his sentence (or the invitation to write it — never a block), the account, today's news, the mood; «دیدم». */
 export function BeforeChartStep({ words, identity, account, news, mood, onSeen }: {
-  words: RoutineWords; identity: string | null; account: string; news: readonly string[]; mood: ReactNode; onSeen: () => void
+  words: RoutineWords; identity: string | null; account: ReactNode; news: readonly string[]; mood: ReactNode; onSeen: () => void
 }) {
   return (
     <>

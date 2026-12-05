@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
@@ -25,8 +28,8 @@ const fa: Words<typeof en> = {
   },
   identity: (text: string): string => `«${text}»`,
   identityMissing: 'جملهٔ هویت معاملاتی هنوز نوشته نشده — در تنظیمات › حساب › «هویت و چالش» بنویسید.',
-  account: (budget: string, daily: string, total: string, half: string): string =>
-    `حساب: بودجهٔ امروز ${budget} · تا سقف روزانه ${daily} · تا سقف کل ${total} · نصف ریسک (3% از پیک): ${half}`,
+  account: (budget: string, halved: string | null, daily: string, total: string, half: string): ReactNode =>
+    sentence('حساب: بودجهٔ امروز ', ltr(budget), halved === null ? '' : ` ${halved}`, ' · تا سقف روزانه ', ltr(daily), ' · تا سقف کل ', ltr(total), ' · نصف ریسک (', ltr('3%'), ' از پیک): ', half),
   accountUnknown: 'حساب: نامعلوم — نگهبان این حساب را نمی‌پاید',
   halved: '(نصف)',
   yes: 'بله',

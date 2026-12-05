@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import type { RMissingCause } from '../../../../shared/r-basis.ts'
 import type { CompletionState } from '../../../../shared/schemas/completion.ts'
 
@@ -40,10 +42,10 @@ const en = {
     preview: (r: string): string => `= ${r}`,
     invalid: 'An amount above 0, at most two decimals',
     save: 'Save',
-    strip: (money: string, seconds: number): string => `Risk ${money} saved · ${String(seconds)} s`,
+    strip: (money: string, seconds: number): ReactNode => `Risk ${money} saved · ${String(seconds)} s`,
     undo: 'Undo',
     dismiss: 'Close',
-    typed: (money: string, r: string, time: string): string => `Risk typed afterwards: ${money} · ${r} · ${time}`,
+    typed: (money: string, r: string, time: string): ReactNode => `Risk typed afterwards: ${money} · ${r} · ${time}`,
     untyped: 'Risk taken back',
     failed: (why: string): string => `Not saved: ${why}`,
     undoFailed: (why: string): string => `Not taken back: ${why}`,

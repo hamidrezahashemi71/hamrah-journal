@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
@@ -41,10 +44,10 @@ const fa = {
     preview: (r: string): string => `= ${r}`,
     invalid: 'مبلغی بیشتر از 0، حداکثر دو رقم اعشار',
     save: 'ثبت',
-    strip: (money: string, seconds: number): string => `ریسک ${money} ثبت شد · ${String(seconds)} ثانیه`,
+    strip: (money: string, seconds: number): ReactNode => sentence('ریسک ', ltr(money), ` ثبت شد · ${String(seconds)} ثانیه`),
     undo: 'برگرداندن',
     dismiss: 'بستن',
-    typed: (money: string, r: string, time: string): string => `ریسک بعداً وارد شد: ${money} · ${r} · ${time}`,
+    typed: (money: string, r: string, time: string): ReactNode => sentence('ریسک بعداً وارد شد: ', ltr(money), ' · ', ltr(r), ' · ', ltr(time)),
     untyped: 'ریسک برگردانده شد',
     failed: (why: string): string => `ثبت نشد: ${why}`,
     undoFailed: (why: string): string => `برگردانده نشد: ${why}`,

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 /**
  * «آمار» — the statistics page (STATS-1A, D-893) — `FARSI_COPY_REVIEW.md` §108, **APPROVED by the owner, 2026-11-02**.
  * Labels and figures only: no sentence on this page advises (the brief's standing rule). Figures arrive formatted,
@@ -60,12 +62,12 @@ const en = {
       boundHint: 'Estimated from the trades’ worst moves — the day’s real equity went no lower than this',
       peak: 'Peak', r31: 'Total limit (R31)', r30: 'Daily limit (R30)',
     },
-    profitFactor: (value: string, n: number): string => `Profit factor ${value} (n ${String(n)})`,
+    profitFactor: (value: string, n: number): ReactNode => `Profit factor ${value} (n ${String(n)})`,
     noLoss: (n: number): string => `Profit factor: no loss (n ${String(n)})`,
     /** Toma's early band, the brief's caption — the only caption of part 1. */
     caption: '1.3–2.0 starting range',
     drawdown: 'Max drawdown',
-    ofPeak: (pct: string, n: number): string => `${pct} of the peak · ${String(n)} trades`,
+    ofPeak: (pct: string, n: number): ReactNode => `${pct} of the peak · ${String(n)} trades`,
     streak: 'Longest losing streak',
     trades: (n: number): string => `${String(n)} trades`,
     worstDay: 'Worst day',
@@ -122,7 +124,7 @@ const en = {
   capture: {
     title: 'Move capture',
     trades: (n: number): string => `Trades with an excursion reading: ${String(n)}`,
-    median: (pct: string, n: number): string => `Median capture: ${pct} (n ${String(n)})`,
+    median: (pct: string, n: number): ReactNode => `Median capture: ${pct} (n ${String(n)})`,
     available: 'Best moves',
     realised: 'Realised',
     givenBack: 'Given back',
@@ -153,7 +155,7 @@ const en = {
   expectancy: {
     title: 'Expectancy',
     mean: 'Expectancy per trade',
-    interval: (low: string, high: string): string => `95% confidence interval ${low} to ${high}`,
+    interval: (low: string, high: string): ReactNode => `95% confidence interval ${low} to ${high}`,
     n: (n: number, withR: number): string => `n ${String(n)} · with an R ${String(withR)}`,
     unknownR: (n: number): string => `R unknown: ${String(n)}`,
     /** Below the minimum n the figure stays, marked (his A1, Q2) — not R2's «نمونه کم» that hides it. */
@@ -161,7 +163,7 @@ const en = {
     winLoss: 'Average win · average loss',
     win: 'Average win',
     loss: 'Average loss',
-    ratio: (money: string, r: string): string => `Ratio ${money} · in R ${r}`,
+    ratio: (money: string, r: string): ReactNode => `Ratio ${money} · in R ${r}`,
     noRatio: 'Ratio: needs a win and a loss',
     flat: (n: number): string => `Net exactly 0: ${String(n)}`,
     /** PLAYS-1C (D-1003): the tile's second line — the trades whose risk he typed afterwards, kept apart. */
@@ -195,13 +197,13 @@ const en = {
   kpi: {
     title: 'At a glance',
     winRate: 'Win rate',
-    winRateValue: (pct: string, wins: number, n: number): string => `${pct} (${String(wins)} of ${String(n)})`,
+    winRateValue: (pct: string, wins: number, n: number): ReactNode => `${pct} (${String(wins)} of ${String(n)})`,
     trades: 'Trades',
     tradesValue: (closed: number, open: number): string => `${String(closed)} closed · ${String(open)} open`,
     daily: 'Daily drawdown',
     total: 'Total drawdown',
     /** The worst measured day's use of the cap; `bound`: its low is an overlap's worst case, so it used at most this. */
-    used: (bound: boolean, used: string, cap: string, pct: string): string => `${bound ? '≤ ' : ''}${used} of ${cap} (${pct})`,
+    used: (bound: boolean, used: string, cap: string, pct: string): ReactNode => `${bound ? '≤ ' : ''}${used} of ${cap} (${pct})`,
     worstDay: (day: string): string => `worst day ${day}`,
     unmeasured: (n: number): string => `days not measured: ${String(n)}`,
     noneMeasured: (n: number): string => `no day measured — ${String(n)} without a reading`,
@@ -213,8 +215,8 @@ const en = {
     title: 'Outcomes',
     question: 'How did my closed trades end?',
     part: { win: 'Win', loss: 'Loss', breakeven: 'Breakeven', early_exit: 'Exit before target', outside_plan: 'Outside plan' },
-    winRate: (pct: string, wins: number, n: number): string => `Win rate ${pct} (${String(wins)} of ${String(n)})`,
-    count: (n: number, pct: string): string => `${String(n)} · ${pct}`,
+    winRate: (pct: string, wins: number, n: number): ReactNode => `Win rate ${pct} (${String(wins)} of ${String(n)})`,
+    count: (n: number, pct: string): ReactNode => `${String(n)} · ${pct}`,
   },
   daily: {
     title: 'Daily P&L',

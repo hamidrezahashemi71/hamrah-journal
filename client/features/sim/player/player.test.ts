@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, Fragment, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
@@ -16,15 +16,23 @@ import { variantOf } from './twin.ts'
  * them (P5). Words: FARSI_COPY_REVIEW §106, PROPOSED.
  */
 const view = (day: PlayerView['day']): PlayerView => ({ self: 'OWNER', twin_id: null, on: true, no_risk_pct: false, day, currency: 'USD' })
+/** The line as drawn, and its words — where a figure is isolated (BIDI-1, D-1157) the sentence still reads as it did. */
+const drawn = (node: ReactNode): string => renderToStaticMarkup(createElement(Fragment, null, node))
+const said = (node: ReactNode): string => drawn(node).replace(/<[^>]+>/g, '')
 
 describe('the day\'s line', () => {
   it('says its money, then its R, then its trades — in his words and in English', () => {
-    expect(dayLine(view({ trades: 3, closed: 3, net_minor: 14_000, r_hundredths: 140 }), fa)).toBe('مکانیکی: +140.00 USD · +1.40R · 3 معامله')
-    expect(dayLine(view({ trades: 1, closed: 1, net_minor: -9_988, r_hundredths: -100 }), en)).toBe('Mechanical: -99.88 USD · -1.00R · 1 trade')
+    expect(said(dayLine(view({ trades: 3, closed: 3, net_minor: 14_000, r_hundredths: 140 }), fa))).toBe('مکانیکی: +140.00 USD · +1.40R · 3 معامله')
+    expect(said(dayLine(view({ trades: 1, closed: 1, net_minor: -9_988, r_hundredths: -100 }), en))).toBe('Mechanical: -99.88 USD · -1.00R · 1 trade')
+  })
+
+  it('isolates each signed figure left to right in the Farsi line — its money with its code, its R (BIDI-1, D-1157)', () => {
+    const line = drawn(dayLine(view({ trades: 2, closed: 1, net_minor: -12_050, r_hundredths: -120 }), fa))
+    for (const figure of ['-120.50 USD', '-1.20R']) expect(line).toContain(`<bdi dir="ltr">${figure}</bdi>`)
   })
 
   it('names the trades still open, leaves out an R it cannot say, says a day with none, and nothing with no twin', () => {
-    expect(dayLine(view({ trades: 2, closed: 1, net_minor: 19_861, r_hundredths: null }), fa)).toBe('مکانیکی: +198.61 USD · 2 معامله (1 باز)')
+    expect(said(dayLine(view({ trades: 2, closed: 1, net_minor: 19_861, r_hundredths: null }), fa))).toBe('مکانیکی: +198.61 USD · 2 معامله (1 باز)')
     expect(dayLine(view({ trades: 0, closed: 0, net_minor: 0, r_hundredths: null }), fa)).toBe('مکانیکی: معامله‌ای نبود')
     expect(dayLine(view(null), fa)).toBeNull()
   })

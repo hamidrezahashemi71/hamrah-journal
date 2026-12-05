@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../../app/locale/isolate.ts'
 import type { Words } from '../../../../app/locale/words.ts'
 import type en from './en.ts'
 
@@ -5,8 +8,8 @@ import type en from './en.ts'
 const fa: Words<typeof en> = {
   switch: 'بازیکن مکانیکی',
   noRiskPct: 'درصد ریسک حساب شبیه‌ساز تعیین نشده — بازیکن معامله‌ای نمی‌گیرد',
-  line: (net: string, currency: string, r: string | null, trades: number): string =>
-    `مکانیکی: ${net} ${currency}${r === null ? '' : ` · ${r}R`} · ${String(trades)} معامله`,
+  line: (net: string, currency: string, r: string | null, trades: number): ReactNode =>
+    sentence('مکانیکی: ', ltr(`${net} ${currency}`), r === null ? '' : sentence(' · ', ltr(`${r}R`)), ` · ${String(trades)} معامله`),
   open: (count: number): string => `${String(count)} باز`,
   noTrade: 'مکانیکی: معامله‌ای نبود',
   badge: 'مکانیکی',

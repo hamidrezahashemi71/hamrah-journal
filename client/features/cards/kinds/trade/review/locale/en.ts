@@ -47,8 +47,8 @@ const words = {
     dismiss: 'No',
     chase: (multiple: string, k: string): string => `Filled ${multiple}×ATR past the plan’s level (line ${k}×ATR)`,
     earlyExit: {
-      TARGET: (r: string): string => `Closed by hand; after the exit the plan reached its target (${r}R)`,
-      FOLLOW_MARK: (r: string): string => `Closed by hand; after the exit the plan reached ${r}R`,
+      TARGET: (r: string): ReactNode => `Closed by hand; after the exit the plan reached its target (${r}R)`,
+      FOLLOW_MARK: (r: string): ReactNode => `Closed by hand; after the exit the plan reached ${r}R`,
     },
     stopWidened: (count: string): string => `The stop widened ${count}×`,
   },

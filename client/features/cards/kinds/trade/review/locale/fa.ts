@@ -44,8 +44,8 @@ const words: Words<typeof en> = {
     dismiss: 'نه',
     chase: (multiple: string, k: string): string => `ورود ${multiple}×ATR فراتر از سطح پلن (مرز ${k}×ATR)`,
     earlyExit: {
-      TARGET: (r: string): string => `خروج دستی؛ بعد از خروج، پلن به هدفش رسید (${r}R)`,
-      FOLLOW_MARK: (r: string): string => `خروج دستی؛ بعد از خروج، پلن به ${r}R رسید`,
+      TARGET: (r: string): ReactNode => sentence('خروج دستی؛ بعد از خروج، پلن به هدفش رسید (', ltr(`${r}R`), ')'),
+      FOLLOW_MARK: (r: string): ReactNode => sentence('خروج دستی؛ بعد از خروج، پلن به ', ltr(`${r}R`), ' رسید'),
     },
     stopWidened: (count: string): string => `حد ضرر ${count} بار گشاد شد`,
   },

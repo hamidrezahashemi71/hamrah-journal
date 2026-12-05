@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { formatMinor } from '../../../../shared/money.ts'
+import { sentence } from '../../../app/locale/isolate.ts'
 import type { PlayerView } from '../../../../shared/sim/player/api.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { Button } from '../../../design/index.ts'
@@ -21,12 +22,12 @@ type Words = (typeof PLAYER_WORDS)['en']
 
 const signed = (minor: number): string => `${minor > 0 ? '+' : ''}${formatMinor(minor)}`
 
-export function dayLine(view: PlayerView, words: Words): string | null {
+export function dayLine(view: PlayerView, words: Words): ReactNode {
   const { day } = view
   if (day === null) return null
   if (day.trades === 0) return words.noTrade
   const line = words.line(signed(day.net_minor), view.currency, day.r_hundredths === null ? null : signed(day.r_hundredths), day.trades)
-  return day.closed < day.trades ? `${line} (${words.open(day.trades - day.closed)})` : line
+  return day.closed < day.trades ? sentence(line, ` (${words.open(day.trades - day.closed)})`) : line
 }
 
 export function PlayerSwitch({ accountId, day }: { readonly accountId: string; readonly day: string }) {

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { Completion, NoRRow } from '../../../shared/schemas/completion.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
+import fa from './locale/fa.ts'
 import { NoRSection } from './NoRRows.tsx'
 import { previewOf, secondsLeftOf, stripEndsAt } from './noR.ts'
 
@@ -76,6 +77,13 @@ describe('the section, as drawn', () => {
     expect(typed).not.toContain('data-no-r-box')
     expect(text(typed)).toContain('ریسک بعداً وارد شد: 50.00 USD · −0.12R · 14:02')
     expect(text(rowOf(section([TYPED], 'en'), 'c2'))).toContain('Risk typed afterwards: 50.00 USD · −0.12R · 14:02')
+    for (const figure of ['50.00 USD', '−0.12R', '14:02']) expect(typed).toContain(`<bdi dir="ltr">${figure}</bdi>`) // BIDI-1, D-1157
+  })
+
+  it('the strip after a press says the risk saved, its money isolated left to right in the Farsi line (BIDI-1, D-1157)', () => {
+    const strip = renderToStaticMarkup(createElement('p', null, fa.noR.strip('50.00 USD', 4)))
+    expect(text(strip)).toBe('ریسک 50.00 USD ثبت شد · 4 ثانیه')
+    expect(strip).toContain('<bdi dir="ltr">50.00 USD</bdi>')
   })
 
   it('says so when every closed trade of the range has an R, and draws no strip until a press', () => {
