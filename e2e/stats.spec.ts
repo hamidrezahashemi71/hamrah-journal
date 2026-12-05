@@ -135,6 +135,8 @@ test.describe('the balance’s veil on «آمار» — its own account’s', ()
     await page.goto(`/#/stats?account=${shown}`)
     await expect(frame).toBeVisible()
     await expect(tooltip).toHaveCount(0)
+    // The chart stands below the 720-px window: a mouse sent to a box under the fold reaches no element. In view first.
+    await frame.scrollIntoViewIfNeeded()
     const box = await frame.locator('svg').boundingBox()
     if (box === null) throw new Error('the rolling chart is not drawn')
     await page.mouse.move(box.x + 2, box.y + box.height / 2)
