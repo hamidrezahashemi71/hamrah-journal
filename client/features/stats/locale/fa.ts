@@ -171,7 +171,7 @@ const fa: Words<typeof en> = {
     notYet: (n: number, needed: number): string => `با ${String(needed)} معاملهٔ بسته رسم می‌شود — تا الان ${String(n)}.`,
     latest: 'آخرین',
   },
-  // §164 (UX-13A, PROPOSED).
+  // §164 (UX-13A, approved 2026-12-05 11:36).
   pointer: {
     hint: 'با ← و → هر نقطه را بخوانید',
     trade: (k: number): string => `معاملهٔ ${String(k)}`,

@@ -23,6 +23,8 @@ export interface DailyDrawing {
   readonly zeroY: number
   readonly yTicks: readonly YTick[]
   readonly xTicks: readonly { readonly x: number; readonly day: string }[]
+  /** Each day, left to right: its x and the running total's y there, null where none is drawn (UX-13 item 5). */
+  readonly columns: readonly { readonly x: number; readonly cumulative: number | null }[]
 }
 
 const plotWidth = SIZE.width - SIZE.left - SIZE.right
@@ -59,6 +61,10 @@ export function drawDaily(points: readonly DailyPoint[], unit: StatsUnit): Daily
     else runs.at(-1)?.push({ x: x(index), y: y(value) })
   })
   return {
+    columns: points.map((point, index) => {
+      const value = valueOf(point.cumulative, unit)
+      return { x: x(index), cumulative: value === null ? null : y(value) }
+    }),
     bars,
     cumulative: runs.filter((run) => run.length > 0).map((run) => run.map((mark) => `${String(mark.x)},${String(mark.y)}`).join(' ')),
     zeroY,

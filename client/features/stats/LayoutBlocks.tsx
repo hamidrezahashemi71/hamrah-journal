@@ -25,7 +25,7 @@ export function DailyBlock({ report, unit, onUnit }: { report: StatsReport; unit
       {report.daily.length === 0 || report.closed_n === 0 ? <p className={styles.quiet}>{words.none}</p> : (
         <>
           <UnitToggle name="stats-unit-daily" unit={drawn} money={money} onChange={onUnit} currency={report.currency} />
-          <DailyChart points={report.daily} unit={drawn} currency={report.currency} />
+          <DailyChart points={report.daily} unit={drawn} money={money} currency={report.currency} />
         </>
       )}
     </section>

@@ -6517,3 +6517,18 @@ English is the source (O4). Every figure Latin and isolated (`ltr`, D-1139); row
 | **5** | `again.notRead` (same) | the same, past 20 s with no read (still listening), or refused — in the warning ink; never a guessed cause | Not read yet | هنوز خوانده نشد |
 | **6** | `now.stop.R1` (`client/features/live-guard/locale/now-fa.ts`) | the guard's now's stop line: E-6's R1 | Day stopped — daily loss limit | روز متوقف است — سقف ضرر روزانه |
 | **7** | `now.stop.R9` (same) | the same: E-6 removing the orders whose risk is more than the budget left — no stopped day | Orders being removed — their risk is more than the budget left | سفارش‌ها برداشته می‌شوند — ریسکشان از بودجهٔ باقی‌مانده بیشتر است |
+
+## 164. BATCH 6 session 1 — UX-13A: a closed trade's «خالص» in «فشرده», the tag menu's search, a chart's numbers under the pointer (D-1151, D-1153, D-1154) — **APPROVED by the owner, 2026-12-05 11:36, every row as proposed** (BATCH 6, session 1; shown to him in one table and asked once, before the session's last commit)
+
+English is the source (O4). Every figure Latin and isolated (`ltr`, D-163). Row 1 sits before a closed trade's whole net
+in a «فشرده» row, the net with no currency (as a #result's row); rows 2–3 in a card's «…» and both lesson pickers;
+rows 4–6 in the box beside a chart's column on «آمار» (and read aloud).
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `compactNet` (`client/features/cards/kinds/trade/outcome/locale/fa.ts`) | «فشرده»: before a closed trade's whole net — only once closed whole | Net | خالص *(his ruling's word)* |
+| **2** | `search` (`client/features/tags/locale/fa.ts`) | the tag menu's search box: its placeholder and its name | Find a tag | جست‌وجوی برچسب |
+| **3** | `noMatch` (same) | under the box when no tag's name holds what is typed | No tag by that name. | برچسبی با این نام نیست. |
+| **4** | `pointer.hint` (`client/features/stats/locale/fa.ts`) | after a chart's question, its name for the keyboard (read aloud) | use ← and → to read each point | با ← و → هر نقطه را بخوانید |
+| **5** | `pointer.trade(k)` (same) | the box's title on «امید ریاضی در طول زمان»: the trade's number in close order | trade {k} | معاملهٔ {k} |
+| **6** | `pointer.unknown` (same) | a line's value where its R is not known — never a money fallback | not known | نامعلوم *(the «R نامعلوم» of the expectancy tile)* |

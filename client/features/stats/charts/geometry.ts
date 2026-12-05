@@ -47,6 +47,17 @@ export interface Drawing {
   readonly r30: readonly string[]
   readonly yTicks: readonly { readonly y: number; readonly minor: number }[]
   readonly xTicks: readonly { readonly x: number; readonly day: string }[]
+  /** Each day, left to right: its x and the y of each line drawn there, null where it draws none (UX-13 item 5). */
+  readonly columns: readonly EquityColumn[]
+}
+
+export interface EquityColumn {
+  readonly x: number
+  readonly balance: number
+  readonly equity: number | null
+  readonly peak: number
+  readonly r31: number | null
+  readonly r30: number | null
 }
 
 const plotWidth = SIZE.width - SIZE.left - SIZE.right
@@ -74,7 +85,12 @@ export function drawEquity(points: readonly EquityPoint[]): Drawing | null {
     return found.filter((run) => run.length > 0).map(line)
   }
 
+  const yOf = (value: number | null): number | null => (value === null ? null : y(value))
   return {
+    columns: points.map((point, index) => ({
+      x: x(index), balance: y(point.balance_minor), equity: yOf(point.equity_low_minor), peak: y(point.peak_minor),
+      r31: yOf(point.r31_floor_minor), r30: yOf(point.r30_floor_minor),
+    })),
     balance: line(points.map((point, index) => ({ x: x(index), y: y(point.balance_minor) }))),
     equity: runs((point) => point.equity_low_minor),
     bounds: points.flatMap((point, index) => (point.bound && point.equity_low_minor !== null ? [{ x: x(index), y: y(point.equity_low_minor) }] : [])),

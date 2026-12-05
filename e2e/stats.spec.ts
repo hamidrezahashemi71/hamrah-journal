@@ -116,7 +116,7 @@ test.describe('the balance’s veil on «آمار» — its own account’s', ()
    * **A chart says the trade under the pointer** (UX-13 item 5, D-1154): «امید ریاضی در طول زمان» with three trades of
    * the shorter window — the report's own, its rolling points put in (a journal cannot hold a closed trade without the
    * sync). The box follows the mouse and ← →, Esc hides it; behind the account's veil every value is R, «not known» where
-   * the R is not, and no money. Which value and which side are `charts/pointer.test.ts`'s.
+   * the R is not, and no money; the curve's balance «••••». Which value and which side are `charts/pointer.test.ts`'s.
    */
   test('a chart says the trade under the pointer, by the mouse and by ← →; behind the veil, in R', async ({ page }, info) => {
     const { today, yesterday } = todayAndYesterday()
@@ -151,6 +151,10 @@ test.describe('the balance’s veil on «آمار» — its own account’s', ()
     await expect(tooltip).toContainText('−37.00')
     await page.keyboard.press('Escape')
     await expect(tooltip).toHaveCount(0)
+    const curve = page.locator('[data-equity-chart] [data-chart-ltr]')
+    await curve.focus() // the curve says its latest day too: every line's level
+    await expect(curve.locator('[data-chart-tooltip]')).toContainText(`${today} ·`)
+    await expect(curve.locator('[data-chart-row="Balance"]')).not.toContainText('••••')
 
     const hidden = await seeded(page, `Stats pointer — hidden ${info.project.name}`)
     await page.goto(`/#/stats?account=${hidden}`)
@@ -163,5 +167,7 @@ test.describe('the balance’s veil on «آمار» — its own account’s', ()
     await page.keyboard.press('ArrowLeft')
     await expect(tooltip).toContainText('+0.30R')
     await expect(tooltip).not.toContainText('125.50')
+    await curve.focus() // a balance has no R: «••••»
+    await expect(curve.locator('[data-chart-row="Balance"]')).toHaveText('Balance ••••')
   })
 })

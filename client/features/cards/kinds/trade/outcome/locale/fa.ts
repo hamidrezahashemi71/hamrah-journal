@@ -16,7 +16,7 @@ const words: Words<typeof en> = {
   closed: 'بسته شد، ساعت بروکر',
   noBrokerTime: 'بدون ساعت بروکر',
   net: 'خالص کل معامله',
-  // §164 (UX-13A, PROPOSED): «خالص» alone — his ruling's word for the compact row, where «خالص کل معامله» does not fit.
+  // §164 (UX-13A, approved 2026-12-05 11:36): «خالص» alone — his ruling's word for the compact row, where «خالص کل معامله» does not fit.
   compactNet: 'خالص',
   rNote: 'بدون حد ضرر اولیه',
   atClose: 'حد ضرر هنگام بستن',

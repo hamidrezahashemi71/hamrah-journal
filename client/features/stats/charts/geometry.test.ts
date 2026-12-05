@@ -10,6 +10,16 @@ const point = (day: string, balance: number, extra: Partial<EquityPoint> = {}): 
 
 /** **The chart draws the report's points and computes nothing else** (UI_DESIGN_SYSTEM §6; D-900) — whole pixels, LTR. */
 describe('drawEquity', () => {
+  it('hands each day as a column: its x, and each line’s y there, null where that line draws none (UX-13 item 5)', () => {
+    const drawing = drawEquity([point('2026-11-03', 100_000, { r30_floor_minor: 95_000 }), point('2026-11-04', 98_000, { equity_low_minor: null, peak_minor: 100_000 })])
+    expect(drawing?.columns.map((column) => column.x)).toEqual([SIZE.left, SIZE.width - SIZE.right])
+    expect(drawing?.columns[0]).toEqual({ x: SIZE.left, balance: SIZE.top, equity: SIZE.top, peak: SIZE.top, r31: null, r30: SIZE.height - SIZE.bottom })
+    expect(drawing?.columns[1]?.equity, 'a day not known: no ring').toBeNull()
+    expect(drawing?.columns[1]?.r30).toBeNull()
+    // 170 px over 50.00: 980.00 sits 68 px under the top.
+    expect(drawing?.columns[1]?.balance).toBe(SIZE.top + 68)
+  })
+
   it('draws nothing with no point, and one point in the middle', () => {
     expect(drawEquity([])).toBeNull()
     expect(drawEquity([point('2026-10-20', 1_000_000)])?.xTicks).toEqual([{ x: SIZE.left + 240, day: '2026-10-20' }])

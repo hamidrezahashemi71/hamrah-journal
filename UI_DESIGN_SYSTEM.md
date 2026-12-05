@@ -1416,7 +1416,7 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   «••••» with its R beside it, the two charts with an R drawn in R with both chips held (disabled — no word added), the
   curve's axis «••••» and no currency, its shape kept, the cap tiles' sums «••••» and their % kept — one answer for the page,
   the balance's own (`StatsMoneyScope`), so a tile, an axis and a legend never disagree. **A chart says the column under
-  the pointer** (UX-13 item 5, D-1154; `charts/ChartPointer.tsx`, «امید ریاضی در طول زمان» first): the frame one Tab stop
+  the pointer** (UX-13 item 5, D-1154; `charts/ChartPointer.tsx`, on the three charts): the frame one Tab stop
   named by its question and how to read it, ← → a column (left to right in both languages), Esc and leaving hide it; a
   hairline and a ring on each line there, a box beside it in the page's direction, never outside the frame — the date
   (Gregorian and Jalali), each line's value by its legend's word in the unit shown, from the point's own integers; the

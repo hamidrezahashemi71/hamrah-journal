@@ -2,11 +2,15 @@ import { formatMinor } from '../../../../shared/money.ts'
 import type { DailyPoint } from '../../../../shared/schemas/stats-layout.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { signedR } from '../../cards/kinds/trade/outcome/excursionText.ts'
+import { jalaliDayLabel } from '../../journal/index.ts'
 import { STATS_WORDS } from '../locale/index.ts'
 import { MoneyR } from '../MoneyR.tsx'
+import type { StatsMoney } from '../statsMoney.tsx'
 import { R_SYMBOL, type StatsUnit } from '../unit.ts'
+import { ChartPointer, type ChartColumn } from './ChartPointer.tsx'
 import { drawDaily } from './daily-geometry.ts'
 import { SIZE } from './geometry.ts'
+import { pairValue } from './pointer.ts'
 import styles from './Equity.module.css'
 
 /**
@@ -14,19 +18,31 @@ import styles from './Equity.module.css'
  * a line on the same axis (one y-axis, never two). Hand-drawn SVG, **left to right in both languages**, Latin figures;
  * bars in one chart neutral with their sign by position — no profit or loss tint, so the chart looks the same on a red
  * week and a green one (D-900). The legend names both in words; the line's entry carries the period's total in money
- * AND R (R5), whatever the axis shows.
+ * AND R (R5), whatever the axis shows. **It says the day under the pointer** (UX-13 item 5, D-1154): its trades' P&L and
+ * the running total in the unit shown — R while the money is veiled.
  */
-export function DailyChart({ points, unit, currency }: { points: readonly DailyPoint[]; unit: StatsUnit; currency: string }) {
+export function DailyChart({ points, unit, money, currency }: { points: readonly DailyPoint[]; unit: StatsUnit; money: StatsMoney; currency: string }) {
   const words = useWords(STATS_WORDS)
   const say = words.daily
   const drawing = drawDaily(points, unit)
   if (drawing === null) return <p className={styles.question} data-chart-empty>{words.none}</p>
   const label = (value: number): string => (unit === 'money' ? formatMinor(value) : signedR(value))
   const total = points.at(-1)?.cumulative
+  const value = (figure: NonNullable<DailyPoint['total']>): string => pairValue(figure, unit, money, words.pointer.unknown)
+  const columns = drawing.columns.flatMap((column, index): ChartColumn[] => {
+    const point = points[index]
+    if (point === undefined) return []
+    return [{
+      x: column.x,
+      title: `${point.day} · ${jalaliDayLabel(point.day)}`,
+      rows: [...(point.total === null ? [] : [{ name: say.bars, value: value(point.total) }]), { name: say.line, value: value(point.cumulative) }],
+      marks: column.cumulative === null ? [] : [{ y: column.cumulative, line: 'cumulative' }],
+    }]
+  })
   return (
     <figure className={styles.figure} data-daily-chart>
       <figcaption className={styles.question}>{say.question}</figcaption>
-      <div className={styles.frame} dir="ltr" data-chart-ltr>
+      <ChartPointer columns={columns} name={`${say.question} — ${words.pointer.hint}`}>{(marks) => (
         <svg className={styles.chart} viewBox={`0 0 ${String(SIZE.width)} ${String(SIZE.height)}`} role="img" aria-label={say.question}>
           {drawing.yTicks.map((tick) => (
             <g key={`y${String(tick.value)}`}>
@@ -40,8 +56,9 @@ export function DailyChart({ points, unit, currency }: { points: readonly DailyP
           ))}
           {drawing.bars.map((bar) => <rect key={bar.day} className={styles.bar} x={bar.x} y={bar.y} width={bar.width} height={bar.height} data-bar={bar.day} />)}
           {drawing.cumulative.map((run) => <polyline key={`c${run}`} className={`${styles.line} ${styles.cumulative}`} points={run} />)}
+          {marks}
         </svg>
-      </div>
+      )}</ChartPointer>
       <ul className={styles.legend}>
         <li>
           <svg className={styles.swatch} viewBox="0 0 24 8" aria-hidden="true"><rect className={styles.bar} x={8} y={0} width={8} height={8} /></svg>

@@ -3,9 +3,12 @@ import type { EquityPoint } from '../../../../shared/schemas/stats.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { InfoHint } from '../../../design/index.ts'
 import { VEIL } from '../../day-rules/index.ts'
+import { jalaliDayLabel } from '../../journal/index.ts'
 import { STATS_WORDS } from '../locale/index.ts'
 import type { StatsMoney } from '../statsMoney.tsx'
+import { ChartPointer, type ChartColumn } from './ChartPointer.tsx'
 import { drawEquity, SIZE } from './geometry.ts'
+import { moneyValue } from './pointer.ts'
 import styles from './Equity.module.css'
 
 type Line = 'balance' | 'equity' | 'peak' | 'r31' | 'r30'
@@ -18,7 +21,8 @@ type Line = 'balance' | 'equity' | 'peak' | 'r31' | 'r30'
  * breaks the line rather than being guessed, and a worst-case point is hollow. **R31 trailing is drawn by no line**
  * (D-990): the points carry no floor, and the legend says why in the KPI tile's own words — the two never disagree.
  * **Behind the balance's veil** (STATS-HIDE-1, D-1150) the axis says «••••» and no currency — a balance has no R; the
- * shape stays, so a fall still reads as a fall.
+ * shape stays, so a fall still reads as a fall. **It says the day under the pointer** (UX-13 item 5, D-1154): each
+ * line's level that day by its legend's word — «••••» while the money is veiled (a balance has no R).
  */
 export function EquityChart({ points, currency, money, r31Trailing }: {
   points: readonly EquityPoint[]
@@ -38,10 +42,27 @@ export function EquityChart({ points, currency, money, r31Trailing }: {
     { line: 'r31', label: words.legend.r31, shown: drawing.r31.length > 0 },
     { line: 'r30', label: words.legend.r30, shown: drawing.r30.length > 0 },
   ]
+  const columns = drawing.columns.flatMap((column, index): ChartColumn[] => {
+    const point = points[index]
+    if (point === undefined) return []
+    const lines: readonly { line: Line; minor: number | null; y: number | null }[] = [
+      { line: 'balance', minor: point.balance_minor, y: column.balance },
+      { line: 'equity', minor: point.equity_low_minor, y: column.equity },
+      { line: 'peak', minor: point.peak_minor, y: column.peak },
+      { line: 'r31', minor: point.r31_floor_minor, y: column.r31 },
+      { line: 'r30', minor: point.r30_floor_minor, y: column.r30 },
+    ]
+    return [{
+      x: column.x,
+      title: `${point.day} · ${jalaliDayLabel(point.day)}`,
+      rows: lines.flatMap((one) => (one.minor === null ? [] : [{ name: words.legend[one.line], value: moneyValue(one.minor, 'level', money) }])),
+      marks: lines.flatMap((one) => (one.y === null ? [] : [{ y: one.y, line: one.line }])),
+    }]
+  })
   return (
     <figure className={styles.figure} data-equity-chart>
       <figcaption className={styles.question}>{words.question}</figcaption>
-      <div className={styles.frame} dir="ltr" data-chart-ltr>
+      <ChartPointer columns={columns} name={`${words.question} — ${all.pointer.hint}`}>{(marks) => (
         <svg className={styles.chart} viewBox={`0 0 ${String(SIZE.width)} ${String(SIZE.height)}`} role="img" aria-label={words.question}>
           {drawing.yTicks.map((tick) => (
             <g key={`y${String(tick.minor)}`}>
@@ -59,8 +80,9 @@ export function EquityChart({ points, currency, money, r31Trailing }: {
           {drawing.equity.map((run) => <polyline key={`eq${run}`} className={`${styles.line} ${styles.equity}`} points={run} />)}
           {drawing.bounds.map((mark) => <circle key={`b${String(mark.x)}`} className={styles.bound} cx={mark.x} cy={mark.y} r={3} />)}
           <polyline className={`${styles.line} ${styles.balance}`} points={drawing.balance} />
+          {marks}
         </svg>
-      </div>
+      )}</ChartPointer>
       <ul className={styles.legend}>
         {legend.filter((item) => item.shown).map((item) => (
           <li key={item.line}>

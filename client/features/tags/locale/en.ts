@@ -9,7 +9,7 @@ const en = {
   menuTags: 'Tags',
   archived: 'archived',
   manage: 'Manage tags…',
-  /** The menu's search box, its placeholder and its name (UX-13 item 1) — §164, PROPOSED. */
+  /** The menu's search box, its placeholder and its name (UX-13 item 1) — §164, approved 2026-12-05. */
   search: 'Find a tag',
   /** Under the box when no tag's name holds what is typed. */
   noMatch: 'No tag by that name.',

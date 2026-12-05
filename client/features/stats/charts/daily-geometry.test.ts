@@ -13,6 +13,14 @@ const money = (net: number, r: number | null) => ({ net_minor: net, r_hundredths
 const day = (index: number, total: ReturnType<typeof money> | null, cumulative: ReturnType<typeof money>): DailyPoint => ({ day: `2026-10-2${String(index)}`, total, cumulative })
 
 describe('drawDaily', () => {
+  it('hands each day as a column, a day nothing closed among them: its x and the running total’s y (UX-13 item 5)', () => {
+    const drawing = drawDaily([day(0, money(300, 30), money(300, 30)), day(1, null, money(300, null)), day(2, money(-100, -10), money(200, 20))], 'r')
+    expect(drawing?.columns.map((column) => column.x)).toEqual(drawing?.columns.map((_, index) => SIZE.left + Math.round(((2 * index + 1) * (SIZE.width - SIZE.left - SIZE.right)) / 6)))
+    expect(drawing?.columns[0]?.cumulative).toBe(SIZE.top)
+    expect(drawing?.columns[1]?.cumulative, 'no R: no ring, never one at 0').toBeNull()
+    expect(drawing?.columns[2]?.cumulative).not.toBeNull()
+  })
+
   it('grows a win up from zero and a loss down from it, on the axis the running total shares', () => {
     const drawing = drawDaily([day(0, money(300, 30), money(300, 30)), day(1, money(-100, -10), money(200, 20))], 'money')
     if (drawing === null) throw new Error('no drawing')

@@ -13,7 +13,7 @@ const fa: Words<typeof en> = {
   menuTags: 'برچسب‌ها',
   archived: 'بایگانی‌شده',
   manage: 'مدیریت برچسب‌ها…',
-  // §164 (UX-13A, PROPOSED): «جست‌وجو» spelled as the emoji box's (§143).
+  // §164 (UX-13A, approved 2026-12-05 11:36): «جست‌وجو» spelled as the emoji box's (§143).
   search: 'جست‌وجوی برچسب',
   noMatch: 'برچسبی با این نام نیست.',
   noTags: 'هنوز برچسبی ندارید — در تنظیمات ← برچسب‌ها بسازید.',
