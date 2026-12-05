@@ -5,7 +5,10 @@ import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
+import { tradeCompactNetOf, tradeGroundOf } from './ground.ts'
 import { OutcomeLine } from './outcome/OutcomeLine.tsx'
+import { TradeCompactNet } from './outcome/TradeCompactNet.tsx'
+import { useTradeOutcome } from './outcome/useTradeOutcome.ts'
 import { EntryTypeLine } from '../../../entry-type/EntryTypeLine.tsx'
 import { LiveTrade } from '../../../live-trade/LiveTrade.tsx'
 import { PyramidLine } from './pyramid/PyramidFields.tsx'
@@ -28,8 +31,13 @@ import { OpenedInPauseLine } from '../../../day-pause/index.ts'
  * Part 2 §10 gives the two kinds the same columns so that *"did I do what I said I would?"* can be
  * answered — and the first way it gets answered is by his eye, running down a day and comparing
  * the two lines. The comparison as a computed statistic is a later phase with its own trigger.
+ *
+ * **Closed whole, it wears its net's ground** — as its plan does — and in «فشرده» carries that net as its one figure
+ * (UX-13 item 2, Q3 = B; D-1151): one reading (`useTradeOutcome`) for the outcome line, the ground and the figure.
  */
 export function TradeView({ card, chip, actions, dateNote, media, fold, marks, instruments, currency, ask }: CardViewProps) {
+  const reading = useTradeOutcome(card)
+  const compactNet = fold?.shown === 'compact' ? tradeCompactNetOf(reading) : null
   return (
     <>
     <CardShell
@@ -44,6 +52,8 @@ export function TradeView({ card, chip, actions, dateNote, media, fold, marks, i
       fold={fold}
       marks={marks}
       meta={card.timeframe ?? undefined}
+      ground={tradeGroundOf(reading)}
+      amount={compactNet === null ? undefined : <TradeCompactNet net_minor={compactNet} veiled={reading.veiled} />}
     >
       <PositionSummary
         card={card}

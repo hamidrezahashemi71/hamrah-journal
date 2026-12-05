@@ -1,5 +1,6 @@
 import type { PlanOutcome } from '../../../../../shared/plan-outcome.ts'
 import type { CardGround } from '../../../../design/index.ts'
+import { outcomeGroundOf } from '../outcomeGround.ts'
 
 /**
  * **A plan's ground** (UX-11 items 16 and 17, his answers of 2026-11-22; D-1065) — decided here, by the kind, never by
@@ -26,10 +27,7 @@ export interface PlanGroundFacts {
 export function planGroundOf(facts: PlanGroundFacts): CardGround {
   if (facts.inactive) return 'plain'
   const { outcome } = facts
-  if (outcome.state === 'closed') {
-    if (facts.veiled || outcome.net_minor === 0) return 'plain'
-    return outcome.net_minor > 0 ? 'profit' : 'loss'
-  }
+  if (outcome.state === 'closed') return outcomeGroundOf(outcome.net_minor, facts.veiled)
   if (outcome.state === 'open') return 'plain'
   return facts.order === 'live' ? 'breathing' : 'plain'
 }

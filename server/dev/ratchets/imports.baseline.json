@@ -199,7 +199,6 @@
       "client/features/cards/kinds/trade/View.tsx -> client/features/trade-context/ContextAsk.tsx",
       "client/features/cards/kinds/trade/outcome/CloseClock.tsx -> client/features/local-clock/useLocalTip.ts",
       "client/features/cards/kinds/trade/outcome/OutcomeLine.tsx -> client/features/day-rules/Veiled.tsx",
-      "client/features/cards/kinds/trade/outcome/OutcomeLine.tsx -> client/features/day-rules/dayRules.ts",
       "client/features/cards/kinds/trade/outcome/OutcomeLine.tsx -> client/features/sim/dateVeil.ts",
       "client/features/cards/kinds/trade/review/ReviewFields.tsx -> client/features/settings/lists.ts",
       "client/features/cards/kinds/trade/review/ReviewLine.tsx -> client/features/settings/lists.ts",

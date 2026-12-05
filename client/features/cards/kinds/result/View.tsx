@@ -14,7 +14,8 @@ import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
 import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 import { TipSlot } from '../../../tips/TipCard.tsx'
-import { SettledTradeLine } from '../../../settled-link/SettledTradeLine.tsx'
+import { SettledTradeLine, useResultTrade } from '../../../settled-link/SettledTradeLine.tsx'
+import { resultGroundOf } from './ground.ts'
 
 /**
  * The only kind that moves the balance, and the only one that fills the rail.
@@ -34,6 +35,8 @@ export function ResultView({ card, chip, balanceAfterMinor, actions, dateNote, m
   const net = netMinor(card)
   // G8 (D-667): with the balance hidden today, today's net and the balance after it are «••••».
   const veiled = useBalanceVeil(card.account_id).veiled(card.day)
+  // Its own figure's ground once its trade is closed whole, or it settles none (UX-13 item 2, D-1151) — never its trade's net.
+  const trade = useResultTrade(card)
   // The part of the trade this result closed — null when it closed the whole, or the volume is not known.
   const closedPartOf = useClosedPart(card.id)
   // The close that ended its position, and his answers at it (HOUG-1) — the last part of a split close included.
@@ -52,6 +55,7 @@ export function ResultView({ card, chip, balanceAfterMinor, actions, dateNote, m
       media={media}
       fold={fold}
       marks={marks}
+      ground={resultGroundOf({ net_minor: net, trade, veiled })}
       amount={
         <Veiled veiled={veiled}>
           {net === 0 ? <Money minor={0} /> : <Money minor={Math.abs(net)} tone={net > 0 ? 'profit' : 'loss'} signed />}

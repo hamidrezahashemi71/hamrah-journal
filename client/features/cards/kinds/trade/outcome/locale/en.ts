@@ -12,6 +12,8 @@ const words = {
   noBrokerTime: 'no broker time',
   /** The whole trade: its closes and its own entry commission and swap. */
   net: 'Net',
+  /** Before a closed trade's whole net in «فشرده», its one figure (UX-13 Q3 = B, D-1151) — §164, PROPOSED. */
+  compactNet: 'Net',
   /** Beside an R that cannot be given, when the trade has no stop when set. */
   rNote: 'no stop when set',
   atClose: 'Stop at close',

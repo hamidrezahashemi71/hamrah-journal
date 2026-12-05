@@ -30,6 +30,7 @@ type Settling = Pick<
 
 const NONE: PlanOutcome = { state: 'none' }
 const OPEN: PlanOutcome = { state: 'open' }
+const ELSEWHERE: ResultTrade = { state: 'elsewhere' }
 
 export function planOutcomeOf(trade: PlanTrade | null, settling: readonly Settling[]): PlanOutcome {
   if (trade === null) return NONE
@@ -41,4 +42,17 @@ export function planOutcomeOf(trade: PlanTrade | null, settling: readonly Settli
   if (isOpenTrade(trade, settling)) return OPEN
   const last_day = settling.reduce((latest, one) => (one.day > latest ? one.day : latest), trade.day)
   return { state: 'closed', net_minor: outcome.net_minor, last_day }
+}
+
+/**
+ * **What became of a #result's trade** (UX-13 item 2, D-1151) — what its ground reads: `none`, it settles no trade (a close
+ * he typed — closed by nature); `elsewhere`, it settles a trade the day on screen does not hold (none in his data: B4's
+ * same-day rule, `settledTradeOf`); else that trade's own `PlanOutcome` — `closed` only once closed WHOLE.
+ */
+export type ResultTrade = PlanOutcome | { readonly state: 'elsewhere' }
+
+export function resultTradeOf(result: Pick<Card, 'settles_card_id'>, trade: PlanTrade | null, settling: readonly Settling[]): ResultTrade {
+  if (result.settles_card_id === null) return NONE
+  if (trade === null) return ELSEWHERE
+  return planOutcomeOf(trade, settling)
 }

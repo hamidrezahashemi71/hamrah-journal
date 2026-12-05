@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
 
-import { planOutcomeOf, type PlanOutcome } from '../../../shared/plan-outcome.ts'
+import { planOutcomeOf, resultTradeOf, type PlanOutcome, type ResultTrade } from '../../../shared/plan-outcome.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Money } from '../../design/index.ts'
@@ -32,6 +32,16 @@ export function SettledTradeLine({ card }: { card: Pick<Card, 'id' | 'day' | 'de
   const words = useWords(SETTLED_WORDS)
   const trade = settledTradeOf(card, useDayCards())
   return trade === null ? null : <LinkLine to={trade} text={words.line(clockTime(trade.occurred_at))} go={words.go} link="settled" />
+}
+
+/**
+ * **A #result's trade, once read** (UX-13 item 2, D-1151): the trade it settles when this day holds it (B4's rule,
+ * `settledTradeOf`) and what became of it — what the result's ground reads (`resultGroundOf`).
+ */
+export function useResultTrade(result: Pick<Card, 'id' | 'day' | 'deleted_at' | 'settles_card_id'>): ResultTrade {
+  const trade = settledTradeOf(result, useDayCards())
+  const settling = useSettlingCards(trade?.id ?? '')
+  return resultTradeOf(result, trade, settling)
 }
 
 type PlanLinked = Pick<Card, 'id' | 'day' | 'deleted_at' | 'occurred_at' | 'from_plan_card_id'>

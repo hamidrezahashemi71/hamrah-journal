@@ -24,9 +24,10 @@ enemy of the behaviour this journal exists to build. Density is medium-high (UX 
 motion is felt, not seen (120–200 ms, none under `prefers-reduced-motion`). **Two slow motions are sanctioned, and only
 two**, each a state he must not lose sight of, each still under reduced motion: today's number breathing on the calendar
 (FIELD-3, D-639), and **a plan whose order is in MetaTrader breathing** — its row's ground to the hover ground and back,
-3.5 s each way, nothing brighter than a row he points at (UX-11 item 16, D-1065). **A filled plan wears its trade's
-outcome** — the theme's profit or loss at 10 % under the card, as the calendar tints a day (UX-11 item 17, his request);
-the plan's line says the net in words beside it, and a veiled day shows neither (law 1).
+3.5 s each way, nothing brighter than a row he points at (UX-11 item 16, D-1065). **A filled plan, its closed trade and
+that trade's results wear their outcome** — the theme's profit or loss at 10 % under the card, as the calendar tints a day
+(UX-11 item 17, his request; UX-13 item 2, D-1151); the words beside it say the figure — the plan's line, the trade's outcome
+line (and in «فشرده» its «خالص»), the result's own amount — and a veiled day shows neither (law 1).
 
 The laws, each binding — and §9's «Speed and precision» (S1–S6, P1–P6), the acceptance rules every UI session inherits:
 
@@ -410,7 +411,7 @@ Source: `client/design/CardShell.tsx` · Exports: `CardShell`
   the kind's View, never by the shell, named by `data-ground`. `breathing` is `card-breathe` (transparent ↔ `--bg-surface`,
   3.5 s, alternate) under `no-preference` only, `--bg-surface` held still under `reduce`; `profit` / `loss` are
   `--ground-profit` / `--ground-loss`. The pointer lays the hover ground over any of them, and stops the breath. Never
-  the only channel: the View says the same in words (§4 «A plan's ground»).
+  the only channel: the View says the same in words (§4 «A card's outcome ground»).
 
 ### SelectMenu
 Source: `client/design/SelectMenu.tsx` · Exports: `SelectMenu`, `NO_VALUE`
@@ -873,12 +874,16 @@ Source: `client/features/cards/kinds/plan/inactive.ts`, `client/features/cards/k
   `--radius-sm` — saying «از دست رفت», «کنار گذاشته شد», «منقضی شد», «بسته شد» or «لغو ساختاری» (law 1: the words, not the
   ink, say it).
   Its line under the body stays as it was, with its undo.
-- Broker-closed plans keep their look; open and filled plans keep their tone and take their ground (§4 «A plan's ground»,
+- Broker-closed plans keep their look; open and filled plans keep their tone and take their ground (§4 «A card's outcome ground»,
   UX-11 items 16 and 17) — an inactive plan never does.
 - Don't: opacity; a fill; the loss red; muting a plan the broker closed.
 
-### A plan's ground (UX-11 items 16 and 17)
-Source: `client/features/cards/kinds/plan/ground.ts`, `client/features/settled-link/SettledTradeLine.tsx`, `shared/plan-outcome.ts`
+### A card's outcome ground (UX-11 items 16 and 17; UX-13 item 2)
+Source: `client/features/cards/kinds/outcomeGround.ts`, `client/features/cards/kinds/plan/ground.ts`,
+`client/features/cards/kinds/trade/ground.ts`, `client/features/cards/kinds/result/ground.ts`,
+`client/features/cards/kinds/trade/outcome/useTradeOutcome.ts`, `client/features/settled-link/SettledTradeLine.tsx`, `shared/plan-outcome.ts`
+- **One rule for the figure** (`outcomeGroundOf`): profit or loss by its sign, none at exactly 0, none while it is veiled.
+  Each kind says which figure, and when.
 - **One reading, two marks** (D-1065): `usePlanTrade` reads the plan's trade on the day (B4's rule, same day), what became
   of it (`planOutcomeOf`: none · open · closed whole, with its net and the day of its last close) and that day's veil; the
   plan's trade line and its ground both read that one answer, so they never disagree.
@@ -890,8 +895,16 @@ Source: `client/features/cards/kinds/plan/ground.ts`, `client/features/settled-l
 - **Its words** (law 1): the line «پر شد: معاملهٔ 16:04 · +125.50 USD · رفتن به معامله» — the net through `Money`, signed
   and toned, `data-plan-net`; «••••» while that day's balance is hidden (`Veiled`); no figure while the trade is open.
 - In «فشرده» the ground is the row's one mark of a live order (UX-11 item 15's (d)).
+- **A #trade** (UX-13 item 2, D-1151): its whole net's sign once closed whole — `planOutcomeOf`, its plan's own reading, so
+  the two wear one colour; plain while open or closed in part, typed, at a breakeven, or while the day of its LAST close is
+  veiled. **One reading** (`useTradeOutcome`): its outcome line, its ground and its compact figure read the same closes and
+  the same veil, so they never disagree. In «فشرده» its one figure (Q3 = B, ruled): «خالص +0.38» — the whole net, signed
+  and toned, no currency (as a result's), «••••» while veiled, nothing until closed whole — never the part-closed net.
+- **A #result**: its OWN figure's sign — the amount printed on it, never its trade's net (they differ in sign on 4 of his
+  140) — once its trade is closed whole (`useResultTrade`) or when it settles none; plain while its trade is still open,
+  when the day does not hold its trade, at a flat close, or veiled.
 - Don't: a ground decided by the shell; a tint without its words; a tint on a veiled day; a ground on an inactive plan; a
-  colour of its own (tokens only).
+  colour of its own (tokens only); a result tinted by its trade's net.
 
 ### A folded plan's prices — the pair (UX-12 item 10)
 Source: `client/features/cards/kinds/plan/prices/PlanPrices.tsx`, `client/features/cards/kinds/plan/prices/planPrices.ts`

@@ -10,13 +10,12 @@ import { Money } from '../../../../../design/index.ts'
 import { brokerClockText } from '../../../broker-facts/brokerFacts.ts'
 import { ExitFigures } from '../../../broker-facts/ExitFacts.tsx'
 import { formatRr } from '../../../risk/format.ts'
-import { useBalanceVeil } from '../../../../day-rules/dayRules.ts'
 import { Veiled } from '../../../../day-rules/Veiled.tsx'
-import { useSettlingCards } from '../../../settlements/settlements.ts'
 import { useDateVeil } from '../../../../sim/dateVeil.ts'
 import { CloseClock } from './CloseClock.tsx'
 import { excursionTexts } from './excursionText.ts'
 import { OUTCOME_WORDS } from './locale/index.ts'
+import { useTradeOutcome } from './useTradeOutcome.ts'
 import styles from './OutcomeLine.module.css'
 
 /** A symbol, not a word: the same in both languages, so it is no locale's (`parity.test.ts`). */
@@ -46,12 +45,11 @@ const MAE = 'MAE'
  */
 export function OutcomeLine({ card, instruments, currency }: { card: Card; instruments: readonly Instrument[]; currency: string }) {
   const words = useWords(OUTCOME_WORDS)
-  const settling = useSettlingCards(card.id)
+  // G8 (D-667): the net of a trade that opened or closed today is «••••» while the balance is hidden. R stays. The trade's
+  // one reading (UX-13 item 2, D-1151): the line, the card's ground and «فشرده»'s figure read the same closes and veil.
+  const { settling, veiled } = useTradeOutcome(card)
   const instrument = definitionFor(instruments, card.symbol)
   const outcome = tradeOutcome(card, settling, instrument ?? undefined)
-  // G8 (D-667): the net of a trade that opened or closed today is «••••» while the balance is hidden. R stays.
-  const lastDay = settling.reduce((latest, one) => (one.day > latest ? one.day : latest), card.day)
-  const veiled = useBalanceVeil(card.account_id).veiled(lastDay)
   // A random simulator day names no date, even a close's on another broker date (WRAP-3-LIVE item 00).
   const dates = useDateVeil() === null ? 'shown' : 'veiled'
 
