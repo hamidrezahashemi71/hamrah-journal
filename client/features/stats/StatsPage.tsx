@@ -27,6 +27,7 @@ import { RollingBlock } from './RollingBlock.tsx'
 import { STATS_SECTIONS, type StatsSectionId } from './sections.ts'
 import { SkillTiles } from './SkillTiles.tsx'
 import { StatsExports } from './StatsExports.tsx'
+import { StatsMoneyScope } from './statsMoney.tsx'
 import { useStatsUnit } from './unit.ts'
 import { SpeedBlock, VersusBlock } from './VersusSpeed.tsx'
 import styles from './Stats.module.css'
@@ -91,10 +92,16 @@ export function loadErrorText(words: Pick<Words<typeof en>, 'loadError' | 'failu
 
 /**
  * **The report, in the page's one order** (`sections.ts`) — part 1's blocks and, since STATS-1B, the six it held places for.
- * Its figures read the veil of the rules around it — on the page, the report's own account's (`AccountStats`, D-1144) —
- * and the trades offer that account's eye.
+ * Its figures read the veil of the rules around it — on the page, the report's own account's (`AccountStats`, D-1144):
+ * every block's money by the one answer of `StatsMoneyScope` (STATS-HIDE-1, D-1150), the trades row by row; and the
+ * trades offer that account's eye.
  */
 export function StatsBody({ report }: { report: StatsReport }) {
+  return <StatsMoneyScope accountId={report.account_id}><StatsSections report={report} /></StatsMoneyScope>
+}
+
+/** The sections themselves, under the money the scope around them says — what the render tests draw (`stats-fixture.ts`). */
+export function StatsSections({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS)
   const [unit, setUnit] = useStatsUnit()
   if (report.execution.trades_n === 0) return <p className={styles.quiet} data-stats-empty>{words.empty}</p>

@@ -3,18 +3,23 @@ import type { StatsReport } from '../../../shared/schemas/stats.ts'
 import type { CapUse } from '../../../shared/schemas/stats-layout.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { formatPct } from '../cards/risk/format.ts'
+import { VEIL } from '../day-rules/index.ts'
 import { CapMeter } from './charts/CapMeter.tsx'
 import { ExpectancyTile, WinLossTile } from './ExpectancyTiles.tsx'
 import { STATS_WORDS } from './locale/index.ts'
+import { useStatsMoney } from './statsMoney.tsx'
 import styles from './Stats.module.css'
 import blocks from './StatsBlocks.module.css'
 
 /**
  * A drawdown tile: the worst measured day's use of the cap in money and %, its day, the bar, and the days not measured —
- * or, for R31 trailing, why it is not measured here (data-integrity-reviewer S1; the live strip shows the trail).
+ * or, for R31 trailing, why it is not measured here (data-integrity-reviewer S1; the live strip shows the trail). Behind
+ * the balance's veil the two sums are «••••» and the % stays (STATS-HIDE-1, D-1150).
  */
 function CapTile({ name, use, currency, cell }: { name: string; use: CapUse; currency: string; cell: string }) {
   const words = useWords(STATS_WORDS).kpi
+  const money = useStatsMoney()
+  const sum = (minor: number): string => (money === 'veiled' ? VEIL : `${formatMinor(minor)} ${currency}`)
   return (
     <li className={blocks.tile} data-cell={cell} data-cap-state={use.state}>
       <span className={blocks.tileName}>{name}</span>
@@ -23,7 +28,7 @@ function CapTile({ name, use, currency, cell }: { name: string; use: CapUse; cur
         : use.state === 'unmeasured' ? <span>{words.noneMeasured(use.unmeasured_n)}</span>
         : (
           <>
-            <span className="tabular">{words.used(use.bound, `${formatMinor(use.used_minor)} ${currency}`, `${formatMinor(use.cap_minor)} ${currency}`, formatPct(use.used_bp))}</span>
+            <span className="tabular">{words.used(use.bound, sum(use.used_minor), sum(use.cap_minor), formatPct(use.used_bp))}</span>
             <CapMeter use={use} />
             <span>{words.worstDay(use.day)}</span>
             {use.unmeasured_n > 0 && <span className={styles.quiet}>{words.unmeasured(use.unmeasured_n)}</span>}

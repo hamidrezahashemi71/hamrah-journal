@@ -5,7 +5,8 @@ import { MISTAKE_IDS } from '../../../shared/mistakes/index.ts'
 import { StatsReportSchema, type Amount, type StatsReport } from '../../../shared/schemas/stats.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
-import { StatsBody } from './StatsPage.tsx'
+import { StatsSections } from './StatsPage.tsx'
+import { StatsMoneyContext, type StatsMoney } from './statsMoney.tsx'
 
 /**
  * **One report with every block, and the reads its render tests make** (STATS-1A … STATS-1C) — shared by
@@ -109,8 +110,12 @@ export const REPORT: StatsReport = StatsReportSchema.parse({
   ],
 })
 
-export const html = (report: StatsReport = REPORT, language: Language = 'en'): string =>
-  renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(StatsBody, { report })))
+/**
+ * The report's sections as the page draws them, their money `shown` unless said (STATS-HIDE-1, D-1150): the page's scope
+ * reads the veil of the report's account — what `stats-veil.test.ts` draws through `StatsBody` under the rules it lends.
+ */
+export const html = (report: StatsReport = REPORT, language: Language = 'en', money: StatsMoney = 'shown'): string =>
+  renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(StatsMoneyContext, { value: money }, createElement(StatsSections, { report }))))
 export const text = (markup: string): string => markup.replace(/<[^>]+>/g, '').replaceAll('&amp;', '&')
 
 /**

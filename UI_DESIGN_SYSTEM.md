@@ -1390,7 +1390,11 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   chart (`distinctTicks`) — a repeated value, or a line within 12 px of one already labelled, is left out — and a flat
   range is one level across the plot's middle, labelled once. **A chart that can be read in money or R opens in money** (his
   Q1): a `ChipGroup` of the account's currency and the symbol R above it (cleared is money; remembered per browser), and every
-  labelled figure it carries — a legend's latest value — is money then R whatever the axis shows (R5). **Bars and a line
+  labelled figure it carries — a legend's latest value — is money then R whatever the axis shows (R5). **Behind the
+  balance's veil the page draws no money** but the trade table's rows of past days (STATS-HIDE-1, D-1150): each money figure
+  «••••» with its R beside it, the two charts with an R drawn in R with both chips held (disabled — no word added), the
+  curve's axis «••••» and no currency, its shape kept, the cap tiles' sums «••••» and their % kept — one answer for the page,
+  the balance's own (`StatsMoneyScope`), so a tile, an axis and a legend never disagree. **Bars and a line
   share one axis** when they are one measure (the daily P&L and its running total, STATS-1C B2): bars in `--chart-equity`
   growing from zero, their sign told by their side of it, the line `--chart-balance` — never a profit or loss tint.
   **The expectancy tile's second line** (PLAYS-1C, D-1003): trades whose risk he typed afterwards, kept apart under a

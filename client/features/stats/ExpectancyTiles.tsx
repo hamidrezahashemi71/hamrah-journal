@@ -7,6 +7,7 @@ import { CompleteLink } from '../completion/CompleteLink.tsx'
 import { signedR } from '../cards/kinds/trade/outcome/excursionText.ts'
 import { STATS_WORDS } from './locale/index.ts'
 import { MoneyR } from './MoneyR.tsx'
+import type { StatsMoney } from './statsMoney.tsx'
 import { isSmallSample, R_SYMBOL, type StatsUnit } from './unit.ts'
 import styles from './Stats.module.css'
 import blocks from './StatsBlocks.module.css'
@@ -75,13 +76,15 @@ export function WinLossTile({ report }: { report: StatsReport }) {
 
 /**
  * **The charts' unit** (his Q1): the account's money, or R — a cleared chip is money again, never "no unit". Each chart
- * carries its own chips over one choice (`useStatsUnit` in the page), so pressing either moves both.
+ * carries its own chips over one choice (`useStatsUnit` in the page), so pressing either moves both. `unit` is the one
+ * drawn (`drawnUnit`): while the page's money is veiled it is R and both chips are held, disabled — no word added
+ * (STATS-HIDE-1, D-1150).
  */
-export function UnitToggle({ name, unit, onChange, currency }: { name: string; unit: StatsUnit; onChange: (unit: StatsUnit) => void; currency: string }) {
+export function UnitToggle({ name, unit, money, onChange, currency }: { name: string; unit: StatsUnit; money: StatsMoney; onChange: (unit: StatsUnit) => void; currency: string }) {
   const words = useWords(STATS_WORDS).unit
   return (
     <ChipGroup<StatsUnit>
-      name={name} label={words.label} value={unit} onChange={(next) => { onChange(next ?? 'money') }}
+      name={name} label={words.label} value={unit} disabled={money === 'veiled'} onChange={(next) => { onChange(next ?? 'money') }}
       chips={[{ value: 'money', label: currency }, { value: 'r', label: R_SYMBOL }]}
     />
   )

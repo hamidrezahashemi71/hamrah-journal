@@ -6,20 +6,26 @@ import { DailyChart } from './charts/DailyChart.tsx'
 import { SegmentBar } from './charts/SegmentBar.tsx'
 import { UnitToggle } from './ExpectancyTiles.tsx'
 import { STATS_WORDS } from './locale/index.ts'
+import { useStatsMoney } from './statsMoney.tsx'
 import { TradeTable } from './TradeTable.tsx'
-import type { StatsUnit } from './unit.ts'
+import { drawnUnit, type StatsUnit } from './unit.ts'
 import styles from './Stats.module.css'
 
-/** **«سود و زیان روزانه»** (STATS-1C B2, D-987): the unit chips over the one choice, and the bars with their running total. */
+/**
+ * **«سود و زیان روزانه»** (STATS-1C B2, D-987): the unit chips over the one choice, and the bars with their running total —
+ * behind the balance's veil, in R (`drawnUnit`, STATS-HIDE-1).
+ */
 export function DailyBlock({ report, unit, onUnit }: { report: StatsReport; unit: StatsUnit; onUnit: (unit: StatsUnit) => void }) {
   const words = useWords(STATS_WORDS)
+  const money = useStatsMoney()
+  const drawn = drawnUnit(unit, money)
   return (
     <section className={styles.block} aria-labelledby="stats-daily" data-stats-section="daily">
       <h2 id="stats-daily" className={styles.heading}>{words.daily.title}</h2>
       {report.daily.length === 0 || report.closed_n === 0 ? <p className={styles.quiet}>{words.none}</p> : (
         <>
-          <UnitToggle name="stats-unit-daily" unit={unit} onChange={onUnit} currency={report.currency} />
-          <DailyChart points={report.daily} unit={unit} currency={report.currency} />
+          <UnitToggle name="stats-unit-daily" unit={drawn} money={money} onChange={onUnit} currency={report.currency} />
+          <DailyChart points={report.daily} unit={drawn} currency={report.currency} />
         </>
       )}
     </section>

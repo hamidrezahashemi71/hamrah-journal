@@ -2,9 +2,12 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import type { DayRulesToday } from '../../../shared/schemas/day-mood.ts'
 import type { SignalTable, SignalTableGroup } from '../../../shared/schemas/signal-table.ts'
+import { localDay } from '../../../shared/time.ts'
 import type { Language } from '../../app/language.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
+import { DayRulesContext, type DayRulesState } from '../day-rules/dayRules.ts'
 import { ShadowSignalsTableView } from './ShadowSignalsTable.tsx'
 
 /** «آمار»'s table (SIG-HIST-1 item 4, D-1078): by structure and all, taken beside not taken, the rest apart, his words. */
@@ -17,8 +20,15 @@ const TABLE: SignalTable = {
   groups: [group('RANGE'), group('NONE', { signals: 1, counts: { TARGET: 0, STOP: 0, BE: 0, TIME: 0, UNFILLED: 0 }, not_judged: 1, action_unknown: 1, rule_would_not: 0, not_taken: { n: 0, expectancy: null }, taken: { n: 0, expectancy: null } }), group('ALL', { signals: 5 })],
   hours: [12, 15], currency: 'USD',
 }
-const html = (language: Language, table: SignalTable | null, filters = {}): string =>
-  renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(ShadowSignalsTableView, { table, filters, onFilters: () => undefined })))
+const ACCOUNT = 'acct-of-the-page'
+/** The day rules of `accountId`, read — the balance shown unless said (the veil's own cases below). */
+const rulesOf = (balance: 'shown' | 'hidden', accountId = ACCOUNT): DayRulesState => ({
+  accountId, status: 'ready', today: { day: localDay(), balance_shown: balance === 'shown' } as DayRulesToday,
+  unveiled: false, revealed: new Set(), reveal: () => undefined, hide: () => undefined,
+})
+const html = (language: Language, table: SignalTable | null, filters = {}, rules = rulesOf('shown')): string =>
+  renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(DayRulesContext, { value: rules },
+    createElement(ShadowSignalsTableView, { table, accountId: ACCOUNT, filters, onFilters: () => undefined }))))
 
 describe('the table', () => {
   it('one row per structure that holds a signal, then all — in his words', () => {
@@ -36,6 +46,17 @@ describe('the table', () => {
       + '<span> <bdi dir="ltr">+1.70R … +2.70R</bdi></span><span data-small-sample="true"> small sample</span>')
     expect(markup).toContain('+1.70R … +2.70R')
     expect(markup.match(/data-small-sample/g)).toHaveLength(4) // 2 and 1 filled walks, under 20 — in RANGE and ALL
+  })
+
+  it('behind the balance’s veil: «••••» in the money’s place, the R and its interval kept (STATS-HIDE-1, D-1150 — marker m)', () => {
+    for (const rules of [rulesOf('shown', 'another-account'), { ...rulesOf('shown'), status: 'failed' as const, today: null }]) {
+      expect(html('en', TABLE, {}, rules), 'another account’s rules, or none read: hidden').not.toContain('220.00')
+    }
+    const markup = html('en', TABLE, {}, rulesOf('hidden'))
+    const taken = markup.match(/data-cell="taken">(.*?)<\/td>/)?.[1] ?? ''
+    expect(taken.replace(/ class="[^"]*"/g, '')).toBe('<span>n 1</span> <span data-veiled="true">••••</span> <bdi dir="ltr">+2.20R</bdi>'
+      + '<span> <bdi dir="ltr">+1.70R … +2.70R</bdi></span><span data-small-sample="true"> small sample</span>')
+    for (const figure of ['220.00', '100.00', 'USD']) expect(markup).not.toContain(figure)
   })
 
   it('nothing to average is said as nothing; a not-known action is counted apart', () => {

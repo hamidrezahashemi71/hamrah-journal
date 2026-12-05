@@ -2,7 +2,9 @@ import { formatMinor } from '../../../../shared/money.ts'
 import type { EquityPoint } from '../../../../shared/schemas/stats.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { InfoHint } from '../../../design/index.ts'
+import { VEIL } from '../../day-rules/index.ts'
 import { STATS_WORDS } from '../locale/index.ts'
+import type { StatsMoney } from '../statsMoney.tsx'
 import { drawEquity, SIZE } from './geometry.ts'
 import styles from './Equity.module.css'
 
@@ -15,10 +17,13 @@ type Line = 'balance' | 'equity' | 'peak' | 'r31' | 'r30'
  * by its dash as well as its tone, and named in the legend in words (law 1); a day whose lowest equity is not known
  * breaks the line rather than being guessed, and a worst-case point is hollow. **R31 trailing is drawn by no line**
  * (D-990): the points carry no floor, and the legend says why in the KPI tile's own words — the two never disagree.
+ * **Behind the balance's veil** (STATS-HIDE-1, D-1150) the axis says «••••» and no currency — a balance has no R; the
+ * shape stays, so a fall still reads as a fall.
  */
-export function EquityChart({ points, currency, r31Trailing }: {
+export function EquityChart({ points, currency, money, r31Trailing }: {
   points: readonly EquityPoint[]
   currency: string
+  money: StatsMoney
   /** R31 trails the balance peak — `caps.total.state` is `trailing`: named in words, never a line. */
   r31Trailing: boolean
 }) {
@@ -41,10 +46,10 @@ export function EquityChart({ points, currency, r31Trailing }: {
           {drawing.yTicks.map((tick) => (
             <g key={`y${String(tick.minor)}`}>
               <line className={styles.grid} x1={SIZE.left} x2={SIZE.width - SIZE.right} y1={tick.y} y2={tick.y} />
-              <text className={styles.tick} x={SIZE.left - 6} y={tick.y + 4} textAnchor="end">{formatMinor(tick.minor)}</text>
+              <text className={styles.tick} x={SIZE.left - 6} y={tick.y + 4} textAnchor="end">{money === 'veiled' ? VEIL : formatMinor(tick.minor)}</text>
             </g>
           ))}
-          <text className={styles.unit} x={4} y={SIZE.top + 10}>{currency}</text>
+          {money === 'shown' && <text className={styles.unit} x={4} y={SIZE.top + 10}>{currency}</text>}
           {drawing.xTicks.map((tick, index) => (
             <text key={tick.day} className={styles.tick} x={tick.x} y={SIZE.height - 6} textAnchor={drawing.xTicks.length === 1 ? 'middle' : index === 0 ? 'start' : 'end'} data-x-tick={tick.day}>{tick.day}</text>
           ))}

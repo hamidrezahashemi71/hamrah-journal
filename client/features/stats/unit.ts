@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { EXPECTANCY_MIN_N, type Expectancy } from '../../../shared/schemas/stats-expectancy.ts'
+import type { StatsMoney } from './statsMoney.tsx'
 
 /**
  * **The charts' unit — dollars first** (STATS-1C, the owner's Q1, D-986). The page opens in the account's money; R is one
@@ -23,6 +24,12 @@ function storedUnit(): StatsUnit {
     return 'money' // no storage (a private window, a test render): dollars, the default
   }
 }
+
+/**
+ * **The unit a chart is drawn in** (STATS-HIDE-1, D-1150): his choice — or R while the page's money is veiled, whatever he
+ * chose: a chart with an R is never drawn in money behind the veil. His choice is kept, and comes back with the money.
+ */
+export const drawnUnit = (unit: StatsUnit, money: StatsMoney): StatsUnit => (money === 'veiled' ? 'r' : unit)
 
 export function useStatsUnit(): readonly [StatsUnit, (unit: StatsUnit) => void] {
   const [unit, setUnit] = useState<StatsUnit>(storedUnit)

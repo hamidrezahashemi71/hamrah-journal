@@ -5,6 +5,8 @@
  */
 export { useBalanceVeil } from './dayRules.ts'
 export { Veiled } from './Veiled.tsx'
+/** The «••••» itself, for a figure that is text before it is drawn (STATS-HIDE-1's cap tiles and equity axis, D-1150). */
+export { VEIL } from './veil.ts'
 /** A page that draws one account's money reads that account's rules, and offers its eye (D-1144). */
 export { AccountRules } from './AccountRules.tsx'
 export { VeilEye } from './VeilEye.tsx'

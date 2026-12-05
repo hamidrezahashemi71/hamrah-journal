@@ -6,6 +6,7 @@ import { EquityChart } from './charts/EquityChart.tsx'
 import { MissedPlaysTable } from './MissedPlays.tsx'
 import { STATS_WORDS } from './locale/index.ts'
 import { MoneyR } from './MoneyR.tsx'
+import { useStatsMoney } from './statsMoney.tsx'
 import styles from './Stats.module.css'
 
 /**
@@ -40,10 +41,11 @@ export function EquityBlock({ report }: { report: StatsReport }) {
   const words = useWords(STATS_WORDS).equity
   const { equity, currency } = report
   const pf = equity.profit_factor
+  const money = useStatsMoney()
   return (
     <section className={styles.block} aria-labelledby="stats-equity" data-stats-section="equity">
       <h2 id="stats-equity" className={styles.heading}>{words.title}</h2>
-      <EquityChart points={equity.points} currency={currency} r31Trailing={report.caps.total.state === 'trailing'} />
+      <EquityChart points={equity.points} currency={currency} money={money} r31Trailing={report.caps.total.state === 'trailing'} />
       <ul className={styles.facts}>
         <li data-cell="pf">{pf.hundredths === null ? words.noLoss(pf.n) : words.profitFactor(formatRr(pf.hundredths), pf.n)} <span className={styles.quiet}>{words.caption}</span></li>
         <li data-cell="drawdown">
