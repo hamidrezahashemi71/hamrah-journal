@@ -5,7 +5,7 @@ import type { Exposure } from '../cards/kinds/types.ts'
 import { readInstruments } from '../cards/risk/api.ts'
 import { readOpenPlans } from '../open-plans/api.ts'
 import { readPlanProposals } from '../plan-link/api.ts'
-import { readClockChanges } from '../clock-notice/api.ts'
+import { readClockNotice } from '../clock-notice/index.ts'
 import { readReconciliation } from '../reconcile/api.ts'
 import { readScenarios } from '../scenarios/api.ts'
 import { readAccount, readDay, readMonth } from './api.ts'
@@ -55,8 +55,11 @@ export function useMonthData(accountId: string, month: string, day: string | nul
    * timer. Account-wide, like the open plans: the month on screen does not change it.
    */
   const reconciliation = useResource((signal) => readReconciliation(accountId, signal), [accountId], ON_DAY_CHANGE)
-  /** A change of the broker's clock he has not dismissed (23B-4): a journal read, re-read beside the badge. */
-  const clockChanges = useResource((signal) => readClockChanges(accountId, signal), [accountId], ON_DAY_CHANGE)
+  /**
+   * A change of the broker's clock he has not dismissed (23B-4), and the broker's clock now (CLOCK-1, D-1166): a journal
+   * read, re-read beside the badge.
+   */
+  const clockNotice = useResource((signal) => readClockNotice(accountId, signal), [accountId], ON_DAY_CHANGE)
 
   /**
    * **Every read above follows the write bus** (UX-7 item 4, D-845): any write that changes what the day view reads —
@@ -78,5 +81,5 @@ export function useMonthData(accountId: string, month: string, day: string | nul
   /** What a plan written now has on top of it: the open plans, and — only when the day is today — the day's loss. */
   const exposure: Exposure = { openPlans: openPlans.data, todayLimit: day === localDay() ? dayLimit : null }
 
-  return { account, view, dayView, openPlans, scenarios, planProposals, instruments, reconciliation, clockChanges, dayLimit, exposure }
+  return { account, view, dayView, openPlans, scenarios, planProposals, instruments, reconciliation, clockNotice, dayLimit, exposure }
 }

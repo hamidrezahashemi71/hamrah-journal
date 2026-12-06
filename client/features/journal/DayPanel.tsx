@@ -1,6 +1,5 @@
 import { useState, type ComponentPropsWithRef, type ReactNode, type Ref } from 'react'
 
-import type { ClockChange } from '../../../shared/clock-history.ts'
 import type { DayLimitCheck } from '../../../shared/day-limit.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
@@ -17,7 +16,7 @@ import { DeleteDayCards } from '../cards/deletion/DeleteDayCards.tsx'
 import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
 import type { CardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
-import { ClockNotice } from '../clock-notice/ClockNotice.tsx'
+import { ClockNotice, type ClockNoticeAnswer } from '../clock-notice/index.ts'
 import { CarryOver } from '../day-review/CarryOver.tsx'
 import { DayReview } from '../day-review/DayReview.tsx'
 import type { DayView, MonthView } from './api.ts'
@@ -103,9 +102,10 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   sync?: ReactNode
   /**
    * The broker's clock moved — said once (23B-4), first in the panel, day or no day. It was under the balance until
-   * BUG-2 (D-569): a row there only while it is up moved the calendar under the header.
+   * BUG-2 (D-569): a row there only while it is up moved the calendar under the header. The same read carries the
+   * broker's clock now, the day's clock's source (CLOCK-1, D-1166).
    */
-  clockChanges: Resource<readonly ClockChange[]>
+  clockNotice: Resource<ClockNoticeAnswer>
   /** «پلن» beside an open #trade's next add (FIELD-1B): the calculator's own path into a seeded #plan. Absent while none can be made. */
   onPlan?: ((seed: CardSeed) => void) | undefined
   /** A card made under another of the day's, from that card (UX-12 item 7). */
@@ -134,7 +134,7 @@ export function DayPanel({
   onRecord,
   onClosureChange,
   sync,
-  clockChanges,
+  clockNotice,
   onStepDay,
   news,
   onPlan,
@@ -159,7 +159,7 @@ export function DayPanel({
       {day !== null && <DaySideColumn accountId={accountId} day={day} today={today} currency={currency} view={dayView.data} instruments={instruments} folds={folds} filter={filter} />}
       {/* «گفت‌وگو», today's tab only: a floating button and its panel, at every width (UX-7 item 5, D-850). */}
       {day !== null && day === today && <ChatLauncher accountId={accountId} day={day} instruments={instruments} onPlan={onPlan} />}
-      <ClockNotice changes={clockChanges} accountId={accountId} />
+      <ClockNotice notice={clockNotice} accountId={accountId} />
       {day !== null && (
         <DayControls
           folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync} shut={shut}
