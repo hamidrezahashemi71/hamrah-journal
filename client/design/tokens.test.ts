@@ -38,7 +38,7 @@ const SCHEME: Readonly<Record<Exclude<ThemeName, 'dark'>, 'light' | 'dark'>> = {
  * Semantic tokens `:root` writes as literal colours — so `themedTokenNames`, which cannot tell them from the ramp, does
  * not demand them — that a theme must still say, or it wears dark's chips and dark's dim.
  */
-const ALSO_THEMED = ['--tag-blue', '--tag-teal', '--tag-violet', '--tag-slate', '--backdrop'] as const
+const ALSO_THEMED = ['--tag-blue', '--tag-teal', '--tag-violet', '--tag-slate', '--backdrop', '--clock-gold'] as const
 
 describe.each(THEMES)('the $theme palette', ({ theme }) => {
   const properties = paletteOf(sheet, theme)
@@ -215,6 +215,15 @@ describe.each(THEMES)('the $theme palette', ({ theme }) => {
     it("the mark's stroke is at least 3:1 on the toolbar", () => {
       expect(resolveColour(properties, '--mark-stroke'), '--mark-stroke must resolve').not.toBeNull()
       expect(contrastRatio(colour('--mark-stroke'), colour('--bg-surface'))).toBeGreaterThanOrEqual(3)
+    })
+
+    /**
+     * The day's clock's one token (CLOCK-1, D-1167): its minute hand, its gold batons and the LED's lit digits are read —
+     * on the dial (`--bg-surface`) and on the page around it. The brand gold fails on paper (2.22:1); light deepens it.
+     */
+    it.each(['--bg-surface', '--bg-page'])("the clock's gold is at least 3:1 on %s", (ground) => {
+      expect(resolveColour(properties, '--clock-gold'), '--clock-gold must resolve').not.toBeNull()
+      expect(contrastRatio(colour('--clock-gold'), colour(ground))).toBeGreaterThanOrEqual(3)
     })
   })
 

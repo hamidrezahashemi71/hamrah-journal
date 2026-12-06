@@ -281,6 +281,11 @@
   --mark-stroke: var(--text-primary);
   --mark-fill: var(--gold);
 
+  /* The day's clock's gold (CLOCK-1, D-1167): its minute hand, its four batons at 12 / 3 / 6 / 9 and the LED's lit digits —
+     the mark's own gold here, 7.29:1 on the dial and 7.94:1 on the page. The one clock token that differs by theme; a
+     played clock (the simulator) reassigns it to `--practice` on the clock's root. ≥ 3:1 on both grounds (`tokens.test.ts`). */
+  --clock-gold: var(--mark-fill);
+
   /* ── Type ───────────────────────────────────────────────────────────────────────────── */
 
   /* Vazirmatn: one face for Persian and English, harmonised, with Latin numerals by default —
@@ -430,6 +435,9 @@
   /* A plan's entry and target, deepened for paper the same way (UX-12 item 10): 4.90 and 4.98 on --bg-hover. */
   --maize-deep: #74621a;
   --fern-deep: #2a702a;
+  /* The brand gold, deepened for paper the same way — for the day's clock alone (CLOCK-1, his Q3 = A): the brand's
+     #c8a45c is 2.22:1 on paper; this still reads gold at 3.47:1 on the dial and 3.73:1 on the page. */
+  --gold-deep: #a07a2c;
 
   /* ── Semantic ───────────────────────────────────────────────────────────────────────── */
 
@@ -490,6 +498,8 @@
 
   /* The same gold on both themes, as the preview shows; only the stroke changes ground. */
   --mark-fill: var(--gold);
+  /* The clock's gold is NOT the mark's here: its hands and digits are read, so they clear 3:1 on paper (D-1167). */
+  --clock-gold: var(--gold-deep);
 
   /* A modal's dim on paper (§8 Q9, D-826): the same warm ink, at under half the strength — 70% ink over paper read as
      night falling on the page. The white dialog still stands off it by a ground step and its edge. */
@@ -621,6 +631,8 @@
 
   /* The brand's gold is the logo's, in every theme. */
   --mark-fill: var(--gold);
+  /* The clock's gold is the mark's — never `--mt-gold`, this theme's loss (D-1167): 7.95:1 on the dial, 8.48:1 on the page. */
+  --clock-gold: var(--mark-fill);
 
   /* A modal's dim: the navy's own black, at dark's strength. */
   --backdrop: rgb(2 2 12 / 70%);

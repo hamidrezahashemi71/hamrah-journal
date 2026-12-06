@@ -6580,3 +6580,19 @@ English is the source (O4). Figures Latin and isolated (`ltr`, D-1157). Reused, 
 | **2** | `sign.open` (`client/features/live-trade/locale/sign-fa.ts`) | a #trade's sign in its kind's chip while its position is open in MetaTrader and the read is fresh — its tooltip and its name (UX-13 item 3, D-1165) | Open in MetaTrader — last read {time} | در متاتریدر باز است — آخرین خواندن {time} |
 | **3** | `sign.unknown` | the same chip while its state cannot be told (no fresh read, another account, a read without its ticket); without `— last read {time}` when there is no read of this account to name | Its state in MetaTrader is not known now — last read {time} | وضعیتش در متاتریدر الان نامعلوم است — آخرین خواندن {time} |
 | **4** | `sign.silent` | the same, while MetaTrader is not answering («متاتریدر جواب نمی‌دهد», §161's) | MetaTrader is not answering — its state is not known | متاتریدر جواب نمی‌دهد — وضعیتش نامعلوم است |
+
+## 167. CLOCK-1 — the day's clock in the start column, and AMENDMENT A's local ⇄ broker converter (D-1167 …) — **PROPOSED** (BATCH 7, session 2; the plan's §7 rows 1–8; the converter's rows added with its commit; to be shown to him in one table and asked once, before the session's last commit)
+
+English is the source (O4). Figures, times, offsets and days Latin and isolated (`ltr` on screen, `ltrPlain` in an attribute, D-1139). The broker's word is the account's own field (C14); his zone's word is §87's (`LOCAL_CLOCK_WORDS.zone`: «تهران» / «محلی»), and the local line under the face is §87's `tip` («11:39:37 تهران»), reused. «ساعت شبیه‌ساز» takes SIM's bar word (§83).
+
+| # | key (`client/features/day-clock/locale/fa.ts`) | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `caption.broker(broker)` | under the clock's face: whose time it shows — the broker's, its offset measured on today's broker day | {broker} time | ساعت {broker} |
+| **1b** | `caption.stored(broker, day)` | the same, while the offset was measured on another broker day (after a weekend, before today's first read) — never shown as "now" with no sign | {broker} time · measured {day} | ساعت {broker} · اندازه‌گیری {day} |
+| **2** | `caption.local(zone)` | the same, where no broker clock can be read (no login, an unmeasured login, a failed read) — his own clock | {zone} time | ساعت {zone} |
+| **3** | `caption.played` | the same, on the simulator's page — the played clock | Simulator time | ساعت شبیه‌ساز |
+| **4** | `face.analogue` · `face.led` | the two faces, named in the press's name (C3b) | analogue · LED | عقربه‌ای · دیجیتال |
+| **5** | `name(caption, time, face)` | the clock's accessible name: whose time, the time to the minute, and what a press does | {caption} {time}. Press for the {face} face. | {caption} {time}. برای ساعت {face} بزنید. |
+| **6** | `hint.measured(offset, day)` | the clock's tooltip: the offset and the BROKER day it was measured on | Broker offset {+02:00}, measured on broker day {2026-11-26} | اختلاف ساعت بروکر {+02:00}، اندازه‌گیری روز بروکر {2026-11-26} |
+| **7** | `hint.local` | the tooltip, for every "your own clock" case (one line, scope-warden's cut 5) | The broker's time is not known here — your own clock is shown. | ساعت بروکر اینجا معلوم نیست — ساعت خودتان نشان داده می‌شود. |
+| **8** | `hint.played` | the tooltip on the simulator's page — never a measured day (the simulator's veil, D-759) | The simulator's played moment. | لحظهٔ بازی‌شدهٔ شبیه‌ساز. |

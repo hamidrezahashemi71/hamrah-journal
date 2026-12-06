@@ -104,6 +104,7 @@ and the blocks equal; every token a theme must say is said by its own block (`to
 | `--accent-fill` / `--on-accent-fill` / `--accent-fill-hover` | primary button | bone / ink / `#fffaf2` | ink / paper / `#3c342a` | Button |
 | `--today-mark` | the rule under today's tab (3:1) | faint | faint | DayTabs |
 | `--mark-stroke` / `--mark-fill` | the logo's hollow / filled bar | primary / gold | primary / gold | Mark |
+| `--clock-gold` | the day's clock's gold — its minute hand, its four batons at 12 / 3 / 6 / 9 and the LED's lit digits (CLOCK-1, D-1167); ≥ 3:1 on the dial and the page, every theme (`tokens.test.ts`); a played clock reassigns it to `--practice` on the clock's root; «طلوع» = the mark's gold, never `--mt-gold` (its loss) | = `--mark-fill` | `--gold-deep` `#a07a2c` (his Q3 = A; the brand gold is 2.22:1 on paper) | DayClock |
 | `--day-off` | a market-closed day (mix of faint) | — | — | calendar strip |
 | `--ground-profit` / `--ground-loss` | a filled plan's ground by its trade's net (UX-11 item 17, D-1065): `--profit` / `--loss` at 10 % — the largest whole share at which every ink holds 4.5:1 on it, every theme (`contrast.test.ts`); the calendar keeps its 16 % | mix | mix | CardShell `ground` |
 | `--scrim` | wash behind media controls (mix of page) | — | — | ImageStrip, ReadShot |
@@ -113,7 +114,7 @@ and the blocks equal; every token a theme must say is said by its own block (`to
 **Raw palette** (never in a component): ink ramp `--ink-50…900`; paper ramp `--paper-50…900` (light only); navy ramp
 `--navy-50…900` and his chart's colours `--mt-teal`, `--mt-gold`, `--mt-red`, `--mt-blue` (+ `-hover`), `--mt-green`
 («طلوع» only); the money pair `--jade`/`--clay` (+ `-deep` for paper); quiet tones `--olive`, `--amber`, `--rust`,
-`--orchid` (+ `-deep`); `--gold`; a plan's entry and target `--maize`, `--fern` (+ `-deep`), `--mt-lime` in «طلوع». A new tone takes the one hue gap left, ≤ half jade's saturation, and a `tokens.test.ts`
+`--orchid` (+ `-deep`); `--gold` (+ `-deep` for paper — the clock's alone); a plan's entry and target `--maize`, `--fern` (+ `-deep`), `--mt-lime` in «طلوع». A new tone takes the one hue gap left, ≤ half jade's saturation, and a `tokens.test.ts`
 row.
 
 **«طلوع»** (`:root[data-theme='sunrise']`, THEME-1, D-1021). Its ground is his chart's navy (`6,6,30`); his rulings in
@@ -130,7 +131,7 @@ planning place the chart's other colours. Measured on its six grounds, the weake
 | `--accent-fill` (+ `-hover` `#b9cdf5`) · `--focus-ring` · `--link` · `--star` | `#9cbaf0` | the last-price line |
 | `--price-entry` · `--price-stop` · `--price-target` | `#ffd700` · `#ef5350` · `#32cd32` | clrGold (this theme's loss too: «E» tells them apart) · the stop levels' red, for clrRed reads 4.04 on the raised hover ground · clrLimeGreen |
 | `--chart-balance` · `--chart-block-a` / `-b` | `#56ba84` · `#ffffff` / `#56ba84` | the line chart |
-| `--caution`, the quiet tones, the kinds, the tags, `--mark-fill` | dark's own values | — |
+| `--caution`, the quiet tones, the kinds, the tags, `--mark-fill`, `--clock-gold` | dark's own values | — |
 | `--backdrop` | `rgb(2 2 12 / 70%)` | — |
 
 ### 2.2 Type
