@@ -55,6 +55,7 @@ export function recordRecorderMoves(db: Db, input: RecorderMovesInput & {
 export function createLevelMoveLook(deps: { readonly db: Db; readonly newId: () => string; readonly afterWrite?: () => void; readonly report?: (cause: unknown) => void }) {
   let seen = ''
   let movesAt: string | null = null
+  let stored = 0
   const look = (input: Omit<Parameters<typeof recordRecorderMoves>[1], 'source' | 'newId'> & { readonly readAtMs: number }): void => {
     const key = `${input.accountId}|${String(input.readAtMs)}`
     if (key === seen) return
@@ -63,11 +64,14 @@ export function createLevelMoveLook(deps: { readonly db: Db; readonly newId: () 
       const { added } = recordRecorderMoves(deps.db, { ...input, source: 'RECORDER', newId: deps.newId })
       if (added > 0) {
         movesAt = input.at
+        stored += 1
         deps.afterWrite?.()
       }
     } catch (cause: unknown) {
       ;(deps.report ?? console.error)(cause)
     }
   }
-  return { look, movesAt: (): string | null => movesAt }
+  // `writes` moves on each look that stored a move, whatever the clock says: under the simulator `input.at` is the played
+  // instant, which a second store while the replay stands still leaves where it was (D-1176).
+  return { look, movesAt: (): string | null => movesAt, writes: (): number => stored }
 }

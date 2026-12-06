@@ -128,6 +128,14 @@ export type GuardStatus =
        */
       readonly moves_at: string | null
       /**
+       * How many of this run's looks wrote by themselves — a card (`recorded_at`) or a stop or target move (`moves_at`).
+       * The day view re-reads when it moves, beside those two: they are instants, and under the simulator the PLAYED one,
+       * so a second write while the replay stands still, or within one played minute, leaves them where they were and
+       * its card never appeared (D-1176). 0 until the first write. Display only: never stored, never a gate. Absent from
+       * an older server's status.
+       */
+      readonly writes?: number
+      /**
        * When SIG-A's shadow pass last kept a signal or a 09:30 proposal (D-856) — null until it has, in this run; absent
        * from an older server's status. The day view re-reads its shadow list and the context's proposal when it moves.
        */

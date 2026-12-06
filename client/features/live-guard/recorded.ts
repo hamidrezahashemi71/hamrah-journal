@@ -22,7 +22,9 @@ import { announceDayChanged } from '../../app/dayChanged.ts'
 export function guardChangeOf(guard: GuardStatus, accountId: string): string {
   if (guard.state !== 'watching') return guard.state
   if (guard.account_id !== accountId) return 'watching another account'
-  return ['watching', guard.broker_day, guard.recorded_at ?? '', guard.moves_at ?? '', guard.calendar, guard.signals_at ?? '', guard.conditions_at ?? '', guard.breakouts_at ?? ''].join('|')
+  // `writes` beside the two instants (D-1176): under the simulator they are PLAYED instants, and a second write while the
+  // replay stands still — a manual Buy after the replay's own #result — left them, and its card, where they were.
+  return ['watching', guard.broker_day, guard.recorded_at ?? '', guard.moves_at ?? '', String(guard.writes ?? ''), guard.calendar, guard.signals_at ?? '', guard.conditions_at ?? '', guard.breakouts_at ?? ''].join('|')
 }
 
 /**

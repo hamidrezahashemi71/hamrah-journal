@@ -225,8 +225,8 @@ export function createGuard(deps: GuardDeps): Guard {
 
     status = watchingStatusOf({
       account, login, at, brokerDay: broker_day, facts, evaluation, fired, settings, deals: read?.deals ?? [],
-      recordedAt: recording.recordedAt(), movesAt: keepMoves.movesAt(), reader, news: deps.news, prices: deps.prices,
-      asks: asks.of(account.id), dayGate: dayGateNow(account.id, now),
+      recordedAt: recording.recordedAt(), movesAt: keepMoves.movesAt(), writes: recording.writes() + keepMoves.writes(), reader,
+      news: deps.news, prices: deps.prices, asks: asks.of(account.id), dayGate: dayGateNow(account.id, now),
     })
     // Last, after the alerts are stored and handed on, so a slow bars read never delays the judging: a position
     // closed today takes how far it went, read once per change of MetaTrader's state (EXIT-PRICE part 2, D-477).

@@ -42,5 +42,6 @@ describe('the level-move look’s stamp', () => {
     look(3, '2026-10-15T13:30:15+03:30')
     expect(keep.movesAt()).toBe('2026-10-15T13:30:05+03:30')
     expect(writes).toBe(1)
+    expect(keep.writes(), 'one look stored, so one write counted (D-1176)').toBe(1)
   })
 })

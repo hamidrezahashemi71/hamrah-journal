@@ -49,6 +49,8 @@ export interface Recording {
   /** The alerts for rows that could not be written (R19) — the last look's, on every tick, until something changes. */
   look(input: Look): readonly Alert[]
   recordedAt(): string | null
+  /** How many looks of this run wrote a card — it moves on each, whatever the clock says (D-1176). */
+  writes(): number
   /** What each position's `#trade` still lacks of his own — for the positions with a closing deal today (R17). */
   reasons(account: Account, snapshot: DealsSnapshot, closings: readonly Deal[]): GuardFacts['trades']
   /** The ended broker day's line (R18), once, on the first tick that can write it; null on every other. */
@@ -58,6 +60,7 @@ export interface Recording {
 export function createRecording(deps: RecordingDeps): Recording {
   let looked: { readonly key: string; readonly unrecorded: readonly Alert[] } | null = null
   let recordedAt: string | null = null
+  let wrote = 0
   let summarised: string | null = null
   const tradeKind = kindFilledFrom('DEAL', 'opening')
 
@@ -77,6 +80,7 @@ export function createRecording(deps: RecordingDeps): Recording {
         looked = { key, unrecorded }
         if (written.length > 0) {
           recordedAt = nowIsoWithOffset(now)
+          wrote += 1
           deps.afterWrite?.()
         }
       } catch (cause: unknown) {
@@ -89,6 +93,7 @@ export function createRecording(deps: RecordingDeps): Recording {
     },
 
     recordedAt: () => recordedAt,
+    writes: () => wrote,
 
     reasons(account, snapshot, closings) {
       const closed = new Set(closings.map((deal) => deal.position_id))

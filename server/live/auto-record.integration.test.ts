@@ -761,6 +761,24 @@ describe('what a write sets off', () => {
     await seen(guard, AT_CLOSE)
     expect(guard.status()).toMatchObject({ recorded_at: '2026-10-06T12:31:00+03:30' })
   })
+
+  it('counts each look that wrote, so a second write at the SAME instant still moves the day view (D-1176)', async () => {
+    // Under the simulator the guard's clock is the played one: a replay that stands still writes the #result and then
+    // a manual Buy's #trade at one instant. The instant cannot say "again"; the count can.
+    const guard = guardOn()
+    await seen(guard, AT_ENTRY)
+    expect(guard.status()).toMatchObject({ recorded_at: '2026-10-06T11:31:00+03:30', writes: 1 })
+    await seen(guard, AT_ENTRY)
+    expect(guard.status(), 'nothing new: no write, no count').toMatchObject({ writes: 1 })
+    // A look that RUNS and writes nothing — the stop moved in MetaTrader, so the look's key changed — counts nothing
+    // either: a count that moved on every look would turn the 5 s status read into a 5 s re-read of the day (D-623).
+    await seen(guard, { ...AT_ENTRY, positions: [open(10, { stop_scaled: 413_500 })] })
+    expect(written()).toEqual([['TRADE', TRADE]])
+    expect(guard.status(), 'a look with nothing to write').toMatchObject({ writes: 1 })
+    await seen(guard, { ...AT_PARTIAL, now: AT_ENTRY.now })
+    expect(written()).toEqual([['TRADE', TRADE], ['RESULT', FIRST]])
+    expect(guard.status(), 'a second write, the clock where it was').toMatchObject({ recorded_at: '2026-10-06T11:31:00+03:30', writes: 2 })
+  })
 })
 
 describe('R18 — the day that ended', () => {

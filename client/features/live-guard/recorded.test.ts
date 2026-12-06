@@ -26,6 +26,14 @@ describe('what the guard changed by itself', () => {
     expect(hasChangedSince(before, guardChangeOf(watching('mine', LATER, null), 'mine'))).toBe(true)
   })
 
+  it('moves on a second write at the SAME instant — the simulator’s played clock standing still (D-1176)', () => {
+    // The gate of 2026-12-06: the replay paused, its #result written at the played 02:50, then a manual Buy's #trade at
+    // the same 02:50 — `recorded_at` stood, the day was never read again, and the #trade never appeared.
+    const once = guardChangeOf({ ...watching('mine', FIRST), writes: 1 }, 'mine')
+    expect(hasChangedSince(once, guardChangeOf({ ...watching('mine', FIRST), writes: 2 }, 'mine'))).toBe(true)
+    expect(hasChangedSince(once, guardChangeOf({ ...watching('mine', FIRST), writes: 1 }, 'mine')), 'no write, no re-read').toBe(false)
+  })
+
   it('moves when the broker’s clock is measured at last — «ساعت بروکر سنجیده نشده» goes without a reload', () => {
     expect(hasChangedSince(guardChangeOf({ state: 'clock' }, 'mine'), guardChangeOf(watching('mine', null), 'mine'))).toBe(true)
   })

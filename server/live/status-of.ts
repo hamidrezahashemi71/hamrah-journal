@@ -31,6 +31,8 @@ export interface WatchingInput {
   readonly deals: readonly Deal[]
   readonly recordedAt: string | null
   readonly movesAt: string | null
+  /** The recording's and the moves' looks that wrote, counted (D-1176). */
+  readonly writes: number
   readonly reader: ReaderState
   readonly news: NewsPass | undefined
   readonly prices: PricePass | undefined
@@ -59,6 +61,7 @@ export function watchingStatusOf(input: WatchingInput): WatchingStatus {
     trades: settings.max_trades_per_day === null || evaluation.figures === null ? null : { n: positionsOpenedToday(facts, evaluation.figures), max: settings.max_trades_per_day },
     recorded_at: input.recordedAt,
     moves_at: input.movesAt,
+    writes: input.writes,
     day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
     balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null, day_basis: evaluation.basis,
     reader: input.reader,

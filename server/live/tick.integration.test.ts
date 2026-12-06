@@ -178,7 +178,7 @@ describe('a tick', () => {
     const unknown = { state: 'unknown', reason: 'no-stop' }
     expect(guard.status()).toEqual({
       state: 'watching', account_id: accountId, login: LOGIN, at: '2026-10-06T14:30:00+03:30', broker_day: '2026-10-06',
-      unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering', recorded_at: null, moves_at: null,
+      unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering', recorded_at: null, moves_at: null, writes: 0,
       // D-829: the day began with money in it, so it is judged from the balance it began with.
       day_basis: 'day-start',
       // 5L-D: no calendar file and no news pass on this guard, no price alert armed.
