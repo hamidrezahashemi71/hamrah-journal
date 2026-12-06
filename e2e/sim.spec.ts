@@ -9,7 +9,7 @@ import type { Card } from '../shared/schemas/card.ts'
 import { openDb } from '../server/db/connection.ts'
 import { dataPathsOf } from '../server/db/paths.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
-import { blur, unfoldAll } from './helpers.ts'
+import { blur, tokenColour, unfoldAll } from './helpers.ts'
 import { goldPlan } from './journal-api.ts'
 import { SIM_DAY, SIM_LOGIN, SIM_NEXT_DAY, startSimulator, type Simulator } from './sim-harness.ts'
 import { newCardButton } from './kind-row.ts'
@@ -399,4 +399,24 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
   const done = page.locator(`[data-card-id="${closed}"] article`)
   await expect(done.locator('[data-live-sign]')).toHaveCount(0)
   await expect(done).not.toHaveAttribute('data-ground', 'breathing')
+})
+
+test('the day’s clock on the simulator’s page: the played time to the minute, as the bar says it, in the simulator’s colour — no second hand (CLOCK-1 C3b, D-1170)', async ({ page }) => {
+  await english(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${sim.web}/`)
+  const bar = page.locator('[data-sim-bar]')
+  await expect(bar).toBeVisible()
+  // Paused, so neither clock moves while they are compared: playing at 30× the face, which reads the page's clock once a
+  // real second, may trail the bar by up to a second at a minute's turn.
+  if ((await bar.getAttribute('data-playing')) === 'true') await bar.locator('[data-sim-op="pause"]').click()
+  await expect(bar).toHaveAttribute('data-playing', 'false')
+  const clock = page.locator('[data-start-column] [data-day-clock]')
+  await expect(clock).toHaveAttribute('data-day-clock', 'played')
+  const played = /(\d\d:\d\d)(?!.*\d\d:\d\d)/s.exec((await bar.locator('[data-sim-clock]').textContent()) ?? '')?.[1]
+  expect(played, 'the bar says its played time').toBeDefined()
+  await expect(clock.locator('[data-clock-face]')).toHaveAttribute('data-clock-time', played ?? '')
+  await expect(clock.locator('[data-hand="second"]')).toHaveCount(0)
+  await expect(clock.locator('[data-clock-caption]')).toHaveText('Simulator time')
+  await expect(clock.locator('[data-hand="minute"]')).toHaveCSS('fill', await tokenColour(page, '--practice'))
 })

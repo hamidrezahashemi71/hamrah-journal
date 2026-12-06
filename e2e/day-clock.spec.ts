@@ -7,7 +7,7 @@ import { accountByApi, openDayOf } from './account-api.ts'
 import { todayAndYesterday } from './journal-api.ts'
 
 /**
- * **The day's clock at the top of the start column** (CLOCK-1 C3a, D-1168; his rulings of 2026-11-23 and 2026-11-25).
+ * **The day's clock at the top of the start column** (CLOCK-1 C3a–C3b, D-1168, D-1170; his rulings of 2026-11-23 and 2026-11-25).
  *
  * **What is stubbed and what is real** — `guard-box.spec.ts`'s arrangement: a test run starts no guard and measures no broker
  * clock, so the clock-notice answer's `clock` is answered in the browser — built through `BrokerClockNowSchema`, so it cannot
@@ -122,4 +122,44 @@ test('the converter under the last read: type in one field, the other fills at o
   await expect(local).toHaveValue('')
   await expect(broker).toHaveValue('')
   await expect(converter.locator('[data-converter-clear]')).toHaveCount(0)
+})
+
+test('the press: analogue by default and the LED font not fetched; a press shows the LED face in DSEG7, remembered across a reload; a press turns it back (C3b, D-1170)', async ({ page }) => {
+  await page.setViewportSize(WIDE)
+  const { accountId, today } = await clockDay(page, 'Clock press')
+  // Every request the page makes, by Playwright — the page's own resource timings stop at 250 entries, which the dev
+  // server's modules fill long before a press.
+  const requested: string[] = []
+  page.on('request', (request) => { requested.push(request.url()) })
+  const fontFetched = (): boolean => requested.some((url) => url.includes('DSEG7Classic-Regular'))
+  /** The stylesheet's DSEG7 face, as the document holds it: `unloaded` until a text in its family is drawn. */
+  const ledFont = (): Promise<string> => page.evaluate(() => {
+    let status = 'absent'
+    document.fonts.forEach((one) => { if (one.family.replace(/"/g, '') === 'DSEG7 Classic') status = one.status })
+    return status
+  })
+  await openDayOf(page, accountId, today)
+  const face = clock(page).locator('button[data-clock-face]')
+  await expect(face).toHaveAttribute('data-clock-face', 'analogue')
+  await expect(face).toHaveAccessibleName(/Press for the LED face\.$/)
+  expect(await ledFont(), 'the LED font is declared and not fetched while the analogue face is drawn').toBe('unloaded')
+  expect(fontFetched()).toBe(false)
+
+  await face.click()
+  await expect(face).toHaveAttribute('data-clock-face', 'led')
+  await expect(face.locator('[data-led-time]')).toHaveText('10:09')
+  await expect(face).toHaveAccessibleName(/Press for the analogue face\.$/)
+  await expect.poll(ledFont).toBe('loaded')
+  expect(fontFetched()).toBe(true)
+  const panel = await face.boundingBox()
+  if (panel === null) throw new Error('the LED face is drawn')
+  expect(panel.width).toBeLessThanOrEqual(260)
+  // Left to right on either page: the hours before the minutes.
+  await expect(face.locator('[data-led-time]')).toHaveCSS('direction', 'ltr')
+
+  await page.reload()
+  await expect(clock(page).locator('button[data-clock-face]')).toHaveAttribute('data-clock-face', 'led')
+  await clock(page).locator('button[data-clock-face]').click()
+  await expect(clock(page).locator('button[data-clock-face]')).toHaveAttribute('data-clock-face', 'analogue')
+  await expect(clock(page).locator('svg')).toBeVisible()
 })

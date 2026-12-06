@@ -1,5 +1,5 @@
 /*
- * The day's clock (CLOCK-1 C3a, D-1168) — the start column's first child, centred in its 260 px. Tokens only: the dial one
+ * The day's clock (CLOCK-1 C3a–C3b, D-1168, D-1170) — the start column's first child, centred in its 260 px. Tokens only: the dial one
  * ground step above the page with its hairline, the mark's stroke for the hollow hour hand and the hub, `--clock-gold` for
  * the minute hand and the four batons at 12 / 3 / 6 / 9 (its own light step, ≥ 3:1 on every ground — `tokens.test.ts`),
  * the text's ink for the other batons, the faint ink for the second hand. The column passes clicks through its empty
@@ -19,9 +19,16 @@
   --clock-gold: var(--practice);
 }
 
+/* The face is the press (C3b): a bare button around the drawing — no ground, no border, the app's own focus ring. */
 .face {
   display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
   line-height: 0;
+  cursor: pointer;
 }
 
 .dial {
@@ -76,11 +83,67 @@
 }
 
 /*
+ * The LED face (C3b, D-1170; his Q2 = L3): DSEG7 Classic (keshikan, SIL OFL 1.1 — `fonts/DSEG-LICENSE.txt`), the file
+ * fetched only when a text in this family is drawn — the LED face alone. `block`: never the fallback's digits for a moment.
+ * The panel wears the dial's ground and rim; the lit digits stand over the font's «8»s in the hover ground — the unlit
+ * segments — so lit and unlit differ by shape and ink, never by colour alone.
+ */
+@font-face {
+  font-family: 'DSEG7 Classic';
+  src: url('./fonts/DSEG7Classic-Regular.woff2') format('woff2');
+  font-display: block;
+}
+
+.led {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  font-family: 'DSEG7 Classic';
+  line-height: 1;
+}
+
+.ledTime,
+.ledSeconds {
+  position: relative;
+  display: inline-block;
+}
+
+.ledTime {
+  font-size: 40px;
+}
+
+.ledSeconds {
+  font-size: 20px;
+}
+
+.unlit {
+  color: var(--bg-hover);
+}
+
+.lit {
+  position: absolute;
+  inset: 0;
+  color: var(--clock-gold);
+}
+
+.ledSeconds .lit {
+  color: var(--text-secondary);
+}
+
+/*
  * The third sanctioned motion (UI_DESIGN_SYSTEM §1, his ruling of 2026-11-23 15:40): the seconds step once a second, with
- * no transition. Under reduced motion they are not drawn at all — the face then changes once a minute.
+ * no transition. Under reduced motion they are not drawn at all — on either face; the face then changes once a minute.
  */
 @media (prefers-reduced-motion: reduce) {
   .secondHand {
+    display: none;
+  }
+
+  .ledSeconds {
     display: none;
   }
 }

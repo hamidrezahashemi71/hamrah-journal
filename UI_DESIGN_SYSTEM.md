@@ -615,7 +615,7 @@ Source: `client/features/day-results/DayResultsBox.tsx`, `client/features/day-re
   partial R sum shown as the day's; money on the rail.
 
 ### The day's clock — the top of the start column (CLOCK-1)
-Source: `client/features/day-clock/DayClockColumn.tsx`, `client/features/day-clock/DayClock.tsx`, `client/features/day-clock/AnalogueFace.tsx`, `client/features/day-clock/reading.ts`, `client/features/day-clock/captions.ts`, `client/app/clock/useSecondNow.ts`
+Source: `client/features/day-clock/DayClockColumn.tsx`, `client/features/day-clock/DayClock.tsx`, `client/features/day-clock/AnalogueFace.tsx`, `client/features/day-clock/LedFace.tsx`, `client/features/day-clock/faceChoice.ts`, `client/features/day-clock/reading.ts`, `client/features/day-clock/captions.ts`, `client/app/clock/useSecondNow.ts`
 - **Where** (D-1168; ruled 2026-11-25 14:37): the first thing in the start column, on every day; «آخرین خواندن از متاتریدر»
   directly under it (today only). Where the start column is not drawn — 1280 with the rail, any narrower window — there is no
   clock: the journal's times already say broker time.
@@ -629,9 +629,18 @@ Source: `client/features/day-clock/DayClockColumn.tsx`, `client/features/day-clo
   hairline; the 12 batons only — `--clock-gold` at 12 / 3 / 6 / 9, `--text-primary` elsewhere — no minute ticks, no
   numerals; the HOLLOW hour hand (`--mark-stroke`, 1.5 px) and the gold minute hand (`--clock-gold`) — the mark's two bars; a
   `--text-faint` hairline second hand; a hub. Never mirrored (law 5): clockwise is not a direction of text.
+- **The LED face** (his Q2 = L3, D-1170): DSEG7 Classic — a font file (keshikan, SIL OFL 1.1, its licence
+  `fonts/DSEG-LICENSE.txt` beside it), fetched only when this face is drawn, `font-display: block`. A panel of the dial's
+  ground and rim (`--bg-surface`, `--border`, `--radius`): HH:MM at 40 px in `--clock-gold`, the seconds a 20-px pair in
+  `--text-secondary`, each over the font's «8»s in `--bg-hover` — the unlit segments, so lit and unlit differ by shape. Left
+  to right in either language (law 5); `aria-hidden`. No seconds on a played clock, nor under reduced motion.
+- **The press** (ruled 2026-11-23 15:40): the face is one `<button type="button">` — a press switches analogue ⇄ LED,
+  remembered by this browser (`hamrah.clockFace`, D-145's kind: no row, in no backup); analogue the default, and whatever
+  else is stored. The caption lines stay outside the button. The app's own focus ring; no ground, no border of its own.
 - **Words**: the caption under the face (`--text-xs`, `--text-secondary`) — «ساعت {broker}», the account's own broker word;
-  the local line (`--text-xs`, `--text-faint`, tabular). The face is `role="img"`, named by the caption and HH:MM; its
-  drawing `aria-hidden`; never a live region. Its tooltip: the offset and the broker day it was measured on.
+  the local line (`--text-xs`, `--text-faint`, tabular). The face's button is named by the caption, HH:MM and what a press
+  does («برای ساعت دیجیتال بزنید.»); its drawing `aria-hidden`; never a live region. Its tooltip: the offset and the broker
+  day it was measured on.
 - **Asked again while stale**: while the offset is not today's, the same journal-only GET once a minute and on returning to
   the tab — never MetaTrader; it stops once the answer is today's.
 - **The converter under the last read** (AMENDMENT A, D-1169; ruled 2026-11-30 14:25): two small fields side by side,
@@ -641,7 +650,8 @@ Source: `client/features/day-clock/DayClockColumn.tsx`, `client/features/day-clo
   (`--text-secondary`), words not colour. It reads the face's own reading — the same offset, the same stale mark under it;
   no offset known: one faint line says so and nothing is converted. No title, no box of its own.
 - Don't: a second offset, timer or read; a sweep or a transition; a clock package; the clock where the column is not drawn;
-  a converter with an offset of its own, or one that guesses.
+  a converter with an offset of its own, or one that guesses; the LED font fetched for the analogue face, or a fallback's
+  digits in its place; a setting for the face anywhere but the press.
 
 ### «آخرین خواندن از متاتریدر» — the start column before the day (GUARD-BOX-1 C5)
 Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtReadLine.tsx`, `client/features/mt-read/ReadParts.tsx`, `client/features/mt-read/FaintRead.tsx`, `client/features/mt-read/MtReadScope.tsx`, `client/features/mt-read/useReadAgain.ts`, `client/features/side-column/StartColumn.tsx`

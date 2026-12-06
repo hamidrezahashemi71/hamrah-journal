@@ -6581,7 +6581,7 @@ English is the source (O4). Figures Latin and isolated (`ltr`, D-1157). Reused, 
 | **3** | `sign.unknown` | the same chip while its state cannot be told (no fresh read, another account, a read without its ticket); without `— last read {time}` when there is no read of this account to name | Its state in MetaTrader is not known now — last read {time} | وضعیتش در متاتریدر الان نامعلوم است — آخرین خواندن {time} |
 | **4** | `sign.silent` | the same, while MetaTrader is not answering («متاتریدر جواب نمی‌دهد», §161's) | MetaTrader is not answering — its state is not known | متاتریدر جواب نمی‌دهد — وضعیتش نامعلوم است |
 
-## 167. CLOCK-1 — the day's clock in the start column, and AMENDMENT A's local ⇄ broker converter (D-1167 …) — **PROPOSED** (BATCH 7, session 2; the plan's §7 rows 1–8; the converter's rows added with its commit; to be shown to him in one table and asked once, before the session's last commit)
+## 167. CLOCK-1 — the day's clock in the start column, and AMENDMENT A's local ⇄ broker converter (D-1167 …) — **APPROVED by the owner, 2026-12-06 ~12:32, every row as proposed** (all 16 rows — 1–8 with 1b, the converter's 9–15 — shown to him in one table, asked once, before this session's last commit; BATCH 7, session 2)
 
 English is the source (O4). Figures, times, offsets and days Latin and isolated (`ltr` on screen, `ltrPlain` in an attribute, D-1139). The broker's word is the account's own field (C14); his zone's word is §87's (`LOCAL_CLOCK_WORDS.zone`: «تهران» / «محلی»), and the local line under the face is §87's `tip` («11:39:37 تهران»), reused. «ساعت شبیه‌ساز» takes SIM's bar word (§83).
 

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { ltr, ltrPlain, sentence } from '../../../app/locale/isolate.ts'
 
 /**
- * **The day's clock's words** (CLOCK-1, D-1167) — FARSI_COPY_REVIEW §167, PROPOSED (the plan's §7, rows 1–8). English is
+ * **The day's clock's words** (CLOCK-1, D-1167) — FARSI_COPY_REVIEW §167, APPROVED 2026-12-06 (the plan's §7, rows 1–8). English is
  * the source (O4). Every figure arrives as text and is isolated here (`ltr` on screen, `ltrPlain` in an attribute), so a
  * time, an offset or a day keeps its place in a Farsi line (D-1139). The broker's word is the account's own field, never
  * a word of ours (C14); his zone's word is the local clock's (§87, `LOCAL_CLOCK_WORDS.zone`).
