@@ -68,6 +68,16 @@
     'actions actions';
 }
 
+/*
+ * **…and the rest is never less than 40 % of the window** (the plan's measure, UX-13 §3 commit 7): measured at 800 × 860 the
+ * room left was 230 px (27 %), on a phone at 390 × 800 the six lines' 161 (20 %) — the bars and the pictures' row take more
+ * than the plan counted. So the text rests at 40 % of the window's height (six lines where that is more); what no longer
+ * fits under it makes the dialog scroll, Save and Cancel stuck at its foot, as FORM-FIX-1 ruled (`Dialog.module.css`).
+ */
+.form[data-layout='editor']:has(> .when[data-small-order='text-first']) [data-editor-page] {
+  min-block-size: max(var(--six-lines), 40dvh);
+}
+
 /* A narrow window: one column again, in the form's own order — a small window's after its text, its day line before the pictures. */
 @media (max-width: 40rem) {
   .form[data-layout='editor'] {

@@ -20,11 +20,13 @@
  * the surface's own lines, its padding and its edge — 161 px at the form's type. **It grows with what he writes up to 80 %
  * of the window, and only past that scrolls inside** (UX-13 item 4, D-1163; it used to stop at the room the form left —
  * 161 px at 1280 × 720 with pictures); where the window cannot hold it and the rest, the dialog scrolls under the bars and
- * Save, stuck at its foot (`.foot`). The handle on its foot edge sets it by hand within the same limits.
+ * Save, stuck at its foot (`.foot`). The handle on its foot edge sets it by hand within the same limits. `--six-lines` is
+ * that least, named so a form that rests the page higher (a small window's #note, D-1172) still keeps it.
  */
 .page {
+  --six-lines: calc(6 * var(--leading-body) * var(--text-base) + 2 * var(--space-3) + 2px);
   flex: 1 0 auto;
-  min-block-size: calc(6 * var(--leading-body) * var(--text-base) + 2 * var(--space-3) + 2px);
+  min-block-size: var(--six-lines);
   max-block-size: 80dvh;
   overflow-y: auto;
   resize: vertical;
