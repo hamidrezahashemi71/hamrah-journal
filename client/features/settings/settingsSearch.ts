@@ -1,7 +1,7 @@
 import type { Language } from '../../app/language.ts'
 import { CATEGORY_IDS, type CategoryId } from './categories.ts'
 import { BLOCK_IDS, BLOCKS, type BlockEntry, type BlockId } from './registry.ts'
-import { foldForSearch } from '../../app/locale/fold.ts'
+import { foldForSearch } from '../../../shared/search/fold.ts'
 
 /**
  * **The search box over the nav** (UX-6B, `UI_DESIGN_SYSTEM.md` §4): which blocks hold a label containing what he

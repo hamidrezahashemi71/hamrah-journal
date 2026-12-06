@@ -1,7 +1,7 @@
 import { mentorsOf } from '../../../shared/lessons/mentors.ts'
 import type { LessonTrigger } from '../../../shared/lessons/triggers.ts'
 import type { Lesson, LessonStatus } from '../../../shared/schemas/lesson.ts'
-import { foldForSearch } from '../../app/locale/fold.ts'
+import { foldForSearch } from '../../../shared/search/fold.ts'
 
 /**
  * **What the library shows** (MENTOR-1A, spec §5 "Lessons page"; D-918) — pure, so the page only draws it. Five filters,

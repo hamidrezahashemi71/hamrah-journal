@@ -807,7 +807,7 @@ Source: `client/features/note-editor/NoteEditor.tsx`, `client/features/cards/kin
 Source: `client/features/lessons/LessonsPage.tsx`, `client/features/lessons/LessonRow.tsx`, `client/features/lessons/LessonForm.tsx`, `client/features/lessons/LessonFormHost.tsx`, `client/features/lessons/ImportDialog.tsx`, `client/features/lessons/LessonTagMenu.tsx`
 - MENTOR-1A (D-918): a page of the rail, `#/lessons`, the journal's one library. Filters on one block above the list:
   the mentors as a `ChipGroup` («name · N», counted in the status shown, before the words), a search box (the fold of
-  `client/app/locale/fold.ts` — «ی»/«ي», «ک»/«ك», ZWNJ never decide), a native `Select` of the triggers («همهٔ
+  `shared/search/fold.ts` — «ی»/«ي», «ک»/«ك», «ا»/«آ», ZWNJ, harakat and Persian digits never decide, D-1174), a native `Select` of the triggers («همهٔ
   محرک‌ها», «بدون محرک», the registry's eleven) and the statuses as a `ChipGroup`; «N از M» beside them.
 - A row: his words first at `--text-base`, then one quiet line — the status word when not active, «mentor · kind» in
   a hairline chip, strength or weakness in words, «★ سنجاق‌شده», the triggers as hairline chips, the source (a link

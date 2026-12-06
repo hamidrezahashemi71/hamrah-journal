@@ -1,5 +1,5 @@
 import type { Tag } from '../../../shared/schemas/tag.ts'
-import { foldForSearch } from '../../app/locale/fold.ts'
+import { foldForSearch } from '../../../shared/search/fold.ts'
 
 /** One heading of the menu and the tags under it — a card's one list, or one account's of the journal's (TAG-2). */
 export interface TagSection {
