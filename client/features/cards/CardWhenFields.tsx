@@ -1,6 +1,9 @@
+import { useState } from 'react'
+
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Field, TextInput } from '../../design/index.ts'
 import { CARDS_WORDS } from './locale/index.ts'
+import { openingOf, useTextFirst, whenPairs, whenShown, type WhenOpening } from './smallWindow.ts'
 import { clockNowOn, normaliseTimeInput } from './time.ts'
 import styles from './CardFormFrame.module.css'
 
@@ -20,6 +23,13 @@ import styles from './CardFormFrame.module.css'
  *
  * All three boxes are `dir="ltr"`: a date and a clock time are figures, and in a right-to-left page an
  * `auto` box starts empty on the right and jumps left on the first digit (PHASE3 spec §3, D-155).
+ *
+ * **In a small window, a form whose text comes first folds them to ONE line** (UX-13 item 11-1, his Q2 = B; D-1172) —
+ * `WhenLine`: each as a labelled value, «Happened on» beside Day whenever the card has an instant (so the line never hides
+ * what the boxes would show), and one press that opens the boxes in place. A refused time opens them by itself; opened,
+ * they stay open for the rest of the form's life (`openingOf`) — and no hidden `required` box can stand between him and a
+ * save. `data-small-order` tells the form's stylesheet which order it is in, folded or open, so the layout holds while he
+ * edits.
  */
 interface CardWhenFieldsProps {
   day: string
@@ -53,14 +63,23 @@ export function CardWhenFields({
   clock,
 }: CardWhenFieldsProps) {
   const words = useWords(CARDS_WORDS).when
+  const textFirst = useTextFirst()
+  const [opened, setOpened] = useState<WhenOpening>(null)
+  const opening = openingOf(opened, timeError)
+  // Latched while rendering, as React adjusts state to a prop — no effect, no folded frame drawn first.
+  if (opening !== opened) setOpened(opening)
   // Asked again at the press, so a form left open across midnight syncs nothing.
   const syncTime = (): void => {
     const now = clockNowOn(clock.date, clock.previous)
     if (now !== null) onTimeChange(now)
   }
 
+  if (whenShown(textFirst, opening) === 'folded') {
+    return <WhenLine day={day} instantDate={instantDate} time={time} onOpen={() => { setOpened('press') }} />
+  }
+
   return (
-    <div className={styles.when}>
+    <div className={styles.when} data-when data-small-order={textFirst ? 'text-first' : undefined}>
       <Field label={words.day} hint={words.dayHint}>
         {({ id, describedBy }) => (
           <TextInput
@@ -70,6 +89,8 @@ export function CardWhenFields({
             dir="ltr"
             value={day}
             required
+            // Opened by his press: the first box takes the focus, as a press that opens a part of a form gives it.
+            autoFocus={opening === 'press'}
             onChange={(event) => { onDayChange(event.target.value) }}
           />
         )}
@@ -127,6 +148,8 @@ export function CardWhenFields({
               placeholder={words.timePlaceholder}
               value={time}
               required
+              // Opened by a refusal: the box the refusal is about takes the focus.
+              autoFocus={opening === 'refusal'}
               onChange={(event) => { onTimeChange(event.target.value) }}
               // Normalising on change would fight the typist: `143`, on the way to `1430`, is itself a
               // complete `BARE_DIGITS` match, so it would be rewritten to `01:43` under the caret.
@@ -141,6 +164,27 @@ export function CardWhenFields({
           </div>
         )}
       </Field>
+    </div>
+  )
+}
+
+/**
+ * **The day and time, folded** (D-1172): one line of labelled values — a `dl`, each name its `dt`, each value its `dd`, the
+ * values left to right as their boxes are — and «Change the day and time», a quiet press that opens the boxes in place.
+ */
+export function WhenLine({ day, instantDate, time, onOpen }: { day: string; instantDate: string | null; time: string; onOpen: () => void }) {
+  const words = useWords(CARDS_WORDS).when
+  return (
+    <div className={styles.when} data-when data-when-folded data-small-order="text-first">
+      <dl className={styles.whenLine}>
+        {whenPairs(words, day, instantDate, time).map(([name, value]) => (
+          <div key={name} className={styles.whenPair}>
+            <dt>{name}</dt>
+            <dd dir="ltr">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <Button variant="ghost" size="sm" data-when-change onClick={onOpen}>{words.change}</Button>
     </div>
   )
 }

@@ -22,6 +22,7 @@ import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { useCardFormSupply } from '../../CardFormSupply.ts'
 import { draftKey as draftKeyOf, draftSlot } from '../../draft.ts'
 import { CARDS_WORDS } from '../../locale/index.ts'
+import { SmallWindowOrderContext } from '../../smallWindow.ts'
 import { clockTimeSeconds } from '../../time.ts'
 import { FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
@@ -130,72 +131,75 @@ export function NoteForm({ card, day, definition, images, draftKey, onSubmit, on
   const textValues = (one: NoteText): Record<string, string> => ({ body: one.body, body_marks: spelled(one.body_marks), body_blocks: spelled(one.body_blocks), based: basedOn(written) })
   const statusLine = status.state === 'saved' ? editorWords.saved(clockTimeSeconds(latestUpdatedAt ?? '')) : status.state === 'failed' ? editorWords.failed : status.state === 'stopped' ? editorWords.stopped : null
 
+  // In a small window the text is the main box (UX-13 item 11-1, his Q2 = B; D-1172): the frame's day and time fold to one line.
   return (
-    <CardFormFrame
-      card={card}
-      day={day}
-      definition={definition}
-      {...(images !== undefined ? { images } : {})}
-      {...(errors[FORM_LEVEL] !== undefined ? { formError: errors[FORM_LEVEL] } : {})}
-      buildPayload={buildPayload}
-      updatedAt={latestUpdatedAt}
-      onSubmit={async (input, attachImages) => {
-        const staying = session?.stay.current ?? false
-        // Asked once, on the first save that wants the browser to notify (FIELD-1C).
-        if (input.reminder?.channels.browser === true) setPermission(await askOnce(pageNotifications()))
-        const sent: NoteText = { body: input.body ?? '', body_marks: input.body_marks ?? null, body_blocks: input.body_blocks ?? null }
-        saving.current = true
-        try {
-          // After any autosave in flight, and over the text it left (S1, m3): a card that exists is saved only over what this read.
-          await idle()
-          await onSubmit(cardId === null ? input : { ...input, expected: writtenNow.current }, async (id, revision) => {
-            // The row has landed — the screenshots follow it. A save is a seal: what it sent is what the journal holds,
-            // and the history has it (D-966), whether or not the screenshots then fail (the re-review's N1: a retry is
-            // then a save over this text, never refused as "changed elsewhere").
-            writtenNow.current = sent
-            setWritten(sent)
-            unsealed.current = false
-            await attachImages(id, revision)
-          })
-        } finally {
-          saving.current = false
-        }
-        reminders.reload()
-        return staying ? 'kept' : undefined
-      }}
-      onCancel={onCancel}
-      // The kind's own fields, for the draft: raw strings as typed, never the parsed payload. The text's baseline is what
-      // the journal now holds, so a word autosaved is no longer "unsaved" and the draft lets it go (D-967).
-      draftKey={slot}
-      draftValues={{ ...textValues(text), ...author.draft, ...draftValuesOf(reminder) }}
-      baselineValues={{ ...textValues(written), ...author.baseline, ...draftValuesOf(reminderBaseline) }}
-      onRestoreDraft={(values) => {
-        const restored = restoredText(values, opened)
-        setText(restored)
-        editor.current?.replace(restored)
-        author.restore(values)
-        setReminder(draftFromValues(values, reminderBaseline))
-      }}
-    >
-      <div ref={host} className={styles.editorHost} data-editor-room>
-        <NoteEditor
-          handle={editor}
-          initial={text}
-          label={words.fields.note}
-          onChange={setText}
-          onKeep={() => {
-            if (session !== null) session.stay.current = true
-            host.current?.closest('form')?.requestSubmit()
-          }}
-          full={session?.full ?? false}
-          onFull={() => { session?.toggleFull() }}
-          status={statusLine}
-        />
-        {errors.body !== undefined && <p className={styles.error} role="alert">{errors.body}</p>}
-      </div>
-      <AuthorField state={author} {...(errors.author_source_id !== undefined ? { error: errors.author_source_id } : {})} />
-      <ReminderFields draft={reminder} onChange={(next) => { setReminder(next); setReminderProblem(null) }} problem={reminderProblem}
-        permission={permission} toggle="shown" />
-    </CardFormFrame>
+    <SmallWindowOrderContext value="text-first">
+      <CardFormFrame
+        card={card}
+        day={day}
+        definition={definition}
+        {...(images !== undefined ? { images } : {})}
+        {...(errors[FORM_LEVEL] !== undefined ? { formError: errors[FORM_LEVEL] } : {})}
+        buildPayload={buildPayload}
+        updatedAt={latestUpdatedAt}
+        onSubmit={async (input, attachImages) => {
+          const staying = session?.stay.current ?? false
+          // Asked once, on the first save that wants the browser to notify (FIELD-1C).
+          if (input.reminder?.channels.browser === true) setPermission(await askOnce(pageNotifications()))
+          const sent: NoteText = { body: input.body ?? '', body_marks: input.body_marks ?? null, body_blocks: input.body_blocks ?? null }
+          saving.current = true
+          try {
+            // After any autosave in flight, and over the text it left (S1, m3): a card that exists is saved only over what this read.
+            await idle()
+            await onSubmit(cardId === null ? input : { ...input, expected: writtenNow.current }, async (id, revision) => {
+              // The row has landed — the screenshots follow it. A save is a seal: what it sent is what the journal holds,
+              // and the history has it (D-966), whether or not the screenshots then fail (the re-review's N1: a retry is
+              // then a save over this text, never refused as "changed elsewhere").
+              writtenNow.current = sent
+              setWritten(sent)
+              unsealed.current = false
+              await attachImages(id, revision)
+            })
+          } finally {
+            saving.current = false
+          }
+          reminders.reload()
+          return staying ? 'kept' : undefined
+        }}
+        onCancel={onCancel}
+        // The kind's own fields, for the draft: raw strings as typed, never the parsed payload. The text's baseline is what
+        // the journal now holds, so a word autosaved is no longer "unsaved" and the draft lets it go (D-967).
+        draftKey={slot}
+        draftValues={{ ...textValues(text), ...author.draft, ...draftValuesOf(reminder) }}
+        baselineValues={{ ...textValues(written), ...author.baseline, ...draftValuesOf(reminderBaseline) }}
+        onRestoreDraft={(values) => {
+          const restored = restoredText(values, opened)
+          setText(restored)
+          editor.current?.replace(restored)
+          author.restore(values)
+          setReminder(draftFromValues(values, reminderBaseline))
+        }}
+      >
+        <div ref={host} className={styles.editorHost} data-editor-room>
+          <NoteEditor
+            handle={editor}
+            initial={text}
+            label={words.fields.note}
+            onChange={setText}
+            onKeep={() => {
+              if (session !== null) session.stay.current = true
+              host.current?.closest('form')?.requestSubmit()
+            }}
+            full={session?.full ?? false}
+            onFull={() => { session?.toggleFull() }}
+            status={statusLine}
+          />
+          {errors.body !== undefined && <p className={styles.error} role="alert">{errors.body}</p>}
+        </div>
+        <AuthorField state={author} {...(errors.author_source_id !== undefined ? { error: errors.author_source_id } : {})} />
+        <ReminderFields draft={reminder} onChange={(next) => { setReminder(next); setReminderProblem(null) }} problem={reminderProblem}
+          permission={permission} toggle="shown" />
+      </CardFormFrame>
+    </SmallWindowOrderContext>
   )
 }

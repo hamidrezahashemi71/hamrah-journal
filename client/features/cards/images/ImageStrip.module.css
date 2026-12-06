@@ -51,6 +51,28 @@
 }
 
 /*
+ * **In a small window, a form whose text comes first** (UX-13 item 11-1, his Q2 = B: the #note and the #analysis; D-1172 —
+ * its day-and-time part marks the form `data-small-order`): the same one row, every thumbnail a fixed 64 px high and
+ * cropped to fill it, so seven pictures take one short row and the text the rest.
+ */
+form:has([data-small-order='text-first']) .strip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+form:has([data-small-order='text-first']) .item {
+  flex: none;
+}
+
+form:has([data-small-order='text-first']) .preview,
+form:has([data-small-order='text-first']) .placeholder {
+  block-size: 4rem;
+  max-block-size: none;
+  object-fit: cover;
+}
+
+/*
  * `aspect-ratio` comes from the row's own width/height, set inline. Without it the strip reflows
  * as each preview decodes — which is exactly the jump the two columns exist to prevent.
  * The fallback ratio only applies to a row that never recorded its dimensions.

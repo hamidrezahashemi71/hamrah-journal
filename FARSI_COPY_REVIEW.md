@@ -6613,3 +6613,4 @@ English is the source (O4). Figures Latin and isolated. Reused, not new: «با�
 | # | key | where | English | Farsi |
 |---|---|---|---|---|
 | **1** | `unknownAccount` (`client/features/settings/locale/fa.ts`) | Settings opened at an address naming NONE of his accounts — the one quiet line above «بازگشت به حساب‌ها», in a category whose blocks are one account's, in place of the account picker. Not «آمار»'s line: Settings lists his archived accounts too, so "open" would not be true here (D-1171) | No account of yours has this address. | هیچ‌یک از حساب‌های شما این نشانی را ندارد. |
+| **2** | `when.change` (`client/features/cards/locale/fa.ts`) | in a small window (under 900 × 800), the press at the end of a #note's or an #analysis' folded day-and-time line («روز · زمان وقوع · ساعت» as labelled values): opens the boxes in place (UX-13 plan §6 row 6; D-1172) | Change the day and time | تغییر روز و ساعت |

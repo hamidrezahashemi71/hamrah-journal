@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { pick } from './form-cases.ts'
+import { openWhenFields, pick } from './form-cases.ts'
 import { blur, dialogClosed, discardPrompt, noteValue, openADay } from './helpers.ts'
 
 /**
@@ -166,7 +166,9 @@ test.describe('the keyboard map', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Entry').fill('Range held above the open')
 
-    // A time that is no time: the chord is refused as the button is, and the dialog keeps his words.
+    // A time that is no time: the chord is refused as the button is, and the dialog keeps his words. At 1280 × 720 an
+    // #analysis' day and time are one folded line (D-1172): opened the one way every spec opens it.
+    await openWhenFields(page)
     await dialog.getByLabel('Time', { exact: true }).fill('99:99')
     await dialog.getByRole('heading').first().click()
     expect(await page.evaluate(() => Boolean(document.activeElement?.closest('form')))).toBe(false)

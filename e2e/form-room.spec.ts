@@ -30,6 +30,10 @@ import { kindRow, newCardButton } from './kind-row.ts'
  * **Since UX-13 item 4 (D-1163) the text grows to 80 % of the window**, so at the form's top a long note runs past the window
  * and the bars are stuck at the dialog's foot over its last lines, by design; that one pair is let through there — at the
  * form's end the check is whole. The growth itself is the last test here.
+ *
+ * **Since UX-13 item 11-1 (D-1172) a small window — under 900 px wide or 800 px high — makes the text the main box**: his
+ * window and the phone width above are small, so they hold all of this with the day and time folded to one line and the
+ * pictures 64 px high; the small window's own order is the test after the sizes.
  */
 const SIZES = [
   { name: 'his window', width: 800, height: 860 },
@@ -166,6 +170,50 @@ for (const size of SIZES) {
       return strip !== undefined && left >= strip.left - 1 && right <= strip.right + 1
     })
     expect(inStrip, 'the last picture’s controls are inside the strip’s own view').toBe(true)
+  })
+}
+
+/**
+ * **In a small window a #note's text is the main box** (UX-13 item 11-1, his Q2 = B; D-1172). A #note with seven pictures,
+ * opened on one line: its day and time are ONE line carrying what it folds (Day, «Happened on» — it has an instant — and Time),
+ * its author and reminder share a row where the window has two columns, its pictures are one row 64 px high — and the text
+ * takes the rest: 40 % of the window at least, at rest. Nothing is drawn over anything, folded or open; the press opens the
+ * boxes in place with Day's focus, and a form opened again is folded again.
+ */
+const SMALL = [
+  { name: 'his window', width: 800, height: 860, columns: 2 },
+  { name: 'a phone', width: 390, height: 800, columns: 1 },
+] as const
+
+for (const size of SMALL) {
+  test(`in a small window a #note's text is the main box, its day and time one line — ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height })
+    await aNoteWithPictures(page, `Form small ${size.name}`, 'Line 1 of a note.')
+    const dialog = page.getByRole('dialog')
+    const folded = dialog.locator('[data-when-folded]')
+
+    await expect(folded.locator('dt'), 'the line carries what it folds').toHaveText(['Day', 'Happened on', 'Time'])
+    await expect(folded.locator('dd').last()).toHaveText('10:00')
+    await expect(dialog.getByLabel('Time', { exact: true }), 'no box behind the line').toHaveCount(0)
+
+    const text = await dialog.locator('[data-editor-page]').evaluate((element) => element.getBoundingClientRect().height)
+    expect(text, 'the text is 40 % of the window at least, at rest').toBeGreaterThanOrEqual(0.4 * size.height)
+    const thumbnails = await dialog.locator('form li[data-key] img').evaluateAll((images) => images.map((image) => image.getBoundingClientRect().height))
+    expect(thumbnails, 'every picture, 64 px high').toEqual(PICTURES.map(() => 64))
+    const rows = await dialog.locator('form').evaluate((form) => ['[data-form-part="author"]', '[data-reminder-fields]'].map((part) => Math.round(form.querySelector(part)?.getBoundingClientRect().top ?? -1)))
+    expect(new Set(rows).size, size.columns === 2 ? 'the author and the reminder share a row' : 'one column: one under the other').toBe(size.columns === 2 ? 1 : 2)
+    expect(overlapsOf(await partsOf(dialog)), 'no part over another, folded').toEqual([])
+
+    await folded.getByRole('button', { name: 'Change the day and time', exact: true }).click()
+    await expect(dialog.getByLabel('Day', { exact: true }), 'the boxes open in place, Day first').toBeFocused()
+    await expect(dialog.getByLabel('Time', { exact: true })).toHaveValue('10:00')
+    await expect(folded).toHaveCount(0)
+    expect(overlapsOf(await partsOf(dialog)), 'nor open').toEqual([])
+
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await dialogClosed(page)
+    await kindRow(page, 'NOTE').getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(page.getByRole('dialog').locator('[data-when-folded]'), 'opened again, folded again').toBeVisible()
   })
 }
 

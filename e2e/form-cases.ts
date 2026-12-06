@@ -279,6 +279,25 @@ export async function readForm(page: Page): Promise<ScreenState> {
       values[name] = Array.from(box.children).map((paragraph) => paragraph.textContent).join('\n')
     }
 
+    /**
+     * **A folded day and time is no labelled control either** (UX-13 item 11-1, D-1172): in a small window — and every e2e
+     * runs at 1280 × 720, which is one — a #note's and an #analysis' Day, «Happened on» and Time are ONE line of labelled
+     * values (`dt` then `dd`). Each is read under its own label, so `screen-vs-row.ts` keeps Day and Time non-optional for
+     * every kind; a name with no value beside it is unreadable, never skipped.
+     */
+    for (const line of Array.from(dialog.querySelectorAll<HTMLElement>('[data-when-folded] dl'))) {
+      for (const term of Array.from(line.querySelectorAll('dt'))) {
+        const name = (term.textContent ?? '').trim()
+        const value = term.nextElementSibling
+        if (value?.tagName !== 'DD') {
+          unreadable.push(`the folded line's "${name}" has no value beside it`)
+          continue
+        }
+        if (Object.hasOwn(values, name)) duplicates.push(name)
+        values[name] = (value.textContent ?? '').trim()
+      }
+    }
+
     // A chip group (GREEN-3) is no labelled control: it is read by its name and the value it reports — never skipped.
     for (const group of Array.from(dialog.querySelectorAll<HTMLElement>('[data-chips]'))) {
       const name = group.getAttribute('aria-label') ?? ''
@@ -339,8 +358,28 @@ export async function pick(page: Page, label: string, value: string): Promise<vo
   await page.locator(`[role="option"][data-value="${value}"]`).click()
 }
 
+/** The boxes a small window folds into one line (UX-13 item 11-1, D-1172) — `CardWhenFields`' three labels. */
+const WHEN_LABELS: ReadonlySet<string> = new Set(['Day', 'Happened on', 'Time'])
+
+/**
+ * **The ONE way a spec reaches a #note's or an #analysis' Day and Time** (UX-13 item 11-1, D-1172; data-integrity-reviewer's
+ * MAJOR 2 on the plan). Every e2e runs at 1280 × 720 — a small window, under 800 px high — where those two kinds' day and
+ * time are one folded line with a press that opens the boxes in place. This presses it when the dialog's line is folded and
+ * does nothing on any other form, so a spec says *what a person fills* and never which window it is in. The boxes stay
+ * open for the rest of that form's life.
+ */
+export async function openWhenFields(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('[data-when]').waitFor()
+  const change = dialog.locator('[data-when-folded] [data-when-change]')
+  if ((await change.count()) === 0) return
+  await change.click()
+  await dialog.getByLabel('Day', { exact: true }).waitFor()
+}
+
 /** One recipe step, as a person does it: fill and move on, or pick an option. */
 export async function apply(page: Page, step: Step): Promise<void> {
+  if (WHEN_LABELS.has(step.label)) await openWhenFields(page)
   if ('select' in step) {
     await pick(page, step.label, step.select)
     return

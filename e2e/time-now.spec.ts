@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import type { Card } from '../shared/schemas/card.ts'
 import { nowIsoWithOffset } from '../shared/time.ts'
+import { openWhenFields } from './form-cases.ts'
 import { dialogClosed, openADay } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 import { newCardButton } from './kind-row.ts'
@@ -19,6 +20,10 @@ import { newCardButton } from './kind-row.ts'
  *
  * **Cannot see:** a form left open across midnight (the press re-asks and does nothing — `time.now.test.ts`
  * covers the date question, not the stale render).
+ *
+ * At 1280 × 720 a #note's day and time are one folded line (UX-13 item 11-1, D-1172), with no Now on it: each #note form
+ * here is opened first, the one way every spec opens it (`openWhenFields`), so an absent Now is about the date — never
+ * about a box folded away.
  */
 
 const at = (hours: number, minutes: number): Date => {
@@ -54,6 +59,7 @@ test('a typed time is replaced only when he presses it, and what is saved is the
 
   await newCardButton(page, 'NOTE').click()
   await page.getByRole('dialog').getByLabel('Note', { exact: true }).fill('Synced before saving')
+  await openWhenFields(page)
   await timeBox(page).fill('0830')
 
   await page.clock.setFixedTime(at(9, 12))
@@ -82,6 +88,7 @@ test('on an older tab there is no Now — for a new card, and for a card written
 
   // The control is real on today's tab, so its absence below is about the date and not a missing button.
   await newCardButton(page, 'NOTE').click()
+  await openWhenFields(page)
   await expect(nowButton(page)).toBeVisible()
   await page.getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
@@ -91,6 +98,7 @@ test('on an older tab there is no Now — for a new card, and for a card written
   await expect(newCardButton(page, 'NOTE')).toBeEnabled()
 
   await newCardButton(page, 'NOTE').click()
+  await openWhenFields(page)
   await expect(dayBox(page)).toHaveValue(yesterday)
   await expect(timeBox(page)).toBeVisible()
   await expect(nowButton(page), 'a new card on yesterday’s tab offers no Now').toHaveCount(0)
@@ -103,5 +111,7 @@ test('on an older tab there is no Now — for a new card, and for a card written
 
   await page.getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByRole('dialog', { name: 'Edit note' })).toBeVisible()
+  await openWhenFields(page)
+  await expect(timeBox(page), 'the time box is drawn, so the absence below is Now’s alone').toBeVisible()
   await expect(nowButton(page), 'a card that happened yesterday offers no Now').toHaveCount(0)
 })

@@ -52,12 +52,33 @@
   box-shadow: 0 -1px 0 var(--border);
 }
 
-/* A narrow window: one column again, in the form's own order. */
+/*
+ * **In a small window the #note's text is the main box** (UX-13 item 11-1, his Q2 = B; D-1172). Small is the one constant of
+ * `smallWindow.ts` (under 900 × 800); the day-and-time part says so here by `data-small-order`, folded or open, so this holds
+ * while he edits it. What yields: the author and the reminder share one row, the day and time are one line under them, the
+ * pictures one row of 64-px thumbnails (`ImageStrip.module.css`) — and the text takes the rest, and grows from there (D-1163).
+ */
+.form[data-layout='editor']:has(> .when[data-small-order='text-first']) {
+  grid-template-areas:
+    'notice notice'
+    'room room'
+    'author reminder'
+    'when when'
+    'images images'
+    'actions actions';
+}
+
+/* A narrow window: one column again, in the form's own order — a small window's after its text, its day line before the pictures. */
 @media (max-width: 40rem) {
   .form[data-layout='editor'] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(min-content, 1fr) auto auto auto auto auto;
     grid-template-areas: 'notice' 'room' 'author' 'reminder' 'images' 'when' 'actions';
+  }
+
+  /* As specific as the small window's rule above, and after it: without it, that rule's two-column areas would win here. */
+  .form[data-layout='editor']:has(> .when[data-small-order='text-first']) {
+    grid-template-areas: 'notice' 'room' 'author' 'reminder' 'when' 'images' 'actions';
   }
 }
 
@@ -74,6 +95,44 @@
   grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   gap: var(--space-3);
   align-items: start;
+}
+
+/*
+ * **The day and time, folded** (D-1172): one line of pairs (§4 «The pair») — each name faint, its value in the ordinary ink
+ * and tabular, left to right — and the press that opens them at the line's end. It wraps only between pairs.
+ */
+.when[data-when-folded] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.whenLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  margin: 0;
+}
+
+.whenPair {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.whenPair dt {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.whenPair dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 /* The time box and its Now button (14c): the box takes the room, the button what its word needs. */

@@ -82,6 +82,8 @@ const en = {
     timeRefusal: (time: string): string => timeRefusal(time),
     /** Beside the time box: sets it to the clock (14c). */
     now: 'Now',
+    /** In a small window, the folded day-and-time line's press: opens the boxes in place (UX-13 item 11-1, D-1172; FARSI §168). */
+    change: 'Change the day and time',
   },
   /** Folding a card (14c). The chevron's names say what a press will do. */
   fold: {

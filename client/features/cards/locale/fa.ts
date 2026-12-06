@@ -76,6 +76,7 @@ const fa = {
     timePlaceholder: 'HH:MM',
     timeRefusal: (time: string): string => `ساعت را به شکل HH:MM وارد کنید — «${time}» وارد شده.`,
     now: 'اکنون',
+    change: 'تغییر روز و ساعت',
   },
   fold: {
     fold: 'جمع کردن کارت',

@@ -785,6 +785,14 @@ Source: `client/features/note-editor/NoteEditor.tsx`, `client/features/cards/kin
   the page's last lines — never over the fields under the editor; ProseMirror brings his caret into view above them. The
   handle on the page's foot edge sets it by hand within the same limits. Measured before it (FORM-FIX-1's layout, seven
   pictures): the text had 161 px of a 720-px window in the dialog (22 %), 574 of his 1089 in full screen (53 %).
+- **In a small window the text is the main box** (UX-13 item 11-1, his Q2 = B; D-1172): under 900 px wide or 800 px high
+  (`cards/smallWindow.ts`, the one constant — 1280 × 720 is one), a #note's and an #analysis' day and time fold to ONE line
+  of pairs — Day, «زمان وقوع» whenever the card has an instant, Time — with a ghost `sm` «تغییر روز و ساعت» that opens the
+  boxes in place, Day's focus; a refused time opens them by itself, and opened they stay open for the form's life. The
+  #note's order of yielding: author and reminder share one row (one column under 40rem), the day line under them, the
+  pictures one row of 64-px thumbnails cropped to fill (`object-fit: cover`), and the text takes the rest — 40 % of the
+  window at least at rest, growing from there as above. A #plan's prices stay on top and a #trade's form keeps its order:
+  the kind's own form says `text-first` around its frame (a context), never a registry field and never the frame.
 - Keyboard: Ctrl+S saves and stays; Ctrl+Enter saves and closes; Ctrl+B bold; Ctrl+Z / Ctrl+Y the editor's own undo; Esc
   and × close — asking «تغییرات ذخیره نشده — بسته شود؟» only while words are unwritten (an autosave writes them), and
   sealing what autosave wrote into the card's history first. Enter keeps a list, a quote or a code run going; on an
