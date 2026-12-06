@@ -16,6 +16,7 @@ const KIND = { id: 'RESULT', name: 'Result', accent: 'kind-result' } as const
 function row(shown: CardFold['shown']): string {
   return renderToStaticMarkup(createElement(CardShell, {
     kind: KIND,
+    sign: createElement('span', { 'data-test-sign': '' }),
     time: '16:04',
     stamp: createElement('span', { 'data-test-stamp': '' }, '15:34 broker'),
     dateNote: 'Nov 21',
@@ -42,6 +43,12 @@ describe('the three densities of a row', () => {
     const markup = row('folded')
     expect(markup).not.toContain('data-density')
     for (const kept of ['data-test-meta', 'data-test-chips', 'data-test-star', 'data-test-summary', 'data-test-stamp', 'Nov 21', 'data-test-balance']) expect(markup).toContain(kept)
+  })
+
+  it('every density: the kind\'s sign inside its chip, right after the name — where the actions never reach (UX-13 item 3, D-1165)', () => {
+    for (const shown of ['compact', 'folded', 'open'] as const) {
+      expect(row(shown), shown).toContain('<bdi dir="auto">Result</bdi><span data-test-sign=""></span>')
+    }
   })
 
   it('open: the whole card, and no summary', () => {

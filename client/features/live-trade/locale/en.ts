@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import sign from './sign-en.ts'
+
 /**
  * An open `#trade`'s live lines (FIELD-1B) — `FARSI_COPY_REVIEW.md` §69, **PROPOSED**. `Bid`, `Ask` and `R` are
  * MetaTrader's and the journal's own names and stay as they are in both languages; figures stay Latin.
@@ -39,6 +41,8 @@ const en = {
     every: 'Every',
     choices: { 30000: '30 s', 60000: '1 min', 120000: '2 min', 300000: '5 min' },
   },
+  /** A #trade's live sign in its kind's chip (UX-13 item 3, §166 rows 2–4): `sign-en.ts`. */
+  sign,
 }
 
 export default en

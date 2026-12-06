@@ -23,6 +23,7 @@ import { MarkedText } from '../../../text-marks/MarkedText.tsx'
 import { ContextLine } from '../../../trade-context/ContextAsk.tsx'
 import { TradePlanLine } from '../../../settled-link/SettledTradeLine.tsx'
 import { OpenedInPauseLine } from '../../../day-pause/index.ts'
+import { LiveTradeSign, useLiveSign } from '../../../live-trade/index.ts'
 
 /**
  * The entry itself. What it earned is a Result, not a Trade.
@@ -34,14 +35,18 @@ import { OpenedInPauseLine } from '../../../day-pause/index.ts'
  *
  * **Closed whole, it wears its net's ground** — as its plan does — and in «فشرده» carries that net as its one figure
  * (UX-13 item 2, Q3 = B; D-1151): one reading (`useTradeOutcome`) for the outcome line, the ground and the figure.
+ * **Open in MetaTrader now, it wears its sign in its chip and breathes** (UX-13 item 3, D-1165): one answer (`useLiveSign`)
+ * for both — the day's one guard read and the page's one freshness.
  */
 export function TradeView({ card, chip, actions, dateNote, media, fold, marks, instruments, currency, ask }: CardViewProps) {
   const reading = useTradeOutcome(card)
+  const live = useLiveSign(card)
   const compactNet = fold?.shown === 'compact' ? tradeCompactNetOf(reading) : null
   return (
     <>
     <CardShell
       kind={chip}
+      sign={<LiveTradeSign sign={live} />}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
       actions={actions}
@@ -52,7 +57,7 @@ export function TradeView({ card, chip, actions, dateNote, media, fold, marks, i
       fold={fold}
       marks={marks}
       meta={card.timeframe ?? undefined}
-      ground={tradeGroundOf(reading)}
+      ground={tradeGroundOf(reading, live)}
       amount={compactNet === null ? undefined : <TradeCompactNet net_minor={compactNet} veiled={reading.veiled} />}
     >
       <PositionSummary

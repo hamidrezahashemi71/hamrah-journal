@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
+import sign from './sign-fa.ts'
 
 /**
  * `FARSI_COPY_REVIEW.md` §69 — **PROPOSED, awaiting the owner's ruling** (FIELD-1B). His own words from the brief and
@@ -46,6 +47,7 @@ const words: Words<typeof en> = {
     every: 'هر',
     choices: { 30000: '30 ثانیه', 60000: '1 دقیقه', 120000: '2 دقیقه', 300000: '5 دقیقه' },
   },
+  sign,
 }
 
 export default words

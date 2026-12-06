@@ -24,7 +24,8 @@ enemy of the behaviour this journal exists to build. Density is medium-high (UX 
 motion is felt, not seen (120–200 ms, none under `prefers-reduced-motion`). **Two slow motions are sanctioned, and only
 two**, each a state he must not lose sight of, each still under reduced motion: today's number breathing on the calendar
 (FIELD-3, D-639), and **a plan whose order is in MetaTrader breathing** — its row's ground to the hover ground and back,
-3.5 s each way, nothing brighter than a row he points at (UX-11 item 16, D-1065). **A filled plan, its closed trade and
+3.5 s each way, nothing brighter than a row he points at (UX-11 item 16, D-1065) — the same breath on **a #trade whose
+position is open there now**, its pulse in its chip (UX-13 item 3, D-1165): one motion, one meaning, "live in MetaTrader". **A filled plan, its closed trade and
 that trade's results wear their outcome** — the theme's profit or loss at 10 % under the card, as the calendar tints a day
 (UX-11 item 17, his request; UX-13 item 2, D-1151); the words beside it say the figure — the plan's line, the trade's outcome
 line (and in «فشرده» its «خالص»), the result's own amount — and a veiled day shows neither (law 1).
@@ -162,8 +163,8 @@ Numbers that align use `.tabular` (`tnum`). `html { font-size: 16px }` fixes the
   one place on the scale — `--text-base` 13 px, then 11 px; `--text-sm` and `--text-lg` with it — and the thumbnail to
   7.25 rem, then 5.75 rem. The scale's own values: nothing is off it.
 - **Motion**: `--motion-fast` 120 ms, `--motion` 200 ms, `--ease-out`; both 0 under `prefers-reduced-motion`. The two slow
-  breaths of §1 run on their own clocks — today's number 3 s (`today-pulse`), a live plan's ground 3.5 s each way
-  (`card-breathe`) — only under `prefers-reduced-motion: no-preference`; under `reduce` each is a still mark.
+  breaths of §1 run on their own clocks — today's number 3 s (`today-pulse`), a live plan's or live trade's ground 3.5 s
+  each way (`card-breathe`) — only under `prefers-reduced-motion: no-preference`; under `reduce` each is a still mark.
 - **Icon sizes** (ICON-1, `client/design/icons/sizes.ts`): `feed` 12 px (the position feed's lines) · `glyph` 14 px (a
   button's, a rail's, a mood's) · `bar` 16 px (the toolbar's, Settings' categories) — written as the `<svg>`'s own width
   and height; `css` has none, the caller's class sizes it (the copy, paste and bin buttons, sized by their text).
@@ -265,7 +266,8 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   written as a path, its same points, for the pack draws only paths, circles, rects, ellipses, lines and groups; a media mark,
   drawn the same in both directions. **`stop`**, a filled square, is drawn here: the pack's `square`, an outline, keeps its one
   meaning, "a position closed". **`bookmark`** (CHART-1, D-1133): Lucide again, unchanged — «بعد از امروز بماند» on a
-  chart level of his, never "pin" (the plans panel's word).
+  chart level of his, never "pin" (the plans panel's word). **`activity` and `unplug`** (UX-13 item 3, D-1165): Lucide
+  again, unchanged — a #trade's position open in MetaTrader now, and its state that cannot be told, in its kind's chip.
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -411,6 +413,8 @@ Source: `client/design/CardShell.tsx` · Exports: `CardShell`
   in a row: the meta, the tag chips, the ★ and what sits beside it, the summary, the broker stamp and the date note, the
   balance rail — `data-density="compact"` on the `<article>`, `data-card-header` on its header (the specs measure the
   row by it). One short `fold.mark` may stand in the kind's chip (an order that ended — §4 «سفارش پلن»). The chevron opens that card whole; closed again it is a row. A click on its surface still reads it.
+- **`sign`** (UX-13 item 3, D-1165): a mark INSIDE the kind's chip, right after its name, in every density — so the actions
+  never cover it (D-762). Decided by the kind's View, never the shell: today a #trade's live sign (§4 «A live trade's sign»).
 - **`ground`** (rule 12; UX-11 items 16 and 17, D-1065): `plain` (absent) · `breathing` · `profit` · `loss` — decided by
   the kind's View, never by the shell, named by `data-ground`. `breathing` is `card-breathe` (transparent ↔ `--bg-surface`,
   3.5 s, alternate) under `no-preference` only, `--bg-surface` held still under `reduce`; `profit` / `loss` are
@@ -952,6 +956,24 @@ Source: `client/features/cards/kinds/outcomeGround.ts`, `client/features/cards/k
   when the day does not hold its trade, at a flat close, or veiled.
 - Don't: a ground decided by the shell; a tint without its words; a tint on a veiled day; a ground on an inactive plan; a
   colour of its own (tokens only); a result tinted by its trade's net.
+
+### A live trade's sign (UX-13 item 3)
+Source: `client/features/live-trade/liveSign.ts`, `client/features/live-trade/LiveTradeSign.tsx`,
+`client/features/cards/kinds/trade/ground.ts`, `client/design/icons/drawings/activity.tsx`, `client/design/icons/drawings/unplug.tsx`
+- **Is this #trade open in MetaTrader now?** (his Q1 = A, the week note's item 10, D-1165) — one answer (`liveSignOf`, pure),
+  three faces: **live** — Lucide `activity` in the kind's chip, `--text-secondary`, and the row **breathes** (the plan's
+  `breathing` ground); **cannot be told** — Lucide `unplug` in `--caution`, **still**, the row plain; **ended** (closed whole,
+  or typed) — nothing, and a trade closed whole keeps its outcome's ground (§4 «A card's outcome ground»). No green, no red:
+  the sign says "open" or "not known", never a result.
+- **Live only when every part is known**: the journal holds it open, today's OWN guard read (`todaysStatus`, D-1161) is a
+  read of its account, the page's ONE freshness of THAT read is within 20 s (`MtReadScope`'s one timer — 20 000 ms fresh,
+  20 001 not), and the read's open tickets name its position. Any doubt is «cannot be told», never live.
+- **In the chip, in every density** (`CardShell`'s `sign` slot): after the kind's name, inside the chip's box — the
+  actions never cover it (D-762) — at the feed's 12 px. Its name and tooltip say the state and the read's time
+  («در متاتریدر باز است — آخرین خواندن 14:22:05»); no Tab stop — the read itself is «آخرین خواندن از متاتریدر»'s to say.
+- It keeps no clock and reads nothing of its own: the day's one guard read, the page's one freshness.
+- Don't: a green or red light; a sign on a closed trade; "live" from a count of positions, or from another read's
+  freshness; a timer of its own; the sign outside the chip's box.
 
 ### A folded plan's prices — the pair (UX-12 item 10)
 Source: `client/features/cards/kinds/plan/prices/PlanPrices.tsx`, `client/features/cards/kinds/plan/prices/planPrices.ts`

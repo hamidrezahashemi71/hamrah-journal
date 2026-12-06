@@ -291,7 +291,7 @@ test('idea to send from a hand-written #analysis: «افزودن سناریو»,
   for (const id of [planId, analysisId]) expect((await page.request.delete(api(`/api/cards/${id}`))).ok()).toBe(true)
 })
 
-test('a plan sent from its card is PLACED, FILLED and closed by the replay; a manual Buy from the bar is a #trade «دستی» (SIM-2)', async ({ page }) => {
+test('a plan sent from its card is PLACED, FILLED and closed by the replay; a manual Buy from the bar is a #trade «دستی», live in its chip while it plays (SIM-2; UX-13 item 3)', async ({ page }) => {
   test.setTimeout(240_000)
   await english(page)
   const accounts = (await (await page.request.get(api('/api/accounts'))).json()) as { id: string }[]
@@ -379,4 +379,24 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
     const day = (await (await page.request.get(api(`/api/accounts/${accountId}/days/${SIM_NEXT_DAY}`))).json()) as { cards: { kind: string }[] }
     return day.cards.map((card) => card.kind).filter((which) => which === 'TRADE').length
   }, { timeout: 60_000 }).toBe(2)
+  // UX-13 item 3 (D-1165): the manual Buy's #trade is open in the simulated MetaTrader — while the replay plays, its reads
+  // are fresh: the pulse in its chip, the row breathing; the plan's trade, closed whole by the replay, wears neither — the
+  // simulator's real guard writes the tickets (D-1164), nothing stubbed.
+  const day = (await (await page.request.get(api(`/api/accounts/${accountId}/days/${SIM_NEXT_DAY}`))).json()) as { cards: { id: string; kind: string; settles_card_id: string | null }[] }
+  const settled = new Set(day.cards.map((card) => card.settles_card_id)) // only a #result settles a card
+  const trades = day.cards.map((card) => [card.kind, card.id] as const).filter(([which]) => which === 'TRADE').map(([, id]) => id)
+  const manual = trades.find((id) => !settled.has(id))
+  const closed = trades.find((id) => settled.has(id))
+  if (manual === undefined || closed === undefined) throw new Error('the day holds the manual trade and the plan’s closed one')
+  await bar.locator('[data-sim-op="play"]').click()
+  const live = page.locator(`[data-card-id="${manual}"] article`)
+  // By its state, so a red says which it saw — the plug ("cannot be told") or no sign at all (the card not on the page).
+  const sign = live.locator('[data-card-chip="TRADE"] [data-live-sign]')
+  await expect(sign, 'the manual trade’s sign while the replay plays').toHaveAttribute('data-live-sign', 'live', { timeout: 30_000 })
+  await expect(sign).toBeVisible()
+  await expect(live).toHaveAttribute('data-ground', 'breathing')
+  await bar.locator('[data-sim-op="pause"]').click()
+  const done = page.locator(`[data-card-id="${closed}"] article`)
+  await expect(done.locator('[data-live-sign]')).toHaveCount(0)
+  await expect(done).not.toHaveAttribute('data-ground', 'breathing')
 })

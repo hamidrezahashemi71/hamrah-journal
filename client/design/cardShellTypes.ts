@@ -20,6 +20,11 @@ export interface KindChip {
 
 export interface CardShellProps {
   kind: KindChip
+  /**
+   * **A mark INSIDE the kind's chip, after its name** (UX-13 item 3, D-1165) — in every density, so the actions never cover
+   * it (D-762). The kind's View decides it, never the shell: today a #trade's live sign. Absent, the chip is the name alone.
+   */
+  sign?: ReactNode
   /** The clock time as the user wrote it, e.g. '23:30'. */
   time: string
   /** The full instant behind it, so `<time>` is machine-readable and not just a string. */

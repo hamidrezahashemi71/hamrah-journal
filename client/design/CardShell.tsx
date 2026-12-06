@@ -19,7 +19,7 @@ import { useGlanceFit } from './useGlanceFit.ts'
  * everywhere else — the way a bank statement's balance column reads. It makes the
  * derived-never-stored model (D-003) visible on the page.
  */
-export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, glance, balance, actions, media, fold, marks, tone = 'active', ground = 'plain', children }: CardShellProps) {
+export function CardShell({ kind, sign, time, dateTime, dateNote, stamp, meta, amount, glance, balance, actions, media, fold, marks, tone = 'active', ground = 'plain', children }: CardShellProps) {
   // A row with nothing under its header has nothing to fold, so it offers no chevron (absence over a no-op).
   const folding = fold !== undefined && (Children.toArray(children).length > 0 || media !== undefined) ? fold : null
   // «فشرده» is the row's whole look, whether or not it has anything to fold (D-1064).
@@ -66,7 +66,7 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
             data-card-chip={kind.id}
             {...(marks?.drag === undefined ? {} : { draggable: true, onDragStart: marks.drag.onDragStart, onDragEnd: marks.drag.onDragEnd, 'data-card-drag': '' })}
           >
-            <bdi dir="auto">{kind.name}</bdi>{compact && fold.mark /* in the chip, which the actions never cover (D-762) */}
+            <bdi dir="auto">{kind.name}</bdi>{sign}{compact && fold.mark /* in the chip, which the actions never cover (D-762) */}
           </span>
           {!compact && meta !== undefined && <span className={styles.meta}>{meta}</span>}
           {!compact && marks?.chips}

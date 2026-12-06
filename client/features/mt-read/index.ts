@@ -10,3 +10,6 @@ export { MtReadBox } from './MtReadBox.tsx'
 export { MtReadLine } from './MtReadLine.tsx'
 export { MtReadScope } from './MtReadScope.tsx'
 export type { ReadMark } from './ReadParts.tsx'
+/** The page's ONE freshness of the guard's read — a #trade's live sign reads it, never a clock of its own (UX-13 item 3, D-1165). */
+export { useMtRead } from './MtReadScope.tsx'
+export type { ReadState } from './freshness.ts'

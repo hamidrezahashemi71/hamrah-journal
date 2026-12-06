@@ -1,4 +1,5 @@
 import type { IconDrawing } from './frames.ts'
+import { drawing as activity } from './drawings/activity.tsx'
 import { drawing as archive } from './drawings/archive.tsx'
 import { drawing as arrowToBar } from './drawings/arrowToBar.tsx'
 import { drawing as back } from './drawings/back.tsx'
@@ -69,6 +70,7 @@ import { drawing as target } from './drawings/target.tsx'
 import { drawing as tick16 } from './drawings/tick16.tsx'
 import { drawing as trend } from './drawings/trend.tsx'
 import { drawing as unfoldAll } from './drawings/unfoldAll.tsx'
+import { drawing as unplug } from './drawings/unplug.tsx'
 import { drawing as volume2 } from './drawings/volume2.tsx'
 import { drawing as volumeX } from './drawings/volumeX.tsx'
 import { drawing as warning } from './drawings/warning.tsx'
@@ -161,6 +163,10 @@ export const ICONS = {
   stop,
   // «بعد از امروز بماند» on a chart level of his (CHART-1, D-1133): Lucide `bookmark`, unchanged — never "pin", the plans panel's word.
   bookmark,
+  // A #trade's live sign in its kind's chip (UX-13 item 3, D-1165): Lucide `activity` — open in MetaTrader now — and
+  // `unplug` — its state cannot be told; both unchanged.
+  activity,
+  unplug,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS

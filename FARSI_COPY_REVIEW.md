@@ -6570,10 +6570,13 @@ English is the source (O4). Every figure Latin and isolated (`ltr`, D-1157); in 
 | **29** | `railPartial(n, of)` (same) — *added in the build: §2.2's rail label* | the folded rail's name when not every closed trade has an R (no figure drawn) | The day's results — R for {n} of {of}. Press to open. | کارنامهٔ روز — R برای {n} از {of}. برای باز کردن بزنید. |
 | **30** | `avgOf(n, of)` (same) — *added in the build: §2.2 line 4's «3 از 5»* | line 4, faint after a side's mean R, when fewer than all its trades have one | {n} of {of} | {n} از {of} |
 
-## 166. BATCH 7 session 1 — «آمار» for an address naming no open account; the #note's folded day and time; a live trade's sign (D-1162 …) — **PROPOSED** (asked once, in one table, before this session's last commit)
+## 166. BATCH 7 session 1 — «آمار» for an address naming no open account; a live trade's sign (D-1162, D-1165) — **APPROVED by the owner, 2026-12-06 09:50, every row as proposed** (shown to him in one table, asked once, before this session's last commit)
 
 English is the source (O4). Figures Latin and isolated (`ltr`, D-1157). Reused, not new: «بازگشت به حساب‌ها» (`COMMON_WORDS.backToAccounts`, approved).
 
 | # | key | where | English | Farsi |
 |---|---|---|---|---|
 | **1** | `unknownAccount` (`client/features/stats/locale/fa.ts`) | «آمار» opened at an address that names none of his open accounts (made in another tab, archived, deleted) — the one quiet line above «بازگشت به حساب‌ها»; no figures | No open account of yours has this address. | هیچ‌یک از حساب‌های باز شما این نشانی را ندارد. |
+| **2** | `sign.open` (`client/features/live-trade/locale/sign-fa.ts`) | a #trade's sign in its kind's chip while its position is open in MetaTrader and the read is fresh — its tooltip and its name (UX-13 item 3, D-1165) | Open in MetaTrader — last read {time} | در متاتریدر باز است — آخرین خواندن {time} |
+| **3** | `sign.unknown` | the same chip while its state cannot be told (no fresh read, another account, a read without its ticket); without `— last read {time}` when there is no read of this account to name | Its state in MetaTrader is not known now — last read {time} | وضعیتش در متاتریدر الان نامعلوم است — آخرین خواندن {time} |
+| **4** | `sign.silent` | the same, while MetaTrader is not answering («متاتریدر جواب نمی‌دهد», §161's) | MetaTrader is not answering — its state is not known | متاتریدر جواب نمی‌دهد — وضعیتش نامعلوم است |

@@ -1,0 +1,19 @@
+/*
+ * A live trade's sign, in the kind's chip (UX-13 item 3, D-1165): a `--space-1` after the name, on the name's line, at the
+ * feed's 12 px. Live: the secondary ink — the row's breath says the rest. Cannot be told: the warning ink, still. No green,
+ * no red: the sign says "open" or "not known", never a result.
+ */
+.sign {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--space-1);
+  vertical-align: middle;
+}
+
+.sign[data-live-sign='live'] {
+  color: var(--text-secondary);
+}
+
+.sign[data-live-sign='unknown'] {
+  color: var(--caution);
+}

@@ -64,6 +64,17 @@ describe('a #trade’s ground', () => {
     expect(ground([close('r1', '2026-11-20', 13_250, 0, 100)], true)).toBe('plain')
   })
 
+  it('breathes while open and live in MetaTrader — never while it cannot be told, never once closed whole (UX-13 item 3, D-1165)', () => {
+    const live = (settling: ReturnType<typeof close>[], sign: 'live' | 'unknown' | 'none', veiled = false) =>
+      tradeGroundOf({ outcome: planOutcomeOf(TRADE, settling), veiled }, sign)
+    expect(live([], 'live')).toBe('breathing')
+    expect(live([close('r1', '2026-11-20', 6_000, 0, 50)], 'live'), 'part closed, the rest still open there').toBe('breathing')
+    expect(live([], 'unknown'), 'cannot be told: still').toBe('plain')
+    expect(live([], 'none')).toBe('plain')
+    expect(live([close('r1', '2026-11-20', 13_250, 0, 100)], 'live'), 'closed whole: its outcome, whatever a late read says').toBe('profit')
+    expect(live([close('r1', '2026-11-20', 13_250, 0, 100)], 'live', true), 'closed whole and veiled: plain, never breathing').toBe('plain')
+  })
+
   it('reads the veil of its LAST close’s day — a trade filed yesterday and closed today is today’s money', () => {
     expect(lastCloseDay(TRADE, [close('r1', '2026-11-21', 13_250, 0, 100)])).toBe('2026-11-21')
     expect(lastCloseDay(TRADE, [close('r1', '2026-11-20', 6_000, 0, 50), close('r2', '2026-11-22', 0, 9_000, 50)])).toBe('2026-11-22')
