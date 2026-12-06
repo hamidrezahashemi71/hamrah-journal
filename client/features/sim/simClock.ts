@@ -18,8 +18,9 @@ const simOf = (): SimWindow['__hamrahSim'] => (window as unknown as SimWindow)._
 /** True on the simulator's page; false on his journal's. Fixed for the page's life. */
 export const isSim = (): boolean => simOf() !== undefined
 
-// The page's `Date` is the played clock here (D-735): core's slot says so to whatever measures an age (D-1143).
-if (typeof window !== 'undefined' && isSim()) markPlayedClock()
+// The page's `Date` is the played clock here (D-735): core's slot says so to whatever measures an age (D-1143), and
+// lends the day's clock the played day's broker offset, read as it is asked (CLOCK-1, D-1168).
+if (typeof window !== 'undefined' && isSim()) markPlayedClock(() => simClock()?.broker_offset_minutes ?? null)
 
 export function simClock(): SimClock | null {
   return simOf()?.clock ?? null

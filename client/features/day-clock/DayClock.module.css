@@ -1,0 +1,86 @@
+/*
+ * The day's clock (CLOCK-1 C3a, D-1168) — the start column's first child, centred in its 260 px. Tokens only: the dial one
+ * ground step above the page with its hairline, the mark's stroke for the hollow hour hand and the hub, `--clock-gold` for
+ * the minute hand and the four batons at 12 / 3 / 6 / 9 (its own light step, ≥ 3:1 on every ground — `tokens.test.ts`),
+ * the text's ink for the other batons, the faint ink for the second hand. The column passes clicks through its empty
+ * width; the clock takes its own.
+ */
+.clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-1);
+  pointer-events: auto;
+}
+
+/* A played clock (the simulator) wears the simulator's colour where the gold stands: the one token, reassigned here. */
+.clock[data-played] {
+  --clock-gold: var(--practice);
+}
+
+.face {
+  display: flex;
+  line-height: 0;
+}
+
+.dial {
+  fill: var(--bg-surface);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.major {
+  fill: var(--clock-gold);
+}
+
+.minor {
+  fill: var(--text-primary);
+}
+
+/* The mark's hollow bar: an outline of 1.5 px around a 7-px hand — its opening stays open at every scaling. */
+.hourHand {
+  fill: none;
+  stroke: var(--mark-stroke);
+  stroke-width: 1.5;
+}
+
+.minuteHand {
+  fill: var(--clock-gold);
+}
+
+.secondHand {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+}
+
+.hub {
+  fill: var(--mark-stroke);
+}
+
+.caption,
+.local {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  text-align: center;
+}
+
+.caption {
+  color: var(--text-secondary);
+}
+
+.local {
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The third sanctioned motion (UI_DESIGN_SYSTEM §1, his ruling of 2026-11-23 15:40): the seconds step once a second, with
+ * no transition. Under reduced motion they are not drawn at all — the face then changes once a minute.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .secondHand {
+    display: none;
+  }
+}

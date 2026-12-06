@@ -1,7 +1,10 @@
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { isPlayedClock } from '../../app/clockKind.ts'
+import type { Resource } from '../../app/useResource.ts'
 import type { DayFilter } from '../card-filter/useCardFilter.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
+import type { ClockNoticeAnswer } from '../clock-notice/index.ts'
+import { DayClockColumn } from '../day-clock/index.ts'
 import { DayResultsBox, dayResultsPlace, openPositionsOf } from '../day-results/index.ts'
 import { useDayRules } from '../day-rules/index.ts'
 import { GuardBox, GuardWord, todaysStatus, useDayGuard } from '../live-guard/index.ts'
@@ -25,12 +28,12 @@ import type { DayView } from './api.ts'
  * in the position events' slot either today's events (FIELD-1G, D-624 — while today is live) or «کارنامهٔ روز», the day's own
  * results (DAY-STATS-1, D-1158 — a past day, or today once ended and flat: `dayResultsPlace`), and the day's shadow signals
  * (SIG-A, D-856; on every day since SIG-HIST-1, D-1075 — folded on a past day).
- * On the other side of the day, the start column: «آخرین خواندن از متاتریدر» — today only, nothing while the guard is off
- * (GUARD-BOX-1 C5, D-1143; CLOCK-1's clock goes above it).
+ * On the other side of the day, the start column, on every day: the day's clock at its top (CLOCK-1, D-1168), then
+ * «آخرین خواندن از متاتریدر» directly under it — today only, nothing while the guard is off (GUARD-BOX-1 C5, D-1143).
  * Moved out of `DayPanel.tsx` whole when a fourth box took that file past its ceiling; «گفت‌وگو» left it for its own
  * floating button (UX-7 item 5, D-850).
  */
-export function DaySideColumn({ accountId, day, today, currency, view, instruments, folds, filter }: {
+export function DaySideColumn({ accountId, day, today, currency, view, instruments, folds, filter, clockNotice }: {
   accountId: string
   day: string
   today: string
@@ -39,6 +42,8 @@ export function DaySideColumn({ accountId, day, today, currency, view, instrumen
   instruments: readonly Instrument[]
   folds: CardFolds
   filter: DayFilter
+  /** The day view's clock-notice read (`useMonthData`) — its answer carries the broker's clock now (CLOCK-1 C1). */
+  clockNotice: Resource<ClockNoticeAnswer>
 }) {
   // Read here, outside the column, so a drawn column asks for nothing a narrow window does not (SIG-A, D-857).
   const signals = useSignals(accountId, day, true) // every day (SIG-HIST-1, D-1075): the day's list, folded on a past day
@@ -49,7 +54,9 @@ export function DaySideColumn({ accountId, day, today, currency, view, instrumen
   const place = dayResultsPlace({ day, localToday: today, rules, openPositions, playedClock: isPlayedClock() })
   return (
     <>
-    {day === today && <StartColumn><MtReadBox quiet={<GuardWord accountId={accountId} />} onGo={goTo} /></StartColumn>}
+    <StartColumn>
+      <DayClockColumn accountId={accountId} notice={clockNotice} lastRead={day === today ? <MtReadBox quiet={<GuardWord accountId={accountId} />} onGo={goTo} /> : null} />
+    </StartColumn>
     <SideColumn>
       {view !== null && <MistakesBox cards={view.cards} folds={folds} filter={filter} />}
       {day === today && tips !== null && tips.day !== null && <LikedTipsBox tips={tips.tips} />}

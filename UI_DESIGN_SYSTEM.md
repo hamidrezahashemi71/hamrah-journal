@@ -21,11 +21,14 @@ that mechanical.
 **A calm instrument — never art direction tied to P&L.** Closer to accounting software than to a trading terminal: the
 app looks the same on a red day and a green day. No celebration, no alarm, no pulsing red, no confetti. Excitement is the
 enemy of the behaviour this journal exists to build. Density is medium-high (UX rule 9: a journal is read by scanning);
-motion is felt, not seen (120–200 ms, none under `prefers-reduced-motion`). **Two slow motions are sanctioned, and only
-two**, each a state he must not lose sight of, each still under reduced motion: today's number breathing on the calendar
+motion is felt, not seen (120–200 ms, none under `prefers-reduced-motion`). **Three motions are sanctioned, and only
+three.** Two are slow, each a state he must not lose sight of, each still under reduced motion: today's number breathing on the calendar
 (FIELD-3, D-639), and **a plan whose order is in MetaTrader breathing** — its row's ground to the hover ground and back,
 3.5 s each way, nothing brighter than a row he points at (UX-11 item 16, D-1065) — the same breath on **a #trade whose
-position is open there now**, its pulse in its chip (UX-13 item 3, D-1165): one motion, one meaning, "live in MetaTrader". **A filled plan, its closed trade and
+position is open there now**, its pulse in its chip (UX-13 item 3, D-1165): one motion, one meaning, "live in MetaTrader". The
+third is **the day's clock's seconds** (CLOCK-1, his ruling of 2026-11-23 15:40; D-1168): its second hand steps once a second —
+a step, no transition, never a sweep; none under reduced motion (the hand is not drawn) and none on a played clock (the
+simulator's time moves in whole minutes); its minute hand steps once a minute. **A filled plan, its closed trade and
 that trade's results wear their outcome** — the theme's profit or loss at 10 % under the card, as the calendar tints a day
 (UX-11 item 17, his request; UX-13 item 2, D-1151); the words beside it say the figure — the plan's line, the trade's outcome
 line (and in «فشرده» its «خالص»), the result's own amount — and a veiled day shows neither (law 1).
@@ -165,7 +168,9 @@ Numbers that align use `.tabular` (`tnum`). `html { font-size: 16px }` fixes the
   7.25 rem, then 5.75 rem. The scale's own values: nothing is off it.
 - **Motion**: `--motion-fast` 120 ms, `--motion` 200 ms, `--ease-out`; both 0 under `prefers-reduced-motion`. The two slow
   breaths of §1 run on their own clocks — today's number 3 s (`today-pulse`), a live plan's or live trade's ground 3.5 s
-  each way (`card-breathe`) — only under `prefers-reduced-motion: no-preference`; under `reduce` each is a still mark.
+  each way (`card-breathe`) — only under `prefers-reduced-motion: no-preference`; under `reduce` each is a still mark. The
+  clock's second hand steps on its own tick (`useSecondNow`, on the whole second), with no transition; under `reduce` it is
+  not drawn (§1's third motion).
 - **Icon sizes** (ICON-1, `client/design/icons/sizes.ts`): `feed` 12 px (the position feed's lines) · `glyph` 14 px (a
   button's, a rail's, a mood's) · `bar` 16 px (the toolbar's, Settings' categories) — written as the `<svg>`'s own width
   and height; `css` has none, the caller's class sizes it (the copy, paste and bin buttons, sized by their text).
@@ -546,6 +551,8 @@ Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/
   empty box (UX-11 item 30, D-1069); the feed's slot holds the day's results there. **The shadow signals are on every day** (SIG-HIST-1, D-1075): a past day's box has
   its own title, **opens folded each time** and remembers no fold; a summary line on top, one line per signal whose time
   and side are its press (`aria-expanded`), the levels under it, hidden while folded. Don't: a box with its own chrome.
+- **The start column** (its mirror before the day, `StartColumn`), top to bottom: the day's clock — on every day (CLOCK-1,
+  D-1168) — then «آخرین خواندن از متاتریدر» directly under it, today only (GUARD-BOX-1 C5, its own condition).
 
 ### The guard's now — a side box, and «وضعیت روز»'s one faint line (GUARD-BOX-1)
 Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/GuardBox.tsx`, `client/features/live-guard/GuardLine.tsx`, `client/features/live-guard/now/guardNow.ts`
@@ -606,11 +613,34 @@ Source: `client/features/day-results/DayResultsBox.tsx`, `client/features/day-re
 - Don't: a figure counted here (every one is C1's answer, «آمار»'s own functions); a running tally beside an open trade; a
   partial R sum shown as the day's; money on the rail.
 
+### The day's clock — the top of the start column (CLOCK-1)
+Source: `client/features/day-clock/DayClockColumn.tsx`, `client/features/day-clock/DayClock.tsx`, `client/features/day-clock/AnalogueFace.tsx`, `client/features/day-clock/reading.ts`, `client/features/day-clock/captions.ts`, `client/app/clock/useSecondNow.ts`
+- **Where** (D-1168; ruled 2026-11-25 14:37): the first thing in the start column, on every day; «آخرین خواندن از متاتریدر»
+  directly under it (today only). Where the start column is not drawn — 1280 with the rail, any narrower window — there is no
+  clock: the journal's times already say broker time.
+- **What it shows** (`readingOf`, D-1167): the broker's wall clock, from the offset the journal measured for the account's own
+  login (the clock-notice read's `clock`, `clockBasis` — never a second offset, never one written in core, C14); his own clock
+  under it by his switch «نمایش ساعت محلی» (§87's line, his time to the second). **A stored offset not of today's broker day
+  is said** — «· اندازه‌گیری {day}» in the caption; the face never shows a stale offset as now. No login, an unmeasured login,
+  a failed read: his own clock, labelled «ساعت تهران». On the simulator's page: the played instant to the minute, its gold
+  `--practice` (`[data-played]`).
+- **The analogue face** (his Q1 = A1 — the emblem and the default): 160 px; a disc, `--bg-surface` with its `--border`
+  hairline; the 12 batons only — `--clock-gold` at 12 / 3 / 6 / 9, `--text-primary` elsewhere — no minute ticks, no
+  numerals; the HOLLOW hour hand (`--mark-stroke`, 1.5 px) and the gold minute hand (`--clock-gold`) — the mark's two bars; a
+  `--text-faint` hairline second hand; a hub. Never mirrored (law 5): clockwise is not a direction of text.
+- **Words**: the caption under the face (`--text-xs`, `--text-secondary`) — «ساعت {broker}», the account's own broker word;
+  the local line (`--text-xs`, `--text-faint`, tabular). The face is `role="img"`, named by the caption and HH:MM; its
+  drawing `aria-hidden`; never a live region. Its tooltip: the offset and the broker day it was measured on.
+- **Asked again while stale**: while the offset is not today's, the same journal-only GET once a minute and on returning to
+  the tab — never MetaTrader; it stops once the answer is today's.
+- Don't: a second offset, timer or read; a sweep or a transition; a clock package; the clock where the column is not drawn.
+
 ### «آخرین خواندن از متاتریدر» — the start column before the day (GUARD-BOX-1 C5)
 Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtReadLine.tsx`, `client/features/mt-read/ReadParts.tsx`, `client/features/mt-read/FaintRead.tsx`, `client/features/mt-read/MtReadScope.tsx`, `client/features/mt-read/useReadAgain.ts`, `client/features/side-column/StartColumn.tsx`
 - **The start column** (D-1143): the side column's mirror, fixed on the day's inline-start side between the rail and the day,
   drawn only while that side leaves `--feed-room` (`useStartColumnFits`), at the side column's layer, its empty width passing
-  clicks through. Today only. **CLOCK-1's clock goes first in it**; until then this box stands there alone.
+  clicks through. Drawn on every day since CLOCK-1 (D-1168): **the day's clock at its top** (below), then this box directly
+  under it — the box today only, its own condition unwidened.
 - **The box** (`data-mt-read="box"`, not foldable, no `SideBox` fold): the title `--text-faint` `--text-xs` over a hairline; the
   time of the guard's last answered read (his clock, to the second) **prominent** — `--text-base`, semibold, tabular, isolated,
   `--text-primary`; its age «3 ثانیه پیش» `--text-faint` beside it, stepping once a second (and at the bound); under it the last change

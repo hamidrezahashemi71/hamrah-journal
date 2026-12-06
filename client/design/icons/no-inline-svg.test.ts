@@ -23,6 +23,8 @@ const NOT_ICONS: Readonly<Record<string, string>> = {
   'client/features/stats/charts/DailyChart.tsx': 'a chart',
   'client/features/stats/charts/EquityChart.tsx': 'a chart',
   'client/features/stats/charts/RollingChart.tsx': 'a chart',
+  // The day's clock: its face drawn from the time, every colour a class of `DayClock.module.css` (CLOCK-1, D-1168).
+  'client/features/day-clock/AnalogueFace.tsx': 'the clock',
 }
 
 /** Where a file draws an `<svg>` of its own: `line:column` of each. */

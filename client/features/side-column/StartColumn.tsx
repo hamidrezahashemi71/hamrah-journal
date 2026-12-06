@@ -10,7 +10,7 @@ import { useStartColumnFits } from './useStartColumnFits.ts'
  * `--feed-room` (its own measure, `useStartColumnFits`). Never in the page's flow, never over the day, a card's actions
  * or a dialog: the side column's layer, and only its boxes take a click.
  *
- * Today it holds «آخرین خواندن از متاتریدر» alone; CLOCK-1 puts its clock first, above it.
+ * It holds the day's clock at its top on every day (CLOCK-1, D-1168), and «آخرین خواندن از متاتریدر» under it on today.
  */
 export function StartColumn({ children }: { children: ReactNode }) {
   const { fits, edge } = useStartColumnFits()

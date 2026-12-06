@@ -313,7 +313,9 @@ test('a past day has no box, and its faint line\'s row is blank — at 1280 too,
   await expect(page.locator('[data-side-column] [data-sessions-box]')).toBeVisible()
   await expect(page.locator('[data-guard-box]')).toHaveCount(0)
   await expect(page.locator('[data-strip-row="guard"]')).toBeEmpty()
-  await expect(page.locator('[data-start-column]')).toHaveCount(0)
+  // Changed by design, CLOCK-1 C3a (D-1168): the start column is drawn on every day — on a past day it holds the clock alone.
+  await expect(page.locator('[data-start-column] [data-day-clock]')).toBeVisible()
+  await expect(page.locator('[data-start-column] > *')).toHaveCount(1)
   await expect(page.locator('[data-mt-read]')).toHaveCount(0)
   // Changed by design, DAY-STATS-1 C3 (D-1159): a past day's row is its results' narrow line while the column is not drawn —
   // and a day with no #trade has none. Read once the line's own read has answered, so blank is its answer, not its wait.
