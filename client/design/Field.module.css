@@ -89,6 +89,18 @@
   min-height: 72px;
 }
 
+/*
+ * A card's text grows with what he writes (UX-13 item 4, D-1163): five of its lines at rest — today's height, so no form
+ * moves until a sixth line — then taller with each line up to 80 % of the window, and past that it scrolls inside. The
+ * handle still sets it by hand within the same limits. A browser without `field-sizing` keeps its `rows` and the handle.
+ */
+.grows {
+  field-sizing: content;
+  min-block-size: calc(5lh + 2 * var(--space-2) + 2px);
+  max-block-size: 80dvh;
+  overflow-y: auto;
+}
+
 .select {
   cursor: pointer;
 }

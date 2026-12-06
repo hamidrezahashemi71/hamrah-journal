@@ -55,6 +55,27 @@ interface NoteEditorProps {
   handle: Ref<NoteEditorHandle>
 }
 
+/**
+ * **Where ProseMirror brings his caret into view** (UX-13 item 4, D-1163). The page can be 80 % of the window, and where the
+ * dialog scrolls, the bars under the page and the form's Save row are stuck at its foot (`.foot`): a caret brought "into
+ * view" at the dialog's foot would sit under them. Below, the room kept is theirs and 8 px more, read at each scroll — the
+ * bars wrap with the width, and a refusal makes the Save row taller. ProseMirror's threshold (when it scrolls) and its
+ * margin (how far) alike; in the page's own scroll it only starts a few lines early.
+ */
+function caretRoom(foot: { readonly current: HTMLElement | null }): { top: number; right: number; bottom: number; left: number } {
+  return {
+    top: 8,
+    right: 8,
+    left: 8,
+    get bottom() {
+      const own = foot.current
+      if (own === null) return 8
+      const save = own.closest('form')?.querySelector<HTMLElement>('[data-action-row]')
+      return 8 + own.offsetHeight + (save?.offsetHeight ?? 0)
+    },
+  }
+}
+
 const keep = (event: MouseEvent): void => { event.preventDefault() } // a press never takes the selection away
 const BASE = Object.fromEntries(Object.entries(baseKeymap).filter(([key]) => !['Enter', 'Backspace', 'Mod-Enter'].includes(key)))
 
@@ -74,6 +95,7 @@ function stateOf(text: NoteText, onKeep: () => void): EditorState {
 export function NoteEditor({ initial, label, onChange, onKeep, full, onFull, status, handle }: NoteEditorProps) {
   const words = useWords(NOTE_EDITOR_WORDS)
   const host = useRef<HTMLDivElement>(null)
+  const foot = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const latest = useRef({ onChange, onKeep })
   useLayoutEffect(() => { latest.current = { onChange, onKeep } })
@@ -81,8 +103,11 @@ export function NoteEditor({ initial, label, onChange, onKeep, full, onFull, sta
 
   useEffect(() => {
     if (host.current === null) return
+    const room = caretRoom(foot)
     const made = new EditorView(host.current, {
       state: stateOf(initial, () => { latest.current.onKeep() }),
+      scrollThreshold: room,
+      scrollMargin: room,
       attributes: (now) => ({ role: 'textbox', 'aria-multiline': 'true', 'aria-label': label, class: styles.surface ?? '', dir: textDirection(textOf(now.doc).body) ?? 'auto', 'data-note-editor': '' }),
       dispatchTransaction: (tr) => {
         const next = made.state.apply(tr)
@@ -145,7 +170,7 @@ export function NoteEditor({ initial, label, onChange, onKeep, full, onFull, sta
   return (
     <div className={styles.editor}>
       <div ref={host} className={styles.page} data-editor-page />
-      <div className={styles.foot}>
+      <div ref={foot} className={styles.foot}>
         <div className={styles.bar} role="toolbar" aria-label={words.blocks} data-block-bar>
           {BLOCKS.map((block) => (
             <Button key={block} variant="ghost" size="sm" aria-pressed={pressed('block', block)} onMouseDown={keep} onClick={() => { run(setBlock(block)) }} data-set-block={block}>

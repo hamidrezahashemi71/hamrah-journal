@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { accountByApi } from './account-api.ts'
-import { PNG_BASE64, unfoldAll } from './helpers.ts'
+import { dialogClosed, PNG_BASE64, unfoldAll } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 import { kindRow, newCardButton } from './kind-row.ts'
 
@@ -26,6 +26,10 @@ import { kindRow, newCardButton } from './kind-row.ts'
  * form cut under its content, at 390); the room's row at nothing (the bars over the fields, at 390); the strip wrapping, not
  * scrolling, or its thumbnails at their own height; the action row `static` (Save under the window's foot); the dialog
  * `overflow: hidden` (the wheel moves nothing).
+ *
+ * **Since UX-13 item 4 (D-1163) the text grows to 80 % of the window**, so at the form's top a long note runs past the window
+ * and the bars are stuck at the dialog's foot over its last lines, by design; that one pair is let through there — at the
+ * form's end the check is whole. The growth itself is the last test here.
  */
 const SIZES = [
   { name: 'his window', width: 800, height: 860 },
@@ -38,7 +42,7 @@ const PICTURES = [[1280, 720], [400, 860], [693, 502], [1280, 720], [400, 860], 
 
 const FLOOR_LINES = 6
 
-async function aNoteWithPictures(page: Page, name: string, body: string): Promise<void> {
+async function aNoteWithPictures(page: Page, name: string, body: string): Promise<{ accountId: string; day: string; id: string }> {
   const accountId = await accountByApi(page, name, { risk_pct_max_bp: null, rr_min_hundredths: null })
   const { today } = todayAndYesterday()
   const { id } = await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, occurred_at: `${today}T10:00:00+03:30`, body })
@@ -56,6 +60,7 @@ async function aNoteWithPictures(page: Page, name: string, body: string): Promis
   await unfoldAll(page)
   await kindRow(page, 'NOTE').getByRole('button', { name: 'Edit', exact: true }).click()
   await expect(page.locator('dialog form img')).toHaveCount(PICTURES.length)
+  return { accountId, day: today, id }
 }
 
 interface Part { readonly what: string; readonly top: number; readonly bottom: number; readonly left: number; readonly right: number }
@@ -123,7 +128,11 @@ for (const size of SIZES) {
     expect(room.text - room.frame, 'the text shows six lines at least').toBeGreaterThanOrEqual(FLOOR_LINES * room.line - 1)
     expect(room.scrolls, 'the long note scrolls inside its own room').toBe(true)
 
-    expect(overlapsOf(await partsOf(dialog)), 'no part of the form over another').toEqual([])
+    // At the form's top the page runs past the window (80 % of it since D-1163), and the bars under it are stuck at the
+    // dialog's foot over its last lines — by design, as Save is over what scrolls. Every other pair holds here, and at the
+    // form's end (below) every pair does.
+    const stuck = /^data-editor-page=.* over data-(block-bar|format-bar|autosave-status)=/
+    expect(overlapsOf(await partsOf(dialog)).filter((one) => !stuck.test(one)), 'no part of the form over another').toEqual([])
     expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth), 'nothing runs past the dialog sideways').toBeLessThanOrEqual(0)
     // The cause itself: the form is as tall as its parts — none runs past its own box, which is what drew the bars over the fields.
     const end = await dialog.locator('form').evaluate((form) => form.getBoundingClientRect().bottom)
@@ -157,5 +166,85 @@ for (const size of SIZES) {
       return strip !== undefined && left >= strip.left - 1 && right <= strip.right + 1
     })
     expect(inStrip, 'the last picture’s controls are inside the strip’s own view').toBe(true)
+  })
+}
+
+/**
+ * **His text grows to 80 % of the window as he writes, then scrolls inside** (UX-13 item 4, D-1163; the owner's ruling on
+ * item 11). A #note with seven pictures, opened on one line: forty more typed, and the page has grown from its rest height
+ * to 80 % of the window — no further — and scrolls inside past it; the bars under it and Save are on the screen, and the
+ * line he is typing is above the bars, never under them; Ctrl+Enter saves every line. In the dialog at 1280 × 720 (the size
+ * every e2e runs at), and in the dialog and «تمام‌صفحه» at his 1918 × 1089.
+ */
+const GROWS = [
+  { name: 'the dialog at 1280 × 720', width: 1280, height: 720, full: false },
+  // The dialog rests at 48rem here, under the page's 80 %: it grows with the text up to the window less its margin.
+  { name: 'the dialog at 1918 × 1089', width: 1918, height: 1089, full: false },
+  { name: 'full screen at 1918 × 1089', width: 1918, height: 1089, full: true },
+] as const
+
+for (const size of GROWS) {
+  test(`a #note's text grows to 80 % of the window as he types, then scrolls, the bars and Save in view — ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height })
+    const at = await aNoteWithPictures(page, `Form grows ${size.name}`, 'Line 1 of a note.')
+    const dialog = page.getByRole('dialog')
+    if (size.full) {
+      // The full screen is another dialog: its editor is mounted anew and takes the focus, its caret at the start — wait for it.
+      await dialog.locator('[data-editor-full]').click()
+      await expect(dialog.locator('[data-editor-full]')).toHaveAttribute('aria-pressed', 'true')
+    }
+    await expect(page.locator('[data-note-editor]')).toBeFocused()
+    const text = dialog.locator('[data-editor-page]')
+    const rest = await text.evaluate((element) => element.getBoundingClientRect().height)
+
+    // Every key through ProseMirror's own keymap: End and Ctrl+End are the browser's, and ProseMirror reads the caret they
+    // move a moment later — an Enter at once after them split the line at its start (probed: the page's caret at 17,
+    // ProseMirror's at 0). Ctrl+A is ProseMirror's, and the first line is typed over it.
+    await page.keyboard.press('Control+a')
+    const lines = Array.from({ length: 41 }, (_unused, n) => `Line ${String(n + 1)} of a note.`)
+    for (const [index, line] of lines.entries()) {
+      if (index > 0) await page.keyboard.press('Enter')
+      await page.keyboard.insertText(line)
+    }
+
+    const grown = await text.evaluate((element) => ({ height: element.getBoundingClientRect().height, scrolls: element.scrollHeight > element.clientHeight }))
+    expect(grown.height, 'the page grew from its rest height').toBeGreaterThan(rest)
+    expect(grown.height, 'to 80 % of the window').toBeGreaterThanOrEqual(0.8 * size.height - 1)
+    expect(grown.height, 'and no further').toBeLessThanOrEqual(0.8 * size.height + 1)
+    expect(grown.scrolls, 'past it, the page scrolls inside').toBe(true)
+    // The dialog grew with it, to its ceiling — the window less its margin — never staying at its rest height under a taller page.
+    const box = await dialog.evaluate((element) => ({ height: element.getBoundingClientRect().height, ceiling: Number.parseFloat(getComputedStyle(element).maxHeight) }))
+    expect(box.height, 'the dialog grew to the window less its margin').toBeGreaterThanOrEqual(box.ceiling - 1)
+
+    const inView = async (where: string): Promise<void> => {
+      for (const [what, part] of [
+        ['the paragraph bar', dialog.locator('[data-block-bar]')],
+        ['the format bar', dialog.locator('[data-format-bar]')],
+        ['Save', dialog.getByRole('button', { name: 'Save changes', exact: true })],
+        ['Cancel', dialog.getByRole('button', { name: 'Cancel', exact: true })],
+      ] as const) {
+        const box = await part.boundingBox()
+        expect(box, `${what} is drawn`).not.toBeNull()
+        expect(box?.y ?? -1, `${what} starts on the screen, ${where}`).toBeGreaterThanOrEqual(0)
+        expect((box?.y ?? 0) + (box?.height ?? 0), `${what} ends on the screen, ${where}`).toBeLessThanOrEqual(size.height)
+      }
+    }
+    await inView('as he types')
+    // The line he is typing — the last — is in view above the bars' own box, never under it.
+    const typing = await page.locator('[data-note-editor] > p').last().evaluate((line) => {
+      const foot = document.querySelector('[data-block-bar]')?.parentElement?.getBoundingClientRect()
+      return { bottom: line.getBoundingClientRect().bottom, top: line.getBoundingClientRect().top, foot: foot?.top ?? -1 }
+    })
+    expect(typing.top, 'the line he is typing is on the screen').toBeGreaterThanOrEqual(0)
+    expect(typing.bottom, 'the line he is typing ends above the bars').toBeLessThanOrEqual(typing.foot + 1)
+    // And at the form's top, the dialog scrolled back to it: the page runs past the window, and the bars are stuck at the
+    // dialog's foot over its last lines — still on the screen.
+    await dialog.evaluate((element) => { element.scrollTop = 0 })
+    await inView('at the form’s top')
+
+    await page.keyboard.press('Control+Enter')
+    await dialogClosed(page)
+    const read = (await (await page.request.get(`/api/accounts/${at.accountId}/days/${at.day}`)).json()) as { cards: { id: string; body: string }[] }
+    expect(read.cards.find((card) => card.id === at.id)?.body, 'Ctrl+Enter saved every line').toBe(lines.join('\n'))
   })
 }

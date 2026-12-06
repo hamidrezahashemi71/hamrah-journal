@@ -102,9 +102,15 @@ export function TextInput({ invalid = false, dir = 'auto', ...props }: TextInput
 
 type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'dir'> & {
   invalid?: boolean
+  /**
+   * `fixed` (the default): `rows` high, the handle his. `grows` (UX-13 item 4, D-1163): a card's text — five lines at rest,
+   * growing with what he writes up to 80 % of the window, then scrolling inside; `rows` stays for a browser that cannot
+   * size a field by its content.
+   */
+  size?: 'fixed' | 'grows'
 }
 
-export function TextArea({ invalid = false, rows = 3, ...props }: TextAreaProps) {
+export function TextArea({ invalid = false, rows = 3, size = 'fixed', ...props }: TextAreaProps) {
   return (
     <textarea
       {...props}
@@ -112,7 +118,8 @@ export function TextArea({ invalid = false, rows = 3, ...props }: TextAreaProps)
       dir="auto"
       spellCheck={false}
       aria-invalid={invalid || undefined}
-      className={`${styles.control} ${styles.textarea} ${invalid ? styles.invalid : ''}`}
+      data-size={size}
+      className={`${styles.control} ${styles.textarea} ${size === 'grows' ? styles.grows : ''} ${invalid ? styles.invalid : ''}`}
     />
   )
 }

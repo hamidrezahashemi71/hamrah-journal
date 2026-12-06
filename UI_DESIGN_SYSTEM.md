@@ -307,7 +307,11 @@ Source: `client/design/Field.tsx` · Exports: `Field`, `TextInput`, `TextArea`, 
 - `TextInput`/`TextArea` carry `dir="auto"` (UX rule 5) — `dir="ltr"` for a number, price, money, date or time (D-155);
   spell-check off. `Select` is the native one (two callers; `SelectMenu` is the styled one).
 - States: resting edge `--border-control` (3:1), hover, `aria-invalid`, disabled.
-- Don't: a hint as a line under one box (it misaligns the row — D-814); `rtl` as a choice.
+- `TextArea` `size`: **`fixed`** (the default — `rows` high, the native handle his: the AI composer, the lesson form, the
+  routine, the setup form, the wait box) · **`grows`** (a card's text, `BodyField`; UX-13 item 4, D-1163) — five lines at
+  rest, today's height, then taller with each line he writes up to **80 % of the window**, and past that it scrolls inside;
+  the handle sets it by hand within the same limits. A browser without `field-sizing` keeps its `rows` and the handle.
+- Don't: a hint as a line under one box (it misaligns the row — D-814); `rtl` as a choice; a box that grows with no ceiling.
 
 ### ChipGroup (chip / stamp)
 Source: `client/design/ChipGroup.tsx` · Exports: `ChipGroup`
@@ -713,16 +717,21 @@ Source: `client/features/note-editor/NoteEditor.tsx`, `client/features/cards/kin
   right · «تمام‌صفحه») and **READ-1's own bar** (size, colour, bold) are docked at the foot, with the autosave's
   one line under them (saved at HH:MM:SS · failed, will retry · stopped, changed elsewhere). Each button is `aria-pressed`
   for the paragraphs or words selected, and a press never takes the selection.
-- **The text keeps six lines, and scrolls inside them** (UX-9 item 3, D-1014; FORM-FIX-1, D-1108): the form fills the dialog
+- **The text keeps six lines at least** (UX-9 item 3, D-1014; FORM-FIX-1, D-1108): the form fills the dialog
   (`data-layout="editor"`), the page is the text's own scroller (`data-editor-page`) and **never goes under six lines of the
   form's type — 161 px with its padding and edge**, whatever else the form holds; the bars, the fields under them, Save and
   Cancel keep their height, all of it in the flow, so no part is ever drawn over another. **What yields, in order:** the
   pictures — one row of thumbnails 7.5rem × at most 4.5rem, each shown whole, scrolled sideways — then the dialog, which
   scrolls with × at its top and the action row stuck to its foot (§3 `ActionRow`). The fields sit two by two (author · time,
-  reminder · time, the screenshots across), and the chat holding the editor is the window less a margin, up to 48rem:
-  measured at 1280 px with no picture, nothing but the text scrolls at 720 px and in full screen at 600; at 600 px the
-  dialog scrolls 91 px for its six lines (it had shown three and never scrolled). Any other kind's form is as tall as its
-  parts: its dialog has always scrolled, its text box's five rows whole.
+  reminder · time, the screenshots across), and the chat holding the editor rests at the window less a margin, up to
+  48rem. Any other kind's form is as tall as its parts: its dialog has always scrolled, its text box growing (§3 `Field`).
+- **The text grows to 80 % of the window, then scrolls; the bars and Save stay in view** (UX-13 item 4, D-1163; his ruling
+  on item 11 — it replaces "only the text scrolls"): the page grows with what he writes from its rest height up to `80dvh`,
+  and only past that scrolls inside; the chat grows with it up to the window less its margin. Where the window cannot hold
+  the page and the rest, the dialog scrolls, the action row stuck to its foot and **the two bars stuck just above it**, over
+  the page's last lines — never over the fields under the editor; ProseMirror brings his caret into view above them. The
+  handle on the page's foot edge sets it by hand within the same limits. Measured before it (FORM-FIX-1's layout, seven
+  pictures): the text had 161 px of a 720-px window in the dialog (22 %), 574 of his 1089 in full screen (53 %).
 - Keyboard: Ctrl+S saves and stays; Ctrl+Enter saves and closes; Ctrl+B bold; Ctrl+Z / Ctrl+Y the editor's own undo; Esc
   and × close — asking «تغییرات ذخیره نشده — بسته شود؟» only while words are unwritten (an autosave writes them), and
   sealing what autosave wrote into the card's history first. Enter keeps a list, a quote or a code run going; on an

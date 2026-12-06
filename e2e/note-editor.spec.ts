@@ -244,22 +244,25 @@ test('a retry after a screenshot that failed is never refused as changed elsewhe
 })
 
 /**
- * **Only the text scrolls** (UX-9 item 3, D-1014): in a window 600 px tall, in the dialog and in full screen, a long
- * note's page scrolls inside itself; the formatting bars, Save, Cancel and × stay on the screen, and the dialog itself
- * never scrolls, and the text keeps a room of six lines at least. Geometry is the browser's own — an e2e by rule 13.
+ * **The text scrolls inside itself** (UX-9 item 3, D-1014): in a window 600 px tall, in the dialog and in full screen, a long
+ * note's page scrolls inside itself; the formatting bars, Save, Cancel and × stay on the screen, and the text keeps a room
+ * of six lines at least. Geometry is the browser's own — an e2e by rule 13.
  *
  * **But where six lines, the bars and the fields do not fit — the dialog at 600 px — the dialog scrolls**, under a Save row
  * that stays (FORM-FIX-1, his ruling of 2026-11-25: "at least six lines … when the dialog is short, the DIALOG scrolls"; it
- * had shown three lines there and never scrolled). At 720 px, and in full screen at 600, nothing but the text moves, as before.
+ * had shown three lines there and never scrolled).
+ * **Since UX-13 item 4 (D-1163) the text is 80 % of the window** (his ruling on item 11: it grows to 80 %, then scrolls), so
+ * at 720 px, and in full screen at 600, the dialog scrolls too, under the bars and Save stuck at its foot — until then the
+ * claim here was "nothing but the text moves". The page is 80 % of the window, never more.
  * Red-proofs, this file alone: the page's own `overflow-y` taken out (nothing scrolled — red); the fields stacked again
  * (the text's room fell under three lines — red, as at HEAD, where it had none at 600 px and one line at 720).
  */
-for (const { full, height, dialogScrolls } of [
-  { full: false, height: 600, dialogScrolls: true },
-  { full: false, height: 720, dialogScrolls: false },
-  { full: true, height: 600, dialogScrolls: false },
+for (const { full, height } of [
+  { full: false, height: 600 },
+  { full: false, height: 720 },
+  { full: true, height: 600 },
 ]) {
-  test(`a long note scrolls ${dialogScrolls ? 'in its six lines, then the dialog' : 'only its text'}, its bars and Save in reach at ${String(height)} px — ${full ? 'full screen' : 'the dialog'}`, async ({ page }) => {
+  test(`a long note scrolls in its text, then the dialog, its bars and Save in reach at ${String(height)} px — ${full ? 'full screen' : 'the dialog'}`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height })
     const body = Array.from({ length: 200 }, (_unused, n) => `Line ${String(n + 1)} of a long note.`).join('\n')
     await aNote(page, `Long note ${full ? 'full screen' : 'dialog'} ${String(height)}`, body)
@@ -292,12 +295,12 @@ for (const { full, height, dialogScrolls } of [
     // A room he can write in: six of its own lines at least, whatever the window (FORM-FIX-1; three until then, at 600 px).
     expect(line).toBeGreaterThan(0)
     expect(client, 'the text shows six lines at least').toBeGreaterThanOrEqual(6 * line)
-    // Scrolled to its end, the text moved — and the dialog only where the window cannot hold six lines and the rest.
+    expect(await text.evaluate((element) => element.getBoundingClientRect().height), 'the page is 80 % of the window, never more').toBeLessThanOrEqual(0.8 * height + 1)
+    // Scrolled to its end, the text moved — and the dialog, which cannot hold a page of 80 % and the rest of the form.
     await text.evaluate((element) => { element.scrollTop = element.scrollHeight })
     expect(await text.evaluate((element) => element.scrollTop)).toBeGreaterThan(0)
     const moved = await dialog.evaluate((element) => { element.scrollTop = element.scrollHeight; return element.scrollTop })
-    if (dialogScrolls) expect(moved, 'the dialog scrolls').toBeGreaterThan(0)
-    else expect(moved, 'the dialog itself has nothing to scroll').toBe(0)
+    expect(moved, 'the dialog scrolls').toBeGreaterThan(0)
     await onScreen()
   })
 }

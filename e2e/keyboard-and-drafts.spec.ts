@@ -121,6 +121,38 @@ test.describe('the keyboard map', () => {
   })
 
   /**
+   * **A card's text box grows with what he writes, up to 80 % of the window** (UX-13 item 4, D-1163): a #trade's notes, five
+   * lines at rest, twelve typed — taller than at rest, every line shown, never past 80 % of the window — and Ctrl+Enter
+   * still saves from inside it, every line.
+   */
+  test('a #trade’s notes grow with twelve lines typed, up to 80 % of the window, and Ctrl+Enter saves them', async ({ page }) => {
+    await openADay(page, 'Keyboard notes grow')
+
+    await blur(page)
+    await page.keyboard.press('3')
+    await expect(page.getByLabel('Volume (lots)')).toBeVisible()
+
+    const notes = page.getByLabel('Notes', { exact: true })
+    const height = (): Promise<number> => notes.evaluate((box) => box.getBoundingClientRect().height)
+    const rest = await height()
+    const lines = Array.from({ length: 12 }, (_unused, n) => `خط ${String(n + 1)} — line ${String(n + 1)} of the trade`)
+    await notes.click()
+    for (const [index, line] of lines.entries()) {
+      if (index > 0) await page.keyboard.press('Enter')
+      await page.keyboard.insertText(line)
+    }
+
+    expect(await height(), 'taller than at rest').toBeGreaterThan(rest)
+    expect(await height(), 'never past 80 % of the window').toBeLessThanOrEqual(0.8 * (page.viewportSize()?.height ?? 0) + 1)
+    expect(await notes.evaluate((box) => box.scrollHeight - box.clientHeight), 'every line shown: nothing scrolls inside yet').toBeLessThanOrEqual(0)
+
+    const created = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/cards')
+    await page.keyboard.press('ControlOrMeta+Enter')
+    expect(((await created).postDataJSON() as { body: string }).body, 'Ctrl+Enter saved every line').toBe(lines.join('\n'))
+    await dialogClosed(page)
+  })
+
+  /**
    * **Ctrl+Enter with the focus outside the form, still in its dialog** (UX-12 item 1, D-1091). A click on the dialog's
    * title leaves the focus on the page's body — the chord on the form never heard it, and the page's own keymap stands
    * aside while a dialog is open, so it did nothing. The window's listener saves it now; a refused save keeps the dialog

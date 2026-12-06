@@ -38,6 +38,7 @@ export function BodyField({ value, onChange, error, label, autoFocus = false }: 
           invalid={invalid}
           value={value}
           rows={5}
+          size="grows"
           autoFocus={autoFocus}
           onChange={(event) => { onChange(event.target.value) }}
         />

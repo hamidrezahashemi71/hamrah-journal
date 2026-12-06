@@ -33,12 +33,14 @@
 }
 
 /*
- * A chat holding the #note's editor (UX-9 item 3, D-1014): the window less a margin, up to 48rem — measured, 80% of a
- * 720-px window left its text one line. The form inside (`data-layout="editor"`) gives the text what the bars, the
- * fields, Save and Cancel leave; the full screen is `reader`'s own height.
+ * A chat holding the #note's editor (UX-9 item 3, D-1014): at rest the window less a margin, up to 48rem — measured, 80% of
+ * a 720-px window left its text one line. The form inside (`data-layout="editor"`) gives the text what the bars, the
+ * fields, Save and Cancel leave; the full screen is `reader`'s own height. **As his text grows, the dialog grows with it,
+ * up to the window less the margin** (`.dialog`'s `max-height`; UX-13 item 4, D-1163), and past that it scrolls.
  */
 .chat:has(form[data-layout='editor']) {
-  height: min(48rem, calc(100dvh - var(--space-8)));
+  height: auto;
+  min-height: min(48rem, calc(100dvh - var(--space-8)));
 }
 
 /*
@@ -56,6 +58,11 @@
   block-size: auto;
   min-block-size: 100%;
   grid-template-rows: auto minmax(min-content, 1fr);
+}
+
+/* The chat's height is its content's now, so its rest height is said here again, less its two border pixels (D-1163). */
+.chat:has(form[data-layout='editor']) > .panel {
+  min-block-size: calc(min(48rem, 100dvh - var(--space-8)) - 2px);
 }
 
 /*

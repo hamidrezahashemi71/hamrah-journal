@@ -16,14 +16,18 @@
 }
 
 /*
- * The page scrolls inside itself (UX-9 item 3): it takes the room the form leaves, and a long note scrolls in it — the bars
- * below it never move. **It never shows fewer than six lines** (FORM-FIX-1): six of the surface's own lines, its padding and
- * its edge — 161 px at the form's type — below which it is the dialog that scrolls.
+ * The page (UX-9 item 3): it takes the room the form leaves. **It never shows fewer than six lines** (FORM-FIX-1): six of
+ * the surface's own lines, its padding and its edge — 161 px at the form's type. **It grows with what he writes up to 80 %
+ * of the window, and only past that scrolls inside** (UX-13 item 4, D-1163; it used to stop at the room the form left —
+ * 161 px at 1280 × 720 with pictures); where the window cannot hold it and the rest, the dialog scrolls under the bars and
+ * Save, stuck at its foot (`.foot`). The handle on its foot edge sets it by hand within the same limits.
  */
 .page {
-  flex: 1 1 0;
+  flex: 1 0 auto;
   min-block-size: calc(6 * var(--leading-body) * var(--text-base) + 2 * var(--space-3) + 2px);
+  max-block-size: 80dvh;
   overflow-y: auto;
+  resize: vertical;
   inline-size: 100%;
   max-inline-size: 48rem;
   margin-inline: auto;
@@ -121,10 +125,17 @@
   color: var(--text-mark-rust);
 }
 
-/* The foot stays in reach however long the note: the paragraph row, READ-1's bar, the autosave's line — a row of its
-   own under the page that scrolls (UX-9 item 3), so it never moves. */
+/*
+ * The foot stays in reach however long the note: the paragraph row, READ-1's bar, the autosave's line — a row of its own
+ * under the page (UX-9 item 3). Where the dialog scrolls it is stuck at the dialog's foot, over the form's Save row
+ * (UX-13 item 4, D-1163): that row's height without a refusal — its 32-px buttons and `--space-2` above and below
+ * (`ActionRow.module.css`). It never leaves the editor's own box, so the fields under the editor are never covered.
+ */
 .foot {
   flex: none;
+  position: sticky;
+  inset-block-end: calc(32px + 2 * var(--space-2));
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
