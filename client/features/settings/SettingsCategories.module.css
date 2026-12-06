@@ -101,6 +101,14 @@
   font-size: var(--text-sm);
 }
 
+/* An address naming none of his accounts (D-1171): the line, and the way back under it. */
+.unknown {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
 .blocks {
   display: flex;
   flex-direction: column;

@@ -6605,3 +6605,11 @@ English is the source (O4). Figures, times, offsets and days Latin and isolated 
 | **15** | `converter.unknown` | under the fields where no offset is known (the face shows his own clock): nothing is converted, never guessed | The broker's offset is not known here — nothing is converted. | اختلاف ساعت بروکر اینجا معلوم نیست — چیزی تبدیل نمی‌شود. |
 
 The converter's stale mark is row 1b's `measured` («اندازه‌گیری {day}»), the face's own words.
+
+## 168. BATCH 7 session 3 — «تکمیل داده‌ها» and Settings for an address naming none of his accounts; the small window's folded day and time (D-1171 …) — **PROPOSED** (to be shown to him in one table, asked once, before this session's last commit)
+
+English is the source (O4). Figures Latin and isolated. Reused, not new: «بازگشت به حساب‌ها» (`COMMON_WORDS.backToAccounts`, approved); «هیچ‌یک از حساب‌های باز شما این نشانی را ندارد.» (§166 row 1, approved) — «تکمیل داده‌ها» draws open accounts only, as «آمار», and says it in «آمار»'s line.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `unknownAccount` (`client/features/settings/locale/fa.ts`) | Settings opened at an address naming NONE of his accounts — the one quiet line above «بازگشت به حساب‌ها», in a category whose blocks are one account's, in place of the account picker. Not «آمار»'s line: Settings lists his archived accounts too, so "open" would not be true here (D-1171) | No account of yours has this address. | هیچ‌یک از حساب‌های شما این نشانی را ندارد. |

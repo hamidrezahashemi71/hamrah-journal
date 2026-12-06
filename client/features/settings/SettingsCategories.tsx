@@ -17,6 +17,7 @@ import { CategoryIcon } from './CategoryIcon.tsx'
 import { useSettingsLists } from './lists.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
 import { BLOCKS, blocksOf, type BlockEntry, type BlockId } from './registry.ts'
+import { settingsAccountOf, SettingsUnknownAccount } from './settingsAccount.tsx'
 import { searchSettings } from './settingsSearch.ts'
 import { useLeaveGuard } from './useLeaveGuard.ts'
 import styles from './SettingsCategories.module.css'
@@ -30,6 +31,8 @@ import styles from './SettingsCategories.module.css'
  * The account a category's blocks are about is the page's, from `?account=` — else the one he was on last — and the
  * picker over the pane changes it as any move does, so the same question guards it. Archived accounts follow the open
  * ones, marked, as the day rules' picker always listed them: a finished challenge may still be given its firm's rules.
+ * An address naming none of his accounts is said in a per-account category, and no block is about any account
+ * (`settingsAccountOf`, D-1171) — it fell back to the first open one.
  *
  * The lists the shell read for every page are read again on arriving (`lists.ts`): a row's count of the cards naming it
  * is what a setup's edit and a source's delete decide by, and a card saved since then would not be in it.
@@ -51,8 +54,8 @@ export function SettingsCategories({ category, accountId, onRestored }: { catego
   const all = accounts.data ?? []
   const open = all.filter((one) => one.archived_at === null)
   const listed = [...open, ...all.filter((one) => one.archived_at !== null)]
-  const wanted = accountId ?? readLastAccount(() => window.localStorage)
-  const account: Account | null = listed.find((one) => one.id === wanted) ?? open[0] ?? null
+  const chosen = settingsAccountOf(accounts.data, accountId, readLastAccount(() => window.localStorage))
+  const account: Account | null = chosen === 'unknown' ? null : chosen
 
   // The simulator's engine is his journal window's; on the simulator's own page its blocks have nothing to set.
   const shown = (_id: BlockId, entry: BlockEntry): boolean => entry.where !== 'journal-window' || engine !== null
@@ -104,7 +107,8 @@ export function SettingsCategories({ category, accountId, onRestored }: { catego
 
         <section className={styles.pane} aria-labelledby={headingId} data-settings-pane={category}>
           <h2 className={styles.heading} id={headingId}>{words.categories[category]}</h2>
-          {perAccount && accounts.data !== null && account === null && <p className={styles.intro}>{rules.noAccount}</p>}
+          {perAccount && chosen === 'unknown' && <SettingsUnknownAccount />}
+          {perAccount && accounts.data !== null && chosen === null && <p className={styles.intro}>{rules.noAccount}</p>}
           {perAccount && account !== null && (
             <Field label={rules.account}>
               {({ id }) => (

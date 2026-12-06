@@ -8,11 +8,13 @@ import { readLastAccount } from '../../app/landing.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
+import { Button, Field, Skeleton, TextInput, Toolbar } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { listAccounts } from '../accounts/api.ts'
 import type statsEn from '../stats/locale/en.ts'
 import { STATS_WORDS } from '../stats/locale/index.ts'
 import { readCompletion } from './api.ts'
+import { completionAccountOf } from './completionAccount.tsx'
 import { COMPLETION_WORDS } from './locale/index.ts'
 import { NoRSection } from './NoRRows.tsx'
 import { PlayRows } from './PlayRows.tsx'
@@ -20,7 +22,8 @@ import styles from './Completion.module.css'
 
 /**
  * **«تکمیل داده‌ها»** (PLAYS-1B item 1, his brief of 2026-11-13; D-996; `#/complete?account=:id&from&to`). One account —
- * the one the address names, else the sidebar's — over a range of journal days: the link's from «آمار», else its whole
+ * the one the address names (an address naming none of his open accounts is said, with no cards: D-1171), else the
+ * sidebar's — over a range of journal days: the link's from «آمار», else its whole
  * life to today, in «آمار»'s own two date boxes. Every trade and every plan of the range with no play, oldest first, one
  * press each (`PlayRows`), and how many remain. Everything on it is the server's read of the datasets; the page computes
  * nothing.
@@ -28,17 +31,30 @@ import styles from './Completion.module.css'
 export function CompletionPage({ accountId, from, to }: { readonly accountId: string | null; readonly from: string | null; readonly to: string | null }) {
   const accounts = useResource(listAccounts, [])
   const words = useWords(COMPLETION_WORDS)
-  const listed = accounts.data?.filter((account) => account.archived_at === null) ?? []
-  const wanted = accountId ?? readLastAccount(() => window.localStorage)
-  const account = listed.find((one) => one.id === wanted) ?? listed[0] ?? null
+  // An address naming none of his open accounts is said, never answered with another's cards (`completionAccountOf`, D-1171).
+  const account = completionAccountOf(accounts.data, accountId, readLastAccount(() => window.localStorage))
+  const named = account === 'unknown' ? null : account
   return (
     <div className={styles.page}>
-      <Toolbar title={account === null ? words.title : `${words.title} — ${account.name}`} />
+      <Toolbar title={named === null ? words.title : `${words.title} — ${named.name}`} />
       <div className={styles.body}>
         {accounts.error !== null ? <p className={styles.error} role="alert">{words.accountsError(accounts.error)}</p>
+          : account === 'unknown' ? <CompletionUnknownAccount />
           : account === null ? <Skeleton variant="sync-rows" label={words.title} />
           : <AccountCompletion key={`${account.id}|${from ?? ''}|${to ?? ''}`} account={account} linkedFrom={from} linkedTo={to} />}
       </div>
+    </div>
+  )
+}
+
+/** An address naming none of his open accounts (D-1171): «آمار»'s one quiet line and the way back — no range, no cards. */
+export function CompletionUnknownAccount() {
+  const range = useWords(STATS_WORDS)
+  const common = useWords(COMMON_WORDS)
+  return (
+    <div className={styles.unknown} data-completion-unknown-account>
+      <p className={styles.quiet}>{range.unknownAccount}</p>
+      <Button variant="secondary" onClick={() => { window.location.hash = '#/accounts' }}>{common.backToAccounts}</Button>
     </div>
   )
 }
