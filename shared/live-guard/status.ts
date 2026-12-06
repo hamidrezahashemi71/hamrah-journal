@@ -111,6 +111,13 @@ export type GuardStatus =
        */
       readonly open_positions?: number
       /**
+       * The `POSITION:<n>` tickets of those positions, from the same read (UX-13C commit 8a, D-1164) — DISPLAY ONLY: a
+       * #trade's live sign matches its own position ticket against them (D-1165). Never read as flat (`open_positions` is the
+       * count), never a gate, never stored, never sent to MetaTrader. Absent from an older server's status, which a reader
+       * takes as "cannot be told" — as it takes `[]`: never "closed", never "flat".
+       */
+      readonly open_tickets?: readonly string[]
+      /**
        * When the guard last wrote a card by itself (5L-B) — null until it has, in this run of the journal. The day
        * view re-reads its cards and the reconciliation when this moves.
        */

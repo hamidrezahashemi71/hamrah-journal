@@ -208,6 +208,8 @@ describe('a tick', () => {
       trades: null,
       // WAIT-1: the one position MetaTrader holds — the waiting list is not flat.
       open_positions: 1,
+      // UX-13C commit 8a (D-1164): and its ticket, from the same read — what a #trade's live sign matches (display only).
+      open_tickets: ['POSITION:386000001'],
     })
   })
 
@@ -344,7 +346,8 @@ describe('a tick', () => {
     await guard.tick()
     expect(readHistory).toHaveBeenCalledTimes(3)
     // WAIT-1: flat now, and the status says so — the waiting list may count its quiet minutes from here.
-    expect(guard.status()).toMatchObject({ state: 'watching', open_positions: 0 })
+    // UX-13C commit 8a (D-1164): flat names no ticket — an empty list, which a reader never takes for "closed".
+    expect(guard.status()).toMatchObject({ state: 'watching', open_positions: 0, open_tickets: [] })
   })
 
   /** A new broker day needs no read: yesterday's loss becomes history at the split, and R1 starts clean. */

@@ -54,6 +54,8 @@ export function watchingStatusOf(input: WatchingInput): WatchingStatus {
     budget: budgetStatusOf(evaluation.budget, locked),
     sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, input.deals),
     prop: evaluation.prop, prop_drawdown: evaluation.propDrawdown, survive: evaluation.survive, open_positions: facts.positions.length,
+    // UX-13C commit 8a (D-1164): the same snapshot's tickets, for a #trade's live sign — display only, never a gate.
+    open_tickets: facts.positions.map((position) => position.ticket),
     trades: settings.max_trades_per_day === null || evaluation.figures === null ? null : { n: positionsOpenedToday(facts, evaluation.figures), max: settings.max_trades_per_day },
     recorded_at: input.recordedAt,
     moves_at: input.movesAt,
