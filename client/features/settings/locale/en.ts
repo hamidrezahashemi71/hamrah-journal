@@ -121,7 +121,7 @@ const en = {
     empty: 'No setting by that name.',
   },
   archivedFacts: 'An archived account’s details cannot be edited here; restore it first.',
-  /** BATCH 7 session 3, item 00 (D-1171): an address naming none of his accounts — said in a per-account category. §168, PROPOSED. */
+  /** BATCH 7 session 3, item 00 (D-1171): an address naming none of his accounts — said in a per-account category. §168 row 1, approved 2026-12-06. */
   unknownAccount: 'No account of yours has this address.',
   save: {
     save: 'Save',

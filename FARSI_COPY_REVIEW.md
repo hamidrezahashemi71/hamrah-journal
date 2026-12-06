@@ -6606,7 +6606,7 @@ English is the source (O4). Figures, times, offsets and days Latin and isolated 
 
 The converter's stale mark is row 1b's `measured` («اندازه‌گیری {day}»), the face's own words.
 
-## 168. BATCH 7 session 3 — «تکمیل داده‌ها» and Settings for an address naming none of his accounts; the small window's folded day and time (D-1171 …) — **PROPOSED** (to be shown to him in one table, asked once, before this session's last commit)
+## 168. BATCH 7 session 3 — «تکمیل داده‌ها» and Settings for an address naming none of his accounts; the small window's folded day and time (D-1171 …) — **APPROVED, both rows as proposed, 2026-12-06 14:27** (shown to him in ONE table, asked once, before this session's last commit; applied in that commit, SEARCH-1 commit 2)
 
 English is the source (O4). Figures Latin and isolated. Reused, not new: «بازگشت به حساب‌ها» (`COMMON_WORDS.backToAccounts`, approved); «هیچ‌یک از حساب‌های باز شما این نشانی را ندارد.» (§166 row 1, approved) — «تکمیل داده‌ها» draws open accounts only, as «آمار», and says it in «آمار»'s line.
 

@@ -16,6 +16,7 @@ import { listAccountsWithBalance } from './account-balance.ts'
 import { backupRoutes } from './backups.ts'
 import { cardImageRoutes } from './card-image-routes.ts'
 import { cardRevisionRoutes } from './card-revision-routes.ts'
+import { searchRoutes } from './search-routes.ts'
 import { attachRoutes } from './attach-routes.ts'
 import { cardWriteRoutes } from './card-write-routes.ts'
 import { PLAN_CHART_PATH, planChartRoutes } from './plan-chart-routes.ts'
@@ -216,6 +217,7 @@ export function createApp({
     /** A card's images — attach, reorder, remove — each joining its save's revision — `card-image-routes.ts` (D-604). */
     .route('/api', cardImageRoutes({ db, now, newId, mediaRoot }))
     .route('/api', cardRevisionRoutes({ db })) // a card's edit history, read when opened (FIELD-1E, D-606)
+    .route('/api', searchRoutes({ db, now, cut: instance === 'SIM' ? 'played-instant' : 'none' })) // one search, read-only (SEARCH-1, D-1175)
     /** Backup and restore (SPEC.md §2) — `backups.ts`, mounted here (D-215). */
     .route('/api/backups', backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyBackup, instance }))
 
