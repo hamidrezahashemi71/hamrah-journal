@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { accountByApi } from './account-api.ts'
-import { dialogClosed, PNG_BASE64, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, PNG_BASE64, unfoldAll } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 import { kindRow, newCardButton } from './kind-row.ts'
 
@@ -214,6 +214,38 @@ for (const size of SMALL) {
     await dialogClosed(page)
     await kindRow(page, 'NOTE').getByRole('button', { name: 'Edit', exact: true }).click()
     await expect(page.getByRole('dialog').locator('[data-when-folded]'), 'opened again, folded again').toBeVisible()
+  })
+}
+
+/**
+ * **In a small window an #analysis' text opens at half the window, and grows to 80 %** (UX-13 item 11-1, his Q2 = B; D-1173 —
+ * its own commit, scope-warden's cut 6). At 1280 × 720, where every e2e runs, a new #analysis' text box rests at half the
+ * window's height, and forty lines grow it to 80 % of the window — no further. A large window is not small: there it rests
+ * at its five lines, as every other kind's text does.
+ */
+const ANALYSIS = [
+  { name: '1280 × 720, small', width: 1280, height: 720, small: true },
+  { name: '1440 × 900, large', width: 1440, height: 900, small: false },
+] as const
+
+for (const size of ANALYSIS) {
+  test(`an #analysis' text at rest, and grown — ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height })
+    await openADay(page, `Form analysis ${size.name}`)
+    await newCardButton(page, 'ANALYSIS').click()
+    const box = page.getByRole('dialog').getByLabel('Entry', { exact: true })
+    const height = (): Promise<number> => box.evaluate((element) => element.getBoundingClientRect().height)
+    const rest = await height()
+    if (!size.small) {
+      expect(rest, 'a large window: its five lines, under half the window').toBeLessThan(0.5 * size.height)
+      return
+    }
+    expect(rest, 'half the window at rest').toBeGreaterThanOrEqual(0.5 * size.height - 1)
+    await box.fill(Array.from({ length: 40 }, (_unused, n) => `Line ${String(n + 1)} of a reading.`).join('\n'))
+    const grown = await height()
+    expect(grown, 'it grew from there').toBeGreaterThan(rest)
+    expect(grown, 'to 80 % of the window').toBeGreaterThanOrEqual(0.8 * size.height - 1)
+    expect(grown, 'and no further').toBeLessThanOrEqual(0.8 * size.height + 1)
   })
 }
 

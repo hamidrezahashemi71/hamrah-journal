@@ -83,6 +83,15 @@
 }
 
 /*
+ * **In a small window an #analysis' text opens at half the window** (UX-13 item 11-1, his Q2 = B; D-1173 — its own commit,
+ * scope-warden's cut 6): a form that writes no editor and whose text comes first rests its growing text box at 50 % of the
+ * window's height (five lines where that is more), and it grows from there to 80 % — D-1163's ceiling (`Field.module.css`).
+ */
+.form[data-layout='form']:has(> .when[data-small-order='text-first']) textarea[data-size='grows'] {
+  min-block-size: max(calc(5lh + 2 * var(--space-2) + 2px), 50dvh);
+}
+
+/*
  * When it happened, and where it is filed. These are already correct almost every time, so they
  * take the space they need to be checked and no more — the entry itself is what the dialog is for.
  *

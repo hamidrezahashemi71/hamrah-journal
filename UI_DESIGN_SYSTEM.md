@@ -793,6 +793,8 @@ Source: `client/features/note-editor/NoteEditor.tsx`, `client/features/cards/kin
   pictures one row of 64-px thumbnails cropped to fill (`object-fit: cover`), and the text takes the rest — 40 % of the
   window at least at rest, growing from there as above. A #plan's prices stay on top and a #trade's form keeps its order:
   the kind's own form says `text-first` around its frame (a context), never a registry field and never the frame.
+  An #analysis' text box (a form, not the editor) rests at half the window's height there — five lines where that is more —
+  and grows from there to 80 % (D-1173).
 - Keyboard: Ctrl+S saves and stays; Ctrl+Enter saves and closes; Ctrl+B bold; Ctrl+Z / Ctrl+Y the editor's own undo; Esc
   and × close — asking «تغییرات ذخیره نشده — بسته شود؟» only while words are unwritten (an autosave writes them), and
   sealing what autosave wrote into the card's history first. Enter keeps a list, a quote or a code run going; on an
