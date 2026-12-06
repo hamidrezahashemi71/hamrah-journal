@@ -6596,3 +6596,12 @@ English is the source (O4). Figures, times, offsets and days Latin and isolated 
 | **6** | `hint.measured(offset, day)` | the clock's tooltip: the offset and the BROKER day it was measured on | Broker offset {+02:00}, measured on broker day {2026-11-26} | اختلاف ساعت بروکر {+02:00}، اندازه‌گیری روز بروکر {2026-11-26} |
 | **7** | `hint.local` | the tooltip, for every "your own clock" case (one line, scope-warden's cut 5) | The broker's time is not known here — your own clock is shown. | ساعت بروکر اینجا معلوم نیست — ساعت خودتان نشان داده می‌شود. |
 | **8** | `hint.played` | the tooltip on the simulator's page — never a measured day (the simulator's veil, D-759) | The simulator's played moment. | لحظهٔ بازی‌شدهٔ شبیه‌ساز. |
+| **9** | `converter.name` | AMENDMENT A (D-1169): the converter's two fields, named as a group for a reader (not drawn) | Local ⇄ broker time | ساعت محلی ⇄ ساعت بروکر |
+| **10** | `converter.local` | the word over the field of his own clock (his ruled word, 2026-11-30) | Local | محلی |
+| **11** | `converter.broker` | the word over the field of the broker's clock (his ruled word) | Broker | بروکر |
+| **12** | `converter.nextDay` | under the converted time, when it falls on the calendar day after the typed one (his ruled word) | next day | روز بعد |
+| **13** | `converter.previousDay` | the same, the day before (his ruled word) | previous day | روز قبل |
+| **14** | `converter.clear` | the ×'s name and tooltip: both fields emptied (no shared «clear» word exists — the filter's «پاک کردن فیلتر» is its own) | Clear | پاک کردن |
+| **15** | `converter.unknown` | under the fields where no offset is known (the face shows his own clock): nothing is converted, never guessed | The broker's offset is not known here — nothing is converted. | اختلاف ساعت بروکر اینجا معلوم نیست — چیزی تبدیل نمی‌شود. |
+
+The converter's stale mark is row 1b's `measured` («اندازه‌گیری {day}»), the face's own words.

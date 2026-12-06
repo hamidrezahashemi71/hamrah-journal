@@ -17,18 +17,30 @@ export function msToNextSecond(nowMs: number): number {
  * mounted only while that clock is drawn: no timer when the start column is not.
  */
 export function useSecondNow(): number {
-  const [now, setNow] = useState(() => Date.now())
+  return useSecondSample(theInstant)
+}
+
+const theInstant = (nowMs: number): number => nowMs
+
+/**
+ * **What a tick reads, read together with its instant** (data-integrity-reviewer's MINOR on CLOCK-1 C3a, D-1169): `sample`
+ * is called with `Date.now()` in the very tick — so a value that moves on its own (the simulator's played offset, which a
+ * seek can change) is never paired with another tick's instant by a render between ticks. `sample` must be stable — a
+ * module-level function — or every render would restart the timer.
+ */
+export function useSecondSample<T>(sample: (nowMs: number) => T): T {
+  const [value, setValue] = useState(() => sample(Date.now()))
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>
     const schedule = (): void => {
       timer = setTimeout(() => {
-        setNow(Date.now())
+        setValue(sample(Date.now()))
         schedule()
       }, msToNextSecond(Date.now()))
     }
     const onVisible = (): void => {
-      if (document.visibilityState === 'visible') setNow(Date.now())
+      if (document.visibilityState === 'visible') setValue(sample(Date.now()))
     }
     schedule()
     document.addEventListener('visibilitychange', onVisible)
@@ -36,7 +48,7 @@ export function useSecondNow(): number {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [])
+  }, [sample])
 
-  return now
+  return value
 }

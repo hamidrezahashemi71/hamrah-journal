@@ -52,11 +52,11 @@ test('at 1440 with the rail: the clock at the top of the start column, the last 
   await expect(clock(page)).toHaveAttribute('data-day-clock', 'broker')
   await expect(clock(page).locator('[data-clock-face]')).toHaveAttribute('data-clock-time', '10:09')
   await expect(clock(page).locator('[data-clock-caption]')).toHaveText('Test Broker time')
-  // The column's order, as ruled: the clock first, «آخرین خواندن از متاتریدر» directly under it.
+  // The column's order, as ruled: the clock first, «آخرین خواندن از متاتریدر» directly under it, then the converter.
   await expect(startColumn(page).locator('[data-mt-read="box"]')).toBeVisible()
   const order = await startColumn(page).locator(':scope > *').evaluateAll((children) => children.map((one) =>
-    ['data-day-clock', 'data-mt-read'].find((name) => one.hasAttribute(name)) ?? '?'))
-  expect(order).toEqual(['data-day-clock', 'data-mt-read'])
+    ['data-day-clock', 'data-mt-read', 'data-converter'].find((name) => one.hasAttribute(name)) ?? '?'))
+  expect(order).toEqual(['data-day-clock', 'data-mt-read', 'data-converter'])
 
   const boxOf = (locator: Locator) => locator.boundingBox()
   const [face, drawn, last, day, rail] = [
@@ -90,4 +90,36 @@ test('at 1280 with the rail there is no room: no clock; the rail put away, the c
   await openDayOf(page, accountId, today)
   await expect(clock(page)).toHaveAttribute('data-day-clock', 'broker')
   await expect(clock(page).locator('[data-clock-face]')).toHaveAttribute('data-clock-time', '10:09')
+})
+
+test('the converter under the last read: type in one field, the other fills at once; the day after is said; Esc clears', async ({ page }) => {
+  await page.setViewportSize(WIDE)
+  const { accountId, today } = await clockDay(page, 'Clock converter')
+  await openDayOf(page, accountId, today)
+  const converter = startColumn(page).locator('[data-converter]')
+  const local = converter.locator('[data-converter-field="local"]')
+  const broker = converter.locator('[data-converter-field="broker"]')
+  await expect(converter).toHaveAttribute('data-converter', 'known')
+  // Empty, the present minute as each placeholder; left to right in either direction of the page.
+  await expect(local).toHaveValue('')
+  await expect(local).toHaveAttribute('placeholder', '11:39')
+  await expect(broker).toHaveAttribute('placeholder', '10:09')
+  for (const field of [local, broker]) await expect(field).toHaveCSS('direction', 'ltr')
+
+  // His 11:00 is the broker's 09:30 — no button.
+  await local.fill('11:00')
+  await expect(broker).toHaveValue('09:30')
+  await expect(converter.locator('[data-converter-day]')).toHaveCount(0)
+  // The broker's 23:00 is his 00:30 the next day: said under his field.
+  await broker.fill('23:00')
+  await expect(local).toHaveValue('00:30')
+  await expect(converter.locator('[data-converter-day="next"]')).toHaveText('next day')
+  const [mark, field] = [await converter.locator('[data-converter-day]').boundingBox(), await local.boundingBox()]
+  if (mark === null || field === null) throw new Error('both are drawn')
+  expect(mark.y).toBeGreaterThanOrEqual(field.y + field.height)
+
+  await broker.press('Escape')
+  await expect(local).toHaveValue('')
+  await expect(broker).toHaveValue('')
+  await expect(converter.locator('[data-converter-clear]')).toHaveCount(0)
 })

@@ -1,0 +1,67 @@
+/*
+ * The converter under the last read (CLOCK-1 AMENDMENT A, D-1169) — quiet: no title, no box of its own; two small fields
+ * side by side, each with its faint word over it, and the × in a cell of its own so typing never moves the fields. Tokens
+ * only; the column passes clicks through its empty width, the converter takes its own.
+ */
+.converter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  pointer-events: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr var(--space-6);
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hairline);
+  min-inline-size: 0;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hairline);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.label input {
+  text-align: center;
+}
+
+/* «روز بعد» / «روز قبل» under the converted time: words, not a colour (law 1). */
+.day {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.clear {
+  align-self: end;
+  block-size: 32px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.clear:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}

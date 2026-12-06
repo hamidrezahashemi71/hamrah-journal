@@ -552,7 +552,8 @@ Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/
   its own title, **opens folded each time** and remembers no fold; a summary line on top, one line per signal whose time
   and side are its press (`aria-expanded`), the levels under it, hidden while folded. Don't: a box with its own chrome.
 - **The start column** (its mirror before the day, `StartColumn`), top to bottom: the day's clock — on every day (CLOCK-1,
-  D-1168) — then «آخرین خواندن از متاتریدر» directly under it, today only (GUARD-BOX-1 C5, its own condition).
+  D-1168) — then «آخرین خواندن از متاتریدر» directly under it, today only (GUARD-BOX-1 C5, its own condition), then the
+  local ⇄ broker converter (AMENDMENT A, D-1169).
 
 ### The guard's now — a side box, and «وضعیت روز»'s one faint line (GUARD-BOX-1)
 Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/GuardBox.tsx`, `client/features/live-guard/GuardLine.tsx`, `client/features/live-guard/now/guardNow.ts`
@@ -633,7 +634,14 @@ Source: `client/features/day-clock/DayClockColumn.tsx`, `client/features/day-clo
   drawing `aria-hidden`; never a live region. Its tooltip: the offset and the broker day it was measured on.
 - **Asked again while stale**: while the offset is not today's, the same journal-only GET once a minute and on returning to
   the tab — never MetaTrader; it stops once the answer is today's.
-- Don't: a second offset, timer or read; a sweep or a transition; a clock package; the clock where the column is not drawn.
+- **The converter under the last read** (AMENDMENT A, D-1169; ruled 2026-11-30 14:25): two small fields side by side,
+  «محلی» and «بروکر» faint over each, HH:MM, digits only (his Persian digits read as Latin), `dir="ltr"` in either language;
+  typing in either fills the other at once — no button; empty by default, the present minute as each placeholder; Esc in a
+  field or × (in its own cell, so the fields never move) clears both. «روز بعد» / «روز قبل» under the converted time
+  (`--text-secondary`), words not colour. It reads the face's own reading — the same offset, the same stale mark under it;
+  no offset known: one faint line says so and nothing is converted. No title, no box of its own.
+- Don't: a second offset, timer or read; a sweep or a transition; a clock package; the clock where the column is not drawn;
+  a converter with an offset of its own, or one that guesses.
 
 ### «آخرین خواندن از متاتریدر» — the start column before the day (GUARD-BOX-1 C5)
 Source: `client/features/mt-read/MtReadBox.tsx`, `client/features/mt-read/MtReadLine.tsx`, `client/features/mt-read/ReadParts.tsx`, `client/features/mt-read/FaintRead.tsx`, `client/features/mt-read/MtReadScope.tsx`, `client/features/mt-read/useReadAgain.ts`, `client/features/side-column/StartColumn.tsx`

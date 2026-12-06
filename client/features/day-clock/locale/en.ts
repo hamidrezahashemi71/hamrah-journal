@@ -36,6 +36,26 @@ const words = {
     /** Row 8 — never a measured day: a played date would break the simulator's veil (D-759). */
     played: 'The simulator’s played moment.',
   },
+  /**
+   * AMENDMENT A — the converter under the last read (D-1169), rows 9–15. «محلی», «بروکر», «روز بعد» and «روز قبل» are his
+   * ruled words (2026-11-30 14:25); the stale mark is `measured` above, the face's own.
+   */
+  converter: {
+    /** Row 9 — the two fields' group, named for a reader. */
+    name: 'Local ⇄ broker time',
+    /** Row 10 — the field of his own clock. */
+    local: 'Local',
+    /** Row 11 — the field of the broker's clock. */
+    broker: 'Broker',
+    /** Row 12 — the converted time falls on the calendar day after the typed one. */
+    nextDay: 'next day',
+    /** Row 13 — or the day before. */
+    previousDay: 'previous day',
+    /** Row 14 — the ×'s name: both fields emptied. */
+    clear: 'Clear',
+    /** Row 15 — no offset known here (the face shows his own clock): nothing is converted, never guessed. */
+    unknown: 'The broker’s offset is not known here — nothing is converted.',
+  },
 }
 
 export default words
