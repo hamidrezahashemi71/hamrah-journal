@@ -199,7 +199,7 @@ describe('the read holds', () => {
     const early = at('2026-11-18', '2026-11-18T09:00:00+03:30', 0, 'zircon early')
     const second = at('2026-11-19', '2026-11-19T09:00:00+03:30', 1, 'zircon second')
     const first = at('2026-11-19', '2026-11-19T09:00:00+03:30', 0, 'zircon first')
-    // 06:00 UTC is 09:30 in Tehran — the latest, though «06:00» sorts before «09:00» as text.
+    // 06:00 UTC is half an hour after 09:00 at +03:30 — the latest, though «06:00» sorts before «09:00» as text.
     const late = at('2026-11-19', '2026-11-19T06:00:00+00:00', 2, 'zircon late')
     review(mine.id, '2026-11-18', 'zircon review')
     review(mine.id, '2026-11-19', 'zircon review')

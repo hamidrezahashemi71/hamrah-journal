@@ -68,6 +68,31 @@ for (const entry of CASES) {
 }
 
 /**
+ * **A #note saved folded — the row holds what the folded line showed** (UX-13 item 11-1, D-1172). Every e2e runs at
+ * 1280 × 720, a small window, where a #note's day and time are ONE line of labelled values; every case above types a time,
+ * which opens the boxes, so none of them reads the line. Here nothing opens it: `readForm` reads Day and Time off the
+ * line itself, and the row must agree with what it said.
+ */
+test('#note: saved with its day and time folded — the row holds what the folded line showed', async ({ page }) => {
+  const note = getCardKind('NOTE')
+  await openADay(page, 'Screen and row folded note')
+  await newCardButton(page, 'NOTE').click()
+  await apply(page, { label: 'Note', fill: 'The day and time left folded' })
+  await expect(page.getByRole('dialog').locator('[data-when-folded]'), 'folded at 1280 × 720').toBeVisible()
+
+  const screen = await readForm(page)
+  expect(Object.keys(screen.values), 'Day and Time read off the folded line').toEqual(expect.arrayContaining(['Day', 'Time']))
+  await page.getByRole('dialog').getByRole('button', { name: `Add ${note.label}` }).click()
+  await dialogClosed(page)
+
+  const rows = await rowsOfTheDay(page)
+  expect(rows).toHaveLength(1)
+  const [row] = rows
+  if (row === undefined) throw new Error('unreachable: length asserted above')
+  expectAgreement(screen, row, await instruments(page))
+})
+
+/**
  * **`Ctrl+Enter` from inside the Risk amount box saves the settled request** — `data-integrity-reviewer`,
  * 11d, SEVERE. Every recipe above ends a step with `Tab`, so the box always blurred and settled before
  * the save; the chord is UX rule 2's main save path and never leaves the box.

@@ -153,6 +153,10 @@ test('a thumbnail dragged onto another takes its place, the zone never lights fo
   const order = (): Promise<(string | null)[]> => items.evaluateAll((all) => all.map((one) => one.getAttribute('data-key')))
   const was = await order()
 
+  // At 1280 × 720 — a small window — an #analysis' text rests at half the window (D-1173), so its pictures are under the
+  // dialog's fold: brought into view first, as he scrolls to them. The drag itself stays the mouse's, the browser's own.
+  await zone.evaluate((element) => { element.scrollIntoView({ block: 'center' }) })
+
   // Held over the first: that one is marked, and the zone around it is as it was.
   const [from, to] = [await items.nth(2).boundingBox(), await items.nth(0).boundingBox()]
   await page.mouse.move((from?.x ?? 0) + (from?.width ?? 0) / 2, (from?.y ?? 0) + 10)
