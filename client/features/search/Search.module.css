@@ -1,0 +1,107 @@
+/* «جست‌وجو» (SEARCH-1, D-1177): one column, rows to scan (UX rule 9), no colour of its own. A match is semibold primary ink
+   with an underline in its own ink (D11) — never a colour alone, nothing saturated (laws 1 and 8). */
+.page {
+  min-block-size: 100vh;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-6);
+  padding-inline: var(--space-4);
+  max-inline-size: var(--column-max);
+}
+
+.field {
+  inline-size: 100%;
+}
+
+.faint {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.count {
+  margin: 0;
+  min-block-size: 1lh;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.group {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.heading {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* His row A: two lines, ~46 px — the meta line, then the snippet. */
+.row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.row:hover {
+  background: var(--bg-hover);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.meta > * + *::before {
+  content: '·';
+  margin-inline-end: var(--space-1);
+}
+
+.snippet {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.snippet mark {
+  background: none;
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+}

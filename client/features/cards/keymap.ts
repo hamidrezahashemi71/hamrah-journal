@@ -116,7 +116,8 @@ export interface KeyChord {
  * Shift is deliberately *not* tested: he may have caps on, or be coming out of a Farsi layout, and
  * `Shift+N` is still plainly an `N`. The other three are not ours to take — `Ctrl+1` switches
  * browser tabs and `Alt+…` opens menus, and a journal that swallowed those would be a worse citizen
- * of the machine than the Telegram window it is replacing.
+ * of the machine than the Telegram window it is replacing. Two chords are ours, each named: the save (`isSaveChord`) and
+ * the search (`isSearchChord`, D-1177).
  */
 export function isBareKey(event: KeyChord): boolean {
   return !event.ctrlKey && !event.metaKey && !event.altKey
@@ -134,6 +135,27 @@ export const SAVE_CHORD = { key: 'Enter', held: ['ctrlKey', 'metaKey'] } as cons
 export function isSaveChord(event: KeyChord): boolean {
   return event.key === SAVE_CHORD.key && SAVE_CHORD.held.some((modifier) => event[modifier])
 }
+
+/** A chord read by the key's PLACE on the keyboard (`code`), not the letter it types. */
+export interface PlacedChord extends KeyChord {
+  readonly code: string
+}
+
+/**
+ * **`Ctrl+K` / `Cmd+K` — the search** (SEARCH-1 D7, D-1177): the physical K (`code` `KeyK`) with Ctrl or Cmd, and
+ * neither Alt nor Shift. By `code`, because on his Farsi layout the same key's `key` is «ن». The owner's own brief names
+ * it, so it amends D-918's "Ctrl+K is the browser's" for this one chord; every other chord stays not ours (`isBareKey`).
+ */
+export function isSearchChord(event: PlacedChord): boolean {
+  return event.code === 'KeyK' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+}
+
+/**
+ * **The search's chord as its key caps say it** (D-1177) — the keys' own Latin names, drawn in a `<kbd>` as the new-card
+ * bar draws its digit: the same in both languages because it is the keyboard's, never a word of a locale pair
+ * (`parity.test.ts` refuses an English word in a Farsi file, and a key is not one). Beside the rule it names.
+ */
+export const SEARCH_CHORD_KEYS = 'Ctrl+K'
 
 /**
  * **Whether a save chord that reached the window saves the card form** (UX-12 item 1, D-1091). The form answers the chord

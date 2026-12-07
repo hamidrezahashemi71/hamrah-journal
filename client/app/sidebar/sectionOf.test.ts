@@ -20,6 +20,7 @@ describe('sectionOf', () => {
     ['#/stats?account=x', 'stats'],
     ['#/complete?account=x&from=2026-10-01&to=2026-10-31', 'stats'], // PLAYS-1B: «تکمیل داده‌ها» is reached from «آمار», marked as it
     ['#/lessons', 'lessons'],
+    ['#/search?account=x&q=gold', null], // SEARCH-1: the magnifier and Ctrl+K reach it, no rail item marks it
     ['#/nowhere', null],
   ] as const)('%s is %s', (hash, section) => {
     expect(sectionOf(parseRoute(hash))).toBe(section)

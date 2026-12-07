@@ -4,3 +4,5 @@
  * import ratchet's baseline records.
  */
 export { jalaliDayLabel } from './jalali.ts'
+/** A day's month, `YYYY-MM` — the month of a day «جست‌وجو» lands on (SEARCH-1, D-1177). */
+export { monthOf } from './month.ts'

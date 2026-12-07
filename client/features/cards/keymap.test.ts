@@ -7,6 +7,7 @@ import {
   digitForKind,
   isBareKey,
   isSaveChord,
+  isSearchChord,
   isTypingIn,
   kindForDigit,
   KIND_FOR_DIGIT,
@@ -159,6 +160,29 @@ describe('isBareKey', () => {
   /** Shift is ours: caps lock, or coming back from a Farsi layout, must not disable the map. */
   it('still accepts a key held with shift', () => {
     expect(isBareKey({ ...bare, key: 'N', shiftKey: true })).toBe(true)
+  })
+})
+
+/**
+ * **Ctrl+K — the search, by the key's place** (SEARCH-1 D7, D-1177). Red-proof (plan §4): matching `key === 'k'` instead of
+ * `code` fails the Farsi-layout row — there the same key types «ن».
+ */
+describe('isSearchChord', () => {
+  const k = { ...bare, key: 'k', code: 'KeyK' }
+  it('accepts Ctrl+K and Cmd+K', () => {
+    expect(isSearchChord({ ...k, ctrlKey: true })).toBe(true)
+    expect(isSearchChord({ ...k, metaKey: true })).toBe(true)
+  })
+
+  it('accepts the same key on his Farsi layout, where it types «ن»', () => {
+    expect(isSearchChord({ ...k, key: 'ن', ctrlKey: true })).toBe(true)
+  })
+
+  it('rejects a bare K, Alt or Shift held with it, and another key typing «k»', () => {
+    expect(isSearchChord(k)).toBe(false)
+    expect(isSearchChord({ ...k, ctrlKey: true, altKey: true })).toBe(false)
+    expect(isSearchChord({ ...k, ctrlKey: true, shiftKey: true })).toBe(false)
+    expect(isSearchChord({ ...k, code: 'KeyL', ctrlKey: true })).toBe(false)
   })
 })
 

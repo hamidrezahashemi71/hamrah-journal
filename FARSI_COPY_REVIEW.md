@@ -6614,3 +6614,28 @@ English is the source (O4). Figures Latin and isolated. Reused, not new: «با�
 |---|---|---|---|---|
 | **1** | `unknownAccount` (`client/features/settings/locale/fa.ts`) | Settings opened at an address naming NONE of his accounts — the one quiet line above «بازگشت به حساب‌ها», in a category whose blocks are one account's, in place of the account picker. Not «آمار»'s line: Settings lists his archived accounts too, so "open" would not be true here (D-1171) | No account of yours has this address. | هیچ‌یک از حساب‌های شما این نشانی را ندارد. |
 | **2** | `when.change` (`client/features/cards/locale/fa.ts`) | in a small window (under 900 × 800), the press at the end of a #note's or an #analysis' folded day-and-time line («روز · زمان وقوع · ساعت» as labelled values): opens the boxes in place (UX-13 plan §6 row 6; D-1172) | Change the day and time | تغییر روز و ساعت |
+
+## 169. SEARCH-1 — «جست‌وجو», one search for the journal: the page, the magnifier, Ctrl+K and the landing on a card (D-1177 …) — **APPROVED by the owner, 2026-12-07 ~12:08, all 18 rows as proposed** (shown to him in ONE table, asked once, before the commit that carries them — SEARCH-1 commit 3 carries rows 1–15, 17, 18; commit 4 row 16; BATCH 8, session 1)
+
+English is the source (O4). Figures Latin and isolated (`<bdi dir="ltr">`); his words in «…» isolated by their own direction. Copied, not imported (a word is no cross-feature edge), from what is already approved: row 9's «درس‌ها» (MENTOR-1A), «مرور روز» (the day review), «فهرست انتظار» (the waiting list's title), «پلی‌ها» (§124); row 11's «کنارگذاشته» (ruled 2026-10-12); row 12's «پیش‌نویس» and «بایگانی» (the lessons' own statuses); row 18's «روز بازی» (SIM-3d, ruled). The card kinds' headings are the registry's own names, not new words. Rows 1–17 are the plan's §7; row 10 says «اول» where the plan said «تازه‌تر» (tasks keep the box's order and plays go by name, so "newest" would not be true of every group — D-1175's review); row 18 is added by the build.
+
+| # | key (`client/features/search/locale/`, but 16) | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `open` | the magnifier's name and tooltip, first in the top bar's end slot; the page's bar with no account | Search | جست‌وجو |
+| **2** | ~~`openHint`~~ → `SEARCH_CHORD_KEYS` (`client/features/cards/keymap.ts`) | the tooltip's second line — approved as «Ctrl+K»; drawn as the key caps in a `<kbd>`, not a word of the pair (`parity.test.ts` refuses an English word in a Farsi file; a key is not one — moved before commit 3 was made, the text unchanged) | Ctrl+K | Ctrl+K |
+| **3** | `title(account)` | the page's bar | Search · {account} | جست‌وجو · {account} |
+| **4** | `field` | the field's name and placeholder | Words, #tag or a reference | کلمه، #برچسب یا شناسه |
+| **5** | `keys` | the faint line under the field | ↑↓ move · Enter open · Esc back | ↑↓ جابه‌جایی · Enter باز کردن · Esc بازگشت |
+| **6** | `tooShort` | fewer than 2 letters typed | Type at least 2 letters. | دست‌کم 2 حرف بنویسید. |
+| **7** | `count(n)` | the status line (every group's total) | {n} found | {n} نتیجه |
+| **8** | `none(q)` | nothing found (UX rule 8: what next) | Nothing found for «{q}». Try fewer words or another spelling. | برای «{q}» چیزی پیدا نشد. کلمه‌های کمتر یا املای دیگری را امتحان کنید. |
+| **9** | `group.lesson` / `.review` / `.wait` / `.play` | the group headings beside the card kinds' own names — approved words, copied | Lessons · Day reviews · Waiting list · Plays | درس‌ها · مرور روز · فهرست انتظار · پلی‌ها |
+| **10** | `capped(shown, total)` | under a group past 30 | The first {shown} of {total} — add a word to narrow it. | {shown} تای اول از {total} — با یک کلمهٔ دیگر محدودترش کنید. |
+| **11** | `retired` | a retired play's row — approved, copied | retired | کنارگذاشته |
+| **12** | `states.DRAFT` / `.ARCHIVED` | a lesson's row when not active — approved, copied | draft · archived | پیش‌نویس · بایگانی |
+| **13** | `noAccount` | no account known | Choose an account first — the search reads one account's cards. | اول یک حساب را انتخاب کنید — جست‌وجو کارت‌های یک حساب را می‌خواند. |
+| **14** | `failed(reason)` | the read failed (inline) | Search failed: {reason} | جست‌وجو انجام نشد: {reason} |
+| **15** | `veiled` | in the simulator with the dates hidden, under the field | In the simulator with hidden dates, only the played day is searched. | در شبیه‌ساز با تاریخ‌های پنهان، فقط روزِ بازی جست‌وجو می‌شود. |
+| **16** | `cardGone` (`client/features/settled-link/locale/`, commit 4) | the toast when a landed card is no longer on its day | That card is no longer on this day. | آن کارت دیگر در این روز نیست. |
+| **17** | `results` | the results' accessible name (read aloud) | Results | نتیجه‌ها |
+| **18** | `playedDay` | a row's date under the simulator's veil — the SIM's ruled word, copied (added in the build) | Played day | روز بازی |

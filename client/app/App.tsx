@@ -18,6 +18,7 @@ import { LessonFormHost } from '../features/lessons/LessonFormHost.tsx'
 import { AfterResultHost } from '../features/after-result/AfterResultHost.tsx'
 import { TipsProvider } from '../features/tips/TipsProvider.tsx'
 import { LessonsPage } from '../features/lessons/LessonsPage.tsx'
+import { SearchPage, useSearchChord } from '../features/search/index.ts'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
 import { SIM_WORDS } from '../features/sim/locale/index.ts'
 import { isSim } from '../features/sim/simClock.ts'
@@ -96,6 +97,7 @@ function Journal() {
   const words = useWords(APP_WORDS)
   const common = useWords(COMMON_WORDS)
   const sim = useWords(SIM_WORDS)
+  useSearchChord() // Ctrl+K, from every page (SEARCH-1 D7, D-1177)
 
   // The tab says the app's name in the language in force (R7); `index.html` holds the English one until this runs.
   // The simulator's says so (SIM-1: «همراه — شبیه‌ساز»), so the two windows are never confused.
@@ -182,6 +184,8 @@ function Journal() {
           <CompletionPage accountId={route.accountId} from={route.from} to={route.to} />
         ) : route.name === 'lessons' ? (
           <LessonsPage />
+        ) : route.name === 'search' ? (
+          <SearchPage accountId={route.accountId ?? rulesAccount} q={route.q} />
         ) : route.name === 'archived' ? (
           <ArchivedPage />
         ) : route.name === 'dev-icons' && IconGallery !== null ? (

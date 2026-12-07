@@ -5,34 +5,21 @@ import { useLanguage, wordsFor } from '../../../app/locale/useWords.ts'
 import type { KindChip } from '../../../design/index.ts'
 import { FirstLine, NoLine, PositionLine } from '../fold/CardSummary.tsx'
 import { AnalysisForm } from './analysis/Form.tsx'
-import analysisEn from './analysis/locale/en.ts'
-import analysisFa from './analysis/locale/fa.ts'
 import { AnalysisLine, AnalysisView } from './analysis/View.tsx'
 import { BalanceForm } from './balance/Form.tsx'
-import balanceEn from './balance/locale/en.ts'
-import balanceFa from './balance/locale/fa.ts'
 import { BalanceOperationView } from './balance/View.tsx'
 import { LiveForm } from './live/Form.tsx'
-import liveEn from './live/locale/en.ts'
-import liveFa from './live/locale/fa.ts'
 import { LiveView } from './live/View.tsx'
 import { NoteForm } from './note/Form.tsx'
-import noteEn from './note/locale/en.ts'
-import noteFa from './note/locale/fa.ts'
 import { NoteView } from './note/View.tsx'
 import { PlanForm } from './plan/Form.tsx'
-import planEn from './plan/locale/en.ts'
-import planFa from './plan/locale/fa.ts'
 import { PlanView } from './plan/View.tsx'
 import { ResultForm } from './result/Form.tsx'
-import resultEn from './result/locale/en.ts'
-import resultFa from './result/locale/fa.ts'
 import { ResultView } from './result/View.tsx'
 import { TradeForm } from './trade/Form.tsx'
-import tradeEn from './trade/locale/en.ts'
-import tradeFa from './trade/locale/fa.ts'
 import { TradeSummary } from './trade/Summary.tsx'
 import { TradeView } from './trade/View.tsx'
+import { KIND_WORDS, kindNameOf } from './names.ts'
 import type { CardFormProps, CardKindUi } from './types.ts'
 
 /**
@@ -55,34 +42,23 @@ import type { CardFormProps, CardKindUi } from './types.ts'
  * line, and a result nothing more than its header, which already carries the money.
  */
 export const CARD_KIND_UI = {
-  ANALYSIS: { entry: 'form', View: AnalysisView, Form: AnalysisForm, Summary: AnalysisLine, words: { en: analysisEn, fa: analysisFa } },
-  PLAN: { entry: 'form', View: PlanView, Form: PlanForm, Summary: PositionLine, words: { en: planEn, fa: planFa } },
-  TRADE: { entry: 'form', View: TradeView, Form: TradeForm, Summary: TradeSummary, words: { en: tradeEn, fa: tradeFa } },
-  RESULT: { entry: 'form', View: ResultView, Form: ResultForm, Summary: NoLine, words: { en: resultEn, fa: resultFa } },
-  NOTE: { entry: 'form', View: NoteView, Form: NoteForm, Summary: FirstLine, words: { en: noteEn, fa: noteFa } },
+  ANALYSIS: { entry: 'form', View: AnalysisView, Form: AnalysisForm, Summary: AnalysisLine, words: KIND_WORDS.ANALYSIS },
+  PLAN: { entry: 'form', View: PlanView, Form: PlanForm, Summary: PositionLine, words: KIND_WORDS.PLAN },
+  TRADE: { entry: 'form', View: TradeView, Form: TradeForm, Summary: TradeSummary, words: KIND_WORDS.TRADE },
+  RESULT: { entry: 'form', View: ResultView, Form: ResultForm, Summary: NoLine, words: KIND_WORDS.RESULT },
+  NOTE: { entry: 'form', View: NoteView, Form: NoteForm, Summary: FirstLine, words: KIND_WORDS.NOTE },
   // A deposit or a withdrawal (23B-4): written by a sync only; its form edits his text and images (23B-5, D-360).
-  BALANCE: { entry: 'sync-only', View: BalanceOperationView, Form: BalanceForm, Summary: NoLine, words: { en: balanceEn, fa: balanceFa } },
+  BALANCE: { entry: 'sync-only', View: BalanceOperationView, Form: BalanceForm, Summary: NoLine, words: KIND_WORDS.BALANCE },
   // A moment of an open trade (LIVE-1): made by the journal from his edit; its form edits his text and images (D-360).
-  LIVE: { entry: 'automatic', View: LiveView, Form: LiveForm, Summary: FirstLine, words: { en: liveEn, fa: liveFa } },
+  LIVE: { entry: 'automatic', View: LiveView, Form: LiveForm, Summary: FirstLine, words: KIND_WORDS.LIVE },
 } as const satisfies Record<CardKindId, CardKindUi>
 
 export function getCardKindUi(id: CardKindId): CardKindUi {
   return CARD_KIND_UI[id]
 }
 
-/**
- * **What a kind is called on screen** (UX-11 item 5, D-1040) — its chip, the picker, the filter, the lists and every
- * sentence that names one. A lookup in the kinds' own words, never a `switch`; the hashtag is the exports' token only.
- */
-export function kindNameOf(id: CardKindId, language: Language): string {
-  return wordsFor(CARD_KIND_UI[id].words, language).name
-}
-
-/** `kindNameOf` in the language in force, for a component that names several kinds (a hook — called once, used in a loop). */
-export function useKindName(): (id: CardKindId) => string {
-  const language = useLanguage()
-  return (id) => kindNameOf(id, language)
-}
+/** What a kind is called on screen, and the hook for it — from its words alone (`names.ts`, D-1177). */
+export { kindNameOf, useKindName } from './names.ts'
 
 /**
  * **A kind inside a sentence** (his §137 Q4, 2026-11-20): English a lower-case noun, plural unless the count is one — "2

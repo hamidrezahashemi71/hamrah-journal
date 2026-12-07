@@ -58,6 +58,7 @@ import { drawing as play16 } from './drawings/play16.tsx'
 import { drawing as questionCircle } from './drawings/questionCircle.tsx'
 import { drawing as reload } from './drawings/reload.tsx'
 import { drawing as rocket } from './drawings/rocket.tsx'
+import { drawing as search } from './drawings/search.tsx'
 import { drawing as shieldCheck } from './drawings/shieldCheck.tsx'
 import { drawing as show } from './drawings/show.tsx'
 import { drawing as showTwin } from './drawings/showTwin.tsx'
@@ -167,6 +168,8 @@ export const ICONS = {
   // `unplug` — its state cannot be told; both unchanged.
   activity,
   unplug,
+  // «جست‌وجو», first in the top bar (SEARCH-1 D8, D-1177): Lucide `search`, unchanged.
+  search,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS

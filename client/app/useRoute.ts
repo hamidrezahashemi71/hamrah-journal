@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 import { dateVeil, useDateVeil } from '../features/sim/dateVeil.ts'
 import { canStepBack, stepsAfter } from './back.ts'
-import { parseRoute, routeToHash, type Route } from './routes.ts'
+import { parseRoute, routeToHash, type DateVeil, type Route } from './routes.ts'
 
 /**
  * The only impure part of routing: a subscription to `hashchange`.
@@ -41,6 +41,14 @@ const getSnapshot = (): string => window.location.hash
 export function useRoute(): Route {
   const hash = useSyncExternalStore(subscribe, getSnapshot)
   return parseRoute(hash, useDateVeil(), import.meta.env.DEV)
+}
+
+/**
+ * **The date veil, as the router reads it** (SIM-3d, D-759) — for a core page that must say «روز بازی» or send the played
+ * day (SEARCH-1 D6, D-1177) and may not import the simulator's module itself (C13): this file's own reader, its one edge.
+ */
+export function useVeil(): DateVeil {
+  return useDateVeil()
 }
 
 /** Go somewhere. Assigning the hash is what fires `hashchange`, so the store updates itself. */

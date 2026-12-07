@@ -274,6 +274,7 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   meaning, "a position closed". **`bookmark`** (CHART-1, D-1133): Lucide again, unchanged — «بعد از امروز بماند» on a
   chart level of his, never "pin" (the plans panel's word). **`activity` and `unplug`** (UX-13 item 3, D-1165): Lucide
   again, unchanged — a #trade's position open in MetaTrader now, and its state that cannot be told, in its kind's chip.
+  **`search`** (SEARCH-1, D-1177): Lucide again, unchanged — «جست‌وجو»'s magnifier, first in the top bar's end slot.
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -1490,6 +1491,31 @@ Source: `client/features/cards/images/WindowShot.tsx`, `client/features/cards/im
 
 ---
 
+### «جست‌وجو» — one search for the journal (SEARCH-1)
+Source: `client/features/search/SearchPage.tsx`, `client/features/search/ResultGroups.tsx`, `client/features/search/ResultRow.tsx`, `client/features/search/SearchButton.tsx`
+- SEARCH-1 (D-1174, D-1175, D-1177): **a page, not a pop-up** — `#/search?account=…&q=…`, reached by the magnifier first
+  in the top bar's end slot (a ghost `Button`, the `search` icon at the bar's size; its tooltip «جست‌وجو» over «Ctrl+K»)
+  and by Ctrl+K anywhere but in an open dialog — by the key's place (`code`), so his Farsi layout opens it too (D-918
+  amended for this one chord). No rail item (`sectionOf` → none). The bar: «جست‌وجو · {account}» and the back step.
+- **One field** (`TextInput type="search"`, `dir="auto"`), focused and selected on arrival, and on Ctrl+K pressed on the
+  page; under it one faint line of the keys. The address follows the field 250 ms after the last key, replaced — Back
+  leaves the page, never one letter at a time; Enter reads at once, or opens the first row once the answer is for these
+  words. Under two letters one line says so; nothing is read.
+- **The answer**: one status line «N نتیجه» (every group's total, not the 30 drawn); then the card kinds in the registry's
+  order, each by its own name, then lessons, day reviews, the waiting list, plays — each a `<section>` headed «name ·
+  total», and past 30 one faint line under it, «the first 30 of N — add a word». Nothing found: one line naming his words
+  and what to try next (UX rule 8). A failed read: inline, `role="alert"`.
+- **The row is two lines** (his ruling, row A): a quiet meta line — the day (Gregorian, then Jalali; under the
+  simulator's veil the played day's word, never a date), the time, the ref, the symbol, his tags as «#tag», the state in
+  words when it is not the plain one — each figure in `<bdi dir="ltr">`; then the snippet (≤ 160 units, one line, cut
+  with «…»), each match a `<mark>`: `--text-primary`, semi-bold, underlined, no fill — a word set apart, never a hue
+  (law 1). The whole row is one link to where it lands (`landingOf`); the list is one Tab stop, ↑/↓ walk every group, ↑
+  on the first row returns to the field.
+- Esc goes back (the in-app back step; with no history, the journal). Never money: the answer carries no figure the
+  journal computes (D13).
+- Don't: a second matching rule or fold in the page (the server's `matchItem` decides); a pop-up over the page; a date
+  drawn under the veil; a row's address built anywhere but `landingOf`.
+
 ## 5. Specified, not built
 
 When one is built, its entry moves to §3 (or §4) in the same diff; the doc test is red until it does. Nothing is
@@ -1572,6 +1598,9 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   Help text beside a legend word is the shelf's `InfoHint` (§108's hollow point, D-904).
 - **Lessons page (MENTOR-1A)**: toolbar («درس‌ها», «درس جدید», «وارد کردن…») → the filters → the rows, in one column
   ≤ `--column-max`; empty, one line of what to do next and «درس‌های پیشنهادی (38)» (§4 «Lesson library»).
+- **Search page (SEARCH-1, D-1177)**: toolbar («جست‌وجو · account», the back step) → the field and its faint keys line → the
+  count → the groups, in one column ≤ `--column-max`; each row two lines and one link (§4 «جست‌وجو»). No rail item; the
+  magnifier and Ctrl+K reach it from every page.
 - **Simulator**: every SIM view wears the `--practice` band and transport bar; the journal never does — the hue says
   "this is not the real journal", the words say it too.
 - **«متاتریدر» (TERM-1, D-833)**: titled «آیا همه‌چیز وصل است؟». The status checklist of §4 first — account ↔

@@ -11,9 +11,10 @@ import { goBack, navigate } from './useRoute.ts'
  * moved inside the app (`back.ts`); otherwise the journal — the account he used last, today, as an empty address lands.
  * A step back is an ordinary change of address, so Settings' «ذخیره نشده — بروم؟» still asks first (D-819).
  *
- * Filled into the toolbar's slot from `App.tsx`, as the preferences are: `design/` may not import from `app/`.
+ * Filled into the toolbar's slot from `App.tsx`, as the preferences are: `design/` may not import from `app/`. `toJournal` is
+ * also «جست‌وجو»'s Esc with no step to take back (SEARCH-1, D-1177) — one way to the journal.
  */
-function toJournal(): void {
+export function toJournal(): void {
   listAccounts(new AbortController().signal)
     .then((accounts) => { navigate(landingRoute(accounts, readLastAccount(() => window.localStorage), localDay())) })
     .catch(() => { navigate({ name: 'accounts' }) }) // the accounts screen shows the real error, as the landing does

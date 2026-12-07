@@ -26,7 +26,7 @@ import { TipCountsLine } from '../tips/ReviewTips.tsx'
 /**
  * **«درس‌ها» — the lesson library** (MENTOR-1A, spec §5 "Lessons page"; D-918; `#/lessons`). The journal's one library:
  * every lesson not deleted, newest first; mentor chips with their counts, words, a trigger and a status, all at once
- * (`filter.ts`). «درس جدید» — and bare `N`, the journal's "new" (UX rule 2; Ctrl+K is the browser's, `keymap.ts`) —
+ * (`filter.ts`). «درس جدید» — and bare `N`, the journal's "new" (UX rule 2; Ctrl+K is «جست‌وجو»'s since D-1177, `keymap.ts`) —
  * opens the one form (`LessonFormHost`). Empty, it says what to do next and brings the suggested lessons in one press.
  * Re-read after every lesson write, wherever it was made (`refetch: 'on-day-change'`, D-845). His tags on the lessons
  * (TAG-2, D-1084): any account's, read beside the library — an account switch changes nothing here.

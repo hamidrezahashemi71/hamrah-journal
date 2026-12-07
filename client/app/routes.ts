@@ -46,6 +46,12 @@ export type Route =
   /** «درس‌ها» — the lesson library (MENTOR-1A, D-918): the journal's, one for every account, so no account in the address. */
   | { name: 'lessons' }
   /**
+   * «جست‌وجو» — one search of the journal (SEARCH-1, D-1177): a page, never a modal (D1). `q` is what he typed, as the
+   * address holds it — the settled query, so Back returns to the results; no account in the address is the one the
+   * journal is on (`App.tsx`'s `rulesAccount`).
+   */
+  | { name: 'search'; accountId: string | null; q: string }
+  /**
    * **The icon gallery — the development app only** (ICON-1, D-1049): `#/dev/icons`, parsed only when `dev` is true
    * (`useRoute` passes `import.meta.env.DEV`); in his journal's build the address is `unknown`.
    */
@@ -55,7 +61,7 @@ export type Route =
 /**
  * `#/accounts` · `#/accounts/:id/:month` · `#/accounts/:id/:month?day=YYYY-MM-DD` · `#/terminal` · `#/archived` ·
  * `#/settings` · `#/settings/:category` · `#/settings/:category?account=:id` · `#/backups` (= `#/settings/backup`) ·
- * `#/stats?account=:id` · `#/complete?account=:id&from=YYYY-MM-DD&to=YYYY-MM-DD` · `#/lessons`
+ * `#/stats?account=:id` · `#/complete?account=:id&from=YYYY-MM-DD&to=YYYY-MM-DD` · `#/lessons` · `#/search?account=:id&q=…`
  *
  * Anything malformed resolves to `unknown` rather than throwing: a hand-edited URL should land
  * on a "not found" screen, not a blank page with an exception behind it.
@@ -81,6 +87,7 @@ export function parseRoute(hash: string, veil: DateVeil = null, dev = false): Ro
   if (segments[0] === 'dev') return dev && segments.length === 2 && segments[1] === 'icons' ? { name: 'dev-icons' } : { name: 'unknown' }
   if (segments[0] === 'stats') return segments.length === 1 ? { name: 'stats', accountId: accountParam(new URLSearchParams(query)) } : { name: 'unknown' }
   if (segments[0] === 'complete') return segments.length === 1 ? completeRoute(new URLSearchParams(query)) : { name: 'unknown' }
+  if (segments[0] === 'search') return segments.length === 1 ? searchRoute(new URLSearchParams(query)) : { name: 'unknown' }
   if (segments[0] === 'backups') return segments.length === 1 ? { name: 'settings', category: 'backup', accountId: null } : { name: 'unknown' }
   if (segments[0] === 'settings') {
     const category = segments[1] ?? DEFAULT_CATEGORY
@@ -130,6 +137,7 @@ export function routeToHash(route: Route, veil: DateVeil = null): string {
   if (route.name === 'dev-icons') return '#/dev/icons'
   if (route.name === 'stats') return route.accountId === null ? '#/stats' : `#/stats?account=${encodeURIComponent(route.accountId)}`
   if (route.name === 'complete') return completeHash(route)
+  if (route.name === 'search') return searchHash(route)
   if (route.name === 'settings') return `#/settings/${route.category}${route.accountId === null ? '' : `?account=${encodeURIComponent(route.accountId)}`}`
   return '#/accounts'
 }
@@ -156,6 +164,19 @@ function completeHash(route: Extract<Route, { name: 'complete' }>): string {
   if (route.to !== null) query.set('to', route.to)
   const text = query.toString()
   return text === '' ? '#/complete' : `#/complete?${text}`
+}
+
+/** `#/search?account=:id&q=…` — the words as typed (encoded by `URLSearchParams`, so «#» and spaces survive); absent is none. */
+function searchRoute(query: URLSearchParams): Route {
+  return { name: 'search', accountId: accountParam(query), q: query.get('q') ?? '' }
+}
+
+function searchHash(route: Extract<Route, { name: 'search' }>): string {
+  const query = new URLSearchParams()
+  if (route.accountId !== null) query.set('account', route.accountId)
+  if (route.q !== '') query.set('q', route.q)
+  const text = query.toString()
+  return text === '' ? '#/search' : `#/search?${text}`
 }
 
 /** `#/terminal?account=:id&row=instruments` — each part only when it is there; any other `row` is no row. */

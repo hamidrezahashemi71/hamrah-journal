@@ -18,3 +18,7 @@ export { useDayCards } from './dayCards.ts'
 export { useDayLevelMoves } from './kinds/trade/stops/levelMoves.ts'
 /** A stamp's clock to the second, as written — «آخرین خواندن از متاتریدر»'s time (D-1143). */
 export { clockTimeSeconds } from './time.ts'
+/** A kind's name on screen, in the language in force — «جست‌وجو»'s group headings, never a `switch` (SEARCH-1, D-1177). */
+export { useKindName } from './kinds/names.ts'
+/** Ctrl+K by the key's place (SEARCH-1 D7, D-1177) — read where the search page is opened from. */
+export { isSearchChord, SEARCH_CHORD_KEYS } from './keymap.ts'

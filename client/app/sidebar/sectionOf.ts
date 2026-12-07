@@ -24,6 +24,8 @@ const SECTION: Readonly<Record<Exclude<Route['name'], 'settings'>, Section>> = {
   lessons: 'lessons',
   // The development app's icon gallery (ICON-1): no sidebar item names it.
   'dev-icons': null,
+  // The twelfth, «جست‌وجو» (SEARCH-1, D-1177): reached from the top bar's magnifier and Ctrl+K, no rail item of its own.
+  search: null,
   unknown: null,
 }
 
