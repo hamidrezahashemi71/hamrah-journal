@@ -52,6 +52,31 @@
   border-radius: var(--radius-md);
 }
 
+/* Landed on from «جست‌وجو» (SEARCH-1 commit 4, D-1178): a card's flash (`cards/CardList.module.css`), the same ring that
+   fades, no colour of its own; under reduced motion the ring simply shows, and the flash takes it away. */
+.row[data-flash] {
+  animation: flash 1.2s var(--ease-out) 1;
+}
+
+@keyframes flash {
+  from {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+  to {
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row[data-flash] {
+    animation: none;
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
 .text {
   margin: 0;
   font-size: var(--text-base);

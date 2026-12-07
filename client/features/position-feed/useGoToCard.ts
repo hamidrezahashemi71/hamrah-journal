@@ -8,31 +8,40 @@ import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 const FLASH_MS = 1200
 
 /**
- * **A feed line's press: to its card, unfolded, flashed once** (FIELD-1G, D-626). A card the day's filter hides is
- * reached too: the press clears the filter first (owner's answer 6 — one press, no dead line). The scroll waits for the
- * render that draws the card, since the unfold and the cleared filter are state of their own.
+ * **One flash on what the next render draws** (FIELD-1G, D-626; shared since SEARCH-1 commit 4, D-1178 — a lesson's row
+ * is flashed the same way): the element `[attribute="id"]` centred and ringed once; nothing when it is not drawn. The
+ * scroll waits for the render that draws it, since an unfold or a cleared filter is state of its own.
  */
-export function useGoToCard(folds: CardFolds, filter: DayFilter): (cardId: string) => void {
+export function useFlashTarget(attribute: 'data-card-id' | 'data-lesson-id'): (id: string) => void {
   const [target, setTarget] = useState<string | null>(null)
 
   useEffect(() => {
     if (target === null) return
-    const card = document.querySelector(`[data-card-id="${CSS.escape(target)}"]`)
+    const element = document.querySelector(`[${attribute}="${CSS.escape(target)}"]`)
     setTarget(null)
-    if (card === null) return
+    if (element === null) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    card.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' })
-    card.removeAttribute('data-flash')
-    card.setAttribute('data-flash', '')
-    const done = (): void => { card.removeAttribute('data-flash') }
-    card.addEventListener('animationend', done, { once: true })
+    element.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' })
+    element.removeAttribute('data-flash')
+    element.setAttribute('data-flash', '')
+    const done = (): void => { element.removeAttribute('data-flash') }
+    element.addEventListener('animationend', done, { once: true })
     window.setTimeout(done, FLASH_MS)
-  }, [target])
+  }, [attribute, target])
 
+  return setTarget
+}
+
+/**
+ * **A feed line's press: to its card, unfolded, flashed once** (FIELD-1G, D-626). A card the day's filter hides is
+ * reached too: the press clears the filter first (owner's answer 6 — one press, no dead line).
+ */
+export function useGoToCard(folds: CardFolds, filter: DayFilter): (cardId: string) => void {
+  const flash = useFlashTarget('data-card-id')
   return (cardId) => {
     const hidden = filter.day !== null && !filter.day.shown.some((one) => one.card.id === cardId)
     if (hidden) filter.change(EMPTY_FILTER)
     folds.setFolded(cardId, false)
-    setTarget(cardId)
+    flash(cardId)
   }
 }

@@ -25,7 +25,11 @@ export type Route =
   | { name: 'settings'; category: CategoryId; accountId: string | null }
   /** The accounts he archived, and the way back for each (UX-1 item 4, D-366). */
   | { name: 'archived' }
-  | { name: 'month'; accountId: string; month: string; day: string | null }
+  /**
+   * A day of an account's journal. `card` (SEARCH-1 commit 4, D-1178): the card it opens on — gone to once its day is
+   * drawn (`GoToCardScope`), then dropped from the address; the key is absent on every other way in.
+   */
+  | { name: 'month'; accountId: string; month: string; day: string | null; card?: string }
   /**
    * The simulator's played day with its date hidden (SIM-3d, D-759), before its day is known — the page's clock has not
    * loaded — or after the veil was lifted. `#/accounts/:id/played`; never produced on his journal's page.
@@ -43,8 +47,11 @@ export type Route =
    * «آمار», so its range when the link carries one — a day the calendar does not hold is no day.
    */
   | { name: 'complete'; accountId: string | null; from: string | null; to: string | null }
-  /** «درس‌ها» — the lesson library (MENTOR-1A, D-918): the journal's, one for every account, so no account in the address. */
-  | { name: 'lessons' }
+  /**
+   * «درس‌ها» — the lesson library (MENTOR-1A, D-918): the journal's, one for every account, so no account in the address.
+   * `lesson` (D-1178): the row it opens on, flashed once, then dropped from the address.
+   */
+  | { name: 'lessons'; lesson?: string }
   /**
    * «جست‌وجو» — one search of the journal (SEARCH-1, D-1177): a page, never a modal (D1). `q` is what he typed, as the
    * address holds it — the settled query, so Back returns to the results; no account in the address is the one the
@@ -59,9 +66,9 @@ export type Route =
   | { name: 'unknown' }
 
 /**
- * `#/accounts` · `#/accounts/:id/:month` · `#/accounts/:id/:month?day=YYYY-MM-DD` · `#/terminal` · `#/archived` ·
+ * `#/accounts` · `#/accounts/:id/:month` · `#/accounts/:id/:month?day=YYYY-MM-DD[&card=:id]` · `#/terminal` · `#/archived` ·
  * `#/settings` · `#/settings/:category` · `#/settings/:category?account=:id` · `#/backups` (= `#/settings/backup`) ·
- * `#/stats?account=:id` · `#/complete?account=:id&from=YYYY-MM-DD&to=YYYY-MM-DD` · `#/lessons` · `#/search?account=:id&q=…`
+ * `#/stats?account=:id` · `#/complete?account=:id&from=YYYY-MM-DD&to=YYYY-MM-DD` · `#/lessons[?lesson=:id]` · `#/search?account=:id&q=…`
  *
  * Anything malformed resolves to `unknown` rather than throwing: a hand-edited URL should land
  * on a "not found" screen, not a blank page with an exception behind it.
@@ -83,7 +90,7 @@ export function parseRoute(hash: string, veil: DateVeil = null, dev = false): Ro
   if (segments.length === 0) return { name: 'accounts' }
   if (segments[0] === 'terminal') return segments.length === 1 ? terminalRoute(new URLSearchParams(query)) : { name: 'unknown' }
   if (segments[0] === 'archived') return segments.length === 1 ? { name: 'archived' } : { name: 'unknown' }
-  if (segments[0] === 'lessons') return segments.length === 1 ? { name: 'lessons' } : { name: 'unknown' }
+  if (segments[0] === 'lessons') return segments.length === 1 ? lessonsRoute(new URLSearchParams(query)) : { name: 'unknown' }
   if (segments[0] === 'dev') return dev && segments.length === 2 && segments[1] === 'icons' ? { name: 'dev-icons' } : { name: 'unknown' }
   if (segments[0] === 'stats') return segments.length === 1 ? { name: 'stats', accountId: accountParam(new URLSearchParams(query)) } : { name: 'unknown' }
   if (segments[0] === 'complete') return segments.length === 1 ? completeRoute(new URLSearchParams(query)) : { name: 'unknown' }
@@ -105,11 +112,12 @@ export function parseRoute(hash: string, veil: DateVeil = null, dev = false): Ro
   // The veiled day (D-759): its date comes from the veil, never from the address.
   if (month === PLAYED_SEGMENT) {
     const played = veil?.day ?? null
-    return played === null ? { name: 'played', accountId } : { name: 'month', accountId, month: monthOf(played), day: played }
+    return played === null ? { name: 'played', accountId } : withCard({ name: 'month', accountId, month: monthOf(played), day: played }, new URLSearchParams(query))
   }
   if (!isMonth(month)) return { name: 'unknown' }
 
-  const requestedDay = new URLSearchParams(query).get('day')
+  const params = new URLSearchParams(query)
+  const requestedDay = params.get('day')
 
   // Two things have to be true. The day must be a REAL date — `LocalDaySchema` is the shared,
   // calendar-aware check that already rejects 2026-09-31, rather than a shape regex that would
@@ -122,18 +130,18 @@ export function parseRoute(hash: string, veil: DateVeil = null, dev = false): Ro
       ? requestedDay
       : null
 
-  return { name: 'month', accountId, month, day }
+  return withCard({ name: 'month', accountId, month, day }, params)
 }
 
 /** The inverse: build a hash for a route. The only place URLs are assembled — a day's through `shared/routes-hash.ts`, which a reminder's message uses too. */
 export function routeToHash(route: Route, veil: DateVeil = null): string {
   // Under a veil every day of the journal is written as the one played day: no date reaches the address, and a move to
   // another day — an arrow, a plan's day — lands back on it. The calendar is off by this one line (D-759).
-  if (route.name === 'played' || (route.name === 'month' && veil !== null)) return `#/accounts/${route.accountId}/${PLAYED_SEGMENT}`
-  if (route.name === 'month') return monthHash(route.accountId, route.month, route.day)
+  if (route.name === 'played' || (route.name === 'month' && veil !== null)) return playedHash(route)
+  if (route.name === 'month') return monthHash(route.accountId, route.month, route.day, route.card ?? null)
   if (route.name === 'terminal') return terminalHash(route)
   if (route.name === 'archived') return '#/archived'
-  if (route.name === 'lessons') return '#/lessons'
+  if (route.name === 'lessons') return route.lesson === undefined ? '#/lessons' : `#/lessons?lesson=${encodeURIComponent(route.lesson)}`
   if (route.name === 'dev-icons') return '#/dev/icons'
   if (route.name === 'stats') return route.accountId === null ? '#/stats' : `#/stats?account=${encodeURIComponent(route.accountId)}`
   if (route.name === 'complete') return completeHash(route)
@@ -144,8 +152,31 @@ export function routeToHash(route: Route, veil: DateVeil = null): string {
 
 /** `?account=` — empty or absent is none. */
 function accountParam(query: URLSearchParams): string | null {
-  const accountId = query.get('account')
-  return accountId === null || accountId === '' ? null : accountId
+  return param(query, 'account')
+}
+
+/** One parameter of the address; empty or absent is none. */
+function param(query: URLSearchParams, name: string): string | null {
+  const value = query.get(name)
+  return value === null || value === '' ? null : value
+}
+
+/** A day's `card=` (D-1178), kept only when the address names one — so every other day's route is as it was. */
+function withCard(route: Extract<Route, { name: 'month' }>, query: URLSearchParams): Route {
+  const card = param(query, 'card')
+  return card === null ? route : { ...route, card }
+}
+
+/** The played day's address (D-759) — with its card, so a search's row lands on it and no date reaches the address. */
+function playedHash(route: Extract<Route, { name: 'played' | 'month' }>): string {
+  const card = route.name === 'month' && route.card !== undefined ? `?card=${encodeURIComponent(route.card)}` : ''
+  return `#/accounts/${route.accountId}/${PLAYED_SEGMENT}${card}`
+}
+
+/** `#/lessons?lesson=:id` — the row «درس‌ها» opens on (D-1178); the key is absent when the address names none. */
+function lessonsRoute(query: URLSearchParams): Route {
+  const lesson = param(query, 'lesson')
+  return lesson === null ? { name: 'lessons' } : { name: 'lessons', lesson }
 }
 
 /** `#/complete?account=:id&from=…&to=…` — each part only when it is there; a day that is not a real date is none. */

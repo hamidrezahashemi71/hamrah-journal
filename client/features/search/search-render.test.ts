@@ -31,8 +31,8 @@ describe('a search’s answer', () => {
 
   it('draws each row as a link to where it lands, one Tab stop for the list', () => {
     const markup = results()
-    expect(markup).toContain('href="#/accounts/acc-1/2026-11?day=2026-11-17"')
-    expect(markup).toContain('href="#/lessons"')
+    expect(markup).toContain('href="#/accounts/acc-1/2026-11?day=2026-11-17&amp;card=card-1"')
+    expect(markup).toContain('href="#/lessons?lesson=lesson-1"')
     expect(markup.match(/tabindex="0"/g)).toHaveLength(1)
     expect(markup.match(/tabindex="-1"/g)).toHaveLength(1)
   })
@@ -63,7 +63,7 @@ describe('a search’s answer', () => {
     const markup = results({ veil: { day: '2026-03-13' } })
     expect(markup).toContain('Played day')
     expect(markup).not.toContain('2026-11-17')
-    expect(markup).toContain('href="#/accounts/acc-1/played"')
+    expect(markup).toContain('href="#/accounts/acc-1/played?card=card-1"')
   })
 
   it('found nothing: says so, with the words he typed and what to try next', () => {

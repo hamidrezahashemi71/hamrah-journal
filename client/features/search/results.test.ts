@@ -11,8 +11,8 @@ const place = { accountId: 'acc-1', today: '2026-12-07' }
 const group = (over: Partial<SearchGroup>): SearchGroup => ({ of: 'card', kind: 'PLAN', total: 1, items: [item()], ...over })
 
 describe('landingOf — one function for every row’s address (D4)', () => {
-  it('a card and a review land on their own day', () => {
-    expect(landingOf('card', item(), place)).toEqual({ name: 'month', accountId: 'acc-1', month: '2026-11', day: '2026-11-17' })
+  it('a card lands on its own day, naming itself; a review on its day', () => {
+    expect(landingOf('card', item(), place)).toEqual({ name: 'month', accountId: 'acc-1', month: '2026-11', day: '2026-11-17', card: 'id-1' })
     expect(landingOf('review', item({ day: '2026-10-02' }), place)).toEqual({ name: 'month', accountId: 'acc-1', month: '2026-10', day: '2026-10-02' })
   })
 
@@ -20,15 +20,16 @@ describe('landingOf — one function for every row’s address (D4)', () => {
     expect(landingOf('wait', item({ day: null }), place)).toEqual({ name: 'month', accountId: 'acc-1', month: '2026-12', day: '2026-12-07' })
   })
 
-  it('a lesson lands on «درس‌ها», a play on Settings → «ژورنال»', () => {
-    expect(landingOf('lesson', item({ day: null }), place)).toEqual({ name: 'lessons' })
+  it('a lesson lands on «درس‌ها», naming itself; a play on Settings → «ژورنال»', () => {
+    expect(landingOf('lesson', item({ day: null }), place)).toEqual({ name: 'lessons', lesson: 'id-1' })
     expect(landingOf('play', item({ day: null }), place)).toEqual({ name: 'settings', category: 'journal', accountId: 'acc-1' })
   })
 
   it('its href is the router’s own: under the simulator’s veil a day is the played address, never a date', () => {
-    expect(hrefOf('card', item(), place, null)).toBe('#/accounts/acc-1/2026-11?day=2026-11-17')
-    expect(hrefOf('card', item(), place, { day: '2026-03-13' })).toBe('#/accounts/acc-1/played')
-    expect(hrefOf('lesson', item(), place, { day: '2026-03-13' })).toBe('#/lessons')
+    expect(hrefOf('card', item(), place, null)).toBe('#/accounts/acc-1/2026-11?day=2026-11-17&card=id-1')
+    expect(hrefOf('card', item(), place, { day: '2026-03-13' })).toBe('#/accounts/acc-1/played?card=id-1')
+    expect(hrefOf('review', item(), place, { day: '2026-03-13' })).toBe('#/accounts/acc-1/played')
+    expect(hrefOf('lesson', item(), place, { day: '2026-03-13' })).toBe('#/lessons?lesson=id-1')
   })
 })
 

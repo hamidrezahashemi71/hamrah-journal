@@ -15,18 +15,18 @@ export interface LandingPlace {
   readonly today: string
 }
 
-const dayRoute = (accountId: string, day: string): Route => ({ name: 'month', accountId, month: monthOf(day), day })
+const dayRoute = (accountId: string, day: string): Extract<Route, { name: 'month' }> => ({ name: 'month', accountId, month: monthOf(day), day })
 
 /**
- * **Where a press on a row lands** (D4), by the row's source — the one table: a card and a review on their day; an open
- * task on today, where the waiting list and the header's strip draw it; a lesson on «درس‌ها»; a play in Settings →
- * «ژورنال», whose first block is the plays.
+ * **Where a press on a row lands** (D4), by the row's source — the one table: a card on its day, opened on it (`card=`,
+ * gone to once — D-1178); a review on its day; an open task on today, where the waiting list and the header's strip draw
+ * it; a lesson on «درس‌ها», its row flashed (`lesson=`); a play in Settings → «ژورنال», whose first block is the plays.
  */
 const LANDING: Readonly<Record<SearchSource, (item: SearchItem, place: LandingPlace) => Route>> = {
-  card: (item, place) => dayRoute(place.accountId, item.day ?? place.today),
+  card: (item, place) => ({ ...dayRoute(place.accountId, item.day ?? place.today), card: item.id }),
   review: (item, place) => dayRoute(place.accountId, item.day ?? place.today),
   wait: (_item, place) => dayRoute(place.accountId, place.today),
-  lesson: () => ({ name: 'lessons' }),
+  lesson: (item) => ({ name: 'lessons', lesson: item.id }),
   play: (_item, place) => ({ name: 'settings', category: 'journal', accountId: place.accountId }),
 }
 

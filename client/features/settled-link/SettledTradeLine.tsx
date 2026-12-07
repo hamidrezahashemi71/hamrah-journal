@@ -3,7 +3,8 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { planOutcomeOf, resultTradeOf, type PlanOutcome, type ResultTrade } from '../../../shared/plan-outcome.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Money } from '../../design/index.ts'
+import { useLanding, type Landing } from '../../app/useLanding.ts'
+import { Button, Money, useToast } from '../../design/index.ts'
 import type { DayFilter } from '../card-filter/useCardFilter.ts'
 import { useSettlingCards } from '../cards/index.ts'
 import { useDayCards } from '../cards/dayCards.ts'
@@ -18,9 +19,23 @@ import styles from './SettledTradeLine.module.css'
 /** The day list's «go to a card» — null outside it (the bin, a test): the line then says the time and offers no press. */
 export const GoToCardContext = createContext<((cardId: string) => void) | null>(null)
 
-/** Around the day's list, where its folds and filter live: the press unfolds the trade and clears a filter hiding it. */
-export function GoToCardScope({ folds, filter, children }: { folds: CardFolds; filter: DayFilter; children: ReactNode }) {
-  return <GoToCardContext value={useGoToCard(folds, filter)}>{children}</GoToCardContext>
+/** The address's card on the day drawn (`dayLandingOf`), and the day's cards — not only those the filter shows. */
+export type DayCardLanding = Landing & { readonly cards: readonly Pick<Card, 'id'>[] }
+
+/**
+ * Around the day's list, where its folds and filter live: the press unfolds the trade and clears a filter hiding it. And
+ * the address's `card=` (SEARCH-1 commit 4, D-1178): once this day is drawn, the same go-to, once, then the address
+ * without it — or, when the card is no longer on this day, one toast that says so and his filter left as it was.
+ */
+export function GoToCardScope({ folds, filter, landing, children }: { folds: CardFolds; filter: DayFilter; landing: DayCardLanding | null; children: ReactNode }) {
+  const goTo = useGoToCard(folds, filter)
+  const say = useToast()
+  const words = useWords(SETTLED_WORDS)
+  useLanding(landing, (card) => {
+    if (landing?.cards.some((one) => one.id === card) === true) goTo(card)
+    else say({ key: 'card-gone', tone: 'info', text: words.cardGone })
+  })
+  return <GoToCardContext value={goTo}>{children}</GoToCardContext>
 }
 
 /**

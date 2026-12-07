@@ -5,9 +5,11 @@ import { LESSON_STATUSES, type Lesson, type LessonStatus } from '../../../shared
 import type { LessonTagsView } from '../../../shared/schemas/lesson-tag.ts'
 import { tagLabel, type Tag } from '../../../shared/schemas/tag.ts'
 import { useErrorText, useLanguage, useWords } from '../../app/locale/useWords.ts'
+import { useLanding } from '../../app/useLanding.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, ChipGroup, Select, Skeleton, TextInput, Toolbar, useToast } from '../../design/index.ts'
 import { isBareKey, isTypingIn, NEW_CARD_KEY } from '../cards/keymap.ts'
+import { useFlashTarget } from '../position-feed/index.ts'
 import type { ImportOutcome } from './api.ts'
 import { listLessons, readLessonTags, setLessonStatus } from './api.ts'
 import { filterLessons, mentorCounts, NO_FILTER, type LessonFilter, type TriggerFilter } from './filter.ts'
@@ -29,9 +31,10 @@ import { TipCountsLine } from '../tips/ReviewTips.tsx'
  * (`filter.ts`). «درس جدید» — and bare `N`, the journal's "new" (UX rule 2; Ctrl+K is «جست‌وجو»'s since D-1177, `keymap.ts`) —
  * opens the one form (`LessonFormHost`). Empty, it says what to do next and brings the suggested lessons in one press.
  * Re-read after every lesson write, wherever it was made (`refetch: 'on-day-change'`, D-845). His tags on the lessons
- * (TAG-2, D-1084): any account's, read beside the library — an account switch changes nothing here.
+ * (TAG-2, D-1084): any account's, read beside the library — an account switch changes nothing here. `lesson`: the row a
+ * search lands on (SEARCH-1 commit 4, D-1178).
  */
-export function LessonsPage() {
+export function LessonsPage({ lesson }: { lesson: string | null }) {
   const words = useWords(LESSONS_WORDS)
   const forms = useLessonForm()
   const lessons = useResource(listLessons, [], { refetch: 'on-day-change' })
@@ -63,14 +66,14 @@ export function LessonsPage() {
               {seeds.outcome?.result === 'refused' && <ImportLines outcome={seeds.outcome} />}
             </div>
           )
-          : <><TipCountsLine counts={counts.data} /><Library lessons={lessons.data} tags={tags.data} shown={counts.data?.lessons ?? {}} onEdit={(lesson) => { forms?.open({ mode: 'edit', lesson }) }} /></>}
+          : <><TipCountsLine counts={counts.data} /><Library lessons={lessons.data} tags={tags.data} shown={counts.data?.lessons ?? {}} land={lesson} onEdit={(lesson) => { forms?.open({ mode: 'edit', lesson }) }} /></>}
       </div>
       {importing !== null && <ImportDialog initial={importing.initial} onClose={() => { setImporting(null) }} />}
     </div>
   )
 }
 
-function Library({ lessons, tags, shown: counted, onEdit }: { lessons: readonly Lesson[]; tags: LessonTagsView | null; shown: TipCounts['lessons']; onEdit: (lesson: Lesson) => void }) {
+function Library({ lessons, tags, shown: counted, land, onEdit }: { lessons: readonly Lesson[]; tags: LessonTagsView | null; shown: TipCounts['lessons']; land: string | null; onEdit: (lesson: Lesson) => void }) {
   const words = useWords(LESSONS_WORDS)
   const language = useLanguage()
   const say = useToast()
@@ -84,6 +87,12 @@ function Library({ lessons, tags, shown: counted, onEdit }: { lessons: readonly 
   const shown = filterLessons(lessons, { ...filter, tag }, (id) => tagIdsOf(tags, id))
   const chips = mentorCounts(lessons, filter.status)
   const option = (one: Tag) => <option key={one.id} value={one.id}>{tagLabel(one)}</option>
+  const flash = useFlashTarget('data-lesson-id')
+  // A search's row lands here (D-1178): the row centred and flashed once — a filter hiding it cleared first, as a card's.
+  useLanding(land === null ? null : { target: land, drop: { name: 'lessons' } }, (id) => {
+    if (lessons.some((one) => one.id === id) && !shown.some((one) => one.id === id)) setFilter(NO_FILTER)
+    flash(id)
+  })
 
   async function status(lesson: Lesson, next: Extract<LessonStatus, 'ACTIVE' | 'ARCHIVED'>): Promise<void> {
     setBusy(lesson.id)

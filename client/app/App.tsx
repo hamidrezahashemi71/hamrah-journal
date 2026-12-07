@@ -183,7 +183,7 @@ function Journal() {
         ) : route.name === 'complete' ? (
           <CompletionPage accountId={route.accountId} from={route.from} to={route.to} />
         ) : route.name === 'lessons' ? (
-          <LessonsPage />
+          <LessonsPage lesson={route.lesson ?? null} />
         ) : route.name === 'search' ? (
           <SearchPage accountId={route.accountId ?? rulesAccount} q={route.q} />
         ) : route.name === 'archived' ? (

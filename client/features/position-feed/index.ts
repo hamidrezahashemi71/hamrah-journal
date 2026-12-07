@@ -5,3 +5,5 @@
  */
 export { feedNumber } from './FeedLine.tsx'
 export { useGoToCard } from './useGoToCard.ts'
+// The same flash for a lesson's row, landed on from «جست‌وجو» (SEARCH-1 commit 4, D-1178): one mechanism, never a second.
+export { useFlashTarget } from './useGoToCard.ts'

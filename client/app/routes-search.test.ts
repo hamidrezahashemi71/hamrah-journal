@@ -31,3 +31,35 @@ describe('the search page', () => {
     expect(routeToHash({ name: 'search', accountId: 'acc-1', q: 'x' }, { day: '2026-03-13' })).toBe('#/search?account=acc-1&q=x')
   })
 })
+
+/** Where a row lands (SEARCH-1 commit 4, D-1178): a day naming a card — also the played day's — and «درس‌ها» naming a lesson. */
+describe('the landing addresses', () => {
+  const day = { name: 'month', accountId: 'acc-1', month: '2026-11', day: '2026-11-17', card: 'c-1' } as const
+
+  it('a day names its card, and reads it back', () => {
+    expect(routeToHash(day)).toBe('#/accounts/acc-1/2026-11?day=2026-11-17&card=c-1')
+    expect(parseRoute(routeToHash(day))).toEqual(day)
+  })
+
+  it('the played day keeps the card through the veil, and no date reaches the address', () => {
+    const veil = { day: '2026-11-17' }
+    expect(routeToHash(day, veil)).toBe('#/accounts/acc-1/played?card=c-1')
+    expect(parseRoute('#/accounts/acc-1/played?card=c-1', veil)).toEqual(day)
+    expect(parseRoute('#/accounts/acc-1/played?card=c-1', { day: null })).toEqual({ name: 'played', accountId: 'acc-1' })
+  })
+
+  it('every other day’s address is as it was: no card key, and a reminder’s link unchanged', () => {
+    expect(parseRoute('#/accounts/acc-1/2026-11?day=2026-11-17')).not.toHaveProperty('card')
+    expect(parseRoute('#/accounts/acc-1/2026-11?day=2026-11-17&card=')).not.toHaveProperty('card')
+    expect(routeToHash({ name: 'month', accountId: 'acc-1', month: '2026-11', day: '2026-11-17' })).toBe('#/accounts/acc-1/2026-11?day=2026-11-17')
+    expect(routeToHash({ name: 'month', accountId: 'acc-1', month: '2026-11', day: null })).toBe('#/accounts/acc-1/2026-11')
+  })
+
+  it('«درس‌ها» names a lesson, and reads it back; without one it is the page as it was', () => {
+    expect(routeToHash({ name: 'lessons', lesson: 'l-1' })).toBe('#/lessons?lesson=l-1')
+    expect(parseRoute('#/lessons?lesson=l-1')).toEqual({ name: 'lessons', lesson: 'l-1' })
+    expect(parseRoute('#/lessons')).toEqual({ name: 'lessons' })
+    expect(parseRoute('#/lessons')).not.toHaveProperty('lesson')
+    expect(routeToHash({ name: 'lessons' })).toBe('#/lessons')
+  })
+})

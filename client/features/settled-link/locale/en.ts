@@ -8,6 +8,8 @@ const en = {
   planTrade: (time: string): string => `Filled: the trade of ${time}`,
   tradePlan: (time: string): string => `From the plan of ${time}`,
   goPlan: 'Go to the plan',
+  /** A search's row landed on a card no longer on its day (SEARCH-1 commit 4, D-1178; §169 row 16). */
+  cardGone: 'That card is no longer on this day.',
 }
 
 export default en

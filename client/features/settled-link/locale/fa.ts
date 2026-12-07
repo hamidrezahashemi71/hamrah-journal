@@ -8,6 +8,7 @@ const fa: Words<typeof en> = {
   planTrade: (time: string): string => `پر شد: معاملهٔ ${time}`,
   tradePlan: (time: string): string => `از پلن ${time}`,
   goPlan: 'رفتن به پلن',
+  cardGone: 'آن کارت دیگر در این روز نیست.', // §169 row 16 — APPROVED by the owner, 2026-12-07
 }
 
 export default fa
