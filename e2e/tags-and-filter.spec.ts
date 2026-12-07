@@ -59,9 +59,16 @@ test('a tag made in Settings goes on a card from its «…» menu, shows folded,
   expect(after.cards.find((card) => card.id === note.id)?.updated_at).toBe(before.cards[0]?.updated_at)
 })
 
-test('the filter: kind × tag × ★, «N of M», kept across a reload and a day — and the server still reads every card', async ({ page }) => {
+/*
+ * **The filter's one case, split at its own "and"s** (FLAKY-3, his ruling of 2026-11-17: test code only, every assertion at
+ * full strength, no timeout raised). It ran 11.3 s alone, 22.1 s in a four-shard gate and past its 30 s in the next — one
+ * page load and four reloads at 4–5 s each under the gate's load (BATCH 7's second gate). Now four, each with its own
+ * account and the same five cards: the choices; kept across a reload, the server's reads unfiltered; kept across a day;
+ * cleared. The last three reach "the filter on" through its own strip (`filterByNews`), as his presses would.
+ */
+async function filterDay(page: Page, name: string): Promise<{ accountId: string; today: string; yesterday: string }> {
   const { today, yesterday } = todayAndYesterday()
-  const accountId = await accountByApi(page, 'Filter', NO_RULES)
+  const accountId = await accountByApi(page, name, NO_RULES)
   const news = await tag(page, accountId, 'news')
   const plan = await postCard(page, { account_id: accountId, kind: 'PLAN', day: today, body: 'Plan the open.' })
   await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: 'Note one.' })
@@ -69,6 +76,21 @@ test('the filter: kind × tag × ★, «N of M», kept across a reload and a day
   await page.request.put(`/api/cards/${plan.id}/tags`, { data: { tag_ids: [news] } })
   await page.request.put(`/api/cards/${second.id}/starred`, { data: { starred: true } })
   await postCard(page, { account_id: accountId, kind: 'NOTE', day: yesterday, body: 'Yesterday.' })
+  return { accountId, today, yesterday }
+}
+
+/** «news» alone, chosen in the strip behind «برچسب» — the filter the first case ends on: the tagged plan, 1 of 3. */
+async function filterByNews(page: Page): Promise<void> {
+  const panel = page.locator('[data-filter-panel]')
+  await page.locator('[data-card-filter]').click()
+  await panel.locator('[data-filter-tags]').click()
+  await panel.locator('[data-filter-tag="news"]').click()
+  await expect(panel).toHaveCount(0)
+  await expect(page.locator('[data-filter-count]')).toHaveText('1 of 3')
+}
+
+test('the filter: kind × tag × ★ and «N of M» — one choice per open, AND across groups, OR within one', async ({ page }) => {
+  const { accountId, today } = await filterDay(page, 'Filter')
 
   await openDayOf(page, accountId, today)
   const button = page.locator('[data-card-filter]')
@@ -101,8 +123,14 @@ test('the filter: kind × tag × ★, «N of M», kept across a reload and a day
   await expect(page.locator('[data-filter-count]')).toHaveText('3 of 3')
   await choose('[data-filter-untagged]')
   await expect(page.locator('[data-filter-count]')).toHaveText('1 of 3')
+})
 
-  // Remembered by this browser: a reload and another day keep it.
+test('the filter is kept across a reload — and the server still reads every card', async ({ page }) => {
+  const { accountId, today } = await filterDay(page, 'Filter reload')
+  await openDayOf(page, accountId, today)
+  await filterByNews(page)
+
+  // Remembered by this browser: a reload keeps it.
   const requests: string[] = []
   page.on('request', (request) => { if (request.url().includes('/api/')) requests.push(request.url()) })
   await page.reload()
@@ -112,11 +140,25 @@ test('the filter: kind × tag × ★, «N of M», kept across a reload and a day
   const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json()) as { cards: unknown[] }
   expect(day.cards).toHaveLength(3)
   expect(requests.filter((url) => /filter|tag_ids|starred=/.test(new URL(url).search))).toEqual([])
+})
+
+test('the filter is kept across a day', async ({ page }) => {
+  const { accountId, today, yesterday } = await filterDay(page, 'Filter day')
+  await openDayOf(page, accountId, today)
+  await filterByNews(page)
+
+  // Remembered by this browser: another day keeps it.
   await openDayOf(page, accountId, yesterday)
   await expect(page.locator('[data-card-filter]')).toHaveAttribute('data-card-filter', 'on')
   await expect(page.locator('[data-filter-count]')).toHaveText('0 of 1')
+})
 
+test('the filter cleared: clearing is a choice, and off it offers nothing to clear', async ({ page }) => {
+  const { accountId, today } = await filterDay(page, 'Filter clear')
+  const panel = page.locator('[data-filter-panel]')
   await openDayOf(page, accountId, today)
+  await filterByNews(page)
+
   await page.locator('[data-card-filter]').click()
   await page.locator('[data-filter-clear]').click()
   await expect(panel).toHaveCount(0) // clearing is a choice too
