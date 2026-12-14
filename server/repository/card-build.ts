@@ -8,8 +8,6 @@ import type { Db } from '../db/connection.ts'
 import { CardNotEditable } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
 
-export { PLAN_WRITE_ONCE_COLUMNS }
-
 /**
  * **What a patch does to a built plan's derivation, and to a trade's grade** (PLAN-3, `data-integrity-reviewer`). Lifted
  * out of `cards.ts`, which sits at the ~250 rule.

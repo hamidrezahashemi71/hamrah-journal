@@ -27,7 +27,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
   'shared/card-revisions/fields.ts': 'the history watches the amount, not its moment — names only',
   'shared/card-revisions/labels.ts': 'the history\'s word for it',
   'server/repository/card-columns.ts': 'the column list',
-  'server/repository/cards.ts': 'out of the repository\'s UPDATE (NEVER_UPDATED)',
+  'server/repository/card-never-updated.ts': 'out of the repository\'s UPDATE (NEVER_UPDATED)',
   'server/repository/card-refusals.ts': 'a create carrying one is refused, but a restore\'s',
   'server/test-support/fixtures.ts': 'test rows',
   'server/test-support/cards-before-0026.ts': 'a card as the table held it before 0071',
