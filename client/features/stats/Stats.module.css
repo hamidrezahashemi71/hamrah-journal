@@ -35,6 +35,15 @@
   font-weight: var(--weight-semibold);
 }
 
+/* A heading with its one press at the line's end — the per-play table's «تغییر گروهی پلی…» (SETUP-BULK-1, D-1190). */
+.headingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 /* «آمار»'s own eye beside the period's two dates, on their boxes' line (STATS-EYE-1, D-1156). */
 .rangeEye {
   display: inline-flex;

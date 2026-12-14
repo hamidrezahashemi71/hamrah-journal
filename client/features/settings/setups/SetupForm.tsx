@@ -45,6 +45,7 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
 
   const input = formInput(form)
   const plan = setup === null ? null : planSetupEdit(setup, isSetupInUse(setup), input)
+  const movedOff = setup !== null && setup.cards === 0 && setup.moved_off === true // kept for a bulk change's undo: no card names it
   const refused = plan?.how === 'refused' ? plan.reason : state.refused
   const asNewVersion = plan?.how === 'new-version' || refused === 'needs-a-new-version-label'
   const markHeldBy = dayContextHolder(setups, input, setup?.id ?? null)
@@ -102,10 +103,10 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
     >
       <form className={styles.form} onSubmit={submit} noValidate data-setup-form>
         {setup !== null && asNewVersion && (
-          <p className={styles.notice} role="status" data-setup-new-version>{words.newVersion(<bdi>{setupTitle(setup)}</bdi>, String(setup.cards))}</p>
+          <p className={styles.notice} role="status" data-setup-new-version>{movedOff ? words.newVersionMoved(<bdi>{setupTitle(setup)}</bdi>) : words.newVersion(<bdi>{setupTitle(setup)}</bdi>, String(setup.cards))}</p>
         )}
         <div className={styles.pair}>
-          <Field label={words.name} {...(problems.name === true ? { error: words.nameError } : refused === 'renames-a-version-in-use' ? { error: words.renamesInUse } : {})}>
+          <Field label={words.name} {...(problems.name === true ? { error: words.nameError } : refused === 'renames-a-version-in-use' ? { error: movedOff ? words.renamesMoved : words.renamesInUse } : {})}>
             {({ id, describedBy, invalid }) => (
               <TextInput id={id} aria-describedby={describedBy} invalid={invalid} autoFocus={setup === null} value={form.name} data-setup-field="name" onChange={(event) => { change({ ...form, name: event.target.value }) }} />
             )}

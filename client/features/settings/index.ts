@@ -4,3 +4,5 @@
  * second client of the same route (scope-warden's cut on the plan).
  */
 export { readVoices } from './voices/api.ts'
+/** The lists he keeps on the page — the plays, the AIs — and their one `reload` (SET-1): «تغییر گروهی پلی» reads both (D-1190). */
+export { useSettingsLists } from './lists.ts'

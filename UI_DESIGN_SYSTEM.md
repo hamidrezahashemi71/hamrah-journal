@@ -1328,6 +1328,26 @@ Source: `client/features/completion/CompletionPage.tsx`, `client/features/comple
   Empty: «همهٔ معامله‌های بستهٔ این بازه R از استاپ دارند.» Don't: the typed risk on the card (his Q4); a confirm on the
   press (it is undoable); the R preview as a float.
 
+### «تغییر گروهی پلی» — the play of many cards, pasted and previewed (SETUP-BULK-1)
+Source: `client/features/play-bulk/BulkPlayPress.tsx`, `client/features/play-bulk/PlayBulkDialog.tsx`, `client/features/play-bulk/PreviewList.tsx`, `client/features/play-bulk/LastChangeLine.tsx`
+- **The way in** (D-1190; his Q1's default, PROPOSED): one `Button` `ghost` `sm` at the inline end of «آمار»'s per-play heading — the account
+  is the page's, and the split it makes is in sight when the dialog closes.
+- A `Dialog` `chat`: the middle scrolls, the `ActionRow` (`dialog`) stays — «بستن», and the one primary, which says the number: «تغییر پلی
+  102 کارت». Ctrl+Enter presses it; Esc and × ask first once a letter is typed or a play pressed.
+- Top to bottom: the account and **the last change** with «واگرد» (`--text-sm`, `--text-secondary`); `TextArea`, five rows, focused; the codes
+  read, as the field's note; what is no code, quiet; the play, as a `ChipGroup`; a hairline; the preview.
+- **The preview has no press**: read again 300 ms after the last key. While the next is on its way the last stands, and the primary is off.
+- **Every card by its code.** First what he did not paste and comes along, each with what brought it; then what stays, ✖ and its reason in
+  words (`--danger`, law 1); then what reads the play already, its codes on one line; last what he pasted, one block per group behind a
+  hairline. A row: the day in both calendars, the clock, the kind, the code, side, symbol, «from → to» — `--text-sm`, the code and the new
+  play in `--text-primary`. A list with no row is its «(0)» on one quiet line.
+- **One line beside the press** says why it is off or what happened: over the limit, the simulator, a retired play, «something changed since
+  the preview», no play pressed. A failed change is a toast and the dialog stays, with his text (UX rule 4).
+- Done: the dialog closes and a toast says it with «واگرد» for fifteen seconds (P5); the dialog's top line keeps the same undo until the next
+  bulk change. Held back, the cards are named in place of the press.
+- Don't: a checkbox per row; a press for the preview; a list cut short with «و …»; an undo of anything but the last change; a colour on the
+  preview but the refusal's and the ⚠ of a play off the account's list.
+
 ### «پنل پلن‌ها» — the open plans' numbers, always on top (PIN-1; compact since PANEL-2)
 Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/PlanPanel.tsx`, `client/features/plan-pin/rows.ts`, `client/features/plan-pin/pip.ts`, `client/features/plan-pin/panelLines.ts`, `client/features/plan-pin/adoptDocument.ts`, `client/features/journal/JournalToolbar.tsx`, `client/features/plan-lines/PanelLines.tsx`, `client/app/chartLinesSlot.ts`, `client/features/plan-pin/TabbedPanel.tsx`, `client/features/plan-lines/levels/LevelsTab.tsx`, `client/features/plan-lines/levels/LevelList.tsx`, `client/features/plan-lines/indicator/IndicatorTab.tsx`, `client/features/plan-lines/indicator/ItemControl.tsx`
 - **The button** (D-1005) is a `ghost` `sm` `Button` «پنل پلن‌ها» in the day view's toolbar, before «حساب‌ها» («محاسبهٔ حجم»

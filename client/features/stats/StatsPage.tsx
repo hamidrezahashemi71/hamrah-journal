@@ -24,6 +24,7 @@ import type en from './locale/en.ts'
 import { STATS_WORDS } from './locale/index.ts'
 import { PlaysTable } from './PlaysTable.tsx'
 import { ProcessBlock } from './ProcessBlock.tsx'
+import { reportFor } from './reportFor.ts'
 import { RollingBlock } from './RollingBlock.tsx'
 import { STATS_SECTIONS, type StatsSectionId } from './sections.ts'
 import { SkillTiles } from './SkillTiles.tsx'
@@ -39,7 +40,7 @@ import styles from './Stats.module.css'
  * **«آمار» — the statistics page** (STATS-1A, D-893; `#/stats?account=:id`). One account — the one the address names (an
  * address naming none of his open accounts is said, with no figures: D-1162), else the sidebar's — over a range of journal days, by default its whole life to today: two date boxes, no presets
  * (scope-warden's cut). Everything on it is the server's report of ANALYTICS-1's datasets (`readStats`); the page
- * draws and computes nothing. Re-read when the account or the range changes.
+ * draws and computes nothing. Re-read when the account or the range changes, and after any write (the bus, D-845).
  */
 export function StatsPage({ accountId }: { readonly accountId: string | null }) {
   const accounts = useResource(listAccounts, [])
@@ -78,7 +79,8 @@ function AccountStats({ account }: { account: Account }) {
   const [to, setTo] = useState(localDay())
   const [money, setMoney] = useStatsChoice()
   const valid = from !== '' && to !== '' && from <= to
-  const report = useResource((signal) => (valid ? readStats(account.id, from, to, signal) : Promise.resolve(null)), [account.id, from, to])
+  const report = useResource((signal) => (valid ? readStats(account.id, from, to, signal) : Promise.resolve(null)), [account.id, from, to], { refetch: 'on-day-change' })
+  const drawn = reportFor(report.data, { accountId: account.id, from, to })
   // Its figures read the veil of THIS account's rules (D-1144), held for the page's life — keyed by the account — so a
   // range's re-read of the report reads no rules again. The page's own eye hides every block's money (D-1156) — never the
   // exports': they are not the page.
@@ -91,9 +93,8 @@ function AccountStats({ account }: { account: Account }) {
           <Field label={words.to}>{({ id }) => <TextInput id={id} type="date" dir="ltr" value={to} min={from} onChange={(event) => { setTo(event.target.value) }} />}</Field>
           <span className={styles.rangeEye}><PageEye accountId={account.id} onMoney={setMoney} /></span>
         </div>
-        {report.error !== null ? <p className={styles.error} role="alert" data-stats-failure={statsFailureOf(report.error) ?? undefined}>{loadErrorText(words, report.error)}</p>
-          : report.data === null || report.loading ? <Skeleton variant="sync-rows" label={words.title} />
-          : <StatsBody report={report.data} />}
+        {report.error !== null && <p className={styles.error} role="alert" data-stats-failure={statsFailureOf(report.error) ?? undefined}>{loadErrorText(words, report.error)}</p>}
+        {drawn !== null ? <StatsBody report={drawn} /> : report.error === null && <Skeleton variant="sync-rows" label={words.title} />}
         {valid && <ShadowSignalsSection accountId={account.id} from={from} to={to} />}{/* the `signals` module's, through its door (D-1076) */}
       </PageMoneyScope>
       {valid && <StatsExports accountId={account.id} from={from} to={to} />}

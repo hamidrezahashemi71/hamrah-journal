@@ -65,10 +65,14 @@ const en = {
     /** Over the form of a version a card names, once its checklist or its exit plan is changed. */
     newVersion: (title: ReactNode, cards: string): ReactNode =>
       sentence(ltr(cards), ' card(s) name ', title, ', so it stays as it is. Your change is saved as a new version: give it its own version label.'),
+    /** The same, of a version no card names any more because a bulk change took them off it — its undo would put them back (§172, D-1189). */
+    newVersionMoved: (title: ReactNode): ReactNode =>
+      sentence('A bulk change of plays took its cards off ', title, ', so it stays as it is. Your change is saved as a new version: give it its own version label.'),
     /** Under the version box, when that change is saved under the label the old version holds. */
     needsNewLabel: 'Give the new version a label of its own, and keep the name.',
     /** When only the name or the label of a version in use was changed. */
     renamesInUse: 'A card names this version, so its name and its version label cannot be changed. Its description can.',
+    renamesMoved: 'A bulk change of plays took its cards off this version, so its name and its version label cannot be changed. Its description can.',
   },
 
   retire: {

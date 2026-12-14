@@ -19,6 +19,7 @@ const DECLARATION = /^(?:export )?(?:(?:async )?function (\w+)|const (\w+) = (?:
 /** `file#function` → why it may write without announcing. Each a read sent as a POST, or a write of nothing the day view shows. */
 const QUIET: Readonly<Record<string, string | undefined>> = {
   'client/features/ai-chat/api.ts#askAi': 'a stream of an answer — the chat’s own thread re-reads; it writes no card',
+  'client/features/play-bulk/api.ts#readPreview': 'a read sent as a POST: what a bulk change of plays would do (SETUP-BULK-1), nothing written',
   'client/features/plan-build/api.ts#readPlanBuild': 'a read sent as a POST: the facts of one press, nothing written',
   'client/features/plan-executor/api.ts#readPlanGates': 'a read sent as a POST: the plan form’s live rows (PLAN-2), nothing written',
   'client/features/missed-plan/api.ts#readVerdict': 'a read sent as a POST: what MetaTrader’s bars say of a missed plan, nothing written',

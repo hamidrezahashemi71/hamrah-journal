@@ -14,7 +14,7 @@ import styles from './Routine.module.css'
 export function IdentityHeader({ accountId }: { accountId: string }) {
   const words = useWords(ROUTINE_WORDS)
   const settings = useResource((signal) => readGuardSettings(accountId, signal), [accountId])
-  const challenge = useResource((signal) => readChallenge(accountId, signal), [accountId])
+  const challenge = useResource((signal) => readChallenge(accountId, signal), [accountId], { refetch: 'on-day-change' }) // a play changed below moves it
   if (settings.data === null) return null
   const identity = settings.data.identity_text
   const line = challenge.data === null ? null : challengeLine(challenge.data, words)

@@ -6,6 +6,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { formatPct } from '../cards/risk/format.ts'
 import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
 import { CompleteLink } from '../completion/CompleteLink.tsx'
+import { BulkPlayPress } from '../play-bulk/index.ts'
 import { ExpectancyFigure } from './ExpectancyTiles.tsx'
 import { STATS_WORDS } from './locale/index.ts'
 import { MoneyR } from './MoneyR.tsx'
@@ -35,7 +36,10 @@ export function PlaysTable({ report }: { report: StatsReport }) {
   const name = usePlayName()
   return (
     <section className={styles.block} aria-labelledby="stats-plays" data-stats-section="plays">
-      <h2 id="stats-plays" className={styles.heading}>{words.plays.title}</h2>
+      <div className={styles.headingRow}>
+        <h2 id="stats-plays" className={styles.heading}>{words.plays.title}</h2>
+        <BulkPlayPress accountId={report.account_id} />{/* «تغییر گروهی پلی…» (SETUP-BULK-1, D-1190), through its door */}
+      </div>
       {report.plays.length === 0 ? <p className={styles.quiet}>{words.none}</p> : (
         <table className={styles.table}>
           <PlayHead />

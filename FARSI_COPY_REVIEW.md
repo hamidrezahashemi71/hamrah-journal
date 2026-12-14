@@ -6668,3 +6668,55 @@ English is the source (O4). Figures Latin and isolated. «پلی» is his ruled 
 | **23b** | `plays.afterClose.hint` | the one line under that heading | These trades got their play after they closed — not evidence the play was chosen before the trade. | پلی این معامله‌ها بعد از بسته شدن تعیین شد — شاهدِ انتخابِ پیش از معامله نیستند. |
 | **24a** | `key.AFTER_CLOSE` | the same trades' one cell of the play dimension, in «چه چیزی کار می‌کند», «چه چیزی هزینه داشت» and the small samples | Play named after the close | پلی پس از بستن |
 | **24b** | `trades.afterClose` | the trade table, quiet, beside the play of such a trade | after the close | پس از بستن |
+
+## 172. SETUP-BULK-1 session 2 — «تغییر گروهی پلی», the dialog on «آمار» (D-1190) — **PROPOSED** (the plan's §7 rows 1–22b; no line of the owner's was pasted under the session's prompt, so they are built as proposed, with Q1 = the press on «آمار» and row 19 = «واگرد», and repeated in its report; BATCH 9, session 3)
+
+English is the source (O4). Every figure and code Latin and isolated; an account's and a play's name in their own direction. His own words: «پلی» (§124), «تغییر گروهی پلی» (the title), «واگرد» (§154). «پایه» for a leg is §69's, «سطل» the bin's. Reused, not new: «بستن», and row 15 from «تکثیر». The English says one thing in the singular (“1 card moves to …”).
+
+| # | key (`client/features/play-bulk/locale/`) | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `open` | «آمار», beside the per-play table’s heading | Change play in bulk… | تغییر گروهی پلی… |
+| **2** | `title` | the dialog’s title — his words | Change the play of many cards | تغییر گروهی پلی |
+| **3** | `account(name)` | the dialog’s first line | Account: {name} | حساب: {name} |
+| **4a** | `refs` | the field | Card codes | کدهای کارت |
+| **4b** | `refsNote(n)` | its note | Anything that is not a card code is ignored — {n} codes read. | هر چیزی جز کد کارت نادیده گرفته می‌شود — {n} کد خوانده شد. |
+| **5** | `ignored(list)` | under the field, only when something has a code’s shape and is none | Not a card code, ignored: {list} | کد کارت نیست، نادیده گرفته شد: {list} |
+| **6a** | `target` | the chips’ label | Move to play | پلی مقصد |
+| **6b** | `pickTarget` | beside the press, with no play pressed | Choose the play to move them to | پلی مقصد را انتخاب کنید |
+| **7a** | `preview` | the preview’s heading | Preview | پیش‌نمایش |
+| **7b** | `summary.codes(read, found)` | its first line | {read} codes · {found} found | {read} کد · {found} پیدا شد |
+| **7c** | `summary.moves(n, play, trades, plans)` | the same line, once a play is pressed | {n} cards move to {play} ({trades} trades, {plans} plans) | {n} کارت به {play} می‌رود ({trades} معامله، {plans} پلن) |
+| **8** | `afterClose(n)` | a note in the preview | {n} closed trades will read “play named after the close” — counted apart in Statistics. | {n} معاملهٔ بسته «پلی پس از بستن» خوانده می‌شوند — «آمار» آن‌ها را جدا می‌شمارد. |
+| **9** | `olderThan(play, day, n)` | a note in the preview | {play} was made on {day}; {n} cards are older than it. | {play} در {day} ساخته شد؛ {n} کارت از آن قدیمی‌ترند. |
+| **10** | `offList(play)` | a ⚠ note, only when the account keeps a plays list and the play is not on it | {play} is not on this account’s plays — each moved trade will read “play off the list”. | {play} در فهرست پلی‌های این حساب نیست — هر معاملهٔ منتقل‌شده «پلی خارج از فهرست» خوانده می‌شود. |
+| **11** | `head.pulled / unchanged / already / changing` | the lists’ headings | Pulled in ({n}) · Not changed ({n}) · Already on {play} ({n}) · Will change ({n}) | همراه آمده ({n}) · تغییر نمی‌کنند ({n}) · از قبل در {play} ({n}) · تغییر می‌کنند ({n}) |
+| **12a** | `why.plan / trade` | under a card that came along | the plan of {ref} · a trade of {ref} | پلن {ref} · معاملهٔ {ref} |
+| **12b** | `why.leg / legFollows` | the same, a leg; the second only when it names no play of its own | leg {k} of {ref}’s position · leg {k} of {ref}’s position — follows leg 1 | پایهٔ {k} پوزیشن {ref} · پایهٔ {k} پوزیشن {ref} — از پایهٔ 1 پیروی می‌کند |
+| **13a** | `reason.NOT_FOUND` | a card that stays | No card has this code | کارتی با این کد نیست |
+| **13b** | `reason.OTHER_ACCOUNT(name)` | the same | A card of {name} — only this account’s cards change | کارتِ حساب {name} — فقط کارت‌های این حساب عوض می‌شوند |
+| **13c** | `reason.BINNED` | the same | In the bin | در سطل |
+| **13d** | `reason.BINNED_MEMBER(ref)` | the same; reworded in the build: a card in the bin with NO play holds its group too (D-1189), and the plan’s «with a play of its own» would be untrue of it | {ref} is in the bin and would come back without this play — restore it or delete it for good first | {ref} در سطل است و بدون این پلی برمی‌گردد — اول آن را برگردانید یا برای همیشه پاک کنید |
+| **13e** | `reason.NO_PLAY(kind)` | the same | {kind} carries no play | {kind} پلی ندارد |
+| **13f** | `reason.RETIRED(play)` | beside the press | {play} is retired — choose a play you still trade | {play} کنار گذاشته شده — پلی‌ای را انتخاب کنید که هنوز معامله می‌کنید |
+| **14a** | `reason.OPEN` | a card that stays | Still open — change it on its card | هنوز باز است — روی خود کارت عوض کنید |
+| **14b** | `reason.NO_TRADE` | the same | A plan with no trade — change it on its card | پلنی بدون معامله — روی خود کارت عوض کنید |
+| **14c** | `reason.CHECKLIST(play)` | the same | Holds the answers of {play}’s checklist — change it on its card | پاسخ‌های چک‌لیست {play} را دارد — روی خود کارت عوض کنید |
+| **14d** | `reason.GROUP(ref)` | the same | Moves only with {ref}, which does not change | فقط همراه {ref} عوض می‌شود، که عوض نمی‌شود |
+| **14e** | `reason.TWIN` | the same | The mechanical player’s card | کارتِ بازیکن مکانیکی |
+| **14f** | `reason.TOO_MANY(max)` | beside the press | At most {max} cards in one change | در هر تغییر حداکثر {max} کارت |
+| **14g** | `reason.SIM` | beside the press | Not in the simulator — its clock can go back | در شبیه‌ساز نه — ساعتش به عقب برمی‌گردد |
+| **15** | `why.orders` of §154 row 11, approved — the same key, not a copy | a card that stays | An order of this plan is in MetaTrader, or may be | سفارشی از این پلن در متاتریدر هست، یا شاید باشد |
+| **16** | `confirm(n)` | the one primary | Change the play of {n} cards | تغییر پلی {n} کارت |
+| **17** | `stale` | beside the press, after a refusal | Something changed since the preview — look again. | از پیش‌نمایش تا حالا چیزی عوض شد — دوباره ببینید. |
+| **18a** | `done(n, play)` | the toast | The play of {n} cards is now {play} | پلی {n} کارت به {play} تغییر کرد |
+| **18b** | `saveError` | the toast when it failed; the card’s code after it when one card refused | The plays were not changed | پلی‌ها عوض نشدند |
+| **19** | `undo` | the toast’s action and the last change’s press | Undo | واگرد |
+| **20** | `last(when, n, play)` | the dialog’s second line | Last bulk change: {when} · {n} cards to {play} | آخرین تغییر گروهی: {when} · {n} کارت به {play} |
+| **21a** | `undone(n)` | that line, and the toast, after the undo | The last bulk change was taken back ({n} cards) | آخرین تغییر گروهی برگردانده شد ({n} کارت) |
+| **21b** | `undoError` | the toast when it failed | The change was not taken back | تغییر برگردانده نشد |
+| **22a** | `held.CHANGED(list)` | in place of «واگرد»; the toast | Cannot be undone — the play of these cards changed since: {list} | واگرد نمی‌شود — پلی این کارت‌ها از آن پس عوض شده: {list} |
+| **22b** | `held.BINNED(list)` | the same | Cannot be undone — in the bin: {list} | واگرد نمی‌شود — در سطل‌اند: {list} |
+| **22c** | `held.CHECKLIST(list)` | the same | Cannot be undone — these hold checklist answers now; clear them first: {list} | واگرد نمی‌شود — این کارت‌ها حالا پاسخ چک‌لیست دارند؛ اول پاکشان کنید: {list} |
+| **22d** | `joined(list)` | the toast after the undo, when a card joined since | These joined the change’s cards afterwards and keep the new play: {list} | این کارت‌ها پس از تغییر به گروه پیوستند و پلی تازه را نگه داشتند: {list} |
+| **25a** | `form.newVersionMoved` (`client/features/settings/locale/`) — new in the build | Settings, a play’s form: over the form, when the play’s cards were all taken off it by a bulk change (it stays in use for the undo, D-1189) | A bulk change of plays took its cards off {title}, so it stays as it is. Your change is saved as a new version: give it its own version label. | یک تغییر گروهی پلی، کارت‌ها را از {title} برده است، پس همان‌طور که هست می‌ماند. تغییر شما به‌صورت ورژن تازه ذخیره می‌شود: برای آن ورژنِ خودش را بنویسید. |
+| **25b** | `form.renamesMoved` (the same) — new in the build | the same form, when only its name or label was changed | A bulk change of plays took its cards off this version, so its name and its version label cannot be changed. Its description can. | یک تغییر گروهی پلی، کارت‌ها را از این ورژن برده است، پس نام و ورژنش عوض نمی‌شود. توضیحش را می‌توان عوض کرد. |

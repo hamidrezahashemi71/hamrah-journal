@@ -596,6 +596,15 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > in the trade table, in `trades.csv`, in the analytics CSV and in `day.md`, and makes no day of the 30-day challenge
 > adherent. Derived from the card history, never stored, and never a block on naming a play late.
 >
+> **The play of many cards in one action** (SETUP-BULK-1, D-1189, D-1190; his rulings of 2026-12-02 11:16): «تغییر گروهی پلی»,
+> on «آمار» beside the per-play table. His list is pasted as he keeps it; a play is pressed; the preview names every card that
+> would change — the plan of a pasted trade, the trades of a pasted plan and the legs of their position come along, each said
+> with what brought it — and every card that stays, with its reason. One press writes them all or none, and is refused if
+> anything changed since the preview; one press takes back the LAST such change, whole, until the next one on that account.
+> Never: an open trade, a plan with no trade, a plan whose order is or may be in MetaTrader, a trade that answers its play's
+> checklist, a card in the bin, another account's, a retired play as the target, the simulator. Still out: any other field
+> changed in bulk, an undo of an older change or of one card, a filter or a date range in place of the codes.
+>
 > **The questions after a result are in** (HOUG-1, the owner's rulings of 2026-11-19; D-1024, D-1025; migration 0076): when
 > a position MetaTrader held closes, a dialog asks «حالت الان؟», «طبق پلن؟» and, on an entry that looks unplanned, «چه
 > چیزی مرا وارد کرد؟» — opening by itself, the one exception to UI_DESIGN_SYSTEM S5, never over another dialog, closed
