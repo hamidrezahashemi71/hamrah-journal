@@ -51,3 +51,27 @@ export function landingRoute(accounts: readonly Account[], lastId: string | null
   const landing = landingAccount(accounts, lastId)
   return landing === null ? { name: 'accounts' } : { name: 'month', accountId: landing.id, month: monthOf(today), day: today }
 }
+
+/** What the landing reads and where it sends — handed in, so the moment between the two can be tested. */
+export interface Landing {
+  readonly hash: () => string
+  readonly accounts: () => Promise<readonly Account[]>
+  readonly lastId: () => string | null
+  readonly today: () => string
+  /** The page is gone, or started again (React's `StrictMode` starts it twice in development). */
+  readonly left: AbortSignal
+  readonly go: (route: Route) => void
+}
+
+/**
+ * **An empty address is sent to the journal — if it is empty still when the accounts answer** (D-1183). He can have gone
+ * somewhere meanwhile: a link of the sidebar, a day opened from its address. Until 2026-12-14 the answer moved him from
+ * there to today. A page that is gone moves nothing either: its read fails because it was dropped, not because it failed.
+ * Accounts that cannot be read land on their own screen, which shows the error.
+ */
+export async function land({ hash, accounts, lastId, today, left, go }: Landing): Promise<void> {
+  const unaddressed = (): boolean => hash() === '' || hash() === '#/'
+  if (!unaddressed()) return
+  const route = await accounts().then((listed) => landingRoute(listed, lastId(), today()), (): Route => ({ name: 'accounts' }))
+  if (!left.aborted && unaddressed()) go(route)
+}

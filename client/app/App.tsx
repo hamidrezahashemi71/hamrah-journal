@@ -30,7 +30,7 @@ import { COMMON_WORDS } from '../design/locale/index.ts'
 import { APP_WORDS } from './locale/index.ts'
 import { useWords } from './locale/useWords.ts'
 import { BACK, BACK_TO_ACCOUNTS } from './BackButton.tsx'
-import { landingRoute, readLastAccount, writeLastAccount } from './landing.ts'
+import { land, readLastAccount, writeLastAccount } from './landing.ts'
 import { Preferences } from './Preferences.tsx'
 import { Sidebar } from './sidebar/Sidebar.tsx'
 import { usePhoneWidth } from './sidebar/usePhoneWidth.ts'
@@ -119,18 +119,17 @@ function Journal() {
 
   // An empty hash is not a destination. Send it to the account he used last — or the first not archived — at its
   // current month, or to the accounts screen when there is none; replacing the entry, so `#/` never becomes a place
-  // the back button returns to.
+  // the back button returns to. Only if it is empty still when the accounts answer (`land`, D-1183).
   useEffect(() => {
-    if (window.location.hash !== '' && window.location.hash !== '#/') return
-
     const controller = new AbortController()
-    listAccounts(controller.signal)
-      .then((accounts) => { navigateReplacing(landingRoute(accounts, readLastAccount(() => window.localStorage), localDay())) })
-      .catch(() => {
-        // The accounts screen shows the real error; landing there is the right fallback.
-        navigateReplacing({ name: 'accounts' })
-      })
-
+    void land({
+      hash: () => window.location.hash,
+      accounts: () => listAccounts(controller.signal),
+      lastId: () => readLastAccount(() => window.localStorage),
+      today: () => localDay(),
+      left: controller.signal,
+      go: navigateReplacing,
+    })
     return () => { controller.abort() }
   }, [])
 
