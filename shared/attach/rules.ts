@@ -1,27 +1,24 @@
 import { attachMeaning, ATTACH_LINK_COLUMNS, placedByItsLink, type AttachLinkField } from '../card-kinds/attach.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
-import { compareCards } from '../card-order.ts'
+import { compareKeys, listKey, type FeedCard } from '../feed-move/order.ts'
 
 /**
  * **Whether one card may be drawn under another, and what the drop writes** (LIVE-1 AMENDMENT A, owner's rulings of
  * 2026-11-02 14:39 and 14:42). Pure: the server asks it before it writes (and is the authority), the client before it
  * lets a drop land or lists a card under «وصل کردن به…» — one rule, so the two cannot disagree.
  *
- * - **Upward only** (A 2): the card it is dropped on must be older — strictly before it in the order the day is drawn
- *   in (`compareCards`). The day's order never changes; attaching only nests.
+ * - **Upward only** (A 2): the card it is dropped on must be older — strictly before it in the order the day is READ in
+ *   (`listKey`, FEED-MOVE-1, D-1180): its time, or the place he moved it to. Attaching changes no place; it only nests.
  * - Both of one account and one journal day, neither in the bin, never itself, and never under its own descendant —
  *   a time edited after an attach could otherwise close a loop, so the chain is walked, not trusted.
  * - **A #live is never dragged**: its place is its own trade (`placedByItsLink`).
  * - **One gesture, one meaning** (A 5a): where the two kinds have a link (`attachMeaning`), the drop sets it — or is
  *   refused when the link is not his to set and names another card.
  */
-export interface AttachCard {
-  readonly id: string
+export interface AttachCard extends FeedCard {
   readonly kind: CardKindId
   readonly account_id: string
   readonly day: string
-  readonly occurred_at: string
-  readonly sort_index: number
   readonly deleted_at: string | null
   readonly analysis_card_id: string | null
   readonly from_plan_card_id: string | null
@@ -44,17 +41,27 @@ function linkOf(card: AttachCard, column: (typeof ATTACH_LINK_COLUMNS)[AttachLin
   return card[column]
 }
 
-/**
- * Why `child` may not be drawn under `parent` — or null. `parentChain` is the ids from `parent` upward through its own
- * `attached_to_card_id`s (the caller walks it: the server in SQL, the client in the day it holds).
- */
-export function attachRefusal(child: AttachCard, parent: AttachCard, parentChain: readonly string[]): AttachRefusal | null {
+/** What the caller read for the rule: the server in SQL, the client in the day it holds. */
+export interface AttachFacts {
+  /** The ids from `parent` upward through its own `attached_to_card_id`s. */
+  readonly parentChain: readonly string[]
+  /** The day's live cards, all of them — never only those a filter shows: what `listKey` reads. */
+  readonly day: readonly FeedCard[]
+  /**
+   * `undo`: the fifteen seconds after a detach, putting back what it took out — asked everything but the direction, for a parent
+   * re-timed or moved since would refuse its own child (D-1180). Every other attach is `whole`.
+   */
+  readonly asked: 'whole' | 'undo'
+}
+
+/** Why `child` may not be drawn under `parent` — or null. */
+export function attachRefusal(child: AttachCard, parent: AttachCard, { parentChain, day, asked }: AttachFacts): AttachRefusal | null {
   if (child.id === parent.id) return 'SELF'
   if (placedByItsLink(child.kind)) return 'PLACED_BY_LINK'
   if (child.deleted_at !== null || parent.deleted_at !== null) return 'DELETED'
   if (child.account_id !== parent.account_id) return 'OTHER_ACCOUNT'
   if (child.day !== parent.day) return 'OTHER_DAY'
-  if (compareCards(parent, child) >= 0) return 'NOT_ABOVE'
+  if (asked === 'whole' && compareKeys(listKey(parent, day), listKey(child, day)) >= 0) return 'NOT_ABOVE'
   if (parentChain.includes(child.id)) return 'CYCLE'
   const meaning = attachMeaning(child.kind, parent.kind)
   if (meaning.link === null || meaning.rule === 'set-and-clear') return null
@@ -66,12 +73,17 @@ export function attachRefusal(child: AttachCard, parent: AttachCard, parentChain
   return 'LINK_NOT_HIS'
 }
 
-/** **The link an allowed drop sets** — null when the pair is narrative, or the link already names the other card. */
-export function attachLinkWrite(child: AttachCard, parent: AttachCard): LinkWrite | null {
+/**
+ * **The link an allowed drop sets** — null when the pair is narrative, or the link already names the other card. The undo of a
+ * detach sets only an empty one: the detach cleared it while it named this card (`detachLinkClear`), so one that names another
+ * was never taken out, and stays (D-1180).
+ */
+export function attachLinkWrite(child: AttachCard, parent: AttachCard, asked: AttachFacts['asked'] = 'whole'): LinkWrite | null {
   const meaning = attachMeaning(child.kind, parent.kind)
   if (meaning.link === null) return null
   const [holder, other] = meaning.holder === 'child' ? [child, parent] : [parent, child]
-  if (linkOf(holder, meaning.column) === other.id) return null
+  const current = linkOf(holder, meaning.column)
+  if (current === other.id || (asked === 'undo' && current !== null)) return null
   return { cardId: holder.id, field: meaning.link, column: meaning.column, value: other.id }
 }
 

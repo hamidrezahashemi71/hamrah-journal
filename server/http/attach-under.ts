@@ -1,4 +1,4 @@
-import type { AttachRefusal } from '../../shared/attach/rules.ts'
+import type { AttachFacts, AttachRefusal } from '../../shared/attach/rules.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { decideAttach } from '../domain/attach/decide.ts'
@@ -25,11 +25,11 @@ export class UnderRefused extends Error {
   }
 }
 
-/** Answers the child as it now stands. Call inside the caller's transaction. */
-export function attachUnder(db: Db, childId: string, parentId: string, at: string): Card {
+/** Answers the child as it now stands. Call inside the caller's transaction. Only the attachment route's undo of a detach asks less than `whole`. */
+export function attachUnder(db: Db, childId: string, parentId: string, at: string, asked: AttachFacts['asked'] = 'whole'): Card {
   const child = cards.getCard(db, childId)
   if (child === null) throw new Error(`the card ${childId} to be drawn under ${parentId} is not live`)
-  const decision = decideAttach(child, cards.getCard(db, parentId), attachmentChain(db, parentId))
+  const decision = decideAttach(child, cards.getCard(db, parentId), { parentChain: attachmentChain(db, parentId), day: cards.listCardsByDay(db, child.account_id, child.day), asked })
   if (decision.refusal !== null) throw new UnderRefused(decision.refusal)
   const { link } = decision
   if (link?.field === 'drawnFrom') cards.updateCard(db, link.cardId, { analysis_card_id: link.value }, at, BY_OWNER)

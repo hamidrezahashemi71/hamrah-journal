@@ -1,6 +1,7 @@
 /**
  * **The day's cards as the feed draws them: each card, then the cards drawn under it** (LIVE-1 AMENDMENT A) — the one
- * order the feed, the read screen's ←/→ and `day.md` all follow, so the three cannot tell the day differently.
+ * nesting the feed, the read screen's ←/→ and `day.md` all follow, so the three cannot tell the day differently. The first two
+ * hand it the day in his reading order (`feedThreads`, FEED-MOVE-1, D-1180); `day.md` in time order, always.
  *
  * Grouped under the parent, not left in place: upward-only attach (A 2) keeps the day chronological only if a child is
  * drawn right under the older card it hangs from — a parent, then its children in their own time order, each followed
@@ -26,7 +27,7 @@ interface Nestable {
   readonly attached_to_card_id: string | null
 }
 
-/** `cards` in the day's order (the server's `ORDER`); the answer is every card once, threaded. */
+/** `cards` in the order the caller reads the day in; the answer is every card once, threaded. */
 export function threadCards<T extends Nestable>(cards: readonly T[]): ThreadedCard<T>[] {
   const ids = new Set(cards.map((card) => card.id))
   const under = new Map<string, T[]>()

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { Card } from '../../shared/schemas/card.ts'
+import { setMovedTo } from '../repository/card-feed-place.ts'
 import { listRevisions } from '../repository/card-revisions.ts'
 import { createCard, getCard, listAllCards } from '../repository/cards.ts'
+import { deleteCard, restoreCard } from '../repository/deleted-cards.ts'
 import { makeResultCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
@@ -11,7 +13,8 @@ import { createApp } from './app.ts'
  * **One card drawn under an older one, through the route his drag and his «…» call** (LIVE-1 AMENDMENT A) — upward only,
  * and the drop writes exactly what the pair means and nothing else: the whole rows of both cards are compared before
  * and after. Red-proofs, each against this file alone: the route's refusal skipped (the downward case's rows red); the
- * plan link written to the parent as well (the narrative case red); a detach clearing a trade's plan (its case red).
+ * plan link written to the parent as well (the narrative case red); a detach clearing a trade's plan (its case red). The undo's
+ * and the places' (D-1180): the undo asked the direction; asked nothing; taken while the card hangs under another; the day not read.
  */
 let temp: TempDb
 let app: ReturnType<typeof createApp>
@@ -48,6 +51,10 @@ async function card(accountId: string, kind: string, time: string, more: Record<
 }
 
 const attach = (childId: string, parentId: string) => send('PUT', `/api/cards/${childId}/attachment`, { parent_id: parentId })
+/** The fifteen seconds' undo of a detach, as the strip sends it. */
+const undo = (childId: string, parentId: string) => send('PUT', `/api/cards/${childId}/attachment`, { parent_id: parentId, undo: true })
+const detach = async (childId: string): Promise<void> => { expect((await send('DELETE', `/api/cards/${childId}/attachment`)).status).toBe(200) }
+const edit = async (cardId: string, patch: Record<string, unknown>): Promise<void> => { expect((await send('PATCH', `/api/cards/${cardId}`, patch)).status).toBe(200) }
 const rows = (): Record<string, Card> => Object.fromEntries(listAllCards(temp.db).map((one) => [one.id, one]))
 /** What changed on each card between two reads — `updated_at` left out: it moves with any edit, and says nothing of which. */
 function changed(before: Record<string, Card>, after: Record<string, Card>): Record<string, Record<string, unknown>> {
@@ -167,5 +174,105 @@ describe('one gesture, one meaning (A 5a): the pair sets exactly its column', ()
 
     expect((await attach(plan.id, analysis.id)).status).toBe(200) // the undo is the same drop
     expect(getCard(temp.db, plan.id)).toMatchObject({ attached_to_card_id: analysis.id, analysis_card_id: analysis.id })
+  })
+})
+
+describe('older in the list — a card he moved (FEED-MOVE-1, D-1180)', () => {
+  it('an analysis he put before two older plans takes one, sets its «from the analysis», and no longer goes under them', async () => {
+    const accountId = await account()
+    const plan = await card(accountId, 'PLAN', '13:16')
+    const analysis = await card(accountId, 'ANALYSIS', '13:20')
+    expect(await (await attach(plan.id, analysis.id)).json()).toMatchObject({ refusal: 'NOT_ABOVE' })
+    setMovedTo(temp.db, analysis.id, { at: `${DAY}T09:46:00.000Z`, index: plan.sort_index - 0.5 })
+    const before = rows()
+    expect(await (await attach(analysis.id, plan.id)).json()).toMatchObject({ refusal: 'NOT_ABOVE' })
+    expect(changed(before, rows())).toEqual({})
+    expect((await attach(plan.id, analysis.id)).status).toBe(200)
+    expect(changed(before, rows())).toEqual({ [plan.id]: { attached_to_card_id: analysis.id, analysis_card_id: analysis.id } })
+  })
+
+  it('a card that hangs under one he moved later is later with it: nothing written between goes under it', async () => {
+    const accountId = await account()
+    const root = await card(accountId, 'NOTE', '13:00')
+    const under = await card(accountId, 'NOTE', '13:05')
+    const between = await card(accountId, 'NOTE', '13:20')
+    expect((await attach(under.id, root.id)).status).toBe(200)
+    setMovedTo(temp.db, root.id, { at: `${DAY}T11:30:00.000Z`, index: 9.5 }) // 15:00
+    expect(await (await attach(between.id, under.id)).json()).toMatchObject({ refusal: 'NOT_ABOVE' })
+  })
+})
+
+describe('the fifteen seconds after a detach put back what it took out (D-1180)', () => {
+  async function pair(): Promise<{ accountId: string; parent: Card; child: Card }> {
+    const accountId = await account()
+    const parent = await card(accountId, 'NOTE', '14:00')
+    const child = await card(accountId, 'NOTE', '14:02')
+    expect((await attach(child.id, parent.id)).status).toBe(200)
+    return { accountId, parent, child }
+  }
+
+  // His own day, 2026-11-30: N-P8GMW (14:02) hung under N-K382R, whose time he had changed to 14:21 — «بازگردانی» refused it.
+  it('under a parent he re-timed past it, and under one he moved past it', async () => {
+    const { parent, child } = await pair()
+    for (const act of [() => edit(parent.id, { occurred_at: `${DAY}T14:21:00+03:30` }), () => Promise.resolve(setMovedTo(temp.db, parent.id, { at: `${DAY}T12:00:00.000Z`, index: 9.5 }))]) {
+      await act()
+      const before = rows()
+      await detach(child.id)
+      expect(await (await attach(child.id, parent.id)).json(), 'a drop is still asked the direction').toMatchObject({ refusal: 'NOT_ABOVE' })
+      expect((await undo(child.id, parent.id)).status).toBe(200)
+      expect(changed(before, rows()), 'as it was, whole').toEqual({})
+    }
+  })
+
+  it('of a plan’s analysis: its link with it — or, when the plan names another by then, the nesting alone', async () => {
+    const accountId = await account()
+    const plan = await card(accountId, 'PLAN', '10:00')
+    const [first, second] = [await card(accountId, 'ANALYSIS', '10:10'), await card(accountId, 'ANALYSIS', '10:20')]
+    for (const analysis of [first, second]) expect((await attach(analysis.id, plan.id)).status).toBe(200)
+    for (const analysis of [second, first]) { // the plan is from the second; then, its link put back, it still is
+      const before = rows()
+      await detach(analysis.id)
+      expect((await undo(analysis.id, plan.id)).status).toBe(200)
+      expect(changed(before, rows()), 'as it was, whole').toEqual({})
+    }
+    expect(getCard(temp.db, plan.id)?.analysis_card_id).toBe(second.id)
+  })
+
+  it('is refused for everything else a drop is, writing nothing', async () => {
+    const { accountId, parent, child } = await pair()
+    await detach(child.id)
+    const before = rows()
+    const same = (): void => { expect(changed(before, rows())).toEqual({}) }
+
+    deleteCard(temp.db, parent.id, '2026-11-02T15:00:00+03:30')
+    expect((await undo(child.id, parent.id)).status, 'in the bin').toBe(404)
+    restoreCard(temp.db, parent.id)
+    same()
+
+    expect((await attach(parent.id, child.id)).status, 'older cards only').toBe(409)
+    await edit(parent.id, { occurred_at: `${DAY}T14:30:00+03:30` })
+    expect((await attach(parent.id, child.id)).status).toBe(200)
+    expect(await (await undo(child.id, parent.id)).json(), 'its parent hangs under it by now').toMatchObject({ refusal: 'CYCLE' })
+    await detach(parent.id)
+
+    await edit(parent.id, { day: '2026-11-03' })
+    expect(await (await undo(child.id, parent.id)).json()).toMatchObject({ refusal: 'OTHER_DAY' })
+    expect(getCard(temp.db, child.id)).toMatchObject({ attached_to_card_id: null })
+
+    const [first, second] = [await card(accountId, 'PLAN', '10:00'), await card(accountId, 'PLAN', '10:01')]
+    const trade = await card(accountId, 'TRADE', '10:30', { from_plan_card_id: first.id })
+    expect(await (await undo(trade.id, second.id)).json()).toMatchObject({ refusal: 'LINK_ELSEWHERE' })
+  })
+
+  it('never re-hangs a card: one drawn under another by now stays there, and a body that says anything else is refused', async () => {
+    const { accountId, parent, child } = await pair()
+    const other = await card(accountId, 'NOTE', '13:00')
+    await detach(child.id)
+    expect((await attach(child.id, other.id)).status).toBe(200)
+    const before = rows()
+    const refused = await undo(child.id, parent.id)
+    expect([refused.status, await refused.json()]).toEqual([409, { error: 'this card was drawn under another one since' }])
+    expect((await send('PUT', `/api/cards/${child.id}/attachment`, { parent_id: parent.id, undo: false })).status).toBe(400)
+    expect(changed(before, rows())).toEqual({})
   })
 })

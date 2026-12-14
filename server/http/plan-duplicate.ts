@@ -92,6 +92,7 @@ export function duplicatePlan(deps: DuplicateDeps, id: string, { language }: z.i
     sortIndex: nextSortIndex(cards.getMaxSortIndex(db, source.account_id, localDay(instant))),
     sourceParent: source.attached_to_card_id === null ? null : cards.getCard(db, source.attached_to_card_id),
     chainOf: (card) => attachmentChain(db, card),
+    day: cards.listCardsByDay(db, source.account_id, localDay(instant)),
   })
   if (place === null) throw new DuplicateRefused('this plan cannot take a card under it, so it was not duplicated')
   const origin = place.parentId === null ? originLineOf(language, source.ref) : null

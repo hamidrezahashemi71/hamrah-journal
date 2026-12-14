@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { attachRefusal } from '../../../shared/attach/rules.ts'
+import { attachRefusal, type AttachFacts } from '../../../shared/attach/rules.ts'
 import { placedByItsLink } from '../../../shared/card-kinds/attach.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast, type MenuPoint } from '../../design/index.ts'
-import { OWN_CLICK_SELECTOR } from '../cards/index.ts'
+import { OWN_CLICK_SELECTOR, useDayCards } from '../cards/index.ts'
 import { DELETE_WINDOW_MS } from '../cards/deletion/deletionWindow.ts'
 import strip from '../cards/deletion/UndoDeleteStrip.module.css'
 import { AttachRefused, attachCard, detachCard } from './api.ts'
@@ -23,8 +23,9 @@ export { useNesting } from './nesting.ts'
  * own rule, against the day the list holds), the «…» menu's list, and the fifteen seconds after a detach.
  *
  * - **Onto an older card only**: a row takes a drop only when its card is older — above it in the day as it happened,
- *   below it when the day is drawn newest first (UX-10A item 2): the rule is time, never the place on screen. Anywhere
- *   else nothing is prevented, so the browser shows its own "no", and the drop never happens.
+ *   below it when the day is drawn newest first (UX-10A item 2): the rule is the day's reading order (`listKey`, D-1180),
+ *   never the side on screen, and it reads the whole day, whatever a filter leaves of it. Anywhere else nothing is
+ *   prevented, so the browser shows its own "no", and the drop never happens.
  * - **A detach is at once, with fifteen seconds to undo** (P5's deletion window — the same constant, the same strip's
  *   look): undo draws it back under the same card, which restores the link the detach cleared.
  * - Every press says what it did (S4): an attach a toast, a detach the strip, a refusal its reason.
@@ -45,6 +46,7 @@ export function AttachLayer({ cards, enabled, children }: { cards: readonly Card
   const [now, setNow] = useState(() => Date.now())
   const [menu, setMenu] = useState<{ readonly card: Card; readonly at: MenuPoint } | null>(null)
   const composes = useComposeUnder() !== undefined
+  const day = useDayCards()
 
   useEffect(() => {
     if (undo === null) return undefined
@@ -56,14 +58,15 @@ export function AttachLayer({ cards, enabled, children }: { cards: readonly Card
     return () => { clearInterval(timer) }
   }, [undo])
 
-  const refusal = (child: Card, parent: Card) => attachRefusal(child, parent, chainOf(cards, parent.id))
+  const refusal = (child: Card, parent: Card) => attachRefusal(child, parent, { parentChain: chainOf(day, parent.id), day, asked: 'whole' })
   const failed = (cause: unknown): void => {
     const text = cause instanceof AttachRefused ? words.refused[cause.refusal] : words.saveError
     say({ key: 'card-attach', tone: 'error', text })
   }
-  const attach = (card: Card, parent: Card): void => {
-    attachCard(card.id, parent.id).then(() => { say({ key: 'card-attach', tone: 'success', text: words.attached }) }, failed)
+  const put = (card: Card, parent: Card, asked: AttachFacts['asked']): void => {
+    attachCard(card.id, parent.id, asked).then(() => { say({ key: 'card-attach', tone: 'success', text: words.attached }) }, failed)
   }
+  const attach = (card: Card, parent: Card): void => { put(card, parent, 'whole') }
   const detach = (card: Card): void => {
     detachCard(card.id).then((parentId) => {
       const at = Date.now()
@@ -120,7 +123,7 @@ export function AttachLayer({ cards, enabled, children }: { cards: readonly Card
     detach,
   }
 
-  const undone = cards.find((card) => card.id === undo?.cardId)
+  const undone = day.find((card) => card.id === undo?.cardId)
   return (
     <NestingContext value={enabled ? nesting : null}>
       {children}
@@ -133,8 +136,8 @@ export function AttachLayer({ cards, enabled, children }: { cards: readonly Card
             size="sm"
             onClick={() => {
               setUndo(null)
-              const parent = cards.find((card) => card.id === undo.parentId)
-              if (undone !== undefined && parent !== undefined) attach(undone, parent)
+              const parent = day.find((card) => card.id === undo.parentId)
+              if (undone !== undefined && parent !== undefined) put(undone, parent, 'undo')
             }}
           >
             {words.undo}

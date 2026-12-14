@@ -4,6 +4,7 @@ import { UpdateCardInputSchema } from '../../shared/schemas/card-input.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { REVISION_HEADER } from '../../shared/card-revisions/header.ts'
 import { createAccount } from '../repository/accounts.ts'
+import { setMovedTo } from '../repository/card-feed-place.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
 import { listRevisions } from '../repository/card-revisions.ts'
 import { createCard, getCard, listAllCards } from '../repository/cards.ts'
@@ -163,6 +164,16 @@ describe('the drag’s own route, on the same sequence', () => {
 })
 
 describe('refused, with nothing written — no card, no link, no line', () => {
+  // FEED-MOVE-1 (D-1180): "before its parent" is before where the list draws it — what the form's own default reads too.
+  it('a card before the place he moved its parent to; taken the second after it', async () => {
+    const accountId = await account()
+    const plan = await card(accountId, 'PLAN', '10:00')
+    setMovedTo(temp.db, plan.id, { at: '2026-11-02T08:30:00.000Z', index: 9.5 }) // 12:00
+    expect(await refused(() => post(accountId, 'NOTE', '11:59', { under_card_id: plan.id }), 409)).toMatchObject({ refusal: 'NOT_ABOVE' })
+    const response = await post(accountId, 'NOTE', '12:00', { occurred_at: `${DAY}T12:00:01+03:30`, under_card_id: plan.id })
+    expect(response.status, await response.clone().text()).toBe(201)
+  })
+
   it('a card before its parent, on another day, of another account', async () => {
     const accountId = await account()
     const other = await account('Other')

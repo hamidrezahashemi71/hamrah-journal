@@ -2,10 +2,11 @@ import { useState } from 'react'
 
 import { placedByItsLink } from '../../../shared/card-kinds/attach.ts'
 import { kindsMadeUnder } from '../../../shared/card-kinds/made-under.ts'
-import { compareCards } from '../../../shared/card-order.ts'
+import { compareKeys, listKey } from '../../../shared/feed-move/order.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { HeaderMenuAction, HeaderMenuCheck, HeaderMenuFold, HeaderMenuNote, HeaderMenuSeparator, IconButton } from '../../design/index.ts'
+import { useDayCards } from '../cards/index.ts'
 import { useKindName } from '../cards/kinds/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { ATTACH_WORDS } from './locale/index.ts'
@@ -34,18 +35,19 @@ export function UnderEntries({ card, before }: { card: Card; before?: () => void
  * draws it under that card; un-ticking the one it is under takes it out, with the strip's fifteen seconds. **Folded by
  * default** (UX-10A item 1, his brief): one press opens the list — on a long day its cards no longer fill the menu.
  * **Newest first, each row its time, kind and reference** (UX-11 item 4, D-1041; his answer: `11:55 · Plan · P-NKA0D`):
- * the card nearest in time is the one he most often means, and a reference tells two cards of one minute apart.
+ * the card nearest in the list is the one he most often means, and a reference tells two cards of one minute apart.
  * **Above it, the cards he can make under this one** (UX-12 item 7) — on every card, a #live's own place left to its trade.
  */
 export function AttachMenuSection({ card }: { card: Card }) {
   const nesting = useNesting()
   const words = useWords(ATTACH_WORDS)
   const nameOf = useKindName()
+  const day = useDayCards()
   const [open, setOpen] = useState(false)
   if (nesting === null) return null
   const entries = <><HeaderMenuSeparator /><UnderEntries card={card} /></>
   if (placedByItsLink(card.kind)) return entries
-  const parents = [...nesting.parentsOf(card)].sort((a, b) => compareCards(b, a))
+  const parents = [...nesting.parentsOf(card)].sort((a, b) => compareKeys(listKey(b, day), listKey(a, day)))
   return (
     <>
       {entries}

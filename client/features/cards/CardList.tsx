@@ -1,4 +1,4 @@
-import { orderThreads, threadCards } from '../../../shared/attach/thread.ts'
+import { feedThreads } from '../../../shared/feed-move/order.ts'
 import { isUntouchedDraft } from '../../../shared/card-kinds/draft.ts'
 import { getCardKind, kindRecordedFrom } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
@@ -49,8 +49,8 @@ import type { CardListVariant } from '../sim/player/twin.ts'
 import type { PrepCardView } from '../../../shared/prep/view.ts'
 
 /**
- * A day's cards, in order — each card, then the cards drawn under it (`threadCards`, LIVE-1 AMENDMENT A); newest thread
- * first unless he turned it (`orderThreads`, UX-10A item 2).
+ * A day's cards, in order — each card, then the cards drawn under it (LIVE-1 AMENDMENT A), a card he moved where he put it
+ * (FEED-MOVE-1); newest thread first unless he turned it (UX-10A item 2): `feedThreads`, the read screen's own.
  *
  * **There is not one card-kind name in this file, and there must never be.** It looks a definition up in the shared
  * registry and a View up in the client registry, and renders whatever comes back. That is the whole acceptance
@@ -101,7 +101,7 @@ function Rows(props: CardListProps) {
       {/* An ordered list, because that is what a day of a journal is: the order carries meaning and
           the count is worth announcing. Each View renders an <article> inside its <li>. */}
       <ol className={styles.list} {...pairHover}>
-        {orderThreads(threadCards(cards), order).map(({ card, visualDepth }) => {
+        {feedThreads(cards, order).map(({ card, visualDepth }) => {
           const definition = getCardKind(card.kind)
           const { View, Summary } = getCardKindUi(card.kind)
           const folded = folds.isFolded(card.id)

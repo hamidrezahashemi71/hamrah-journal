@@ -26,5 +26,5 @@ export function childOpening(now: Date, day: string, parentInstant: string): Ope
   return { time: clockTime(parentInstant), date: instantDateOf(parentInstant, day), keep: parentInstant }
 }
 
-/** The instant of the card a new one is being made under; null for every other form. Provided by `CardFormBody`. */
+/** The instant of the card a new one is being made under, where the list draws it (`listInstant`); null for every other form. Provided by `CardFormBody`. */
 export const ParentInstantContext = createContext<string | null>(null)

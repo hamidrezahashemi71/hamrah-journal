@@ -120,6 +120,24 @@ const bytes = (file: string): string => fs.readFileSync(path.join(temp.mediaRoot
 const pictures = (cardId: string): string[] => listImagesByCard(temp.db, cardId).map((one) => bytes(one.file_path))
 
 describe('a duplicate has every field of its source, and an order state of its own: none', () => {
+  // FEED-MOVE-1 (D-1180): drawn under its source, so never before where the list draws that — and the attach agrees.
+  it('of a plan he moved later in the day: under it, the second after its place', async () => {
+    const source = plan()
+    setMovedTo(temp.db, source.id, { at: `${DAY}T12:30:00.000Z`, index: 7.5 }) // 16:00, hours after now
+    const made = await duplicated(source.id)
+    expect(made).toMatchObject({ day: DAY, attached_to_card_id: source.id, moved_to_at: null, moved_to_index: null })
+    expect(Date.parse(made.occurred_at)).toBe(Date.parse(`${DAY}T12:30:01Z`))
+  })
+
+  it('of a plan that hangs under an analysis he moved later: the same, for the list draws the plan there too', async () => {
+    const analysis = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.ANALYSIS, { day: DAY, sort_index: 50 }), BY_OWNER)
+    const source = plan({ attached_to_card_id: analysis.id })
+    setMovedTo(temp.db, analysis.id, { at: `${DAY}T12:30:00.000Z`, index: 7.5 })
+    const made = await duplicated(source.id)
+    expect(made).toMatchObject({ day: DAY, attached_to_card_id: source.id })
+    expect(Date.parse(made.occurred_at)).toBe(Date.parse(`${DAY}T12:30:01Z`))
+  })
+
   it('each column as it is — but what is MetaTrader’s, a press’s own or the create’s', async () => {
     const source = plan()
     setTackPlace(temp.db, source.id, 1) // his tack is the day's, and the source's alone (DAY-PIN-1)

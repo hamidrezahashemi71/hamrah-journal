@@ -6,14 +6,15 @@ import { decideAttach } from './decide.ts'
 
 /**
  * UX-12 item 7 (D-1115): the decision with no database. Red-proofs, each against this file alone: a parent that is not there
- * allowed; the refusal not asked; the link of an allowed pair dropped; the chain not handed on.
+ * allowed; the refusal not asked; the link of an allowed pair dropped; the chain, the day or what is asked not handed on.
  */
 const { ANALYSIS, PLAN, TRADE, NOTE, LIVE } = CARD_KINDS
 const card = (id: string, kind: AttachCard['kind'], minute: string, more: Partial<AttachCard> = {}): AttachCard => ({
   id, kind, account_id: 'a', day: '2026-12-01', occurred_at: `2026-12-01T10:${minute}:00+03:30`, sort_index: Number(minute),
-  deleted_at: null, analysis_card_id: null, from_plan_card_id: null, settles_card_id: null, live_of_card_id: null, ...more,
+  deleted_at: null, analysis_card_id: null, from_plan_card_id: null, settles_card_id: null, live_of_card_id: null,
+  attached_to_card_id: null, moved_to_at: null, moved_to_index: null, ...more,
 })
-const decide = (child: AttachCard, parent: AttachCard | null, chain: readonly string[] = parent === null ? [] : [parent.id]) => decideAttach(child, parent, chain)
+const decide = (child: AttachCard, parent: AttachCard | null, chain: readonly string[] = parent === null ? [] : [parent.id]) => decideAttach(child, parent, { parentChain: chain, day: [], asked: 'whole' })
 
 describe('decideAttach', () => {
   const trade = card('t', TRADE.id, '00')
@@ -42,5 +43,16 @@ describe('decideAttach', () => {
     expect(decide(note, card('later', TRADE.id, '20'))).toEqual({ refusal: 'NOT_ABOVE' })
     expect(decide(note, trade, ['t', 'n'])).toEqual({ refusal: 'CYCLE' })
     expect(decide(card('t2', TRADE.id, '10', { from_plan_card_id: 'other' }), card('p', PLAN.id, '00'))).toEqual({ refusal: 'LINK_ELSEWHERE' })
+  })
+
+  // FEED-MOVE-1 (D-1180).
+  it('hands on the day, and how much is asked', () => {
+    const later = card('later', TRADE.id, '20')
+    expect(decideAttach(note, later, { parentChain: ['later'], day: [], asked: 'undo' }), 'the undo of a detach: its parent was re-timed since').toEqual({ refusal: null, link: null })
+    const named = card('p', PLAN.id, '00', { analysis_card_id: 'another' })
+    expect(decideAttach(card('x', ANALYSIS.id, '10'), named, { parentChain: ['p'], day: [], asked: 'undo' }), 'a link the detach never took out').toEqual({ refusal: null, link: null })
+    const moved = card('root', TRADE.id, '00', { moved_to_at: new Date(Date.parse(later.occurred_at)).toISOString(), moved_to_index: 20.5 })
+    const under = { ...note, attached_to_card_id: 'root' }
+    expect(decideAttach(under, later, { parentChain: ['later'], day: [later, moved, under], asked: 'whole' }), 'drawn after it, under a card he moved').toEqual({ refusal: null, link: null })
   })
 })

@@ -1,4 +1,4 @@
-import type { AttachRefusal } from '../../../shared/attach/rules.ts'
+import type { AttachFacts, AttachRefusal } from '../../../shared/attach/rules.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { announced } from '../../app/dayChanged.ts'
 import { api } from '../../app/rpc.ts'
@@ -24,8 +24,9 @@ async function refusedOr<T>(response: Response): Promise<T> {
   return unwrap<T>(response)
 }
 
-export async function attachCard(cardId: string, parentId: string): Promise<void> {
-  await announced(refusedOr<{ child: Card | null }>(await api.api.cards[':id'].attachment.$put({ param: { id: cardId }, json: { parent_id: parentId } })))
+/** `undo` is the detach strip's alone: what the detach took out goes back, whatever became of the parent's time or place since (D-1180). */
+export async function attachCard(cardId: string, parentId: string, asked: AttachFacts['asked'] = 'whole'): Promise<void> {
+  await announced(refusedOr<{ child: Card | null }>(await api.api.cards[':id'].attachment.$put({ param: { id: cardId }, json: { parent_id: parentId, ...(asked === 'undo' ? { undo: true as const } : {}) } })))
 }
 
 /** The card it was drawn under, for the fifteen seconds' undo. */

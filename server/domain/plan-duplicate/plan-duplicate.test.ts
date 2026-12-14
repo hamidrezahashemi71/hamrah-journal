@@ -93,11 +93,11 @@ describe('when it is offered', () => {
 describe('where it is written', () => {
   const card = (id: string, time: string, more: Partial<Card> = {}): Card => ({
     id, kind: PLAN.id, account_id: 'a', day: '2026-12-01', occurred_at: `2026-12-01T${time}+03:30`, sort_index: 0, deleted_at: null,
-    analysis_card_id: null, from_plan_card_id: null, settles_card_id: null, live_of_card_id: null, attached_to_card_id: null, ...more,
+    analysis_card_id: null, from_plan_card_id: null, settles_card_id: null, live_of_card_id: null, attached_to_card_id: null, moved_to_at: null, moved_to_index: null, ...more,
   }) as unknown as Card
   const at = '2026-12-01T13:00:05+03:30'
   const place = (of: Card, parent: Card | null = null, today = '2026-12-01') =>
-    duplicatePlace({ at, today, sortIndex: 9, source: of, sourceParent: parent, chainOf: (id) => (id === of.id && parent !== null ? [of.id, parent.id] : [id]) })
+    duplicatePlace({ at, today, sortIndex: 9, source: of, sourceParent: parent, day: parent === null ? [of] : [of, parent], chainOf: (id) => (id === of.id && parent !== null ? [of.id, parent.id] : [id]) })
 
   it('under its source, at now', () => {
     expect(place(card('s', '10:00:00'))).toEqual({ day: '2026-12-01', occurred_at: at, parentId: 's' })
@@ -105,6 +105,13 @@ describe('where it is written', () => {
 
   it('under a source written for later: at that source’s own moment', () => {
     expect(place(card('s', '15:30:00'))).toEqual({ day: '2026-12-01', occurred_at: '2026-12-01T15:30:00+03:30', parentId: 's' })
+  })
+
+  // FEED-MOVE-1 (D-1180): at now, it would stand before the plan it is drawn under, and the attach would refuse it.
+  it('under a source he moved later in the day: the second after where it is drawn', () => {
+    const made = place(card('s', '10:00:00', { moved_to_at: '2026-12-01T12:00:00.000Z', moved_to_index: 4.5 })) // 15:30 in Tehran
+    expect(made).toMatchObject({ day: '2026-12-01', parentId: 's' })
+    expect(Date.parse(made?.occurred_at ?? '')).toBe(Date.parse('2026-12-01T12:00:01Z'))
   })
 
   it('a duplicate of a duplicate goes under the same source — one level only', () => {

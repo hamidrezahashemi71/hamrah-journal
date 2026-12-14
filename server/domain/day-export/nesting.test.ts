@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../../shared/card-kinds/index.ts'
+import { feedThreads } from '../../../shared/feed-move/order.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
 import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
@@ -16,7 +17,7 @@ import { dayMarkdown, type DayExport } from './markdown.ts'
  * its parent's, in the feed's own order — and **a #live with its event** (it enters the AI export and, through the
  * evening pack, the day review: the owner's ruling of 2026-11-02 14:35). Worked by hand. Red-proofs, each against this
  * file alone: the sections written flat (the structure case red); the values left out of a #live's lines (its case red);
- * the draft mark dropped (its case red).
+ * the draft mark dropped (its case red); the cards read in the list's order (the moved card's case red).
  */
 const ACCOUNT = testId('account')
 const DAY = '2026-11-02'
@@ -68,6 +69,16 @@ describe('day.md — the day as the feed draws it', () => {
     const section = cardsSection(dayMarkdown({ ...base, cards: flat }))
     expect(section.split('\n').filter((line) => line.startsWith('>'))).toEqual([])
     expect(section.split('\n').filter((line) => line.startsWith('### '))).toEqual([`### 13:30 #trade ${ref(trade)}`, `### 13:50 #note ${ref(result)}`, `### 14:21 #live ${ref(live)} (draft)`, `### 14:40 #note ${ref(note)}`])
+  })
+})
+
+describe('day.md — a card he moved in the list (FEED-MOVE-1, D-1180)', () => {
+  // The file is what an AI judges him by: was the analysis before the plan? The time answers, never his reading order.
+  it('is written where its time puts it: byte for byte the day before the move', () => {
+    const place = { moved_to_at: '2026-11-02T10:00:00.000Z', moved_to_index: -0.5 } // the trade's instant, before the trade
+    const moved = cards.map((card) => (card.id === result.id ? { ...card, ...place } : card))
+    expect(feedThreads(moved, 'oldest')[0]?.card.id, 'the list draws it first').toBe(result.id)
+    expect(dayMarkdown({ ...base, cards: moved })).toBe(dayMarkdown(base))
   })
 })
 

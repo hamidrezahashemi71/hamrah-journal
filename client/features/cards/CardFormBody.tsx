@@ -1,10 +1,12 @@
 import { useState, type RefObject } from 'react'
 
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import { listInstant } from '../../../shared/feed-move/order.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { CardFormTarget } from './CardFormDialog.tsx'
 import { ParentInstantContext } from './childOpening.ts'
 import { useCardFormSupply } from './CardFormSupply.ts'
+import { useDayCards } from './dayCards.ts'
 import { draftKey, draftSlot } from './draft.ts'
 import { FormUntouchedContext } from './formUntouched.ts'
 import { KindLabelContext } from './kindLabel.ts'
@@ -33,6 +35,7 @@ export function CardFormBody({ target, day, untouched, focus, onSubmit, onClose 
   onClose: () => void
 }) {
   const supply = useCardFormSupply()
+  const dayCards = useDayCards()
   // An existing card already knows its kind; a new one is told. Note the discriminant is `mode`,
   // not `kind` — in this codebase `kind` means *card kind*, and the lint rule that guards the
   // registry rightly objects to the word being borrowed for anything else.
@@ -53,7 +56,7 @@ export function CardFormBody({ target, day, untouched, focus, onSubmit, onClose 
   return (
     // The frame's "Add Plan" needs the label in the page's language; see `kindLabel.ts`.
     <FormUntouchedContext value={untouched}>
-    <KindLabelContext value={kindLabel}><ParentInstantContext value={parent?.occurred_at ?? null}>
+    <KindLabelContext value={kindLabel}><ParentInstantContext value={parent === undefined ? null : listInstant(parent, dayCards)}>
       <Form
         card={card}
         day={day}

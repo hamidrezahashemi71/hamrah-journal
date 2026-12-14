@@ -21,10 +21,12 @@ import { attachUnder, refusedBody, UnderRefused } from './attach-under.ts'
  *   plan's analysis through `updateCard`, a trade's plan through `linkTradeToPlan`, each a line of the history by him
  *   («دستی») — and the card is drawn under the other: `attachUnder`, the one sequence. Nothing else is written.
  * - `DELETE` — his detach: the nesting goes, and with it a link his drop may set and clear (a plan's analysis) while it
- *   still names that card; a trade's plan stays — write-once (11c′). The client's fifteen seconds put it back with a PUT.
+ *   still names that card; a trade's plan stays — write-once (11c′).
+ * - `PUT` with `undo` — the fifteen seconds after that detach (D-1180): asked all but the direction, for the parent's time may
+ *   have been edited or the parent moved since; and only while the card hangs under nothing, so it can never re-hang one.
  */
 const notFound = { error: 'not found' } as const
-const AttachSchema = z.strictObject({ parent_id: IdSchema })
+const AttachSchema = z.strictObject({ parent_id: IdSchema, undo: z.literal(true).optional() })
 
 export function attachRoutes({ db, now }: { db: Db; now: () => Date }) {
   const stamp = (): string => nowIsoWithOffset(now())
@@ -32,10 +34,12 @@ export function attachRoutes({ db, now }: { db: Db; now: () => Date }) {
   return new Hono()
     .put('/cards/:id/attachment', zValidator('json', AttachSchema), (c) => {
       const child = cards.getCard(db, c.req.param('id'))
-      const parent = cards.getCard(db, c.req.valid('json').parent_id)
+      const { parent_id: parentId, undo } = c.req.valid('json')
+      const parent = cards.getCard(db, parentId)
       if (child === null || parent === null) return c.json(notFound, 404)
+      if (undo === true && child.attached_to_card_id !== null) return c.json({ error: 'this card was drawn under another one since' }, 409)
       try {
-        db.transaction(() => { attachUnder(db, child.id, parent.id, stamp()) })()
+        db.transaction(() => { attachUnder(db, child.id, parent.id, stamp(), undo === true ? 'undo' : 'whole') })()
       } catch (cause: unknown) {
         if (cause instanceof UnderRefused) return c.json(refusedBody(cause.refusal), 409)
         throw cause
