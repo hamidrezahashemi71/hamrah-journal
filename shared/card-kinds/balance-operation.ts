@@ -44,6 +44,7 @@ export const balanceOperationKind = {
   madeUnder: 'none',
   duplicate: 'none',
   whilePaused: 'written',
+  moves: 'never',
   scenario: 'none',
   breakout: 'none',
   /** The amount, with its own sign: it is what the broker's balance moved by. */

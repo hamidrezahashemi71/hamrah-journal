@@ -96,6 +96,7 @@ export const COLUMN_NAMES = [
   'risk_typed_minor', 'risk_typed_at', // 0071
   'structural_cancel_price_scaled', 'structural_cancel_reason', 'plan_expiry_broker_minute', // 0079
   'day_tack', // 0087
+  'moved_to_index', 'moved_to_at', // 0091
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

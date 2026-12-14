@@ -48,6 +48,11 @@ export function getCardKind(id: CardKindId): CardKindDefinition {
   return CARD_KINDS[id]
 }
 
+/** Whether he may move a card of this kind in its day's list (FEED-MOVE-1, D-1179). */
+export function movesInDay(id: CardKindId): boolean {
+  return CARD_KINDS[id].moves === 'in-day'
+}
+
 /**
  * **The kind that is recorded from a card of this kind** — a trade, from a plan — or null when
  * nothing is. `linkedFrom` read backwards, so the "Record the trade" button knows which form to open

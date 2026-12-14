@@ -13,6 +13,7 @@ import {
   kindRecordedFrom,
   kindSettledBy,
   linkTargetsOf,
+  movesInDay,
   WRITABLE_KIND_LIST,
 } from './index.ts'
 import { AUTHORSHIP_COLUMNS } from '../schemas/card-authorship.ts'
@@ -383,6 +384,11 @@ describe('the card-kind registry', () => {
         expect(Object.hasOwn(kind.schema.shape, column), `${kind.id}.${column}`).toBe(isCopyable(kind.id))
       }
     }
+  })
+
+  // FEED-MOVE-1 (D-1179): what MetaTrader wrote stands at its own time. The table's CHECK names the same three, held equal by migrate-feed-move.integration.test.ts.
+  it('lets exactly what he writes be moved in its day: an ANALYSIS, a PLAN and a NOTE', () => {
+    expect(CARD_KIND_IDS.filter(movesInDay).toSorted()).toEqual(['ANALYSIS', 'NOTE', 'PLAN'])
   })
 
   it('gives every kind a non-empty label', () => {

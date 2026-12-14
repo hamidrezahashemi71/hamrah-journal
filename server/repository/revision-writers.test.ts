@@ -26,6 +26,7 @@ const WRITE = /\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE|DELETE\s+FROM)\s+(?:car
 const EXEMPT: Readonly<Record<string, string>> = {
   'server/repository/card-star.ts': '★ is not a card edit (D-594) — the owner ruled tags and stars out of the history',
   'server/repository/card-tack.ts': '«سنجاق» is not a card edit (DAY-PIN-1, D-1117) — the day’s mark, as ★ is',
+  'server/repository/card-feed-place.ts': 'where he moved a card to in its day’s list — structure, not an edit, as ★ (FEED-MOVE-1, D-1179); a time he edits is `updateCard`’s own line',
   'server/repository/plan-chart.ts': '«نمایش روی چارت» is not a card edit (D-961) — presentation, as ★ is: what the chart shows, not what happened',
   'server/repository/plan-trigger.ts': '«تریگر زد» is his press, not a card edit (UX-8 A2, D-978) — the stamp is on the card itself, and the export’s triggered_at',
   'server/repository/deleted-cards.ts': 'the bin: a delete or a restore is not a field change, and a card destroyed for good takes its history (cascade)',
@@ -35,6 +36,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'server/test-support/cards-before-0026.ts': 'test support: rows written raw into an older schema, which has no history table',
   'server/test-support/cards-before-0079.ts': 'test support: rows written raw into a journal before 0079 — the chain`s newest link, as cards-before-0026.ts',
   'server/test-support/cards-before-0087.ts': 'test support: rows written raw into a journal before 0087 — one link on from cards-before-0079.ts',
+  'server/test-support/cards-before-0091.ts': 'test support: rows written raw into a journal before 0091 — one link on from cards-before-0087.ts',
   'server/db/post-steps.ts': '0054’s and 0067’s backfills: a column the migration adds, filled once — the symbol of the answer the journal already held (D-871), each card’s reference id (D-975) — not an edit of his',
   'server/repository/card-marks.ts': 'his marks on the text — presentation, not an edit, as ★ (READ-1, 0058)',
   'server/repository/card-autosave.ts': 'the editor’s autosave: the text between two seals is not history — the seal (`updateCard`, diffed by `revisionBefore`) records it in one row (NOTE-1A, D-966)',

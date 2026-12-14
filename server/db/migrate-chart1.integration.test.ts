@@ -10,6 +10,7 @@ import { createAccount, deleteAccount } from '../repository/accounts.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
+import { insertCardBefore0091 } from '../test-support/cards-before-0091.ts'
 import { makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -91,7 +92,7 @@ describe('0089 on a journal that already exists', () => {
   })
 
   it('reads 0 in both new flags on every plan_chart_lines row it already held \u2014 no row moved', () => {
-    const plan = createCard(journal, makeCard(accountId, { kind: 'PLAN', day: '2026-12-03', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 364_050, stop_price_scaled: 363_000, target_price_scaled: 366_000 }), BY_OWNER)
+    const plan = insertCardBefore0091(journal, makeCard(accountId, { kind: 'PLAN', day: '2026-12-03', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 364_050, stop_price_scaled: 363_000, target_price_scaled: 366_000 }))
     journal.prepare('INSERT INTO plan_chart_lines (card_id, show_entry, show_stop, show_target, set_at) VALUES (?, 0, 1, 1, ?)').run(plan.id, AT)
     apply()
     expect(journal.prepare('SELECT * FROM plan_chart_lines').all()).toEqual([{ card_id: plan.id, show_entry: 0, show_stop: 1, show_target: 1, set_at: AT, show_cancel: 0, show_invalidation: 0 }])
@@ -100,7 +101,7 @@ describe('0089 on a journal that already exists', () => {
 
 describe('plan_chart_lines’ two new flags', () => {
   beforeEach(apply)
-  const plan = (): string => createCard(journal, makeCard(accountId, { kind: 'PLAN', day: '2026-12-03', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 364_050 }), BY_OWNER).id
+  const plan = (): string => insertCardBefore0091(journal, makeCard(accountId, { kind: 'PLAN', day: '2026-12-03', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 364_050 })).id
   const put = (card: string, flags: string): void => {
     journal.prepare(`INSERT INTO plan_chart_lines (card_id, show_entry, show_stop, show_target, show_cancel, show_invalidation, set_at) VALUES (?, ${flags}, ?)`).run(card, AT)
   }
@@ -209,6 +210,7 @@ describe('chart_levels \u2014 what goes, and with what', () => {
   })
 
   it('outlives the card it came from: a card in the bin keeps the link, a card destroyed leaves it empty', () => {
+    migrateDeliberately(journal) // today's bin code runs on today's schema: a card has 0091's two columns
     const card = createCard(journal, makeCard(accountId, { kind: 'ANALYSIS', day: '2026-12-03' }), BY_OWNER)
     const level = row({ source_card_id: card.id })
     insert(level)

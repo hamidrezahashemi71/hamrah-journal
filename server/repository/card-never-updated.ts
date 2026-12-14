@@ -2,6 +2,7 @@ import { COPY_ORIGIN_COLUMNS } from '../../shared/schemas/card-authorship.ts'
 import { NESTING_COLUMNS, SYNC_ONLY_STOP_COLUMNS } from '../../shared/schemas/card-input.ts'
 import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
+import { FEED_PLACE_COLUMNS } from '../../shared/schemas/feed-place.ts'
 import { MISSED_COLUMNS } from '../../shared/schemas/missed-facts.ts'
 import { PLAN_WRITE_ONCE_COLUMNS } from '../../shared/schemas/plan-rules.ts'
 
@@ -28,6 +29,8 @@ import { PLAN_WRITE_ONCE_COLUMNS } from '../../shared/schemas/plan-rules.ts'
  *
  * `starred` (0036, D-594) and `show_on_chart` (0065, D-961) are out: only `card-star.ts` and `plan-chart.ts` write them; `day_tack` (0087, D-1117): `card-tack.ts`, and the clears of a day move (`updateCard`) and of a restore; `ref` (0067, D-975): `createCard` only; `triggered_at` (0068, D-978): `plan-trigger.ts` only.
  *
+ * `moved_to_at`, `moved_to_index` (0091, D-1179) are out: only `card-feed-place.ts` writes them, and lets them go when his edit gives the card another time or day (`updateCard`).
+ *
  * `missed_at`, `hypo_outcome`, `hypo_at` are out since 0043 (GREEN-3): only `plan-missed.ts` writes them.
  *
  * `kind` is out as well, since 11c′ (D-112). It used to stay in "because the DDL allows it; nothing in
@@ -36,4 +39,4 @@ import { PLAN_WRITE_ONCE_COLUMNS } from '../../shared/schemas/plan-rules.ts'
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-export const NEVER_UPDATED: readonly string[] = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', 'day_tack', 'trigger_required', 'triggered_at', 'ref', 'order_type', 'risk_typed_minor', 'risk_typed_at', ...MISSED_COLUMNS, ...PLAN_WRITE_ONCE_COLUMNS, ...NESTING_COLUMNS]
+export const NEVER_UPDATED: readonly string[] = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', 'show_on_chart', 'day_tack', 'trigger_required', 'triggered_at', 'ref', 'order_type', 'risk_typed_minor', 'risk_typed_at', ...FEED_PLACE_COLUMNS, ...MISSED_COLUMNS, ...PLAN_WRITE_ONCE_COLUMNS, ...NESTING_COLUMNS]

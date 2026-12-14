@@ -11,6 +11,7 @@ import type { CardImage } from '../../shared/schemas/card-image.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { exportJournal, takeBackup } from '../backup/export.ts'
 import { restoreBackup } from '../backup/restore.ts'
+import { setMovedTo } from '../repository/card-feed-place.ts'
 import { listAllCardImages } from '../repository/card-images.ts'
 import { createCard as insertCard, listAllCards } from '../repository/cards.ts'
 import { insertCardOfKind } from '../test-support/card-of-kind.ts'
@@ -237,6 +238,14 @@ describe('POST /api/cards/:id/copy — a copy is a card of its own', () => {
 
     expect(copy).toMatchObject({ account_id: from.id, day: source.day, occurred_at: source.occurred_at, sort_index: source.sort_index + 1 })
     expect(copy).toMatchObject({ copied_from_account: from.name, copied_from_day: source.day })
+  })
+
+  // FEED-MOVE-1 (D-1179): where he moved a card to is that card's, in that day's list.
+  it('stands at its own time, whatever place he moved its source to', async () => {
+    const { from, source } = await sourceWithTwoImages()
+    expect(setMovedTo(temp.db, source.id, { at: '2026-10-09T01:00:00.000Z', index: 2.5 })).toBe(true)
+    const { card: copy } = await pasted(source.id, from.id, source.day)
+    expect(copy).toMatchObject({ occurred_at: source.occurred_at, moved_to_at: null, moved_to_index: null })
   })
 
   it('names the card it was copied from, when that card was itself a copy', async () => {

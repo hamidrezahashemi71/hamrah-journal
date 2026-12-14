@@ -9,6 +9,7 @@ import { AutosaveInputSchema, CardTextSchema } from '../../shared/schemas/card-a
 import type { Card } from '../../shared/schemas/card.ts'
 import { NO_RECORDED_STOPS } from '../../shared/schemas/card-blanks.ts'
 import { CreateCardInputSchema, UpdateCardInputSchema } from '../../shared/schemas/card-input.ts'
+import { NO_PLACE } from '../../shared/schemas/feed-place.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
@@ -73,7 +74,7 @@ export function createCardNow(
     profit_minor: input.profit_minor ?? null,
     loss_minor: input.loss_minor ?? null,
     balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
-    deleted_at: null, settles_card_id: null, starred: 0, show_on_chart: 0, day_tack: null, triggered_at: null, ref: null, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375); `createCard` writes the ref (D-975)
+    deleted_at: null, settles_card_id: null, starred: 0, show_on_chart: 0, day_tack: null, ...NO_PLACE, triggered_at: null, ref: null, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375); `createCard` writes the ref (D-975)
     live_of_card_id: null, live_revision_id: null, attached_to_card_id: null, // a #live is born, never sent; a drag nests (LIVE-1); marks and paragraphs ride in parsed — an editor kind's only (NOTE-1A)
     sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
     id: newId(),

@@ -40,6 +40,7 @@ export const analysisKind = {
   madeUnder: 'offered',
   duplicate: 'none',
   whilePaused: 'written',
+  moves: 'in-day',
   scenario: 'offered',
   breakout: 'none',
   balanceTerms: [],

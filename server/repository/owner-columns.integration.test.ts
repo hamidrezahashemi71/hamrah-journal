@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { BLANK_FILL_COLUMNS } from '../../shared/day-sync/proposal.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
+import { FEED_PLACE_COLUMNS } from '../../shared/schemas/feed-place.ts'
 import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
 import { dayAttachments } from '../http/day-attachments.ts'
 import { INSTANT, makeAccount, makeCardOfKind, makeResultCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
@@ -60,6 +61,8 @@ describe('the columns a sync may fill', () => {
     // And «سنجاق» (0087): his, by its own route alone.
     expect(BLANK_FILL_COLUMNS as readonly string[]).not.toContain('day_tack')
     expect(STOP_FILL_COLUMNS as readonly string[]).not.toContain('day_tack')
+    // And where he moved a card to (0091): his, by its own route alone.
+    for (const column of FEED_PLACE_COLUMNS) expect([...BLANK_FILL_COLUMNS, ...STOP_FILL_COLUMNS] as readonly string[]).not.toContain(column)
     // The position is the broker's fact, so it is the one new column a sync does fill — into a blank, once.
     expect(BLANK_FILL_COLUMNS).toContain('mt5_position_ticket')
   })

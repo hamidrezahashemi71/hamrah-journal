@@ -178,6 +178,7 @@ export const tradeKind = {
   madeUnder: 'none',
   duplicate: 'none',
   whilePaused: 'written',
+  moves: 'never',
   scenario: 'none',
   breakout: 'at-entry',
   /**

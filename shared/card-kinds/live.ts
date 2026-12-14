@@ -44,6 +44,7 @@ export const liveKind = {
   madeUnder: 'none',
   duplicate: 'none',
   whilePaused: 'written',
+  moves: 'never',
   scenario: 'none',
   breakout: 'none',
   balanceTerms: [],

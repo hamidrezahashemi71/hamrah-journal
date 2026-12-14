@@ -7,6 +7,7 @@ import { createApp } from '../http/app.ts'
 import { INSTANT, makeAccount, makeCardOfKind, makeImage } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createAccount, deleteAccount, updateAccount } from './accounts.ts'
+import { setMovedTo } from './card-feed-place.ts'
 import { createCardImage } from './card-images.ts'
 import { setStarred } from './card-star.ts'
 import { setTackPlace } from './card-tack.ts'
@@ -57,6 +58,8 @@ describe('every owner write to a mechanical card is refused', () => {
     ['his star', () => setStarred(temp.db, plan.id, true)],
     ['his tack (DAY-PIN-1)', () => setTackPlace(temp.db, plan.id, 1)],
     ['his tack, let go', () => setTackPlace(temp.db, plan.id, null)],
+    ['his move in the day\'s list (FEED-MOVE-1)', () => setMovedTo(temp.db, plan.id, { at: '2026-10-06T08:00:00.000Z', index: 2.5 })],
+    ['his move, taken back', () => setMovedTo(temp.db, plan.id, null)],
     ['his chart lines (UX-11 item 3)', () => setChartLines(temp.db, plan.id, { entry: false, stop: true, target: true }, drawsNothing, '2026-10-06T08:00:00.000Z')],
     ['an either/or with his plan', () => setScenario(temp.db, own.id, plan.id, { newId: () => crypto.randomUUID(), at: INSTANT })],
   ]

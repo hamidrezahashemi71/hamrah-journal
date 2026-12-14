@@ -72,6 +72,7 @@ export const resultKind = {
   madeUnder: 'none',
   duplicate: 'none',
   whilePaused: 'written',
+  moves: 'never',
   scenario: 'none',
   breakout: 'none',
   /**

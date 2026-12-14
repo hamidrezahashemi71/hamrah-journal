@@ -9,6 +9,7 @@ import type { CardImage } from '../../shared/schemas/card-image.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { NOT_CARRIED } from '../domain/plan-duplicate/fields.ts'
 import { createAccount } from '../repository/accounts.ts'
+import { setMovedTo } from '../repository/card-feed-place.ts'
 import { createCardImage, listImagesByCard } from '../repository/card-images.ts'
 import { setMarks } from '../repository/card-marks.ts'
 import { setTackPlace } from '../repository/card-tack.ts'
@@ -78,6 +79,7 @@ const FULL: Partial<Card> = {
   structural_cancel_price_scaled: 413_800, structural_cancel_reason: 'زیر کف بیس', plan_expiry_broker_minute: 915, balance_at_plan_minor: 2_400_000,
 }
 const plan = (more: Partial<Card> = {}): Card => createCard(temp.db, makeCard(accountId, { ...FULL, ...more }), BY_OWNER)
+const MOVED = { moved_to_at: `${DAY}T05:00:00.000Z`, moved_to_index: 2.5 } as const // earlier in the day than its own 10:00
 
 const ask = async (id: string): Promise<unknown> => {
   const response = await app.request(`/api/cards/${id}/duplicate`)
@@ -121,6 +123,7 @@ describe('a duplicate has every field of its source, and an order state of its o
   it('each column as it is — but what is MetaTrader’s, a press’s own or the create’s', async () => {
     const source = plan()
     setTackPlace(temp.db, source.id, 1) // his tack is the day's, and the source's alone (DAY-PIN-1)
+    setMovedTo(temp.db, source.id, { at: MOVED.moved_to_at, index: MOVED.moved_to_index }) // and so is where he moved it to (FEED-MOVE-1)
     const made = await duplicated(source.id)
     const payload = Object.keys(CARD_KINDS.PLAN.schema.shape)
     for (const column of payload.filter((name) => !Object.hasOwn(NOT_CARRIED, name)) as (keyof Card)[]) {
@@ -128,12 +131,12 @@ describe('a duplicate has every field of its source, and an order state of its o
     }
     expect(made).toMatchObject({
       account_id: accountId, kind: source.kind, day: DAY, occurred_at: AT, created_at: AT, updated_at: AT, attached_to_card_id: source.id,
-      mt5_ticket: null, plan_source: null, triggered_at: null, missed_at: null, deleted_at: null, starred: 0, day_tack: null,
+      mt5_ticket: null, plan_source: null, triggered_at: null, missed_at: null, deleted_at: null, starred: 0, day_tack: null, moved_to_at: null, moved_to_index: null,
       balance_at_plan_minor: 2_500_000, // the balance of the moment it is made, as any new plan's
     })
     expect(made.ref).not.toBe(source.ref)
     expect(getCard(temp.db, made.id)).toEqual(made)
-    expect(getCard(temp.db, source.id), 'its source untouched').toEqual({ ...source, day_tack: 1 })
+    expect(getCard(temp.db, source.id), 'its source untouched').toEqual({ ...source, day_tack: 1, ...MOVED })
     expect(listOpenPlans(temp.db, accountId).map((one) => one.id).sort()).toEqual([source.id, made.id].sort())
     expect(listRevisions(temp.db, made.id).map((one) => [one.seq, one.actor])).toEqual([[0, 'owner']])
   })

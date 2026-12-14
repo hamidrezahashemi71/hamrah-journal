@@ -112,6 +112,7 @@ export const planKind = {
   madeUnder: 'none',
   duplicate: 'one-press',
   whilePaused: 'refused', // PAUSE-1 (D-1120): a pause shuts every way a plan is born
+  moves: 'in-day',
   scenario: 'none',
   breakout: 'at-save',
   balanceTerms: [],

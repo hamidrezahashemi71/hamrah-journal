@@ -1,6 +1,6 @@
 import type { z } from 'zod'
 
-import { CARD_KINDS, kindRecordedFrom } from '../card-kinds/index.ts'
+import { CARD_KINDS, kindRecordedFrom, movesInDay } from '../card-kinds/index.ts'
 import { assertAuthorship } from './card-authorship.ts'
 import { KIND_CONDITIONAL_COLUMNS } from './card-kind-columns.ts'
 import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
@@ -8,6 +8,7 @@ import { assertTextFits } from './card-text.ts'
 import type { CardRow } from './card.ts'
 import { assertExcursionIsWhole } from './excursion-facts.ts'
 import { assertExitPriceHasItsScale } from './exit-facts.ts'
+import { assertPlaceIsWhole } from './feed-place.ts'
 import { assertNestingIsWhole } from './live-facts.ts'
 import { assertHypoIsWhole } from './missed-facts.ts'
 import { assertPlanCancel } from './plan-cancel.ts'
@@ -60,6 +61,7 @@ export function refineCardRow(row: CardRow, ctx: z.RefinementCtx): void {
   assertPlanBuildIsWhole(row, ctx)
   assertPlanCancel(row, ctx) // its structural cancel against its entry (0079, PLAN-CANCEL-1A)
   assertNestingIsWhole(row, ctx)
+  assertPlaceIsWhole(row, movesInDay(row.kind), ctx)
   assertPlanMarks(row, ctx, kindRecordedFrom(row.kind) !== null) // «نمایش روی چارت» only on a #plan (0065, D-961); AUTO_1R is 1R (0068)
   if (row.ref !== null && !row.ref.startsWith(`${CARD_KINDS[row.kind].refLetter}-`)) ctx.addIssue({ code: 'custom', path: ['ref'], message: `a ${row.kind} card's reference id starts with ${CARD_KINDS[row.kind].refLetter}-` })
   assertTextFits(row, ctx)

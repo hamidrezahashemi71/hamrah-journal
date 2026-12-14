@@ -1,10 +1,12 @@
 import { BALANCE_KIND_IDS } from '../../shared/card-kinds/balance.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import type { UpdateCardInput } from '../../shared/schemas/card-input.ts'
+import { NO_PLACE } from '../../shared/schemas/feed-place.ts'
 import { VERDICT_INPUTS } from '../../shared/schemas/missed-facts.ts'
 import type { Db } from '../db/connection.ts'
 import { clearBuild, oneRKept, refuseLinkedGradeEdit, unbuiltIfMoved } from './card-build.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
+import { setMovedTo } from './card-feed-place.ts'
 import { NEVER_UPDATED } from './card-never-updated.ts'
 import { assertCreateAllowed, assertDrawnAllowed, assertSettingsKnown, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { appendRevision, AS_RECORDED, type AsRecorded, type WrittenBy } from './card-revisions.ts'
@@ -198,7 +200,9 @@ export function updateCard(
   // A missed plan's verdict was read from these (GREEN-3): one of them changed, it is cleared, to be read again.
   const stale = parsed.hypo_outcome !== null && VERDICT_INPUTS.some((column) => parsed[column] !== current[column])
   const moved = parsed.day !== current.day // a tack is its day's (0087, D-1117): a move to another day clears it, and an edit of its time does not
-  const next = { ...parsed, ...(stale ? { hypo_outcome: null, hypo_at: null } : {}), ...(moved ? { day_tack: null } : {}) }
+  // A place he moved it to in its day's list (0091, D-1179) goes with the day AND with the time it was given beside: he has just said where it belongs. The instant, never its spelling.
+  const unplaced = current.moved_to_at !== null && (moved || Date.parse(parsed.occurred_at) !== Date.parse(current.occurred_at))
+  const next = { ...parsed, ...(stale ? { hypo_outcome: null, hypo_at: null } : {}), ...(moved ? { day_tack: null } : {}), ...(unplaced ? NO_PLACE : {}) }
   assertSettingsKnown(db, next)
   // The one link a patch may move (0030): judged when it moves, against a live card. One left as it was is not re-judged.
   if (next.analysis_card_id !== current.analysis_card_id) assertDrawnAllowed(db, next, 'live')
@@ -207,6 +211,7 @@ export function updateCard(
     if (moved) db.prepare(`UPDATE cards SET day_tack = NULL WHERE id = ? AND ${visible('live')}`).run(id) // BEFORE the UPDATE: the new day may hold the same place, and the index asks at that statement
     db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
     if (stale) db.prepare(`UPDATE cards SET hypo_outcome = NULL, hypo_at = NULL WHERE id = ? AND ${visible('live')}`).run(id)
+    if (unplaced) setMovedTo(db, id, null) // its own UPDATE, after: the tack's, above, is the day's alone — two clears, never merged
     if (rebuilt) clearBuild(db, id)
     appendRevision(db, { card: next, written, at: updatedAt, before: revisionBefore(db, current) }) // an editor kind's seal reads from the text last recorded (D-966)
   })()
