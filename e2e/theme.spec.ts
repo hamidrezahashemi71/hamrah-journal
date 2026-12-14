@@ -119,6 +119,31 @@ test.describe('both preferences sit in the toolbar', () => {
     await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Accounts' })).toBeVisible()
   })
+
+  /**
+   * **They leave it in a narrow window** (UX-14 item 2, the owner's ruling of 2026-12-14, D-1182): at `LEAVES_AT` and under, the
+   * bar cannot hold them beside the magnifier. One pixel wider they stand where they were; Settings offers both throughout.
+   */
+  test('but leave it in a narrow window, where Settings still offers both', async ({ page }) => {
+    const LEAVES_AT = 760
+    const pair = [page.locator('[data-theme-menu]'), page.locator('[data-toolbar] [data-language]')]
+    const overflow = (): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    await page.setViewportSize({ width: LEAVES_AT + 1, height: 800 })
+    await openADay(page, 'Narrow toolbar')
+    for (const press of pair) await expect(press, 'one pixel wider: in the bar').toBeInViewport({ ratio: 1 })
+    expect(await overflow(), 'the bar holds them there').toBeLessThanOrEqual(0)
+
+    for (const width of [LEAVES_AT, 390]) {
+      await page.setViewportSize({ width, height: 800 })
+      for (const press of pair) await expect(press, `gone at ${String(width)}`).toBeHidden()
+      for (const kept of ['[data-search-open]', '[data-reload]']) await expect(page.locator(kept), `${kept} whole at ${String(width)}`).toBeInViewport({ ratio: 1 })
+      expect(await overflow(), `no sideways scroll at ${String(width)}`).toBeLessThanOrEqual(0)
+    }
+
+    await page.goto('/#/settings/journal')
+    await expect(page.locator('[data-theme-settings]')).toBeVisible()
+    await expect(page.locator('[data-language-settings]')).toBeVisible()
+  })
 })
 
 /** The moved words exist in Farsi too — the owner reads the screen itself, but the group names are mechanical. */

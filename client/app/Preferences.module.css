@@ -4,3 +4,21 @@
   align-items: center;
   gap: var(--space-1);
 }
+
+/*
+ * **The theme and the language leave the bar in a narrow window** (UX-14 item 2, D-1182). Measured on every page in
+ * both languages: with them the widest bar («Lessons», in English) takes 570 px with no title at all, and beside the 10rem
+ * rail the column is under its 600 px in any window under 760 — at 641 that page scrolled 74 px sideways, at 390 the day
+ * 34. Without them the day's bar takes 350 px in English and 319 in Farsi.
+ * A query of the window, not of the bar: a container's overflow is ink, so a bar still too wide would no longer widen
+ * the page — and no check would see it.
+ */
+.pair {
+  display: contents;
+}
+
+@media (max-width: 47.5rem) {
+  .pair {
+    display: none;
+  }
+}

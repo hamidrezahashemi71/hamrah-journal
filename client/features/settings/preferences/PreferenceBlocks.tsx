@@ -8,9 +8,10 @@ import styles from '../Settings.module.css'
 
 /**
  * **Settings → «ژورنال» → the theme and the language** (UX-6B, owner's ruling 2026-10-29, D-821): the same two
- * preferences the toolbar offers on every screen (D-187), here too so a search finds them — one store each, so the two
- * places never disagree. They act as pressed, outside the category's «ذخیره»: a theme you must save before you can
- * see it is worse, and a language reloads the page. One radio per theme of `shared/theme.ts`'s list (THEME-1, D-1021).
+ * preferences the toolbar offers on every screen (D-187), here too so a search finds them — and the only place in a narrow
+ * window, where they leave the bar (D-1182) — one store each, so the two places never disagree. They act as pressed,
+ * outside the category's «ذخیره»: a theme you must save before you can see it is worse, and a language reloads the page.
+ * One radio per theme of `shared/theme.ts`'s list (THEME-1, D-1021).
  */
 export function ThemeBlock() {
   const words = useWords(COMMON_WORDS).preferences

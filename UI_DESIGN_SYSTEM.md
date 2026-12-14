@@ -491,7 +491,10 @@ Source: `client/design/Skeleton.tsx` · Exports: `Skeleton` — variants `sync-r
 
 Source: `client/design/Toolbar.tsx` · Exports: `Toolbar`, `ToolbarBackContext`, `ToolbarEndContext` — the back slot + title +
 actions + the app's end slot. `App.tsx` fills the back slot on every page but the journal (UX-10A item 5, D-1015):
-«بازگشت» steps back if this tab moved inside the app (`client/app/back.ts`, in memory), else goes to the journal.
+«بازگشت» steps back if this tab moved inside the app (`client/app/back.ts`, in memory), else goes to the journal. **In a
+window of 47.5rem and under the theme and the language leave the end slot** (UX-14 item 2, D-1182) — Settings → «ژورنال»
+offers both at every width; the magnifier, «کار | شبیه‌ساز» and the reload stay. Don't: a new press in the bar without its
+width measured at 390; a container query on the bar (its overflow would no longer widen the page, so no check would see it).
 
 ---
 
@@ -1310,7 +1313,7 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
   - It is `aria-pressed` while the window is open, and pressing it again closes the window.
   - It is drawn only where the browser has Document Picture-in-Picture, never in a framed page, and not in a window
     narrower than 47.5rem: measured, that is where the bar can hold it with its reload, theme and language on screen
-    (WRAP-1 item 5).
+    (WRAP-1 item 5) — the theme and the language leave the bar at the same width (D-1182).
   - Leaving the day view closes the window (his Q2).
 - **The window** is the browser's own always-on-top one. It is the journal's look: its stylesheets and `<html>`'s theme,
   direction and language are copied at open, so it uses tokens only and every theme.

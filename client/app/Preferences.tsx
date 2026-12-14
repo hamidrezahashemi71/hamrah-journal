@@ -21,6 +21,10 @@ import styles from './Preferences.module.css'
  *
  * Compact by design, and more so since UX-3 (D-441): one icon button and one small select, no labelled rows — the icon
  * button opens the three themes since THEME-1 (D-1023). The column is 600px and the toolbar lives inside it.
+ *
+ * **In a narrow window the pair leaves the bar** (UX-14 item 2, the owner's ruling of 2026-12-14, D-1182): at 47.5rem and
+ * under, where the bar cannot hold them — the sheet says the measure. Settings → «ژورنال» offers both at every width; the
+ * magnifier, «کار | شبیه‌ساز» and the reload stay.
  */
 export function Preferences() {
   const words = useWords(COMMON_WORDS).preferences
@@ -33,8 +37,10 @@ export function Preferences() {
       <ModeSwitch />
       {/* WRAP-1 item 5: «بارگذاری دوباره», in the same row as the pair. */}
       <ReloadButton label={words.reload} />
-      <ThemeMenu label={words.theme} names={{ dark: words.dark, light: words.light, sunrise: words.sunrise }} />
-      <LanguageToggle label={words.language} />
+      <span className={styles.pair}>
+        <ThemeMenu label={words.theme} names={{ dark: words.dark, light: words.light, sunrise: words.sunrise }} />
+        <LanguageToggle label={words.language} />
+      </span>
     </span>
   )
 }
