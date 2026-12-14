@@ -80,7 +80,7 @@ describe('a setup’s day mark — day_context', () => {
   })
 
   it('is written by the one writer with the setup — a new one carries its mark from the first save', () => {
-    apply()
+    migrateDeliberately(journal) // the writer is the latest journal's: it reads 0092's batches for what is in use (D-1189)
     const made = createSetup(journal, 'p2', { name: 'PLAY-2', version: '0', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: 'RANGE', checklist: [] }, AT)
     expect(made.day_context).toBe('RANGE')
     expect(rows().find((row) => row.id === 'p2')?.day_context).toBe('RANGE')

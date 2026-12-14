@@ -27,6 +27,15 @@ const COLUMNS = 'id, name, version, description, own_exit_plan, rr_min_hundredth
 /** Cards that name a setup, deleted ones too: a deleted card is restored whole (D-218), so it holds its setup still. */
 const IN_USE = '(SELECT COUNT(*) FROM cards c WHERE c.setup_id = setups.id)' // cards-visibility: counted whole, on purpose
 
+/** The setups a bulk change of plays took cards off (0092): its undo names them again, so none of them is edited (`isSetupInUse`). */
+function movedOff(db: Db): ReadonlySet<string> {
+  const rows = db.prepare(
+    `SELECT DISTINCT json_extract(change.value, '$.from') AS id FROM card_revisions AS revision, json_each(revision.changes) AS change
+      WHERE revision.batch_id IS NOT NULL AND revision.batch_role = 'CHANGE' AND json_extract(change.value, '$.field') = 'setup_id'`,
+  ).all() as { id: string | null }[]
+  return new Set(rows.flatMap((row) => row.id ?? []))
+}
+
 function itemsOf(db: Db): Map<string, ChecklistItem[]> {
   const rows = db.prepare('SELECT setup_id, item_id, wording FROM setup_checklist_items ORDER BY setup_id, position').all() as { setup_id: string; item_id: string; wording: string }[]
   const bySetup = new Map<string, ChecklistItem[]>()
@@ -44,7 +53,8 @@ export function listSetups(db: Db): SetupInUse[] {
       ORDER BY name IS NULL, name COLLATE NOCASE, created_at, id`,
   ).all() as (Record<string, unknown> & { cards: number; id: string })[]
   const items = itemsOf(db)
-  return rows.map(({ cards, ...row }) => ({ ...SetupSchema.parse({ ...row, checklist: items.get(row.id) ?? [] }), cards }))
+  const left = movedOff(db)
+  return rows.map(({ cards, ...row }) => ({ ...SetupSchema.parse({ ...row, checklist: items.get(row.id) ?? [] }), cards, ...(left.has(row.id) ? { moved_off: true as const } : {}) }))
 }
 
 export function getSetupInUse(db: Db, id: string): SetupInUse | null {
@@ -54,7 +64,7 @@ export function getSetupInUse(db: Db, id: string): SetupInUse | null {
 /** Every setup as a backup holds it — no counts, and ordered by id so two backups of one journal are byte-equal. */
 export function listAllSetups(db: Db): Setup[] {
   return listSetups(db)
-    .map((setup): Setup => SetupSchema.parse(Object.fromEntries(Object.entries(setup).filter(([column]) => column !== 'cards'))))
+    .map((setup): Setup => SetupSchema.parse(Object.fromEntries(Object.entries(setup).filter(([column]) => column !== 'cards' && column !== 'moved_off'))))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 

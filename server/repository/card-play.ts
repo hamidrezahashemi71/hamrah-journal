@@ -33,8 +33,8 @@ import { WriteRefused } from './refusals.ts'
  */
 const kindsWith = (...columns: readonly string[]): string =>
   CARD_KIND_LIST.filter((kind) => columns.every((column) => Object.hasOwn(kind.schema.shape, column))).map((kind) => `'${kind.id}'`).join(', ')
-const CARRIES_A_PLAY = kindsWith('setup_id')
-const TAKES_A_PLAY = kindsWith('setup_id', 'leg_index')
+export const CARRIES_A_PLAY = kindsWith('setup_id')
+export const TAKES_A_PLAY = kindsWith('setup_id', 'leg_index')
 
 /**
  * **A card his own press settles** — naming no setup, and leg 1, no leg, or a later leg whose leg 1 no live card holds

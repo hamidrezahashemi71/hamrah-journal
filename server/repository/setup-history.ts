@@ -12,9 +12,9 @@ export const listNamedAfterClose = (db: Db, accountId: string): ReadonlySet<stri
 /**
  * What the rule reads: the live cards with the play they name now, the live cards that settle a trade (binning a result
  * opens the trade again, as everywhere), and every play each card was given — its history in any state. No kind is named: a
- * trade here is a card another card settles.
+ * trade here is a card another card settles. The bulk change's preview asks the rule of the same book as it would be (D-1189).
  */
-function readPlayBook(db: Db, accountId: string): PlayBook {
+export function readPlayBook(db: Db, accountId: string): PlayBook {
   const cards = db
     .prepare<[string], PlayCard>(`SELECT id, setup_id, from_plan_card_id, mt5_ticket, pyramid_id FROM cards WHERE account_id = ? AND ${visible('live')}`)
     .all(accountId)

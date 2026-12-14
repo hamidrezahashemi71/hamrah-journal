@@ -34,9 +34,12 @@ type Compared = Pick<Setup, 'name' | 'version' | 'description' | 'own_exit_plan'
  * it, it would no longer be the checklist those answers were given to, and such a backup would be refused at restore
  * for an answer "outside" a checklist he had since shortened. So it is held as every version in use is: a change is a
  * new version.
+ *
+ * **Or a bulk change of plays moved cards off it** (`moved_off`, SETUP-BULK-1, D-1189): one press puts them back on it, and
+ * rewritten meanwhile it would be another play under the same id — a card saying what was never said of it.
  */
-export function isSetupInUse(setup: { readonly id: string; readonly cards: number }): boolean {
-  return setup.cards > 0 || setup.id === SP2L_1_0_ID
+export function isSetupInUse(setup: { readonly id: string; readonly cards: number; readonly moved_off?: true }): boolean {
+  return setup.cards > 0 || setup.moved_off === true || setup.id === SP2L_1_0_ID
 }
 
 /** Whether two checklists are the same list: the same items, with the same words, in the same order. */

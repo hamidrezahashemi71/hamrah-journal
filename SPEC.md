@@ -258,7 +258,9 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > Journal-side only: no recorder, no connector, nothing placed. One migration, 0037. "Undo history" in **Explicitly
 > OUT** above is changed **for a read-only history only** (scope-warden's wording): it records what changed, when, and
 > who or what changed it. **It never restores a previous value** — no undo, no revert, no «بازگردانی این نسخه», no
-> diff applied back. The exception holds only while the history stays read-only.
+> diff applied back — **with exactly one exception** (SETUP-BULK-1, D-1189; the owner's ruling of 2026-12-02 11:16): one
+> press takes back the account's LAST bulk change of plays, whole — the play of the cards that change wrote, and nothing
+> else. No single card, no older change, no other column. The exception above holds only while the rest stays read-only.
 > - **IN**: `card_revisions` — one row per save that changed something, appended by the repository inside the write's
 >   own transaction, for every kind; revision 0 at the creation; actors «دستی» (owner), «همگام‌سازی» (sync),
 >   «بازیابی» (restore) and «سامانه» (system: the 0037 backfill and the automatic screenshots). Tags, ★, reminders,
@@ -268,8 +270,8 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   whole in a tooltip — and image lines («تصویر اضافه شد» with its thumbnail, «تصویر حذف شد» with its name).
 > - **IN**: `day.md` — a «تاریخچهٔ تغییرات» per changed card (time, actor, field names, no values); `trades.csv` — a
 >   `revisions` column; backups carry the table; the account's delete counts the edits.
-> - **Still OUT**: restoring, comparing or applying any revision; statistics over the history; a history of tags,
->   stars or reminders; a history screen beyond the card's own accordion.
+> - **Still OUT**: restoring, comparing or applying any revision but by the one undo above; statistics over the history;
+>   a history of tags, stars or reminders; a history screen beyond the card's own accordion.
 >
 > **FIELD-1F (owner's brief and plan-dialog answers, 2026-10-18; D-610…D-619)** — the header's mood, its context's
 > history, and «از سقف» off the tile. Journal-side only: no recorder, no connector, nothing placed. One migration, 0038.

@@ -8,7 +8,8 @@ import { IdSchema, UtcInstantSchema } from './primitives.ts'
  * `seq` 0 is the card's creation and holds its first values; every later row holds only what that save changed. Who
  * made the change is the `actor`: «دستی» (`owner`, his form and his presses), «همگام‌سازی» (`sync`, the day sync and the
  * automatic recording), «بازیابی» (`restore`, a revision 0 a restore had to supply) and «سامانه» (`system`, the 0037
- * backfill and the automatic screenshots). Read-only: nothing ever puts a value back from here (SPEC §2, D-601).
+ * backfill and the automatic screenshots). Read-only (SPEC §2, D-601), with exactly one exception: the undo of an account's LAST
+ * bulk change of plays puts back the play of the cards that change wrote (D-1189) — no other column, no other change.
  */
 export const REVISION_ACTORS = ['owner', 'sync', 'restore', 'system'] as const
 export const RevisionActorSchema = z.enum(REVISION_ACTORS)

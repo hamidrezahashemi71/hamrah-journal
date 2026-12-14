@@ -144,5 +144,8 @@ export const SetupInputSchema = z.strictObject({
 })
 export type SetupInput = z.infer<typeof SetupInputSchema>
 
-/** A setup as the list read answers it: the row, and how many cards — deleted ones too — name it. */
-export type SetupInUse = Setup & { readonly cards: number }
+/**
+ * A setup as the list read answers it: the row, and how many cards — deleted ones too — name it. `moved_off`, only when true:
+ * a bulk change of plays took cards off it, and its undo would put them back on it (SETUP-BULK-1, D-1189).
+ */
+export type SetupInUse = Setup & { readonly cards: number; readonly moved_off?: true }

@@ -31,6 +31,7 @@ import { reminderRoutes } from './reminder-routes.ts'
 import { waitTaskRoutes } from './wait-task-routes.ts'
 import { lessonRoutes } from './lesson-routes.ts'
 import { settingsRoutes } from './settings-routes.ts'
+import { playBulkRoutes } from './play-bulk-routes.ts'
 import { playRoutes } from './play-routes.ts'
 import { afterResultRoutes } from './after-result-routes.ts'
 import { typedRiskRoutes } from './typed-risk-routes.ts'
@@ -210,7 +211,7 @@ export function createApp({
     /** An account's counts and its month, archiving it and putting it back — `account-routes.ts` (UX-1 item 4, D-366). */
     .route('/api', accountRoutes({ db, now, mediaRoot }))
     .route('/api', settingsRoutes({ db, now, newId })) // the Settings page's two lists, setups and AI sources (SET-1, 0029)
-    .route('/api', playRoutes({ db, now })) // a trade's play, settled after the fact: today's untagged list, the blank-only tag (PLAY-1A, D-993)
+    .route('/api', playRoutes({ db, now })).route('/api', playBulkRoutes({ db, now, newId, simulated: instance === 'SIM' })) // a trade's play, settled after the fact (PLAY-1A, D-993); the play of many cards in one action, and its undo (SETUP-BULK-1, D-1189)
     .route('/api', afterResultRoutes({ db, now })) // the questions after a result: today's pending, «طبق پلن؟» into the blank, the trigger once (HOUG-1, D-1024)
     .route('/api', typedRiskRoutes({ db, now })) // a closed trade's risk typed afterwards, and its undo — «تکمیل داده‌ها» (PLAYS-1C, D-1002)
     .route('/api', reminderRoutes({ db, now, newId })).route('/api', waitTaskRoutes({ db, now, newId })).route('/api', lessonRoutes({ db, now, newId })) // reminders (FIELD-1C, D-587); «فهرست انتظار» (WAIT-1, D-785); «درس‌ها» (MENTOR-1A, D-917)

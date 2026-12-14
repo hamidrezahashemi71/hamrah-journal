@@ -91,6 +91,7 @@ describe('whether a version is in use', () => {
     expect(isSetupInUse({ id: '7f1c2f4e-6b7a-4d3e-8a91-2c5d7e9f0a1b', cards: 0 })).toBe(false)
     expect(isSetupInUse({ id: '7f1c2f4e-6b7a-4d3e-8a91-2c5d7e9f0a1b', cards: 1 })).toBe(true)
     expect(isSetupInUse({ id: 'SP2L@1.0', cards: 0 })).toBe(true)
+    expect(isSetupInUse({ id: '7f1c2f4e-6b7a-4d3e-8a91-2c5d7e9f0a1b', cards: 0, moved_off: true }), 'a bulk change’s undo puts cards back on it (D-1189)').toBe(true)
     expect(isSetupInUse({ id: 'NONE', cards: 0 })).toBe(false)
   })
 })
