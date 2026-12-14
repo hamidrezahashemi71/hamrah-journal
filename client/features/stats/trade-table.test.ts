@@ -22,7 +22,7 @@ const line = (over: Partial<TradeLine>): TradeLine => ({
   card_id: 't1', journal_day: TODAY, occurred_at: `${TODAY}T10:42:00+03:30`, setup: null,
   figure: { net_minor: 94_200, r_hundredths: 200, r_n: 1 }, plan_adherence: null, rr_hundredths: null,
   symbol: 'XAUUSD', direction: 'LONG', entry: '4024.58', stop: '4020.00', target: '4033.74',
-  swap_minor: -1_234, commission_minor: -7_000, closed_day: TODAY, ...over,
+  swap_minor: -1_234, commission_minor: -7_000, closed_day: TODAY, setup_named_after_close: false, ...over,
 })
 
 const veiledRules = (over: Partial<DayRulesState> = {}): DayRulesState => ({

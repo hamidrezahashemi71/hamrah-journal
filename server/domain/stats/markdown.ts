@@ -1,5 +1,5 @@
 import { formatScaled } from '../../../shared/price.ts'
-import type { Cell, StatsReport } from '../../../shared/schemas/stats.ts'
+import { AFTER_CLOSE, type Cell, type StatsReport } from '../../../shared/schemas/stats.ts'
 import { blocksMarkdown } from './markdown-blocks.ts'
 import { amountCells, HUNDREDTHS, moneyR, pct, plain } from './markdown-text.ts'
 
@@ -9,7 +9,10 @@ export interface StatsHeading {
   readonly maskedLogin: string | null
 }
 
-const cellRow = (cell: Cell, currency: string): string => `| ${cell.dimension} | ${cell.key ?? 'not said'} | ${amountCells(cell.amount, currency)} |`
+/** A cell's value as the file says it: the dataset's own, «not said», and in words the play named after the close (D-1188). */
+const keyText = ({ dimension, key }: Cell): string => (key === null ? 'not said' : dimension === 'setup' && key === AFTER_CLOSE ? 'named after the close' : key)
+
+const cellRow = (cell: Cell, currency: string): string => `| ${cell.dimension} | ${keyText(cell)} | ${amountCells(cell.amount, currency)} |`
 
 function execution(report: StatsReport): string[] {
   const { execution: e } = report
@@ -80,7 +83,7 @@ export function statsMarkdown(report: StatsReport, heading: StatsHeading): strin
     '',
     '## Small samples (n < 5 — n only, no figure)',
     '',
-    ...(report.small.length === 0 ? ['None.'] : report.small.map((cell) => `- ${cell.dimension} ${cell.key ?? 'not said'}: n ${String(cell.amount.n)}`)),
+    ...(report.small.length === 0 ? ['None.'] : report.small.map((cell) => `- ${cell.dimension} ${keyText(cell)}: n ${String(cell.amount.n)}`)),
     '',
     ...equity(report),
     '## Missed setups',

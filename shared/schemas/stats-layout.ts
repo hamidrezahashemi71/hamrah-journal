@@ -74,5 +74,7 @@ export const TradeLineSchema = z.strictObject({
   commission_minor: z.int().nullable(),
   /** The day its last close is filed under: its money is veiled by the later of this and `journal_day`. */
   closed_day: LocalDaySchema.nullable(),
+  /** SETUP-BULK-1 (D-1188): its play was put on it after it had closed — said beside the play. False for a trade with none. */
+  setup_named_after_close: z.boolean(),
 })
 export type TradeLine = z.infer<typeof TradeLineSchema>

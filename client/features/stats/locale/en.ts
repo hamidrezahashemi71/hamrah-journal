@@ -52,7 +52,7 @@ const en = {
   key: {
     notSaid: 'not recorded', NO_PLAN: 'no plan', LT10: 'under 10 min', '10_60': '10–60 min', GT60: 'over 60 min',
     LT15: 'under 15 min', GE15: '15 min or more', NONE: 'no loss before it', MIXED: 'mixed', YES: 'yes', NO: 'no',
-    tradeNo: (n: string): string => `trade ${n}`, tradeLater: 'trade 3 or later',
+    tradeNo: (n: string): string => `trade ${n}`, tradeLater: 'trade 3 or later', AFTER_CLOSE: 'Play named after the close', // §171 row 24
   },
   equity: {
     title: 'Equity curve',
@@ -194,6 +194,8 @@ const en = {
   plays: {
     title: 'By play',
     columns: { play: 'Play', winRate: 'Win rate', expectancy: 'Expectancy', net: 'Net' },
+    // SETUP-BULK-1 (D-1188) — FARSI_COPY_REVIEW §171 rows 23–24, PROPOSED.
+    afterClose: { title: 'Play named after the close', hint: 'These trades got their play after they closed — not evidence the play was chosen before the trade.' },
   },
   // STATS-1C group B (D-987) — §123, PROPOSED. «طبق پلن» and «R:R هدف» are his (the brief).
   kpi: {
@@ -235,7 +237,7 @@ const en = {
       day: 'Day', time: 'Time', symbol: 'Symbol', side: 'Side', setup: 'Play', entry: 'Entry', stop: 'Stop', target: 'Target',
       net: 'Net', swap: 'Swap', commission: 'Commission', adherence: 'Per plan', rr: 'R:R target',
     },
-    side: { LONG: 'Buy', SHORT: 'Sell' },
+    side: { LONG: 'Buy', SHORT: 'Sell' }, afterClose: 'after the close',
   },
   dayTrades: {
     summary: 'This day’s closed trades',

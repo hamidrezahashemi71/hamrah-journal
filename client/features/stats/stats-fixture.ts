@@ -66,6 +66,7 @@ export const REPORT: StatsReport = StatsReportSchema.parse({
   typed_later: null, // PLAYS-1C: none typed here — `stats-render-plays1c.test.ts` draws one
   win_loss: { wins: amount(6, 2_355, 500), losses: amount(5, -1_177, -300), flat_n: 1, payoff: { net_hundredths: 167, r_hundredths: 139 } },
   rolling: { w20: [], w50: [] },
+  plays_after_close: [],
   plays: [
     // PLAY-1A (D-991): by name, the versions under it — SP2L's two add up to it.
     {
@@ -105,8 +106,8 @@ export const REPORT: StatsReport = StatsReportSchema.parse({
     },
   ],
   trades: [
-    { card_id: 't0001', journal_day: '2026-10-22', occurred_at: '2026-10-22T10:42:00+03:30', setup: 'SP2L v1.0', figure: pair(942, 200, 1), plan_adherence: 'YES', rr_hundredths: 200, symbol: 'XAUUSD', direction: 'LONG', entry: '4024.58', stop: '4020.00', target: '4033.74', swap_minor: -12, commission_minor: -70, closed_day: '2026-10-22' },
-    { card_id: 't0002', journal_day: '2026-10-20', occurred_at: '2026-10-20T09:00:00+03:30', setup: null, figure: pair(-471, null, 0), plan_adherence: null, rr_hundredths: null, symbol: null, direction: null, entry: null, stop: null, target: null, swap_minor: null, commission_minor: null, closed_day: '2026-10-20' },
+    { card_id: 't0001', journal_day: '2026-10-22', occurred_at: '2026-10-22T10:42:00+03:30', setup: 'SP2L v1.0', figure: pair(942, 200, 1), plan_adherence: 'YES', rr_hundredths: 200, symbol: 'XAUUSD', direction: 'LONG', entry: '4024.58', stop: '4020.00', target: '4033.74', swap_minor: -12, commission_minor: -70, closed_day: '2026-10-22', setup_named_after_close: false },
+    { card_id: 't0002', journal_day: '2026-10-20', occurred_at: '2026-10-20T09:00:00+03:30', setup: null, figure: pair(-471, null, 0), plan_adherence: null, rr_hundredths: null, symbol: null, direction: null, entry: null, stop: null, target: null, swap_minor: null, commission_minor: null, closed_day: '2026-10-20', setup_named_after_close: false },
   ],
 })
 

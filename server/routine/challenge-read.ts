@@ -12,9 +12,9 @@ const ACCOUNT_START = '0000-01-01'
 /**
  * **The 30-day one-setup challenge of an account, read** (SMB7-C, S7; the owner's rulings R2, R4) — for the line atop
  * «آمار». Its trades come through **the statistics' own readers** (`readAnalyticsOn` → `tablesOf` → `tradeRows`, on a
- * read-only connection), never a query of `v_trades_enriched` of its own: the view is STATS-1's to change, and the three
- * cells used here — `journal_day`, `setup`, `setup_outside` (SURVIVE-1's TradeStamps fact) — are pinned by
- * `challenge-read.integration.test.ts`. The finished routine days are the journal's own rows. Writes nothing.
+ * read-only connection), never a query of `v_trades_enriched` of its own: the view is STATS-1's to change, and the four
+ * cells used here — `journal_day`, `setup`, `setup_outside` (SURVIVE-1's TradeStamps fact), `setup_named_after_close`
+ * (D-1187) — are pinned by `challenge-read.integration.test.ts`. The finished routine days are the journal's own rows. Writes nothing.
  *
  * Off, or no setup list: nothing is read — `challengeOf` says which.
  */

@@ -1,5 +1,5 @@
 import { MISTAKE_IDS } from '../../../shared/mistakes/index.ts'
-import { DIMENSIONS, STATS_MIN_N, type Cell, type Dimension, type StatsReport } from '../../../shared/schemas/stats.ts'
+import { AFTER_CLOSE, DIMENSIONS, STATS_MIN_N, type Cell, type Dimension, type StatsReport } from '../../../shared/schemas/stats.ts'
 import { amountOf, type Figure } from './arithmetic.ts'
 import { closeReasons } from './execution.ts'
 import type { TradeRow } from './rows.ts'
@@ -23,11 +23,13 @@ const LOSS_GAP_MIN = 15
  * **Which cell of each dimension a trade is in** (the brief; D-896) — a value as the dataset spells it, or the brief's
  * bucket. Null is "not said" (no setup named, no mood set, a trade not stamped): a cell of its own, never folded into
  * another. The buckets: plan age < 10 / 10–60 / > 60 min / no plan; since the last loss < 15 / ≥ 15 / none; trade
- * 1 / 2 / 3+; the exit's one reason (`closeReasons`), MIXED when its closes differ; the day after a new peak, or not.
+ * 1 / 2 / 3+; the exit's one reason (`closeReasons`), MIXED when its closes differ; the day after a new peak, or not. A
+ * trade whose play was named after its close is in ONE cell of the play's dimension, `AFTER_CLOSE`, never in that play's
+ * (D-1188) — a key no play's title can be: a title is «Main» or ends in its version.
  */
 export function keyOf(dimension: Dimension, trade: TradeRow, afterPeak: ReadonlySet<string>): string | null {
   const keys: Record<Dimension, () => string | null> = {
-    setup: () => trade.setup,
+    setup: () => (trade.setup_named_after_close === true ? AFTER_CLOSE : trade.setup),
     entry_type: () => trade.entry_type,
     entry_mood: () => trade.entry_mood,
     session: () => trade.session,

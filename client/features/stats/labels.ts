@@ -3,7 +3,7 @@ import { VALUE_LABELS } from '../../../shared/card-revisions/labels.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { MOOD_LABELS } from '../../../shared/day-mood/labels.ts'
 import { MoodSchema } from '../../../shared/schemas/day-mood.ts'
-import type { Cell, Dimension } from '../../../shared/schemas/stats.ts'
+import { AFTER_CLOSE, type Cell, type Dimension } from '../../../shared/schemas/stats.ts'
 import type { Language } from '../../app/language.ts'
 import type { Words } from '../../app/locale/words.ts'
 import type statsEn from './locale/en.ts'
@@ -23,7 +23,7 @@ export function cellValue(cell: Pick<Cell, 'dimension' | 'key'>, words: StatsWor
   const { key } = cell
   if (key === null) return words.key.notSaid
   const own: Record<Dimension, () => string | undefined> = {
-    setup: () => key,
+    setup: () => (key === AFTER_CLOSE ? words.key.AFTER_CLOSE : key), // D-1188
     entry_type: () => VALUE_LABELS.entry_type?.[key]?.[language],
     entry_mood: () => {
       const mood = MoodSchema.safeParse(key)

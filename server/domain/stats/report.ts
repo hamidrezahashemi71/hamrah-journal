@@ -12,7 +12,7 @@ import { expectancyOf, winLossOf } from './expectancy.ts'
 import { inCloseOrder, losingStreakOf, maxDrawdownOf, profitFactorOf, worstDayOf } from './figures.ts'
 import { missedPlaysOf } from './missed-plays.ts'
 import { outcomesOf, winRateOf } from './outcomes.ts'
-import { playsOf } from './plays.ts'
+import { atTradeTime, playsAfterCloseOf, playsOf } from './plays.ts'
 import { mainTagsOf } from './main-tags.ts'
 import { entryVerdictOf, processOf } from './process.ts'
 import { rollingOf } from './rolling.ts'
@@ -106,7 +106,8 @@ export function statsOf(tables: readonly Table[], scope: StatsScope, pair: Pair 
     win_loss: winLossOf(ordered.map((trade) => trade.figure)),
     rolling: { w20: rollingOf(ordered, ROLLING_WINDOWS.w20), w50: rollingOf(ordered, ROLLING_WINDOWS.w50) },
     plays: playsOf(ordered),
-    main_tags: mainTagsOf(ordered),
+    plays_after_close: playsAfterCloseOf(ordered), // SETUP-BULK-1 (D-1188)
+    main_tags: mainTagsOf(atTradeTime(ordered)), // «Main» by tags judges «Main»: only the trades that named it in time
     // PLAYS-1C (D-1003) — a risk typed afterwards, KEPT APART: the expectancy's own figure over the closed trades with no
     // recorded R and a typed one, alone — never added to the line above, nor to a play, a window or a day.
     typed_later: expectancyOf(ordered.flatMap((trade) => (trade.figure.r_hundredths === null && trade.typed_later_r_hundredths !== null ? [{ net_minor: trade.figure.net_minor, r_hundredths: trade.typed_later_r_hundredths }] : []))),

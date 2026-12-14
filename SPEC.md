@@ -588,6 +588,12 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > card (his Q4). Still out: a plays table or any play column on a card, a play on the day page beyond that list, money on a
 > hypothetical figure, and a checkbox or bulk button on that screen (his brief: one press per row).
 >
+> **A play named after the close is judged apart** (SETUP-BULK-1, D-1186 … D-1188; migration 0092; his ruling of 2026-12-02
+> 11:16): a closed trade whose play was put on it after its first exit — by timing, in bulk or by hand, unless its plan held
+> that play before — leaves the per-play table for one of its own under it, is one value of its own in the cells, is marked
+> in the trade table, in `trades.csv`, in the analytics CSV and in `day.md`, and makes no day of the 30-day challenge
+> adherent. Derived from the card history, never stored, and never a block on naming a play late.
+>
 > **The questions after a result are in** (HOUG-1, the owner's rulings of 2026-11-19; D-1024, D-1025; migration 0076): when
 > a position MetaTrader held closes, a dialog asks «حالت الان؟», «طبق پلن؟» and, on an entry that looks unplanned, «چه
 > چیزی مرا وارد کرد؟» — opening by itself, the one exception to UI_DESIGN_SYSTEM S5, never over another dialog, closed

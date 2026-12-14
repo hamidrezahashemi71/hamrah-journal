@@ -1,4 +1,4 @@
-import type { PlayRow, PlayVersionRow } from '../../../shared/schemas/stats-expectancy.ts'
+import type { PlayAfterCloseRow, PlayRow, PlayVersionRow } from '../../../shared/schemas/stats-expectancy.ts'
 import { MAIN_PLAY_NAME } from '../../../shared/schemas/setup.ts'
 import { foldName } from '../../../shared/setups/day-play.ts'
 import { shareBp, sumOf } from './arithmetic.ts'
@@ -10,12 +10,12 @@ import { expectancyOf } from './expectancy.ts'
  * across its versions (his ruling Q2: a setup carries the play, no new entity): `v_trades_enriched.setup_name` — its own
  * setup's, else its pyramid's leg 1's — `Main` with no version for the built-in play (HOUG-1, D-1026), null when never
  * tagged. One row per name, the two
- * without a play among them — never dropped, so the rows' n add up to the closed trades — and under each named play one
+ * without a play among them — never dropped, so these rows' n and `playsAfterCloseOf`'s add up to the closed trades — and under each named play one
  * row per `setup_version`, adding up to it. Each: n, wins (net > 0) and their share, expectancy with its interval, net. By
  * net, the most first (R5: money orders the lists); ties by the spelling, never-tagged last.
  */
 export function playsOf(ordered: readonly ClosedTrade[]): PlayRow[] {
-  const rows = [...groupBy(ordered, (trade) => playKey(trade.setup_name, trade.setup_version))].flatMap(([, trades]) => {
+  const rows = [...groupBy(atTradeTime(ordered), (trade) => playKey(trade.setup_name, trade.setup_version))].flatMap(([, trades]) => {
     const play = trades[0]?.setup_name ?? null
     const figures = figuresOf(trades)
     if (figures === null) return []
@@ -27,6 +27,27 @@ export function playsOf(ordered: readonly ClosedTrade[]): PlayRow[] {
     return [{ play, ...figures, versions: versions.sort(byNet((row: PlayVersionRow) => row.version)) }]
   })
   return rows.sort(byNet((row: PlayRow) => row.play))
+}
+
+/**
+ * **The trades a play may be judged by** (SETUP-BULK-1, D-1188; his ruling of 2026-12-02 11:16): all but those whose play was
+ * put on them after they had closed — a play chosen with the result in sight is no evidence for it (RESEARCH_RULES R1–R2).
+ * A trade that names no play stays: nothing was named late.
+ */
+export const atTradeTime = (trades: readonly ClosedTrade[]): ClosedTrade[] => trades.filter((trade) => trade.setup_named_after_close !== true)
+
+/**
+ * **The rest, by play name only** (D-1188) — «پلی پس از بستن», the table under the per-play one. Never summed with it, and a
+ * trade is in exactly one of the two: their n add up to the closed trades. The same figures, the same order.
+ */
+export function playsAfterCloseOf(ordered: readonly ClosedTrade[]): PlayAfterCloseRow[] {
+  const late = ordered.filter((trade) => trade.setup_named_after_close === true)
+  const rows = [...groupBy(late, (trade) => playKey(trade.setup_name, trade.setup_version))].flatMap(([, trades]) => {
+    const play = trades[0]?.setup_name ?? null
+    const figures = figuresOf(trades)
+    return play === null || figures === null ? [] : [{ play, ...figures }]
+  })
+  return rows.sort(byNet((row: PlayAfterCloseRow) => row.play))
 }
 
 /**

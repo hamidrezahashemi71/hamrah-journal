@@ -55,7 +55,7 @@ const fa: Words<typeof en> = {
   key: {
     notSaid: 'ثبت نشده', NO_PLAN: 'بدون پلن', LT10: 'کمتر از 10 دقیقه', '10_60': '10 تا 60 دقیقه', GT60: 'بیش از 60 دقیقه',
     LT15: 'کمتر از 15 دقیقه', GE15: '15 دقیقه یا بیشتر', NONE: 'بدون زیان قبلی', MIXED: 'چندگانه', YES: 'بله', NO: 'نه',
-    tradeNo: (n: string): string => `معاملهٔ ${n}`, tradeLater: 'معاملهٔ 3 به بعد',
+    tradeNo: (n: string): string => `معاملهٔ ${n}`, tradeLater: 'معاملهٔ 3 به بعد', AFTER_CLOSE: 'پلی پس از بستن', // §171 row 24
   },
   equity: {
     title: 'منحنی اکوئیتی',
@@ -185,6 +185,8 @@ const fa: Words<typeof en> = {
   plays: {
     title: 'به تفکیک پلی',
     columns: { play: 'پلی', winRate: 'نرخ برد', expectancy: 'امید ریاضی', net: 'خالص' },
+    // SETUP-BULK-1 (D-1188) — §171 rows 23–24, PROPOSED.
+    afterClose: { title: 'پلی پس از بستن', hint: 'پلی این معامله‌ها بعد از بسته شدن تعیین شد — شاهدِ انتخابِ پیش از معامله نیستند.' },
   },
   // STATS-1C group B (D-987) — §123, APPROVED 2026-11-20 (Q6 no rule numbers, Q9 the shorter sentence). «طبق پلن» and
   // «R:R هدف» are his (the brief).
@@ -225,7 +227,7 @@ const fa: Words<typeof en> = {
       day: 'روز', time: 'ساعت', symbol: 'نماد', side: 'سمت', setup: 'پلی', entry: 'ورود', stop: 'حد ضرر', target: 'هدف',
       net: 'خالص', swap: 'سواپ', commission: 'کمیسیون', adherence: 'طبق پلن', rr: 'R:R هدف',
     },
-    side: { LONG: 'خرید', SHORT: 'فروش' },
+    side: { LONG: 'خرید', SHORT: 'فروش' }, afterClose: 'پس از بستن',
   },
   dayTrades: {
     summary: 'معامله‌های بستهٔ این روز',

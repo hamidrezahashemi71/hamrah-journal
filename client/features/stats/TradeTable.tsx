@@ -17,9 +17,10 @@ type TradeTableWhen = 'date-time' | 'time'
 /**
  * **The trade table — one table, on «آمار» and on the day's page** (STATS-1C B4, D-987; widened by UX-10B item 7, D-1018).
  * Each row: when, symbol, side, setup, the three prices as recorded, net · R, what the broker charged, his «طبق پلن» and
- * the R:R its prices planned. **Veiled row by row** where the balance is: the net's money, the swap and the commission
- * are «••••» and not in the page at all; R, prices and side stay, as on the card (D-667). A figure not recorded says
- * so, never 0. Wider than its column, it scrolls inside its own frame — the page never does.
+ * the R:R its prices planned. A play put on after the close says so beside it, quietly (D-1188). **Veiled row by row** where
+ * the balance is: the net's money, the swap and the commission are «••••» and not in the page at all; R, prices and side
+ * stay, as on the card (D-667). A figure not recorded says so, never 0. Wider than its column, it scrolls inside its own
+ * frame — the page never does.
  */
 export function TradeTable({ rows, currency, accountId, when }: { rows: readonly TradeLine[]; currency: string; accountId: string; when: TradeTableWhen }) {
   const words = useWords(STATS_WORDS)
@@ -49,7 +50,7 @@ export function TradeTable({ rows, currency, accountId, when }: { rows: readonly
                 <th scope="row"><bdi className="tabular" dir="ltr">{when === 'time' ? time : `${row.journal_day} ${time}`}</bdi></th>
                 <td data-cell="symbol"><bdi dir="ltr">{row.symbol ?? none}</bdi></td>
                 <td data-cell="side">{row.direction === null ? none : words.trades.side[row.direction]}</td>
-                <td><bdi dir="auto">{playName(row.setup)}</bdi></td>
+                <td data-cell="setup"><bdi dir="auto">{playName(row.setup)}</bdi>{row.setup_named_after_close && <> <span className={styles.quiet} data-after-close>{words.trades.afterClose}</span></>}</td>
                 <PriceCell cell="entry" price={row.entry} none={none} />
                 <PriceCell cell="stop" price={row.stop} none={none} />
                 <PriceCell cell="target" price={row.target} none={none} />

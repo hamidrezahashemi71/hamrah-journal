@@ -9,10 +9,11 @@ import { MAIN_PLAY_NAME } from '../schemas/setup.ts'
  * date, and the count goes on. Each day of the window up to today is one of three:
  *
  *   ADHERENT   at least one trade, and every one has a setup and is on the account's list (`setup_outside = false`,
- *              SURVIVE-1's TradeStamps fact as the analytics read it) — or no trade at all **and** the routine finished
+ *              SURVIVE-1's TradeStamps fact as the analytics read it), named before the trade closed (D-1188: a play put on
+ *              afterwards never mends a day) — or no trade at all **and** the routine finished
  *              (S7: a day he prepared and kept out is the challenge kept)
  *   BROKEN     any trade with no setup, «Main» (the built-in play — a day on it is no book play; HOUG-1 kept the
- *              rule, the owner's to change), or a setup off the list
+ *              rule, the owner's to change), a setup off the list, or one named after the close
  *   EMPTY      no trade and no finished routine — a weekend, a day away: neither kept nor broken
  *
  * The list is the account's setup lock (SURVIVE-1 §3). With it off there is nothing to be on: `NO_LIST`, nothing
@@ -29,6 +30,8 @@ export interface ChallengeTrade {
   /** The setup's name and version; null untagged; `Main` the built-in play (HOUG-1). */
   readonly setup: string | null
   readonly setup_outside: boolean | null
+  /** Its setup was put on it after it had closed (D-1187); null when it has none. */
+  readonly setup_named_after_close: boolean | null
 }
 
 export interface ChallengeDay {
@@ -72,7 +75,7 @@ const isNamed = (setup: string | null): boolean => setup !== null && setup !== M
 
 export function challengeDayState(trades: readonly ChallengeTrade[], routineDone: boolean): ChallengeDayState {
   if (trades.length === 0) return routineDone ? 'ADHERENT' : 'EMPTY'
-  return trades.every((trade) => isNamed(trade.setup) && trade.setup_outside === false) ? 'ADHERENT' : 'BROKEN'
+  return trades.every((trade) => isNamed(trade.setup) && trade.setup_outside === false && trade.setup_named_after_close === false) ? 'ADHERENT' : 'BROKEN'
 }
 
 export function challengeOf(input: ChallengeInput): Challenge {

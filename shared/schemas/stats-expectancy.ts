@@ -68,10 +68,18 @@ export type PlayVersionRow = z.infer<typeof PlayVersionRowSchema>
 /**
  * **A play's row** (A4; by NAME since PLAY-1A, D-991) — a play is the setup's name, as `v_trades_enriched.setup_name`
  * spells it (`none` his «بدون ستاپ»; null never tagged), its versions under it (none for those two). The versions' n add
- * up to the play's; the plays' to the closed trades.
+ * up to the play's; the plays' and `plays_after_close`'s together to the closed trades (D-1188).
  */
 export const PlayRowSchema = z.strictObject({ play: z.string().nullable(), ...PlayFigures, versions: z.array(PlayVersionRowSchema) })
 export type PlayRow = z.infer<typeof PlayRowSchema>
+
+/**
+ * **A play's trades named after the close** (SETUP-BULK-1, D-1188; his ruling of 2026-12-02 11:16) — the closed trades whose
+ * play was put on them after they had closed, by play name only: a play chosen with the result in sight is no evidence for
+ * that play. Kept apart from `plays`, never summed with it; a trade is in exactly one of the two.
+ */
+export const PlayAfterCloseRowSchema = z.strictObject({ play: z.string(), ...PlayFigures })
+export type PlayAfterCloseRow = z.infer<typeof PlayAfterCloseRowSchema>
 
 /**
  * **«Main» by his own tags** (HOUG-1 item 8, his ruling of 2026-11-19, D-1027): of the closed trades of the built-in play,

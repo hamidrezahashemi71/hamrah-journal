@@ -6657,3 +6657,14 @@ English is the source (O4). Figures Latin and isolated. Reused, not new: the str
 | **9** | `refused.DAY_CHANGED` | the toast: the two cards are not neighbours any more | The day changed meanwhile — look again, then move it. | روز در این فاصله عوض شد — دوباره نگاه کنید و جابه‌جا کنید. |
 | **10** | `refused.NO_ROOM` | the toast: some fifty drops into one spot | No room left in this exact spot — drop it one row away first. | در همین نقطه جا نمانده — اول یک ردیف آن‌طرف‌تر بگذارید. |
 | **11** | `undo` (`client/features/attach/locale/`, the detach's own) | the strip's button, the same word for both | Undo | بازگردانی |
+
+## 171. SETUP-BULK-1 session 1 — «پلی پس از بستن» on «آمار» (D-1188) — **PROPOSED** (the plan's §7 rows 23 and 24, shown to the owner in chat on 2026-12-14 with Q2, the look; no line of his was pasted under the session's prompt, so they are built as proposed and repeated in its report; BATCH 9, session 2)
+
+English is the source (O4). Figures Latin and isolated. «پلی» is his ruled word for a play (§124), «بستن» the close of a trade as the cards say it. The rest of the plan's §7 (rows 1–22b) is the dialog of the bulk change — session 2's, shown to him there.
+
+| # | key (`client/features/stats/locale/`) | where | English | Farsi |
+|---|---|---|---|---|
+| **23a** | `plays.afterClose.title` | «آمار», under the per-play table, only when a trade's play was named after its close: the second table's heading | Play named after the close | پلی پس از بستن |
+| **23b** | `plays.afterClose.hint` | the one line under that heading | These trades got their play after they closed — not evidence the play was chosen before the trade. | پلی این معامله‌ها بعد از بسته شدن تعیین شد — شاهدِ انتخابِ پیش از معامله نیستند. |
+| **24a** | `key.AFTER_CLOSE` | the same trades' one cell of the play dimension, in «چه چیزی کار می‌کند», «چه چیزی هزینه داشت» and the small samples | Play named after the close | پلی پس از بستن |
+| **24b** | `trades.afterClose` | the trade table, quiet, beside the play of such a trade | after the close | پس از بستن |

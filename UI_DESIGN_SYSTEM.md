@@ -1617,7 +1617,11 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   `--chart-equity`, LTR, `aria-hidden` — its words carry the figure. The page's order is one list
   (`stats/sections.ts`): STATS-1C's KPI row first (his B1, «a top KPI row», D-987), «اجرای پلن» (Toma A), the outcome
   split, the rolling expectancy (the last 20 trades solid `--chart-balance`, the last 50 dashed `--chart-equity`) and
-  the per-play table (D-986; by name since PLAY-1A, each version on an indented, quieter row under it — D-991), Jeff's 2×2, the skill tiles, the curve, the daily P&L, «چه چیزی کار می‌کند»,
+  the per-play table (D-986; by name since PLAY-1A, each version on an indented, quieter row under it — D-991) — with, only
+  when a trade's play was named after its close, a second table of those trades under it in the same block: an `h3` in
+  `.subheading`, one `.quiet` line saying why they are apart, the same columns and no version row (SETUP-BULK-1, D-1188;
+  the trade table says it beside the play in the same quiet tone, never in a colour of its own) —
+  Jeff's 2×2, the skill tiles, the curve, the daily P&L, «چه چیزی کار می‌کند»,
   «پیش‌بینی بریک‌اوت», «ضبط حرکت», then «چه چیزی هزینه داشت» (G-RES), the small samples, the missed setups (with, since
   PLAY-1A, their per-play table — hypothetical, R only, captioned so, its own rows — D-994), the trade
   table (B4, in a native `<details>`), «مکانیکی در برابر من», speed, and the exports (STATS-1B filled its six places

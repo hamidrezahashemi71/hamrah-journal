@@ -10,7 +10,8 @@ const DIRECTIONS = ['LONG', 'SHORT'] as const
  * money and R, his «طبق پلن» answer (`plan_adherence`; unanswered is null, never «نه»), and the R:R its own entry, stop
  * and target planned — `plannedRrHundredths`, the card's R:R line's own function, so the table says what the card says.
  * A planned ratio of two distances, not a result in R: no money beside it, as on the card. Widened for both pages by
- * UX-10B (D-1018): the symbol, the side, the three prices as the dataset spells them, and what the broker charged.
+ * UX-10B (D-1018): the symbol, the side, the three prices as the dataset spells them, and what the broker charged. A play
+ * put on a trade after its close is said beside it (D-1188).
  */
 export function tradesTableOf(ordered: readonly ClosedTrade[]): TradeLine[] {
   return [...ordered].reverse().map((trade) => ({
@@ -29,5 +30,6 @@ export function tradesTableOf(ordered: readonly ClosedTrade[]): TradeLine[] {
     swap_minor: trade.swap_minor,
     commission_minor: trade.commission_minor,
     closed_day: trade.closed_day,
+    setup_named_after_close: trade.setup_named_after_close === true,
   }))
 }

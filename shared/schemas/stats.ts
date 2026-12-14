@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { MISTAKE_IDS } from '../mistakes/index.ts'
 import { IdSchema, LocalDaySchema, MinorAmountSchema } from './primitives.ts'
 import { BreakoutsSchema, CaptureSchema, ProcessSchema, SkillsSchema, SpeedSchema, VersusSchema } from './stats-blocks.ts'
-import { ExpectancySchema, HypoPlayRowSchema, MainTagRowSchema, PlayRowSchema, RollingSchema, WinLossSchema } from './stats-expectancy.ts'
+import { ExpectancySchema, HypoPlayRowSchema, MainTagRowSchema, PlayAfterCloseRowSchema, PlayRowSchema, RollingSchema, WinLossSchema } from './stats-expectancy.ts'
 import { CapUseSchema, DailyPointSchema, OutcomesSchema, TradeLineSchema, WinRateSchema } from './stats-layout.ts'
 import { AmountSchema, CountSchema, MoneyRSchema } from './stats-figures.ts'
 
@@ -30,6 +30,9 @@ const Count = CountSchema
 export const DIMENSIONS = ['setup', 'entry_type', 'entry_mood', 'session', 'plan_age', 'since_loss', 'trade_no', 'exit_reason', 'after_peak', 'order_type'] as const
 export const DimensionSchema = z.enum(DIMENSIONS)
 export type Dimension = z.infer<typeof DimensionSchema>
+
+/** The play dimension's one cell for the trades whose play was named after they closed (D-1188) — never in their play's cell. */
+export const AFTER_CLOSE = 'AFTER_CLOSE'
 
 /** One cell: a dimension, its value (null: not said), and its trades. `key` is the value as the dataset spells it, or a bucket. */
 export const CellSchema = z.strictObject({ dimension: DimensionSchema, key: z.string().nullable(), amount: AmountSchema })
@@ -124,9 +127,11 @@ export const StatsReportSchema = z.strictObject({
   rolling: RollingSchema,
   /**
    * One row per play — a setup's NAME since PLAY-1A (D-991), its versions under it — «بدون ستاپ» and never-tagged
-   * included: Σ n = closed_n. Ordered by net, the most first.
+   * included — of the trades whose play was named at trade time: Σ n with `plays_after_close` = closed_n. By net, the most first.
    */
   plays: z.array(PlayRowSchema),
+  /** The closed trades whose play was named after they closed, by play (SETUP-BULK-1, D-1188); `[]` with none. */
+  plays_after_close: z.array(PlayAfterCloseRowSchema),
   /** «Main» by his own tags (HOUG-1, D-1027) — the figure; the page draws it once item 3's block is built (queued). */
   main_tags: z.array(MainTagRowSchema),
   // STATS-1C group B (D-987): the page's layout — `stats-layout.ts`.

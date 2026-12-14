@@ -60,6 +60,8 @@ export interface TradeRow {
   readonly target: string | null
   readonly swap_minor: number | null
   readonly commission_minor: number | null
+  /** SETUP-BULK-1 (D-1187): its play was put on it after it had closed; null when it names none. */
+  readonly setup_named_after_close: boolean | null
 }
 
 export interface DayRow {
@@ -177,6 +179,7 @@ export function tradeRows(tables: readonly Table[]): TradeRow[] {
     target: cell('target'),
     swap_minor: money(cell('swap')),
     commission_minor: money(cell('commission')),
+    setup_named_after_close: yesNo(cell('setup_named_after_close'), 'setup_named_after_close'),
   }))
 }
 
