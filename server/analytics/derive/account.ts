@@ -16,6 +16,8 @@ export interface AccountReads {
   readonly settings: GuardSettings
   /** Every mood of the account (HOUG-1): a close is answered by a mood on its own tab, which may be any day. */
   readonly moods: readonly MoodRow[]
+  /** The account's trades whose play was named after they closed (SETUP-BULK-1, D-1187): a plan or a leg 1 may be of any day. */
+  readonly namedAfterClose: ReadonlySet<string>
 }
 
 /**

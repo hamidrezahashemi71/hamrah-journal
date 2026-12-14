@@ -71,6 +71,7 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   'server/repository/card-tack.ts#setTackPlace': 'by the index’s own predicate: a hidden holder is renumbered and let go like any other; a card in the bin is not reached',
   // SETUP-BULK-1 (0092, D-1186): which account a batch is on is a fact of its cards wherever they lie — a backup holds them all, and refuses two.
   'server/repository/card-revisions.ts#assertBatch': 'the accounts of a batch’s cards, in any state: a backup carries the bin’s cards too, and refuses a batch on two accounts',
+  'server/repository/setup-history.ts#playHistories': 'a plan in the bin still says what its play was when its trade closed (D-1187): the live cards and the live exits are read apart, filtered',
   // FEED-MOVE-1 (0091, D-1181): what a move may not carry, and where it may not land, is asked of every card — the bin gives its cards back where they were.
   'server/repository/card-feed-place.ts#kindsUnder': 'a trade in the bin, or filed on another day, still hangs under the card: moving it would carry the record once it comes back',
   'server/repository/card-feed-place.ts#feedCardsOfDay': 'a position held by a card in the bin is taken: restored, the two would stand on one place',

@@ -12,14 +12,16 @@ import { createAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { createCardImage } from '../repository/card-images.ts'
 import { setStarred } from '../repository/card-star.ts'
-import { createCard, listCardsByDay } from '../repository/cards.ts'
+import { createCard, listCardsByDay, updateCard } from '../repository/cards.ts'
 import { listAllDayReviews } from '../repository/day-reviews.ts'
+import { createSetup } from '../repository/setups.ts'
 import { createTag, setCardTags } from '../repository/tags.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
 import { makeAccount, makeCard, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
+import { readDayExport } from './day-export.ts'
 import { mountDayReview } from './day-review-routes.ts'
 
 /**
@@ -127,6 +129,26 @@ describe('the AI export of a day', () => {
     // NOTE-1B (D-975): the package DAY-REVIEW-1 exports prints the trade's reference id after its hashtag.
     expect(trade.ref).toMatch(/^T-[0-9A-HJKMNP-TV-Z]{5,}$/)
     expect(read('FeneFX-6938', DAY, 'day.md')).toContain(`### 10:05 #trade ${String(trade.ref)} ★ [📰 news] [A+]`)
+  })
+
+  /** SETUP-BULK-1 (D-1187): read from the card's history at the export, and never one of the facts a review freezes. */
+  it('says a play was named after the close — in trades.csv’s last column and under the play in day.md, never in the facts', async () => {
+    const { exportRange, read, account } = await journal()
+    const day = listCardsByDay(temp.db, account.id, DAY)
+    const trade = day.find((card) => day.some((other) => other.settles_card_id === card.id))
+    if (trade === undefined) throw new Error('the journal above holds a settled trade')
+    createSetup(temp.db, 'play-1', { name: 'BREAK', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist: [] }, `${DAY}T07:00:00+03:30`)
+    const lastCell = (): string | undefined => read('FeneFX-6938', DAY, 'trades.csv').split('\r\n')[1]?.split(',').at(-1)
+
+    await exportRange(DAY, DAY)
+    expect(lastCell()).toBe('') // no play: nothing named, before or after
+    updateCard(temp.db, trade.id, { setup_id: 'play-1' }, `${DAY}T11:00:00+03:30`, { by: 'owner' })
+    await exportRange(DAY, DAY)
+    expect(lastCell()).toBe('Y')
+    expect(read('FeneFX-6938', DAY, 'day.md')).toContain('- Setup: BREAK v1.0\n- Setup named after the close.\n')
+    const facts = readDayExport({ db: temp.db, today: () => DAY }, account, DAY)?.facts
+    expect(facts?.trades.rows).toHaveLength(1)
+    expect(JSON.stringify(facts)).not.toMatch(/after_close|AfterClose/)
   })
 
   it('exports an unreviewed day too, saying so — and stores nothing for it', async () => {

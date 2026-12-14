@@ -32,7 +32,7 @@ const EVENT: LiveEvent = { at: '2026-11-02T10:51:00Z', changes: [{ field: 'risk_
 
 const base: DayExport = {
   day: DAY, accountName: 'Alpari-25K', maskedLogin: '…8766', currency: 'USD', cards, plans: [], images: {},
-  priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {},
+  priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [], namedAfterClose: new Set(), contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {},
   revisions: {}, liveEvents: { [live.id]: EVENT }, stamps: {}, localTime: (instant) => instant.slice(11, 16), dayEnd: null, missedIds: new Set(),
   review: null, snapshot: null, changedAfterReview: false, thread: [], conditions: [],
 }

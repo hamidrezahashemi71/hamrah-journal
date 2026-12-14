@@ -46,6 +46,8 @@ export function deriveTrades(input: DayReviewInput, account: AccountReads): Map<
       ...costCells(card, input),
       // HOUG-1 (D-1024): «حالت الان؟» at its position's closing result — on the first leg, beside `entry_trigger`.
       mood_after: moodAfterOf(closedBy.get(card.id), account),
+      // SETUP-BULK-1 (D-1187): no play, no answer — empty, never N.
+      setup_named_after_close: fact.setup_id === null ? null : account.namedAfterClose.has(card.id) ? 'Y' : 'N',
     })
   }
   return rows

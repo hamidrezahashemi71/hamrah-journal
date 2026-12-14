@@ -28,6 +28,7 @@ import { liveEventsOf } from './live-events.ts'
 import { newsDayOf } from '../live/news-day.ts'
 import { prepCardsOf } from '../prep/attachment.ts'
 import { getDayRoutine } from '../repository/day-routines.ts'
+import { listNamedAfterClose } from '../repository/setup-history.ts'
 import { dayWatchOf } from './day-attachments.ts'
 
 export interface ExportDeps {
@@ -116,6 +117,8 @@ export function readDayExport({ db, calendar, today }: Pick<ExportDeps, 'db' | '
 
   // Each trade's entry stamps (GREEN-1, D-659), as its card shows them now: its line in day.md, its cells in trades.csv.
   const stamps = Object.fromEntries(tradeStamps(input.stamps))
+  // SETUP-BULK-1 (D-1187): whose play was named after the close — beside the facts, never in them: a saved review does not read as changed.
+  const namedAfterClose = listNamedAfterClose(db, account.id)
   const trades: CsvTrade[] = facts.trades.rows.flatMap((fact) => {
     const card = input.cards.find((one) => one.id === fact.card_id)
     if (card === undefined) return []
@@ -123,13 +126,13 @@ export function readDayExport({ db, calendar, today }: Pick<ExportDeps, 'db' | '
     const closedAt = results.at(-1)?.occurred_at ?? null
     // GREEN-3 (D-688): its plan's entry type, read through the link, and why each of its results closed.
     const entryType = input.linkedPlans.find((plan) => plan.id === card.from_plan_card_id)?.entry_type ?? null
-    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [], revisions: edits(card.id), stamps: stamps[card.id] ?? null, entryType, results }]
+    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [], revisions: edits(card.id), stamps: stamps[card.id] ?? null, entryType, results, namedAfterClose: namedAfterClose.has(card.id) }]
   })
 
   return {
     markdown: {
       day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
-      cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts, moods: input.moods, news: facts.news,
+      cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, namedAfterClose, contexts: input.contexts, moods: input.moods, news: facts.news,
       moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, liveEvents, stamps, localTime: localDateTime,
       dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
       thread: threadOf(db, account.id, day),

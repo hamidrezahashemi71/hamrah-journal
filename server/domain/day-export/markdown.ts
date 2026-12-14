@@ -14,7 +14,7 @@ import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
 import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
-import { setupName, sourceText } from './csv.ts'
+import { sourceText } from './csv.ts'
 import { closeCardFacts, closeFactLines, closeSections } from './close-text.ts'
 import { tipFactLines } from './tips-text.ts'
 import { headingMarks } from './heading-text.ts'
@@ -27,6 +27,7 @@ import { propFactLines } from './prop-text.ts'
 import { contextLine, entryFactLines, execFactLines, stampLine, type ContextByCard } from './stamp-text.ts'
 import { conditionFacts } from './condition-text.ts'
 import { movesLine } from './moves-text.ts'
+import { playLines } from './markdown-play.ts'
 import { threadSection, type ThreadLine } from './thread-text.ts'
 import { morningSections, type MorningExport } from './prep-text.ts'
 
@@ -48,6 +49,8 @@ export interface DayExport extends MorningExport {
   readonly images: Readonly<Record<string, readonly string[]>>
   readonly priceScaleOf: (symbol: string | null) => number | null
   readonly setups: readonly Setup[]
+  /** The trades whose play was named after they closed, by card id (SETUP-BULK-1, D-1187) — read now, as the cards are. */
+  readonly namedAfterClose: ReadonlySet<string>
   /** The day's context calls, in the order he made them (CTX-1) — read now, as the cards are. */
   readonly contexts: readonly Pick<DayContext, 'context' | 'set_at' | 'note'>[]
   /** The day's moods, in the order he set them (FIELD-1F) — read now, as the contexts are. */
@@ -225,7 +228,7 @@ function cardFacts(card: Card, input: DayExport): string[] {
     // The card's stamp line (GREEN-1) and its five context answers (SMB7-B): only a trade has either, so no kind is named here.
     ...stampLine(input.stamps[card.id]), ...contextLine(input.contextAnswers?.[card.id]),
     ...(card.scenario_label === null ? [] : [`Scenario: ${card.scenario_label}`]),
-    ...(card.setup_id === null ? [] : [`Setup: ${setupName(input.setups, card.setup_id)}`]),
+    ...playLines(card, input),
     ...(card.pyramid_id === null ? [] : [`Pyramid ${card.pyramid_id}, leg ${String(card.leg_index)}`]),
     ...(['SL', 'TP'] as const).flatMap((kind) => { const line = movesLine(input.moves[card.id] ?? [], kind); return line === null ? [] : [line] }),
     ...(plan === null ? [] : [`Plan against execution: ${planAgainst(plan, card, price)}`]),
