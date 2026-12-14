@@ -5,6 +5,8 @@ import type en from './en.ts'
 
 /** §170, APPROVED 2026-12-14 (as proposed). A count of seconds is isolated, as on the detach's strip. */
 const words: typeof en = {
+  up: 'یک ردیف بالاتر',
+  down: 'یک ردیف پایین‌تر',
   mark: 'جابه‌جا کرده‌اید — خارج از ترتیب زمان',
   moved: (seconds: number): ReactNode => sentence('جابه‌جا شد · ', ltr(String(seconds)), ' ثانیه'),
   undone: 'به جای قبلی برگشت',

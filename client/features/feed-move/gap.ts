@@ -34,7 +34,8 @@ export interface FeedGap extends Neighbours {
   readonly line: { readonly cardId: string; readonly place: LinePlace }
 }
 
-type Row = Pick<ThreadedCard<{ readonly id: string }>, 'card' | 'depth'>
+/** A row of the list as `feedThreads` draws it. */
+export type DrawnRow = Pick<ThreadedCard<{ readonly id: string }>, 'card' | 'depth'>
 
 /** Above and below are the screen's; older and newer are the day's. Turned newest first, the card above is the newer one. */
 export function neighboursOf(above: string | null, below: string | null, order: CardOrder): Neighbours {
@@ -45,7 +46,7 @@ export function neighboursOf(above: string | null, below: string | null, order: 
  * The gap at `edge` of the row of `cardId`, for the card `movedId`. `'own'` — beside the moved card's own thread, where a drop
  * would change nothing: no line, no target. Null — no gap there: the middle of a card, or an edge inside a thread.
  */
-export function gapAt(rows: readonly Row[], cardId: string, edge: Edge, movedId: string, order: CardOrder): FeedGap | 'own' | null {
+export function gapAt(rows: readonly DrawnRow[], cardId: string, edge: Edge, movedId: string, order: CardOrder): FeedGap | 'own' | null {
   const at = rows.findIndex(({ card }) => card.id === cardId)
   if (at === -1 || edge === 'middle') return null
   const boundary = edge === 'top' ? at : at + 1

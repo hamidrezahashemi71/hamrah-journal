@@ -26,7 +26,7 @@ import { PromoteMenuItem } from '../lessons/Promote.tsx'
 import { useChartLinesSlot } from '../../app/chartLinesSlot.ts'
 import { RefMenuItem } from '../card-ref/RefMenuItem.tsx'
 import { DayTacks, TackToggle } from '../day-tack/index.ts'
-import { InsertionLine, MovedMark } from '../feed-move/index.ts'
+import { InsertionLine, MovedMark, MoveMenuItems } from '../feed-move/index.ts'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { TagMenu } from '../tags/TagMenu.tsx'
@@ -172,7 +172,7 @@ function Rows(props: CardListProps) {
                 }}
                 // His ★, his «سنجاق» (DAY-PIN-1), his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595); an open
                 // plan's «نمایش روی چارت» beside the ★ (UX-10A item 9), by `recordsAs` — no kind named; the module's, through its slot.
-                marks={mechanical ? undefined : { star: <><StarToggle card={card} /><TackToggle card={card} chipOf={chipOf} />{chartLines?.cardMark(card, recordsAs !== null)}</>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} first={<DuplicateMenuItem card={card} />} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card), moved: card.moved_to_at === null ? undefined : <MovedMark /> }}
+                marks={mechanical ? undefined : { star: <><StarToggle card={card} /><TackToggle card={card} chipOf={chipOf} />{chartLines?.cardMark(card, recordsAs !== null)}</>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} first={<DuplicateMenuItem card={card} />} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} />{nesting !== null && <MoveMenuItems offerOf={() => nesting.stepsOf(card)} onMove={(gap) => { nesting.step(card, gap) }} />}<RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card), moved: card.moved_to_at === null ? undefined : <MovedMark /> }}
                 // Built here, placed by the kind. The list still names no kind; the View still decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (
                   <RowActions

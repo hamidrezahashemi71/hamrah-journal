@@ -722,7 +722,7 @@ Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/Attach
 - Don't: an attach onto a newer card; «بالا» in its words (the order turns; «قدیمی‌تر» / «مادر» do not); a second drag handle on the card.
 
 ### A moved card (another place in its day's list)
-Source: `client/features/feed-move/gap.ts`, `client/features/feed-move/InsertionLine.tsx`, `client/features/feed-move/MovedMark.tsx`, `client/features/attach/AttachLayer.tsx`, `client/features/attach/UndoStrip.tsx`
+Source: `client/features/feed-move/gap.ts`, `client/features/feed-move/InsertionLine.tsx`, `client/features/feed-move/MovedMark.tsx`, `client/features/feed-move/MoveMenuItems.tsx`, `client/features/feed-move/useKeepInView.ts`, `client/features/attach/AttachLayer.tsx`, `client/features/attach/UndoStrip.tsx`
 - FEED-MOVE-1 (D-1184): his own #analysis, #plan or #note, dragged by its kind chip — the attach's one drag — onto the **gap between
   two cards**, stands there with the cards drawn under it. Its time stays the one he wrote. Any day of his; never across days.
 - **Two targets, one sign.** The 8 px at a row's top and bottom edge (`EDGE_PX`, the row's own padding) are the gap beside it; the rest of the row is the
@@ -735,6 +735,9 @@ Source: `client/features/feed-move/gap.ts`, `client/features/feed-move/Insertion
   stop. No colour of its own. Dropped back where its time would put it, the card wears none.
 - **Undo**: the deletion strip's look and fifteen seconds, the detach's own strip (`UndoStrip`): «جابه‌جا شد · N ثانیه», «بازگردانی», ×. The newer of a
   detach and a move replaces the other. Done, a toast; refused, its reason in a toast, and the day is read again.
+- **Keyboard** (D-1185): the card's «…», after «زیر کارتی قدیمی‌تر» — «یک ردیف بالاتر», «یک ردیف پایین‌تر»: one thread past per press, as drawn; shut at the list's
+  ends. A card that may not move now says why in their place, in one note; a kind that never moves says nothing. The focus stays on that card's «…», so
+  Enter opens it for the next row, and the card is brought to the middle of the window if the move took it out of sight.
 - The read screen walks the same order; `day.md`, the AI package and every figure stay by the time.
 - Don't: a gap that opens under the pointer; a colour of money on the line or the mark; a sign for a place the drop would not go.
 

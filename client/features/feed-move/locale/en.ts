@@ -4,6 +4,9 @@ import type { SaidRefusal } from '../offer.ts'
 
 /** A card moved in its day's list (FEED-MOVE-1) — `FARSI_COPY_REVIEW.md` §170, APPROVED 2026-12-14. «Undo» and «Close» are the detach strip's own. */
 const words = {
+  /** The card's «…»: one thread past per press, as drawn on the screen. */
+  up: 'One row up',
+  down: 'One row down',
   /** The mark's tooltip and name. */
   mark: 'Moved by you — not in time order',
   moved: (seconds: number): ReactNode => `Moved · ${String(seconds)} s`,

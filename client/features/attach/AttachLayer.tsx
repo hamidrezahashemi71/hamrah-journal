@@ -8,7 +8,10 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { useToast, type MenuPoint } from '../../design/index.ts'
 import { DELETE_WINDOW_MS, OWN_CLICK_SELECTOR, useDayCards } from '../cards/index.ts'
-import { edgeAt, FEED_MOVE_WORDS, gapAt, moveCard, moveHold, MoveRefused, putBack, type DayMoves, type FeedGap, type LinePlace, type PutBack } from '../feed-move/index.ts'
+import {
+  edgeAt, FEED_MOVE_WORDS, gapAt, moveCard, moveHold, MoveRefused, putBack, stepsFrom, useKeepInView,
+  type DayMoves, type FeedGap, type LinePlace, type Neighbours, type PutBack,
+} from '../feed-move/index.ts'
 import { AttachRefused, attachCard, detachCard } from './api.ts'
 import { chainOf } from './chain.ts'
 import { ATTACH_WORDS } from './locale/index.ts'
@@ -59,6 +62,7 @@ export function AttachLayer({ cards, enabled, order, moves, children }: { cards:
   const [menu, setMenu] = useState<{ readonly card: Card; readonly at: MenuPoint } | null>(null)
   const composes = useComposeUnder() !== undefined
   const day = useDayCards()
+  const keepInView = useKeepInView(day)
 
   const refusal = (child: Card, parent: Card) => attachRefusal(child, parent, { parentChain: chainOf(day, parent.id), day, asked: 'whole' })
   const failed = (cause: unknown): void => {
@@ -76,8 +80,11 @@ export function AttachLayer({ cards, enabled, order, moves, children }: { cards:
     const text = cause instanceof MoveRefused && cause.refusal !== 'NOT_HIS' ? moveWords.refused[cause.refusal] : words.saveError
     say({ key: 'card-move', tone: 'error', text })
   }
-  const move = (card: Card, gap: FeedGap): void => {
-    moveCard(card.id, gap).then((back) => { setUndo({ of: 'move', cardId: card.id, back, endsAt: Date.now() + DELETE_WINDOW_MS }) }, moveFailed)
+  const move = (card: Card, gap: Neighbours, by: 'drag' | 'menu'): void => {
+    moveCard(card.id, gap).then((back) => {
+      setUndo({ of: 'move', cardId: card.id, back, endsAt: Date.now() + DELETE_WINDOW_MS })
+      if (by === 'menu') keepInView(card.id, back.instead_of)
+    }, moveFailed)
   }
   const takeBack = (done: Undo): void => {
     setUndo(null)
@@ -131,7 +138,7 @@ export function AttachLayer({ cards, enabled, order, moves, children }: { cards:
         setDragged(null)
         setOver(null)
         if (child === undefined || target === null) return
-        if (target.on === 'gap') move(child, target.gap)
+        if (target.on === 'gap') move(child, target.gap, 'drag')
         else attach(child, target.parent)
       },
       onContextMenu: (event) => {
@@ -148,6 +155,11 @@ export function AttachLayer({ cards, enabled, order, moves, children }: { cards:
     parentsOf: (card) => cards.filter((parent) => parent.id === card.attached_to_card_id || refusal(card, parent) === null),
     attach,
     detach,
+    stepsOf: (card) => {
+      const hold = moveHold(card, day, moves)
+      return hold !== null ? { hold } : { hold, ...stepsFrom(feedThreads(cards, order), card.id, order) }
+    },
+    step: (card, gap) => { move(card, gap, 'menu') },
   }
 
   return (

@@ -1,7 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { CARD_ORDER_STORAGE_KEY } from '../client/features/cards/order/cardOrder.ts'
 import { openADay, toastOf, unfoldAll } from './helpers.ts'
-import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
+import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
  * **A card moved in its day's list** (FEED-MOVE-1, D-1184; his rulings of 2026-11-30 13:40): by its kind chip onto the gap
@@ -116,4 +117,52 @@ test('a card dropped between two others stands there, marked, at its own time; u
   await page.mouse.up()
   await expect(second).toHaveAttribute('data-nest', '1')
   await expect(prose(page)).toHaveText(asMoved)
+})
+
+/** Opens the «…» the keyboard is on, walks to an entry and presses it — no pointer, and no place in the menu assumed. */
+async function pressEntry(page: Page, entry: Locator): Promise<void> {
+  await page.keyboard.press('Enter')
+  await expect(entry).toBeVisible()
+  for (let press = 0; press < 30 && !(await entry.evaluate((item) => item === document.activeElement)); press += 1) await page.keyboard.press('ArrowDown')
+  await expect(entry).toBeFocused()
+  await page.keyboard.press('Enter')
+}
+
+/**
+ * The keyboard's way (D-1185), newest first — his own default; the suite pins the oldest. Down, not up: that is the row React
+ * moves in the list, and past a card taller than the window the page would stay where it was without him.
+ */
+test('by the keyboard alone: one row down past a trade, and again — the focus stays on the card’s «…», and the card in sight; a trade offers no move', async ({ page }) => {
+  await openADay(page, 'Move by keys')
+  const accountId = accountOnPage(page)
+  const { today } = todayAndYesterday()
+  const tall = ['Asia range.', ...Array.from({ length: 30 }, (_, at) => `Line ${String(at + 1)}`)].join('\n\n')
+  await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, occurred_at: `${today}T09:00:00+03:30`, body: tall })
+  await postCard(page, { ...goldPlan(accountId, today, 439_000, 1), kind: 'TRADE', occurred_at: `${today}T10:00:00+03:30`, body: 'In at the retest.' })
+  await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, occurred_at: `${today}T11:00:00+03:30`, body: 'Why I took it.' })
+  await page.evaluate((key) => { window.localStorage.removeItem(key) }, CARD_ORDER_STORAGE_KEY)
+  await reread(page)
+  await expect(prose(page)).toHaveText(['Why I took it.', 'In at the retest.', /^Asia range\./])
+
+  const menu = row(page, 'Why I took it.').locator('[data-card-menu]')
+  const [up, down] = [page.locator('[data-move-step="up"]'), page.locator('[data-move-step="down"]')]
+  await menu.focus()
+  await pressEntry(page, down)
+  await expect(prose(page)).toHaveText(['In at the retest.', 'Why I took it.', /^Asia range\./])
+  await expect(menu).toBeFocused()
+  await pressEntry(page, down)
+  await expect(prose(page)).toHaveText(['In at the retest.', /^Asia range\./, 'Why I took it.'])
+  await expect(menu).toBeFocused()
+  await expect(menu, 'the card he moved is in sight').toBeInViewport()
+  await expect(row(page, 'Why I took it.').locator('time')).toHaveText('11:00')
+
+  // At the end of the list one of the two is shut; on a trade there is neither, nor a word about it.
+  await page.keyboard.press('Enter')
+  await expect(down).toHaveAttribute('aria-disabled', 'true')
+  await expect(up).not.toHaveAttribute('aria-disabled')
+  await page.keyboard.press('Escape')
+  await row(page, 'In at the retest.').locator('[data-card-menu]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-card-menu-content] [data-attach-fold]')).toBeVisible()
+  await expect(page.locator('[data-move-step]')).toHaveCount(0)
 })

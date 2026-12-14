@@ -2,7 +2,7 @@ import { createContext, useContext, type DragEvent, type MouseEvent } from 'reac
 
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { ChipDrag } from '../../design/index.ts'
-import type { LinePlace } from '../feed-move/index.ts'
+import type { LinePlace, MoveOffer, Neighbours } from '../feed-move/index.ts'
 
 /** What the day's list offers its rows for nesting — `AttachLayer` makes it; a leaf, so what it draws may read it. */
 export interface Nesting {
@@ -16,6 +16,10 @@ export interface Nesting {
   readonly parentsOf: (card: Card) => readonly Card[]
   readonly attach: (card: Card, parent: Card) => void
   readonly detach: (card: Card) => void
+  /** What its «…» offers of moving it in the list (FEED-MOVE-1) — read while the menu is open, never per row. */
+  readonly stepsOf: (card: Card) => MoveOffer
+  /** One of those steps: the card moves, and stays in sight with the keyboard on it. */
+  readonly step: (card: Card, gap: Neighbours) => void
 }
 
 export interface RowDrop {
