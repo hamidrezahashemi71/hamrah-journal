@@ -2,6 +2,7 @@ import { createContext, useContext, type DragEvent, type MouseEvent } from 'reac
 
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { ChipDrag } from '../../design/index.ts'
+import type { LinePlace } from '../feed-move/index.ts'
 
 /** What the day's list offers its rows for nesting — `AttachLayer` makes it; a leaf, so what it draws may read it. */
 export interface Nesting {
@@ -9,6 +10,8 @@ export interface Nesting {
   readonly dragOf: (card: Card) => ChipDrag | undefined
   /** A row's drop handlers, its mark while a card it may take is over it, and its own menu (UX-12 item 7). */
   readonly rowOf: (card: Card) => RowDrop
+  /** Where on this row the dragged card's line is drawn (FEED-MOVE-1) — null on every row but one, and on that one while a card takes the drop. */
+  readonly lineOf: (card: Card) => LinePlace | null
   /** The older cards this one may go under — the one it is under included. */
   readonly parentsOf: (card: Card) => readonly Card[]
   readonly attach: (card: Card, parent: Card) => void
@@ -21,6 +24,7 @@ export interface RowDrop {
   readonly onDrop: (event: DragEvent<HTMLElement>) => void
   readonly onContextMenu: (event: MouseEvent<HTMLElement>) => void
   readonly 'data-drop-target'?: ''
+  readonly 'data-insertion'?: ''
 }
 
 export const NestingContext = createContext<Nesting | null>(null)

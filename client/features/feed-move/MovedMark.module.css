@@ -1,0 +1,6 @@
+/* A moved card's mark (FEED-MOVE-1): beside the digits, in the faint ink — a fact about the list, never about the trade. */
+.mark {
+  flex: none;
+  display: inline-flex;
+  color: var(--text-faint);
+}

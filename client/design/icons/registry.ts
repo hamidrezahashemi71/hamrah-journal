@@ -47,6 +47,7 @@ import { drawing as like } from './drawings/like.tsx'
 import { drawing as links16 } from './drawings/links16.tsx'
 import { drawing as listLines } from './drawings/listLines.tsx'
 import { drawing as monitor } from './drawings/monitor.tsx'
+import { drawing as moved } from './drawings/moved.tsx'
 import { drawing as moon } from './drawings/moon.tsx'
 import { drawing as mousePointerClick } from './drawings/mousePointerClick.tsx'
 import { drawing as newestFirst } from './drawings/newestFirst.tsx'
@@ -170,6 +171,8 @@ export const ICONS = {
   unplug,
   // «جست‌وجو», first in the top bar (SEARCH-1 D8, D-1177): Lucide `search`, unchanged.
   search,
+  // A card he moved in its day's list, beside its time (FEED-MOVE-1, D-1184): Lucide `arrow-up-down`, unchanged, under the code's own word.
+  moved,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS

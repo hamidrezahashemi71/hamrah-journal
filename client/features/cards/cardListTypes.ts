@@ -5,6 +5,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { LiveEvent } from '../../../shared/schemas/live-event.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
+import type { DayMoves } from '../feed-move/index.ts'
 import type { CardFolds } from './fold/useCardFolds.ts'
 
 /**
@@ -13,6 +14,8 @@ import type { CardFolds } from './fold/useCardFolds.ts'
  */
 export interface CardListRows {
   cards: Card[]
+  /** Whether his cards may be moved in this list (FEED-MOVE-1): not while a filter is on — two rows on screen may hide others between them. */
+  moves: DayMoves
   /** The day's tacked cards in tack order (DAY-PIN-1), drawn above the list — every one, whatever the filter leaves of `cards`. */
   tacked: readonly Card[]
   /** Every card's images, keyed by card id — one query for the whole day, not one per card. */

@@ -6639,3 +6639,21 @@ English is the source (O4). Figures Latin and isolated (`<bdi dir="ltr">`); his 
 | **16** | `cardGone` (`client/features/settled-link/locale/`, commit 4) | the toast when a landed card is no longer on its day | That card is no longer on this day. | آن کارت دیگر در این روز نیست. |
 | **17** | `results` | the results' accessible name (read aloud) | Results | نتیجه‌ها |
 | **18** | `playedDay` | a row's date under the simulator's veil — the SIM's ruled word, copied (added in the build) | Played day | روز بازی |
+
+## 170. FEED-MOVE-1 — a card moved in its day's list: the mark, the strip, the two presses of «…» and the refusals (D-1184 …) — **APPROVED by the owner, 2026-12-14 19:54, all 11 rows as proposed; row 11 = «بازگردانی»** (the plan's §7, in his chat line that opened the session; commit 5 carries rows 3–11, commit 6 rows 1 and 2)
+
+English is the source (O4). Figures Latin and isolated. Reused, not new: the strip's «بستن» and the generic «ذخیره نشد» (§110, approved) — a refusal with no row here, and a write the server did not answer, say the second.
+
+| # | key (`client/features/feed-move/locale/`, but 11) | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `up` | the card's «…», after «زیر کارتی قدیمی‌تر» | One row up | یک ردیف بالاتر |
+| **2** | `down` | the same | One row down | یک ردیف پایین‌تر |
+| **3** | `mark` | the mark's tooltip and its name, beside the time of a card he moved | Moved by you — not in time order | جابه‌جا کرده‌اید — خارج از ترتیب زمان |
+| **4** | `moved(s)` | the strip, fifteen seconds | Moved · {s} s | جابه‌جا شد · {s} ثانیه |
+| **5** | `undone` | the toast after the undo | Back where it was | به جای قبلی برگشت |
+| **6** | `refused.NESTED` | «…» note; the toast if it was drawn under another meanwhile | Detach it first, then move it. | اول از کارت مادر جدایش کنید، بعد جابه‌جا کنید. |
+| **7** | `refused.HOLDS_RECORD` | «…» note, and the toast | A trade or a result hangs under this card — detach it first, then move this one. | زیر این کارت معامله یا نتیجه است — اول آن را جدا کنید، بعد این را جابه‌جا کنید. |
+| **8** | `refused.FILTERED` | «…» note | A filter is on — clear it to move a card. | فیلتر روشن است — برای جابه‌جایی پاکش کنید. |
+| **9** | `refused.DAY_CHANGED` | the toast: the two cards are not neighbours any more | The day changed meanwhile — look again, then move it. | روز در این فاصله عوض شد — دوباره نگاه کنید و جابه‌جا کنید. |
+| **10** | `refused.NO_ROOM` | the toast: some fifty drops into one spot | No room left in this exact spot — drop it one row away first. | در همین نقطه جا نمانده — اول یک ردیف آن‌طرف‌تر بگذارید. |
+| **11** | `undo` (`client/features/attach/locale/`, the detach's own) | the strip's button, the same word for both | Undo | بازگردانی |

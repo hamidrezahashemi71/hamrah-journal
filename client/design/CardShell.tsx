@@ -102,6 +102,8 @@ export function CardShell({ kind, sign, time, dateTime, dateNote, stamp, meta, a
     </div>
   )
 
+  const clock = <time className={`${styles.time} tabular`} dateTime={dateTime}>{time}</time>
+
   return (
     <article
       // A row with no balance gives the rail's width back to its text (11d, the owner's ruling). Beside
@@ -116,9 +118,7 @@ export function CardShell({ kind, sign, time, dateTime, dateNote, stamp, meta, a
       style={{ '--kind-accent': tone === 'inactive' ? 'var(--text-faint)' : `var(--${kind.accent})` } as CSSProperties}
     >
       <div className={styles.when}>
-        <time className={`${styles.time} tabular`} dateTime={dateTime}>
-          {time}
-        </time>
+        {marks?.moved === undefined ? clock : <span className={styles.clock}>{clock}{marks.moved}</span>}
         {!compact && dateNote !== undefined && (
           <span className={`${styles.dateNote} tabular`} dir="ltr">
             {dateNote}

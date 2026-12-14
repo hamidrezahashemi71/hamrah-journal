@@ -1,5 +1,6 @@
 import { orderThreads, threadCards, type CardOrder, type ThreadedCard } from '../attach/thread.ts'
 import type { OrderableCard } from '../card-order.ts'
+import type { FeedPlace } from '../schemas/feed-place.ts'
 import { nowIsoWithOffset } from '../time.ts'
 
 /**
@@ -31,6 +32,10 @@ export function ownKey(card: OrderableCard): FeedKey {
 export function feedKey(card: FeedCard): FeedKey {
   return card.moved_to_at === null || card.moved_to_index === null ? ownKey(card) : { at: Date.parse(card.moved_to_at), index: card.moved_to_index, id: card.id }
 }
+
+/** The place a card holds, as the route and the two columns say it — or null, at its own time. */
+export const placeOf = (card: FeedCard): FeedPlace | null =>
+  card.moved_to_at === null || card.moved_to_index === null ? null : { at: card.moved_to_at, index: card.moved_to_index }
 
 export function compareKeys(a: FeedKey, b: FeedKey): number {
   if (a.at !== b.at) return a.at - b.at

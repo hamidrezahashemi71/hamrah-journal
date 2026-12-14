@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { attachRefusal, type AttachCard } from '../../shared/attach/rules.ts'
 import { CARD_KINDS, movesInDay } from '../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
-import { feedKey, feedThreads, inFeedOrder } from '../../shared/feed-move/order.ts'
+import { feedKey, feedThreads, inFeedOrder, placeOf } from '../../shared/feed-move/order.ts'
 import type { FeedPlace } from '../../shared/schemas/feed-place.ts'
-import { decideMove, decidePutBack, placeBetween, placeOf, type Gap } from './feed-move.ts'
+import { decideMove, decidePutBack, placeBetween, type Gap } from './feed-move.ts'
 
 /**
  * **Where a moved card stands** (FEED-MOVE-1, D-1181) — by hand, and then on synthetic days, act after act.

@@ -275,6 +275,7 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   chart level of his, never "pin" (the plans panel's word). **`activity` and `unplug`** (UX-13 item 3, D-1165): Lucide
   again, unchanged — a #trade's position open in MetaTrader now, and its state that cannot be told, in its kind's chip.
   **`search`** (SEARCH-1, D-1177): Lucide again, unchanged — «جست‌وجو»'s magnifier, first in the top bar's end slot.
+  **`moved`** (FEED-MOVE-1, D-1184): Lucide `arrow-up-down`, unchanged, under the code's own word — a card he moved in its day's list, beside its time.
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -422,6 +423,8 @@ Source: `client/design/CardShell.tsx` · Exports: `CardShell`
   row by it). One short `fold.mark` may stand in the kind's chip (an order that ended — §4 «سفارش پلن»). The chevron opens that card whole; closed again it is a row. A click on its surface still reads it.
 - **`sign`** (UX-13 item 3, D-1165): a mark INSIDE the kind's chip, right after its name, in every density — so the actions
   never cover it (D-762). Decided by the kind's View, never the shell: today a #trade's live sign (§4 «A live trade's sign»).
+- **`marks.moved`** (FEED-MOVE-1, D-1184): a mark right after the time, `--space-1` from it and inside the 4rem column, in every density —
+  a card that stands where he put it (§4 «A moved card»). Built by the list; with none, the column is the time alone, as it was.
 - **`ground`** (rule 12; UX-11 items 16 and 17, D-1065): `plain` (absent) · `breathing` · `profit` · `loss` — decided by
   the kind's View, never by the shell, named by `data-ground`. `breathing` is `card-breathe` (transparent ↔ `--bg-surface`,
   3.5 s, alternate) under `no-preference` only, `--bg-surface` held still under `reduce`; `profit` / `loss` are
@@ -716,8 +719,24 @@ Source: `client/features/attach/AttachLayer.tsx`, `client/features/attach/Attach
   stays** with Shift held, while text is selected, and on his words, a picture, a link, a button, a field or a dialog
   (`journalMenuOn`). The time opens at the later of the clock and the parent's own moment, to its second.
 - Every press says what it did: an attach a toast, a detach the strip, a refusal its reason in words.
-- Don't: an attach onto a newer card; «بالا» in its words (the order turns; «قدیمی‌تر» / «مادر» do not); moving a card in
-  the day's order; a second drag handle on the card.
+- Don't: an attach onto a newer card; «بالا» in its words (the order turns; «قدیمی‌تر» / «مادر» do not); a second drag handle on the card.
+
+### A moved card (another place in its day's list)
+Source: `client/features/feed-move/gap.ts`, `client/features/feed-move/InsertionLine.tsx`, `client/features/feed-move/MovedMark.tsx`, `client/features/attach/AttachLayer.tsx`, `client/features/attach/UndoStrip.tsx`
+- FEED-MOVE-1 (D-1184): his own #analysis, #plan or #note, dragged by its kind chip — the attach's one drag — onto the **gap between
+  two cards**, stands there with the cards drawn under it. Its time stays the one he wrote. Any day of his; never across days.
+- **Two targets, one sign.** The 8 px at a row's top and bottom edge (`EDGE_PX`, the row's own padding) are the gap beside it; the rest of the row is the
+  card, and the attach (§4 «Nested cards»). Over the gap: the **insertion line** — solid, `--space-hairline`, `--text-primary`, the list's whole width, an
+  8-px dot at its inline start — on the hairline between the two rows, or just inside the list's first and last row. Over a card: the attach's dashed
+  box. Never both. The line is out of the flow and `aria-hidden`: no card moves under the pointer.
+- **No gap**: inside a thread; on either side of the card itself; for a kind that stands at its own time, a nested card, or one a trade or a result hangs
+  under; while a filter is on (two rows may hide others between them). There the edge belongs to the card, as before.
+- **The mark** (his Q2 = A): the pack's `moved`, `feed` size, `--text-faint`, beside the time in every density; its words are its tooltip and its name; no Tab
+  stop. No colour of its own. Dropped back where its time would put it, the card wears none.
+- **Undo**: the deletion strip's look and fifteen seconds, the detach's own strip (`UndoStrip`): «جابه‌جا شد · N ثانیه», «بازگردانی», ×. The newer of a
+  detach and a move replaces the other. Done, a toast; refused, its reason in a toast, and the day is read again.
+- The read screen walks the same order; `day.md`, the AI package and every figure stay by the time.
+- Don't: a gap that opens under the pointer; a colour of money on the line or the mark; a sign for a place the drop would not go.
 
 ### A tacked card («سنجاق», the day's top)
 Source: `client/features/day-tack/TackToggle.tsx`, `client/features/day-tack/DayTacks.tsx`, `client/features/cards/CardList.tsx`

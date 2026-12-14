@@ -107,6 +107,13 @@
   padding-top: 0.15rem;
 }
 
+/* The time and a moved card's mark (FEED-MOVE-1): one line, inside the 4rem column — 29 + 4 + 12 px. */
+.clock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .time {
   font-size: var(--text-xs);
   color: var(--text-secondary);

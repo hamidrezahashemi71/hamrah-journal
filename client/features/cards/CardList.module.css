@@ -101,3 +101,8 @@
   outline-offset: calc(var(--space-hairline) * -1);
 }
 
+/* The row the insertion line lies on (FEED-MOVE-1), only while it is there: the line is placed from this row's own edges. */
+.item[data-insertion] {
+  position: relative;
+}
+

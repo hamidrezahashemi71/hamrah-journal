@@ -1,5 +1,5 @@
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
-import { compareKeys, feedKey, feedThreads, ownKey, type FeedCard } from '../../shared/feed-move/order.ts'
+import { compareKeys, feedKey, feedThreads, ownKey, placeOf, type FeedCard } from '../../shared/feed-move/order.ts'
 import { moveRefusal, type MoveRefusal } from '../../shared/feed-move/rules.ts'
 import { FeedPlaceSchema, utcText, type FeedPlace } from '../../shared/schemas/feed-place.ts'
 
@@ -77,9 +77,6 @@ export function decideMove(card: MovingCard, { olderId, newerId }: Gap, { live, 
   return place.success ? { refusal: null, place: place.data } : { refusal: 'NO_ROOM' }
 }
 
-/** The place a card holds, or null — at its own time. */
-export const placeOf = (card: FeedCard): FeedPlace | null =>
-  card.moved_to_at === null || card.moved_to_index === null ? null : { at: card.moved_to_at, index: card.moved_to_index }
 const samePlace = (a: FeedPlace | null, b: FeedPlace | null): boolean => (a === null || b === null ? a === b : a.at === b.at && a.index === b.index)
 
 /**

@@ -20,5 +20,8 @@ export { useDayLevelMoves } from './kinds/trade/stops/levelMoves.ts'
 export { clockTimeSeconds } from './time.ts'
 /** A kind's name on screen, in the language in force — «جست‌وجو»'s group headings, never a `switch` (SEARCH-1, D-1177). */
 export { useKindName } from './kinds/names.ts'
+/** The undo strip's look and its fifteen seconds — a detach's and a move's, one strip with the deletion's (`UndoStrip`, FEED-MOVE-1, D-1184). */
+export { DELETE_WINDOW_MS } from './deletion/deletionWindow.ts'
+export { default as undoStripStyles } from './deletion/UndoDeleteStrip.module.css'
 /** Ctrl+K by the key's place (SEARCH-1 D7, D-1177) — read where the search page is opened from. */
 export { isSearchChord, SEARCH_CHORD_KEYS } from './keymap.ts'

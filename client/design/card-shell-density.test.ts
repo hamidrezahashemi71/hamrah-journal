@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
@@ -13,7 +13,7 @@ import type { CardFold } from './cardShellTypes.ts'
  */
 const KIND = { id: 'RESULT', name: 'Result', accent: 'kind-result' } as const
 
-function row(shown: CardFold['shown']): string {
+function row(shown: CardFold['shown'], moved?: ReactNode): string {
   return renderToStaticMarkup(createElement(CardShell, {
     kind: KIND,
     sign: createElement('span', { 'data-test-sign': '' }),
@@ -23,7 +23,7 @@ function row(shown: CardFold['shown']): string {
     meta: createElement('span', { 'data-test-meta': '' }, 'M5'),
     amount: createElement('span', { 'data-test-amount': '' }, '+125.50'),
     balance: createElement('span', { 'data-test-balance': '' }, '10,125.50'),
-    marks: { star: createElement('span', { 'data-test-star': '' }), chips: createElement('span', { 'data-test-chips': '' }), menu: null },
+    marks: { star: createElement('span', { 'data-test-star': '' }), chips: createElement('span', { 'data-test-chips': '' }), menu: null, moved },
     fold: { shown, onOpenChange: () => undefined, summary: createElement('p', { 'data-test-summary': '' }, 'Closed at target'), label: 'Unfold card' },
     children: createElement('p', { 'data-test-body': '' }, 'The words'),
   }))
@@ -48,6 +48,13 @@ describe('the three densities of a row', () => {
   it('every density: the kind\'s sign inside its chip, right after the name — where the actions never reach (UX-13 item 3, D-1165)', () => {
     for (const shown of ['compact', 'folded', 'open'] as const) {
       expect(row(shown), shown).toContain('<bdi dir="auto">Result</bdi><span data-test-sign=""></span>')
+    }
+  })
+
+  it('every density: a moved card\'s mark right after its time; with none, the time stands alone in its column (FEED-MOVE-1, D-1184)', () => {
+    for (const shown of ['compact', 'folded', 'open'] as const) {
+      expect(row(shown, createElement('i', { 'data-test-moved': '' })), shown).toMatch(/<div class="[^"]+"><span class="[^"]+"><time [^>]*>16:04<\/time><i data-test-moved=""><\/i><\/span>/)
+      expect(row(shown), shown).toMatch(/<div class="[^"]+"><time [^>]*>16:04<\/time>/)
     }
   })
 

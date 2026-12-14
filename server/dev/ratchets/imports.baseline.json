@@ -42,8 +42,6 @@
       "client/features/ai-chat/settings/AiRulesBlock.tsx -> client/features/settings/Settings.module.css",
       "client/features/attach/AttachControls.tsx -> client/features/cards/kinds/index.ts",
       "client/features/attach/AttachControls.tsx -> client/features/cards/time.ts",
-      "client/features/attach/AttachLayer.tsx -> client/features/cards/deletion/UndoDeleteStrip.module.css",
-      "client/features/attach/AttachLayer.tsx -> client/features/cards/deletion/deletionWindow.ts",
       "client/features/backup/labels.ts -> client/features/cards/time.ts",
       "client/features/backup/labels.ts -> client/features/journal/month.ts",
       "client/features/breakouts/AutoLinkLine.tsx -> client/features/cards/api.ts",

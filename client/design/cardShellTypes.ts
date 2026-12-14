@@ -101,6 +101,11 @@ export interface CardMarks {
    * becomes draggable, so his text stays selectable (D-136). The keyboard's way is the «…» menu.
    */
   drag?: ChipDrag | undefined
+  /**
+   * **This card stands where he put it, not at its time** (FEED-MOVE-1, D-1184) — a mark right after the time, in every
+   * density; the time beside it is the written one. Absent, the time column is the time alone.
+   */
+  moved?: ReactNode
 }
 
 export interface ChipDrag {

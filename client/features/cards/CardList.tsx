@@ -26,6 +26,7 @@ import { PromoteMenuItem } from '../lessons/Promote.tsx'
 import { useChartLinesSlot } from '../../app/chartLinesSlot.ts'
 import { RefMenuItem } from '../card-ref/RefMenuItem.tsx'
 import { DayTacks, TackToggle } from '../day-tack/index.ts'
+import { InsertionLine, MovedMark } from '../feed-move/index.ts'
 import { StarToggle } from '../tags/StarToggle.tsx'
 import { TagChips } from '../tags/TagChips.tsx'
 import { TagMenu } from '../tags/TagMenu.tsx'
@@ -67,9 +68,10 @@ interface CardListProps extends CardListRows {
 }
 
 export function CardList(props: CardListProps) {
-  // Drawing a card under an older one (LIVE-1 AMENDMENT A), and reading one (READ-1) — neither on the simulator player's cards (SIM-4).
+  const order = useCardOrder()
+  // Drawing a card under an older one (LIVE-1 AMENDMENT A), moving one (FEED-MOVE-1), and reading one (READ-1) — none on the simulator player's cards (SIM-4).
   return (
-    <AttachLayer cards={props.cards} enabled={props.variant !== 'mechanical'}>
+    <AttachLayer cards={props.cards} enabled={props.variant !== 'mechanical'} order={order} moves={props.moves}>
       <ReadLayer cards={props.cards} images={props.images} liveEvents={props.liveEvents} instruments={props.instruments} enabled={props.variant !== 'mechanical'}>
         <Rows {...props} />
       </ReadLayer>
@@ -125,6 +127,7 @@ function Rows(props: CardListProps) {
           const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine plan={card} /><CancelNotes plan={card} fired={fired} open={ending === null} /><ConditionLines events={fired} /></>
           const [edits, prep] = [revisionCounts?.[card.id] ?? 0, prepCards?.[card.id]]
           const event = liveEvents?.[card.id]
+          const line = nesting?.lineOf(card) ?? null
 
           return (
             <li
@@ -169,7 +172,7 @@ function Rows(props: CardListProps) {
                 }}
                 // His ★, his «سنجاق» (DAY-PIN-1), his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595); an open
                 // plan's «نمایش روی چارت» beside the ★ (UX-10A item 9), by `recordsAs` — no kind named; the module's, through its slot.
-                marks={mechanical ? undefined : { star: <><StarToggle card={card} /><TackToggle card={card} chipOf={chipOf} />{chartLines?.cardMark(card, recordsAs !== null)}</>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} first={<DuplicateMenuItem card={card} />} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card) }}
+                marks={mechanical ? undefined : { star: <><StarToggle card={card} /><TackToggle card={card} chipOf={chipOf} />{chartLines?.cardMark(card, recordsAs !== null)}</>, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} first={<DuplicateMenuItem card={card} />} more={<><ReadMenuItem card={card} /><PromoteMenuItem card={card} /><AttachMenuSection card={card} /><RefMenuItem card={card} /></>} />, drag: nesting?.dragOf(card), moved: card.moved_to_at === null ? undefined : <MovedMark /> }}
                 // Built here, placed by the kind. The list still names no kind; the View still decides where its controls sit (D-040).
                 actions={mechanical ? <MechanicalBadge /> : (
                   <RowActions
@@ -192,6 +195,7 @@ function Rows(props: CardListProps) {
               />
               {/* Its edit history at its foot, on every kind alike, while the card is open — none for a card never changed (FIELD-1E). */}
               {!folded && edits > 0 && <CardHistory card={card} count={edits} images={images[card.id] ?? []} instruments={instruments} />}
+              {line !== null && <InsertionLine place={line} />}
             </li>
           )
         })}

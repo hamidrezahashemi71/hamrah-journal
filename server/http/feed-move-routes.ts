@@ -1,10 +1,11 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 
+import { placeOf } from '../../shared/feed-move/order.ts'
 import type { MoveRefusal } from '../../shared/feed-move/rules.ts'
 import { FeedMoveInputSchema } from '../../shared/schemas/feed-move.ts'
 import type { Db } from '../db/connection.ts'
-import { decideMove, decidePutBack, placeOf, type DayFacts } from '../domain/feed-move.ts'
+import { decideMove, decidePutBack, type DayFacts } from '../domain/feed-move.ts'
 import { feedCardsOfDay, kindsUnder, setMovedTo } from '../repository/card-feed-place.ts'
 import * as cards from '../repository/cards.ts'
 
