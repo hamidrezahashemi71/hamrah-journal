@@ -18,6 +18,7 @@ import { cardImageRoutes } from './card-image-routes.ts'
 import { cardRevisionRoutes } from './card-revision-routes.ts'
 import { searchRoutes } from './search-routes.ts'
 import { attachRoutes } from './attach-routes.ts'
+import { feedMoveRoutes } from './feed-move-routes.ts'
 import { cardWriteRoutes } from './card-write-routes.ts'
 import { PLAN_CHART_PATH, planChartRoutes } from './plan-chart-routes.ts'
 import { createPlanChartStore, type PlanChartStore } from '../plan-chart/settings-store.ts'
@@ -196,8 +197,8 @@ export function createApp({
       })
     })
 
-    /** Writing a card — and a #note's reminder with it, in one transaction — `card-write-routes.ts` (FIELD-1C); drawing one under another (LIVE-1). */
-    .route('/api', cardWriteRoutes({ db, now, newId, newPlanOnChart })).route('/api', attachRoutes({ db, now }))
+    /** Writing a card — and a #note's reminder with it, in one transaction — `card-write-routes.ts` (FIELD-1C); drawing one under another (LIVE-1); moving one in its day's list (FEED-MOVE-1). */
+    .route('/api', cardWriteRoutes({ db, now, newId, newPlanOnChart })).route('/api', attachRoutes({ db, now })).route('/api', feedMoveRoutes({ db }))
     .route('/api', planDuplicateRoutes({ db, mediaRoot, now, newId, newPlanOnChart })) // «تکثیر» (PLAN-DUP-1, D-1116)
     .route(PLAN_CHART_PATH, planChartRoutes(planChart))
     /** Deleting a card (and its counts), restoring it, and a day's deleted cards — `deleted-cards.ts` (14e, D-218). */

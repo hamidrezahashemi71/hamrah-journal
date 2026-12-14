@@ -23,7 +23,8 @@ import { attachUnder, refusedBody, UnderRefused } from './attach-under.ts'
  * - `DELETE` — his detach: the nesting goes, and with it a link his drop may set and clear (a plan's analysis) while it
  *   still names that card; a trade's plan stays — write-once (11c′).
  * - `PUT` with `undo` — the fifteen seconds after that detach (D-1180): asked all but the direction, for the parent's time may
- *   have been edited or the parent moved since; and only while the card hangs under nothing, so it can never re-hang one.
+ *   have been edited or the parent moved since — a card that is, or carries, what MetaTrader wrote is asked that too (D-1181);
+ *   and only while the card hangs under nothing, so it can never re-hang one.
  */
 const notFound = { error: 'not found' } as const
 const AttachSchema = z.strictObject({ parent_id: IdSchema, undo: z.literal(true).optional() })

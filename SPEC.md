@@ -621,8 +621,18 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > the drop sets it, every other pair is narrative; one press takes it out, with the deletion window's fifteen seconds.
 > `day.md` carries the nesting as structure (a child's section quoted inside its parent's) and each #live with its
 > event; the day review reaches it through the evening pack, which is `day.md`. **Still out:** a #live from anything
-> but his own edit; a downward attach; reordering the day; a #live on a #plan; a stored "draft" state; any statistic
-> over #live cards.
+> but his own edit; a downward attach; reordering the day, beyond his own cards' move (FEED-MOVE-1, below); a #live on a
+> #plan; a stored "draft" state; any statistic over #live cards.
+>
+> **His own cards move in their day's list, by the owner's FEED-MOVE-1 ruling of 2026-11-30 13:40** (D-1179 … D-1181;
+> migration 0091). A #analysis, a #plan or a #note goes to another place in its own day — by a drag onto the gap between
+> two cards, or from the card's «…» — **with its written time unchanged** and a faint out-of-time-order mark beside it; the
+> cards drawn under it travel with it, a nested card is taken out first, one a trade or a result hangs under stays, and
+> fifteen seconds undo it. The list and the read screen read that order; every figure, statistic and export reads the time.
+> His own edit of the card's time or day lets the place go. (The columns, the rule and the route are in; the drag, the menu
+> and the mark are BATCH 8's third session.) **Still out:** reordering a #trade, #result, #live or #balance; a move across
+> days; a move that rewrites a time; a move while a filter is on; the exports (`day.md`, the AI package) following his order;
+> a user-configurable order.
 >
 > **The read screen, and three marks on his words, are in by the owner's READ-1 decision (2026-11-02) and its rulings**
 > (D-913, D-914; migration 0058, handed over). A click on a card's surface opens it full-screen to READ — his text at

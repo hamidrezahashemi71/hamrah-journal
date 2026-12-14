@@ -17,16 +17,14 @@ import { UtcInstantSchema } from './primitives.ts'
  */
 export const FeedIndexSchema = z.number().gt(-1e9).lt(1e9).refine((index) => !Number.isInteger(index), 'a place is never a whole number: those are the cards’ own positions')
 
-/** A place, as the route says it and the table's two columns hold it. */
-export interface FeedPlace {
-  readonly at: string
-  readonly index: number
-}
-
 /** An instant as this column spells it — `2026-11-30T09:46:00.000Z`, whatever offset it was written with; the same instant to the millisecond. */
 export const utcText = (at: number): string => new Date(at).toISOString()
 /** A refinement runs on text that is no instant at all too: unread it is refused here, never thrown by `utcText`. */
 export const FeedInstantSchema = UtcInstantSchema.refine((at) => !Number.isNaN(Date.parse(at)) && utcText(Date.parse(at)) === at, 'a place’s instant is written in UTC to the millisecond')
+
+/** A place, as the route says it and the table's two columns hold it. */
+export const FeedPlaceSchema = z.strictObject({ at: FeedInstantSchema, index: FeedIndexSchema })
+export type FeedPlace = Readonly<z.infer<typeof FeedPlaceSchema>>
 
 /** In DDL order — the list `NEVER_UPDATED` leaves out. */
 export const FEED_PLACE_COLUMNS = ['moved_to_index', 'moved_to_at'] as const

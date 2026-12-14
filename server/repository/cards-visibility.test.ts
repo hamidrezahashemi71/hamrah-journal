@@ -69,6 +69,9 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   // DAY-PIN-1 (0087, D-1117): a place is the index's to hold, and a #live whose trade is in the bin is on no page and still holds its own.
   'server/repository/card-tack.ts#heldTacks': 'the places as `idx_cards_day_tack` holds them: a holder no page shows, missed here, would be renumbered into a raw UNIQUE error',
   'server/repository/card-tack.ts#setTackPlace': 'by the index’s own predicate: a hidden holder is renumbered and let go like any other; a card in the bin is not reached',
+  // FEED-MOVE-1 (0091, D-1181): what a move may not carry, and where it may not land, is asked of every card — the bin gives its cards back where they were.
+  'server/repository/card-feed-place.ts#kindsUnder': 'a trade in the bin, or filed on another day, still hangs under the card: moving it would carry the record once it comes back',
+  'server/repository/card-feed-place.ts#feedCardsOfDay': 'a position held by a card in the bin is taken: restored, the two would stand on one place',
   // DESK-NOTIFY-1 (D-1098): the trade side carries `visible('live', 't')`; the plan side is read in every state.
   'server/repository/plan-fills.ts#listFreshPlanTrades': 'a plan’s fill is his position whatever became of its plan: a binned plan still names the trade it filled',
 }

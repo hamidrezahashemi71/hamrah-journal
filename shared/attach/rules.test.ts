@@ -88,6 +88,13 @@ describe('the undo of a detach — asked everything but the direction (D-1180)',
     expect(attachRefusal(child, parent, [parent.id], [child, parent], 'undo')).toBeNull()
   })
 
+  // Detach, move, undo: each allowed alone, together they would carry a trade past a newer one (data-integrity-reviewer, D-1181).
+  it('of a card that is, or carries, a record: the direction is asked after all, whatever made its parent the later one', () => {
+    const under = (one: AttachCard, carriesRecord: boolean) => ruleOf(child, one, { parentChain: [one.id], day: [child, one], asked: 'undo', carriesRecord })
+    expect([under(parent, true), under(parent, false)]).toEqual(['NOT_ABOVE', null])
+    expect(under(card('PLAN', '09:30'), true), 'and it goes back under one that is still older').toBeNull()
+  })
+
   it('sets the link the detach cleared, and leaves one that names another card by now: it was never taken out', () => {
     const [plan, analysis] = [card('PLAN', '10:00'), card('ANALYSIS', '10:10')]
     expect(attachLinkWrite(analysis, plan, 'undo')).toMatchObject({ cardId: plan.id, value: analysis.id })

@@ -49,19 +49,26 @@ export interface AttachFacts {
   readonly day: readonly FeedCard[]
   /**
    * `undo`: the fifteen seconds after a detach, putting back what it took out — asked everything but the direction, for a parent
-   * re-timed or moved since would refuse its own child (D-1180). Every other attach is `whole`.
+   * re-timed or moved since would refuse its own child (D-1180); a record alone is still asked it, below. Every other attach is
+   * `whole`.
    */
   readonly asked: 'whole' | 'undo'
+  /**
+   * Read for an undo: the card is, or carries in any state, what MetaTrader wrote. Its undo is asked the direction after all — or
+   * detach, move, undo would draw a record past others, which no move may (`HOLDS_RECORD`, D-1181).
+   */
+  readonly carriesRecord?: boolean
 }
 
 /** Why `child` may not be drawn under `parent` — or null. */
-export function attachRefusal(child: AttachCard, parent: AttachCard, { parentChain, day, asked }: AttachFacts): AttachRefusal | null {
+export function attachRefusal(child: AttachCard, parent: AttachCard, { parentChain, day, asked, carriesRecord = false }: AttachFacts): AttachRefusal | null {
   if (child.id === parent.id) return 'SELF'
   if (placedByItsLink(child.kind)) return 'PLACED_BY_LINK'
   if (child.deleted_at !== null || parent.deleted_at !== null) return 'DELETED'
   if (child.account_id !== parent.account_id) return 'OTHER_ACCOUNT'
   if (child.day !== parent.day) return 'OTHER_DAY'
-  if (asked === 'whole' && compareKeys(listKey(parent, day), listKey(child, day)) >= 0) return 'NOT_ABOVE'
+  const waived = asked === 'undo' && !carriesRecord
+  if (!waived && compareKeys(listKey(parent, day), listKey(child, day)) >= 0) return 'NOT_ABOVE'
   if (parentChain.includes(child.id)) return 'CYCLE'
   const meaning = attachMeaning(child.kind, parent.kind)
   if (meaning.link === null || meaning.rule === 'set-and-clear') return null

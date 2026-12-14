@@ -1,8 +1,10 @@
 import type { AttachFacts, AttachRefusal } from '../../shared/attach/rules.ts'
+import { movesInDay } from '../../shared/card-kinds/index.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { decideAttach } from '../domain/attach/decide.ts'
 import { attachmentChain, setAttachedTo } from '../repository/card-attachments.ts'
+import { kindsUnder } from '../repository/card-feed-place.ts'
 import { linkTradeToPlan } from '../repository/card-link.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import * as cards from '../repository/cards.ts'
@@ -29,7 +31,10 @@ export class UnderRefused extends Error {
 export function attachUnder(db: Db, childId: string, parentId: string, at: string, asked: AttachFacts['asked'] = 'whole'): Card {
   const child = cards.getCard(db, childId)
   if (child === null) throw new Error(`the card ${childId} to be drawn under ${parentId} is not live`)
-  const decision = decideAttach(child, cards.getCard(db, parentId), { parentChain: attachmentChain(db, parentId), day: cards.listCardsByDay(db, child.account_id, child.day), asked })
+  const decision = decideAttach(child, cards.getCard(db, parentId), {
+    parentChain: attachmentChain(db, parentId), day: cards.listCardsByDay(db, child.account_id, child.day), asked,
+    carriesRecord: asked === 'undo' && ![child.kind, ...kindsUnder(db, child.id)].every(movesInDay),
+  })
   if (decision.refusal !== null) throw new UnderRefused(decision.refusal)
   const { link } = decision
   if (link?.field === 'drawnFrom') cards.updateCard(db, link.cardId, { analysis_card_id: link.value }, at, BY_OWNER)
