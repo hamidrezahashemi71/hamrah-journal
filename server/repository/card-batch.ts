@@ -18,7 +18,7 @@ import { visible } from './card-visibility.ts'
  * broker's order state (23B-5, D-359) — the closure's `created_at` is the write's own.
  */
 /** Every write of the batch is the sync's (FIELD-1E, D-602). */
-const BY_SYNC: WrittenBy = { by: 'sync' }
+const BY_SYNC = { by: 'sync' } as const satisfies WrittenBy
 
 export type SyncWrite =
   | { readonly create: Card }

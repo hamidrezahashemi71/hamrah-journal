@@ -205,7 +205,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   const alertIds = new Set((backup.alert_events ?? []).map((alert) => alert.id))
   for (const issue of hygieneIssues(backup, accountIds, cardIds, alertIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0035
   for (const issue of tagIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0036
-  for (const issue of revisionIssues(backup.card_revisions ?? [], cardIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0037
+  for (const issue of revisionIssues(backup.card_revisions ?? [], new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0037, 0092
   for (const issue of journalListIssues(backup, accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0039, 0047
   for (const issue of aiThreadIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0048
   for (const issue of signalIssues(backup, accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0052

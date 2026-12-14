@@ -479,7 +479,7 @@ describe('day.md', () => {
   /** FIELD-1E (D-607, Q6): each save after the creation, in order — local time, who, field names in Farsi, never a value. */
   it('writes a card’s «تاریخچهٔ تغییرات» — time, actor and field names only — and nothing for a card never changed', () => {
     const at = (seq: number, actor: CardRevision['actor'], changes: CardRevision['changes'], images: Pick<CardRevision, 'images_added' | 'images_removed'> = { images_added: [], images_removed: [] }): CardRevision => ({
-      id: seq + 1, card_id: trade.id, at: `2026-10-12T0${String(seq)}:00:00.000Z`, actor, changes, seq, ...images,
+      id: seq + 1, card_id: trade.id, at: `2026-10-12T0${String(seq)}:00:00.000Z`, actor, changes, seq, batch_id: null, batch_role: null, ...images,
     })
     const revisions = { [trade.id]: [
       at(2, 'sync', [{ field: 'commission_minor', from: null, to: -700 }]),

@@ -57,7 +57,7 @@ describe('day.md — the day as the feed draws it', () => {
   })
 
   it('drops "(draft)" once he has saved it, and names the trade of a #live filed on another day', () => {
-    const touched: CardRevision = { id: 99, card_id: live.id, at: '2026-11-02T11:30:00Z', actor: 'owner', changes: [{ field: 'body', from: '', to: 'x' }], images_added: [], images_removed: [], seq: 1 }
+    const touched: CardRevision = { id: 99, card_id: live.id, at: '2026-11-02T11:30:00Z', actor: 'owner', changes: [{ field: 'body', from: '', to: 'x' }], images_added: [], images_removed: [], seq: 1, batch_id: null, batch_role: null }
     const overnight: DayExport = { ...base, cards: [live], liveEvents: { [live.id]: { ...EVENT, trade: { id: trade.id, day: '2026-11-01', occurred_at: '2026-11-01T22:10:00+03:30', symbol: 'XAUUSD' } } }, revisions: { [live.id]: [touched] } }
     const lines = cardsSection(dayMarkdown(overnight)).split('\n')
     expect(lines).toContain(`### 14:21 #live ${ref(live)}`)

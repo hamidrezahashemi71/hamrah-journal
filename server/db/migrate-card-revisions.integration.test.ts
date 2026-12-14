@@ -5,9 +5,10 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { initialChanges } from '../../shared/card-revisions/diff.ts'
+import { CardRevisionSchema } from '../../shared/schemas/card-revision.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCardImage, listImagesByCard } from '../repository/card-images.ts'
-import { AS_RECORDED, listAllRevisions, revisionImage } from '../repository/card-revisions.ts'
+import { AS_RECORDED, revisionImage } from '../repository/card-revisions.ts'
 import { createCard } from '../repository/cards.ts'
 import { INSTANT, makeAccount, makeCard, makeImage, makeTradeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
@@ -80,14 +81,17 @@ describe('0037 on a journal that already exists', () => {
 
     migrate()
 
-    const revisions = listAllRevisions(journal)
+    // Read raw, each row through the schema: a journal at 0037 has no 0092 column, and both default to null.
+    const parsed = (value: unknown): unknown => (typeof value === 'string' ? JSON.parse(value) : value)
+    const revisions = (journal.prepare('SELECT * FROM card_revisions ORDER BY id').all() as Record<string, unknown>[]).map((row) =>
+      CardRevisionSchema.parse({ ...row, changes: parsed(row.changes), images_added: parsed(row.images_added), images_removed: parsed(row.images_removed) }))
     expect(revisions).toHaveLength(cards.length)
     // Read raw and parsed, as `cardOfRow` reads any row: a journal at 0037 has no 0043 column, and each defaults to null.
     for (const card of (journal.prepare('SELECT * FROM cards').all()).map(cardOfRow)) {
       const row = revisions.find((revision) => revision.card_id === card.id)
       expect(row, card.body).toEqual({
         id: row?.id, card_id: card.id, at: new Date(card.created_at).toISOString(), actor: 'system', seq: 0,
-        changes: initialChanges(card), images_added: listImagesByCard(journal, card.id).map(revisionImage), images_removed: [],
+        changes: initialChanges(card), images_added: listImagesByCard(journal, card.id).map(revisionImage), images_removed: [], batch_id: null, batch_role: null,
       })
     }
     // Written in the order the cards were created: the earliest card holds the first id.

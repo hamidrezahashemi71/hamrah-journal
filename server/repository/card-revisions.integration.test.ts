@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { Card } from '../../shared/schemas/card.ts'
-import type { CardRevision } from '../../shared/schemas/card-revision.ts'
+import type { CardRevision, RevisionBatch } from '../../shared/schemas/card-revision.ts'
 import { INSTANT, makeAccount, makeCard, makeImage, makeResultCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { countAccountChildren, createAccount, deleteAccount } from './accounts.ts'
@@ -186,6 +186,83 @@ describe('joining a save’s revision (Q2, D-604)', () => {
     if (at === null) throw new Error('not written')
     appendRevision(temp.db, { card: { ...at, body: 'three' }, before: at, written: { by: 'owner', join: revision }, at: LATER })
     expect(latest(card).changes).toEqual([{ field: 'body', from: 'one', to: 'three' }])
+  })
+})
+
+/**
+ * **A write that is no bulk change is the row it always was** (SETUP-BULK-1, 0092, D-1186). `appendRevision` is on every sync
+ * and executor write, so its rows are read back raw — every column as the table holds it — for each way it writes: an insert by
+ * the sync, an insert by the system, and a write joined to the save before it. Written and green on the code before 0092.
+ */
+describe('a row written with no batch', () => {
+  const raw = (card: Pick<Card, 'id'>): unknown[] =>
+    temp.db.prepare('SELECT id, card_id, at, actor, changes, images_added, images_removed, seq FROM card_revisions WHERE card_id = ? ORDER BY seq').all(card.id)
+
+  it('by the sync, by the system, and through a join: the same eight columns, to the character', () => {
+    const trade = createCard(temp.db, makeTradeCard(accountId), OWNER)
+    const image = createCardImage(temp.db, makeImage(trade.id, { original_name: 'entry.png' }), { by: 'owner', join: latestRevisionId(temp.db, trade.id) })
+    applyDaySyncWrites(temp.db, [{ fill: { card_id: trade.id, values: { mt5_ticket: 'DEAL:41', commission_minor: -700 } } }], LATER)
+    const shot = createCardImage(temp.db, makeImage(trade.id, { sort_index: 1, original_name: 'close.png' }), { by: 'system' })
+
+    const [creation, ...rest] = raw(trade) as { id: number; changes: string }[]
+    const first = creation?.id ?? 0
+    expect(creation).toEqual({
+      id: first, card_id: trade.id, at: '2026-09-09T20:00:00.000Z', actor: 'owner', changes: JSON.stringify(history(trade).at(-1)?.changes),
+      images_added: `[{"path":"${image.file_path}","name":"entry.png"}]`, images_removed: '[]', seq: 0,
+    })
+    expect(creation?.changes.startsWith('[{"field":"day","from":null,"to":"')).toBe(true)
+    expect(rest).toEqual([
+      {
+        id: first + 1, card_id: trade.id, at: '2026-09-10T04:45:00.000Z', actor: 'sync',
+        changes: '[{"field":"mt5_ticket","from":null,"to":"DEAL:41"},{"field":"commission_minor","from":null,"to":-700}]', images_added: '[]', images_removed: '[]', seq: 1,
+      },
+      { id: first + 2, card_id: trade.id, at: '2026-09-09T20:00:00.000Z', actor: 'system', changes: '[]', images_added: `[{"path":"${shot.file_path}","name":"close.png"}]`, images_removed: '[]', seq: 2 },
+    ])
+    expect(temp.db.prepare('SELECT DISTINCT batch_id, batch_role FROM card_revisions').all(), 'and the two 0092 added, empty').toEqual([{ batch_id: null, batch_role: null }])
+  })
+})
+
+/**
+ * **A bulk change's row** (0092, D-1186) — the mark alone: the change itself is SETUP-BULK-1's second session. Red-proofs, each
+ * against this file alone: `joinable` without its batch test; the INSERT writing a mark on every row of his; `assertBatch` taken out.
+ */
+describe('a row written with a batch', () => {
+  const BATCH = { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3301', role: 'CHANGE' } as const
+  const inBatch = (card: Pick<Card, 'id'>, patch: Parameters<typeof updateCard>[2], batch: RevisionBatch = BATCH) => updateCard(temp.db, card.id, patch, LATER, { by: 'owner', batch })
+
+  it('carries the action’s id and which of the two it is; the next save of his carries neither', () => {
+    const card = createCard(temp.db, makeTradeCard(accountId), OWNER)
+    inBatch(card, { setup_id: 'NONE' })
+    expect(latest(card)).toMatchObject({ seq: 1, actor: 'owner', changes: [{ field: 'setup_id', from: null, to: 'NONE' }], batch_id: BATCH.id, batch_role: 'CHANGE' })
+    inBatch(card, { setup_id: null }, { ...BATCH, role: 'UNDO' })
+    expect(latest(card)).toMatchObject({ seq: 2, batch_id: BATCH.id, batch_role: 'UNDO' })
+    edit(card, { body: 'after it' })
+    expect(latest(card)).toMatchObject({ seq: 3, batch_id: null, batch_role: null })
+  })
+
+  it('is never joined: an image of the save that wrote it gets a row of its own, and is not lost', () => {
+    const card = createCard(temp.db, makeTradeCard(accountId), OWNER)
+    inBatch(card, { setup_id: 'NONE' })
+    const image = createCardImage(temp.db, makeImage(card.id, { original_name: 'after.png' }), { by: 'owner', join: latestRevisionId(temp.db, card.id) })
+    expect(history(card).map((revision) => [revision.seq, revision.batch_role, revision.images_added])).toEqual([
+      [2, null, [{ path: image.file_path, name: 'after.png' }]], [1, 'CHANGE', []], [0, null, []],
+    ])
+  })
+
+  it('appends nothing for a card whose play is already that one', () => {
+    const card = createCard(temp.db, makeTradeCard(accountId, { setup_id: 'NONE' }), OWNER)
+    inBatch(card, { setup_id: 'NONE' })
+    expect(history(card)).toHaveLength(1)
+  })
+
+  it('is refused — and its whole save with it — when it changes no play, or when the batch holds another account’s card', () => {
+    const card = createCard(temp.db, makeTradeCard(accountId), OWNER)
+    expect(() => inBatch(card, { body: 'no play in it' })).toThrow('changes no play')
+    const elsewhere = createCard(temp.db, makeTradeCard(createAccount(temp.db, makeAccount({ name: 'Another' })).id), OWNER)
+    inBatch(card, { setup_id: 'NONE' })
+    expect(() => inBatch(elsewhere, { setup_id: 'NONE' })).toThrow('of another account')
+    expect([history(card).length, history(elsewhere).length]).toEqual([2, 1])
+    expect(temp.db.prepare('SELECT setup_id FROM cards WHERE id = ?').pluck().get(elsewhere.id)).toBeNull()
   })
 })
 

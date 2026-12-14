@@ -140,6 +140,7 @@ describe('migrations', () => {
       'idx_ai_quality_labels_day', // 0053
       'idx_alert_events_day', // 0018
       'idx_breakout_snapshots_pending', // 0054
+      'idx_card_revisions_batch', // 0092
       'idx_card_tags_tag', // 0036
       'idx_cards_account_day',
       'idx_cards_analysis', // 0030
@@ -182,6 +183,7 @@ describe('migrations', () => {
       'idx_signal_shadow_outcomes_account', // 0063
       'idx_signals_day', // 0052
       'idx_wait_tasks_order', // 0047
+      'uq_card_revisions_card_batch_role', // 0092
       'uq_card_revisions_card_seq', // 0037
       'uq_executor_orders_replaces', // 0078
       'uq_level_move', // 0034

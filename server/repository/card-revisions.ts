@@ -2,8 +2,10 @@ import { diffCards, initialChanges } from '../../shared/card-revisions/diff.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import {
   CardRevisionSchema,
+  changesThePlay,
   type CardRevision,
   type RevisionActor,
+  type RevisionBatch,
   type RevisionChange,
   type RevisionImage,
 } from '../../shared/schemas/card-revision.ts'
@@ -17,15 +19,19 @@ import { refuseOwnerOnTwinCard } from './mechanical-refusals.ts'
  * forgets to append is caught by `revision-writers.test.ts`, which reads every file of SQL that writes a card.
  */
 
-/** Who is writing, and — for an image of the save that just wrote the card — the revision of that save (Q2, D-604). */
-export interface WrittenBy {
-  readonly by: RevisionActor
-  /** The id a card save answered with; a write naming one joins that revision when it may (`joinable`). */
-  readonly join?: number | null
-}
+/**
+ * Who is writing, and one thing more at most:
+ * - `join` — for an image of the save that just wrote the card, the id that save answered with (Q2, D-604): the write joins
+ *   that revision when it may (`joinable`);
+ * - `batch` — the bulk change of plays this write is part of, or its undo (0092, D-1186). His own edit only, and never with a
+ *   `join`: a joined write has no row of its own to carry the mark.
+ */
+export type WrittenBy =
+  | { readonly by: RevisionActor; readonly join?: number | null; readonly batch?: undefined }
+  | { readonly by: 'owner'; readonly batch: RevisionBatch; readonly join?: undefined }
 
 /** His own write — the form, a press — with no save to join. */
-export const BY_OWNER: WrittenBy = { by: 'owner' }
+export const BY_OWNER = { by: 'owner' } as const satisfies WrittenBy
 
 /** A restore's write: rows put back as the file recorded them, with the file's own history (`restore-revisions.ts`). */
 export const AS_RECORDED = 'as-recorded'
@@ -49,7 +55,7 @@ export type RevisionInput =
   | (RevisionCommon & { readonly card: Card; readonly before: Card | null })
   | (RevisionCommon & { readonly cardId: string })
 
-const COLUMNS = 'id, card_id, at, actor, changes, images_added, images_removed, seq'
+const COLUMNS = 'id, card_id, at, actor, changes, images_added, images_removed, seq, batch_id, batch_role'
 
 /**
  * Append what a write changed, or join it to the revision named — and return that revision's id; null when the write
@@ -77,22 +83,40 @@ export function appendRevision(db: Db, input: RevisionInput): number | null {
   }
   if (!creation && changes.length + added.length + removed.length === 0) return null
 
+  const batch = input.written.batch ?? null
+  if (batch !== null) assertBatch(db, cardId, batch, changes)
   const seq = creation ? 0 : nextSeq(db, cardId)
   const info = db
-    .prepare(`INSERT INTO card_revisions (card_id, at, actor, changes, images_added, images_removed, seq) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .run(cardId, utc(input.at), input.written.by, JSON.stringify(changes), JSON.stringify(added), JSON.stringify(removed), seq)
+    .prepare(`INSERT INTO card_revisions (card_id, at, actor, changes, images_added, images_removed, seq, batch_id, batch_role) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(cardId, utc(input.at), input.written.by, JSON.stringify(changes), JSON.stringify(added), JSON.stringify(removed), seq, batch?.id ?? null, batch?.role ?? null)
   return Number(info.lastInsertRowid)
+}
+
+/**
+ * **What a backup's pre-flight refuses of a batch and the table cannot say, refused here, before the row is written** (D-1186):
+ * a row that changes no play, and one batch over two accounts' cards. A backup is judged by that pre-flight as it is TAKEN, so
+ * one such row would stop every backup after it. The rest is the table's own (0092's CHECKs, its unique index).
+ */
+function assertBatch(db: Db, cardId: string, batch: RevisionBatch, changes: readonly RevisionChange[]): void {
+  if (!changesThePlay(changes)) throw new Error(`batch ${batch.id}: the write to card ${cardId} changes no play`)
+  const elsewhere = db
+    .prepare(`SELECT 1 FROM card_revisions AS held JOIN cards AS other ON other.id = held.card_id
+               WHERE held.batch_id = ? AND other.account_id <> (SELECT account_id FROM cards WHERE id = ?) LIMIT 1`)
+    .get(batch.id, cardId)
+  if (elsewhere !== undefined) throw new Error(`batch ${batch.id} holds cards of another account than card ${cardId}'s`)
 }
 
 /**
  * **The revision a write may join**: the one it names, if that is this card's, its latest, and by the same actor.
  * Anything else — a stale id, another card's, a save since, an id from a form left open overnight — is not refused:
  * the write gets a revision of its own, so an image is never lost over a bookkeeping id (owner's answer to Q2).
+ * **Nor is a bulk change's row ever joined** (0092, D-1186): it is final — a later change folded into it would be what its undo
+ * reads as the batch's own — and the table's trigger would refuse the UPDATE, losing the image with it.
  */
 function joinable(db: Db, cardId: string, written: WrittenBy): CardRevision | null {
   if (written.join === undefined || written.join === null) return null
   const row = getRevision(db, written.join)
-  if (row?.card_id !== cardId || row.actor !== written.by) return null
+  if (row?.card_id !== cardId || row.actor !== written.by || row.batch_id !== null) return null
   return row.seq === maxSeq(db, cardId) ? row : null
 }
 
@@ -185,8 +209,8 @@ export function listAllRevisions(db: Db): CardRevision[] {
 /** A backup's revision, put back as it was — id, actor and all — after its card, inside the restore's transaction. */
 export function putBackRevision(db: Db, revision: CardRevision): void {
   const row = CardRevisionSchema.parse(revision)
-  db.prepare(`INSERT INTO card_revisions (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(
-    row.id, row.card_id, row.at, row.actor, JSON.stringify(row.changes), JSON.stringify(row.images_added), JSON.stringify(row.images_removed), row.seq,
+  db.prepare(`INSERT INTO card_revisions (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    row.id, row.card_id, row.at, row.actor, JSON.stringify(row.changes), JSON.stringify(row.images_added), JSON.stringify(row.images_removed), row.seq, row.batch_id, row.batch_role,
   )
 }
 

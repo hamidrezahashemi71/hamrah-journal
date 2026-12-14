@@ -33,6 +33,25 @@ export type RevisionChange = z.infer<typeof RevisionChangeSchema>
 export const RevisionImageSchema = z.strictObject({ path: z.string().min(1), name: z.string().nullable() })
 export type RevisionImage = z.infer<typeof RevisionImageSchema>
 
+/**
+ * **The mark of a bulk change** (0092, SETUP-BULK-1, D-1186): the action's id on every row it and its undo wrote, and which of
+ * the two a row is. The id in exactly the shape the table's CHECK takes — lower case, never `IdSchema`, whose `z.uuid()` takes
+ * an upper-case one the table then refuses.
+ */
+export const BatchIdSchema = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, 'a bulk change is named by a lower-case uuid')
+export const BatchRoleSchema = z.enum(['CHANGE', 'UNDO'])
+export interface RevisionBatch {
+  readonly id: string
+  readonly role: z.infer<typeof BatchRoleSchema>
+}
+
+/**
+ * What a bulk change's row must hold: a change of the play — the one change a batch can be undone by. One predicate for the
+ * writer (`appendRevision`) and a backup's pre-flight (`revisionIssues`): a row the writer let through and the pre-flight
+ * refused would stop every backup, for a backup is judged as it is taken (data-integrity-reviewer, M1).
+ */
+export const changesThePlay = (changes: readonly RevisionChange[]): boolean => changes.some((change) => change.field === 'setup_id')
+
 export const CardRevisionSchema = z
   .strictObject({
     id: z.int().positive(),
@@ -43,6 +62,9 @@ export const CardRevisionSchema = z
     images_added: z.array(RevisionImageSchema),
     images_removed: z.array(RevisionImageSchema),
     seq: z.int().nonnegative(),
+    // 0092: null on every row that is no bulk change's — and on every row of a file from before it, which names neither.
+    batch_id: BatchIdSchema.nullable().default(null),
+    batch_role: BatchRoleSchema.nullable().default(null),
   })
   .refine((row) => row.seq === 0 || row.changes.length + row.images_added.length + row.images_removed.length > 0, {
     message: 'a revision after the creation holds at least one change',
