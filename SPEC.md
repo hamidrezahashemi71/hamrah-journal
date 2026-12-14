@@ -445,8 +445,9 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   filter beside «محرک» («همهٔ برچسب‌ها», «بدون برچسب», each tag some lesson carries, by account when more than one).
 >   Backups carry `lesson_tags`; an account's delete says how many lessons lose one of its tags (rule 6).
 > - **Still OUT**: his habits as triggers (reading A: they are tags); a `#word` typed in a text read as a tag; tags in
->   the lesson import's markdown; the lesson search reading tag names (SEARCH-1); tags on a day review, a wait-list
->   task, a play or anything else not a card or a lesson.
+>   the lesson import's markdown; tags on a day review, a wait-list task, a play or anything else not a card or a lesson.
+> - **Done since** (SEARCH-1, D-1175, D-1177; BATCH 8): the search reading a lesson's tag names — «جست‌وجو» finds a lesson
+>   by any account's tag on it. The lessons page's own search box is unchanged.
 
 ### The advisory-only rule — the one home of this rule
 

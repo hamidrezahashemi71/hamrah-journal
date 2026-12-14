@@ -25,6 +25,8 @@ const ONCE: readonly (readonly [string, string])[] = [
   ['archived', '#/archived'],
   ['terminal', `#/terminal?account=${account}`],
   ['lessons', '#/lessons'],
+  // «جست‌وجو» (SEARCH-1 commit 5, D-1177): a word the fixture's notes and plans hold, so the groups and the marks are drawn.
+  ['search', `#/search?account=${account}&q=London`],
   ['not-found', '#/no-such-place'],
 ]
 
