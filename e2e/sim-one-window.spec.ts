@@ -146,7 +146,8 @@ test('the simulator in his window: a packed day played, ended and read — and h
   const stood = await clockOf()
   await frame.locator('body').press('ArrowRight')
   await expect.poll(clockOf).toBe(stood + 60)
-  await expect(frame.getByRole('tab', { selected: true }).locator('[data-day-number]')).toHaveText('12')
+  // The selected tab by its accessible name — the date; the cell itself says the weekday (UX-14 item 1, D-1198).
+  await expect(frame.getByRole('tab', { selected: true })).toHaveAttribute('aria-label', /^12 Mar,/)
 
   // A #plan on the played day — gold defined from the replay's own /symbol first — then «پایان روز» from its strip.
   const defined = await page.request.post(`${sim}/api/terminal/definitions/XAUUSD`)
@@ -224,7 +225,8 @@ test('a random day, its date veiled in the framed journal until the day is ended
     await expect.poll(() => framed()?.url() ?? '').toMatch(/#\/accounts\/[^/?]+\/played$/)
     // No date in the address: neither a `day=` nor a month segment (the account's id is a UUID, which may hold `1234-56`).
     expect(framed()?.url()).not.toMatch(/day=|\/\d{4}-\d{2}(?:[/?]|$)/)
-    await expect(frame.locator('[data-day-number]')).toHaveCount(0)
+    // No ordinary day cell: each carries its date in its name and tooltip (UX-14 item 1, D-1198) — only the played tab.
+    await expect(frame.locator('[data-weekday]')).toHaveCount(0)
     await expect(frame.locator('[data-played-month]')).toHaveText('Played day')
     await expect(frame.getByRole('button', { name: 'Previous month' })).toBeDisabled()
   }
@@ -249,7 +251,7 @@ test('a random day, its date veiled in the framed journal until the day is ended
   // The dates shown again: the token is lifted, and the address names the day.
   await bar.locator('[data-sim-op="hide_dates"]').click()
   await expect.poll(() => framed()?.url() ?? '').toContain(`day=${SIM_NEXT_DAY}`)
-  await expect(frame.getByRole('tab', { selected: true }).locator('[data-day-number]')).toHaveText('13')
+  await expect(frame.getByRole('tab', { selected: true })).toHaveAttribute('aria-label', /^13 Mar,/)
 
   await modeChip(page, 'Work').click()
   await expect(page.locator('[data-sim-shell]')).toHaveCount(0)

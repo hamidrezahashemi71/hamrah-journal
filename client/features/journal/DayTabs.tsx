@@ -6,7 +6,8 @@ import type { DayCount } from './api.ts'
 import { jalaliDayLabel } from './jalali.ts'
 import { isMarketClosedDay } from '../../../shared/market-closed.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
-import { dayNumber, daysOfMonth, shortDayLabel } from './month.ts'
+import { daysOfMonth, shortDayLabel } from './month.ts'
+import { opensWeek } from './strip.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { useNewsMark } from '../news-day/NewsBadge.tsx'
 import { useBalanceVeil } from '../day-rules/dayRules.ts'
@@ -24,6 +25,10 @@ import styles from './DayTabs.module.css'
  * the card count that sat beside the number is gone (FIELD-1A item 1). A Saturday or a Sunday is a muted grey,
  * «بازار بسته» in its tooltip (FIELD-2, D-631) — unless a trade closed on it, when its net's colour wins. It is still a
  * day like any other to reach: his notes live there.
+ *
+ * **A cell says its weekday, not its date** (UX-14 item 1, his ruling of 2026-12-07 15:45; D-1198): one letter in Farsi,
+ * two in English; the date — Gregorian and Jalali — is in its tooltip and its accessible name, which are as they were.
+ * A slightly wider gap before each Monday tells one trading week from the next (`opensWeek`), nothing else added.
  *
  * **A real tablist, on `@radix-ui/react-tabs`** (12a, punch-list B1). The hand-rolled strip moved the
  * selection on an arrow but left focus behind on a tab that had just become `tabIndex={-1}`, had no
@@ -90,7 +95,9 @@ export function DayTabs({ month, days: written, selected, today, loading = false
         aria-busy={loading}
         loop={false}
       >
-        {days.map((day) => {
+        {days.map((day, index) => {
+          const weekday = weekdayOf(day)
+          const week = opensWeek(weekday, index)
           const entry = written.get(day)
           const count = entry?.count ?? 0
           const closed = entry?.closed_n ?? 0
@@ -99,7 +106,7 @@ export function DayTabs({ month, days: written, selected, today, loading = false
           // own mark — the amber top edge — and the badge's words in its label and tooltip (D-567).
           const mark = newsMark(news[day])
           const off = isMarketClosedDay(day)
-          const veiledName = played ? `${sim.playedDay} · ${sim.weekdays[weekdayOf(day)]}` : null
+          const veiledName = played ? `${sim.playedDay} · ${sim.weekdays[weekday]}` : null
 
           return (
             <Tabs.Trigger
@@ -113,8 +120,10 @@ export function DayTabs({ month, days: written, selected, today, loading = false
               data-news-day={mark?.count}
               data-market-closed={off ? '' : undefined}
               data-day-net={net === null || net === 0 ? undefined : net > 0 ? 'profit' : 'loss'}
+              data-opens-week={week ? '' : undefined}
               className={[
                 styles.tab,
+                week ? styles.opensWeek : '',
                 count > 0 ? styles.written : styles.blank,
                 off ? styles.off : '',
                 net === null || net === 0 ? '' : net > 0 ? styles.profit : styles.loss,
@@ -125,7 +134,7 @@ export function DayTabs({ month, days: written, selected, today, loading = false
                 .filter(Boolean)
                 .join(' ')}
             >
-              {veiledName === null ? <span className="tabular" data-day-number>{dayNumber(day)}</span> : <span data-played-day>{veiledName}</span>}
+              {veiledName === null ? <span data-weekday>{words.weekdays[weekday]}</span> : <span data-played-day>{veiledName}</span>}
             </Tabs.Trigger>
           )
         })}

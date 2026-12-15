@@ -81,11 +81,6 @@ export function monthLabel(month: string): string {
   return `${MONTH_NAMES[monthIndex] ?? ''} ${String(year)}`
 }
 
-/** The day-of-month number a tab shows: '2026-09-09' -> 9. */
-export function dayNumber(day: string): number {
-  return Number(day.slice(8, 10))
-}
-
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 
 /**

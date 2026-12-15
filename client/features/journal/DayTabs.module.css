@@ -3,6 +3,7 @@
  * wrapping flex row broke them into three ragged rows with a lone 31st. A grid keeps the tabs in their
  * horizontal order — which Radix's arrow keys and the direction checks in `rtl.setup.ts` and
  * `direction.spec.ts` depend on — and in a right-to-left page its columns run from the right on their own.
+ * The sixteen is `strip.ts`'s `STRIP_COLUMNS` too, which says where a row begins: change both or neither.
  */
 .tabs {
   display: grid;
@@ -34,6 +35,15 @@
 
 .tab:hover {
   background: var(--bg-hover);
+}
+
+/*
+ * A Monday opens a trading week (UX-14 item 1, his ruling Q1 = A, D-1198): since every cell says its weekday, a slightly
+ * wider gap before it tells one week from the next — the grid's own gap and one step more, taken from the Monday's cell.
+ * Not on a Monday that begins a row (`opensWeek`): it would push that row out of line with the one above.
+ */
+.opensWeek {
+  margin-inline-start: var(--space-1);
 }
 
 /* A day with entries reads as written-on; an empty one recedes but stays reachable. */
@@ -99,7 +109,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .today > [data-day-number] {
+  .today > [data-weekday] {
     animation: today-pulse 3s ease-in-out infinite;
   }
 }

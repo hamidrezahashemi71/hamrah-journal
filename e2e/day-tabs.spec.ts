@@ -160,9 +160,10 @@ test.describe('a day tab tinted by its net', () => {
     await expect(loss).toHaveAttribute('data-day-net', 'loss')
     await expect(quiet).not.toHaveAttribute('data-day-net', /.+/)
 
-    // The count beside the number is gone: two results and one note, and each tab reads its day alone.
-    await expect(profit).toHaveText('3')
-    await expect(quiet).toHaveText('8')
+    // The count beside the cell's text is gone: two results and one note, and each tab reads its weekday alone — its date
+    // is the accessible name it was found by, and its tooltip (UX-14 item 1, D-1198). 3 Sep 2026 a Thursday, 8 Sep a Tuesday.
+    await expect(profit).toHaveText('Th')
+    await expect(quiet).toHaveText('Tu')
 
     await expect(profit).toHaveAttribute('title', /^3 Sep \(\d+ \S+\) · 2 trades$/)
     await expect(loss).toHaveAttribute('title', /^4 Sep \(.+\) · 1 trade$/)
@@ -250,18 +251,54 @@ test('a weekend day is grey and says the market is closed — a trade’s colour
 })
 
 /**
- * **Today's number breathes, and under reduced motion today is the rule beneath it** (FIELD-3 item 3, D-639): opacity
- * alone, 3 s, ease-in-out — the tab draws no rule while it pulses; with motion reduced the number is still and the
- * inset rule is back. The keyframes' name is CSS-module scoped, so it is matched, not compared.
+ * **A cell says its weekday, and a Monday stands a little apart** (UX-14 item 1, his ruling of 2026-12-07 15:45, Q1 = A and
+ * Q2 = A; D-1198): the date stays the tab's accessible name and its tooltip. August 2026: the 1st a Saturday, so the 10th is
+ * a Monday inside the first row of sixteen and the 17th the first cell of the second. The gap before the 10th is wider than
+ * the one after it; the 17th stands in line with the 1st, no gap pushed in. Measured as the room between two boxes, so it
+ * reads the same in both directions.
  */
-test('today’s number pulses in opacity — and is the still underline under reduced motion', async ({ page }) => {
+test('each cell says its weekday; a Monday stands a little apart, never out of its row’s line', async ({ page }) => {
+  const accountId = await accountByApi(page, 'Tab weekdays', { risk_pct_max_bp: null, rr_min_hundredths: null })
+  await openDayOf(page, accountId, '2026-08-12')
+  const tab = (label: string) => strip(page).getByRole('tab', { name: new RegExp(`^${label},`) })
+  await expect(tab('1 Aug')).toHaveText('Sa')
+  await expect(tab('10 Aug')).toHaveText('Mo')
+  await expect(tab('10 Aug')).toHaveAttribute('data-opens-week', '')
+  await expect(tab('11 Aug')).not.toHaveAttribute('data-opens-week')
+  await expect(tab('17 Aug')).toHaveText('Mo')
+  await expect(tab('17 Aug')).not.toHaveAttribute('data-opens-week')
+  await expect(tab('10 Aug'), 'the date in both calendars, in its tooltip').toHaveAttribute('title', /^10 Aug \(.+\) · No trades/)
+
+  type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+  const box = async (label: string): Promise<Box> => {
+    const found = await tab(label).boundingBox()
+    expect(found, `${label} is laid out`).not.toBeNull()
+    return found ?? { x: Number.NaN, y: Number.NaN, width: Number.NaN, height: Number.NaN }
+  }
+  /** The room between two cells of one row, whichever is on the left. */
+  const room = (one: Box, two: Box): number => Math.max(one.x, two.x) - Math.min(one.x + one.width, two.x + two.width)
+  const [sunday, monday, tuesday] = [await box('9 Aug'), await box('10 Aug'), await box('11 Aug')]
+  expect(room(sunday, monday), 'more room before a Monday than after it').toBeGreaterThan(room(monday, tuesday) + 2)
+  const [first, rowStart] = [await box('1 Aug'), await box('17 Aug')]
+  expect(rowStart.y, 'the 17th begins the second row').toBeGreaterThan(first.y + first.height / 2)
+  expect(Math.abs(rowStart.x - first.x), 'the second row’s first cell in line with the first row’s').toBeLessThan(1)
+  expect(Math.abs(rowStart.width - first.width)).toBeLessThan(1)
+})
+
+/**
+ * **Today's weekday breathes, and under reduced motion today is the rule beneath it** (FIELD-3 item 3, D-639; the cell's
+ * text is its weekday since UX-14 item 1, D-1198): opacity alone, 3 s, ease-in-out — the tab draws no rule while it
+ * pulses; with motion reduced the text is still and the inset rule is back. The keyframes' name is CSS-module scoped, so
+ * it is matched, not compared.
+ */
+test('today’s weekday pulses in opacity — and is the still underline under reduced motion', async ({ page }) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Tab pulse', { risk_pct_max_bp: null, rr_min_hundredths: null })
   await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 5_000, loss_minor: 0 })
   const todayTab = strip(page).getByRole('tab', { name: /, 1 trade$/ })
   const look = () => todayTab.evaluate((tab) => {
-    const number = getComputedStyle(tab.querySelector('[data-day-number]') ?? tab)
-    return { name: number.animationName, duration: number.animationDuration, easing: number.animationTimingFunction, shadow: getComputedStyle(tab).boxShadow }
+    const text = getComputedStyle(tab.querySelector('[data-weekday]') ?? tab)
+    return { name: text.animationName, duration: text.animationDuration, easing: text.animationTimingFunction, shadow: getComputedStyle(tab).boxShadow }
   })
 
   await page.emulateMedia({ reducedMotion: 'no-preference' })

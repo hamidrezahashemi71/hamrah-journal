@@ -22,8 +22,8 @@ that mechanical.
 app looks the same on a red day and a green day. No celebration, no alarm, no pulsing red, no confetti. Excitement is the
 enemy of the behaviour this journal exists to build. Density is medium-high (UX rule 9: a journal is read by scanning);
 motion is felt, not seen (120–200 ms, none under `prefers-reduced-motion`). **Three motions are sanctioned, and only
-three.** Two are slow, each a state he must not lose sight of, each still under reduced motion: today's number breathing on the calendar
-(FIELD-3, D-639), and **a plan whose order is in MetaTrader breathing** — its row's ground to the hover ground and back,
+three.** Two are slow, each a state he must not lose sight of, each still under reduced motion: today's cell breathing on the calendar
+(FIELD-3, D-639; its text the weekday since UX-14 item 1, D-1198), and **a plan whose order is in MetaTrader breathing** — its row's ground to the hover ground and back,
 3.5 s each way, nothing brighter than a row he points at (UX-11 item 16, D-1065) — the same breath on **a #trade whose
 position is open there now**, its pulse in its chip (UX-13 item 3, D-1165): one motion, one meaning, "live in MetaTrader". The
 third is **the day's clock's seconds** (CLOCK-1, his ruling of 2026-11-23 15:40; D-1168): its second hand steps once a second —
@@ -167,7 +167,7 @@ Numbers that align use `.tabular` (`tnum`). `html { font-size: 16px }` fixes the
   one place on the scale — `--text-base` 13 px, then 11 px; `--text-sm` and `--text-lg` with it — and the thumbnail to
   7.25 rem, then 5.75 rem. The scale's own values: nothing is off it.
 - **Motion**: `--motion-fast` 120 ms, `--motion` 200 ms, `--ease-out`; both 0 under `prefers-reduced-motion`. The two slow
-  breaths of §1 run on their own clocks — today's number 3 s (`today-pulse`), a live plan's or live trade's ground 3.5 s
+  breaths of §1 run on their own clocks — today's cell 3 s (`today-pulse`), a live plan's or live trade's ground 3.5 s
   each way (`card-breathe`) — only under `prefers-reduced-motion: no-preference`; under `reduce` each is a still mark. The
   clock's second hand steps on its own tick (`useSecondNow`, on the whole second), with no transition; under `reduce` it is
   not drawn (§1's third motion).
@@ -1574,7 +1574,9 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 
 ## 6. Page patterns
 
-- **Day view**: toolbar → month header → «وضعیت روز» accordion (§4) → day tabs (Gregorian + Jalali, today's rule) →
+- **Day view**: toolbar → month header → «وضعیت روز» accordion (§4) → day tabs (each cell its weekday — one letter in
+  Farsi, two in English — and its date, Gregorian + Jalali, in its tooltip and accessible name; a slightly wider gap
+  before each Monday but one that begins a row; today's rule — UX-14 item 1, D-1198) →
   the day's top, only while a card is tacked (§4 «A tacked card») → cards in `CardShell` rows, single column ≤ `--column-max`, each card followed by the cards drawn under it (§4 «Nested
   cards»; a #live under its trade, «پیش‌نویس» until he touches it) — folded when the day opens, or one row each when
   «فشرده» was his last choice, the one density this browser remembers (`hamrah.dayDensity`, UX-11 item 15, D-1064; the

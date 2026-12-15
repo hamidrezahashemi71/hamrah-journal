@@ -41,6 +41,8 @@ const fa = {
     trades,
     // §75 — the owner's word (FIELD-2's brief).
     marketClosed: 'بازار بسته',
+    // §175 row 1 — his letters, ruled 2026-12-07 15:45 (UX-14 item 1, Q2 = A): one letter each.
+    weekdays: { sunday: 'ی', monday: 'د', tuesday: 'س', wednesday: 'چ', thursday: 'پ', friday: 'ج', saturday: 'ش' },
   },
   dayLimit: {
     under: (loss: string, limit: string): ReactNode =>

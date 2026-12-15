@@ -41,6 +41,8 @@ const en = {
     trades,
     /** A Saturday or a Sunday's tooltip, a line of its own (FIELD-2, §75). */
     marketClosed: 'Market closed',
+    /** A cell's own text: its weekday, two letters (UX-14 item 1, his ruling Q2 = A; §175 row 1). The date is in its tooltip. */
+    weekdays: { sunday: 'Su', monday: 'Mo', tuesday: 'Tu', wednesday: 'We', thursday: 'Th', friday: 'Fr', saturday: 'Sa' },
   },
   /**
    * The daily loss limit (14, D-205). Figures arrive formatted. Today is advice, before the next trade; a past day

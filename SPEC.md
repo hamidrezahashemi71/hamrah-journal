@@ -303,7 +303,8 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   session line's tooltip with a dot; backups carry it, a restore replaces it.
 > - **IN**: the guard's lines, the sizing fold, «هشدار قیمت» and the alerts' line of counts as reserved rows on every
 >   day; folded, a two-line area for today's level 3 («+N» past two runs); open, a fixed ten-line list that scrolls.
-> - **IN**: today's day number pulsing in opacity; the still underline under reduced motion.
+> - **IN**: today's day number pulsing in opacity; the still underline under reduced motion. (Since UX-14 item 1,
+>   D-1198, a cell's text is its weekday — the date in its tooltip and accessible name — and it is that which pulses.)
 > - **Still OUT**: sessions in alerts, exports, the review or any guard rule; session statistics; sessions of his own
 >   making or other hours; holidays; reserved rows for the daily-limit note, the carry-over and the tally.
 

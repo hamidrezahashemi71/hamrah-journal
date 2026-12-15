@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  dayNumber,
   daysInMonth,
   daysOfMonth,
   isMonth,
@@ -104,14 +103,6 @@ describe('monthLabel', () => {
     { month: '2026-12', label: 'December 2026' },
   ])('$month reads as $label', ({ month, label }) => {
     expect(monthLabel(month)).toBe(label)
-  })
-})
-
-describe('dayNumber', () => {
-  it('is the number a tab shows, without a leading zero', () => {
-    expect(dayNumber('2026-09-01')).toBe(1)
-    expect(dayNumber('2026-09-09')).toBe(9)
-    expect(dayNumber('2026-09-30')).toBe(30)
   })
 })
 

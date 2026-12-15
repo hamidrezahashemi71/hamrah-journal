@@ -68,7 +68,8 @@ test('a replayed day: the page lands on it, cards file under it, the clock plays
   // 21 Oct — goes to the clock's day, and the day tabs select it.
   await page.goto(`${sim.web}/#/accounts/${accountId}/2025-03?day=2025-03-13`)
   await expect(page).toHaveURL(new RegExp(`day=${SIM_DAY}`))
-  await expect(page.getByRole('tab', { selected: true }).locator('[data-day-number]')).toHaveText('12')
+  // The selected tab by its accessible name — the date; the cell itself says the weekday (UX-14 item 1, D-1198).
+  await expect(page.getByRole('tab', { selected: true })).toHaveAttribute('aria-label', /^12 Mar,/)
 
   // An #analysis through the form, Ctrl+Enter — and a #plan — filed under the played day.
   await newCardButton(page, 'ANALYSIS').click()

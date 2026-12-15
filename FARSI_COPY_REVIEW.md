@@ -6733,7 +6733,7 @@ English is the source (O4). «تصویر بازار» is the plan's word for the
 | **4** | `areas.scan.name` (`client/features/modules/locale/`) | Settings → «افزونه‌ها», the area's row | Market snapshot | تصویر بازار |
 | **5** | `intro` (`client/features/modules/locale/` — replaces §140's) | «افزونه‌ها», over the table | Every part of the app: what it contacts outside this computer, the program it needs, and the version the journal sees. Market snapshot is switched on per account in Settings → Account; every other part is part of the core. | همهٔ بخش‌های اپ: با چه چیزی بیرون از این رایانه تماس می‌گیرد، به چه برنامه‌ای نیاز دارد و نسخه‌ای که ژورنال می‌بیند. «تصویر بازار» برای هر حساب در تنظیمات ← حساب روشن می‌شود؛ بقیهٔ بخش‌ها جزء هستهٔ اپ‌اند. |
 
-## 174. SCAN-1 commit 5 — the switch's two refusals (D-1195) — **PROPOSED** (no line of the owner's was pasted under the session's prompt to word them; built as proposed and shown to him in the session's report; BATCH 10, session 3)
+## 174. SCAN-1 commit 5 — the switch's two refusals (D-1195) — **APPROVED by the owner, 2026-12-15 17:00, both rows as built** (recorded by BATCH 10's fourth session) — PROPOSED before that (no line of the owner's was pasted under the session's prompt to word them; built as proposed and shown to him in the session's report; BATCH 10, session 3)
 
 English is the source (O4). Said under the switch of «تصویر بازار» (`client/features/scan/locale/`, `refused`), `role="alert"`, after an ON press the journal refused; row 2 is also the line's place whenever no folder may be written to (the box then cannot be ticked) — one sentence, never twice. The block's other two sentences are approved ones, reused: the Settings blocks' load error and §150 row 19's save error — which is also what a refused CONSENT_VERSION says (a line on this screen older than the journal's), with the switch read again (scope-warden cut a sentence of its own).
 
@@ -6741,3 +6741,11 @@ English is the source (O4). Said under the switch of «تصویر بازار» (
 |---|---|---|---|---|
 | **1** | `refused.FOLDER` | an ON press refused because the folder changed since the page read it — the switch is read again, and its line names the new folder | The folder has changed — the line now names the new one. Read it, then switch on again. | پوشه تغییر کرده — متن حالا پوشهٔ تازه را نام می‌برد. آن را بخوانید و دوباره روشن کنید. |
 | **2** | `refused.NO_FOLDER` | an ON press refused because no folder may be written to — and, in place of the line, whenever that is so | There is no folder the snapshot may be written to now, so it cannot be switched on. | اکنون پوشه‌ای نیست که تصویر بازار در آن نوشته شود، پس روشن نمی‌شود. |
+
+## 175. UX-14 — the week's small display corrections (D-1198 …) — **row 1 APPROVED by the owner, 2026-12-07 15:45** (UX-14 item 1, Q2 = A: his own letters, one in Farsi and two in English — final, not asked again); built in BATCH 10, session 4
+
+English is the source (O4). The month strip's cells say their weekday; the date — Gregorian and Jalali — stays in each cell's tooltip and accessible name (§1, §68). The Farsi takes one letter a day, the English two; the keys are `getUTCDay()`'s words, as the simulator's own `weekdays` (§83).
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| **1** | `days.weekdays` (`client/features/journal/locale/`) | the month strip, each cell's own text — Sunday to Saturday | Su · Mo · Tu · We · Th · Fr · Sa | ی · د · س · چ · پ · ج · ش |
