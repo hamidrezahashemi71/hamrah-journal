@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+
+import { formatDoc } from './format-doc.ts'
+import { STATE_FIELDS } from './format-fields.ts'
+import { LiveStateSchema, SCAN_SCHEMA_VERSION } from './schema.ts'
+
+/**
+ * **`FORMAT.md` says every field the state file has, and none it has not** (SCAN-1, D-1193; the plan's §4.5): its list's
+ * paths are the schema's, in order — walked from LIVE, the status that carries every part. Red-proofs, against this file
+ * alone: a field in the document that the schema does not have; a field added to the schema without the document.
+ */
+function pathsOf(schema: z.ZodType, prefix: string): string[] {
+  let inner: z.ZodType = schema
+  while (inner instanceof z.ZodNullable || inner instanceof z.ZodOptional) inner = inner.unwrap() as z.ZodType
+  if (inner instanceof z.ZodObject) {
+    return Object.entries(inner.shape as Record<string, z.ZodType>).flatMap(([key, child]) => {
+      const path = prefix === '' ? key : `${prefix}.${key}`
+      return [path, ...pathsOf(child, path)]
+    })
+  }
+  if (inner instanceof z.ZodArray) return pathsOf(inner.element as z.ZodType, `${prefix}[]`)
+  return []
+}
+
+describe('FORMAT.md', () => {
+  it('lists every field of the state file, in the order written, and nothing else', () => {
+    expect(STATE_FIELDS.map(([path]) => path)).toEqual(pathsOf(LiveStateSchema, ''))
+  })
+
+  it('says each listed field in its text, once', () => {
+    const text = formatDoc()
+    for (const [path] of STATE_FIELDS) expect(text.split(`\n- \`${path}\` — `).length - 1, path).toBe(1)
+  })
+
+  it('names its schema’s number, the closed-bar rule and the age rule — and no reader, product, play or threshold', () => {
+    const text = formatDoc()
+    expect(text).toContain(`format, schema ${String(SCAN_SCHEMA_VERSION)}`)
+    expect(text).toContain('the last bar of any\nread is never in this file')
+    expect(text).toContain('`written_at` is when the file was written; the file cannot tell you whether the journal is still running, so judge its age\nwith your own clock.')
+    expect(text).not.toMatch(/claude|chatgpt|\bgpt|gemini|openai|anthropic|tradingview|telegram|\bAI\b|seconds old|two minutes|2 minutes|120 s/i)
+  })
+
+  it('is LF text with a trailing newline and no BOM', () => {
+    const text = formatDoc()
+    expect(text.includes('\r')).toBe(false)
+    expect(text.endsWith('\n')).toBe(true)
+    expect(text.charCodeAt(0)).not.toBe(0xfeff)
+  })
+})

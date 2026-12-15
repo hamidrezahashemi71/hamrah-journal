@@ -60,6 +60,8 @@ const HOMONYMS: readonly { readonly path: string; readonly text: string; readonl
   { path: 'shared/executor/protocol.ts', text: 'LIVE', is: "the executor's heartbeat mode: it sends, against DRY_RUN" },
   { path: 'client/features/accounts/AccountFields.tsx', text: 'LIVE', is: "an account type, the form's option" },
   { path: 'shared/schemas/chart-level.ts', text: 'NOTE', is: "a chart level's kind (0089, CHART-1): a note drawn on his chart, beside resistance, support and zone" },
+  { path: 'shared/scan/schema.ts', text: 'LIVE', is: 'the market snapshot file’s status (SCAN-1): MetaTrader on this login, against NOT_CONNECTED and ENDED' },
+  { path: 'shared/scan/state.ts', text: 'LIVE', is: 'the market snapshot file’s status, as the composer writes it' },
 ]
 const isHomonym = (path: string, text: string): boolean => HOMONYMS.some((one) => one.path === path && one.text === text)
 

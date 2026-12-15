@@ -16,7 +16,7 @@
  * MOD-1's manifest (§4) may take this map over; until then it is dev tooling, and `module-folders.test.ts` fails a
  * prefix that matches nothing on disk and a file two modules claim.
  */
-export const MODULE_IDS = ['executor', 'chart-lines', 'prep', 'signals', 'ai', 'telegram', 'mentor', 'sim', 'breakouts'] as const
+export const MODULE_IDS = ['executor', 'chart-lines', 'prep', 'signals', 'ai', 'telegram', 'mentor', 'sim', 'breakouts', 'scan'] as const
 export type ModuleId = (typeof MODULE_IDS)[number]
 export type Area = 'core' | 'dev' | ModuleId
 
@@ -43,6 +43,8 @@ export const MODULE_FOLDERS: Readonly<Record<ModuleId, readonly string[]>> = {
   ],
   sim: ['server/sim/', 'shared/sim/', 'client/features/sim/', 'client/features/sim-switch/'],
   breakouts: ['server/breakouts/', 'shared/breakout/', 'client/features/breakouts/'],
+  // SCAN-1 (D-1193): its folders land one by one, as each exists — `server/scan/` with the writer, `client/features/scan/` with the switch.
+  scan: ['shared/scan/'],
 }
 
 export const DEV_FOLDERS: readonly string[] = ['server/dev/']
