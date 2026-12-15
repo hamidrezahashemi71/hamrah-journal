@@ -4,8 +4,8 @@ import type { Account } from '../../shared/schemas/account.ts'
 import type { Db } from '../db/connection.ts'
 import { buildMorningPack, D1_BARS, type M1Bar, type MorningPack } from '../domain/ai/morning-pack.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
-import { getInstrument, listInstruments } from '../repository/instruments.ts'
-import { latestCardSymbol } from '../repository/latest-symbol.ts'
+import { getInstrument } from '../repository/instruments.ts'
+import { daySymbolFor } from '../repository/latest-symbol.ts'
 import type { BarsSource } from '../terminal/bars-source.ts'
 
 /**
@@ -14,20 +14,13 @@ import type { BarsSource } from '../terminal/bars-source.ts'
  * at most 45 days, so a long holiday cannot make it read forever. Sequential, each read bounded as every bars read is;
  * the first that does not answer ends the attempt, nothing is spent, and the reason names the day it stopped at.
  *
- * The symbol is the owner's ruling (2026-10-28): the account's latest #trade or #plan's, else its only instrument.
+ * The symbol is the owner's ruling (2026-10-28): the account's latest #trade or #plan's, else its only instrument (`daySymbolFor`).
  */
 export const MORNING_DAYS_MAX = 45
 
 export type MorningPackRead =
   | { readonly ok: true; readonly pack: MorningPack }
   | { readonly ok: false; readonly reason: 'NO_LOGIN' | 'NO_SYMBOL' | 'NO_BARS'; readonly detail: string | null }
-
-export function morningSymbolFor(db: Db, account: Account): string | null {
-  const latest = latestCardSymbol(db, account.id)
-  if (latest !== null) return latest
-  const defined = listInstruments(db, account.id)
-  return defined.length === 1 ? (defined[0]?.symbol ?? null) : null
-}
 
 /**
  * @param forSymbol the symbol to read — «ساخت #plan» names its scenario's (PLAN-3); absent, the morning card's ruling.
@@ -36,7 +29,7 @@ export async function readMorningPack(db: Db, bars: BarsSource, account: Account
   const login = account.mt5_account_number
   const offset = login === null ? undefined : clockBasis(listOffsetsFor(db, account.id, login), null)?.storedFrom?.offset_minutes
   if (offset === undefined) return { ok: false, reason: 'NO_LOGIN', detail: null }
-  const symbol = forSymbol ?? morningSymbolFor(db, account)
+  const symbol = forSymbol ?? daySymbolFor(db, account)
   const instrument = symbol === null ? null : getInstrument(db, account.id, symbol)
   if (symbol === null || instrument === null) return { ok: false, reason: 'NO_SYMBOL', detail: symbol }
 

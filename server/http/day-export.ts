@@ -11,6 +11,7 @@ import { localDateTime } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { tradesCsv, type CsvTrade } from '../domain/day-export/csv.ts'
 import { dayMarkdown, type DayExport } from '../domain/day-export/markdown.ts'
+import { dayTradeRows } from '../domain/day-export/trade-rows.ts'
 import { daysBetween, folderOf, maskLogin, nameWithoutLogin } from '../domain/day-export/names.ts'
 import { dayFacts, factsDiffer } from '../domain/day-review/facts.ts'
 import { writeDayPackage, type PackageImage } from '../export/write-package.ts'
@@ -115,19 +116,12 @@ export function readDayExport({ db, calendar, today }: Pick<ExportDeps, 'db' | '
   const revisions = Object.fromEntries(input.cards.map((card) => [card.id, listRevisions(db, card.id)]))
   const edits = (cardId: string): number => (revisions[cardId] ?? []).filter((revision) => revision.seq > 0).length
 
-  // Each trade's entry stamps (GREEN-1, D-659), as its card shows them now: its line in day.md, its cells in trades.csv.
+  // Each trade's entry stamps (GREEN-1, D-659), as its card shows them now: its line in day.md (trades.csv's cells: `dayTradeRows`).
   const stamps = Object.fromEntries(tradeStamps(input.stamps))
   // SETUP-BULK-1 (D-1187): whose play was named after the close — beside the facts, never in them: a saved review does not read as changed.
   const namedAfterClose = listNamedAfterClose(db, account.id)
-  const trades: CsvTrade[] = facts.trades.rows.flatMap((fact) => {
-    const card = input.cards.find((one) => one.id === fact.card_id)
-    if (card === undefined) return []
-    const results = input.settling.filter((one) => one.settles_card_id === card.id)
-    const closedAt = results.at(-1)?.occurred_at ?? null
-    // GREEN-3 (D-688): its plan's entry type, read through the link, and why each of its results closed.
-    const entryType = input.linkedPlans.find((plan) => plan.id === card.from_plan_card_id)?.entry_type ?? null
-    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [], revisions: edits(card.id), stamps: stamps[card.id] ?? null, entryType, results, namedAfterClose: namedAfterClose.has(card.id) }]
-  })
+  // The day's trades as the facts give them (`dayTradeRows`, SCAN-1 D-1191), each with his tags and his edits beside it.
+  const trades: CsvTrade[] = dayTradeRows(input, facts, namedAfterClose).map((row) => ({ ...row, tags: tags[row.card.id] ?? [], revisions: edits(row.card.id) }))
 
   return {
     markdown: {

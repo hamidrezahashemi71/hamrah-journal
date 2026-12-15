@@ -3,25 +3,18 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { isSameMood } from '../../shared/day-mood/current.ts'
-import { dayEndMs, localDaySpan } from '../../shared/day-pause/rule.ts'
-import { balanceShown, moodGate } from '../../shared/day-mood/gate.ts'
-import { missedUrgeOpen } from '../../shared/day-mood/missed-urge.ts'
+import { localDaySpan } from '../../shared/day-pause/rule.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import { DayEndInputSchema } from '../../shared/schemas/day-end.ts'
 import { DayPauseChoiceSchema } from '../../shared/schemas/day-pause.ts'
-import { DayMoodInputSchema, type DayMoodsView, type DayRulesToday } from '../../shared/schemas/day-mood.ts'
+import { DayMoodInputSchema, type DayMoodsView } from '../../shared/schemas/day-mood.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { getDayEnd } from '../repository/day-ends.ts'
-import { listPausesBetween, pauseInForceAt } from '../repository/day-pauses.ts'
+import { listPausesBetween } from '../repository/day-pauses.ts'
 import { addDayMood, listDayMoods } from '../repository/day-moods.ts'
-import { countAwaitingDayGate } from '../repository/executor-orders.ts'
-import { getGuardSettings } from '../repository/guard-settings.ts'
-import { lastMissedAt } from '../repository/plan-missed.ts'
-import { isMutedToday } from '../repository/telegram-skips.ts'
-import { r29MoodGate } from '../../shared/live-guard/r29-mood-gate.ts'
-import { dayEdgeOf, headerCallDay, headerCallVerdict } from './account-broker-day.ts'
+import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
+import { todayOf } from './day-rules-today.ts'
 import { endTheDay, resumePause, startPause } from './day-pause.ts'
 
 /**
@@ -50,33 +43,13 @@ export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; new
 
   return new Hono()
     /**
-     * Today's day rules (GREEN-2, D-666): the gate and the balance switch, on the header's own day — named, with the trading
-     * day's end, by `dayEdgeOf` (`headerCallDay`'s reading; PAUSE-1, D-1122), so the day and its end are one answer.
-     * A read: nothing is written, and the gate is derived from the rows every time — so a rollover clears it by itself.
+     * Today's day rules (GREEN-2, D-666): `todayOf` (`day-rules-today.ts`, SCAN-1 D-1191) — the gate and the balance switch
+     * on the header's own day, with the trading day's end. A read: nothing is written.
      */
     .get('/accounts/:id/today', zValidator('param', z.strictObject({ id: IdSchema })), (c) => {
       const account = getAccount(db, c.req.valid('param').id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
-      const instant = now()
-      const edge = dayEdgeOf(db, account, instant)
-      const day = edge?.day ?? null
-      const settings = getGuardSettings(db, account.id)
-      const gated = day === null ? null : moodGate(listDayMoods(db, account.id, day), settings.end_moods)
-      const ended = day === null ? null : getDayEnd(db, account.id, day)
-      const missedAt = lastMissedAt(db, account.id)
-      const today: DayRulesToday = {
-        day,
-        // His silence of R29's line for this broker day quiets the banner too (UX-8 B1); the gate itself is unchanged.
-        gate: gated === null || day === null ? null : { mood: gated.mood, at: gated.at, silenced: isMutedToday(db, { account_id: account.id, broker_day: day, rule: r29MoodGate.id, subject: '' }) },
-        balance_shown: balanceShown(settings.balance_intraday, account.account_type),
-        day_end: ended === null ? null : { ended_by: ended.ended_by, at: ended.ended_at, note: ended.end_note },
-        missed_urge: missedAt !== null && missedUrgeOpen(missedAt, instant, settings.missed_urge_minutes) ? { at: missedAt } : null,
-        first_touch_warning: settings.first_touch_warning,
-        pause: pauseInForceAt(db, account.id, instant.toISOString()), // PAUSE-1: in force now, by its own instants — no day to name
-        live_orders: countAwaitingDayGate(db, account.id, instant.getTime()),
-        trading_day: edge === null ? null : { ends_at: new Date(dayEndMs(edge)).toISOString(), clock: edge.clock },
-      }
-      return c.json(today)
+      return c.json(todayOf(db, account, now()))
     })
     /**
      * «پایان روز» (GREEN-3 D, D-683): his decision that today is over, on the header's own day — never a past one. A

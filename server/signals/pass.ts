@@ -9,7 +9,6 @@ import { detectSp2l } from '../../shared/sp2l/detect.ts'
 import { DETECT_FROM_MINUTE, DETECT_TO_MINUTE } from '../../shared/sp2l/detect-window.ts'
 import { SP2L_RULES } from '../../shared/sp2l/params.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
-import { morningSymbolFor } from '../ai/morning-bars.ts'
 import type { Db } from '../db/connection.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import { getAccount } from '../repository/accounts.ts'
@@ -18,6 +17,7 @@ import { addContextProposal, getContextProposal } from '../repository/context-pr
 import { listDayContexts } from '../repository/day-contexts.ts'
 import { noteDetectorMinute, noteRead } from '../repository/day-watch.ts'
 import { getInstrument } from '../repository/instruments.ts'
+import { daySymbolFor } from '../repository/latest-symbol.ts'
 import { addSignal } from '../repository/signals.ts'
 import type { OhlcBarsSource } from '../terminal/bars-source.ts'
 import type { SignalNotice } from './notice.ts'
@@ -202,7 +202,7 @@ export function createSignalPass(deps: SignalPassDeps): SignalPass {
     // Nothing is read, and no symbol chosen, before 09:30: the day's symbol is the latest card's AT 09:30, not at midnight.
     if (brokerNow < contextDueAt(dayStart)) return
     const day = `${account.id}|${brokerDayOfUnix(dayStart)}`
-    const symbol = getContextProposal(deps.db, account.id, brokerDayOfUnix(dayStart))?.symbol ?? pinned.get(day) ?? morningSymbolFor(deps.db, account)
+    const symbol = getContextProposal(deps.db, account.id, brokerDayOfUnix(dayStart))?.symbol ?? pinned.get(day) ?? daySymbolFor(deps.db, account)
     const instrument = symbol === null ? null : getInstrument(deps.db, account.id, symbol)
     if (symbol === null || instrument === null) return
     pinned.set(day, symbol)

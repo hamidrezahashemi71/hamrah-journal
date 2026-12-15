@@ -17,11 +17,11 @@ import { saveGuardSettings } from '../repository/guard-settings.ts'
 import type { BarsSource } from '../terminal/bars-source.ts'
 import { makeAccount, makeCardOfKind } from '../test-support/fixtures.ts'
 import { listInstruments } from '../repository/instruments.ts'
+import { daySymbolFor } from '../repository/latest-symbol.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import type { AiClient, AiResult } from './client.ts'
 import { createAiKeyStore } from './key-store.ts'
 import { makeMorningCard, MORNING_ANSWER_TOKENS, type MorningDeps } from './morning.ts'
-import { morningSymbolFor } from './morning-bars.ts'
 import { createMorningPass, morningDue } from './morning-pass.ts'
 import type { M1Bar } from '../domain/ai/morning-pack.ts'
 import { CLAUDE_SOURCE_ID } from './save.ts'
@@ -206,7 +206,7 @@ describe('the morning card', () => {
     expect(await makeMorningCard(deps({ status: flat }), bare)).toEqual({ state: 'refused', refusal: { reason: 'NO_SYMBOL', figure: null } })
     plan(bare.id, 'US30', '2026-10-26T10:00:00+03:30')
     plan(bare.id, 'XAUUSD', '2026-10-27T10:00:00+03:30')
-    expect(morningSymbolFor(temp.db, bare)).toBe('XAUUSD')
+    expect(daySymbolFor(temp.db, bare)).toBe('XAUUSD')
   })
 
   it('a re-run on his press adds a second card; the first stays', async () => {

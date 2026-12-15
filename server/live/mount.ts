@@ -37,7 +37,9 @@ import { createShotPass } from './shots.ts'
 import { createAppLanguageStore } from './app-language.ts'
 import { createTelegramDelivery } from './telegram-delivery.ts'
 import { createTelegramSend, createTelegramStore, type TelegramStore } from './telegram.ts'
+import { afterGuardOf, type GuardListener } from './guard-listener.ts'
 import { rememberingPositions } from './last-positions.ts'
+import { laterOf, withPassStamps } from './pass-stamps.ts'
 import { createGuard, type Guard } from './tick.ts'
 import type { Toast } from './toast.ts'
 import { mountTips } from '../tips/mount.ts'
@@ -52,7 +54,6 @@ import { EDGE_HEALTH_PATH, edgeHealthRoutes } from '../http/edge-health-routes.t
 import { createBreakoutPass } from '../breakouts/pass.ts'
 import { createConditionPass } from '../plan-conditions/pass.ts'
 import { createEdgeHealthPass, createOutcomeDaysPass, createSignalNotice, createSignalPass, signalNoticeReads, SIGNALS_PATH, signalRoutes, watchedOf, type Watched } from '../signals/index.ts'
-import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { createPrepFiles, prepFolder } from '../prep/files.ts'
 import { createPrepPass } from '../prep/pass.ts'
 import { mountPlanLines } from '../plan-lines/pass.ts'
@@ -97,6 +98,8 @@ export interface LiveGuardWiring {
   readonly hostNowMs: () => number
   /** The simulator's own passes on this loop — the mechanical player (SIM-4); none in his journal. */
   readonly extraPasses?: readonly LoopPass[] | undefined
+  /** Listeners after the guard's tick (`guard-listener.ts`, SCAN-1 D-1191): handed its status and last `/live` read; core names none. */
+  readonly listeners?: readonly GuardListener[] | undefined
   /** Arms the one loop: `startGuardLoop` in a start. Only an in-process test passes another, so it arms no timer (D-958). */
   readonly startLoop?: ((guard: Pick<Guard, 'tick'>) => void) | undefined
 }
@@ -130,7 +133,7 @@ export interface LoopPass {
  * **BRK-2's** (D-878) after it: each #plan's outcome stamped once its broker day is over — the later of the two is
  * `breakouts_at`, so the day view re-reads with no new field and nothing on the strip.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, tipWindow = TIP_WINDOW_OFF, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs, extraPasses = [], startLoop = startGuardLoop }: LiveGuardWiring): LoopArmed {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, tipWindow = TIP_WINDOW_OFF, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs, extraPasses = [], listeners = [], startLoop = startGuardLoop }: LiveGuardWiring): LoopArmed {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -154,7 +157,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   // SIG-A (D-852, D-856): M1 bars with their open and close, read by the shadow pass (off in the simulator) and the
   // condition engine (D-860, on in it), which takes the open positions from the guard's own read.
   const ohlc = createOhlcBarsSource(connectorUrl)
-  const live = rememberingPositions(createLiveSource(connectorUrl))
+  const live = rememberingPositions(createLiveSource(connectorUrl), () => Date.now())
   // DESK-NOTIFY-1 part A (D-1136): a new signal on the desktop, by his switch — the door handed in, never imported by the module.
   const notice = createSignalNotice({ ...signalNoticeReads(db), door: { say: (request) => { door.say(request) }, calmHeld: (accountId, nowMs) => door.calmHeld(accountId, nowMs) }, judgedOf: executor.judgedOf, language: () => appLanguage.read(), origin })
   const signals = createSignalPass({ db, bars: ohlc, calendar, newId, sim: instance === 'SIM', notice })
@@ -221,7 +224,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   const fills = createFillVoice({ freshPlanTrades: (sinceMs) => listFreshPlanTrades(db, sinceMs), soundOn: (accountId) => getVoices(db, accountId).fill_sound === 1, door: { say: (request) => { door.say(request) } }, language: () => appLanguage.read(), startedAtMs: hostNowMs() })
   // ORDER-END-1 part 2 (D-1138): an order that ended unfilled, told after the executor's pass has written — reads only, never on the order path.
   const ends = createOrderEndVoice({ freshOrderEnds: (sinceMs) => listFreshOrderEnds(db, sinceMs), soundOn: (accountId) => getVoices(db, accountId).order_end_sound === 1, door: { say: (request) => { door.say(request) } }, language: () => appLanguage.read(), startedAtMs: hostNowMs() })
-  startLoop({ tick: loopTick({ passes, guard, on, after: [() => { fills.afterGuard(new Date()) }, () => { ends.afterGuard(new Date()) }], report: console.error }) })
+  startLoop({ tick: loopTick({ passes, guard, on, after: [() => { fills.afterGuard(new Date()) }, () => { ends.afterGuard(new Date()) }, ...afterGuardOf(listeners, () => ({ status: guardStatus(), live: live.lastSnapshot() }), () => new Date())], report: console.error }) })
   return { guard: on, passes: [...passes.map(([name]) => name), ...(on ? ['guard'] : [])] }
 }
 
@@ -234,16 +237,3 @@ export interface LoopArmed {
   readonly passes: readonly string[]
 }
 
-/**
- * The status the day view reads, with when the shadow pass and the condition engine last kept something (SIG-A, S4): it
- * re-reads when either moves.
- */
-function withPassStamps(status: GuardStatus, signalsAt: string | null, conditionsAt: string | null, breakoutsAt: string | null): GuardStatus {
-  return status.state === 'watching' ? { ...status, signals_at: signalsAt, conditions_at: conditionsAt, breakouts_at: breakoutsAt } : status
-}
-
-/** The later of two instants, either may be missing — BRK-1's fill, BRK-2's stamp and the player's writes share `breakouts_at`. */
-function laterOf(one: string | null, other: string | null): string | null {
-  if (one === null || other === null) return one ?? other
-  return Date.parse(one) >= Date.parse(other) ? one : other
-}
