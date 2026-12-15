@@ -11,6 +11,7 @@ import { putBackDayContext } from '../repository/day-contexts.ts'
 import { putBackDayMood } from '../repository/day-moods.ts'
 import { putBackDayEnd } from '../repository/day-ends.ts'
 import { putBackPause } from '../repository/day-pauses.ts'
+import { putBackScanAccount } from '../repository/scan-accounts.ts'
 import { putBackLevelMove } from '../repository/level-moves.ts'
 import { putBackSignal } from '../repository/signals.ts'
 import { putBackDayReview, putBackSnapshot } from '../repository/day-reviews.ts'
@@ -54,6 +55,8 @@ export function putBackAccounts(db: Db, journal: Backup, now: Date): readonly Ca
   for (const move of journal.position_level_moves ?? []) putBackLevelMove(db, move) // 0034
   for (const signal of journal.signals ?? []) putBackSignal(db, signal) // 0052: the shadow signals, in the order written
   for (const proposal of journal.context_proposals ?? []) putBackContextProposal(db, proposal) // 0052
+  // His market-snapshot switches (0093): the file's own, his consent as it stood. None from an older file — every account off.
+  for (const row of journal.scan_accounts ?? []) putBackScanAccount(db, row)
   return putBackSettings(db, journal)
 }
 

@@ -8,8 +8,8 @@ import { ARTIFACT_IDS } from './manifest.ts'
 import { AREA_IDS, MANIFESTS, manifestOf, type AreaId } from './registry.ts'
 
 /**
- * **The registry is whole, and nothing in it is switchable yet** (MOD-1, D-1057). A conversion session changes a
- * `kind`, an entitlement or a consent on purpose — and this test with it.
+ * **The registry is whole, and only `scan` in it is switchable** (MOD-1, D-1057; SCAN-1, D-1192). A conversion session changes
+ * a `kind`, an entitlement or a consent on purpose — and this test with it.
  */
 describe('the module registry', () => {
   it('has one manifest per area, its id its own, and one file per area in areas/', () => {
@@ -20,9 +20,11 @@ describe('the module registry', () => {
     expect(files).toEqual([...AREA_IDS].sort())
   })
 
-  it('every area is core, for every plan, with no consent asked — nothing can be switched off yet', () => {
-    expect(Object.fromEntries(MANIFESTS.map((one) => [one.id, one.kind]))).toEqual(Object.fromEntries(AREA_IDS.map((id) => [id, 'core'])))
-    expect(MANIFESTS.filter((one) => one.entitlement !== null || one.consent !== null).map((one) => one.id)).toEqual([])
+  it('every area is core, for every plan, with no consent asked — but the market snapshot, the first module, which asks one', () => {
+    expect(Object.fromEntries(MANIFESTS.map((one) => [one.id, one.kind]))).toEqual(Object.fromEntries(AREA_IDS.map((id) => [id, id === 'scan' ? 'module' : 'core'])))
+    expect(MANIFESTS.filter((one) => one.entitlement !== null).map((one) => one.id)).toEqual([])
+    expect(MANIFESTS.filter((one) => one.consent !== null).map((one) => [one.id, one.consent])).toEqual([['scan', { id: 'scan', version: 1 }]])
+    expect(manifestOf('scan')).toMatchObject({ requires: ['metatrader'], egress: [], secrets: [], tables: ['scan_accounts'], external: [] })
   })
 
   it('requires only registered areas, never itself, and has no cycle', () => {

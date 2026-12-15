@@ -57,6 +57,7 @@ const en = {
     mentor: { name: 'Mentor' },
     sim: { name: 'Simulator' },
     breakouts: { name: 'Breakouts' },
+    scan: { name: 'Market snapshot' },
     'lang-fa': { name: 'Farsi' },
   } satisfies Readonly<Record<AreaId, { readonly name: string }>>,
 }

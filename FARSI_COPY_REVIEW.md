@@ -6658,7 +6658,7 @@ English is the source (O4). Figures Latin and isolated. Reused, not new: the str
 | **10** | `refused.NO_ROOM` | the toast: some fifty drops into one spot | No room left in this exact spot — drop it one row away first. | در همین نقطه جا نمانده — اول یک ردیف آن‌طرف‌تر بگذارید. |
 | **11** | `undo` (`client/features/attach/locale/`, the detach's own) | the strip's button, the same word for both | Undo | بازگردانی |
 
-## 171. SETUP-BULK-1 session 1 — «پلی پس از بستن» on «آمار» (D-1188) — **PROPOSED** (the plan's §7 rows 23 and 24, shown to the owner in chat on 2026-12-14 with Q2, the look; no line of his was pasted under the session's prompt, so they are built as proposed and repeated in its report; BATCH 9, session 2)
+## 171. SETUP-BULK-1 session 1 — «پلی پس از بستن» on «آمار» (D-1188) — **APPROVED by the owner, 2026-12-15 11:00, rows 23–24 as built, with Q2 = A (the second table)** — PROPOSED before that (the plan's §7 rows 23 and 24, shown to the owner in chat on 2026-12-14 with Q2, the look; no line of his was pasted under the session's prompt, so they are built as proposed and repeated in its report; BATCH 9, session 2)
 
 English is the source (O4). Figures Latin and isolated. «پلی» is his ruled word for a play (§124), «بستن» the close of a trade as the cards say it. The rest of the plan's §7 (rows 1–22b) is the dialog of the bulk change — session 2's, shown to him there.
 
@@ -6720,3 +6720,11 @@ English is the source (O4). Every figure and code Latin and isolated; an account
 | **22d** | `joined(list)` | the toast after the undo, when a card joined since | These joined the change’s cards afterwards and keep the new play: {list} | این کارت‌ها پس از تغییر به گروه پیوستند و پلی تازه را نگه داشتند: {list} |
 | **25a** | `form.newVersionMoved` (`client/features/settings/locale/`) — new in the build | Settings, a play’s form: over the form, when the play’s cards were all taken off it by a bulk change (it stays in use for the undo, D-1189) | A bulk change of plays took its cards off {title}, so it stays as it is. Your change is saved as a new version: give it its own version label. | یک تغییر گروهی پلی، کارت‌ها را از {title} برده است، پس همان‌طور که هست می‌ماند. تغییر شما به‌صورت ورژن تازه ذخیره می‌شود: برای آن ورژنِ خودش را بنویسید. |
 | **25b** | `form.renamesMoved` (the same) — new in the build | the same form, when only its name or label was changed | A bulk change of plays took its cards off this version, so its name and its version label cannot be changed. Its description can. | یک تغییر گروهی پلی، کارت‌ها را از این ورژن برده است، پس نام و ورژنش عوض نمی‌شود. توضیحش را می‌توان عوض کرد. |
+
+## 173. SCAN-1 — «تصویر بازار», the market snapshot: its name among «افزونه‌ها» (D-1192 …) — **PROPOSED** (the plan's §11. Row 4 lands with commit 2, because registering the area puts its name in «افزونه‌ها»' list, en and fa; rows 1–3 and 5 come with commit 5, and the whole of §11 is shown to the owner in one table before commit 5 — his ruling of 2026-12-15 11:00; BATCH 10, session 1)
+
+English is the source (O4). «تصویر بازار» is the plan's word for the snapshot, the same in the area's list and, from commit 5, in the switch's block. Until commit 5 «افزونه‌ها»' intro (§140, APPROVED) still says none can be switched off — row 5 changes it, and the batch ships whole.
+
+| # | key (`client/features/modules/locale/`) | where | English | Farsi |
+|---|---|---|---|---|
+| **4** | `areas.scan.name` | Settings → «افزونه‌ها», the area's row | Market snapshot | تصویر بازار |

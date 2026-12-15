@@ -29,6 +29,14 @@ export const IsoInstantSchema = z.iso.datetime({ offset: true })
 export const UtcInstantSchema = z.iso.datetime({ offset: false })
 
 /**
+ * **An instant as 0088's form holds it** (`day_pauses`, D-1119; `scan_accounts`, D-1192): UTC, with milliseconds
+ * (`toISOString()`) or none — never another fraction, which SQLite and `Date.parse` would round apart — and one both read.
+ * The tables' two GLOBs and `unixepoch(…, 'subsec') IS NOT NULL`, mirrored; `UtcInstantSchema` takes any fraction.
+ */
+export const UtcStampSchema = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/, 'expected a UTC instant, its milliseconds three digits or none')
+  .refine((text) => !Number.isNaN(Date.parse(text)), 'expected a real instant')
+
+/**
  * Money, in integer minor units. CLAUDE.md rule 1.
  *
  * Rejects 12.34, NaN and Infinity. Every field and variable holding one of these ends in

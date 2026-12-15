@@ -41,6 +41,7 @@ import { cardFactsOf } from './card-facts.ts'
 import { listAllMechanicalPlays } from '../repository/mechanical-plays.ts'
 import { listAllSimPlayers } from '../repository/sim-players.ts'
 import { sigcRowsOf } from './restore-sigc.ts'
+import { listAllScanAccounts } from '../repository/scan-accounts.ts'
 import { listAllCardTags, listAllTags } from '../repository/tags.ts'
 /**
  * Taking a backup.
@@ -116,6 +117,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     ...sigcRowsOf(db), // 0056 — SIG-C's runs and reconciliations; 0063 — SIG-C-SHADOW's outcomes; 0064 — WATCH-1's days
     ...executorRowsOf(db), // 0044 — the executor's ledger and the sweeps; 0078 — the plans he holds by hand
     lessons: listAllLessons(db), lesson_impressions: listAllImpressions(db), lesson_tags: listAllLessonTags(db), // 0059 — MENTOR-1A's library and its log; 0082 its tags
+    scan_accounts: listAllScanAccounts(db), // 0093 — each account's market-snapshot switch (SCAN-1)
   })
 }
 

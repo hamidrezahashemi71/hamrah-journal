@@ -189,6 +189,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_day_pauses_1: 'day_pauses.id — the pause loop, one id once',
   // 0089 (CHART-1). In `journal.json`, pre-flighted by `chartLevelIssues` (backup-chart-levels.ts).
   sqlite_autoindex_chart_levels_1: 'chart_levels.id — the chart-level loop, one id once',
+  // 0093 (SCAN-1). In `journal.json`, pre-flighted by `scanIssues` (backup-scan.ts).
+  sqlite_autoindex_scan_accounts_1: 'scan_accounts.account_id, one switch per account — the scan loop',
 }
 
 function uniqueIndexes(): string[] {

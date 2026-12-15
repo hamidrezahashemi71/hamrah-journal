@@ -49,6 +49,8 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * a level he removed is not one he would lose (scope-warden's binding condition, 2026-12-03). Unlike a card in the bin, which
  * is counted: a removed level comes back only by the panel's 15-s undo, never from a list — if a later item lists removed
  * levels to bring back, they are counted from then on (data-integrity-reviewer's note 3 on the diff).
+ * Never an account's market-snapshot switch (0093, SCAN-1, D-1192): a setting of the account itself, as the guard's
+ * thresholds — it goes with the account by cascade, and the files it wrote stay where they are.
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db

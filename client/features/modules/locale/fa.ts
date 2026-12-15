@@ -48,6 +48,7 @@ const fa: Words<typeof en> = {
     mentor: { name: 'منتور' },
     sim: { name: 'شبیه‌ساز' },
     breakouts: { name: 'شکست‌ها' },
+    scan: { name: 'تصویر بازار' },
     'lang-fa': { name: 'فارسی' },
   },
 }

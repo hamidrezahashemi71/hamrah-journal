@@ -10,6 +10,7 @@ import { manifest as metatrader } from './areas/metatrader.ts'
 import { manifest as prep } from './areas/prep.ts'
 import { manifest as reminders } from './areas/reminders.ts'
 import { manifest as risk } from './areas/risk.ts'
+import { manifest as scan } from './areas/scan.ts'
 import { manifest as settings } from './areas/settings.ts'
 import { manifest as signals } from './areas/signals.ts'
 import { manifest as sim } from './areas/sim.ts'
@@ -20,12 +21,12 @@ import { AREA_IDS, type AreaId, type ModuleManifest } from './manifest.ts'
 /**
  * **The registry: every area's manifest, once** (MOD-1, D-1057). A total record over `AREA_IDS`, so an id with no
  * manifest is a type error; `registry.test.ts` holds each manifest's `id` to its key, `requires` to registered ids with
- * no cycle, and — while nothing is switchable — every `kind` to `'core'`. The facts are held to the code by
+ * no cycle, and every `kind` to `'core'` but `scan`'s, the first module (SCAN-1, D-1192). The facts are held to the code by
  * `egress.test.ts`, `secrets.test.ts` and `tables.integration.test.ts`.
  */
 const BY_ID: Readonly<Record<AreaId, ModuleManifest>> = {
   journal, stats, risk, metatrader, backup, settings, reminders,
-  executor, 'chart-lines': chartLines, prep, signals, ai, telegram, mentor, sim, breakouts, 'lang-fa': langFa,
+  executor, 'chart-lines': chartLines, prep, signals, ai, telegram, mentor, sim, breakouts, scan, 'lang-fa': langFa,
 }
 
 /** Every manifest, in `AREA_IDS`' order — the order Settings → «افزونه‌ها» lists them. */

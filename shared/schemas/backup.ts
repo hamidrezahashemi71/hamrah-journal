@@ -39,6 +39,7 @@ import { SMB7B_BACKUP_SHAPE, contextAnswerIssues } from './backup-smb7b.ts'
 import { HOUG1_BACKUP_SHAPE, entryTriggerIssues } from './backup-houg1.ts'
 import { PREP1_BACKUP_SHAPE, prep1Issues } from './backup-prep1.ts'
 import { SMB7C_BACKUP_SHAPE, smb7cIssues } from './backup-smb7c.ts'
+import { SCAN_BACKUP_SHAPE, scanIssues } from './backup-scan.ts'
 import { cardLinkIssues } from './backup-card-links.ts'
 import { hygieneIssues } from './backup-hygiene.ts'
 import { TAG_BACKUP_SHAPE, tagIssues } from './backup-tags.ts'
@@ -168,7 +169,7 @@ const BackupShapeSchema = z.strictObject({
   ...LESSON_BACKUP_SHAPE, // the lesson library and its log of showings (0059, MENTOR-1A) — `backup-lessons.ts`
   ...SMB7B_BACKUP_SHAPE, ...HOUG1_BACKUP_SHAPE, // each #trade's five context answers (0060, SMB7-B), what brought him in (0076, HOUG-1) — `backup-smb7b.ts`, `backup-houg1.ts`
   ...PREP1_BACKUP_SHAPE, // the indicator's 09:30 prep: its runs and their levels (0061, PREP-1) — `backup-prep1.ts`
-  ...SMB7C_BACKUP_SHAPE, // the day's routine rows (0062, SMB7-C) — `backup-smb7c.ts`
+  ...SMB7C_BACKUP_SHAPE, ...SCAN_BACKUP_SHAPE, // the day's routine rows (0062, SMB7-C), each account's market-snapshot switch (0093, SCAN-1) — `backup-smb7c.ts`, `backup-scan.ts`
 })
 
 /**
@@ -189,9 +190,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
 
   const accountIds = new Set(backup.accounts.map((account) => account.id))
 
-  for (const issue of clockMeasurementIssues(backup.broker_clock_offsets ?? [], accountIds)) {
-    ctx.addIssue({ code: 'custom', ...issue })
-  }
+  for (const issue of [...clockMeasurementIssues(backup.broker_clock_offsets ?? [], accountIds), ...scanIssues(backup, accountIds)]) ctx.addIssue({ code: 'custom', ...issue }) // 0015, 0093
 
   for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds, backup.alert_pushes ?? [], backup.alert_voids ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of pyramidFactIssues(backup.pyramid_legs ?? [], backup.profit_lock_days ?? [], accountIds, backup.deleted_card_tickets ?? [])) ctx.addIssue({ code: 'custom', ...issue })

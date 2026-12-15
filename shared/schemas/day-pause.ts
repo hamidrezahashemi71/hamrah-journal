@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { IdSchema, LocalDaySchema } from './primitives.ts'
+import { IdSchema, LocalDaySchema, UtcStampSchema } from './primitives.ts'
 
 /**
  * **«مکث» — a pause of the trading day, a day fact** (PAUSE-1, migration 0088, D-1119; the owner's ruling of 2026-11-25
@@ -33,12 +33,8 @@ export const DAY_MINUTES = 24 * 60
 export const PAUSE_SPAN_MAX_MS = 25 * 60 * 60_000
 const DAY_MS = DAY_MINUTES * 60_000
 
-/**
- * An instant as this table holds it (`day_pause_from_is_utc` and its two siblings): UTC, with milliseconds (`toISOString()`)
- * or none — never another fraction, which SQLite and `Date.parse` would round apart.
- */
-const PauseInstantSchema = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/, 'expected a UTC instant, its milliseconds three digits or none')
-  .refine((text) => !Number.isNaN(Date.parse(text)), 'expected a real instant')
+/** An instant as this table holds it (`day_pause_from_is_utc` and its two siblings) — 0088's form, lifted to `UtcStampSchema` (D-1192). */
+const PauseInstantSchema = UtcStampSchema
 
 /** One pause, as the table holds it. */
 export const DayPauseSchema = z

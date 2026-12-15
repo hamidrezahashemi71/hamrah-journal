@@ -92,6 +92,7 @@ describe('migrations', () => {
       'profit_lock_days', // 0021
       'pyramid_legs', // 0021
       'reminders', // 0035
+      'scan_accounts', // 0093
       'schema_migrations',
       'session_notes', // 0039
       'setup_checklist_items', // 0029
