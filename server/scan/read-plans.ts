@@ -1,0 +1,77 @@
+import { ownExpiryMs } from '../../shared/plan-cancel.ts'
+import { brokerUnixOfStamp } from '../../shared/broker-clock.ts'
+import { definitionFor } from '../../shared/instrument-definition.ts'
+import { parsePriceToScaled } from '../../shared/price.ts'
+import type { Account } from '../../shared/schemas/account.ts'
+import type { Card } from '../../shared/schemas/card.ts'
+import { isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { MAIN_PLAY_NAME, NO_SETUP_ID, type Setup } from '../../shared/schemas/setup.ts'
+import type { PlanFacts, Played } from '../../shared/scan/facts.ts'
+import type { Db } from '../db/connection.ts'
+import { isPlan } from '../domain/day-review/input.ts'
+import { writtenOffsetOf } from '../plan-lapse/pass.ts'
+import { listOrdersOfPlans } from '../repository/executor-orders.ts'
+import { listInstruments } from '../repository/instruments.ts'
+import { listOpenPlans } from '../repository/open-plans.ts'
+
+/**
+ * **The account's open #plans, any day, as figures** (SCAN-1 commit 4, D-1194; the plan's §1.6) — `listOpenPlans`, the one
+ * definition «ثبت معامله» and the executor read, filtered to the plan kind by the registry (`isPlan`); each with its order's
+ * state as CHART-1 reads it — live first, then the latest (`listOrdersOfPlans`, `isLiveAt`); its play as a name and a
+ * version, never a play's rules. No reason, scenario label or checklist of his is read into a fact (§6).
+ */
+export function openPlansOf(db: Db, account: Account, spot: { readonly nowMs: number }, plays: ReadonlyMap<string, Played>, signalTimes: ReadonlyMap<string, number | null>): PlanFacts[] {
+  const plans = listOpenPlans(db, account.id).filter(isPlan)
+  const instruments = listInstruments(db, account.id)
+  const orders = listOrdersOfPlans(db, plans.map((plan) => plan.id))
+  return plans.flatMap((plan) => {
+    if (plan.ref === null || plan.symbol === null || plan.direction === null) return [] // nothing a reader could hold it by
+    const priceScale = definitionFor(instruments, plan.symbol)?.price_scale ?? null
+    const own = orders.filter((order) => order.plan_card_id === plan.id)
+    const order = own.find((one) => isLiveAt(one, spot.nowMs)) ?? own[0] ?? null
+    return [{
+      ref: plan.ref, symbol: plan.symbol, side: plan.direction, entryType: plan.entry_type, orderType: plan.order_type, priceScale,
+      entryScaled: plan.entry_price_scaled, stopScaled: plan.stop_price_scaled, targetScaled: plan.target_price_scaled,
+      lotsHundredths: plan.volume_lots_hundredths, riskPctBp: plan.risk_pct_bp, expiryBrokerTime: expiryOf(db, account, plan),
+      structuralCancelScaled: plan.structural_cancel_price_scaled, invalidation: invalidationOf(plan),
+      play: plan.setup_id === null ? null : (plays.get(plan.setup_id) ?? null), planSource: plan.plan_source,
+      fromSignalBrokerTime: signalTimes.get(plan.id) ?? null, writtenAtMs: Date.parse(plan.created_at),
+      executor: order === null ? null : executorOf(order, priceScale, spot.nowMs),
+    }]
+  })
+}
+
+/** Each play by its id: its name and version — the built-in «Main» by its name alone (HOUG-1, D-1026). */
+export function playsOf(setups: readonly Setup[]): ReadonlyMap<string, Played> {
+  return new Map(setups.flatMap((setup): [string, Played][] => {
+    if (setup.id === NO_SETUP_ID) return [[setup.id, { name: MAIN_PLAY_NAME, version: null }]]
+    return setup.name === null ? [] : [[setup.id, { name: setup.name, version: setup.version }]]
+  }))
+}
+
+/** The plan's own «ساعت انقضا» on the broker's clock of the day it was written (PLAN-CANCEL-1A) — null without one or a clock. */
+function expiryOf(db: Db, account: Account, plan: Card): number | null {
+  const offset = writtenOffsetOf(db, account, plan.created_at)
+  const at = ownExpiryMs(Date.parse(plan.created_at), plan.plan_expiry_broker_minute, offset)
+  return at === null || offset === null ? null : Math.floor(at / 1000) + offset * 60
+}
+
+function invalidationOf(plan: Card): PlanFacts['invalidation'] {
+  return plan.invalidation_kind === null || plan.invalidation_level_scaled === null ? null : { kind: plan.invalidation_kind, levelScaled: plan.invalidation_level_scaled }
+}
+
+function executorOf(order: ExecutorOrder, priceScale: number | null, nowMs: number): PlanFacts['executor'] {
+  return {
+    status: order.status, orderTicket: order.order_ticket, expiresBrokerTime: brokerUnixOfStamp(order.expires_broker),
+    cancelPriceScaled: order.cancel_price === null || priceScale === null ? null : scaledOrNull(order.cancel_price, priceScale), mayBeLive: isLiveAt(order, nowMs),
+  }
+}
+
+/** The order's cancel level is stored as its request file wrote it; at another scale than the account's, no price is printed. */
+function scaledOrNull(decimal: string, priceScale: number): number | null {
+  try {
+    return parsePriceToScaled(decimal, priceScale)
+  } catch {
+    return null
+  }
+}

@@ -43,8 +43,8 @@ export const MODULE_FOLDERS: Readonly<Record<ModuleId, readonly string[]>> = {
   ],
   sim: ['server/sim/', 'shared/sim/', 'client/features/sim/', 'client/features/sim-switch/'],
   breakouts: ['server/breakouts/', 'shared/breakout/', 'client/features/breakouts/'],
-  // SCAN-1 (D-1193): its folders land one by one, as each exists — `server/scan/` with the writer, `client/features/scan/` with the switch.
-  scan: ['shared/scan/'],
+  // SCAN-1 (D-1193, D-1194): its folders land one by one, as each exists — `server/scan/` with the writer, `client/features/scan/` with the switch.
+  scan: ['shared/scan/', 'server/scan/'],
 }
 
 export const DEV_FOLDERS: readonly string[] = ['server/dev/']

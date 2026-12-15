@@ -1,5 +1,5 @@
 {
-  "recorded": "MOD-0 (D-1054), 2026-11-21, on bed0a0fe: every edge each rule found that day. Edges are only ever taken out — but one, moved by the owner's ruling of 2026-11-22 (UX-11B4, D-1067): the one core→chart-lines edge, CardList's to ChartLinesToggle.tsx, became MonthPage's to the module's door, its count unchanged. And by his approval of SIG-HIST-1's plan (2026-11-22, D-1072): the `signals` module's two doors — mount.ts's two edges (the shadow pass, the weekly pass) became one to server/signals/index.ts, DaySideColumn's two (the box, its read) one to client/features/signals/index.ts; StatsPage's one to the same client door follows with the «آمار» section.",
+  "recorded": "MOD-0 (D-1054), 2026-11-21, on bed0a0fe: every edge each rule found that day. Edges are only ever taken out — but one, moved by the owner's ruling of 2026-11-22 (UX-11B4, D-1067): the one core→chart-lines edge, CardList's to ChartLinesToggle.tsx, became MonthPage's to the module's door, its count unchanged. And by his approval of SIG-HIST-1's plan (2026-11-22, D-1072): the `signals` module's two doors — mount.ts's two edges (the shadow pass, the weekly pass) became one to server/signals/index.ts, DaySideColumn's two (the box, its read) one to client/features/signals/index.ts; StatsPage's one to the same client door follows with the «آمار» section. And by his ruling on SCAN-1's plan (§16 Q2 = A, chat 2026-12-15 11:00; D-1194): one edge ADDED, the server's one import of the `scan` module — server/start/journal.ts to its door, server/scan/index.ts (mountScan: its routes, and its listener among the guard's).",
   "rules": {
     "feature-past-index": [
       "client/features/accounts/AccountFields.tsx -> client/features/sim/simClock.ts",
@@ -988,6 +988,7 @@
       "server/repository/plan-condition-events.ts -> shared/executor/protocol.ts",
       "server/repository/sim-players.ts -> shared/sim/instance.ts",
       "server/repository/unlinked-fills.ts -> shared/executor/plan-orders.ts",
+      "server/start/journal.ts -> server/scan/index.ts",
       "server/start/journal.ts -> server/sim/instance-side.ts",
       "server/start/journal.ts -> server/sim/instance.ts",
       "shared/mistakes/suspects/early-exit.ts -> shared/breakout/rules.ts",

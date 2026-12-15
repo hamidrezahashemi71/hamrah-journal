@@ -7,7 +7,7 @@ import type { Db } from '../db/connection.ts'
 import { listAlertsOfBrokerDay } from '../repository/alert-events.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listIgnoredNews } from '../repository/news-ignores.ts'
-import type { CalendarSource } from './calendar-source.ts'
+import type { CalendarSource, WholeCalendar } from './calendar-source.ts'
 
 /**
  * **The recorder's calendar, read each tick, as R22 and R23** (5L-D, D-549, D-550). Called by the live guard's tick
@@ -26,6 +26,12 @@ export type CalendarState = 'none' | 'stale' | 'fresh'
 
 /** The EA rewrites the file every hour; past two, it is not running. */
 const STALE_AFTER_SECONDS = 2 * 60 * 60
+
+/** The calendar as a look finds it at `brokerNow` — none, stale past two hours, or fresh. One rule for the pass and the snapshot (SCAN-1, D-1194). */
+export function calendarStateAt(calendar: Pick<WholeCalendar, 'written_unix'> | null, brokerNow: number): CalendarState {
+  if (calendar === null) return 'none'
+  return brokerNow - calendar.written_unix > STALE_AFTER_SECONDS ? 'stale' : 'fresh'
+}
 
 export interface NewsPassDeps {
   readonly db: Db
@@ -52,8 +58,8 @@ export function createNewsPass(deps: NewsPassDeps): NewsPass {
   return {
     look({ account, login, brokerNow, fired }) {
       const calendar = deps.calendar.of(login)
-      if (calendar === null) return ((state = 'none'), (active = null), [])
-      state = brokerNow - calendar.written_unix > STALE_AFTER_SECONDS ? 'stale' : 'fresh'
+      state = calendarStateAt(calendar, brokerNow)
+      if (calendar === null) return ((active = null), [])
       active = state === 'fresh' ? activeCurrencies(calendar.events, brokerNow, NEWS_WEIGHT_WINDOW_MINUTES) : null
 
       const currencies = new Set(listInstruments(deps.db, account.id).flatMap((instrument) => currenciesOf(instrument.symbol)))

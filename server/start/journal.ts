@@ -10,6 +10,7 @@ import { mountTerminal } from '../http/terminal.ts'
 import { createCalendarSource } from '../live/calendar-source.ts'
 import { mountLiveGuard, type LiveGuardWiring, type LoopArmed } from '../live/mount.ts'
 import { createNotifyFiles, notifyFolder } from '../live/notify-files.ts'
+import { mountScan } from '../scan/index.ts'
 import type { Instance } from '../sim/instance.ts'
 import { alertOutputsFor, mountInstanceSide } from '../sim/instance-side.ts'
 import { createBarsSource } from '../terminal/bars-source.ts'
@@ -95,10 +96,13 @@ export async function composeJournal(deps: JournalDeps): Promise<ArmedJournal> {
   const newId = (): string => crypto.randomUUID()
   // The recorder's news calendar (5L-D), one reader for the alerts, the news-day marks and the day review (WRAP-2).
   const calendar = createCalendarSource({ files: createNotifyFiles(notifyFolder(env)) })
+  // «تصویر بازار» (SCAN-1, D-1194): its switch's routes, and its writer among the guard's listeners — no timer of its own.
+  // The server's one import of a module (Q2 = A): `server/scan/index.ts`, its door.
+  const scan = mountScan({ app, db, dataRoot, exportRoot, connectorUrl, calendar, instance })
   const loop = mountLiveGuard({
     app, db, mediaRoot, dataRoot, exportRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops: stopFiles, newId, origin: clientUrl,
     afterWrite: () => { dailyBackup.afterWrite() }, ...alertOutputsFor(instance, env), commissionFree: instance === 'SIM', instance, instruments,
-    hostNowMs: sim?.hostNowMs ?? (() => Date.now()), extraPasses: sim?.passes, startLoop: deps.startLoop,
+    hostNowMs: sim?.hostNowMs ?? (() => Date.now()), extraPasses: sim?.passes, startLoop: deps.startLoop, listeners: [scan.listener],
   })
   deps.onArmed?.(loop)
 

@@ -45,7 +45,8 @@ export interface DayFacts {
   readonly liveOrders: number
 }
 
-export interface Played { readonly name: string; readonly version: string }
+/** A play's name and version label; null for the built-in play «Main», which has none (SCAN-1 commit 4, D-1194). */
+export interface Played { readonly name: string; readonly version: string | null }
 
 export interface PlanFacts {
   readonly ref: string

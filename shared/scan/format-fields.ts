@@ -20,7 +20,7 @@ const [LIVE, NOT_CONNECTED, ENDED] = SCAN_STATUSES
 
 const under = (prefix: string, fields: readonly DocField[]): DocField[] => fields.map(([path, says]) => [`${prefix}.${path}`, says])
 
-const PLAY: readonly DocField[] = [['play', 'the play it is under, or null'], ['play.name', 'the play’s name, as the journal’s plays list holds it'], ['play.version', 'the play’s version label']]
+const PLAY: readonly DocField[] = [['play', 'the play it is under, or null'], ['play.name', 'the play’s name, as the journal’s plays list holds it'], ['play.version', 'the play’s version label, or null for the journal’s built-in play, which has none']]
 const CEILING: readonly DocField[] = [['limit', 'money: the limit'], ['used', 'money: used of it now'], ['room', 'money: left under it if every open position stops out; null while the open risk is unknown']]
 
 export const STATE_FIELDS: readonly DocField[] = [

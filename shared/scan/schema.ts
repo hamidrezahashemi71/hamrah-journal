@@ -95,7 +95,8 @@ const Risk = z.strictObject({
   prop: z.strictObject({ daily: Ceiling.nullable(), total: Ceiling.nullable() }).nullable(),
   unavailable: z.array(z.enum(RULE_IDS)),
 })
-const Play = z.strictObject({ name: SetupNameSchema, version: SetupVersionSchema })
+/** A play: its name and its version label — none for the journal's built-in play «Main» (HOUG-1, D-1026), which has no row. */
+const Play = z.strictObject({ name: SetupNameSchema, version: SetupVersionSchema.nullable() })
 const PlanRow = z.strictObject({
   ref: CardRefSchema, symbol: SymbolSchema, side: DirectionSchema, entry_type: EntryTypeSchema.nullable(), order_type: OrderTypeSchema.nullable(),
   entry: Price.nullable(), stop: Price.nullable(), target: Price.nullable(), lots: Lots.nullable(), risk_pct: Percent.nullable(),

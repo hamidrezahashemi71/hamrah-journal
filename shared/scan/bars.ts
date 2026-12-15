@@ -108,12 +108,21 @@ export const SETTLE_MAX_MS = 120_000
 export function settledOf(first: FullRead, second: FullRead): boolean {
   const gap = second.atMs - first.atMs
   if (gap < SETTLE_MIN_MS || gap >= SETTLE_MAX_MS) return false
-  const from = first.closed[0]
-  const to = first.closed.at(-1)
+  return sameOverRange(first.closed, second.closed)
+}
+
+/**
+ * **Whether `later` holds `earlier` unchanged over `earlier`'s range** — every minute of it present in both and the same,
+ * and no minute in that range that only one holds; what `later` adds outside it is not compared. False for an empty
+ * `earlier`: nothing was seen to agree with.
+ */
+export function sameOverRange(earlier: readonly ScanBar[], later: readonly ScanBar[]): boolean {
+  const from = earlier[0]
+  const to = earlier.at(-1)
   if (from === undefined || to === undefined) return false
-  const inRange = second.closed.filter((bar) => bar.time >= from.time && bar.time <= to.time)
-  return inRange.length === first.closed.length && inRange.every((bar, index) => {
-    const other = first.closed[index]
+  const inRange = later.filter((bar) => bar.time >= from.time && bar.time <= to.time)
+  return inRange.length === earlier.length && inRange.every((bar, index) => {
+    const other = earlier[index]
     return other !== undefined && sameBar(bar, other)
   })
 }
