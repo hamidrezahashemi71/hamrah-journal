@@ -1,0 +1,7 @@
+/*
+ * «تصویر بازار»'s line (SCAN-1 commit 5, D-1195): it names a folder, and a long path breaks anywhere rather than widen
+ * the pane — a narrow window (390 px) never scrolls sideways for it. The words around it wrap as any hint's do.
+ */
+.line bdi {
+  overflow-wrap: anywhere;
+}

@@ -38,6 +38,12 @@ describe('the modules list', () => {
     expect(markup).toContain('پوش خود متاتریدر')
   })
 
+  it('says the one part that is switched on per account, and where — no longer that none can be (SCAN-1, §173 row 5)', () => {
+    expect(html({ state: 'no-account' }, 'en')).toContain('Market snapshot is switched on per account in Settings → Account; every other part is part of the core.')
+    expect(html({ state: 'no-account' }, 'fa')).toContain('«تصویر بازار» برای هر حساب در تنظیمات ← حساب روشن می‌شود')
+    for (const language of ['en', 'fa'] as const) expect(html({ state: 'no-account' }, language)).not.toMatch(/none can be switched off|هیچ‌کدام خاموش نمی‌شود/)
+  })
+
   it('says why a version is missing, never a blank', () => {
     const markup = html({ state: 'read', login: 53196379, version: null }, 'en')
     expect(markup).toContain('not running in MetaTrader on <bdi dir="ltr">53196379</bdi>')

@@ -9,6 +9,7 @@ import { SimSettingsSchema } from '../../../shared/sim/engine.ts'
 import { TipSettingsSchema } from '../../../shared/schemas/tip-settings.ts'
 import { PlanChartSettingsSchema } from '../../../shared/schemas/plan-chart-settings.ts'
 import { VoiceSettingsSchema } from '../../../shared/schemas/voice-settings.ts'
+import { ScanAccountSchema } from '../../../shared/schemas/scan-account.ts'
 import { CATEGORY_IDS } from './categories.ts'
 import { BLOCK_IDS, BLOCKS, blocksOf } from './registry.ts'
 
@@ -42,6 +43,8 @@ const EXISTING = [
   ...keysOf('tips', TipSettingsSchema.shape),
   ...keysOf('plan-chart', PlanChartSettingsSchema.shape),
   ...keysOf('voices', VoiceSettingsSchema.shape).filter((setting) => !KEPT_OUTSIDE_SETTINGS.includes(setting)),
+  // SCAN-1 (0093, D-1195): his switch. The consent's three fields are the record of an ON press (rule 7), not settings of their own.
+  ...keysOf('scan', ScanAccountSchema.pick({ writes: true }).shape),
   ...WITHOUT_A_SCHEMA,
 ]
 

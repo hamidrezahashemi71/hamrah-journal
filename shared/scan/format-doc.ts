@@ -24,6 +24,8 @@ const INTRO = [
   '',
   '`written_at` is when the file was written; the file cannot tell you whether the journal is still running, so judge its age',
   'with your own clock.',
+  'A file the journal no longer writes — in a folder it has stopped writing to, or after it closed — keeps the status it was',
+  'last written with: judge every file by its own `written_at`, never by its status alone.',
   '',
   '## Units',
   '',

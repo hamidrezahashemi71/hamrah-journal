@@ -12,7 +12,8 @@ import type { AreaId } from '../../../../shared/modules/registry.ts'
 const en = {
   /** The block's name, for the table and the search box. */
   title: 'Add-ons',
-  intro: 'Every part of the app: what it contacts outside this computer, the program it needs, and the version the journal sees. All are part of the core today — none can be switched off yet.',
+  /** §173 row 5 (SCAN-1, APPROVED 2026-12-15 15:10) — replaced §140's "none can be switched off yet" with the first module. */
+  intro: 'Every part of the app: what it contacts outside this computer, the program it needs, and the version the journal sees. Market snapshot is switched on per account in Settings → Account; every other part is part of the core.',
   columns: { area: 'Part', contacts: 'Contacts', needs: 'Needs', seen: 'Version seen' },
   /** Contacts, for a part that reaches no host. */
   nothing: 'Nothing outside this computer',

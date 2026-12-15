@@ -38,6 +38,9 @@ describe('FORMAT.md', () => {
     expect(text).toContain(`format, schema ${String(SCAN_SCHEMA_VERSION)}`)
     expect(text).toContain('the last bar of any\nread is never in this file')
     expect(text).toContain('`written_at` is when the file was written; the file cannot tell you whether the journal is still running, so judge its age\nwith your own clock.')
+    // His ruling of 2026-12-15 15:10 (BATCH 10 session 2's found 1): a folder the journal stopped writing keeps its files' last
+    // header — never marked ENDED — so the document says, in one sentence, that a file is judged by its own write time (D-1196).
+    expect(text).toContain('A file the journal no longer writes — in a folder it has stopped writing to, or after it closed — keeps the status it was\nlast written with: judge every file by its own `written_at`, never by its status alone.')
     expect(text).not.toMatch(/claude|chatgpt|\bgpt|gemini|openai|anthropic|tradingview|telegram|\bAI\b|seconds old|two minutes|2 minutes|120 s/i)
   })
 

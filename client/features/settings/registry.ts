@@ -41,7 +41,7 @@ import { VOICES_WORDS } from './voices/locale/index.ts'
  * `labels` are the words the block shows, for the search box — the same locale entries it renders.
  */
 export const BLOCK_IDS = [
-  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'exec-rules', 'plan-build-rules', 'identity', 'voices',
+  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'exec-rules', 'plan-build-rules', 'identity', 'voices', 'scan',
   'telegram', 'ai-key', 'executor-token',
   'ai-rules',
   'telegram-rules', 'condition-sound',
@@ -135,6 +135,13 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
   // DESK-NOTIFY-1 (0084, D-1097): the fill's sound, the account's own and on the server — applied as pressed, like the theme.
   // The signals' notice (`voices.signal_notice`) is the signals box's switch alone, by his ruling — in no block here.
   voices: { category: 'account', save: 'instant', settings: ['voices.fill_sound', 'voices.order_end_sound'], labels: from(VOICES_WORDS, (w) => [w.title, w.fill.label, w.orderEnd.label]) },
+  // SCAN-1 (0093, D-1195): the `scan` module's switch, per account, the press its consent — applied as pressed; only in his journal's
+  // window (the simulator's listener never writes). Found by the area's name, the block's own title — core's words, so this file
+  // reaches no module (the import ratchet's cap: the module's one client edge is blockViews.tsx's).
+  scan: {
+    category: 'account', save: 'instant', where: 'journal-window', settings: ['scan.writes'],
+    labels: from(MODULES_WORDS, (w) => [w.areas.scan.name]),
+  },
   'ai-rules': {
     category: 'chat', save: 'category',
     settings: prefixed('guard', ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates']),
