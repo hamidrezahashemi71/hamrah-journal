@@ -44,3 +44,31 @@
   align-items: center;
   flex: none;
 }
+
+/*
+ * `narrow="two-rows"` (UX-14 item 3, D-1199): at D-1182's width, where the theme and the language leave the bar, the
+ * page's own presses take a row of their own under it, at its trailing edge, and the page never scrolls sideways. The
+ * title takes what the first row leaves (a basis of 0), so however long it is it gives way and never pushes the end
+ * group down; the presses come after the end group (order) and fill their row (a basis of 100%).
+ */
+@media (max-width: 47.5rem) {
+  .twoRows {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  .twoRows > .title {
+    flex: 1 1 0;
+  }
+
+  /* With no title the end group still ends the first row. */
+  .twoRows > .end {
+    margin-inline-start: auto;
+  }
+
+  .twoRows > .actions {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+}

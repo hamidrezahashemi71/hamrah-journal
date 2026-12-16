@@ -496,7 +496,10 @@ Source: `client/design/Toolbar.tsx` · Exports: `Toolbar`, `ToolbarBackContext`,
 actions + the app's end slot. `App.tsx` fills the back slot on every page but the journal (UX-10A item 5, D-1015):
 «بازگشت» steps back if this tab moved inside the app (`client/app/back.ts`, in memory), else goes to the journal. **In a
 window of 47.5rem and under the theme and the language leave the end slot** (UX-14 item 2, D-1182) — Settings → «ژورنال»
-offers both at every width; the magnifier, «کار | شبیه‌ساز» and the reload stay. Don't: a new press in the bar without its
+offers both at every width; the magnifier, «کار | شبیه‌ساز» and the reload stay. **A page whose own presses do not fit
+beside them at 390 says `narrow="two-rows"`** (UX-14 item 3, D-1199): at that same width its presses take a row of their
+own under the bar's, at the trailing edge, and the title gives way rather than the end group — «حساب‌ها» and «درس‌ها»;
+`one-row`, the default, everywhere else. Don't: a new press in the bar without its
 width measured at 390; a container query on the bar (its overflow would no longer widen the page, so no check would see it).
 
 ---
@@ -1651,7 +1654,8 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   captions only, each cell's trades behind a native `<details>`. **A skill tile** is its name, its 0–100 score (or
   «نمونه کم») and n, on `--bg-surface` with a hairline; «کمترین» is the word AND the strong hairline, never the edge alone.
   Help text beside a legend word is the shelf's `InfoHint` (§108's hollow point, D-904).
-- **Lessons page (MENTOR-1A)**: toolbar («درس‌ها», «درس جدید», «وارد کردن…») → the filters → the rows, in one column
+- **Lessons page (MENTOR-1A)**: toolbar («درس‌ها», «درس جدید», «وارد کردن…»; the two presses on a row of their own at
+  47.5rem and under, §3 «Toolbar», D-1199) → the filters → the rows, in one column
   ≤ `--column-max`; empty, one line of what to do next and «درس‌های پیشنهادی (38)» (§4 «Lesson library»).
 - **Search page (SEARCH-1, D-1177)**: toolbar («جست‌وجو · account», the back step) → the field and its faint keys line → the
   count → the groups, in one column ≤ `--column-max`; each row two lines and one link (§4 «جست‌وجو»). No rail item; the

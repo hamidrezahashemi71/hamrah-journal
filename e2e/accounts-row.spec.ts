@@ -3,6 +3,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { THEME_STORAGE_KEY } from '../client/app/theme.ts'
 import type { Reconciliation } from '../shared/reconcile/reconcile.ts'
+import { expectToolbarRows } from './toolbar-rows.ts'
 
 /**
  * **An account's name never breaks, whatever the reconcile line says** (UX-1 item 7, D-368; seen 2026-10-09, Farsi,
@@ -71,4 +72,20 @@ for (const language of ['en', 'fa'] as const) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(640)
     })
   }
+}
+
+/**
+ * **The page's own two presses take a row of their own in a narrow window** (UX-14 item 3, D-1199): at 390 px the archive
+ * icon and «حساب جدید» went 69 px past the window in English, 33 in Farsi. Under the bar's row there, on it at 1280 — in
+ * both languages, and both projects run it, so both directions.
+ */
+for (const language of ['en', 'fa'] as const) {
+  test(`at 390 px its presses sit on a row under the bar's, at 1280 on the bar's, never a sideways scroll (${language})`, async ({ page }, info) => {
+    const presses = [page.locator('[data-toolbar] [data-archived-link]'), page.locator('[data-toolbar] [data-account-new]')]
+    await page.setViewportSize({ width: 390, height: 800 })
+    await openAccounts(page, info, language, 'dark')
+    await expectToolbarRows(page, presses, 'below')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expectToolbarRows(page, presses, 'same')
+  })
 }

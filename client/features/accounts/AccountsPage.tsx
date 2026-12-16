@@ -57,7 +57,7 @@ export function AccountsPage() {
 
   return (
     <div className={styles.page}>
-      <Toolbar title={words.title}>
+      <Toolbar title={words.title} narrow="two-rows">
         {/*
           The language control is no longer here: 13b moved it into every toolbar beside the theme, as one
           pair of app preferences (`app/Preferences.tsx`). Two controls for one setting would be a second
@@ -78,7 +78,7 @@ export function AccountsPage() {
         */}
         <IconButton href={routeToHash({ name: 'archived' })} icon="archive" label={words.archived.title} data-archived-link />
         {panel.mode === 'none' && listed?.length !== 0 && (
-          <Button variant="primary" onClick={() => { setPanel({ mode: 'create' }) }}>
+          <Button variant="primary" data-account-new onClick={() => { setPanel({ mode: 'create' }) }}>
             {words.new}
           </Button>
         )}

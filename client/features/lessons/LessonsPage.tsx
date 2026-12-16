@@ -52,7 +52,7 @@ export function LessonsPage({ lesson }: { lesson: string | null }) {
 
   return (
     <div className={styles.page}>
-      <Toolbar title={words.title}>
+      <Toolbar title={words.title} narrow="two-rows">
         <Button variant="primary" size="sm" data-lesson-new onClick={openNew}>{words.newLesson}</Button>
         <Button variant="secondary" size="sm" data-lesson-import-open onClick={() => { setImporting({ initial: null }) }}>{words.import}</Button>
       </Toolbar>

@@ -31,14 +31,21 @@ export const ToolbarBackContext = createContext<ReactNode>(null)
 interface ToolbarProps {
   title?: ReactNode
   children?: ReactNode
+  /**
+   * **Where the page's own presses go in a window of 47.5rem and under** (UX-14 item 3, D-1199). `one-row`, the default:
+   * beside the title, as at every width. `two-rows`: on a row of their own under the bar's, at its trailing edge — for a
+   * page whose presses do not fit beside the back step, the magnifier and the reload at 390 px (measured: «حساب‌ها»
+   * 69 px over in English, «درس‌ها» 75). The bar's own row never changes.
+   */
+  narrow?: 'one-row' | 'two-rows'
 }
 
-export function Toolbar({ title, children }: ToolbarProps) {
+export function Toolbar({ title, children, narrow = 'one-row' }: ToolbarProps) {
   const end = useContext(ToolbarEndContext)
   const back = useContext(ToolbarBackContext)
 
   return (
-    <div className={styles.toolbar} data-toolbar>
+    <div className={narrow === 'two-rows' ? `${styles.toolbar} ${styles.twoRows}` : styles.toolbar} data-toolbar>
       {back}
       <Mark />
       {title !== undefined && <div className={styles.title}>{title}</div>}

@@ -1,8 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import type { Lesson } from '../shared/schemas/lesson.ts'
 import { dialogClosed, openADay } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
+import { expectToolbarRows } from './toolbar-rows.ts'
 
 /**
  * **«درس‌ها», as he reaches it** (MENTOR-1A, D-916 … D-918): from the sidebar to the library; the suggested lessons in
@@ -131,3 +133,20 @@ test('a lesson’s tags: the row’s «…», the chip, the filter, and the form
   await dialogClosed(page)
   await expect.poll(carried).toEqual([])
 })
+
+/**
+ * **The page's own two presses take a row of their own in a narrow window** (UX-14 item 3, D-1199): at 390 px «درس جدید»
+ * and «وارد کردن…» went 75 px past the window in English, 49 in Farsi. Under the bar's row there, on it at 1280 — in both
+ * languages, and both projects run it, so both directions. The presses are there whatever the library holds.
+ */
+for (const language of ['en', 'fa'] as const) {
+  test(`at 390 px its presses sit on a row under the bar's, at 1280 on the bar's, never a sideways scroll (${language})`, async ({ page }) => {
+    const presses = [page.locator('[data-toolbar] [data-lesson-new]'), page.locator('[data-toolbar] [data-lesson-import-open]')]
+    await page.addInitScript(([key, value]) => { window.localStorage.setItem(key, value) }, [LANGUAGE_STORAGE_KEY, language] as const)
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/#/lessons')
+    await expectToolbarRows(page, presses, 'below')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expectToolbarRows(page, presses, 'same')
+  })
+}
