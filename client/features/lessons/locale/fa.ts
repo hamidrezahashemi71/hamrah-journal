@@ -18,7 +18,7 @@ const fa: Words<typeof en> = {
   empty: 'هنوز درسی نیست. با «درس جدید» (N) یکی بنویسید، یا درس‌های پیشنهادی را بیاورید — به‌صورت پیش‌نویس می‌آیند تا مرورشان کنید.',
   seeds: (count: number): string => `درس‌های پیشنهادی (${String(count)})`,
   noneMatch: 'درسی با این فیلترها نیست.',
-  lessonGone: 'آن درس دیگر در فهرست نیست.', // §175 row 2 — PROPOSED
+  lessonGone: 'آن درس دیگر در فهرست نیست.', // §175 row 2 — APPROVED by the owner (GATE 2's brief, 2026-12-16)
   shown: (shown: number, total: number): string => `${String(shown)} از ${String(total)}`,
   filters: {
     mentor: 'منتور',

@@ -2,16 +2,26 @@
  * The side column beside the day (FIELD-3, D-636; FIELD-1G's box, D-625): fixed on the day column's inline-end side,
  * never in the page's flow. `--feed-free` is the room measured past the column's edge; the column stands half of
  * `--feed-room`'s spare from the day. Its empty width passes clicks through: only the boxes take them.
+ *
+ * `--column-size` is the box's width: `--feed-inline-size` (the room less its gap either side) unless his choice gives the
+ * column more room (COL-HIDE-1, D-1206: `--side-room`, `--start-room`) — then the room less the same gaps. The control's
+ * row stands where the column does, over its top padding.
  */
-.column {
+.column,
+.sideHead {
+  --column-size: calc(var(--side-room, var(--feed-room)) - (var(--feed-room) - var(--feed-inline-size)));
+
   position: fixed;
   inset-block-start: 0;
-  inset-inline-end: calc(var(--feed-free) - var(--feed-inline-size) - (var(--feed-room) - var(--feed-inline-size)) / 2);
+  inset-inline-end: calc(var(--feed-free) - var(--column-size) - (var(--feed-room) - var(--feed-inline-size)) / 2);
+  inline-size: var(--column-size);
+}
+
+.column {
   z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  inline-size: var(--feed-inline-size);
   max-block-size: 100vh;
   padding-block: var(--space-4);
   overflow-y: auto;
@@ -23,18 +33,34 @@
  * `--start-edge` is the day column's inline-start edge from the window's; the column stands the same half of
  * `--feed-room`'s spare from the day as the side column does on the other side.
  */
-.start {
+.start,
+.startHead {
+  --column-size: calc(var(--start-room, var(--feed-room)) - (var(--feed-room) - var(--feed-inline-size)));
+
   position: fixed;
   inset-block-start: 0;
-  inset-inline-start: calc(var(--start-edge) - var(--feed-inline-size) - (var(--feed-room) - var(--feed-inline-size)) / 2);
+  inset-inline-start: calc(var(--start-edge) - var(--column-size) - (var(--feed-room) - var(--feed-inline-size)) / 2);
+  inline-size: var(--column-size);
+}
+
+.start {
   z-index: 1;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  inline-size: var(--feed-inline-size);
   max-block-size: 100vh;
   padding-block: var(--space-4);
   overflow-y: auto;
+  pointer-events: none;
+}
+
+/* A column's control (COL-HIDE-1, D-1206): its own row over the column's top padding, at the inline end; only the press takes a click. */
+.sideHead,
+.startHead {
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  block-size: var(--space-4);
   pointer-events: none;
 }
 

@@ -31,7 +31,7 @@ import { SessionsStrip } from '../sessions/SessionsStrip.tsx'
 import { WaitStrip } from '../wait/WaitStrip.tsx'
 import { useDateVeil } from '../sim/dateVeil.ts'
 import { SIM_WORDS } from '../sim/locale/index.ts'
-import { useSideColumnFits } from '../side-column/useSideColumnFits.ts'
+import { ColumnHead, useSideColumnFits } from '../side-column/index.ts'
 import styles from './MonthHeader.module.css'
 
 /**
@@ -134,6 +134,8 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
         <Button variant="ghost" size="sm" disabled={dated === null} onClick={onToday}>
           {words.today}
         </Button>
+        {/* The day column's own control, at the row's end (COL-HIDE-1, D-1206): it hides the day, the others take its width. */}
+        <ColumnHead column="day" place="row" />
       </div>
 
       {/*

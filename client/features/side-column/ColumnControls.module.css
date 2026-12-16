@@ -1,0 +1,82 @@
+/*
+ * The day page's column controls (COL-HIDE-1, D-1206): a shown column's at its head, a hidden column's strip. The side
+ * box's fold in look — no frame on the head, the rail's frame on the strip's press — so nothing new to learn.
+ */
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* At the end of the day's month row: the fold's own padding. */
+.control[data-place='row'] {
+  margin-inline-start: auto;
+  padding: var(--space-1);
+}
+
+/* In a side column's top padding (`--space-4`), its glyph's height: the column's boxes stay where they were. */
+.control[data-place='corner'] {
+  padding: 0 var(--space-1);
+}
+
+.control[data-place='strip'] {
+  inline-size: 100%;
+  padding-block: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-rail);
+}
+
+/* The last column he left shown: reachable, and disabled by look and by name (`aria-disabled`), as the app's buttons are. */
+.control[aria-disabled='true'] {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+/* The chevron is drawn pointing right: toward the inline end left to right, toward the start right to left. */
+.control[data-towards='start'] svg {
+  transform: scaleX(-1);
+}
+
+:global([dir='rtl']) .control[data-towards='start'] svg {
+  transform: none;
+}
+
+:global([dir='rtl']) .control[data-towards='end'] svg {
+  transform: scaleX(-1);
+}
+
+/* A hidden column's strip: the whole height at its column's place, its press at the top — the side column's layer. */
+.strip {
+  position: fixed;
+  inset-block: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  inline-size: var(--column-strip);
+  padding-block: var(--space-4);
+  pointer-events: none;
+}
+
+.strip[data-at='start'] {
+  inset-inline-start: var(--strip-edge);
+}
+
+.strip[data-at='end'] {
+  inset-inline-end: 0;
+}
+
+/* The day's strip lies over the day column's own frame; the clock's and the side's draw theirs, on the day's side. */
+.strip[data-strip-of='clock'] {
+  border-inline-end: 1px solid var(--border);
+}
+
+.strip[data-strip-of='side'] {
+  border-inline-start: 1px solid var(--border);
+}

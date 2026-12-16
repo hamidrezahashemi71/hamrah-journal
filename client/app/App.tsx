@@ -19,6 +19,7 @@ import { AfterResultHost } from '../features/after-result/AfterResultHost.tsx'
 import { TipsProvider } from '../features/tips/TipsProvider.tsx'
 import { LessonsPage } from '../features/lessons/LessonsPage.tsx'
 import { SearchPage, useSearchChord } from '../features/search/index.ts'
+import { ColumnStrips, DayColumnsContext, useDayColumnsState } from '../features/side-column/index.ts'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
 import { SIM_WORDS } from '../features/sim/locale/index.ts'
 import { isSim } from '../features/sim/simClock.ts'
@@ -89,6 +90,8 @@ function Journal() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeDrawer = useCallback(() => { setDrawerOpen(false) }, [])
   const hash = routeToHash(route)
+  // The day page's three columns, as he chose them (COL-HIDE-1, D-1206): per window, the simulator's apart.
+  const columns = useDayColumnsState({ active: route.name === 'month' && route.day !== null, sim: isSim(), phone })
   useEffect(() => { closeDrawer() }, [hash, closeDrawer])
   /** Restores so far: a restore replaces every account, so the sidebar's switcher reads them again. */
   const [restores, setRestores] = useState(0)
@@ -153,6 +156,7 @@ function Journal() {
       <LessonFormHost>
       {/* The questions after a result (HOUG-1, D-1024): today's pending, asked by itself over nothing else, on every page. */}
       <AfterResultHost accountId={rulesAccount}>
+      <DayColumnsContext value={columns.value}>
       <div className={styles.shell}>
       <Sidebar
         route={route}
@@ -167,7 +171,7 @@ function Journal() {
         journal={restores}
         onOpenCalculator={() => { setCalculatorRequests((count) => count + 1) }}
       />
-      <div className={styles.column} data-column>
+      <div className={styles.column} data-column {...columns.column}>
         {/* The simulator's clock and controls (SIM-1), at the head of every view — on the simulator's page only. */}
         {isSim() ? <TransportBar /> : null}
         {route.name === 'month' ? (
@@ -208,6 +212,8 @@ function Journal() {
         <MoodGateBanner accountId={rulesAccount} />
       </div>
       </div>
+      <ColumnStrips edges={columns.edges} />
+      </DayColumnsContext>
       </AfterResultHost>
       </LessonFormHost>
       </TipsProvider>

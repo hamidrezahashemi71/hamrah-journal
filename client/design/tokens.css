@@ -331,6 +331,9 @@
   --column-max: 600px;
   --feed-inline-size: 260px;
   --feed-room: 280px;
+  /* A day-page column he hid leaves this strip at its place, with the press that brings it back (COL-HIDE-1, D-1206) —
+     counted in the room the others share (`client/features/side-column/columns.ts`). Pixels, read back as the others are. */
+  --column-strip: 32px;
   /* A card's screenshot thumbnail — one step smaller on a card drawn under another (`[data-nest]` below). */
   --thumb-inline-size: 9rem;
   /* A picture on the read screen, pressed smaller (UX-12 item 4, D-1112; his choice A of 2026-11-25): 540 px — the smallest

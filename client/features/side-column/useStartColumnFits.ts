@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react'
 
+import { useDayColumns } from './dayColumnsContext.ts'
 import { feedFits, pxOf, roomBefore } from './fits.ts'
 
 interface Measured {
@@ -14,9 +15,14 @@ interface Measured {
  * column moves as it goes). The need is `--feed-room`, the same token; the rail is the one element marked `data-rail`.
  *
  * `edge` is the column's inline-start edge from the window's inline-start side — what the start column stands from.
- * CLOCK-1 puts its clock in the same column, by the same measure: no room, not drawn.
+ * CLOCK-1 puts its clock in the same column, by the same measure: no room, not drawn. Hidden by his choice (COL-HIDE-1,
+ * D-1206) is not drawn either, for every reader — «آخرین خواندن» then joins the guard's now, as at a narrow width.
  */
 export function useStartColumnFits(): { readonly fits: boolean; readonly room: number | null; readonly edge: number | null } {
+  // His arrangement of the columns (COL-HIDE-1, D-1206): the day column can move without changing size (its strip), which
+  // no observer sees — so a new arrangement is measured again.
+  const { plan } = useDayColumns()
+  const arrangement = plan.around === null ? 'today' : `${String(plan.around.start)} ${String(plan.around.end)} ${String(plan.allows.day)}`
   const [measured, setMeasured] = useState<Measured>({ room: null, edge: null, need: null })
 
   useLayoutEffect(() => {
@@ -43,7 +49,7 @@ export function useStartColumnFits(): { readonly fits: boolean; readonly room: n
       observer.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [])
+  }, [arrangement])
 
-  return { fits: feedFits(measured.room, measured.need), room: measured.room, edge: measured.edge }
+  return { fits: plan.allows.clock && feedFits(measured.room, measured.need), room: measured.room, edge: measured.edge }
 }

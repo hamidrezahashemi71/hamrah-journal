@@ -345,7 +345,6 @@
       "client/features/journal/MonthHeader.tsx -> client/features/prop-challenge/ChallengeLine.tsx",
       "client/features/journal/MonthHeader.tsx -> client/features/reconcile/ReconcileBadge.tsx",
       "client/features/journal/MonthHeader.tsx -> client/features/sessions/SessionsStrip.tsx",
-      "client/features/journal/MonthHeader.tsx -> client/features/side-column/useSideColumnFits.ts",
       "client/features/journal/MonthHeader.tsx -> client/features/sim/dateVeil.ts",
       "client/features/journal/MonthHeader.tsx -> client/features/sim/locale/index.ts",
       "client/features/journal/MonthHeader.tsx -> client/features/wait/WaitStrip.tsx",

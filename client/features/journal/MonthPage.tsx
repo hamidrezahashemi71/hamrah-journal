@@ -6,7 +6,6 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { localDay } from '../../../shared/time.ts'
 import { ChartLinesSlotContext } from '../../app/chartLinesSlot.ts'
 import { announceDayChanged } from '../../app/dayChanged.ts'
-import { parseRoute } from '../../app/routes.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { ScratchCalculator, useCalculatorOpen } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
@@ -18,6 +17,7 @@ import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import { useCardFolds } from '../cards/fold/useCardFolds.ts'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
+import { useDayColumns } from '../side-column/index.ts'
 import { SyncDay } from '../day-sync/SyncDay.tsx'
 import { chartLinesSlot } from '../plan-lines/index.ts'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
@@ -29,7 +29,8 @@ import { useDayStatusOpen } from '../day-status/dayStatusOpen.ts'
 import { DayGuardScope } from '../live-guard/dayGuard.tsx'
 import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
-import { monthOf, shiftDay, shiftMonth } from './month.ts'
+import { monthOf, shiftMonth } from './month.ts'
+import { stepDay } from './stepDay.ts'
 import { useMonthData } from './useMonthData.ts'
 import { usePlanFromCalculator } from './usePlanFromCalculator.ts'
 import { usePickKind } from './usePickKind.ts'
@@ -68,6 +69,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: announceDayChanged })
 
   const pickerRef = useRef<HTMLDivElement>(null)
+  const columns = useDayColumns() // the day page's columns as he chose them: `N` brings a hidden day back (COL-HIDE-1)
   const pickKind = usePickKind(accountId, (kind) => { setComposing({ mode: 'create', kind }) }, pickerRef) // the bar's and the digit's one way (D-1124)
   // The day's controls stick beneath the top bar and — while «وضعیت روز» is folded — the header, both measured (§4, D-809).
   const [statusOpen, setStatusOpen] = useDayStatusOpen()
@@ -88,25 +90,13 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onPickKind: pickKind,
           // `N` does not open anything — it moves focus to the picker, which is where the digits are
           // shown. The app has no "New card" step to open (the buttons *are* the picker), so a key
-          // that invented one would add the keystroke the bar exists to remove.
-          onFocusPicker: () => { pickerRef.current?.querySelector('button')?.focus() },
+          // that invented one would add the keystroke the bar exists to remove. The day hidden, it comes back first (D-1206).
+          onFocusPicker: () => { columns.revealDay(() => { pickerRef.current?.querySelector('button')?.focus() }) },
           // ← / → (WRAP-1 item 7): the same navigation a tab's click makes, across a month's end too.
-          onStepDay: (step) => { stepDay(day, step) },
+          onStepDay: (step) => { stepDay(accountId, day, step) },
         }),
     onOpenCalculator: () => { setCalculating(true) },
   })
-
-  /**
-   * One day back or forward — the keys' and the swipe's one way, the navigation a tab's click makes. **From the day in
-   * the address now**, not the render's: `navigate` writes it at once, and a second press that comes before the page has
-   * re-rendered would otherwise step from the old day again and skip one (found by `day-nav.spec.ts`).
-   */
-  function stepDay(rendered: string, step: 1 | -1): void {
-    const now = parseRoute(window.location.hash)
-    const from = now.name === 'month' && now.accountId === accountId && now.day !== null ? now.day : rendered
-    const next = shiftDay(from, step)
-    navigate({ name: 'month', accountId, month: monthOf(next), day: next })
-  }
 
   // Derived during render, not copied into state by an effect (`rerender-derived-state-no-effect`).
   const written = new Map((view.data?.days ?? []).map((entry) => [entry.day, entry]))
@@ -198,7 +188,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onPick={pickKind}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }} onUnder={(kind, parent) => { setComposing({ mode: 'under', kind, parent }) }}
           onRecord={startRecording} onClosureChange={announceDayChanged} onPlan={canRecord ? planFrom.start : undefined}
-          onStepDay={day === null ? undefined : (step) => { stepDay(day, step) }}
+          onStepDay={day === null ? undefined : (step) => { stepDay(accountId, day, step) }}
           clockNotice={data.clockNotice}
           // One press per day (23A-2): its preview, then one confirm — and the one place MetaTrader is read from the
           // day (SYNC-1, D-442). Off a day tab it has no day to act on. A link made by its one-time question (D-244)

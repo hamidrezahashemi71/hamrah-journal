@@ -29,6 +29,32 @@
   border-inline: 1px solid var(--border);
 }
 
+/*
+ * **The day page's columns, as he chose them** (COL-HIDE-1, D-1206; `side-column/columns.ts`): where his choice applies,
+ * the column takes the whole width beside the rooms it is given — `--day-before` (the clock column, its strip, or
+ * nothing) and `--day-after` (the side column's) — with no maximum. The day hidden, the column is its strip: nothing of
+ * it is drawn, nothing unmounted (a draft stays), and Q1's banner stays at the window's foot beside the rail — hiding a
+ * column hides no gate (D-665). With nothing hidden there is no attribute, and the column is as above.
+ */
+.column[data-day-columns] {
+  inline-size: auto;
+  max-inline-size: none;
+  margin-inline: var(--day-before) var(--day-after);
+}
+
+.column[data-day-columns='day-hidden'] {
+  inline-size: var(--column-strip);
+}
+
+.column[data-day-columns='day-hidden'] > :not([data-mood-gate]) {
+  display: none;
+}
+
+.column[data-day-columns='day-hidden'] > [data-mood-gate] {
+  position: fixed;
+  inset-inline: var(--day-rail) 0;
+}
+
 .page {
   min-height: 100vh;
 }

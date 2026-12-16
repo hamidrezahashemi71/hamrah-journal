@@ -6742,7 +6742,7 @@ English is the source (O4). Said under the switch of «تصویر بازار» (
 | **1** | `refused.FOLDER` | an ON press refused because the folder changed since the page read it — the switch is read again, and its line names the new folder | The folder has changed — the line now names the new one. Read it, then switch on again. | پوشه تغییر کرده — متن حالا پوشهٔ تازه را نام می‌برد. آن را بخوانید و دوباره روشن کنید. |
 | **2** | `refused.NO_FOLDER` | an ON press refused because no folder may be written to — and, in place of the line, whenever that is so | There is no folder the snapshot may be written to now, so it cannot be switched on. | اکنون پوشه‌ای نیست که تصویر بازار در آن نوشته شود، پس روشن نمی‌شود. |
 
-## 175. UX-14 — the week's small display corrections (D-1198 … D-1200) — **row 1 APPROVED by the owner, 2026-12-07 15:45** (UX-14 item 1, Q2 = A: his own letters, one in Farsi and two in English — final, not asked again); **row 2 PROPOSED** (UX-14 item 4, recorded with its default by the SIZE RULE on 2026-12-14 19:35 — shown to him once, in this build's report); built in BATCH 10, session 4
+## 175. UX-14 — the week's small display corrections (D-1198 … D-1200) — **row 1 APPROVED by the owner, 2026-12-07 15:45** (UX-14 item 1, Q2 = A: his own letters, one in Farsi and two in English — final, not asked again); **row 2 APPROVED by the owner** (UX-14 item 4, recorded with its default by the SIZE RULE on 2026-12-14 19:35 — shown to him in BATCH 10's report; approved in GATE 2's brief of 2026-12-16: "FARSI §175 row 2 is approved"); built in BATCH 10, session 4
 
 English is the source (O4). The month strip's cells say their weekday; the date — Gregorian and Jalali — stays in each cell's tooltip and accessible name (§1, §68). The Farsi takes one letter a day, the English two; the keys are `getUTCDay()`'s words, as the simulator's own `weekdays` (§83).
 
@@ -6750,3 +6750,15 @@ English is the source (O4). The month strip's cells say their weekday; the date 
 |---|---|---|---|---|
 | **1** | `days.weekdays` (`client/features/journal/locale/`) | the month strip, each cell's own text — Sunday to Saturday | Su · Mo · Tu · We · Th · Fr · Sa | ی · د · س · چ · پ · ج · ش |
 | 2 | `lessonGone` (`client/features/lessons/locale/`) | «درس‌ها», a toast once, when a search's address names a lesson the library no longer holds — as §169 row 16's card | That lesson is no longer in the list. | آن درس دیگر در فهرست نیست. |
+
+## 176. COL-HIDE-1 — the day page's three columns, hidden and shown (D-1206) — **PROPOSED** (shown to him in GATE 2 session 1's report); built in GATE 2, session 1
+
+English is the source (O4). Each of the day page's three columns — the clock before the day, the day, the side column after it — has one control at its head that hides it; a hidden column leaves a strip with the press that brings it back, named for the column. Rows 1 and 2's sentences are the brief's own (his words of 2026-12-15 17:00 asked for the columns to hide; the brief wrote both lines in both languages). Rows 3–5 are proposed: no word for these areas was approved before — «ساعت» and «روز» are the clock's and the day's plain names; «کناری» names the column by its place, as his screenshot marked it, because its boxes have no one name. They stand inside row 2: «نمایش ستون ساعت», «نمایش ستون روز», «نمایش ستون کناری».
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `hide` (`client/features/side-column/locale/`) | a shown column's control, at its head — its name and tooltip; disabled on the last column he left shown | Hide this column | پنهان کردن این ستون |
+| 2 | `show` | a hidden column's strip — its press's name and tooltip, `{name}` one of rows 3–5 | Show the {name} column | نمایش ستون {name} |
+| 3 | `names.clock` | the column before the day: the clock, the last read from MetaTrader, the time converter | clock | ساعت |
+| 4 | `names.day` | the day: its header and its cards | day | روز |
+| 5 | `names.side` | the column after the day: the sessions, the guard, the wait list and the rest | side | کناری |

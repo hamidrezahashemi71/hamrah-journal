@@ -565,6 +565,33 @@ Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/
   D-1168) — then «آخرین خواندن از متاتریدر» directly under it, today only (GUARD-BOX-1 C5, its own condition), then the
   local ⇄ broker converter (AMENDMENT A, D-1169).
 
+### The day page's three columns — hidden by his press (COL-HIDE-1)
+Source: `client/features/side-column/columns.ts`, `client/features/side-column/columnsMemory.ts`, `client/features/side-column/useDayColumnsState.ts`, `client/features/side-column/ColumnControls.tsx`, `client/app/App.module.css`
+- **Three columns, each hideable** (D-1205, D-1206): the clock column before the day, the day (its header and cards), the
+  side column after it. **One control at each column's head** — the side box's fold in look (the chevron, `glyph`, no
+  frame): the day's at the end of its month row, the clock's and the side's in their column's top padding, so no box
+  moves. A button named «پنهان کردن این ستون», `aria-expanded="true"`, in the Tab order. **Never in the top bar** (no room
+  at 390 — his settled answer).
+- **A hidden column leaves a strip** (`--column-strip`, 32 px) at its place — the clock's against the rail, the day's where
+  the day was, the side's at the window's edge — with the press that brings it back at its top: the side box's rail in
+  look, named «نمایش ستون {name}», `aria-expanded="false"`. The focus moves to the strip when a column hides, back to its
+  control when it returns.
+- **What remains takes the whole width**: the day has no maximum while something is hidden, the clock keeps its
+  `--feed-room` beside it; without the day, the clock and the side share the width. **The width rule still decides**,
+  on the room his choice leaves: a column without its room is not drawn and leaves no strip (only a column he hid does).
+  **At least one column stays**: the last he left shown keeps its control, `aria-disabled`.
+- **Hidden is not silenced**: every reader of "is the column drawn" reads hidden as not drawn — the header's sessions
+  row, «وضعیت روز»'s guard line as a press, the day's results line, «آخرین خواندن» in the guard's now — exactly as at a
+  narrow width; toasts, desktop windows and sounds are outside the columns; Q1's banner stays at the window's foot. The
+  side column's boxes keep their own folds: hidden is a third state beside open and folded.
+- **The day hidden**: its column is its strip — the toolbar, the header and the cards, and on the simulator's page its
+  transport bar, are not drawn; nothing is unmounted (a draft stays). `N` brings the day back and focuses the picker; the
+  digits, `Ctrl+Enter` and a paste work through the card's dialog as ever.
+- **Remembered per window** (`hamrah.dayColumns`, the simulator's `hamrah.sim.dayColumns`) in the browser's storage, behind
+  try/catch — not the database, not a backup. All three shown when nothing is stored. **On a phone, and where what he left
+  shown cannot be drawn, the page is today's and nothing is offered**: his choice is kept, not applied. Other pages: none of it.
+- Don't: a fourth control in the top bar; a column drawn where its room is not; a strip for a column the width left out.
+
 ### The guard's now — a side box, and «وضعیت روز»'s one faint line (GUARD-BOX-1)
 Source: `client/features/live-guard/GuardNow.tsx`, `client/features/live-guard/GuardBox.tsx`, `client/features/live-guard/GuardLine.tsx`, `client/features/live-guard/now/guardNow.ts`
 - **One component, three hosts** (D-1141): `GuardNow` is the side box's body, the faint line's disclosure and its tooltip —
@@ -1588,7 +1615,8 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   day bar's group of three, §3 «IconButton»; the bar one row at 1280, «حذف همه» at the day's foot above its bin, D-1080); a click on a card reads it (§4 «Read screen»), its
   marks shown in the row; on today's tab «آیین پیش‌بازار»'s line at the date row's far end (§4 «Pre-market routine», D-1081) and the mentor's tips of its
   moments under its controls (§4 «Tip»); side column
-  beside it when it fits; panels from sticky bars via `BelowBar`; the toolbar's «پنل پلن‌ها», where the browser has
+  beside it when it fits — and each of the three columns hideable by his press, the others taking the whole width (§4 «The
+  day page's three columns», COL-HIDE-1); panels from sticky bars via `BelowBar`; the toolbar's «پنل پلن‌ها», where the browser has
   Document Picture-in-Picture, opens the open plans' numbers in an always-on-top window (§4, PIN-1). Under the cards, on a
   day holding a #trade, «آمار»'s one trade table over that day, in a native `<details>` closed by default and read only
   when opened (UX-10B, D-1018): twelve columns scrolling inside their own frame, each row one line; net, swap and
