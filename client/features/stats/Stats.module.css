@@ -24,8 +24,12 @@
   gap: var(--space-6);
 }
 
+/* One column as wide as the page's, never as wide as its widest table: an `auto` track grew to the trade table's (and the
+   per-play table's) whole width, so the frame never scrolled and the page did — 1176 px in a 760-px window. A minimum of 0
+   lets every table scroll inside its own frame and every line of text wrap at the page's edge (UX-14, D-1202). */
 .block {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 

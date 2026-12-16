@@ -1651,7 +1651,8 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   Jeff's 2×2, the skill tiles, the curve, the daily P&L, «چه چیزی کار می‌کند»,
   «پیش‌بینی بریک‌اوت», «ضبط حرکت», then «چه چیزی هزینه داشت» (G-RES), the small samples, the missed setups (with, since
   PLAY-1A, their per-play table — hypothetical, R only, captioned so, its own rows — D-994), the trade
-  table (B4, in a native `<details>`), «مکانیکی در برابر من», speed, and the exports (STATS-1B filled its six places
+  table (B4, in a native `<details>`; wider than the page, it scrolls inside its own frame — every block is one column
+  of `minmax(0, 1fr)`, never as wide as its widest table, UX-14, D-1202), «مکانیکی در برابر من», speed, and the exports (STATS-1B filled its six places
   where part 1 held them, D-905). **The 2×2** is a table — labels and his two
   captions only, each cell's trades behind a native `<details>`. **A skill tile** is its name, its 0–100 score (or
   «نمونه کم») and n, on `--bg-surface` with a hairline; «کمترین» is the word AND the strong hairline, never the edge alone.

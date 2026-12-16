@@ -89,6 +89,25 @@ test.describe('the balance’s veil on «آمار» — its own account’s', ()
     return { section, net: section.locator('tr[data-trade="trade-1"] [data-cell="net"]') }
   }
 
+  /**
+   * **The open trade table scrolls inside its own frame, and its block stays inside the window** (UX-14, D-1202; BATCH 10's
+   * finding: the block's one column grew to the table's width, so the frame never scrolled and the page did — 1176 px in a
+   * 760-px window). At 390 and 760, in both projects. The rest of the page at 390 is not this case's (D-1202).
+   */
+  for (const width of [390, 760]) {
+    test(`at ${String(width)} px the open trade table scrolls in its frame, its block inside the window`, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: 800 })
+      const { section } = await tradesOf(page, await seeded(page, `Stats narrow ${String(width)} ${info.project.name}`))
+      const frame = section.locator('[data-trade-scroll]')
+      await expect(frame.locator('tr[data-trade="trade-1"]')).toBeVisible()
+      expect(await frame.evaluate((element) => element.scrollWidth > element.clientWidth), 'the table scrolls inside its frame').toBe(true)
+      const box = await section.boundingBox()
+      expect(box, 'the trades block is laid out').not.toBeNull()
+      expect(box?.x ?? -1, 'the block starts inside the window').toBeGreaterThanOrEqual(0)
+      expect((box?.x ?? 0) + (box?.width ?? Infinity), 'the block ends inside the window').toBeLessThanOrEqual(width)
+    })
+  }
+
   // CHANGED BY HIS RULING (2026-12-05 13:58, STATS-EYE-1, D-1156): the eye is «آمار»'s own, ONE, beside the period — no
   // longer in the trades heading. The same states and the same money; where each case found the eye, it finds it there.
   test('shown by its own rules while the app reads another account’s: its money, and the page’s eye to hide it', async ({ page }, info) => {
