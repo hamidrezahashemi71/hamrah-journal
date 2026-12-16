@@ -24,6 +24,23 @@ const results = (over: Partial<Parameters<typeof SearchResults>[0]> = {}, langua
   answer: answer(), tooShort: false, error: null, place: { accountId: 'acc-1', today: '2026-12-07' }, veil: null, current: 0, onKeyDown: () => undefined, ref: null, ...over,
 }), language)
 
+/** The opening tags of the first row's meta line's own children — read by depth, as there is no DOM here (D-034). */
+function metaChildren(markup: string): string[] {
+  const from = markup.indexOf('>', markup.indexOf('data-search-meta')) + 1
+  const children: string[] = []
+  let depth = 0
+  for (const [tag] of markup.slice(from).matchAll(/<\/?[a-z]+[^>]*>/g)) {
+    if (tag.startsWith('</')) {
+      if (depth === 0) break
+      depth -= 1
+    } else {
+      if (depth === 0) children.push(tag)
+      depth += 1
+    }
+  }
+  return children
+}
+
 describe('a search’s answer', () => {
   it('says how many were found as a status — every group’s total, not the 30 drawn', () => {
     expect(results()).toMatch(/<p[^>]*role="status"[^>]*>43 found<\/p>/)
@@ -46,6 +63,14 @@ describe('a search’s answer', () => {
     expect(markup).toContain('<bdi dir="ltr" data-search-time="true">10:42</bdi>')
     expect(markup).toContain('<bdi dir="ltr" data-search-ref="true">P-942Y8</bdi>')
     expect(markup).toContain('#سر صبح')
+  })
+
+  it('keeps the line’s «·» outside the isolates: every part of it a plain span of the line’s direction, in either language', () => {
+    for (const language of ['en', 'fa'] as const) {
+      const parts = metaChildren(results({}, language))
+      expect(parts, language).toHaveLength(5) // the day, the time, the ref, the symbol, the one tag
+      for (const part of parts) expect(part, language).toMatch(/^<span(?: data-search-day="true")?>$/)
+    }
   })
 
   it('names a card group by the registry and says a lesson’s state in words', () => {

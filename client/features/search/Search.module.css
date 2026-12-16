@@ -87,6 +87,9 @@
   font-size: var(--text-xs);
 }
 
+/* The separator belongs to a child of the line's own direction, never to an LTR isolate: inside one it would fall on the
+   isolate's far side in Farsi — a stray «·» at the line's end, none after the date (UX-14, D-1201). `ResultRow.tsx` wraps
+   each `<bdi>` in a plain `<span>`; `search-render.test.ts` holds it. */
 .meta > * + *::before {
   content: '·';
   margin-inline-end: var(--space-1);

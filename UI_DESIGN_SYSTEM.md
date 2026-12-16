@@ -1555,7 +1555,8 @@ Source: `client/features/search/SearchPage.tsx`, `client/features/search/ResultG
   and what to try next (UX rule 8). A failed read: inline, `role="alert"`.
 - **The row is two lines** (his ruling, row A): a quiet meta line — the day (Gregorian, then Jalali; under the
   simulator's veil the played day's word, never a date), the time, the ref, the symbol, his tags as «#tag», the state in
-  words when it is not the plain one — each figure in `<bdi dir="ltr">`; then the snippet (≤ 160 units, one line, cut
+  words when it is not the plain one — each figure in `<bdi dir="ltr">`, each isolate inside a plain `<span>`, so the
+  line's «·» (that span's `::before`) stands between two parts in Farsi too (UX-14, D-1201); then the snippet (≤ 160 units, one line, cut
   with «…»), each match a `<mark>`: `--text-primary`, semi-bold, underlined, no fill — a word set apart, never a hue
   (law 1). The whole row is one link to where it lands (`landingOf`); the list is one Tab stop, ↑/↓ walk every group, ↑
   on the first row returns to the field.
