@@ -57,6 +57,31 @@ describe('the state file’s schema', () => {
     for (const part of ['account', 'risk', 'positions', 'quote', 'forming_bar']) expect(refused({ ...state, [part]: figures[part] }), part).toBe(true)
   })
 
+  // The live check of 2026-12-16 (D-1203): his two US500 legs, `DEAL:369964692`, refused the whole file all broker day.
+  it('takes a pyramid’s legs as the journal names them, connected or not — and refuses what the journal refuses', () => {
+    const look = exampleLook()
+    const [first] = look.trades
+    if (first === undefined) throw new Error('the example has a trade')
+    const leg = (ref: string, legIndex: number) => ({ ...first, ref, pyramidId: 'DEAL:369964692', legIndex })
+    const facts = { ...look, trades: [leg('T-NPDHD', 1), leg('T-DA65N', 2)] }
+    expect(refused(JSON.parse(JSON.stringify(liveState(facts))))).toBe(false)
+    expect(refused(JSON.parse(JSON.stringify(notConnectedState({ ...facts, reason: 'NO_TERMINAL' }))))).toBe(false)
+    const state = JSON.parse(JSON.stringify(liveState(facts))) as Record<string, unknown>
+    const trade = (state.trades_today as Record<string, unknown>[])[0] ?? {}
+    for (const wrong of [{ pyramid: 'pyramid-1' }, { pyramid: 'DEAL:0' }, { leg: 0 }, { leg: 100 }]) {
+      expect(refused({ ...state, trades_today: [{ ...trade, ...wrong }] }), JSON.stringify(wrong)).toBe(true)
+    }
+  })
+
+  it('takes a news release the calendar gives with no name', () => {
+    const look = exampleLook()
+    const [event] = look.news.events
+    if (event === undefined) throw new Error('the example has a release')
+    const facts = { ...look, news: { ...look.news, events: [{ ...event, name: '' }] } }
+    expect(refused(JSON.parse(JSON.stringify(liveState(facts))))).toBe(false)
+    expect(refused(JSON.parse(JSON.stringify(notConnectedState({ ...facts, reason: 'NO_CONNECTOR' }))))).toBe(false)
+  })
+
   it('keeps one order of keys, the plan’s', () => {
     expect(STATE_KEYS).toEqual([
       'format', 'schema', 'mode', 'status', 'status_reason', 'written_at', 'written_at_broker', 'clock', 'connection', 'account', 'symbol',

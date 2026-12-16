@@ -8,8 +8,10 @@ import { PauseSpanSchema } from '../schemas/day-pause.ts'
 import { EntryTypeSchema } from '../schemas/entry-type.ts'
 import { ExecutorStatusSchema } from '../schemas/executor-order.ts'
 import { OrderTypeSchema } from '../schemas/order-type.ts'
+import { LivePositionSchema } from '../schemas/live.ts'
 import { InvalidationKindSchema } from '../schemas/plan-rules.ts'
 import { PrepLevelKindSchema } from '../schemas/prep.ts'
+import { LegIndexSchema, PyramidIdSchema } from '../schemas/pyramid-facts.ts'
 import { AccountTypeSchema, DirectionSchema, LocalDaySchema, PlanSourceSchema, SymbolSchema, TicketSchema } from '../schemas/primitives.ts'
 import { SetupNameSchema, SetupVersionSchema } from '../schemas/setup.ts'
 import { ProposalLabelSchema, SignalStatusSchema } from '../schemas/signal.ts'
@@ -17,9 +19,14 @@ import { ProposalLabelSchema, SignalStatusSchema } from '../schemas/signal.ts'
 /**
  * **`state_<login>_<SYMBOL>.json`, as a schema** (SCAN-1, D-1193; the plan's §4.2, §6) — an open format for any reader, and
  * the writer parses its own output against it before a byte is written. **Strict at every level and typed**: every string
- * is an enum or a pattern but three — the symbol (a pattern too), a news event's name (the recorder's own printable rule)
- * and a play's name (his label for it, as the setups table holds it). No card text, note, tag, picture, secret or
- * simulator figure has a field to go in (§6's allow-list).
+ * is an enum or a pattern but four — a news event's name (the recorder's own printable rule), a play's name (his label for
+ * it, as the setups table holds it), and a position's symbol (MetaTrader's name for it, 1–32 characters, as the live read
+ * holds it). No card text, note, tag, picture, secret or simulator figure has a field to go in (§6's allow-list).
+ *
+ * **Never narrower than the journal** (the live check of 2026-12-16, D-1203): the writer refuses the whole file for one fact
+ * outside a rule here, so every rule takes at least what the journal itself holds for the same fact — its own schema object
+ * where one exists (a pyramid's id, a leg, a position's symbol), and for a figure the text of any integer the journal may
+ * hold. `schema-walk.test.ts` walks every field against the journal's extremes.
  *
  * **A union on `status`**: LIVE carries every part; NOT_CONNECTED nulls what only MetaTrader can say now (the account, the
  * risk, the positions, the quote, the forming bar); ENDED is its header alone — so an ENDED file cannot carry a figure.
@@ -33,13 +40,17 @@ export const STATE_FILE = /^state_[1-9]\d{0,17}_[A-Z0-9._]{1,32}\.json$/
 export const BARS_FILE = /^bars_[1-9]\d{0,17}_[A-Z0-9._]{1,32}\.csv$/
 export const FORMAT_FILE = 'FORMAT.md'
 
-/** A price at the symbol's digits, `3681.42` — never a float, never grouped. */
-const Price = z.string().regex(/^\d{1,12}(?:\.\d{1,8})?$/, 'a price at the symbol’s digits')
+/**
+ * A price at the symbol's digits, `3681.42` — never a float, never grouped. As long as any scaled price the journal holds (a
+ * safe integer, 16 digits, at up to eight decimals); lots, a percent and an R multiple are hundredths with no ceiling in the
+ * journal, so 14 digits before the point (D-1203).
+ */
+const Price = z.string().regex(/^\d{1,16}(?:\.\d{1,8})?$/, 'a price at the symbol’s digits')
 /** Money in the account's currency, two decimals, `-32.40`. */
 const Money = z.string().regex(/^-?\d{1,15}\.\d{2}$/, 'money with two decimals')
-const Lots = z.string().regex(/^\d{1,6}\.\d{2}$/, 'lots with two decimals')
-const Percent = z.string().regex(/^\d{1,3}\.\d{2}$/, 'a percent with two decimals')
-const RMultiple = z.string().regex(/^-?\d{1,6}\.\d{2}$/, 'an R multiple with two decimals')
+const Lots = z.string().regex(/^\d{1,14}\.\d{2}$/, 'lots with two decimals')
+const Percent = z.string().regex(/^\d{1,14}\.\d{2}$/, 'a percent with two decimals')
+const RMultiple = z.string().regex(/^-?\d{1,14}\.\d{2}$/, 'an R multiple with two decimals')
 /** An instant, with his offset and no fraction, `2026-12-09T13:42:05+03:30`. */
 const Instant = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/, 'an instant with its offset')
 /** The broker's wall clock, `2026-12-09 12:12:05` — no zone is claimed. */
@@ -47,12 +58,8 @@ const BrokerTime = z.string().regex(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/, 'the bro
 const Login = z.int().min(1).max(Number.MAX_SAFE_INTEGER)
 const Count = z.int().min(0)
 const Currency = z.string().regex(/^[A-Z]{3}$/, 'a currency code')
-/** A pyramid's id as the card holds it: a token, never text. */
-const PyramidId = z.string().regex(/^[0-9A-Za-z-]{1,64}$/, 'a pyramid id')
-/** A symbol as MetaTrader names it on a position — a suffix and lower case allowed (`LivePosition.symbol`), never a space. */
-const BrokerSymbol = z.string().regex(/^[\x21-\x7e]{1,32}$/, 'a symbol as MetaTrader names it')
-/** The recorder's calendar name rule (`shared/news/calendar.ts`): printable ASCII, at most 120. */
-const EventName = z.string().regex(/^[\x20-\x7e]{1,120}$/, 'an event name as the recorder writes it')
+/** The recorder's calendar name rule (`shared/news/calendar.ts`): printable ASCII, at most 120 — and empty, as the calendar takes it. */
+const EventName = z.string().regex(/^[\x20-\x7e]{0,120}$/, 'an event name as the recorder writes it')
 
 export const SCAN_STATUSES = ['LIVE', 'NOT_CONNECTED', 'ENDED'] as const
 export const NOT_CONNECTED_REASONS = ['NO_CONNECTOR', 'NO_TERMINAL', 'OLD_CONNECTOR', 'UNREADABLE', 'NO_CLOCK'] as const
@@ -71,7 +78,8 @@ const Connection = z.strictObject({ state: z.enum(CONNECTION_STATES), last_read_
 export const SCAN_ACCOUNT_TYPES = AccountTypeSchema.exclude(['SIM']).options
 const Account = z.strictObject({ login: Login, currency: Currency, type: z.enum(SCAN_ACCOUNT_TYPES), balance: Money, equity: Money, read_at: Instant })
 const SymbolPart = z.strictObject({ name: SymbolSchema, digits: z.int().min(0).max(8), price_scale: z.int().min(1) })
-const Quote = z.strictObject({ bid: Price, ask: Price, spread_points: Count, tick_at_broker: BrokerTime, read_at: Instant })
+/** `spread_points` is ask less bid, as read: MetaTrader may report a crossed quote, and the journal's own quote has no order rule. */
+const Quote = z.strictObject({ bid: Price, ask: Price, spread_points: z.int(), tick_at_broker: BrokerTime, read_at: Instant })
 const Bar = z.strictObject({ time_broker: BrokerTime, open: Price, high: Price, low: Price, close: Price })
 const Bars = z.strictObject({
   file: z.string().regex(BARS_FILE), rows: Count, from_broker: BrokerTime.nullable(), last_closed_broker: BrokerTime.nullable(),
@@ -110,7 +118,7 @@ const PlanRow = z.strictObject({
   }).nullable(),
 })
 const PositionRow = z.strictObject({
-  ticket: TicketSchema, symbol: BrokerSymbol, side: DirectionSchema, lots: Lots, entry: Price, stop: Price.nullable(), target: Price.nullable(),
+  ticket: TicketSchema, symbol: LivePositionSchema.shape.symbol, side: DirectionSchema, lots: Lots, entry: Price, stop: Price.nullable(), target: Price.nullable(),
   opened_broker: BrokerTime, profit: Money, swap: Money, trade_ref: CardRefSchema.nullable(), plan_ref: CardRefSchema.nullable(),
 })
 const TradeRow = z.strictObject({
@@ -118,7 +126,7 @@ const TradeRow = z.strictObject({
   entry: Price.nullable(), stop: Price.nullable(), target: Price.nullable(), avg_exit: Price.nullable(),
   opened_at: Instant, closed_at: Instant.nullable(), state: z.enum(['OPEN', 'CLOSED']),
   net: Money.nullable(), r: RMultiple.nullable(), mfe_r: RMultiple.nullable(), mae_r: RMultiple.nullable(),
-  play: Play.nullable(), setup_named_after_close: z.boolean().nullable(), pyramid: PyramidId.nullable(), leg: z.int().min(1).nullable(),
+  play: Play.nullable(), setup_named_after_close: z.boolean().nullable(), pyramid: PyramidIdSchema.nullable(), leg: LegIndexSchema.nullable(),
 })
 const Levels = z.strictObject({
   computed_at_broker: BrokerTime,

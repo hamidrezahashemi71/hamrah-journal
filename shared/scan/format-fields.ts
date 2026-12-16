@@ -53,7 +53,7 @@ export const STATE_FIELDS: readonly DocField[] = [
   ['symbol.digits', 'an integer: the decimals of its prices'],
   ['symbol.price_scale', 'an integer: 10 to the power of digits'],
   ['quote', 'the last quote read; null when not read'],
-  ['quote.bid', 'a price'], ['quote.ask', 'a price'], ['quote.spread_points', 'an integer: ask less bid, in points'],
+  ['quote.bid', 'a price'], ['quote.ask', 'a price'], ['quote.spread_points', 'an integer: ask less bid, in points — below zero on a crossed quote'],
   ['quote.tick_at_broker', 'a broker time: the quote’s last tick'], ['quote.read_at', 'an instant: when it was read'],
   ['forming_bar', 'the M1 bar of the minute now forming — never in bars.csv; null when not read'],
   ['forming_bar.time_broker', 'a broker time: its opening minute'],
@@ -114,7 +114,8 @@ export const STATE_FIELDS: readonly DocField[] = [
     ['opened_at', 'an instant'], ['closed_at', 'an instant, or null while open'], ['state', 'OPEN or CLOSED'], ['net', 'money, or null while open'],
     ['r', 'an R multiple with two decimals, or null'], ['mfe_r', 'the same, the most in its favour'], ['mae_r', 'the same, the most against it'],
     ...PLAY,
-    ['setup_named_after_close', 'true when its play was named after it closed; null with no play'], ['pyramid', 'its pyramid’s id, or null'], ['leg', 'an integer: its leg in the pyramid, or null'],
+    ['setup_named_after_close', 'true when its play was named after it closed; null with no play'],
+    ['pyramid', 'its pyramid’s id, `DEAL:<n>` — the ticket of its first leg’s opening deal — or null'], ['leg', 'an integer: its leg in the pyramid, or null'],
   ]),
   ['levels', 'levels another part of the journal computed for the day; null when none'],
   ['levels.computed_at_broker', 'a broker time'],
@@ -131,7 +132,7 @@ export const STATE_FIELDS: readonly DocField[] = [
   ['news.calendar', 'none, stale or fresh: the calendar MetaTrader’s recorder writes'], ['news.calendar_written_at', 'an instant, or null'],
   ['news.events', 'each event'],
   ...under('news.events[]', [
-    ['at_broker', 'a broker time'], ['at', 'an instant'], ['currency', 'three letters'], ['name', 'its name as the calendar gives it'], ['importance', 'HIGH or MEDIUM'],
+    ['at_broker', 'a broker time'], ['at', 'an instant'], ['currency', 'three letters'], ['name', 'its name as the calendar gives it, which may be empty'], ['importance', 'HIGH or MEDIUM'],
     ['window_from_broker', 'a broker time: the window around it begins'], ['window_to_broker', 'a broker time: it ends'],
   ]),
 ]
