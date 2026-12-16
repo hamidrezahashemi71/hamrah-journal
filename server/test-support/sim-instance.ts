@@ -1,7 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
-import net from 'node:net'
-import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -10,29 +8,29 @@ import { vi } from 'vitest'
 
 import { spawnReplay } from '../sim/replay-process.ts'
 import { exportText, SIM_ACCOUNT, type BarRow } from './bar-day.ts'
+import { reserveFetchablePort } from './fetchable-port.ts'
 
 /**
  * **A whole simulator for an integration test** (SIM-2): the replay with the EA's double and a SIM journal on it with
  * its live guard ON, started as `pnpm sim` starts them — every root a `mkdtemp`, every port the OS's, so nothing can
  * reach `data/`, 8787, 18813 or `pnpm sim`'s 8790/18823. Gold as the journal defines it; a $10,000.00 account.
+ *
+ * **Both ports are ones `fetch` will call** (D-1204, BATCH 10 session 4's found 1): this machine hands out low ports and
+ * 6665–6669 are on the Fetch Standard's list, so a replay told `0` once took 6666 and the journal's first read of it failed
+ * "bad port" — `sim-fills` and `sim-prop` red, green alone. Each port is chosen here through D-327's guard and named to
+ * the child, so each child starts once. `first` lets a test offer a refused port and see it passed over.
  */
 const MAIN = fileURLToPath(new URL('../main.ts', import.meta.url))
 const PRELOAD = pathToFileURL(fileURLToPath(new URL('../sim/sim-time.ts', import.meta.url))).href
 
 export interface SimInstance {
   readonly api: string
+  readonly ports: { readonly replay: number; readonly journal: number }
   readonly root: string
   readonly exportRoot: string
   get<T>(route: string): Promise<T>
   send<T>(method: 'POST' | 'PUT' | 'DELETE', route: string, body?: unknown): Promise<T>
   stop(): Promise<void>
-}
-
-export async function freePort(): Promise<number> {
-  const server = net.createServer()
-  const port = await new Promise<number>((resolve) => { server.listen(0, '127.0.0.1', () => { resolve((server.address() as AddressInfo).port) }) })
-  await new Promise<void>((resolve) => { server.close(() => { resolve() }) })
-  return port
 }
 
 const exited = (child: ChildProcess): Promise<void> => new Promise((resolve) => {
@@ -47,7 +45,12 @@ async function json<T>(response: Response): Promise<T> {
   return (text === '' ? undefined : JSON.parse(text)) as T
 }
 
-export async function startSimInstance(rows: readonly BarRow[], day: string, offsetMinutes: number): Promise<SimInstance> {
+/** A free port `fetch` will call, for a child to listen on — the simulator tests' one way to take a port (D-327, D-976, D-1204). */
+export const freePort = (): Promise<number> => reserveFetchablePort()
+
+export interface FirstPorts { readonly replay?: number; readonly journal?: number }
+
+export async function startSimInstance(rows: readonly BarRow[], day: string, offsetMinutes: number, first: FirstPorts = {}): Promise<SimInstance> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-sim-instance-'))
   const mt5 = path.join(root, 'mt5')
   const exec = path.join(mt5, 'exec')
@@ -60,8 +63,8 @@ export async function startSimInstance(rows: readonly BarRow[], day: string, off
     symbol: { name: 'XAUUSD', digits: 2, value_per_unit_minor: 10_000, contract_value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, max_lot: 10_000, currency_profit: 'USD', tick_value_symmetric: true },
   }))
   const journalRoot = path.join(root, 'journal')
-  const replay = await spawnReplay({ source: { config }, recorderFolder: mt5, port: 0, execFolder: exec, tokenFile: path.join(journalRoot, 'secrets', 'executor.json') })
-  const port = await freePort()
+  const replay = await spawnReplay({ source: { config }, recorderFolder: mt5, port: await reserveFetchablePort(first.replay), execFolder: exec, tokenFile: path.join(journalRoot, 'secrets', 'executor.json') })
+  const port = await reserveFetchablePort(first.journal)
   const journal = spawn(process.execPath, ['--import', PRELOAD, MAIN], {
     env: {
       ...process.env, HAMRAH_INSTANCE: 'SIM', HAMRAH_DATA_ROOT: journalRoot, PORT: String(port), HAMRAH_LIVE_GUARD: 'on',
@@ -93,6 +96,7 @@ export async function startSimInstance(rows: readonly BarRow[], day: string, off
   const api = `http://127.0.0.1:${String(port)}`
   return {
     api,
+    ports: { replay: replay.port, journal: port },
     root,
     exportRoot: path.join(journalRoot, 'exports'),
     get: async <T>(route: string): Promise<T> => json<T>(await fetch(`${api}${route}`)),

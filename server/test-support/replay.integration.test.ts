@@ -1,11 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { createServer } from 'node:net'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { brokerUnix, writeBarDay, type BarRow } from './bar-day.ts'
-import { FETCH_BAD_PORTS } from './fetchable-port.ts'
+import { FETCH_BAD_PORTS, freeRefusedPort } from './fetchable-port.ts'
 import { startTestReplay } from './replay.ts'
 
 /**
@@ -22,21 +21,9 @@ const rows: BarRow[] = Array.from({ length: 5 }, (_unused, minute): BarRow => ({
   time: at('01:05') + minute * 60, open: 402_000, high: 402_050, low: 401_950, close: 402_000, spread: 16,
 }))
 
-async function freeFetchBadPort(): Promise<number> {
-  for (const port of [...FETCH_BAD_PORTS].filter((candidate) => candidate >= 1024)) {
-    const free = await new Promise<boolean>((resolve) => {
-      const probe = createServer()
-      probe.once('error', () => { resolve(false) })
-      probe.listen(port, '127.0.0.1', () => { probe.close(() => { resolve(true) }) })
-    })
-    if (free) return port
-  }
-  throw new Error('no port fetch refuses is free on this machine — the case cannot be forced')
-}
-
 describe('startTestReplay on a port fetch refuses', () => {
   it('never starts the replay there: one start, so the first position is 5000001', async () => {
-    const bad = await freeFetchBadPort()
+    const bad = await freeRefusedPort()
     const day = writeBarDay(rows, DAY)
     const replay = await startTestReplay({ config: day.config }, {}, bad)
     try {

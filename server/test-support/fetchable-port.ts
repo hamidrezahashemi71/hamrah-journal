@@ -55,3 +55,19 @@ export async function reserveFetchablePort(first = 0): Promise<number> {
   await new Promise<void>((resolve) => { probe.close(() => { resolve() }) })
   return port
 }
+
+/**
+ * **A free port `fetch` refuses**, for a test to offer first and see refused (D-976; lifted from `replay.integration.test.ts`
+ * for the simulator's instance too, D-1204). `except` keeps two calls from naming the same one.
+ */
+export async function freeRefusedPort(except: readonly number[] = []): Promise<number> {
+  for (const port of [...FETCH_BAD_PORTS].filter((candidate) => candidate >= 1024 && !except.includes(candidate))) {
+    const free = await new Promise<boolean>((resolve) => {
+      const probe = createServer()
+      probe.once('error', () => { resolve(false) })
+      probe.listen(port, '127.0.0.1', () => { probe.close(() => { resolve(true) }) })
+    })
+    if (free) return port
+  }
+  throw new Error('no port fetch refuses is free on this machine — the case cannot be forced')
+}

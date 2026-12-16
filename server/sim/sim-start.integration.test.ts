@@ -1,7 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import fs from 'node:fs'
-import net from 'node:net'
-import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -12,6 +10,7 @@ import { openDb } from '../db/connection.ts'
 import { MIGRATIONS_DIR } from '../db/migrate.ts'
 import { dataPathsOf } from '../db/paths.ts'
 import { brokerUnix, writeBarDay, type BarDay } from '../test-support/bar-day.ts'
+import { reserveFetchablePort } from '../test-support/fetchable-port.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { startTestReplay, type TestReplay } from '../test-support/replay.ts'
@@ -33,12 +32,8 @@ function tempRoot(): string {
   return root
 }
 
-async function freePort(): Promise<number> {
-  const server = net.createServer()
-  const port = await new Promise<number>((resolve) => { server.listen(0, '127.0.0.1', () => { resolve((server.address() as AddressInfo).port) }) })
-  await new Promise<void>((resolve) => { server.close(() => { resolve() }) })
-  return port
-}
+/** A free port `fetch` will call: this machine hands out low ports, and 6665–6669 are on the Fetch Standard's list (D-1204). */
+const freePort = (): Promise<number> => reserveFetchablePort()
 
 interface Running {
   readonly child: ChildProcess
