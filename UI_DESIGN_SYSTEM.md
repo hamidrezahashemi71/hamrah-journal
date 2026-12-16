@@ -1562,7 +1562,8 @@ Source: `client/features/search/SearchPage.tsx`, `client/features/search/ResultG
 - **Where a row lands** (D-1178): a card — its day, the card unfolded, centred and flashed once (the feed's own go-to and
   ring, a day filter hiding it cleared first); a lesson — «درس‌ها», its row centred and flashed by the same flash; the
   address then drops `card=` / `lesson=` (replaced: Back and a reload do not flash again). A card no longer on its day:
-  one toast, «آن کارت دیگر در این روز نیست», and his filter left as it was.
+  one toast, «آن کارت دیگر در این روز نیست», and his filter left as it was; a lesson the library no longer holds, the same,
+  «آن درس دیگر در فهرست نیست» (UX-14 item 4, D-1200; `landingOn`, pure).
 - Esc goes back (the in-app back step; with no history, the journal). Never money: the answer carries no figure the
   journal computes (D13).
 - Don't: a second matching rule or fold in the page (the server's `matchItem` decides); a pop-up over the page; a date

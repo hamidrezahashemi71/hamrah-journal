@@ -21,6 +21,8 @@ const en = {
   empty: 'No lesson yet. Write one with «New lesson» (N), or bring in the suggested lessons — they arrive as drafts for you to review.',
   seeds: (count: number): string => `Suggested lessons (${String(count)})`,
   noneMatch: 'No lesson matches these filters.',
+  /** A search's address naming a lesson the library no longer holds (UX-14 item 4, D-1200) — §175 row 2, PROPOSED. */
+  lessonGone: 'That lesson is no longer in the list.',
   /** How many the filters leave, of all: «12 of 38». */
   shown: (shown: number, total: number): string => `${String(shown)} of ${String(total)}`,
   filters: {

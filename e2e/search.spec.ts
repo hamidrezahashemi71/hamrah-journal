@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { expect, test, type Page } from '@playwright/test'
 
 import { CARD_FILTER_STORAGE_KEY } from '../client/features/card-filter/storage.ts'
@@ -103,6 +105,11 @@ test('the magnifier from «درس‌ها» finds a lesson by its tag and lands o
   await expect(landed).toBeInViewport()
   await expect(landed).toHaveAttribute('data-flash', '')
   await expect(landed).not.toHaveAttribute('data-flash', '')
+  await expect(page).toHaveURL(/#\/lessons$/)
+
+  // An address naming a lesson the library no longer holds says so once, as a card's does (UX-14 item 4, D-1200).
+  await page.goto(`/#/lessons?lesson=${randomUUID()}`)
+  await expect(toastOf(page, 'lesson-gone').locator('[data-toast-text]')).toHaveText('That lesson is no longer in the list.')
   await expect(page).toHaveURL(/#\/lessons$/)
 })
 

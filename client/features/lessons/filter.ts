@@ -51,6 +51,15 @@ export function filterLessons(lessons: readonly Lesson[], filter: LessonFilter, 
 }
 
 /**
+ * **What a search's landing does on «درس‌ها»** (SEARCH-1, D-1178; UX-14 item 4, D-1200), with the library read: `gone` — a
+ * lesson no longer in it, said once; `unfilter` — in it but hidden by a filter, cleared first; `here` — in view to flash.
+ */
+export function landingOn(id: string, lessons: readonly Lesson[], shown: readonly Lesson[]): 'gone' | 'unfilter' | 'here' {
+  if (!lessons.some((lesson) => lesson.id === id)) return 'gone'
+  return shown.some((lesson) => lesson.id === id) ? 'here' : 'unfilter'
+}
+
+/**
  * The mentor chips: each mentor with a lesson in the status shown, and how many — counted before the words and the
  * trigger, so a chip's number does not jump while he types. The spec's seed mentors first, then the others as the
  * library first names them (`mentorsOf`).

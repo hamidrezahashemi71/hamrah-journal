@@ -12,7 +12,7 @@ import { isBareKey, isTypingIn, NEW_CARD_KEY } from '../cards/keymap.ts'
 import { useFlashTarget } from '../position-feed/index.ts'
 import type { ImportOutcome } from './api.ts'
 import { listLessons, readLessonTags, setLessonStatus } from './api.ts'
-import { filterLessons, mentorCounts, NO_FILTER, type LessonFilter, type TriggerFilter } from './filter.ts'
+import { filterLessons, landingOn, mentorCounts, NO_FILTER, type LessonFilter, type TriggerFilter } from './filter.ts'
 import { ImportDialog, ImportLines, useLessonImport } from './ImportDialog.tsx'
 import { useLessonForm } from './LessonFormHost.tsx'
 import { LessonRow } from './LessonRow.tsx'
@@ -88,9 +88,15 @@ function Library({ lessons, tags, shown: counted, land, onEdit }: { lessons: rea
   const chips = mentorCounts(lessons, filter.status)
   const option = (one: Tag) => <option key={one.id} value={one.id}>{tagLabel(one)}</option>
   const flash = useFlashTarget('data-lesson-id')
-  // A search's row lands here (D-1178): the row centred and flashed once — a filter hiding it cleared first, as a card's.
+  // A search's row lands here (D-1178): the row centred and flashed once — a filter hiding it cleared first, as a card's;
+  // a lesson no longer in the library said once, as a card no longer on its day (D-1200).
   useLanding(land === null ? null : { target: land, drop: { name: 'lessons' } }, (id) => {
-    if (lessons.some((one) => one.id === id) && !shown.some((one) => one.id === id)) setFilter(NO_FILTER)
+    const step = landingOn(id, lessons, shown)
+    if (step === 'gone') {
+      say({ key: 'lesson-gone', tone: 'info', text: words.lessonGone })
+      return
+    }
+    if (step === 'unfilter') setFilter(NO_FILTER)
     flash(id)
   })
 

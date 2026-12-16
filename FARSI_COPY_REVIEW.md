@@ -6742,10 +6742,11 @@ English is the source (O4). Said under the switch of «تصویر بازار» (
 | **1** | `refused.FOLDER` | an ON press refused because the folder changed since the page read it — the switch is read again, and its line names the new folder | The folder has changed — the line now names the new one. Read it, then switch on again. | پوشه تغییر کرده — متن حالا پوشهٔ تازه را نام می‌برد. آن را بخوانید و دوباره روشن کنید. |
 | **2** | `refused.NO_FOLDER` | an ON press refused because no folder may be written to — and, in place of the line, whenever that is so | There is no folder the snapshot may be written to now, so it cannot be switched on. | اکنون پوشه‌ای نیست که تصویر بازار در آن نوشته شود، پس روشن نمی‌شود. |
 
-## 175. UX-14 — the week's small display corrections (D-1198 …) — **row 1 APPROVED by the owner, 2026-12-07 15:45** (UX-14 item 1, Q2 = A: his own letters, one in Farsi and two in English — final, not asked again); built in BATCH 10, session 4
+## 175. UX-14 — the week's small display corrections (D-1198 … D-1200) — **row 1 APPROVED by the owner, 2026-12-07 15:45** (UX-14 item 1, Q2 = A: his own letters, one in Farsi and two in English — final, not asked again); **row 2 PROPOSED** (UX-14 item 4, recorded with its default by the SIZE RULE on 2026-12-14 19:35 — shown to him once, in this build's report); built in BATCH 10, session 4
 
 English is the source (O4). The month strip's cells say their weekday; the date — Gregorian and Jalali — stays in each cell's tooltip and accessible name (§1, §68). The Farsi takes one letter a day, the English two; the keys are `getUTCDay()`'s words, as the simulator's own `weekdays` (§83).
 
 | # | key | where | English | Farsi |
 |---|---|---|---|---|
 | **1** | `days.weekdays` (`client/features/journal/locale/`) | the month strip, each cell's own text — Sunday to Saturday | Su · Mo · Tu · We · Th · Fr · Sa | ی · د · س · چ · پ · ج · ش |
+| 2 | `lessonGone` (`client/features/lessons/locale/`) | «درس‌ها», a toast once, when a search's address names a lesson the library no longer holds — as §169 row 16's card | That lesson is no longer in the list. | آن درس دیگر در فهرست نیست. |

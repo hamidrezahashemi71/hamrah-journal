@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Lesson } from '../../../shared/schemas/lesson.ts'
-import { filterLessons, mentorCounts, NO_FILTER } from './filter.ts'
+import { filterLessons, landingOn, mentorCounts, NO_FILTER } from './filter.ts'
 import { charactersLeft, draftOf, editOf, newDraft, withTrigger } from './lessonDraft.ts'
 
 /**
@@ -45,6 +45,14 @@ describe('the library’s filters', () => {
   it('counts each mentor’s lessons in the status shown, the spec’s seed mentors first — never with a chip of none', () => {
     expect(mentorCounts(library, null)).toEqual([{ mentor: 'Brooks', count: 1 }, { mentor: 'Jeff Holden (SMB)', count: 2 }, { mentor: 'Toma', count: 1 }])
     expect(mentorCounts(library, 'DRAFT')).toEqual([{ mentor: 'Jeff Holden (SMB)', count: 2 }])
+  })
+
+  it('lands a search on a lesson in view, clears a filter hiding one first, and says a lesson the library no longer holds is gone', () => {
+    const drafts = filterLessons(library, { ...NO_FILTER, status: 'DRAFT' })
+    const [shown, hidden] = [drafts[0]?.id ?? '', library[0]?.id ?? '']
+    expect(landingOn(shown, library, drafts)).toBe('here')
+    expect(landingOn(hidden, library, drafts)).toBe('unfilter')
+    expect(landingOn(lesson().id, library, drafts)).toBe('gone')
   })
 })
 
