@@ -6751,7 +6751,7 @@ English is the source (O4). The month strip's cells say their weekday; the date 
 | **1** | `days.weekdays` (`client/features/journal/locale/`) | the month strip, each cell's own text — Sunday to Saturday | Su · Mo · Tu · We · Th · Fr · Sa | ی · د · س · چ · پ · ج · ش |
 | 2 | `lessonGone` (`client/features/lessons/locale/`) | «درس‌ها», a toast once, when a search's address names a lesson the library no longer holds — as §169 row 16's card | That lesson is no longer in the list. | آن درس دیگر در فهرست نیست. |
 
-## 176. COL-HIDE-1 — the day page's three columns, hidden and shown (D-1206) — **PROPOSED** (shown to him in GATE 2 session 1's report); built in GATE 2, session 1
+## 176. COL-HIDE-1 — the day page's three columns, hidden and shown (D-1206) — **APPROVED by the owner, 2026-12-17 03:40** (shown to him in GATE 2 session 1's report; recorded in the queue by GATE 2 session 2); built in GATE 2, session 1
 
 English is the source (O4). Each of the day page's three columns — the clock before the day, the day, the side column after it — has one control at its head that hides it; a hidden column leaves a strip with the press that brings it back, named for the column. Rows 1 and 2's sentences are the brief's own (his words of 2026-12-15 17:00 asked for the columns to hide; the brief wrote both lines in both languages). Rows 3–5 are proposed: no word for these areas was approved before — «ساعت» and «روز» are the clock's and the day's plain names; «کناری» names the column by its place, as his screenshot marked it, because its boxes have no one name. They stand inside row 2: «نمایش ستون ساعت», «نمایش ستون روز», «نمایش ستون کناری».
 

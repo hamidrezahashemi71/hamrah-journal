@@ -89,6 +89,16 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > (phase 2 is a new login, a new journal account), payouts, a firm's news and EA rules, recomputing a past day (no equity
 > is kept), and any stored balance or equity.
 >
+> **His risk frame per symbol is in, by the owner's brief and rulings of 2026-12-16** (RISK-FRAME-1, D-1207, D-1208;
+> migration 0094): two numbers per instrument row, typed in Settings → «حساب» → «ریسک هر نماد» — the most one trade on the
+> symbol may risk **to its stop**, and the most the symbol may lose in a broker day — each a percentage of the day-start
+> balance, empty for none, and **never above the account's own limit** (the smaller of the two is judged). R4, S3's symbol
+> clause, «پنل»'s sizing, R11's allowance, the position checks and the plan form's default judge by the per-trade figure;
+> **R33** «سقف ضرر روزانهٔ نماد» warns at level 2, once a broker day, when a symbol's **realized** loss reaches its day cap,
+> and the panel's room on it is the smaller of R9's and what the cap has left. Nobody seeds a frame (C14). **Still out:** a
+> live order removed when its symbol reaches the cap (that needs an EA version), a per-symbol ceiling in the EA (MaxRiskPct
+> stays one global number, D-1208), and — until RISK-FRAME-1 session 2 — the pending orders at the send and S4's symbol clause.
+>
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
 >

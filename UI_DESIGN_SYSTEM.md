@@ -969,6 +969,13 @@ Source: `client/features/settings/SettingsCategories.tsx`, `client/features/sett
 - **A block's title is a `<legend>` on its border** — a `<fieldset>`, so the block is a group of that name (UX-12B item 00;
   «حساب»'s guard, day rules and rules' banner too, his ruling of 2026-12-01). The account's facts, under its name, have no title.
 - The account a category is about is the page's picker, over the pane wherever a block is one account's.
+- **«ریسک هر نماد»** (RISK-FRAME-1, D-1207; `client/features/settings/symbol-risk/`): in «حساب», after «قوانین پراپ», a row
+  per instrument of the picked account — the symbol left to right (`<bdi dir="ltr">`) over its two boxes, «ریسک هر معامله (%)»
+  and «سقف ضرر روزانه (%)», the settings' own steppers at two decimals, empty for none; the first's placeholder is the
+  account's limit, the second's «—». A risk above the account's limit cautions under its box and still saves (the account's
+  applies); a risk above its row's day cap, or a box that is not a percentage, is the box's error and keeps «ذخیره» shut.
+  Saved by the category's «ذخیره»: each changed row through its own route in the order shown, stopping at the first that
+  fails, every box keeping what he typed, the rows read again whatever the outcome. No instrument: the root-cause line.
 - Don't: a block with its own «ذخیره» unless it holds a secret or saves by rows; a second home for a setting.
 
 ### Status checklist («آیا همه‌چیز وصل است؟»)
@@ -988,8 +995,8 @@ Source: `client/features/terminal/checklist/Checklist.tsx`, `client/features/ter
 Source: `client/features/terminal/checklist/NoInstrument.tsx`
 - When several places would each show a symptom of ONE cause, each shows the cause instead, as one line with one
   button to where it is fixed (D-833). In the day view it is said **once**, on the strip, and the other day-view
-  places say nothing of their own; a dialog of its own (the sync panel, a card form) and a hint (price alerts, the
-  review) each say the same line. Claimed only when the cause is known — never while its read loads or after it failed.
+  places say nothing of their own; a dialog of its own (the sync panel, a card form), a hint (price alerts, the
+  review) and Settings' «ریسک هر نماد» (RISK-FRAME-1) each say the same line. Claimed only when the cause is known — never while its read loads or after it failed.
 - Today it has one cause: **no instrument on the account**. Don't: a fifth way of saying it; a line with two buttons.
 
 ### Source label and «قواعد اجرا» (PLAN-3)
@@ -1006,6 +1013,12 @@ Source: `client/features/plan-build/PlanBuildParts.tsx`, `client/features/plan-b
   while it does, and a small line «2R: <price>» sits under the box — shown, never stored, nothing focusable (S3).
 - **A prep level's plan** opens with every box empty (UX-8 A1): the approximate figures are words in its text, so no
   label is drawn until a figure is typed.
+- **The risk % a symbol's frame gives** (RISK-FRAME-1, D-1207, Q1 = A; `client/features/cards/risk/defaultRisk.ts`): a new
+  plan on a symbol he framed starts at the smaller of its figure and the account's limit, and says «پیش‌فرض نماد» under the
+  risk row, on the line of the lots' source label (`RiskDefaultNote`, text only, nothing focusable) — the calculator under
+  its %. The percent follows the default while it still reads it (a symbol picked after the form opened, another after a
+  reset, a late account) and is his once he types a percent or a size: the label goes. No frame: 1.00 %, never above the
+  account's limit, and no label. A saved plan's own percent never moves.
 - Don't: a source only in a tooltip; a label on an empty box; a plan figure with neither a source nor «دستی».
 
 ### «تکثیر» — a plan duplicated in one press (PLAN-DUP-1)
@@ -1180,6 +1193,10 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   window's own sentences (§4 «Tip»).
 - **The figures of the send dialog's rows are isolated left to right** (`ltr`, D-163; GUARD-BOX-1's ask): money and R:R, in
   both languages, in the dialog, the change's dialog and the plan form alike.
+- **S3 on a symbol he framed names both of its figures** (RISK-FRAME-1, D-1207; FARSI §177 rows 8–9): the risk to the stop
+  against the symbol's per-trade cap, and the risk with both commissions against the account's — so the dialog never shows
+  two risk figures without saying which is which. Its ✖ says which cap; with no limit on the account, the ✓ is its first
+  clause alone; a symbol with no frame keeps the one figure, as before. «اصلاح» opens on the risk %.
 - **An ended order on a compact row** (ORDER-END-1 part 1): «فشرده» draws no line, so one `square` glyph (12 px, the secondary ink)
   stands after the kind's name, inside its chip — which the actions never cover (D-762) — named and tipped by the line's own
   words («برداشته شد: Bid به 3564.50 رسید · 13:10 بروکر»). Nothing while the order is live (the primary says that), nor in the
