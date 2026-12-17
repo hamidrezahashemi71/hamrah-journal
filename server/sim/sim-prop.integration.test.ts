@@ -9,7 +9,8 @@ import { readyAccount, startSimInstance, until, type SimInstance } from '../test
 /**
  * **PROP-2 on simulated equity, and a plan the market never reached** (SIM-2 brief items 4 and 5, D-746): the same
  * whole simulator as `sim-fills`, over two days. Two plans are sent on Wednesday 2025-03-12: A fills on the 01:10 dip
- * and is then $25.00 down while gold sits at 2896.00; B, at 2880.00, is never reached.
+ * and is then $25.00 down while gold sits at 2896.00; B, a sell at 2920.00, is never reached — a sell, since S10 refuses a
+ * second long gold order while A's waits (RISK-FRAME-1, D-1209); its risk and R:R are the long at 2880.00's it replaced.
  *
  * - **R30** — a SIM account may carry the firm's limits: a daily drawdown of 0.10 % of the day's start balance
  *   ($10.00) is breached by A's floating loss, read from the replay's equity — the guard's code unchanged.
@@ -42,11 +43,11 @@ const PLAN = { kind: 'PLAN', day: DAY, symbol: 'XAUUSD', direction: 'LONG', volu
 describe('a SIM account with the firm’s limits', () => {
   it('R30 fires on the simulated equity; on the next day the unreached order has EXPIRED, and MISSED works as in his journal', async () => {
     const accountId = await readyAccount(sim)
-    const create = (entry: number, stop: number, target: number): Promise<{ id: string }> => sim.send<{ id: string }>('POST', '/api/cards', {
-      ...PLAN, account_id: accountId, entry_price_scaled: entry, stop_price_scaled: stop, target_price_scaled: target,
+    const create = (entry: number, stop: number, target: number, direction: 'LONG' | 'SHORT' = 'LONG'): Promise<{ id: string }> => sim.send<{ id: string }>('POST', '/api/cards', {
+      ...PLAN, direction, account_id: accountId, entry_price_scaled: entry, stop_price_scaled: stop, target_price_scaled: target,
     })
     const reached = await create(289_850, 289_000, 291_000)
-    const never = await create(288_000, 287_000, 290_000)
+    const never = await create(292_000, 293_000, 290_000, 'SHORT')
     const unsent = await create(288_500, 287_500, 290_500)
     for (const plan of [reached, never]) {
       await until(() => sim.get<{ verdict: { sendable: boolean } }>(`/api/executor/plans/${plan.id}/preflight`), (answer) => answer.verdict.sendable, 'sendable')

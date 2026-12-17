@@ -4,7 +4,7 @@ import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './gates-en.ts'
 
-/** The send dialog's nine rows, S1–S9 (`gates-en.ts`) — `FARSI_COPY_REVIEW.md` §82, APPROVED; each later row names its own section. */
+/** The send dialog's ten rows, S1–S10 (`gates-en.ts`) — `FARSI_COPY_REVIEW.md` §82, APPROVED; each later row names its own section. */
 const gates: Words<typeof en> = {
   complete: '✓ پلن کامل است',
   incomplete: (missing: string) => `✖ پلن کامل نیست: ${missing}`,
@@ -38,6 +38,12 @@ const gates: Words<typeof en> = {
   pendingUnpriced: (symbol: string): ReactNode => sentence('✖ نامعلوم — نماد ', ltr(symbol), ' اینجا تعریف قیمت ندارد'),
   pendingScale: (ticket: string, symbol: string): ReactNode => sentence('✖ نامعلوم — مقیاس قیمت سفارش ', ltr(ticket), ' با تعریف ', ltr(symbol), ' یکی نیست'),
   positionsMoved: '✖ نامعلوم — پوزیشنی پس از آخرین خواندن نگهبان باز شده؛ چند ثانیهٔ دیگر دوباره باز کنید',
+  // S10 (D-1209) — FARSI §178 rows 18–20, APPROVED 2026-12-17 22:35; the sides are the existing «خرید» / «فروش».
+  stackOk: (side: string, symbol: string): ReactNode => sentence(`✓ پله یا سفارش ${side} `, ltr(symbol), ' پیش از سربه‌سر نیست'),
+  legBeforeBe: (side: string, symbol: string, ticket: string): ReactNode => sentence(`✖ پلهٔ ${side} `, ltr(symbol), ' (', ltr(ticket), ') هنوز سربه‌سر نشده'),
+  orderLive: (side: string, symbol: string, ticket: string): ReactNode => sentence(`✖ سفارش ${side} `, ltr(symbol), ' زنده است (', ltr(ticket), ') — تا سربه‌سر، یک پله'),
+  sides: { LONG: 'خرید', SHORT: 'فروش' },
+  sidesTitle: { LONG: 'خرید', SHORT: 'فروش' },
   dailyLimit: '✖ حد ضرر روزانه پر شده',
   propOk: '✓ سقف‌های پراپ جا دارند',
   propUnset: '✓ قانون پراپی تنظیم نشده',

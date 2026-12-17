@@ -9,7 +9,7 @@ import { formatHeartbeat } from '../../shared/executor/protocol.ts'
 import type { SendVerdict } from '../../shared/executor/send-gates.ts'
 import { evaluate } from '../../shared/live-guard/evaluate.ts'
 import type { GuardFacts } from '../../shared/live-guard/facts.ts'
-import { deal, facts, NOON } from '../../shared/live-guard/test-facts.ts'
+import { deal, facts, NOON, position } from '../../shared/live-guard/test-facts.ts'
 import type { TerminalOrder, TerminalPosition } from '../../shared/schemas/terminal.ts'
 import { executorRoutes } from '../http/executor-routes.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
@@ -30,7 +30,8 @@ import { createExecutorTokenStore } from './token-store.ts'
  * **A send while MetaTrader holds orders waiting** (RISK-FRAME-1 session 2, D-1209; the plan's §1.4, §8) — the route reads the
  * terminal at the press, and a ✖ writes nothing: no request file, no ledger row. The EA is played by nobody here: nothing goes
  * near his MetaTrader folder (rule 18). The live guard's fixture day; the plan risks 52.00 (50.00 to the stop, two 1.00
- * commissions); the firm's open-risk limit 0.60 % → 60.00, so one more order of the same size leaves no room for it.
+ * commissions); the firm's open-risk limit 0.60 % → 60.00, so one more order of the same size leaves no room for it. S10 at the
+ * press: a second leg or order of the symbol and side before break-even is refused, named (D-1209, the plan's §1.5).
  */
 const LOGIN = 96_440
 const NOW = new Date((NOON - 180 * 60) * 1000)
@@ -74,13 +75,14 @@ const app = (terminal: CountingTerminal) => new Hono().route('/api/executor', ex
   db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => NOW,
   randomBytes: () => Uint8Array.from([5, 9, 2, 3, 4, 5, 6, 7]), quotes: NO_QUOTES, terminal,
 }))
-const planId = (): string => createCard(temp.db, makeCard(accountId, PLAN), BY_OWNER).id
+const SHORT = { ...PLAN, direction: 'SHORT', stop_price_scaled: 416_000, target_price_scaled: 413_000 } as const
+const planId = (card: typeof PLAN | typeof SHORT = PLAN): string => createCard(temp.db, makeCard(accountId, card), BY_OWNER).id
 const requests = (): string[] => fs.readdirSync(folder).filter((name) => name.startsWith('req-'))
 type Refusal = { verdict: SendVerdict }
 const rowOf = (body: Refusal, gate: string) => body.verdict.rows.find((row) => row.gate === gate)
 
-async function press(terminal: CountingTerminal): Promise<{ status: number; body: Refusal }> {
-  const response = await app(terminal).request(`/api/executor/plans/${planId()}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+async function press(terminal: CountingTerminal, card: typeof PLAN | typeof SHORT = PLAN): Promise<{ status: number; body: Refusal }> {
+  const response = await app(terminal).request(`/api/executor/plans/${planId(card)}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
   return { status: response.status, body: (await response.json()) as Refusal }
 }
 
@@ -96,6 +98,7 @@ describe('a send with MetaTrader read at the press', () => {
     const { status, body } = await press(flatTerminal(LOGIN, { orders: [HAND] }))
     expect(status).toBe(409)
     expect(rowOf(body, 'S5')).toEqual({ gate: 'S5', pass: false, reason: { key: 'pending-low', n: 1, sum_minor: 5_200, risk_minor: 5_200, limit_minor: 6_000 } })
+    expect(rowOf(body, 'S10')).toEqual({ gate: 'S10', pass: false, reason: { key: 'order-live', side: 'LONG', symbol: 'XAUUSD', ticket: 'ORDER:375371967' } })
     expect(requests()).toEqual([])
     expect(listAllExecutorOrders(temp.db)).toEqual([])
   })
@@ -126,5 +129,30 @@ describe('a send with MetaTrader read at the press', () => {
   it('another account’s terminal: ✖, naming the login it is', async () => {
     const { body } = await press(flatTerminal(61_000_001))
     expect(rowOf(body, 'S5')?.reason).toEqual({ key: 'wrong-login', login: 61_000_001 })
+    expect(rowOf(body, 'S10')?.reason).toEqual({ key: 'wrong-login', login: 61_000_001 })
+  })
+})
+
+describe('S10 at the press — one leg at a time on a symbol and side, until break-even', () => {
+  it('2026-12-16: the next long gold plan while the first is sent and not yet answered — ✖ naming it by its comment; a short one is not S10’s', async () => {
+    const terminal = flatTerminal(LOGIN)
+    expect((await press(terminal)).status).toBe(201)
+    const [first] = listAllExecutorOrders(temp.db)
+    const second = await press(terminal)
+    expect(second.status).toBe(409)
+    expect(rowOf(second.body, 'S10')).toEqual({ gate: 'S10', pass: false, reason: { key: 'order-live', side: 'LONG', symbol: 'XAUUSD', ticket: `H#${first?.id ?? ''}` } })
+    expect(rowOf((await press(terminal, SHORT)).body, 'S10')).toEqual({ gate: 'S10', pass: true, reason: { key: 'stack-ok', side: 'SHORT', symbol: 'XAUUSD' } })
+    expect([requests(), listAllExecutorOrders(temp.db)].map((written) => written.length)).toEqual([1, 1])
+  })
+
+  it('2026-12-15: a long gold leg with its stop below its entry — ✖ naming it, nothing written; at break-even, sent', async () => {
+    const leg = position({ ticket: 'POSITION:415203304', entry_scaled: 415_000, stop_scaled: 414_000, volume_lots_hundredths: 1 })
+    const seen: TerminalPosition = { ticket: leg.ticket, symbol: 'XAUUSD', direction: 'LONG', volume_lots_hundredths: 1, price_scale: 100, entry_scaled: 415_000, stop_scaled: 414_000, target_scaled: null }
+    judged = judgedOf(facts({ positions: [leg] }))
+    const before = await press(flatTerminal(LOGIN, { positions: [seen] }))
+    expect([before.status, rowOf(before.body, 'S10')?.reason]).toEqual([409, { key: 'leg-before-be', side: 'LONG', symbol: 'XAUUSD', ticket: 'POSITION:415203304' }])
+    expect(requests()).toEqual([])
+    judged = judgedOf(facts({ positions: [{ ...leg, stop_scaled: 415_000 }] }))
+    expect((await press(flatTerminal(LOGIN, { positions: [{ ...seen, stop_scaled: 415_000 }] }))).status).toBe(201)
   })
 })

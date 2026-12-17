@@ -8,7 +8,7 @@ import { NO_ORDERS, ownOrdersOf } from './plan-orders.ts'
 import { sendGates, type GateId, type SendFacts, type SendPlan } from './send-gates.ts'
 
 /**
- * **S1–S9, each red and each green** (spec §4.1, EXEC-1 item 3), worked against the live guard's own fixture account:
+ * **S1–S10, each red and each green** (spec §4.1, EXEC-1 item 3; S10's own cases in `stack-gate.test.ts`), worked against the live guard's own fixture account:
  * 10,000.00 at the day's start, 2 % daily limit (200.00), 1 % per trade (100.00), gold at 100.00 per point per lot.
  *
  * The plan: long 0.05 lot XAUUSD, entry 4150.00, stop 4140.00, target 4170.00 → 50.00 to the stop, plus two sides of a
@@ -41,9 +41,9 @@ const NOTHING_WAITING: SendFacts['pendings'] = { read: { state: 'read', login: 9
 const gate = (verdict: ReturnType<typeof sendGates>, id: GateId) => verdict.rows.find((row) => row.gate === id)
 
 describe('the plan that may go', () => {
-  it('passes all nine, and names its risk with the exit cost', () => {
+  it('passes all ten, and names its risk with the exit cost', () => {
     const verdict = sendGates(input())
-    expect(verdict.rows.map((row) => [row.gate, row.pass])).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'].map((id) => [id, true]))
+    expect(verdict.rows.map((row) => [row.gate, row.pass])).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10'].map((id) => [id, true]))
     expect(verdict.sendable).toBe(true)
     expect(verdict.risk_minor).toBe(5_200)
   })
@@ -65,10 +65,10 @@ describe('S1 — complete, on its sides, open, today', () => {
     expect(gate(sendGates(input({ today: null })), 'S1')?.pass).toBe(false)
   })
   // UX-8 A2 (D-978). Red-proof, this file alone: the `awaiting-trigger` line taken out of `s1` — the whole plan went.
-  it('refuses a prep-born plan before «تریگر زد», however whole its figures, and says that first — the rows stay nine', () => {
+  it('refuses a prep-born plan before «تریگر زد», however whole its figures, and says that first — the rows stay ten', () => {
     const verdict = sendGates(input({ plan: { ...PLAN, awaiting_trigger: true } }))
     expect(gate(verdict, 'S1')).toEqual({ gate: 'S1', pass: false, reason: { key: 'awaiting-trigger' } })
-    expect([verdict.sendable, verdict.rows.length]).toEqual([false, 9])
+    expect([verdict.sendable, verdict.rows.length]).toEqual([false, 10])
     expect(gate(sendGates(input({ plan: { ...PLAN, awaiting_trigger: true, target_price_scaled: null } })), 'S1')?.reason).toEqual({ key: 'awaiting-trigger' })
   })
 })
@@ -203,10 +203,10 @@ describe('S9 — his switch and the token', () => {
 })
 
 describe('absent facts are ✖, never ✓', () => {
-  it('with no judging, S3–S6 and S8 refuse; S1, S2, S7 and S9 still read the plan', () => {
+  it('with no judging, S3–S6, S8 and S10 refuse; S1, S2, S7 and S9 still read the plan', () => {
     const verdict = sendGates(input({ judged: null }))
     expect(verdict.sendable).toBe(false)
-    expect(verdict.rows.filter((row) => !row.pass).map((row) => row.gate)).toEqual(['S3', 'S4', 'S5', 'S6', 'S8'])
+    expect(verdict.rows.filter((row) => !row.pass).map((row) => row.gate)).toEqual(['S3', 'S4', 'S5', 'S6', 'S8', 'S10'])
     expect(verdict.risk_minor).toBeNull()
   })
   it('a budget set but its use unknown — a position with no stop — is not room', () => {

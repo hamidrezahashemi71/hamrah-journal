@@ -29,7 +29,7 @@ export interface Preflight {
   readonly chart_lines: ChartLevelLines
 }
 
-/** A ✖ at the press: the rows as they stand now, S1–S9 and his conditions (UX-10C). */
+/** A ✖ at the press: the rows as they stand now, S1–S10 and his conditions (UX-10C). */
 export interface Refusal {
   readonly verdict: SendVerdict
   readonly conditions: ConditionVerdict

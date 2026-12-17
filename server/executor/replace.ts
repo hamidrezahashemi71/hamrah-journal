@@ -15,7 +15,7 @@ import { preflight, send, type ExecutorDeps, type PressReads, type Refused } fro
  * 11, his ruling of 2026-11-19 13:20: "no OrderModify, the EA untouched, no recompile"; UX-11A2, D-1036). The server
  * does both halves, so the press does not hang on the browser:
  *
- * 1. **Judged as a send, now** — every gate S1–S9 and his conditions, with this order set aside as if it had ended (S7
+ * 1. **Judged as a send, now** — every gate S1–S10 and his conditions, with this order set aside as if it had ended (S7
  *    would otherwise refuse the plan for it). A ✖ refuses here, and **nothing is written: the order stays live**.
  * 2. **His cancel**, `reason=OWNER` on the wire (the EA's reasons are a fixed list) — the same writer «لغو سفارش» uses.
  * 3. **Its end awaited in the ledger**, which the loop's pass writes from the EA's answers (~6 s while both run), for at

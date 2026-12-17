@@ -6,7 +6,7 @@ import settle from './settle-en.ts'
 
 /**
  * The plan executor on the journal's side (EXEC-1) — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23); its Q1 («برداشته شد») is open. The button and dialog on a
- * #plan, every gate S1–S9, every status of a sent order and every refusal code the EA can answer, the Settings section.
+ * #plan, every gate S1–S10, every status of a sent order and every refusal code the EA can answer, the Settings section.
  * Figures arrive formatted: money as the app writes it, R:R and percentages in Latin digits.
  */
 const words = {

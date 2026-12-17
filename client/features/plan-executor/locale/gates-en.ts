@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 
 /**
- * **The send dialog's nine rows, S1–S9** (EXEC-1) — one half of `en.ts` and its own file since EXEC-SENT-1 (its session 3's
+ * **The send dialog's ten rows, S1–S10** (EXEC-1; S10 RISK-FRAME-1, D-1209) — one half of `en.ts` and its own file since EXEC-SENT-1 (its session 3's
  * pay-off: the pair stood at 231 / 228 lines), in `plan-executor`'s table as `gates`. Figures arrive formatted;
  * money and R:R are isolated left to right (`ltr`, GUARD-BOX-1's ask): in a Farsi sentence «52.00 USD» read «USD 52.00».
  */
@@ -41,6 +41,12 @@ const gates = {
   pendingUnpriced: (symbol: string): ReactNode => sentence('✖ Unknown — ', ltr(symbol), ' has no price definition here'),
   pendingScale: (ticket: string, symbol: string): ReactNode => sentence('✖ Unknown — order ', ltr(ticket), '’s price scale differs from ', ltr(symbol), '’s definition'),
   positionsMoved: '✖ Unknown — a position opened since the guard’s last read; open this again in a few seconds',
+  // S10 (D-1209), FARSI §178 rows 18–20, APPROVED: one leg at a time on a symbol and side until break-even. `side` is `sides`'.
+  stackOk: (side: string, symbol: string): ReactNode => sentence(`✓ No ${side} `, ltr(symbol), ' leg or order before break-even'),
+  legBeforeBe: (side: string, symbol: string, ticket: string): ReactNode => sentence(`✖ ${side} `, ltr(symbol), ' leg ', ltr(ticket), ' is not at break-even'),
+  orderLive: (side: string, symbol: string, ticket: string): ReactNode => sentence(`✖ A ${side} `, ltr(symbol), ' order is live (', ltr(ticket), ') — one leg at a time until break-even'),
+  sides: { LONG: 'buy', SHORT: 'sell' },
+  sidesTitle: { LONG: 'Buy', SHORT: 'Sell' },
   dailyLimit: '✖ The daily loss limit is reached',
   propOk: '✓ The prop firm’s limits have room',
   propUnset: '✓ No prop firm limit is set',

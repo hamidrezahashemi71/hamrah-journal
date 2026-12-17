@@ -53,7 +53,7 @@ export function SendButton({ plan }: { plan: Card }) {
 }
 
 /**
- * **The confirm dialog**: every number that will be sent, then every gate S1–S9 with ✓ or ✖ (spec §4.1). A ✖ keeps
+ * **The confirm dialog**: every number that will be sent, then every gate S1–S10 with ✓ or ✖ (spec §4.1). A ✖ keeps
  * «ارسال» disabled and writes nothing; the server judges every gate again at the press, so a row that turned red
  * while the dialog was open refuses the send and is redrawn.
  *

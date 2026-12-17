@@ -125,11 +125,13 @@ describe('the time — always present', () => {
     expect(fs.readFileSync(path.join(folder, requests()[0] ?? ''), 'utf8')).not.toContain('cancel_')
   })
 
-  it('his minutes, or his HH:MM on the broker’s clock — written as the row says', async () => {
-    const minutes = (await (await send({ minutes: '30' })).json()) as ExecutorOrder
-    expect([minutes.expires_broker, requestOf(minutes).expires_broker]).toEqual(['2026-10-12T12:30:00', '2026-10-12T12:30:00'])
-    const clock = (await (await send({ until: '12:45' })).json()) as ExecutorOrder
-    expect([clock.expires_broker, requestOf(clock).expires_broker]).toEqual(['2026-10-12T12:45:00', '2026-10-12T12:45:00'])
+  // One send a case here and below: S10 (D-1209) refuses a second long gold plan while the first still waits for the EA.
+  it.each([
+    ['his minutes', { minutes: '30' }, '2026-10-12T12:30:00'],
+    ['his HH:MM on the broker’s clock', { until: '12:45' }, '2026-10-12T12:45:00'],
+  ] as const)('%s — written as the row says', async (_how, conditions, expires) => {
+    const order = (await (await send(conditions)).json()) as ExecutorOrder
+    expect([order.expires_broker, requestOf(order).expires_broker]).toEqual([expires, expires])
   })
 
   it('refused — no row, no file — before now, under five minutes, or past the trading day’s end; never moved to tomorrow', async () => {
@@ -142,6 +144,9 @@ describe('the time — always present', () => {
   it('past the 60 minutes the rule gives, up to the day’s end: his time, written with the order’s own end (UX-11A2 item 6)', async () => {
     const late = (await (await send({ until: '23:45' })).json()) as ExecutorOrder
     expect([late.expires_broker, requestOf(late).expires_broker, late.expires_at]).toEqual(['2026-10-12T23:45:00', '2026-10-12T23:45:00', '2026-10-12T20:45:00.000Z'])
+  })
+
+  it('past the 60 minutes in his minutes', async () => {
     const long = (await (await send({ minutes: '61' })).json()) as ExecutorOrder
     expect(long.expires_broker).toBe('2026-10-12T13:01:00')
   })
@@ -200,12 +205,17 @@ describe('how the time is kept — the EA’s report, kept with the row (his Q2)
     expect(order.expiry_kind).toBe(kind)
   })
 
-  it('not known with no report, a stale one, another login’s, or a symbol it does not list', async () => {
+  const reports: [string, () => void][] = [
+    ['no report', () => undefined],
+    ['a stale one', () => { expiryReport('SPECIFIED', 31_000) }],
+    ['another login’s', () => { expiryReport('SPECIFIED', 5_000, 12_345) }],
+  ]
+  it.each(reports)('not known with %s', async (_how, report) => {
+    report()
     expect(((await (await send({})).json()) as ExecutorOrder).expiry_kind).toBeNull()
-    expiryReport('SPECIFIED', 31_000)
-    expect(((await (await send({})).json()) as ExecutorOrder).expiry_kind).toBeNull()
-    expiryReport('SPECIFIED', 5_000, 12_345)
-    expect(((await (await send({})).json()) as ExecutorOrder).expiry_kind).toBeNull()
+  })
+
+  it('not known for a symbol the report does not list', async () => {
     expiryReport('SPECIFIED', 5_000, LOGIN, 'XAUUSD.r') // the EA lists its symbols, and this plan's is not one of them
     expect(((await (await app().request(`/api/executor/plans/${plan().id}/preflight`)).json()) as Body).conditions.rows.at(-1)?.reason).toEqual({ key: 'kind', kind: null })
   })

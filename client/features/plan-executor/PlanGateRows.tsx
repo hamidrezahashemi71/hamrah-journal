@@ -61,7 +61,7 @@ export function PlanGateRows({ answer, currency, entryFar = null }: { answer: Pl
 }
 
 /**
- * **The send dialog's nine rows, S1–S9, ✓ or ✖** (EXEC-1, spec §4.1) — and what a row offers beside or under it: «اصلاح» on a ✖
+ * **The send dialog's ten rows, S1–S10, ✓ or ✖** (EXEC-1, spec §4.1; S10 RISK-FRAME-1, D-1209) — and what a row offers beside or under it: «اصلاح» on a ✖
  * a box of the plan can change (PLAN-2, D-767), and under S7's ✖ of a send MetaTrader answered unclearly his two presses
  * (EXEC-SENT-1, D-1106). Composed in the row, never in `GateLine`: the sizing panel's and the plan form's rows are the same
  * line and know nothing of it. Out of `SendButton.tsx`, which keeps the reading and the sending.

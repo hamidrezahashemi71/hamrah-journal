@@ -193,7 +193,7 @@ describe('the send', () => {
     const response = await app().request(`/api/executor/plans/${plan().id}/preflight`)
     const body = (await response.json()) as { verdict: { sendable: boolean; rows: unknown[] }; preview: Record<string, unknown> }
     expect(body.verdict.sendable).toBe(true)
-    expect(body.verdict.rows).toHaveLength(9)
+    expect(body.verdict.rows).toHaveLength(10)
     expect(body.preview).toMatchObject({ entry: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05', risk_minor: 5_200, risk_pct_bp: 52, rr_hundredths: 200, expires_broker: '2026-10-12T13:00:00' })
     expect(requests()).toEqual([])
   })
@@ -415,10 +415,11 @@ describe('a plan sent again (UX-9)', () => {
     expect((await sendIt(first.plan_card_id ?? '')).status).toBe(201)
   })
 
+  // The placed one first: S10 (D-1209) refuses a second long gold plan while another's send still waits for the EA.
   it('never while its order is waiting for the EA, or placed with no end answered — at any age', async () => {
+    const live = await placed()
     const waiting = await sent()
     expect(await s7Of(await sendIt(waiting.plan_card_id ?? ''))).toBe('plan-waiting')
-    const live = await placed()
     later(66) // past `LIVE_FOR_MS`: the EA may be off, and a GTC order still in MetaTrader (S2)
     expect(await s7Of(await sendIt(live.plan_card_id ?? ''))).toBe('plan-live')
     expect(await s7Of(await sendIt(waiting.plan_card_id ?? ''))).toBe('plan-waiting')

@@ -13,9 +13,10 @@ import fa from './locale/fa.ts'
 import { PlanGateRows } from './PlanGateRows.tsx'
 
 /**
- * **What MetaTrader holds waiting, in words** (RISK-FRAME-1 session 2, D-1209; FARSI §178 rows 10–17, APPROVED 2026-12-17
- * 22:35) — static markup (D-034): S4's symbol row, S5's orders and the read's unknowns in both languages, each figure isolated
- * left to right; and the plan form's «فقط پوزیشن‌ها …» once under its rows, only where S4 or S5 counted positions only.
+ * **What MetaTrader holds waiting, in words** (RISK-FRAME-1 session 2, D-1209; FARSI §178 rows 10–20, APPROVED 2026-12-17
+ * 22:35) — static markup (D-034): S4's symbol row, S5's orders, the read's unknowns and S10's three rows in both languages,
+ * each figure isolated left to right; and the plan form's «فقط پوزیشن‌ها …» once under its rows, only where S4 or S5
+ * counted positions only.
  * Figures are test numbers (C14); 2026-12-16's are the plan's §1.4.
  */
 const money = (minor: number): string => `${formatMinor(minor)} USD`
@@ -50,6 +51,25 @@ describe('the rows of what is waiting', () => {
   it('isolates every figure left to right', () => {
     const html = renderToStaticMarkup(createElement(Fragment, null, gateText({ key: 'symbol-low', symbol: 'XAUUSD', room_minor: 0, risk_minor: 10_334 }, fa, money, (mood) => mood)))
     expect(html.match(/<bdi dir="ltr">/g)).toHaveLength(3)
+  })
+})
+
+describe('S10 — one leg at a time until break-even (rows 18–20)', () => {
+  it('names the side and the symbol; a leg or an order by its MetaTrader number, another plan’s send by its comment', () => {
+    expect(said({ key: 'stack-ok', side: 'LONG', symbol: 'XAUUSD' }, fa)).toBe('✓ پله یا سفارش خرید XAUUSD پیش از سربه‌سر نیست')
+    expect(said({ key: 'stack-ok', side: 'LONG', symbol: 'XAUUSD' }, en)).toBe('✓ No buy XAUUSD leg or order before break-even')
+    const leg: GateReason = { key: 'leg-before-be', side: 'LONG', symbol: 'XAUUSD', ticket: 'POSITION:415203304' }
+    expect(said(leg, fa)).toBe('✖ پلهٔ خرید XAUUSD (415203304) هنوز سربه‌سر نشده')
+    expect(said(leg, en)).toBe('✖ Buy XAUUSD leg 415203304 is not at break-even')
+    const sent: GateReason = { key: 'order-live', side: 'LONG', symbol: 'US500', ticket: 'H#n7je2abc' }
+    expect(said(sent, fa)).toBe('✖ سفارش خرید US500 زنده است (H#n7je2abc) — تا سربه‌سر، یک پله')
+    expect(said(sent, en)).toBe('✖ A buy US500 order is live (H#n7je2abc) — one leg at a time until break-even')
+    expect(said({ key: 'order-live', side: 'SHORT', symbol: 'XAUUSD', ticket: 'ORDER:600000001' }, fa)).toBe('✖ سفارش فروش XAUUSD زنده است (600000001) — تا سربه‌سر، یک پله')
+  })
+
+  it('isolates the symbol and the ticket left to right', () => {
+    const html = renderToStaticMarkup(createElement(Fragment, null, gateText({ key: 'leg-before-be', side: 'SHORT', symbol: 'XAUUSD', ticket: 'POSITION:415203304' }, fa, money, (mood) => mood)))
+    expect([...html.matchAll(/<bdi dir="ltr">([^<]*)<\/bdi>/g)].map(([, figure]) => figure)).toEqual(['XAUUSD', '415203304'])
   })
 })
 

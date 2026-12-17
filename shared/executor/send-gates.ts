@@ -9,17 +9,18 @@ import type { OwnOrders } from './plan-orders.ts'
 import type { Heartbeat } from './protocol.ts'
 import { pendingOpenRisk, symbolDayRefusal, type PendingFacts } from './waiting.ts'
 import { planRisk, s3Verdict, type PlanRisk } from './risk-gate.ts'
+import { s10Verdict } from './stack-gate.ts'
 
 /**
- * **S1–S9: may this plan be sent, now?** (HAMRAH_PLAN_EXECUTOR_SPEC §4.1, EXEC-1 item 3). Pure, over the guard's last
+ * **S1–S10: may this plan be sent, now?** (HAMRAH_PLAN_EXECUTOR_SPEC §4.1, EXEC-1 item 3; S10 RISK-FRAME-1, D-1209). Pure, over the guard's last
  * judging and the plan. **An absent fact is ✖, never ✓**: a guard that has not read the day cannot say the day's
  * budget has room. A rule he has not set is ✓ and says so («تنظیم نشده») — off is his choice, unknown is not.
  *
  * **A ✖ blocks the send and nothing else** (C7): the plan is saved already, and saving is never blocked. Each row is a
- * key and its numbers; the words are the client's (C3). Every row is computed — the dialog shows all nine, not the
+ * key and its numbers; the words are the client's (C3). Every row is computed — the dialog shows all ten, not the
  * first that failed.
  */
-export const GATE_IDS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'] as const
+export const GATE_IDS = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10'] as const
 export type GateId = (typeof GATE_IDS)[number]
 
 /** Each row's reason, in its own file since PAUSE-1's commit 1 — re-exported, so every reader imports it from here as before. */
@@ -220,6 +221,12 @@ function s9({ switchOn, tokenSet, login }: SendFacts): GateRow {
   return row('S9', true, { key: 'switch-on' })
 }
 
+/** S10 — one leg at a time on a symbol and side until break-even (`stack-gate.ts`, D-1209). Send-only, as S7–S9. */
+function s10(facts: SendFacts): GateRow {
+  const { pass, reason } = s10Verdict(facts)
+  return row('S10', pass, reason)
+}
+
 export interface SendVerdict {
   readonly rows: readonly GateRow[]
   readonly sendable: boolean
@@ -229,6 +236,6 @@ export interface SendVerdict {
 export function sendGates(facts: SendFacts): SendVerdict {
   const risk = planRisk(facts)
   const known = risk === null || risk === 'unpriced' ? null : risk.full_minor
-  const rows = [s1(facts.plan, facts.today), s2(facts.plan, facts.accountRrMinHundredths), s3(facts, risk), s4(facts, known), s5(facts, known), s6(facts), s7(facts), s8(facts), s9(facts)]
+  const rows = [s1(facts.plan, facts.today), s2(facts.plan, facts.accountRrMinHundredths), s3(facts, risk), s4(facts, known), s5(facts, known), s6(facts), s7(facts), s8(facts), s9(facts), s10(facts)]
   return { rows, sendable: rows.every((gate) => gate.pass), risk_minor: known }
 }

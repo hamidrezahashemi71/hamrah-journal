@@ -62,6 +62,9 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'pending-no-stop': return gates.pendingNoStop(ticketNumber(reason.ticket))
     case 'pending-unpriced': return gates.pendingUnpriced(reason.symbol)
     case 'pending-scale': return gates.pendingScale(ticketNumber(reason.ticket), reason.symbol)
+    case 'stack-ok': return gates.stackOk(gates.sides[reason.side], reason.symbol)
+    case 'leg-before-be': return gates.legBeforeBe(gates.sidesTitle[reason.side], reason.symbol, ticketNumber(reason.ticket))
+    case 'order-live': return gates.orderLive(gates.sides[reason.side], reason.symbol, ticketNumber(reason.ticket)) // an unanswered send: its `H#…`, whole
     case 'prop-ok': return gates.propOk
     case 'prop-unset': return gates.propUnset
     case 'prop-low': return gates.propLow(gates.prop[reason.which], money(reason.room_minor), money(reason.risk_minor))

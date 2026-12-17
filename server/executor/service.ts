@@ -37,7 +37,7 @@ import type { ExecutorTokenStore } from './token-store.ts'
 
 /**
  * **A plan sent to MetaTrader, and its order taken back** (EXEC-1 items 3–5; spec §2, §4). The journal's side only:
- * it judges S1–S9, writes ONE request file, and keeps the ledger row. It never places, changes or removes an order —
+ * it judges S1–S10, writes ONE request file, and keeps the ledger row. It never places, changes or removes an order —
  * the EA does that, from the file, after its own checks (§4.2). Nothing here runs without his press, except the
  * pass's cancels (`pass.ts`), which only ever remove (E-3). The cancel half is `cancel.ts` (EXEC-CANCEL-1).
  */

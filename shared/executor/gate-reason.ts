@@ -1,4 +1,5 @@
 import type { Mood } from '../schemas/day-mood.ts'
+import type { Direction } from '../schemas/primitives.ts'
 import type { OwnOrdersReason } from './plan-orders.ts'
 import type { Heartbeat } from './protocol.ts'
 
@@ -28,6 +29,10 @@ export type GateReason =
   | { readonly key: 'pending-unread' } | { readonly key: 'positions-moved' }
   | { readonly key: 'pending-no-stop'; readonly ticket: string } | { readonly key: 'pending-unpriced'; readonly symbol: string }
   | { readonly key: 'pending-scale'; readonly ticket: string; readonly symbol: string }
+  // S10 (D-1209): one leg at a time on a symbol and side until break-even — a position's `POSITION:`, an order's `ORDER:`, or an
+  // unanswered send's `H#<id>` (the comment the EA gives its order).
+  | { readonly key: 'stack-ok'; readonly side: Direction; readonly symbol: string }
+  | { readonly key: 'leg-before-be' | 'order-live'; readonly side: Direction; readonly symbol: string; readonly ticket: string }
   | { readonly key: 'prop-ok' } | { readonly key: 'prop-unset' }
   | { readonly key: 'prop-low'; readonly which: PropRoom; readonly room_minor: number; readonly risk_minor: number }
   | { readonly key: 'prop-unknown'; readonly which: PropRoom }

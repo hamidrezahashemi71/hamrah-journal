@@ -5,7 +5,7 @@ import type { NewsWindow } from '../prep/news-windows.ts'
  * **What his order's life runs into — said, never refused** (UX-11A2 item 6; the addition accepted with his ruling of
  * 2026-11-19 12:33, D-1034). Pure. Since the cancel time is his up to the broker day's end, an order he gives hours may
  * still be waiting when a high-impact release comes out, or after the hours he allows himself (R7). The send dialog says
- * each in one ⚠ line and «ارسال» stays open: a warning, never a gate (C7 — execution gates are S1–S9 and the conditions).
+ * each in one ⚠ line and «ارسال» stays open: a warning, never a gate (C7 — execution gates are S1–S10 and the conditions).
  *
  * - **News**: the order's life — now to its end, both on the broker's clock — overlaps a window of the day
  *   (`newsWindowsOf`: ±15 min around each high-impact release on the symbol's currencies, the ones he set aside left

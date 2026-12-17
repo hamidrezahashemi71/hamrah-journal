@@ -4,7 +4,7 @@ import { NOT_ASKED } from './waiting.ts'
 /**
  * **S1–S6 while the plan is being written** (PLAN-2 item 3, D-765): the send dialog's own rows, from the same row
  * functions, at the plan's moment (`GateMoment`). The form shows them live under «ریسک و حجم»; the dialog still
- * judges all nine at the press.
+ * judges all ten at the press.
  *
  * What only the press can know is not in the facts at all — a live order (S7), the EA's heartbeat (S8), the switch
  * and the token (S9) — so the type says the form never sees them, and a row cannot be computed from an absent one.
