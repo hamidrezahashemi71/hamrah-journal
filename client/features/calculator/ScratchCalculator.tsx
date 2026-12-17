@@ -24,6 +24,7 @@ import { checksOf, RiskPlanNote, RrPlanNote } from '../cards/risk/PositionNotes.
 import type { Thresholds } from '../../../shared/position-checks.ts'
 import { parseRiskMoneyMinor } from '../cards/risk/format.ts'
 import { useRiskDraft } from '../cards/risk/useRiskDraft.ts'
+import { RiskDefaultNote, riskDefaultOf } from '../cards/index.ts'
 import { WeightBreakdown } from '../day-context/WeightBreakdown.tsx'
 import { weightFor } from '../day-context/weightInputs.ts'
 import { useWeightInputs } from '../day-context/useWeightInputs.ts'
@@ -103,7 +104,7 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
   // CTX-1: every size here is weighted by the day's context, the news and rule 15c — each term shown (D-560).
   const weights = useWeightInputs(accountId, 'read')
   const weightOf = (direction: 'LONG' | 'SHORT') => (symbol === null ? null : weightFor(weights, { direction, symbol, drawdown: 'here' }))
-  const risk = useRiskDraft({ instrument, balanceMinor: accountMinor, card: undefined, ...(weights.state === 'none' ? {} : { weightOf: (direction) => weightOf(direction)?.applied_bp ?? null }) })
+  const risk = useRiskDraft({ instrument, balanceMinor: accountMinor, card: undefined, riskDefault: riskDefaultOf(instrument?.risk_per_trade_bp ?? null, thresholds.riskPctMaxBp), ...(weights.state === 'none' ? {} : { weightOf: (direction) => weightOf(direction)?.applied_bp ?? null }) })
   const checks = checksOf({ instrument, draft: risk.draft, derived: risk.derived, balanceMinor: accountMinor }, thresholds)
   // What a plan would open with — null until there is a symbol, an entry, a stop on its losing side, and a size.
   const seed = planSeedOf({ symbol, draft: risk.draft, derived: risk.derived })
@@ -201,6 +202,7 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
               hint={words.ofAccount}
             />
           </RiskPair>
+          <RiskDefaultNote shown={risk.riskFromSymbol} />
           <RiskPair>
             <RiskMoneyField
               value={risk.texts.riskMoney}

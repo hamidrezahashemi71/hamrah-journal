@@ -7,7 +7,7 @@ import { draftFromTexts } from './draftFrom.ts'
 import { editFor } from './editFor.ts'
 import { shownTextsOf, textsAfterEdit, textsFor } from './texts.ts'
 import type { RiskDraft } from './types.ts'
-import type { RiskFieldName, RiskTexts } from './useRiskDraft.ts'
+import type { RiskFieldName, RiskTexts } from './riskForm.ts'
 
 /**
  * **The boxes hold what he asked for; the read-out is the only place reality is reported.** 11d, A4.

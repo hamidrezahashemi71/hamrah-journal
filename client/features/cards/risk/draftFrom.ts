@@ -1,9 +1,10 @@
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardSeed } from '../kinds/types.ts'
 import { HUNDREDTHS_SCALE, parsePositiveScaled, parseRiskPctBp } from './format.ts'
-import { applyEdit, initialDraft } from './recompute.ts'
+import { initialDraft } from './defaultRisk.ts'
+import { applyEdit } from './recompute.ts'
 import type { Direction, RiskContext, RiskDraft } from './types.ts'
-import type { RiskTexts } from './useRiskDraft.ts'
+import type { RiskTexts } from './riskForm.ts'
 
 /**
  * Where a risk form's draft comes from when it opens — a saved card, a seed, or a restored draft.
@@ -12,9 +13,9 @@ import type { RiskTexts } from './useRiskDraft.ts'
  * a no-op for a saved card; `draftFromTexts` moved as it was.
  */
 
-/** The draft a card opens with — its own figures; a target is never re-offered from the stop (D-835). */
-function draftFromCard(card: Card | CardSeed | undefined): RiskDraft {
-  const base = initialDraft(card?.direction ?? 'LONG')
+/** The draft a card opens with — its own figures, a new one at `riskPctBp`; a target is never re-offered from the stop (D-835). */
+function draftFromCard(card: Card | CardSeed | undefined, riskPctBp: number): RiskDraft {
+  const base = initialDraft(card?.direction ?? 'LONG', riskPctBp)
   if (card === undefined) return base
 
   // `?? null` because a seed carries only some columns, and an absent one is an empty box.
@@ -42,8 +43,8 @@ function draftFromCard(card: Card | CardSeed | undefined): RiskDraft {
  * With no balance yet the percentage cannot be worked out; the month page does not offer the button
  * until the balance has loaded, so that state is not reached from it.
  */
-export function openingDraft(card: Card | CardSeed | undefined, context: RiskContext | null): RiskDraft {
-  const draft = draftFromCard(card)
+export function openingDraft(card: Card | CardSeed | undefined, context: RiskContext | null, riskPctBp?: number): RiskDraft {
+  const draft = draftFromCard(card, riskPctBp ?? initialDraft().riskPctBp)
   const percentageUnrecorded = (card?.risk_pct_bp ?? null) === null
   if (!percentageUnrecorded || draft.volumeLotsHundredths === null || context === null) return draft
   return applyEdit(draft, { field: 'VOLUME', volumeLotsHundredths: draft.volumeLotsHundredths }, context)

@@ -7,6 +7,7 @@ import type { CardSeed } from '../kinds/types.ts'
 import { cardHasPosition, shownPosition, valuesOf } from './positionRules.ts'
 import { resolveSymbol } from './symbol.ts'
 import type { Direction } from './types.ts'
+import { riskDefaultOf } from './defaultRisk.ts'
 import { useRiskDraft, type RiskForm } from './useRiskDraft.ts'
 
 /**
@@ -70,6 +71,8 @@ interface UsePositionFormOptions {
    * card uses its own frozen figure instead (Part 3 §14).
    */
   readonly balanceMinor: number | null
+  /** The account's own per-trade limit — a new draft's default never above it (RISK-FRAME-1, D-1207). Null: none set, or not loaded. */
+  readonly accountRiskBp: number | null
 }
 
 export function usePositionForm({
@@ -77,6 +80,7 @@ export function usePositionForm({
   seed,
   instruments,
   balanceMinor,
+  accountRiskBp,
 }: UsePositionFormOptions): PositionForm {
   /**
    * What the boxes open with: the saved card, else a seed, else nothing. A seed describes a position
@@ -117,7 +121,7 @@ export function usePositionForm({
    * was never true and that nobody chose.
    */
   const denominatorMinor = card?.balance_at_plan_minor ?? balanceMinor
-  const risk = useRiskDraft({ instrument, balanceMinor: denominatorMinor, card: opening })
+  const risk = useRiskDraft({ instrument, balanceMinor: denominatorMinor, card: opening, riskDefault: riskDefaultOf(instrument?.risk_per_trade_bp ?? null, accountRiskBp) })
 
   // What the boxes show — the draft's own values once there is a position, blanks before (D-120).
   const shown = shownPosition(risk, hasPosition)
@@ -141,6 +145,8 @@ export function usePositionForm({
       risk.setDirection(direction)
     },
     hasPosition,
+    // The label says where a figure on screen came from — never under the blank box a card with no position shows.
+    riskFromSymbol: hasPosition && risk.riskFromSymbol,
     balanceKnown: denominatorMinor !== null,
     balanceMinor: denominatorMinor,
     symbol,

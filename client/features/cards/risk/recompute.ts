@@ -7,7 +7,6 @@ import {
   type RiskRefusal,
 } from '../../../../shared/risk.ts'
 import type {
-  Direction,
   RiskContext,
   RiskDerived,
   RiskDraft,
@@ -16,6 +15,8 @@ import type {
 
 /** Re-exported so callers have one import for the whole risk module. */
 export type { Direction, RiskContext, RiskDerived, RiskDraft, RiskEdit, RiskInputMode } from './types.ts'
+/** The default a new draft starts at, and that draft — in `defaultRisk.ts` since RISK-FRAME-1 (D-1207). */
+export { DEFAULT_RISK_PCT_BP, initialDraft } from './defaultRisk.ts'
 
 /**
  * **Which field moves when another is edited.** `PHASE2_PLAN_CARD_SPEC.md` Part 2 §11.
@@ -28,29 +29,6 @@ export type { Direction, RiskContext, RiskDerived, RiskDraft, RiskEdit, RiskInpu
  * functions **both** sides need, and only the form needs this. The arithmetic it leans on is in
  * `shared/risk.ts`, because the server needs that.
  */
-
-/** §11's default risk: 1.00%. The whole point of the feature is that this is the default path. */
-export const DEFAULT_RISK_PCT_BP = 100
-
-/**
- * **No stop and no target are ever offered from the entry** (PLAN-3, owner's ruling 2026-10-30, D-835 — replacing §11's
- * seed, D-082). §11 seeded a stop one whole price unit from the entry and a target at 2R: a constant in price units
- * (RESEARCH_RULES R3) and a target that is arithmetic on the stop — the 2026-09-17 lesson «تارگت از ساختار، نه از
- * حساب». Typed by hand, the stop and the target stay empty until he types them; a plan «ساخت #plan» builds arrives with
- * both derived from the bar pack, each labelled with where it came from (`shared/plan-build/derive.ts`).
- */
-
-export function initialDraft(direction: Direction = 'LONG'): RiskDraft {
-  return {
-    direction,
-    entryScaled: null,
-    stopScaled: null,
-    targetScaled: null,
-    volumeLotsHundredths: null,
-    riskPctBp: DEFAULT_RISK_PCT_BP,
-    riskInputMode: 'PERCENT',
-  }
-}
 
 /** The volume that holds a given budget, or null where `shared/risk.ts` refuses to produce one. */
 function volumeFor(draft: RiskDraft, budgetMinor: number, context: RiskContext): number | null {

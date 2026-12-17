@@ -16,7 +16,7 @@ import { usePositionForm } from '../../risk/PositionForm.tsx'
 import { checksOf } from '../../risk/PositionNotes.tsx'
 import { blankRiskError, positionErrors, positionPayload } from '../../risk/positionRules.ts'
 import { RiskGroup, RiskMoneyField, RiskPercentField, RiskRow, VolumeField } from '../../risk/RiskFields.tsx'
-import { NoBalance } from '../../risk/RiskNotices.tsx'
+import { NoBalance, RiskDefaultNote } from '../../risk/RiskNotices.tsx'
 import { BreakEvenFigure, RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
@@ -80,7 +80,7 @@ export function PlanForm({
   const words = useWords(RISK_WORDS)
   const playWords = useWords(PLAY_WORDS)
 
-  const position = usePositionForm({ card, seed, instruments, balanceMinor })
+  const position = usePositionForm({ card, seed, instruments, balanceMinor, accountRiskBp: thresholds.riskPctMaxBp })
   // The setup and the scenario (PLAN-1, 0030). Captured once, like every opening value: the draft's fingerprint is
   // measured against it, and the account's groups re-read behind an open form must not move it.
   const scenarios = useScenarios()
@@ -217,7 +217,7 @@ export function PlanForm({
                 : {})}
             />
           </RiskRow>
-          <SourceLabel source={built.labels?.lots ?? null} namer={namer} />
+          <SourceLabel source={built.labels?.lots ?? null} namer={namer} /><RiskDefaultNote shown={position.riskFromSymbol} />
           <RiskReadout
             derived={position.derived}
             lots={position.draft.volumeLotsHundredths}

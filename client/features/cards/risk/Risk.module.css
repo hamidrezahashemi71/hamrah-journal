@@ -170,6 +170,12 @@
   color: var(--text-secondary);
 }
 
+/* «پیش‌فرض نماد» under the risk % (RISK-FRAME-1, P2): the source labels' own look (`PlanBuild.module.css` `.source`). */
+.source {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
 /* No instruments to price against. Rare enough to be a sentence rather than a design. */
 .unavailable {
   margin: 0;

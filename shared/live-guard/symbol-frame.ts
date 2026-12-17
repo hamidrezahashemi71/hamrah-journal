@@ -1,6 +1,9 @@
 import type { InstrumentSpec } from '../risk.ts'
 import type { FrameFigures } from '../schemas/risk-frame.ts'
 
+// The frame's own rule, read by the guard and by the forms alike - a card never imports from live-guard/ (two-risk-measures).
+export { effectiveRiskBp } from '../schemas/risk-frame.ts'
+
 /**
  * **His risk frame per symbol, read** (RISK-FRAME-1, D-1207; the plan's §2.1) — pure. Two numbers on an instrument row
  * (0094), each basis points of the day-start balance, null for "none from this symbol": the most one trade on it may risk
@@ -14,13 +17,6 @@ import type { FrameFigures } from '../schemas/risk-frame.ts'
 
 /** An instrument as the guard reads it: what prices it, and his frame for it. */
 export type GuardInstrument = InstrumentSpec & FrameFigures
-
-/** The per-trade limit on a symbol in basis points: the smaller of its own and the account's; null when neither is set. */
-export function effectiveRiskBp(symbolBp: number | null, accountBp: number | null): number | null {
-  if (symbolBp === null) return accountBp
-  if (accountBp === null) return symbolBp
-  return Math.min(symbolBp, accountBp)
-}
 
 /** The symbol's own per-trade figure on this account — null when he typed none, or the journal has no instrument for it. */
 export function symbolRiskBp(instruments: ReadonlyMap<string, FrameFigures>, symbol: string | null): number | null {

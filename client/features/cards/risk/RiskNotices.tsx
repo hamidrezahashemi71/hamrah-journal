@@ -37,3 +37,13 @@ export function NoBalance() {
   const words = useWords(RISK_WORDS).fields
   return <p className={styles.unavailable}>{words.noBalance}</p>
 }
+
+/**
+ * **«پیش‌فرض نماد»** under the risk %, while the percent is still his frame's for the symbol (RISK-FRAME-1, D-1207; law P2:
+ * every prefilled figure says where it came from). Nothing with no frame — 1.00 % reads as it always did — nor once he
+ * typed a percent or a size. Text only, nothing focusable, in the source labels' look.
+ */
+export function RiskDefaultNote({ shown }: { readonly shown: boolean }) {
+  const words = useWords(RISK_WORDS).fields
+  return shown ? <span className={styles.source} dir="auto" data-source="symbol-default">{words.symbolDefault}</span> : null
+}

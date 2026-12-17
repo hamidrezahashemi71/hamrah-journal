@@ -3,14 +3,16 @@ import { useState } from 'react'
 import type { InstrumentSpec } from '../../../../shared/risk.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardSeed } from '../kinds/types.ts'
+import { DEFAULT_RISK_PCT_BP, followDefault, initialDraft, opensAtDefault, readsDefault, type RiskDefault } from './defaultRisk.ts'
 import { parsePositiveScaled } from './format.ts'
 import { editFor, replayOf } from './editFor.ts'
-import { applyEdit, derive, initialDraft, settleMoneyRequest } from './recompute.ts'
+import { applyEdit, derive, settleMoneyRequest } from './recompute.ts'
 import { placeEntryKeepingStop } from './quoteEntry.ts'
 import { draftFromTexts, openingDraft, pricesFromTexts } from './draftFrom.ts'
 import { shownTextsOf, textsAfterEdit, textsFor, type TextOwnership } from './texts.ts'
 import { applyUnpriced } from './unpriced.ts'
-import type { Direction, RiskContext, RiskDerived, RiskDraft } from './types.ts'
+import type { RiskFieldName, RiskForm, RiskTexts } from './riskForm.ts'
+import type { Direction, RiskContext, RiskDraft } from './types.ts'
 
 /**
  * The risk form's state: one `RiskDraft` of integers, and the text of each box beside it.
@@ -33,10 +35,6 @@ import type { Direction, RiskContext, RiskDerived, RiskDraft } from './types.ts'
  * result cards (D-003). Storing them would be the same defect one level down.
  */
 
-export type RiskFieldName = 'entry' | 'stop' | 'target' | 'volume' | 'riskPct' | 'riskMoney'
-
-export type RiskTexts = Record<RiskFieldName, string>
-
 const EMPTY_TEXTS: RiskTexts = {
   entry: '',
   stop: '',
@@ -46,57 +44,10 @@ const EMPTY_TEXTS: RiskTexts = {
   riskMoney: '',
 }
 
-export interface RiskForm {
-  readonly draft: RiskDraft
-  readonly texts: RiskTexts
-  /** `null` when there is no instrument to scale anything by — see `RiskFields`. */
-  readonly derived: RiskDerived | null
-  readonly setText: (field: RiskFieldName, text: string) => void
-  readonly setDirection: (direction: Direction) => void
-  /**
-   * **An entry that is not his — MetaTrader's quote — goes in alone** (owner's ruling, 2026-10-13, D-540). While there
-   * is no stop it seeds none: no stop, no target, no size, because a size worked out from a stop he never chose is a
-   * risk figure he may trust by mistake. With a stop of his already there it is the ordinary entry edit (`setText`).
-   */
-  readonly placeEntry: (text: string) => void
-  /**
-   * Put a saved draft's raw text back, without replaying it through the recomputation. `scale` is the
-   * **restored symbol's** — the caller's to look up, because the instrument this hook was rendered with
-   * is the one *before* the restore (D-305). Null parses no price.
-   */
-  readonly restore: (texts: Partial<RiskTexts>, direction: Direction, scale: number | null) => void
-  /** Everything empty again — what a change of instrument leaves behind. See `RiskFields`. */
-  readonly reset: () => void
-  /**
-   * **A restored draft's prices are waiting for a scale** — its symbol's row has not arrived (D-305). The
-   * save refuses while this holds (`positionErrors`), so they are never dropped in silence.
-   */
-  readonly pricesAwaitingScale: boolean
-  /**
-   * **He has left the Risk amount box**: show the request the card can record, and size to it — see
-   * `settleMoneyRequest`.
-   *
-   * **A no-op unless he typed in that box since it last settled** — recorded as it happens, never
-   * inferred. The first cut asked whether the box's text differed from the request, and that text is
-   * stale on two paths `data-integrity-reviewer` found: a restored draft (drafts do not store it) and a
-   * form opened before the instruments loaded. On both, merely tabbing through the box re-sized a
-   * volume he had typed himself. D-101's lesson, once more: what he did is a fact about this session,
-   * not something to reconstruct from the values left behind.
-   */
-  readonly settleRiskMoney: () => void
-  /**
-   * **The balance under the percentage changed**: hold the risk he typed — in percent or in money,
-   * whichever he typed last — and resize against the new one.
-   *
-   * Only a parent whose balance is typed needs this: the scratch calculator, where *"what if the
-   * account were 20,000?"* is the point (Part 4 §18). A card's balance is the derived one, or the one
-   * frozen on it, and never moves while the form is open. Without it the Size shown would still be
-   * the size for the previous account — the screen disagreeing with the boxes above it.
-   */
-  readonly rebase: (balanceMinor: number | null) => void
-}
+export type { RiskFieldName, RiskForm, RiskTexts } from './riskForm.ts'
 
-interface UseRiskDraftOptions {
+/** No frame: §11's 1.00 %, no label. */
+export interface UseRiskDraftOptions {
   /** The instrument the prices are scaled by, or null when none could be resolved. */
   readonly instrument: InstrumentSpec | null
   /**
@@ -114,22 +65,28 @@ interface UseRiskDraftOptions {
   readonly card: Card | CardSeed | undefined
   /** The size's weight for a direction, the calculator's alone (`RiskContext.weightBp`, CTX-1): absent 1.00, null not known yet. */
   readonly weightOf?: (direction: Direction) => number | null
+  /**
+   * The percent a new draft starts at, and whether the symbol's frame gave it (`riskDefaultOf`). Absent: §11's 1.00 %. An
+   * untouched new draft follows it when it moves (`followDefault`); a saved card's own percent never does.
+   */
+  readonly riskDefault?: RiskDefault
 }
 
+const NO_FRAME = { bp: DEFAULT_RISK_PCT_BP, fromSymbol: false } as const
 
-export function useRiskDraft({ instrument, balanceMinor, card, weightOf }: UseRiskDraftOptions): RiskForm {
+export function useRiskDraft({ instrument, balanceMinor, card, weightOf, riskDefault = NO_FRAME }: UseRiskDraftOptions): RiskForm {
   // No instrument, no scale, and no stand-in (D-305): this was `?? HUNDREDTHS_SCALE`, the VOLUME scale,
   // equal to gold's price scale by coincidence and unreachable while a default instrument always existed.
   const scale = instrument?.price_scale ?? null
   const opening: RiskContext | null = instrument === null ? null : { instrument, balanceMinor }
 
-  const [draft, setDraft] = useState<RiskDraft>(() => openingDraft(card, opening))
+  const [draft, setDraft] = useState<RiskDraft>(() => openingDraft(card, opening, riskDefault.bp))
   // The weight is the direction's (CTX-1), so it is read after the draft: a flip re-weighs on the next render.
   const weightBp = weightOf?.(draft.direction)
   const context: RiskContext | null = opening === null ? null : { ...opening, weightBp }
   // The boxes' text needs only the balance, which is known with or without an instrument (D-305).
   const balance = { balanceMinor }
-  const [texts, setTexts] = useState<RiskTexts>(() => textsFor(openingDraft(card, context), scale, balance))
+  const [texts, setTexts] = useState<RiskTexts>(() => textsFor(openingDraft(card, context, riskDefault.bp), scale, balance))
   /** Whether the Risk amount box holds money he typed and has not left yet. See `settleRiskMoney`. */
   const [moneyTyped, setMoneyTyped] = useState(false)
   /** Whose text each box shows — set by what he does, never inferred (`TextOwnership`, D-305). */
@@ -156,6 +113,20 @@ export function useRiskDraft({ instrument, balanceMinor, card, weightOf }: UseRi
    * restored draft left it blank, and a form opened before the instruments arrived never filled it in.
    */
   const shownTexts = shownTextsOf({ texts, owned, moneyTyped, draft, scale, context: balance })
+
+  // RISK-FRAME-1 (D-1207): the default it started at, while it still reads it; null — a saved card's or a seed's own percent.
+  const [startedAt, setStartedAt] = useState<number | null>(() => (opensAtDefault(card) ? riskDefault.bp : null))
+  const followed = followDefault(draft, startedAt, riskDefault.bp)
+  if (followed.startedAt !== startedAt) {
+    // React's "adjust state while rendering": a symbol picked, another after `reset`, a late account — the untouched draft moves.
+    setStartedAt(followed.startedAt)
+    if (followed.riskPctBp !== null) {
+      const moved = context === null ? { ...draft, riskPctBp: followed.riskPctBp } : applyEdit(draft, { field: 'RISK_PCT', riskPctBp: followed.riskPctBp }, context)
+      const fresh = textsFor(moved, scale, balance)
+      setDraft(moved)
+      setTexts((current) => ({ ...current, volume: fresh.volume, riskPct: fresh.riskPct }))
+    }
+  }
 
   // CTX-1: the weight moved — a direction flipped, a context set, a news window opened — so the size follows by the
   // same replay a new balance gets. Only the size's boxes are rewritten: a price he is typing is left as it is.
@@ -192,6 +163,7 @@ export function useRiskDraft({ instrument, balanceMinor, card, weightOf }: UseRi
     texts: shownTexts,
     pricesAwaitingScale: pendingPrices !== null,
     derived: context === null ? null : derive(draft, context),
+    riskFromSymbol: riskDefault.fromSymbol && readsDefault(draft, startedAt),
     setText: apply,
     // The quote's entry moves only the entry: the stop and target boxes keep his text (WRAP-1 item 1).
     placeEntry: (text) => {
@@ -212,6 +184,7 @@ export function useRiskDraft({ instrument, balanceMinor, card, weightOf }: UseRi
       const merged = { ...EMPTY_TEXTS, ...restored }
       const waiting = restoredScale === null && [merged.entry, merged.stop, merged.target].some((text) => text.trim() !== '')
       setPendingPrices(waiting ? { entry: merged.entry, stop: merged.stop, target: merged.target } : null)
+      setStartedAt(null) // what was on screen comes back as it was, never moved to a default
       setOwned(waiting ? 'RISK' : 'ALL')
       setDraft(draftFromTexts(merged, direction, restoredScale))
       setTexts(merged)
@@ -220,7 +193,8 @@ export function useRiskDraft({ instrument, balanceMinor, card, weightOf }: UseRi
       // A new instrument: prices restored for the old one are not his prices on this one.
       setPendingPrices(null)
       setMoneyTyped(false)
-      const empty = initialDraft(draft.direction)
+      const empty = initialDraft(draft.direction, riskDefault.bp)
+      setStartedAt(riskDefault.bp)
       setDraft(empty)
       setTexts(textsFor(empty, scale, balance))
     },

@@ -6,7 +6,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type riskEn from './locale/en.ts'
 import type { PositionForm } from './PositionForm.tsx'
 import type { Direction, RiskDraft } from './types.ts'
-import type { RiskTexts } from './useRiskDraft.ts'
+import type { RiskTexts } from './riskForm.ts'
 
 /**
  * How each box refuses, in the page's language (D-164) — the risk locale's `refuse` words, handed in by

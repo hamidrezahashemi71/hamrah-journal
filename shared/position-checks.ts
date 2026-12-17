@@ -1,4 +1,4 @@
-import { effectiveRiskBp } from './live-guard/symbol-frame.ts'
+import { effectiveRiskBp } from './schemas/risk-frame.ts'
 import { riskBudgetMinor, sizeForRisk, type InstrumentSpec } from './risk.ts'
 
 /**

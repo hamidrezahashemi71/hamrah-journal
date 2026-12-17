@@ -1,6 +1,6 @@
 import { HUNDREDTHS_SCALE, parsePositiveScaled, parseRiskMoneyMinor, parseRiskPctBp } from './format.ts'
 import type { RiskDraft, RiskEdit } from './types.ts'
-import type { RiskFieldName } from './useRiskDraft.ts'
+import type { RiskFieldName } from './riskForm.ts'
 
 /**
  * One box's text, as the edit `applyEdit` understands. With no scale a price is no number at all (D-305).

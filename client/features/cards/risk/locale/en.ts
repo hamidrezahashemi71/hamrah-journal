@@ -38,6 +38,8 @@ const en = {
     noBalance:
       'The account balance has not loaded, so a risk percentage and a size cannot be worked out yet. Everything else on this card still saves.',
     blankRisk: BLANK_RISK_REFUSAL,
+    /** Under the risk % while it is the symbol's frame (RISK-FRAME-1, FARSI §177 row 7, approved 2026-12-17 03:40). */
+    symbolDefault: 'Symbol default',
   },
   groups: {
     plan: 'Risk and size',

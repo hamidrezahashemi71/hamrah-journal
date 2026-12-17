@@ -1,5 +1,8 @@
 /** The cards' types another feature may name — a form's seed (a new card opened with its boxes filled). */
 export type { CardSeed } from './kinds/types.ts'
+/** A new draft's percent on a symbol, and its «پیش‌فرض نماد» — the calculator's as the plan form's (RISK-FRAME-1, D-1207). */
+export { riskDefaultOf } from './risk/defaultRisk.ts'
+export { RiskDefaultNote } from './risk/RiskNotices.tsx'
 /** The cards that settle a card of the day on screen (UX-2) — a #plan's trade line reads its trade's (UX-11 item 17, D-1065). */
 export { useSettlingCards } from './settlements/settlements.ts'
 /** The clock a card shows, read off its own stamp — for a feature that names a card by its time (DAY-PIN-1). */

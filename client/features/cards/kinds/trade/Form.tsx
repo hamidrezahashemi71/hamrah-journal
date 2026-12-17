@@ -75,7 +75,7 @@ export function TradeForm({
   const [review, setReview] = useState(openingOfReview)
   const { setups } = useSettingsLists()
 
-  const position = usePositionForm({ card, seed, instruments, balanceMinor })
+  const position = usePositionForm({ card, seed, instruments, balanceMinor, accountRiskBp: thresholds.riskPctMaxBp })
   // A trade is a fact, so the rules leave a mark rather than advice (D-140). Nothing that saves reads it.
   const checks = checksOf(position, thresholds)
 

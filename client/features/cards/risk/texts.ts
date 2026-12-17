@@ -1,7 +1,7 @@
 import { riskBudgetMinor } from '../../../../shared/risk.ts'
 import { formatMoneyOrEmpty, formatScaledOrEmpty, HUNDREDTHS_SCALE } from './format.ts'
 import type { RiskContext, RiskDraft } from './types.ts'
-import type { RiskTexts } from './useRiskDraft.ts'
+import type { RiskTexts } from './riskForm.ts'
 
 /** The one part of a `RiskContext` the boxes' text needs. */
 type Balance = Pick<RiskContext, 'balanceMinor'>
