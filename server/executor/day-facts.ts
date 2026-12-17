@@ -16,7 +16,7 @@ import { settleReadOf } from './settle-facts.ts'
  * **What the day says, for any plan of the account** — the part of the facts that is not the plan, the send dialog's
  * and the plan form's alike (PLAN-2 item 3, D-765): one reading, so the two moments cannot read two different days.
  */
-export function dayFactsOf(deps: ExecutorDeps, account: Account, judged: JudgedDay | null, instant: Date): Omit<SendFacts, 'plan' | 'live' | 'heartbeat' | 'login' | 'switchOn' | 'tokenSet'> {
+export function dayFactsOf(deps: ExecutorDeps, account: Account, judged: JudgedDay | null, instant: Date): Omit<SendFacts, 'plan' | 'live' | 'heartbeat' | 'login' | 'switchOn' | 'tokenSet' | 'pendings'> {
   const today = headerCallDay(deps.db, account, instant)
   return {
     today,

@@ -22,6 +22,7 @@ import { settleNotPlaced } from '../repository/executor-settles.ts'
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { DEFINITE_REFUSALS } from '../../shared/executor/plan-orders.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { executorRoutes } from './executor-routes.ts'
@@ -53,7 +54,7 @@ beforeEach(() => {
   judged = read(0)
   app = new Hono().route('/api/executor', executorRoutes({
     db: temp.db, files: createExecFiles({ folder, override: true }), token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')),
-    judgedOf: () => judged, now: () => NOW, randomBytes: () => Uint8Array.from([1, 1, 2, 3, 4, 5, 6, 7]), quotes: NO_QUOTES,
+    judgedOf: () => judged, now: () => NOW, randomBytes: () => Uint8Array.from([1, 1, 2, 3, 4, 5, 6, 7]), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN),
   }))
 })
 afterEach(() => {

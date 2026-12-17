@@ -27,6 +27,7 @@ import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { pauseFrom } from '../test-support/day-pause.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { retryJournalCancel } from './cancel.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { createExecutorPass } from './pass.ts'
@@ -115,7 +116,7 @@ const deps = (): ExecutorDeps => ({
   db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged ?? judgedOf(red ? greedy() : tight ? budgeted() : facts()), now: () => now,
   randomBytes: () => { serial += 1; return Uint8Array.from([serial % 256, Math.floor(serial / 256), 7, 3, 4, 5, 6, 7]) }, notice: door,
 })
-const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES }))
+const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN) }))
 const tick = (): void => { createExecutorPass({ ...deps(), report: (cause) => reported.push(cause) }).tick() }
 const at = (ms: number): void => { now = new Date(NOW.getTime() + ms) }
 const requests = (): string[] => fs.readdirSync(folder).filter((name) => name.startsWith('req-')).sort()

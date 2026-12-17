@@ -55,7 +55,8 @@ function both(plan: SendPlan, guard: GuardFacts | null, over: Partial<PlanGateFa
     plan, today: '2026-10-12', judged: guard === null ? null : { facts: guard, evaluation: evaluate(guard, []), deals: [OLD_OPENING] },
     accountRrMinHundredths: 200, dayEnded: false, paused: null, ...over,
   }
-  return { send: { ...form, live: [], heartbeat: null, login: 96_440, switchOn: true, tokenSet: true }, form }
+  const pendings = { read: { state: 'read', login: 96_440, orders: [], positions: [] }, unanswered: [], own_tickets: [] } as const
+  return { send: { ...form, live: [], heartbeat: null, login: 96_440, switchOn: true, tokenSet: true, pendings }, form }
 }
 
 describe('the plan form’s rows are the send dialog’s rows', () => {

@@ -28,6 +28,7 @@ import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createInstrumentAuto } from '../terminal/instrument-auto.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { executorJudgings, type ExecutorJudgings } from './mount.ts'
 import { createExecutorPass } from './pass.ts'
@@ -134,7 +135,7 @@ const deps = () => {
   let serial = 0
   return {
     db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: (id: string) => judgings.judgedOf(id), now: () => now,
-    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 7, 2, 3, 4, 5, 6, 7]) }, quotes: NO_QUOTES, replaceWait: WAIT,
+    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 7, 2, 3, 4, 5, 6, 7]) }, quotes: NO_QUOTES, terminal: flatTerminal(LOGIN), replaceWait: WAIT,
   }
 }
 const app = () => new Hono().route('/api/executor', executorRoutes(deps()))

@@ -1,4 +1,5 @@
 import { planRisk, s1, s2, s3, s4, s5, s6, type GateRow, type PlanRisk, type SendFacts } from './send-gates.ts'
+import { NOT_ASKED } from './waiting.ts'
 
 /**
  * **S1–S6 while the plan is being written** (PLAN-2 item 3, D-765): the send dialog's own rows, from the same row
@@ -10,8 +11,10 @@ import { planRisk, s1, s2, s3, s4, s5, s6, type GateRow, type PlanRisk, type Sen
  *
  * **A ✖ here warns and nothing else** (D-769): an incomplete plan may be saved on purpose, so nothing that saves
  * reads these rows.
+ * No snapshot of MetaTrader is read on every edit either: the form's facts carry no `pendings`, and S4/S5 count positions only
+ * (RISK-FRAME-1 session 2, D-1209).
  */
-export type PlanGateFacts = Omit<SendFacts, 'live' | 'heartbeat' | 'login' | 'switchOn' | 'tokenSet'>
+export type PlanGateFacts = Omit<SendFacts, 'live' | 'heartbeat' | 'login' | 'switchOn' | 'tokenSet' | 'pendings'>
 
 export interface PlanGateAnswer {
   readonly rows: readonly GateRow[]
@@ -32,7 +35,7 @@ export interface PlanGateAnswer {
 
 export function planGates(facts: PlanGateFacts, setupOutside = false): PlanGateAnswer {
   // The send-moment fields, as the row functions take one shape: none of S1–S6 reads them.
-  const full: SendFacts = { ...facts, live: [], heartbeat: null, login: null, switchOn: false, tokenSet: false }
+  const full: SendFacts = { ...facts, live: [], heartbeat: null, login: null, switchOn: false, tokenSet: false, pendings: NOT_ASKED }
   const risk = planRisk(full)
   const known = risk === null || risk === 'unpriced' ? null : risk.full_minor
   const rows = [s1(full.plan, full.today, 'plan'), s2(full.plan, full.accountRrMinHundredths), s3(full, risk), s4(full, known), s5(full, known), s6(full, 'plan')]

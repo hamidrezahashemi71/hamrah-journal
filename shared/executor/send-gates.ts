@@ -7,6 +7,7 @@ import { budgetRoom, dailyLimitReached, expiryOf, moodGateClosed, outsideHours, 
 import type { GateReason, PlanField, PropRoom } from './gate-reason.ts'
 import type { OwnOrders } from './plan-orders.ts'
 import type { Heartbeat } from './protocol.ts'
+import type { PendingFacts } from './waiting.ts'
 import { planRisk, s3Verdict, type PlanRisk } from './risk-gate.ts'
 
 /**
@@ -70,6 +71,11 @@ export interface SendFacts {
   readonly login: number | null
   readonly switchOn: boolean
   readonly tokenSet: boolean
+  /**
+   * **What MetaTrader holds waiting, read at the press** (RISK-FRAME-1 session 2, D-1209): its pending orders and positions
+   * (`GET /snapshot`), the executor's unanswered sends, this plan's own tickets. The plan form's moment passes `NOT_ASKED`.
+   */
+  readonly pendings: PendingFacts
   /**
    * **The commission the instance itself vouches for, when the account has no opening deal to read one from** (SIM-2,
    * D-747): the simulator's broker charges none — its replay books no commission, fee or swap (SIM spec §6) — so a SIM

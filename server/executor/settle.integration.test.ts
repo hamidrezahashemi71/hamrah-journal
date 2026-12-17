@@ -33,6 +33,7 @@ import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { pauseFrom } from '../test-support/day-pause.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { createDueReads, type DueReads } from './due-reads.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { executorJudgings, type ExecutorJudgings } from './mount.ts'
@@ -141,7 +142,7 @@ const at = (ms: number): void => {
 /** That long after the moment it is. */
 const later = (ms: number): void => { at(now.getTime() - NOW.getTime() + ms) }
 const tick = (): void => { pass.tick() }
-const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES }))
+const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN) }))
 const requests = (): string[] => fs.readdirSync(folder).filter((name) => name.startsWith('req-')).sort()
 const request = (id: string) => parseRequest(fs.readFileSync(path.join(folder, `req-${String(LOGIN)}-${id}.txt`), 'utf8'))
 const cancels = () => requests().map((name) => parseRequest(fs.readFileSync(path.join(folder, name), 'utf8'))).filter((one) => one !== null && one.op !== 'PLACE')

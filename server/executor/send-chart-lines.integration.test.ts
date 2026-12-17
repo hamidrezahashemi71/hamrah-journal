@@ -24,6 +24,7 @@ import { pauseFrom } from '../test-support/day-pause.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import type { ExecutorDeps } from './service.ts'
 import { createExecutorTokenStore } from './token-store.ts'
@@ -76,7 +77,7 @@ const deps = (): ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof cre
     randomBytes: () => { serial += 1; return Uint8Array.from([serial, 1, 2, 3, 4, 5, 6, 7]) },
   }
 }
-const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES }))
+const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN) }))
 const plan = (more: Partial<Card> = {}): Card => createCard(temp.db, makeCard(accountId, { ...PLAN, ...more }), BY_OWNER)
 const sendIt = (id: string, body: Record<string, unknown>) =>
   app().request(`/api/executor/plans/${id}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

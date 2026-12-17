@@ -6,6 +6,7 @@ import {
   heartbeatFileOf, TOKEN,
 } from '../../shared/executor/protocol.ts'
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
+import type { PendingRead } from '../../shared/live-guard/exposure.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
 import { SendBodySchema, SendConditionsSchema, type SendConditions } from '../../shared/schemas/exec-send.ts'
 import { SettleSaidSchema } from '../../shared/schemas/exec-settle.ts'
@@ -14,8 +15,9 @@ import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
 import { replaceOrder, replacePreview, type ReplaceWait } from '../executor/replace.ts'
-import { cancelByOwner, preflight, send, settleByOwner, type ExecutorDeps } from '../executor/service.ts'
+import { cancelByOwner, preflight, send, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
+import type { TerminalSource } from '../terminal/connector.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
 import { lendOwnOrders } from './own-orders-door.ts'
 import { judgedQuote } from './quote.ts'
@@ -51,6 +53,29 @@ async function bidFor(deps: ExecutorDeps & { readonly quotes: QuoteSource }, pla
 }
 
 /**
+ * **What MetaTrader holds waiting, read at the press** (RISK-FRAME-1 session 2, D-1209; the plan's §2.5) — the terminal page's
+ * own read (`GET /snapshot`, uncached, under its own bound), at every preflight and send and at both halves of a replace. Every
+ * way of not reading it is `absent`, and every gate that counts it says ✖ — never ✓: no connector, no terminal, a terminal
+ * not connected to its server, an answer not in the snapshot's shape. Only a read: it asks MetaTrader nothing else.
+ */
+async function pendingsFor(terminal: Pick<TerminalSource, 'read'>, signal: AbortSignal): Promise<PendingRead> {
+  const reading = await terminal.read(signal)
+  if (reading.state === 'absent') return { state: 'absent', reason: reading.reason }
+  if (reading.state === 'unreadable') return { state: 'absent', reason: 'unreadable' }
+  const { snapshot } = reading
+  if (!snapshot.terminal.connected) return { state: 'absent', reason: 'disconnected' }
+  return { state: 'read', login: snapshot.account.number, orders: snapshot.orders, positions: snapshot.positions }
+}
+
+type RouteDeps = ExecutorDeps & { readonly quotes: QuoteSource; readonly terminal: Pick<TerminalSource, 'read'> }
+
+/** Both reads of a press, made before the judging (`PressReads`): the Bid when he asked for a price cancel, the waiting list always. */
+async function readsFor(deps: RouteDeps, planId: string, input: SendConditions, signal: AbortSignal): Promise<PressReads> {
+  const [bid, pendings] = await Promise.all([bidFor(deps, planId, input, signal), pendingsFor(deps.terminal, signal)])
+  return { bid, pendings }
+}
+
+/**
  * **S7's key for a plan, as its send dialog would say it now** (PLAN-DUP-1, D-1116) — the dialog's own read, every gate judged
  * by the same call, so the two cannot read two different days; null when there is no such plan to read. Writes nothing.
  */
@@ -60,14 +85,14 @@ export function ownOrdersKeyFor(deps: ExecutorDeps, planId: string): string | nu
   return read.verdict.rows.find((row) => row.gate === 'S7')?.reason.key ?? null
 }
 
-export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles; readonly token: ExecutorTokenStore; readonly quotes: QuoteSource; readonly replaceWait?: ReplaceWait }) {
+export function executorRoutes(deps: RouteDeps & { readonly files: ExecFiles; readonly token: ExecutorTokenStore; readonly replaceWait?: ReplaceWait }) {
   lendOwnOrders(deps.db, (planId) => ownOrdersKeyFor(deps, planId))
   return new Hono()
     /** The dialog's read, with his conditions as they stand (UX-10C): every gate, every condition, the numbers. Writes nothing. */
     .get('/plans/:id/preflight', id, zValidator('query', SendConditionsSchema), async (c) => {
       const planId = c.req.valid('param').id
       const input = c.req.valid('query')
-      const answer = preflight(deps, planId, input, await bidFor(deps, planId, input, c.req.raw.signal))
+      const answer = preflight(deps, planId, input, await readsFor(deps, planId, input, c.req.raw.signal))
       if (answer === null) return c.json(notFound, 404)
       // What the dialog's two «روی چارت» open on: the plan's two level lines as stored (CHART-1, D-1135).
       return 'bad' in answer ? c.json({ error: answer.bad }, 400) : c.json({ ...answer, chart_lines: levelLinesOfCard(deps.db, planId) })
@@ -84,7 +109,7 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
       const planId = c.req.valid('param').id
       // `chart_lines` is the send dialog's alone: absent, nothing of the chart is written (D-1135).
       const { chart_lines: chartLines, ...input } = c.req.valid('json')
-      const outcome = send(deps, planId, input, await bidFor(deps, planId, input, c.req.raw.signal), chartLines === undefined ? {} : { chartLines })
+      const outcome = send(deps, planId, input, await readsFor(deps, planId, input, c.req.raw.signal), chartLines === undefined ? {} : { chartLines })
       if (!('refused' in outcome)) return c.json(outcome, 201)
       if (outcome.refused === 'not-found') return c.json(notFound, 404)
       return outcome.refused === 'bad-input' ? c.json({ error: outcome.detail }, 400) : c.json(outcome, 409)
@@ -106,7 +131,7 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
       const order = getExecutorOrder(deps.db, c.req.valid('param').id)
       if (order?.plan_card_id == null) return c.json(notFound, 404)
       const input = c.req.valid('query')
-      const answer = replacePreview(deps, order.id, input, await bidFor(deps, order.plan_card_id, input, c.req.raw.signal))
+      const answer = replacePreview(deps, order.id, input, await readsFor(deps, order.plan_card_id, input, c.req.raw.signal))
       if (answer === null) return c.json(notFound, 404)
       if ('refused' in answer) return answer.refused === 'not-found' ? c.json(notFound, 404) : c.json(answer, 409)
       return 'bad' in answer ? c.json({ error: answer.bad }, 400) : c.json(answer)
@@ -114,15 +139,15 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
 
     /**
      * His one press: judged as a send (a ✖ writes nothing, 409), then the cancel, then the same plan sent again once the
-     * order is gone — the server finishes both halves whether or not the browser waits (`replace.ts`). The Bid is read
-     * with no signal of the request's, for the same reason.
+     * order is gone — the server finishes both halves whether or not the browser waits (`replace.ts`). The Bid and the
+     * waiting list are read with no signal of the request's, for the same reason — at the press, and again before the second send.
      */
     .post('/orders/:id/replace', orderId, zValidator('json', SendConditionsSchema), async (c) => {
       const order = getExecutorOrder(deps.db, c.req.valid('param').id)
       if (order?.plan_card_id == null) return c.json(notFound, 404)
       const planId = order.plan_card_id
       const input = c.req.valid('json')
-      const outcome = await replaceOrder(deps, order.id, input, () => bidFor(deps, planId, input, new AbortController().signal), deps.replaceWait)
+      const outcome = await replaceOrder(deps, order.id, input, () => readsFor(deps, planId, input, new AbortController().signal), deps.replaceWait)
       if ('bad' in outcome) return c.json({ error: outcome.bad }, 400)
       if ('refused' in outcome) {
         if (outcome.refused === 'not-found') return c.json(notFound, 404)

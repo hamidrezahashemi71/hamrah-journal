@@ -23,6 +23,7 @@ import { saveExecRules } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { cancelByOwner } from './cancel.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { createExecutorPass } from './pass.ts'
@@ -87,7 +88,7 @@ const deps = (): ExecutorDeps => ({
   db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => now,
   randomBytes: () => { serial += 1; return Uint8Array.from([serial, 3, 2, 3, 4, 5, 6, 7]) },
 })
-const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES }))
+const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN) }))
 const tick = (): void => { createExecutorPass({ ...deps(), report: (cause) => reported.push(cause) }).tick() }
 const requests = (): string[] => fs.readdirSync(folder).filter((name) => name.startsWith('req-')).sort()
 const request = (name: string) => parseRequest(fs.readFileSync(path.join(folder, name), 'utf8'))

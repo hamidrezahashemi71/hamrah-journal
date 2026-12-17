@@ -28,6 +28,7 @@ import { setScenario } from '../repository/scenario-groups.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import type { ExecutorDeps } from './service.ts'
 import { createExecutorTokenStore } from './token-store.ts'
@@ -92,7 +93,7 @@ function read(orders: readonly DayOrder[] = [HAND], ageMs = 0, more: Partial<Ord
 const deps = (): ExecutorDeps => ({
   db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => now, randomBytes: () => Uint8Array.from([1, 4, 2, 3, 4, 5, 6, 7]),
 })
-const executor = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES }))
+const executor = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN) }))
 const send = (planId: string) => executor().request(`/api/executor/plans/${planId}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
 const s7 = async (planId: string): Promise<unknown> => {
   const answered = (await (await executor().request(`/api/executor/plans/${planId}/preflight`)).json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }

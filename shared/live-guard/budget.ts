@@ -38,8 +38,8 @@ export function liveRiskMinor(position: LivePosition, instrument: InstrumentSpec
   })
 }
 
-/** The journal's instrument for a position, only when both agree on the price's scale. */
-export function instrumentOf(position: LivePosition, instruments: ReadonlyMap<string, InstrumentSpec>): InstrumentSpec | null {
+/** The journal's instrument for a position — or a pending order (`exposure.ts`) — only when both agree on the price's scale. */
+export function instrumentOf(position: Pick<LivePosition, 'symbol' | 'price_scale'>, instruments: ReadonlyMap<string, InstrumentSpec>): InstrumentSpec | null {
   const instrument = instruments.get(position.symbol)
   return instrument === undefined || instrument.price_scale !== position.price_scale ? null : instrument
 }

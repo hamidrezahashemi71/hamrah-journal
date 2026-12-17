@@ -30,6 +30,7 @@ import { DEALS } from '../test-support/deals-snapshot.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { createDueReads } from './due-reads.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { executorJudgings, type ExecutorJudgings } from './mount.ts'
@@ -149,7 +150,7 @@ const row = (id: string): ExecutorOrder => {
 }
 const requests = (): string[] => fs.readdirSync(folder).filter((name) => name.startsWith('req-')).sort()
 const decisions = (id: string) => listAllSettlements(temp.db).filter((one) => one.order_id === id)
-const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES }))
+const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN) }))
 const send = (planId: string) => app().request(`/api/executor/plans/${planId}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
 const s7 = async (planId: string): Promise<unknown> => {
   const answered = (await (await app().request(`/api/executor/plans/${planId}/preflight`)).json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }

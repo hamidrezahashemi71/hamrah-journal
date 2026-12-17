@@ -28,6 +28,7 @@ import { saveExecRules } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { createDueReads, type DueReads } from './due-reads.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { executorJudgings, type ExecutorJudgings } from './mount.ts'
@@ -135,7 +136,7 @@ const later = (ms: number): void => {
   judge()
 }
 const tick = (): void => { pass.tick() }
-const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES }))
+const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN) }))
 const requests = (): string[] => fs.readdirSync(folder).filter((name) => name.startsWith('req-')).sort()
 const requestPath = (id: string): string => path.join(folder, `req-${String(LOGIN)}-${id}.txt`)
 const cancels = () => requests().map((name) => parseRequest(fs.readFileSync(path.join(folder, name), 'utf8'))).filter((one) => one !== null && one.op !== 'PLACE')
@@ -686,7 +687,7 @@ describe('the route stands behind SEC-1’s guard (C16)', () => {
   // `server/start/routes.integration.test.ts`'s (the guard first, before every route).
   it('another site’s press, and a rebound name’s, are refused and write nothing; his own page’s is heard', async () => {
     const order = await doubted()
-    const guarded = new Hono().use('*', localRequestGuard).route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES }))
+    const guarded = new Hono().use('*', localRequestGuard).route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN) }))
     const from = (headers: Record<string, string>) => guarded.request(`/api/executor/orders/${order.id}/settle`, { ...json(NOT_THERE), headers: { 'Content-Type': 'application/json', ...headers } })
     expect((await from({ host: '127.0.0.1:8787', 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' })).status).toBe(403)
     expect((await from({ host: 'evil.example:8787', 'sec-fetch-site': 'same-origin', origin: 'http://evil.example:8787' })).status).toBe(403)

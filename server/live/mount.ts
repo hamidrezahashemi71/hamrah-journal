@@ -153,7 +153,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, exportRoot = data
   // The journal's one desktop door (EXEC-CANCEL-1, D-1090): late-bound — the executor is mounted before the tips that build it.
   let door: DeskDoor = DESK_DOOR_OFF
   // The plan executor (EXEC-1): request files into MetaTrader's Common folder on his press; the guard's judgings feed its gates.
-  const executor = mountExecutor({ app, db, env, secretsRoot, quotes, instance, calendar, commissionFree, notice: { say: (request) => { door.say(request) }, language: () => appLanguage.read() } })
+  const executor = mountExecutor({ app, db, env, secretsRoot, quotes, terminal, instance, calendar, commissionFree, notice: { say: (request) => { door.say(request) }, language: () => appLanguage.read() } })
   // SIG-A (D-852, D-856): M1 bars with their open and close, read by the shadow pass (off in the simulator) and the
   // condition engine (D-860, on in it), which takes the open positions from the guard's own read.
   const ohlc = createOhlcBarsSource(connectorUrl)

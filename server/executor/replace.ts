@@ -2,14 +2,13 @@ import type { ConditionVerdict } from '../../shared/executor/cancel-conditions.t
 import type { CancelWhen } from '../../shared/executor/protocol.ts'
 import { replaceStepOf } from '../../shared/executor/replace-step.ts'
 import type { SendVerdict } from '../../shared/executor/send-gates.ts'
-import type { PresentQuote } from '../../shared/quote.ts'
 import type { SendConditions } from '../../shared/schemas/exec-send.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { dealtOfJudged } from './day-facts.ts'
 import type { BadLevel } from './send-conditions.ts'
 import { cancelByOwner } from './cancel.ts'
-import { preflight, send, type ExecutorDeps, type Refused } from './service.ts'
+import { preflight, send, type ExecutorDeps, type PressReads, type Refused } from './service.ts'
 
 /**
  * **A live order's cancel conditions changed — one press that cancels it and sends the same plan again** (UX-11 item
@@ -24,6 +23,9 @@ import { preflight, send, type ExecutorDeps, type Refused } from './service.ts'
  *    made after that end names none of it — never after a fill, never on a refused cancel.
  * 4. **The same plan sent again**, every gate judged anew, with the time he chose fixed at step 1 as one broker instant,
  *    the price side judged at step 1 required again, and the new row naming the order it replaced (`replaces`, 0078).
+ *
+ * **MetaTrader's waiting list is read at both halves** (`readsOf`, RISK-FRAME-1 session 2, D-1209): step 1 judges by the read
+ * made at the press, step 4 by one made after the wait — a snapshot gone in between refuses the second send, never passes it.
  *
  * A wait that ends says what it waited for: MetaTrader's answer to the cancel (`no-answer` — the order may still be live),
  * or a deals read after the order's end (`no-read` — the order is gone; the simulator paused never reads one later).
@@ -66,24 +68,24 @@ function replaceable(deps: ExecutorDeps, orderId: string): { readonly order: Exe
 }
 
 /** The dialog's read: every gate and condition of the send that would replace this order. Writes nothing. */
-export function replacePreview(deps: ExecutorDeps, orderId: string, input: SendConditions, bid: PresentQuote | null, wait: ReplaceWait = REPLACE_WAIT): ReturnType<typeof preflight> | Refused {
+export function replacePreview(deps: ExecutorDeps, orderId: string, input: SendConditions, reads: PressReads, wait: ReplaceWait = REPLACE_WAIT): ReturnType<typeof preflight> | Refused {
   const target = replaceable(deps, orderId)
-  return 'refused' in target ? target : preflight(deps, target.planId, input, bid, { setAside: target.order.id, reserveSeconds: reserveOf(wait) })
+  return 'refused' in target ? target : preflight(deps, target.planId, input, reads, { setAside: target.order.id, reserveSeconds: reserveOf(wait) })
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms) })
 
 export async function replaceOrder(
-  deps: ExecutorDeps, orderId: string, input: SendConditions, bidOf: () => Promise<PresentQuote | null>, wait: ReplaceWait = REPLACE_WAIT,
+  deps: ExecutorDeps, orderId: string, input: SendConditions, readsOf: () => Promise<PressReads>, wait: ReplaceWait = REPLACE_WAIT,
 ): Promise<ReplaceOutcome | Refused | BadLevel> {
-  const bid = await bidOf()
+  const reads = await readsOf()
   // From here to the cancel nothing is awaited: the judging and the cancel are one step.
   const target = replaceable(deps, orderId)
   if ('refused' in target) return target
   const { order, planId } = target
   // Filled in part already, by a deal the guard read: nothing to change, and nothing written (the reviewer's m5).
   if (order.order_ticket !== null && dealtOfJudged(deps.judgedOf(order.account_id))?.tickets.has(order.order_ticket) === true) return { outcome: 'filled' }
-  const judged = preflight(deps, planId, input, bid, { setAside: order.id, reserveSeconds: reserveOf(wait) })
+  const judged = preflight(deps, planId, input, reads, { setAside: order.id, reserveSeconds: reserveOf(wait) })
   if (judged === null) return { refused: 'not-found' }
   if ('bad' in judged) return judged
   const { verdict, conditions } = judged
@@ -96,7 +98,7 @@ export async function replaceOrder(
   // Its own cancel, read in the same synchronous step: the wait stops once the row holds another — his second press (D-1087).
   const cancelId = getExecutorOrder(deps.db, order.id)?.cancel_id ?? null
   try {
-    return await afterCancel(deps, order, planId, input, bidOf, wait, { expiry, when: conditions.cancel?.when ?? null, cancelId })
+    return await afterCancel(deps, order, planId, input, readsOf, wait, { expiry, when: conditions.cancel?.when ?? null, cancelId })
   } catch (cause: unknown) {
     // The cancel is written: whatever failed after it, nothing was sent, and the answer says so (the reviewer's m2).
     console.error(cause)
@@ -105,7 +107,7 @@ export async function replaceOrder(
 }
 
 async function afterCancel(
-  deps: ExecutorDeps, order: ExecutorOrder, planId: string, input: SendConditions, bidOf: () => Promise<PresentQuote | null>, wait: ReplaceWait,
+  deps: ExecutorDeps, order: ExecutorOrder, planId: string, input: SendConditions, readsOf: () => Promise<PressReads>, wait: ReplaceWait,
   judged: { readonly expiry: number; readonly when: CancelWhen | null; readonly cancelId: string | null },
 ): Promise<ReplaceOutcome> {
   let waited: 'no-answer' | 'no-read' = 'no-answer'
@@ -121,7 +123,8 @@ async function afterCancel(
     if (step.step === 'filled') return { outcome: 'filled' }
     if (step.step === 'cancel-refused') return { outcome: 'cancel-refused', code: step.code, retcode: step.retcode }
     if (step.step === 'stop') return { outcome: 'not-sent' }
-    const again = send(deps, planId, input.cancel_price === undefined ? {} : { cancel_price: input.cancel_price }, input.cancel_price === undefined ? null : await bidOf(), {
+    // Read again after the wait — the Bid only for a price cancel (the route's own rule), MetaTrader's waiting list always.
+    const again = send(deps, planId, input.cancel_price === undefined ? {} : { cancel_price: input.cancel_price }, await readsOf(), {
       time: { by: 'at', broker_unix: judged.expiry }, expectWhen: judged.when, replaces: order.id,
     })
     if (!('refused' in again)) return { outcome: 'sent', order: again }

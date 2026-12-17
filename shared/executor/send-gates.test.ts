@@ -31,9 +31,12 @@ function input(over: Partial<SendFacts> = {}, guard: GuardFacts = facts()): Send
   return {
     plan: PLAN, today: '2026-10-12', judged: judgedOf(guard), accountRrMinHundredths: 200, dayEnded: false, paused: null, live: [],
     heartbeat: { beat: { login: 96_440, mode: 'DRY_RUN', enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.00' }, age_ms: 4_000 },
-    login: 96_440, switchOn: true, tokenSet: true, ...over,
+    login: 96_440, switchOn: true, tokenSet: true, pendings: NOTHING_WAITING, ...over,
   }
 }
+
+/** MetaTrader read at the press, this login, nothing waiting (RISK-FRAME-1 session 2, D-1209). */
+const NOTHING_WAITING: SendFacts['pendings'] = { read: { state: 'read', login: 96_440, orders: [], positions: [] }, unanswered: [], own_tickets: [] }
 
 const gate = (verdict: ReturnType<typeof sendGates>, id: GateId) => verdict.rows.find((row) => row.gate === id)
 

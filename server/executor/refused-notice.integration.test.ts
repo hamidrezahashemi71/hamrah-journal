@@ -22,6 +22,7 @@ import { saveExecRules } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { createExecutorPass } from './pass.ts'
 import type { CancelNoticeDoor } from './refused-notice.ts'
@@ -102,7 +103,7 @@ const deps = (): ExecutorDeps => ({
   db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => now,
   randomBytes: () => { serial += 1; return Uint8Array.from([serial, 5, 2, 3, 4, 5, 6, 7]) }, notice: door,
 })
-const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES }))
+const app = () => new Hono().route('/api/executor', executorRoutes({ ...deps(), quotes: NO_QUOTES, terminal: flatTerminal(LOGIN) }))
 const tick = (): void => { createExecutorPass({ ...deps(), report: (cause) => reported.push(cause) }).tick() }
 const blank = { order: null, position: null, type: null, price: null, sl: null, tp: null, lots: null, code: null, reason: null, cause: null } as const
 const answer = (id: string, n: number, ack: Partial<Ack> & Pick<Ack, 'status'>): void => {

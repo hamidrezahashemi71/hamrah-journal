@@ -4,6 +4,7 @@ import type { CancelTimeChoice, ConditionVerdict } from '../../shared/executor/c
 import { DEFINITE_REFUSALS } from '../../shared/executor/plan-orders.ts'
 import { formatRequest, lotsTextOf, priceTextOf, requestFileOf, type CancelWhen, type PlaceRequest } from '../../shared/executor/protocol.ts'
 import { sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
+import type { PendingRead } from '../../shared/live-guard/exposure.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
 import type { ChartLevelLines, SendConditions } from '../../shared/schemas/exec-send.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
@@ -30,6 +31,7 @@ import type { DueReads } from './due-reads.ts'
 import { conditionVerdictOf, heartbeatOf, lifeFactsOf, type BadLevel } from './send-conditions.ts'
 import { withLook } from './settle-facts.ts'
 import { previewOf, type SendPreview } from './send-preview.ts'
+import { NO_READS, pendingFactsOf, type PressReads } from './press-reads.ts'
 import type { CancelNoticeDoor } from './refused-notice.ts'
 import type { ExecutorTokenStore } from './token-store.ts'
 
@@ -60,6 +62,7 @@ export interface ExecutorDeps {
 }
 
 export type { SendPreview } from './send-preview.ts'
+export { NO_READS, type PressReads } from './press-reads.ts'
 /** The cancel half (EXEC-CANCEL-1): its own file, reached through this one — the routes' one door into the executor. */
 export { cancelByOwner, writeCancel } from './cancel.ts'
 /** His word on a send MetaTrader answered unclearly (EXEC-SENT-1, D-1105): its own file, through the same door. */
@@ -109,7 +112,7 @@ function conditionsOf(deps: ExecutorDeps, context: Context, input: SendCondition
   }, input, bid)
 }
 
-function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }: Context): SendFacts {
+function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }: Context, read: PendingRead): SendFacts {
   const kept = (order: ExecutorOrder): boolean => order.id !== options.setAside
   const own = listOrdersOfPlan(deps.db, plan.id).filter(kept)
   // Every order not yet ended, at any age (S2's reasoning, for the either/or sibling too — reviewer's minor 2) — and every
@@ -139,6 +142,7 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }
     login: account.mt5_account_number,
     switchOn: getGuardSettings(deps.db, account.id).executor_enabled === 1,
     tokenSet: deps.token.read() !== null,
+    pendings: pendingFactsOf(deps.db, plan, account, instant, read),
   }
 }
 
@@ -155,12 +159,12 @@ function scaleOf(deps: ExecutorDeps, { plan, account }: Context): number | undef
 
 /** The dialog's read: every gate and every condition, and what would be sent. Writes nothing. */
 export function preflight(
-  deps: ExecutorDeps, planId: string, input: SendConditions = {}, bid: PresentQuote | null = null, options: SendOptions = {},
+  deps: ExecutorDeps, planId: string, input: SendConditions = {}, reads: PressReads = NO_READS, options: SendOptions = {},
 ): { verdict: SendVerdict; conditions: ConditionVerdict; preview: SendPreview } | BadLevel | null {
   const context = contextOf(deps, planId, options)
   if (context === null) return null
-  const verdict = sendGates(factsOf(deps, context))
-  const conditions = conditionsOf(deps, context, input, bid)
+  const verdict = sendGates(factsOf(deps, context, reads.pendings))
+  const conditions = conditionsOf(deps, context, input, reads.bid)
   if ('bad' in conditions) return conditions
   const dayStart = context.judged?.evaluation.figures?.balance_at_day_start_minor ?? null
   return { verdict, conditions, preview: previewOf(context, scaleOf(deps, context), dayStart, verdict, conditions) }
@@ -179,11 +183,11 @@ export function preflight(
  * M4): the time, and a price's EA version, mode, heartbeat and Bid age. **The row and the file come from one request
  * object, the row first**: what the ledger says was asked is, byte for byte, what the EA reads.
  */
-export function send(deps: ExecutorDeps, planId: string, input: SendConditions = {}, bid: PresentQuote | null = null, options: SendOptions = {}): ExecutorOrder | Refused {
+export function send(deps: ExecutorDeps, planId: string, input: SendConditions, reads: PressReads, options: SendOptions = {}): ExecutorOrder | Refused {
   const context = contextOf(deps, planId, options)
   if (context === null) return { refused: 'not-found' }
-  const verdict = sendGates(factsOf(deps, context))
-  const conditions = conditionsOf(deps, context, input, bid)
+  const verdict = sendGates(factsOf(deps, context, reads.pendings))
+  const conditions = conditionsOf(deps, context, input, reads.bid)
   if ('bad' in conditions) return { refused: 'bad-input', detail: conditions.bad }
   const { plan, account, judged, instant } = context
   const token = deps.token.read()

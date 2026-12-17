@@ -24,6 +24,7 @@ import { getExecutorOrder, listAllExecutorOrders } from '../repository/executor-
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { withdrawPlan } from '../repository/plan-closures.ts'
 import { NO_QUOTES, type QuoteSource } from '../terminal/quote-source.ts'
+import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
@@ -94,7 +95,7 @@ const app = (over: Over = {}) => {
   let serial = 0
   return new Hono().route('/api/executor', executorRoutes({
     db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => now,
-    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 9, 2, 3, 4, 5, 6, 7]) }, quotes: quotes(), ...over,
+    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 9, 2, 3, 4, 5, 6, 7]) }, quotes: quotes(), terminal: flatTerminal(LOGIN), ...over,
   }))
 }
 const plan = (more: Partial<Card> = {}): Card => createCard(temp.db, makeCard(accountId, { ...PLAN, ...more }), BY_OWNER)

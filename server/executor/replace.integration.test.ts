@@ -23,6 +23,7 @@ import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { pauseFrom } from '../test-support/day-pause.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
+import { flatTerminal, type CountingTerminal } from '../test-support/flat-terminal.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { cancelByOwner } from './cancel.ts'
 import { createExecutorPass } from './pass.ts'
@@ -55,6 +56,7 @@ let files: ExecFiles
 let now: Date
 let judged: JudgedDay | null
 let accountId: string
+let terminal: CountingTerminal
 
 beforeEach(() => {
   temp = makeTempDb()
@@ -66,6 +68,7 @@ beforeEach(() => {
   saveExecRules(temp.db, accountId, { executor_enabled: 1, plan_lapse_minutes: 60 }, INSTANT)
   createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')).write(TOKEN)
   judged = judgedOf(facts())
+  terminal = flatTerminal(LOGIN)
   fs.writeFileSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), formatHeartbeat({ login: LOGIN, mode: 'DRY_RUN', enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.01' }, '2026-10-12T12:00:00'))
   const beat = new Date(NOW.getTime() - 5_000)
   fs.utimesSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), beat, beat)
@@ -80,11 +83,11 @@ function judgedOf(guard: GuardFacts, atMs = now.getTime(), dealt: readonly numbe
   return { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [opening, ...dealt.map((order) => ({ ...opening, order }))], dealsAtMs: atMs, atMs }
 }
 
-const deps = (): ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof createExecutorTokenStore>; quotes: typeof NO_QUOTES; replaceWait: typeof WAIT } => {
+const deps = (): ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof createExecutorTokenStore>; quotes: typeof NO_QUOTES; terminal: CountingTerminal; replaceWait: typeof WAIT } => {
   let serial = 0
   return {
     db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => now,
-    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 9, 2, 3, 4, 5, 6, 7]) }, quotes: NO_QUOTES, replaceWait: WAIT,
+    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 9, 2, 3, 4, 5, 6, 7]) }, quotes: NO_QUOTES, terminal, replaceWait: WAIT,
   }
 }
 const app = () => new Hono().route('/api/executor', executorRoutes(deps()))
@@ -136,6 +139,16 @@ describe('a change of a live order’s conditions', () => {
     expect(requests()).toHaveLength(3)
     expect([cancel?.op, again?.op]).toEqual(expect.arrayContaining(['CANCEL', 'PLACE']))
     expect(listOrdersOfPlan(temp.db, order.plan_card_id ?? '').map((one) => one.id)).toEqual([body.order.id, order.id])
+  })
+
+  it('reads MetaTrader’s waiting list at the press, and again after the wait, before the second send (RISK-FRAME-1 session 2, D-1209)', async () => {
+    const order = await placed()
+    const before = terminal.reads()
+    expect((await app().request(`/api/executor/orders/${order.id}/replace?until=15:00`)).status).toBe(200)
+    expect(terminal.reads() - before).toBe(1)
+    const { body } = await press(order, { until: '15:00' }, removed(order))
+    expect(body.outcome).toBe('sent')
+    expect(terminal.reads() - before).toBe(3)
   })
 
   it('a ✖ at the press writes nothing — the order stays live, uncancelled', async () => {

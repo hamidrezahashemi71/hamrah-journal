@@ -6,6 +6,7 @@ import { deal, facts, GOLD, NOON } from '../live-guard/test-facts.ts'
 import { planGates, type PlanGateFacts } from './plan-gates.ts'
 import { NO_ORDERS } from './plan-orders.ts'
 import { sendGates, type SendFacts, type SendPlan } from './send-gates.ts'
+import { NOT_ASKED } from './waiting.ts'
 
 /**
  * **S3 with a symbol's frame** (RISK-FRAME-1, D-1207; the executor spec §4.1 as amended; the plan's §2.3), on
@@ -27,7 +28,7 @@ const framed = (bp: number | null, more: Parameters<typeof facts>[0] = {}): Guar
 const formOf = (guard: GuardFacts, plan: SendPlan = PLAN): PlanGateFacts => ({
   plan, today: '2026-10-12', judged: { facts: guard, evaluation: evaluate(guard, []), deals: [OLD_OPENING] }, accountRrMinHundredths: 200, dayEnded: false, paused: null,
 })
-const input = (guard: GuardFacts, plan: SendPlan = PLAN): SendFacts => ({ ...formOf(guard, plan), live: [], heartbeat: null, login: null, switchOn: true, tokenSet: true })
+const input = (guard: GuardFacts, plan: SendPlan = PLAN): SendFacts => ({ ...formOf(guard, plan), live: [], heartbeat: null, login: null, switchOn: true, tokenSet: true, pendings: NOT_ASKED })
 const s3Of = (facts_: SendFacts) => sendGates(facts_).rows.find((row) => row.gate === 'S3')
 
 describe('S3 on a framed symbol', () => {

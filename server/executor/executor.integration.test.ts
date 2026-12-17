@@ -42,6 +42,7 @@ import { createExecutorPass } from './pass.ts'
 import type { ExecutorDeps } from './service.ts'
 import { createExecutorTokenStore } from './token-store.ts'
 import { NO_QUOTES, type QuoteSource } from '../terminal/quote-source.ts'
+import { flatTerminal, type CountingTerminal } from '../test-support/flat-terminal.ts'
 
 /**
  * **A plan sent, answered, and taken back — the journal's side only** (EXEC-1 items 3–7). The EA is played by this
@@ -95,13 +96,13 @@ function beat(ageMs = 5_000, tradeAllowed: boolean | null = true): void {
   fs.utimesSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), at, at)
 }
 
-type Deps = ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof createExecutorTokenStore>; quotes: QuoteSource }
+type Deps = ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof createExecutorTokenStore>; quotes: QuoteSource; terminal: CountingTerminal }
 
 function deps(over: Partial<Deps> = {}): Deps {
   let serial = 0
   return {
     db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => now,
-    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 1, 2, 3, 4, 5, 6, 7]) }, quotes: NO_QUOTES,
+    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 1, 2, 3, 4, 5, 6, 7]) }, quotes: NO_QUOTES, terminal: flatTerminal(LOGIN),
     ...over,
   }
 }

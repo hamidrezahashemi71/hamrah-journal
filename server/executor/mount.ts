@@ -6,6 +6,7 @@ import type { DayGate } from '../../shared/live-guard/status.ts'
 import type { Dealt } from '../../shared/plan-lapse.ts'
 import type { Db } from '../db/connection.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
+import type { TerminalSource } from '../terminal/connector.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
 import { EXECUTOR_PATH, executorRoutes } from '../http/executor-routes.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
@@ -76,8 +77,10 @@ export function executorJudgings(db: Db, due: Pick<DueReads, 'of'> | null = null
   }
 }
 
-export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, calendar, commissionFree = false, notice }: {
+export function mountExecutor({ app, db, env, secretsRoot, quotes, terminal, instance, calendar, commissionFree = false, notice }: {
   app: Hono; db: Db; env: NodeJS.ProcessEnv; secretsRoot: string; quotes: QuoteSource; instance: JournalInstance; calendar: CalendarSource; commissionFree?: boolean | undefined
+  /** MetaTrader's pending orders and positions, read at every press (RISK-FRAME-1 session 2, D-1209) — the guard's own connector. */
+  terminal: Pick<TerminalSource, 'read'>
   /** The desktop door, for a refused cancel's window (EXEC-CANCEL-1, D-1090); none in a test that mounts no tips. */
   notice?: CancelNoticeDoor | undefined
 }): ExecutorWiring {
@@ -94,6 +97,8 @@ export function mountExecutor({ app, db, env, secretsRoot, quotes, instance, cal
     commissionFallback: commissionFree ? { paid_minor: 0, volume_lots_hundredths: 100 } : null,
     // A price cancel's Bid (UX-10C) — the calculator's source; the simulator is never offered one (scope-warden).
     quotes,
+    // What MetaTrader holds waiting, read at each press for S4, S5 and S10 (D-1209) — required: there is no send without it.
+    terminal,
     instance,
     // The news windows an order's life may cross, said in the send dialog (UX-11A2 item 6) — the guard's own calendar.
     calendar,
