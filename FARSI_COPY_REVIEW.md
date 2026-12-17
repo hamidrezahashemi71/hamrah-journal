@@ -6762,3 +6762,17 @@ English is the source (O4). Each of the day page's three columns — the clock b
 | 3 | `names.clock` | the column before the day: the clock, the last read from MetaTrader, the time converter | clock | ساعت |
 | 4 | `names.day` | the day: its header and its cards | day | روز |
 | 5 | `names.side` | the column after the day: the sessions, the guard, the wait list and the rest | side | کناری |
+
+## 177. RISK-FRAME-1 — his risk frame per symbol (D-1207) — **rows 1–9, 21 and 22 APPROVED by the owner, 2026-12-17 03:40** (the plan's §7 rows, shown to him in one table, approved as proposed; recorded in the queue by GATE 2 session 2); **row 6a PROPOSED** (the plan named none; shown in GATE 2 session 2's report); rows 10–20 are RISK-FRAME-1 session 2's, shown to him then; built in GATE 2, session 2
+
+English is the source (O4). Rows 1–6 and 6a are said by Settings → «حساب» → «ریسک هر نماد» (`client/features/settings/symbol-risk/locale/`): a row per instrument of the account, the symbol left to right (`<bdi dir="ltr">`), each over its two boxes. Rows 2 and 3 take the settings' own percent sign, «(%)», as §7's convention asks (the account's «حداکثر ریسک هر معامله (%)»). Every figure is `ltr`-isolated (D-163); numerals stay Latin. The block's load error is the Settings blocks' own, approved; an account with no instrument says the one root-cause line (§99, TERM-1 item 4), no words of its own. Rows 7–9, 21 and 22 are added below as their commits build them.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `title` | the block's title, in «حساب» after the prop rules | Risk per symbol | ریسک هر نماد |
+| 2 | `perTrade` | each row's first box; its placeholder is the account's limit, or empty | Risk per trade (%) | ریسک هر معامله (%) |
+| 3 | `dayCap` | each row's second box; its placeholder «—» | Daily loss cap (%) | سقف ضرر روزانه (%) |
+| 4 | `hint` | the title's (i) | Empty uses the account's limit. Measured to the stop, as a plan's risk %. The plan form starts at it; R4 and the send judge by it; the day cap stops new sends on the symbol. | خالی یعنی سقف حساب. تا حد ضرر سنجیده می‌شود، مثل ٪ ریسک پلن. فرم پلن از آن شروع می‌کند؛ R4 و ارسال با آن می‌سنجند؛ سقف روزانه ارسال تازه روی این نماد را می‌بندد. |
+| 5 | `aboveAccount` | under a risk box above the account's limit, a caution (the row still saves), `{cap}` the account's limit with its sign | Above the account's {cap} — the account's applies | بیشتر از سقف حساب ({cap}) — سقف حساب اجرا می‌شود |
+| 6 | `aboveCap` | under a risk box above its row's day cap, `role="alert"`; the category's «ذخیره» waits | Risk per trade is above the day cap | ریسک هر معامله از سقف روزانه بیشتر است |
+| 6a | `invalid` | under a box that is not a percentage from 0.01 to 100.00, `role="alert"`; the category's «ذخیره» waits — **PROPOSED** | Enter a percentage from 0.01 to 100.00, like 1.00 — or leave it empty. | درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 1.00 — یا خالی بگذارید. |

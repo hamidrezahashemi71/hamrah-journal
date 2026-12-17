@@ -35,6 +35,7 @@ import { playBulkRoutes } from './play-bulk-routes.ts'
 import { playRoutes } from './play-routes.ts'
 import { afterResultRoutes } from './after-result-routes.ts'
 import { typedRiskRoutes } from './typed-risk-routes.ts'
+import { riskFrameRoutes } from './risk-frame-routes.ts'
 import { tagRoutes } from './tag-routes.ts'
 import { tradeContextRoutes } from './trade-context-routes.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
@@ -139,6 +140,7 @@ export function createApp({
      * piece of the table the calculator cannot work without.
      */
     .get('/api/accounts/:id/instruments', (c) => c.json(instruments.listInstruments(db, c.req.param('id'))))
+    .route('/api', riskFrameRoutes({ db })) // his risk frame per symbol, typed on Settings (RISK-FRAME-1, D-1207)
 
     .get('/api/accounts', (c) => c.json(listAccountsWithBalance(db)))
 

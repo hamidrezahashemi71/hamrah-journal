@@ -23,6 +23,7 @@ import { TIPS_WORDS } from '../tips/locale/index.ts'
 import { PLAN_CHART_WORDS } from '../plan-chart/index.ts'
 import type { CategoryId } from './categories.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
+import { SYMBOL_RISK_WORDS } from './symbol-risk/locale/index.ts'
 import { TELEGRAM_WORDS } from './telegram/locale/index.ts'
 import { TELEGRAM_RULES_WORDS } from './telegram-rules/locale/index.ts'
 import { VOICES_WORDS } from './voices/locale/index.ts'
@@ -41,7 +42,7 @@ import { VOICES_WORDS } from './voices/locale/index.ts'
  * `labels` are the words the block shows, for the search box — the same locale entries it renders.
  */
 export const BLOCK_IDS = [
-  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'exec-rules', 'plan-build-rules', 'identity', 'voices', 'scan',
+  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'symbol-risk', 'exec-rules', 'plan-build-rules', 'identity', 'voices', 'scan',
   'telegram', 'ai-key', 'executor-token',
   'ai-rules',
   'telegram-rules', 'condition-sound',
@@ -100,6 +101,12 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
       return [prop.title, prop.openRisk, prop.floating, prop.basis, ceiling.dailyDd, ceiling.dailyBasis, ceiling.totalDd, ceiling.totalMode, ceiling.phase, ceiling.target, ceiling.minDays,
         survive.worstDd, survive.safety, survive.chanceAgain, survive.setups]
     },
+  },
+  // His risk frame per symbol (RISK-FRAME-1, 0094, D-1207): a row per instrument of the account, both numbers on the row.
+  'symbol-risk': {
+    category: 'account', save: 'category',
+    settings: prefixed('instrument', ['risk_per_trade_bp', 'day_loss_max_bp']),
+    labels: from(SYMBOL_RISK_WORDS, (w) => [w.title, w.perTrade, w.dayCap]),
   },
   'exec-rules': {
     category: 'account', save: 'category',

@@ -30,6 +30,7 @@ import { SetupsSection } from './setups/SetupsSection.tsx'
 import { TelegramSection } from './telegram/TelegramSection.tsx'
 import { TelegramRulesSection } from './telegram-rules/TelegramRulesSection.tsx'
 import { VoicesBlock } from './voices/VoicesBlock.tsx'
+import { SymbolRiskBlock } from './symbol-risk/SymbolRiskBlock.tsx'
 import { TipSettingsBlock } from '../tips/TipSettingsBlock.tsx'
 import { NewPlanChartBlock } from '../plan-chart/index.ts'
 import { IdentityBlock } from '../routine/settings/IdentityBlock.tsx'
@@ -43,6 +44,7 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   'guard-rules': { View: GuardRulesBlock, perAccount: true },
   'day-rules': { View: DayRulesBlock, perAccount: true },
   'prop-rules': { View: PropRulesBlock, perAccount: true },
+  'symbol-risk': { View: SymbolRiskBlock, perAccount: true },
   'exec-rules': { View: ExecRulesBlock, perAccount: true },
   'plan-build-rules': { View: PlanBuildRulesBlock, perAccount: true },
   identity: { View: IdentityBlock, perAccount: true },
