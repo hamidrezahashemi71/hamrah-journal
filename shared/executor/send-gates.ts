@@ -7,7 +7,7 @@ import { budgetRoom, dailyLimitReached, expiryOf, moodGateClosed, outsideHours, 
 import type { GateReason, PlanField, PropRoom } from './gate-reason.ts'
 import type { OwnOrders } from './plan-orders.ts'
 import type { Heartbeat } from './protocol.ts'
-import type { PendingFacts } from './waiting.ts'
+import { pendingOpenRisk, symbolDayRefusal, type PendingFacts } from './waiting.ts'
 import { planRisk, s3Verdict, type PlanRisk } from './risk-gate.ts'
 
 /**
@@ -138,20 +138,28 @@ export function s3(facts: SendFacts, risk: PlanRisk | null | 'unpriced'): GateRo
   return row('S3', pass, reason)
 }
 
-export function s4(facts: SendFacts, risk: number | null): GateRow {
+/**
+ * S4 — the account's day (R1 reached, R9's room), then **the symbol's own day** where he capped it (RISK-FRAME-1 session 2,
+ * D-1209): its cap less its realized loss, its positions' risk and — at the send — its orders waiting (`waiting.ts`).
+ */
+export function s4(facts: SendFacts, risk: number | null, moment: GateMoment = 'send'): GateRow {
   if (facts.judged === null) return row('S4', false, { key: 'no-facts' })
   const reached = dailyLimitReached(facts.judged)
   if (reached === null) return row('S4', false, { key: 'no-facts' })
   if (reached) return row('S4', false, { key: 'daily-limit-reached' })
   const room = budgetRoom(facts.judged)
-  if (room === null) return row('S4', true, { key: 'budget-unset' })
-  if (room === 'unknown' || risk === null) return row('S4', false, { key: 'budget-unknown' })
-  return row('S4', room >= risk, { key: room >= risk ? 'budget-ok' : 'budget-low', room_minor: room, risk_minor: risk })
+  if (room === 'unknown' || (room !== null && risk === null)) return row('S4', false, { key: 'budget-unknown' })
+  if (room !== null && risk !== null && room < risk) return row('S4', false, { key: 'budget-low', room_minor: room, risk_minor: risk })
+  const symbol = symbolDayRefusal({ ...facts, judged: facts.judged }, facts.plan.symbol, risk, moment === 'send')
+  if (symbol !== null) return row('S4', false, symbol)
+  return room === null || risk === null ? row('S4', true, { key: 'budget-unset' }) : row('S4', true, { key: 'budget-ok', room_minor: room, risk_minor: risk })
 }
 
-export function s5(facts: SendFacts, risk: number | null): GateRow {
+/** S5 — the firm's limits; at the send its open-risk clause counts MetaTrader's orders waiting too (D-1209, `waiting.ts`). */
+export function s5(facts: SendFacts, risk: number | null, moment: GateMoment = 'send'): GateRow {
   if (facts.judged === null) return row('S5', false, { key: 'no-facts' })
-  const { facts: guard, evaluation } = facts.judged
+  const judged = facts.judged
+  const { facts: guard, evaluation } = judged
   const rooms: { which: PropRoom; room: number | null }[] = []
   if (guard.settings.prop_open_risk_max_bp !== null) rooms.push({ which: 'open-risk', room: openRiskRoomMinor(evaluation.prop) })
   if (guard.settings.prop_daily_dd_max_bp !== null) rooms.push({ which: 'daily', room: evaluation.propDrawdown?.daily?.ceiling?.room_minor ?? null })
@@ -159,6 +167,8 @@ export function s5(facts: SendFacts, risk: number | null): GateRow {
   if (rooms.length === 0) return row('S5', true, { key: 'prop-unset' })
   for (const { which, room } of rooms) {
     if (room === null || risk === null) return row('S5', false, { key: 'prop-unknown', which })
+    const waiting = which === 'open-risk' && moment === 'send' ? pendingOpenRisk({ ...facts, judged }, room, risk) : null
+    if (waiting !== null) return row('S5', false, waiting)
     if (room < risk) return row('S5', false, { key: 'prop-low', which, room_minor: room, risk_minor: risk })
   }
   return row('S5', true, { key: 'prop-ok' })

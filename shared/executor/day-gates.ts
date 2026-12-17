@@ -7,6 +7,7 @@ import { dealMoneyMinor } from '../live-guard/day-figures.ts'
 import type { Evaluation } from '../live-guard/evaluate.ts'
 import type { GuardFacts } from '../live-guard/facts.ts'
 import { positionsOpenedToday } from '../live-guard/positions-today.ts'
+import { symbolDays, symbolRoomMinor } from '../live-guard/symbol-day.ts'
 import { localMinuteOf, withinHours } from '../live-guard/r6-r7-openings.ts'
 import type { CancelReason } from './protocol.ts'
 
@@ -72,6 +73,19 @@ export function budgetRoom({ evaluation }: Judged): number | null | 'unknown' {
   if (budget === null) return 'unknown'
   if (budget.budget_minor === null) return null
   return roomMinor(budget) ?? 'unknown'
+}
+
+/**
+ * **The symbol's room under its own day cap** (S4's symbol clause; RISK-FRAME-1 session 2, D-1209; the plan's §2.4) — the cap
+ * less the symbol's realized loss today and its open positions' risk to their stops (`symbol-day.ts`, R33's own figures). Null
+ * when the symbol has no cap (R1 and R9 bound it); `'no-facts'` when today's deals were not read; `'unknown'` when one of its
+ * legs' risk is not known. The orders waiting on it are taken from this by the send (`waiting.ts`).
+ */
+export function symbolRoom({ facts, evaluation }: Judged, symbol: string): number | null | 'unknown' | 'no-facts' {
+  if ((facts.instruments.get(symbol)?.day_loss_max_bp ?? null) === null) return null
+  const day = symbolDays(facts, evaluation.figures)?.find((one) => one.symbol === symbol)
+  if (day === undefined) return 'no-facts'
+  return symbolRoomMinor(day) ?? 'unknown'
 }
 
 /** How long before the broker's rollover an order must expire (spec §5: rollover − 15 min). */

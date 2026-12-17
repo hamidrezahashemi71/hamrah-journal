@@ -20,6 +20,14 @@ export type GateReason =
   | { readonly key: 'risk-ok-symbol'; readonly symbol: string; readonly distance_minor: number; readonly symbol_cap_minor: number; readonly risk_minor: number; readonly cap_minor: number | null }
   | { readonly key: 'budget-ok' | 'budget-low'; readonly room_minor: number; readonly risk_minor: number }
   | { readonly key: 'budget-unset' } | { readonly key: 'budget-unknown' } | { readonly key: 'daily-limit-reached' }
+  // RISK-FRAME-1 session 2 (D-1209): S4's symbol clause — the symbol's cap less its realized loss, its positions' risk and its
+  // orders waiting; S5's open-risk clause with the orders waiting (`n` of them; `sum_minor` positions + orders, before this plan).
+  | { readonly key: 'symbol-low'; readonly symbol: string; readonly room_minor: number; readonly risk_minor: number }
+  | { readonly key: 'pending-low'; readonly n: number; readonly sum_minor: number; readonly risk_minor: number; readonly limit_minor: number }
+  // What MetaTrader holds waiting, not known: not read, a position opened since the guard's read, an order not priceable.
+  | { readonly key: 'pending-unread' } | { readonly key: 'positions-moved' }
+  | { readonly key: 'pending-no-stop'; readonly ticket: string } | { readonly key: 'pending-unpriced'; readonly symbol: string }
+  | { readonly key: 'pending-scale'; readonly ticket: string; readonly symbol: string }
   | { readonly key: 'prop-ok' } | { readonly key: 'prop-unset' }
   | { readonly key: 'prop-low'; readonly which: PropRoom; readonly room_minor: number; readonly risk_minor: number }
   | { readonly key: 'prop-unknown'; readonly which: PropRoom }

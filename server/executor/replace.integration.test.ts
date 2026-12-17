@@ -23,7 +23,8 @@ import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { pauseFrom } from '../test-support/day-pause.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
-import { flatTerminal, type CountingTerminal } from '../test-support/flat-terminal.ts'
+import { ABSENT_TERMINAL_READING, flatTerminal, snapshotOf, terminalReading, type CountingTerminal } from '../test-support/flat-terminal.ts'
+import type { TerminalOrder } from '../../shared/schemas/terminal.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { cancelByOwner } from './cancel.ts'
 import { createExecutorPass } from './pass.ts'
@@ -120,11 +121,19 @@ async function press(order: ExecutorOrder, body: Record<string, string>, act: (c
 }
 
 /** The EA removes the order; the pass reads it at noon; the guard's next read, two seconds on, names no deal of it. */
-const removed = (order: ExecutorOrder) => (): void => {
+const removed = (order: ExecutorOrder, guard: GuardFacts = facts()) => (): void => {
   answer(order.id, 2, { status: 'REMOVED', order: '385816903' })
   tick()
   now = new Date(NOW.getTime() + 2_000)
-  judged = judgedOf(facts(), now.getTime())
+  judged = judgedOf(guard, now.getTime())
+}
+
+/** The firm's open-risk limit at 0.60 % → 60.00: room for the plan's 52.00, none for a second order of its size (D-1209). */
+const PROP = (): GuardFacts => facts({ settings: { prop_open_risk_max_bp: 60 } })
+/** The placed order as MetaTrader lists it while it waits — this plan's own. */
+const OWN_IN_METATRADER: TerminalOrder = {
+  ticket: 'ORDER:385816903', pending_type: 'BUY_LIMIT', trigger_scaled: null, symbol: 'XAUUSD', direction: 'LONG',
+  volume_lots_hundredths: 5, price_scale: 100, entry_scaled: 415_000, stop_scaled: 414_000, target_scaled: 417_000,
 }
 
 describe('a change of a live order’s conditions', () => {
@@ -149,6 +158,39 @@ describe('a change of a live order’s conditions', () => {
     const { body } = await press(order, { until: '15:00' }, removed(order))
     expect(body.outcome).toBe('sent')
     expect(terminal.reads() - before).toBe(3)
+  })
+
+  it('its own old order, still waiting in MetaTrader at the press, is never counted against the open-risk limit (D-1209)', async () => {
+    const order = await placed()
+    judged = judgedOf(PROP())
+    terminal = flatTerminal(LOGIN, { orders: [OWN_IN_METATRADER] })
+    const { status, body } = await press(order, { until: '15:00' }, removed(order, PROP()))
+    expect(status).toBe(201)
+    expect(body.outcome).toBe('sent')
+  })
+
+  it('MetaTrader not read at the press: refused at its first half — no cancel written, the order live as it was (D-1209)', async () => {
+    const order = await placed()
+    judged = judgedOf(PROP())
+    terminal = terminalReading(() => ABSENT_TERMINAL_READING)
+    const response = await app().request(`/api/executor/orders/${order.id}/replace`, { method: 'POST', ...json({ until: '15:00' }) })
+    expect(response.status).toBe(409)
+    expect(((await response.json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }).verdict.rows.find((row) => row.gate === 'S5')?.reason.key).toBe('pending-unread')
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+    expect(requests()).toHaveLength(1)
+  })
+
+  it('MetaTrader read at the press and gone after the wait: the second half is refused, nothing sent (scope-warden’s case)', async () => {
+    const order = await placed()
+    judged = judgedOf(PROP())
+    let gone = false
+    terminal = terminalReading(() => (gone ? ABSENT_TERMINAL_READING : snapshotOf(LOGIN)))
+    const { status, body } = await press(order, { until: '15:00' }, () => { gone = true; removed(order, PROP())() })
+    expect(status).toBe(200)
+    if (body.outcome !== 'second-refused') throw new Error(`not refused: ${body.outcome}`)
+    expect(body.verdict.rows.find((row) => row.gate === 'S5')?.reason).toEqual({ key: 'pending-unread' })
+    expect(listOrdersOfPlan(temp.db, order.plan_card_id ?? '').map((one) => one.id)).toEqual([order.id])
+    expect(requests()).toHaveLength(2) // the place and its cancel — no second place
   })
 
   it('a ✖ at the press writes nothing — the order stays live, uncancelled', async () => {

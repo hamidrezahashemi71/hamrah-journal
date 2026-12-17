@@ -6,6 +6,7 @@ import { isNotPlaced, outcomeUnknown, type DoubtLook } from '../../../shared/exe
 import { refusalWordsOf } from '../../../shared/executor/refusal-words.ts'
 import type { GateReason, PlanField } from '../../../shared/executor/send-gates.ts'
 import { cancelStateOf, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
+import { ticketNumber } from '../../../shared/schemas/primitives.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { localDateTime, nowIsoWithOffset } from '../../../shared/time.ts'
 import { ruleText } from './conditionText.ts'
@@ -54,6 +55,13 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'budget-unset': return gates.budgetUnset
     case 'budget-unknown': return gates.budgetUnknown
     case 'daily-limit-reached': return gates.dailyLimit
+    case 'symbol-low': return gates.symbolLow(reason.symbol, money(reason.room_minor), money(reason.risk_minor))
+    case 'pending-low': return gates.pendingLow(reason.n, money(reason.sum_minor), money(reason.risk_minor), money(reason.limit_minor))
+    case 'pending-unread': return gates.pendingUnread
+    case 'positions-moved': return gates.positionsMoved
+    case 'pending-no-stop': return gates.pendingNoStop(ticketNumber(reason.ticket))
+    case 'pending-unpriced': return gates.pendingUnpriced(reason.symbol)
+    case 'pending-scale': return gates.pendingScale(ticketNumber(reason.ticket), reason.symbol)
     case 'prop-ok': return gates.propOk
     case 'prop-unset': return gates.propUnset
     case 'prop-low': return gates.propLow(gates.prop[reason.which], money(reason.room_minor), money(reason.risk_minor))

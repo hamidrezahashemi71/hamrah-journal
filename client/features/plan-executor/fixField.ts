@@ -25,6 +25,8 @@ export function fixFieldOf(row: GateRow): FieldFocus | null {
     case 'risk-above-symbol': return 'risk'
     case 'budget-low': return 'risk'
     case 'prop-low': return 'risk'
+    case 'symbol-low': return 'risk' // S4's symbol room and S5's room with the orders waiting (D-1209): sized down, as their account rows
+    case 'pending-low': return 'risk'
     default: return null
   }
 }

@@ -149,6 +149,7 @@ const fa: Words<typeof en> = {
     notJudged: 'نگهبان این حساب را همین حالا نمی‌سنجد؛ قانون‌های روز هنگام ارسال سنجیده می‌شوند.',
     warnOnly: 'اینجا ✖ فقط هشدار است — پلن ذخیره می‌شود، ارسال نه.',
     lotsAtCap: (lots: string) => `با ${lots} لات زیر سقف می‌ماند.`,
+    positionsOnly: 'فقط پوزیشن‌ها — هنگام ارسال سفارش‌های معلق هم شمرده می‌شوند', // FARSI §178 row 17, APPROVED 2026-12-17 22:35
   },
   retcode: REFUSAL_WORDS.fa.retcode,
   settings: {

@@ -23,6 +23,9 @@ import styles from './PlanExecutor.module.css'
  * line rather than four ✖ he can do nothing about while writing — S1 and S2 still read the plan. No answer at all
  * (the read failed, or has not landed) draws nothing: the form's own notes still speak (`PlanRuleNotes`).
  *
+ * **«فقط پوزیشن‌ها …» once under them** (RISK-FRAME-1 session 2, D-1209; FARSI §178 row 17): the plan's symbol has a day cap or the
+ * firm's open-risk limit is set — S4 and S5 here count positions only, the send counts MetaTrader's orders waiting too.
+ *
  * **The setup lock last** (SURVIVE-1 §3, D-781): «ستاپ خارج از فهرست این حساب», a row beside S1–S6 and never one of
  * them — the send dialog does not read it, so it cannot make a plan unsendable (C7).
  *
@@ -51,6 +54,7 @@ export function PlanGateRows({ answer, currency, entryFar = null }: { answer: Pl
       {outside && <GateLine mark="warn" gate={{ attribute: 'data-plan-gate', value: 'SETUP_LOCK' }}>{survive.mark('warn')}{survive.setupOutside}</GateLine>}
       {entryFar !== null && <GateLine mark="warn" gate={{ attribute: 'data-plan-gate', value: 'ENTRY_FAR' }}>{survive.mark('warn')}{entryFarText(entryFar, build)}</GateLine>}
       {unjudged && <p className={styles.muted} data-plan-gates-unjudged>{words.planGates.notJudged}</p>}
+      {!unjudged && answer?.positions_only === true && <p className={styles.muted} data-plan-gates-positions-only>{words.planGates.positionsOnly}</p>}
       {(outside || entryFar !== null || shown.some((row) => !row.pass)) && <p className={styles.muted} data-plan-gates-warn-only>{words.planGates.warnOnly}</p>}
     </div>
   )

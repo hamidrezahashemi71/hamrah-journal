@@ -31,6 +31,12 @@ export interface PlanGateAnswer {
    * S1–S6, never one of them, so it can never make a plan unsendable (C7): it warns, and nothing reads it to refuse.
    */
   readonly setup_outside: boolean
+  /**
+   * **S4 or S5 counted positions only** (RISK-FRAME-1 session 2, D-1209; FARSI §178 row 17): the plan's symbol has a day cap, or
+   * the firm's open-risk limit is set — the send also counts MetaTrader's orders waiting, which the form never reads. The form
+   * says so once under its rows, so a ✓ here and a ✖ in the dialog are never a puzzle.
+   */
+  readonly positions_only: boolean
 }
 
 export function planGates(facts: PlanGateFacts, setupOutside = false): PlanGateAnswer {
@@ -38,7 +44,7 @@ export function planGates(facts: PlanGateFacts, setupOutside = false): PlanGateA
   const full: SendFacts = { ...facts, live: [], heartbeat: null, login: null, switchOn: false, tokenSet: false, pendings: NOT_ASKED }
   const risk = planRisk(full)
   const known = risk === null || risk === 'unpriced' ? null : risk.full_minor
-  const rows = [s1(full.plan, full.today, 'plan'), s2(full.plan, full.accountRrMinHundredths), s3(full, risk), s4(full, known), s5(full, known), s6(full, 'plan')]
+  const rows = [s1(full.plan, full.today, 'plan'), s2(full.plan, full.accountRrMinHundredths), s3(full, risk), s4(full, known, 'plan'), s5(full, known, 'plan'), s6(full, 'plan')]
   const s3row = rows[2]
   return {
     rows,
@@ -46,7 +52,15 @@ export function planGates(facts: PlanGateFacts, setupOutside = false): PlanGateA
     lots_at_cap_hundredths: s3row?.reason.key === 'risk-above' ? lotsAtCap(full, s3row.reason.cap_minor, (one) => one.full_minor)
       : s3row?.reason.key === 'risk-above-symbol' ? lotsAtCap(full, s3row.reason.cap_minor, (one) => one.distance_minor) : null,
     setup_outside: setupOutside,
+    positions_only: countsPositionsOnly(full),
   }
+}
+
+/** A clause that the send widens to the orders waiting: the plan's symbol's day cap, or the firm's open-risk limit. */
+function countsPositionsOnly({ judged, plan }: SendFacts): boolean {
+  if (judged === null) return false
+  const capped = plan.symbol !== null && (judged.facts.instruments.get(plan.symbol)?.day_loss_max_bp ?? null) !== null
+  return capped || judged.facts.settings.prop_open_risk_max_bp !== null
 }
 
 /** Down the lot step from the plan's own size, to the first whose risk, as `measure` reads it, is within the cap — never below the minimum lot. */

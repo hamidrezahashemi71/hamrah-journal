@@ -25,6 +25,9 @@ describe('the box «اصلاح» opens on', () => {
     expect(shut('S3', { key: 'risk-above-symbol', symbol: 'US500', distance_minor: 6_000, cap_minor: 5_000 })).toBe('risk') // RISK-FRAME-1
     expect(shut('S4', { key: 'budget-low', room_minor: 5_000, risk_minor: 5_200 })).toBe('risk')
     expect(shut('S5', { key: 'prop-low', which: 'daily', room_minor: 5_000, risk_minor: 5_200 })).toBe('risk')
+    // RISK-FRAME-1 session 2 (D-1209): the symbol's day room and the open risk with the orders waiting — sized down as well
+    expect(shut('S4', { key: 'symbol-low', symbol: 'XAUUSD', room_minor: 6_781, risk_minor: 10_334 })).toBe('risk')
+    expect(shut('S5', { key: 'pending-low', n: 1, sum_minor: 10_947, risk_minor: 10_965, limit_minor: 19_496 })).toBe('risk')
   })
 
   it('nothing for what the plan’s boxes cannot change: the press’s moment, the day, unread facts — or a ✓', () => {
@@ -39,6 +42,9 @@ describe('the box «اصلاح» opens on', () => {
     expect(shut('S7', { key: 'plan-filled' })).toBeNull()
     expect(shut('S8', { key: 'heartbeat-stale' })).toBeNull()
     expect(shut('S9', { key: 'switch-off' })).toBeNull()
+    expect(shut('S5', { key: 'pending-unread' })).toBeNull()
+    expect(shut('S5', { key: 'positions-moved' })).toBeNull()
+    expect(shut('S5', { key: 'pending-no-stop', ticket: 'ORDER:375371967' })).toBeNull()
     expect(fixFieldOf({ gate: 'S3', pass: true, reason: { key: 'risk-ok', risk_minor: 5_200, cap_minor: 10_000 } })).toBeNull()
   })
 })

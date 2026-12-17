@@ -153,6 +153,8 @@ const words = {
     notJudged: 'The guard is not reading this account right now — the day’s rules are checked when you send.',
     warnOnly: '✖ only warns here: the plan saves; sending stays shut until the row is ✓.',
     lotsAtCap: (lots: string) => `${lots} lot keeps within the cap.`,
+    /** FARSI §178 row 17 (RISK-FRAME-1 session 2, D-1209), APPROVED: S4's symbol clause and S5's open risk count positions only here. */
+    positionsOnly: 'Positions only — the send also counts pending orders',
   },
   retcode: REFUSAL_WORDS.en.retcode,
   settings: {
