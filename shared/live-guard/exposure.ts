@@ -74,7 +74,10 @@ export function pendingRisk(
  * **A position the terminal holds that the guard's last read lacks** — opened since that read (data-integrity-reviewer's
  * MAJOR 4 on the plan). The positions a gate counts are the guard's (≤ 15 s old by S8); one the snapshot names beyond them
  * would be counted nowhere, so the rows that read positions say "unknown" instead. A position the guard holds and the
- * snapshot no longer does (closed since) is still counted: over, never under.
+ * snapshot no longer does (closed since) is still counted: over. It compares tickets only: a held position's stop moved away,
+ * or its volume grown (a netting login), since the guard's read is priced by S4 and S5 at the guard's figures for those
+ * seconds, as S5 always has (data-integrity-reviewer, MODERATE, on commits 7–9; the queue's found list). S10 reads the
+ * snapshot's stops too (`stack-gate.ts`).
  */
 export function positionsMoved(snapshot: readonly Pick<TerminalPosition, 'ticket'>[], guard: readonly Pick<LivePosition, 'ticket'>[]): boolean {
   const known = new Set(guard.map((position) => position.ticket))

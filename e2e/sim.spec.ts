@@ -12,6 +12,7 @@ import { HARNESS_PINS } from './harness-pins.ts'
 import { blur, tokenColour, unfoldAll } from './helpers.ts'
 import { goldPlan } from './journal-api.ts'
 import { SIM_DAY, SIM_LOGIN, SIM_NEXT_DAY, startSimulator, type Simulator } from './sim-harness.ts'
+import { secondLegShut } from './sim-second-leg.ts'
 import { newCardButton } from './kind-row.ts'
 
 /**
@@ -359,6 +360,8 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
   await expect(change.locator('[data-executor-until]')).toHaveValue(/^\d{2}:\d{2}$/)
   await page.keyboard.press('Escape')
   await expect(change).toHaveCount(0)
+  // RISK-FRAME-1 session 2 (D-1209): a second long gold plan now — S10 ✖ names this order, S5 ✖ counts it, «Send» shut.
+  await secondLegShut(page, api, accountId, planId, SIM_NEXT_DAY)
 
   await bar.locator('[data-chip="30"]').click()
   await bar.locator('[data-sim-op="play"]').click()

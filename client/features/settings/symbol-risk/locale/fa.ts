@@ -6,7 +6,7 @@ import type en from './en.ts'
 
 /**
  * `FARSI_COPY_REVIEW.md` §177 rows 1–6 — **APPROVED by the owner, 2026-12-17 03:40**, as the plan's §7 proposed them; the two
- * labels carry the settings' own «(%)» (§7's convention: the build copies their sign). Row 6a (`invalid`) — **PROPOSED**. The
+ * labels carry the settings' own «(%)» (§7's convention: the build copies their sign). Row 6a (`invalid`) — **APPROVED 2026-12-17 22:35**. The
  * load error is the Settings blocks' own, approved (§150).
  */
 const fa: Words<typeof en> = {

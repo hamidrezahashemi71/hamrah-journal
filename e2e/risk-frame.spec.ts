@@ -11,8 +11,9 @@ import { newCardButton } from './kind-row.ts'
  * starts at 1.00 % with no label, and back again. Test figures, not his (C14): a $10,000.00 account, its limit 2.00 %.
  *
  * The transitions themselves (a symbol picked, another after `reset`, a late account, a saved plan's own percent) are
- * `defaultRisk.test.ts`'s; this spec holds only that the pieces meet in the browser. It runs left to right only: the
- * label's Farsi is `riskDefaultNote.test.ts`'s static markup, and the right-to-left journey is owed (GATE 2's list).
+ * `defaultRisk.test.ts`'s; this spec holds only that the pieces meet in the browser. Both projects run it, [e2e-rtl] right to
+ * left too, in English text; the label's Farsi is `riskDefaultNote.test.ts`'s static markup. S3's symbol row in the send
+ * dialog needs the guard judging, so it is `sim.spec.ts`' (`sim-second-leg.ts`, RISK-FRAME-1 session 2).
  */
 const dialog = (page: Page) => page.getByRole('dialog')
 const riskPct = (page: Page) => dialog(page).getByLabel('Risk %', { exact: true })

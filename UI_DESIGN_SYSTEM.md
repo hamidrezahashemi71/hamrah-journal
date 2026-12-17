@@ -1197,6 +1197,15 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   against the symbol's per-trade cap, and the risk with both commissions against the account's — so the dialog never shows
   two risk figures without saying which is which. Its ✖ says which cap; with no limit on the account, the ✓ is its first
   clause alone; a symbol with no frame keeps the one figure, as before. «اصلاح» opens on the risk %.
+- **The dialog has ten rows; what MetaTrader holds waiting is said in them** (RISK-FRAME-1 session 2, D-1209; FARSI §178): S5
+  names the pending orders it counted («ریسک باز با n سفارش معلق: …»), S4 a capped symbol's room («جای امروزِ {symbol} …»), S10
+  the leg or the order that holds the next one back, by its MetaTrader number or the `H#…` of a send not yet answered. Each
+  unknown is its own ✖ row (not read, a stopless order, an unpriced symbol, another scale, a position the guard has not read);
+  never a toast, never an alert — the rows are the whole answer. «اصلاح» opens the risk % beside S4's and S5's ✖ as before;
+  S10's has none (nothing in the plan changes it). The plan form draws S1–S6 only and says once, under them, «فقط پوزیشن‌ها —
+  هنگام ارسال سفارش‌های معلق هم شمرده می‌شوند», only where a clause counts orders at the send and the guard reads the account.
+- **«پنل» says whose room is gone** (the rider, §178 row 23): «سقف ضرر روزانهٔ {symbol} پر شده است» when the symbol's own day
+  cap is full, the budget's line when R9's is, both when both — a `role="status"` line each, as the block's other reasons.
 - **An ended order on a compact row** (ORDER-END-1 part 1): «فشرده» draws no line, so one `square` glyph (12 px, the secondary ink)
   stands after the kind's name, inside its chip — which the actions never cover (D-762) — named and tipped by the line's own
   words («برداشته شد: Bid به 3564.50 رسید · 13:10 بروکر»). Nothing while the order is live (the primary says that), nor in the

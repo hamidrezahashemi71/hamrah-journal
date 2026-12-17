@@ -5,7 +5,7 @@ import { ltr, sentence } from '../../../../app/locale/isolate.ts'
 /**
  * Settings → «حساب» → «ریسک هر نماد» (RISK-FRAME-1, D-1207) — `FARSI_COPY_REVIEW.md` §177 rows 1–6, **APPROVED by the owner,
  * 2026-12-17 03:40**, as the plan's §7 has them; the two labels take the settings' own percent sign, «(%)» (§7's convention).
- * Row 6a, a box that is not a percentage — **PROPOSED** (§7 named none; the account form's own sentence, shortened). The load
+ * Row 6a, a box that is not a percentage — **APPROVED 2026-12-17 22:35** (§7 named none; the account form's own sentence, shortened). The load
  * error is the Settings blocks' own, approved (§150). English is the source (O4).
  */
 const en = {

@@ -96,8 +96,14 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > clause, «پنل»'s sizing, R11's allowance, the position checks and the plan form's default judge by the per-trade figure;
 > **R33** «سقف ضرر روزانهٔ نماد» warns at level 2, once a broker day, when a symbol's **realized** loss reaches its day cap,
 > and the panel's room on it is the smaller of R9's and what the cap has left. Nobody seeds a frame (C14). **Still out:** a
-> live order removed when its symbol reaches the cap (that needs an EA version), a per-symbol ceiling in the EA (MaxRiskPct
-> stays one global number, D-1208), and — until RISK-FRAME-1 session 2 — the pending orders at the send and S4's symbol clause.
+> live order removed when its symbol reaches the cap (that needs an EA version, and a live order stays — ruled), and a
+> per-symbol ceiling in the EA (MaxRiskPct stays one global number, D-1208).
+>
+> **And the send counts what MetaTrader holds waiting** (RISK-FRAME-1 session 2, D-1209): every press reads the terminal's
+> pending orders and positions; S5 counts the orders' risk to their stops against the firm's open-risk limit, S4 judges a
+> capped symbol's day with its orders, and **S10** — the dialog's tenth row — refuses a second leg or order on the same symbol
+> and side before break-even. Not read is ✖, never ✓; every refusal is a silent row of the dialog; a hand-placed order is
+> still alert-only, never touched. «پنل» names the symbol when its own day cap is full.
 >
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.

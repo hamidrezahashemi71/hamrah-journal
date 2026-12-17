@@ -25,10 +25,13 @@ import { capLots, ceilingCaps, type CeilingCaps } from './ceilingCap.ts'
  *
  * **And so do the firm's two ceilings** (PROP-2, D-678, `ceilingCap.ts`): the tightest of the three caps wins and is
  * named; a ceiling with no room left is a reason of its own.
+ *
+ * **A room used up says whose** (RISK-FRAME-1 session 2's rider, D-1209; FARSI §178): R9's budget (`budget-exhausted`), the
+ * symbol's own day cap (`symbol-cap-full`, «سقف ضرر روزانهٔ {symbol} پر شده است»), or both — each when its own room is gone.
  */
 export type Blocked =
-  | 'no-budget' | 'risk-unknown' | 'budget-exhausted' | 'earlier-leg' | 'max-adds' | 'profit-lock' | 'pyramid-unknown' | 'allowed-unknown'
-  | 'open-risk-full' | 'daily-dd-full' | 'total-dd-full'
+  | 'no-budget' | 'risk-unknown' | 'budget-exhausted' | 'symbol-cap-full' | 'earlier-leg' | 'max-adds' | 'profit-lock' | 'pyramid-unknown'
+  | 'allowed-unknown' | 'open-risk-full' | 'daily-dd-full' | 'total-dd-full'
 
 export interface SizingInput {
   readonly budget: BudgetStatus | null
@@ -95,7 +98,9 @@ export function sizingAnswer(input: SizingInput): SizingAnswer {
   const pyramid = sizing.pyramids.find((one) => one.symbol === input.symbol && one.direction === direction) ?? null
   const leg = pyramid === null ? 1 : pyramid.legs === null ? null : pyramid.legs + 1
   const frame = sizing.symbols?.find((one) => one.symbol === input.symbol)
-  const room_minor = narrowedRoom(budget === null || budget.budget_minor === null || budget.used.state === 'unknown' ? null : budget.budget_minor - budget.used.used_minor, frame)
+  const r9_minor = budget === null || budget.budget_minor === null || budget.used.state === 'unknown' ? null : budget.budget_minor - budget.used.used_minor
+  const symbol_minor = symbolRoomOf(frame)
+  const room_minor = r9_minor === null || symbol_minor === null ? r9_minor : Math.min(r9_minor, symbol_minor)
 
   const earlier = pyramid?.earlier ?? []
   // Its symbol's per-trade figure (RISK-FRAME-1, D-1207), else the account's — as R4 and R11 judge the leg it opens.
@@ -109,7 +114,10 @@ export function sizingAnswer(input: SizingInput): SizingAnswer {
   const blocked: Blocked[] = []
   if (budget === null || budget.budget_minor === null) blocked.push('no-budget')
   else if (budget.used.state === 'unknown') blocked.push('risk-unknown')
-  else if (room_minor !== null && room_minor <= 0) blocked.push('budget-exhausted')
+  else if (room_minor !== null && room_minor <= 0) {
+    if (r9_minor !== null && r9_minor <= 0) blocked.push('budget-exhausted')
+    if (symbol_minor !== null && symbol_minor <= 0) blocked.push('symbol-cap-full')
+  }
   if (budget?.lock?.state === 'active') blocked.push('profit-lock')
   if (pyramid !== null && pyramid.at_risk > 0) blocked.push('earlier-leg')
   if (pyramid !== null && leg !== null && sizing.max_adds !== null && leg - 1 > sizing.max_adds) blocked.push('max-adds')
@@ -141,15 +149,14 @@ export function sizingAnswer(input: SizingInput): SizingAnswer {
 }
 
 /**
- * **R9's room, narrowed by the symbol's day** (RISK-FRAME-1, D-1207): with a day cap on the symbol, the smaller of R9's room
- * and what the cap has left if every position on it stops out. No R9 room is no room, as before; a symbol's room not known
- * (one of its legs is not) leaves R9's, which is then not known either — the same legs. Only numbers narrow it: an entry from
- * a server before the day's figures has none of the three, and `undefined` must never make the room NaN (data-integrity-reviewer).
+ * **What the symbol's day cap has left** (RISK-FRAME-1, D-1207), if every position on it stops out; the panel's room is the
+ * smaller of this and R9's. No R9 room is no room, as before; a symbol's room not known (one of its legs is not) leaves R9's,
+ * which is then not known either — the same legs. Only numbers narrow it: an entry from a server before the day's figures
+ * has none of the three, and `undefined` must never make the room NaN (data-integrity-reviewer).
  */
-function narrowedRoom(r9Minor: number | null, frame: SymbolFrameStatus | undefined): number | null {
+function symbolRoomOf(frame: SymbolFrameStatus | undefined): number | null {
   const [cap, loss, open] = [frame?.day_cap_minor, frame?.day_loss_minor, frame?.open_risk_minor]
-  if (r9Minor === null || typeof cap !== 'number' || typeof loss !== 'number' || typeof open !== 'number') return r9Minor
-  return Math.min(r9Minor, cap - loss - open)
+  return typeof cap === 'number' && typeof loss === 'number' && typeof open === 'number' ? cap - loss - open : null
 }
 
 /** The room under the limit, and the lots it holds at this stop: 0 lots below the minimum, null with no stop typed. */

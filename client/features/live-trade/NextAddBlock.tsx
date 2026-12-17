@@ -100,7 +100,7 @@ export function NextAddBlock({ card, symbol, instrument, quote, currency }: {
         </>
       )}
       {add.maxAdds && <p className={styles.blocked} role="status" data-next-add-blocked="max-adds">{words.maxAdds}</p>}
-      {add.blocked.map((reason) => <p key={reason} className={styles.blocked} role="status" data-next-add-blocked={reason}>{sizingWords.blocked[reason]}</p>)}
+      {add.blocked.map((reason) => <p key={reason} className={styles.blocked} role="status" data-next-add-blocked={reason}>{reason === 'symbol-cap-full' ? sizingWords.symbolCapFull(symbol) : sizingWords.blocked[reason]}</p>)}
       {add.belowMin && <p className={styles.blocked} role="status" data-next-add-blocked="below-min">{words.belowMin}</p>}
       {sized !== null && !sized.cost_known && <p className={styles.note} data-next-add-cost="unknown">{sizingWords.costUnknown}</p>}
     </div>

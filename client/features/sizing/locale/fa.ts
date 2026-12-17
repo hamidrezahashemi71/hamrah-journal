@@ -27,6 +27,8 @@ const words: Words<typeof en> = {
     'daily-dd-full': 'ورود با سقف افت روزانهٔ پراپ ممکن نیست',
     'total-dd-full': 'ورود با سقف افت کل پراپ ممکن نیست',
   },
+  // §178 — APPROVED 2026-12-17 22:35 (RISK-FRAME-1 session 2's rider): the symbol's own day cap used up, named.
+  symbolCapFull: (symbol: string): ReactNode => sentence('سقف ضرر روزانهٔ ', ltr(symbol), ' پر شده است'),
   // §80 — PROPOSED (PROP-2): the cap that binds, named.
   capName: { 'open-risk': 'حد ریسک باز', 'daily-dd': 'افت روزانهٔ پراپ', 'total-dd': 'افت کل پراپ', survival: 'سقف ریسک بقا' },
   bindingCap: (name: string, room: string): ReactNode => sentence('سقف حاکم: ', name, ' — ', ltr(room), ' جا'),

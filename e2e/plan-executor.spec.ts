@@ -14,13 +14,13 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
 import { shardJournalRoot } from './seed-definitions.ts'
 
 /**
- * **EXEC-1 on screen** (D-695…). The rules are the shared code's and the server's, held by their tests (S1–S9, the
+ * **EXEC-1 on screen** (D-695…). The rules are the shared code's and the server's, held by their tests (S1–S10, the
  * protocol, the ledger, the lapse rule); this spec holds the screen. This run has no guard and no EA, so every
  * send is refused — exactly what the screen must then say. Its request folder is the shard's own (`HAMRAH_EXEC_FOLDER`),
  * never his MetaTrader folder (rule 18).
  *
- * - With the account's switch OFF a plan offers no «Send to MetaTrader»; ON, it does, and the dialog lists S1–S9 with
- *   the guard's and the EA's rows ✖, «Send» disabled, and the plan still saved — and his cancel conditions (UX-10C):
+ * - With the account's switch OFF a plan offers no «Send to MetaTrader»; ON, it does, and the dialog lists S1–S10 with
+ *   the guard's, the EA's and S10's rows ✖ (RISK-FRAME-1 session 2, D-1209: no guard, so no leg is known), «Send» disabled, and the plan still saved — and his cancel conditions (UX-10C):
  *   the time's box and row, the price's box, how the time is kept, a price it cannot read as its box's own error.
  * - Settings → «Account»: the switch, the minutes a plan never sent stays open (UX-11 item 14, which retired the morning
  *   sweep and its dialog, D-1030), and the token — its last four only, once saved.
@@ -61,10 +61,11 @@ test('a plan offers «Send to MetaTrader» only while the switch is on, and the 
   await expect(card.locator('[data-record-place="primary"]')).toHaveCount(0)
   await card.locator('[data-executor-send]').click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.locator('[data-send-gate]')).toHaveCount(9)
+  await expect(dialog.locator('[data-send-gate]')).toHaveCount(10)
   await expect(dialog.locator('[data-send-gate="S1"]')).toHaveText('✓ The plan is complete')
   await expect(dialog.locator('[data-send-gate="S8"]')).toHaveText('✖ The guard is not reading this account')
   await expect(dialog.locator('[data-send-gate="S9"]')).toHaveText('✖ This account has no MetaTrader login')
+  await expect(dialog.locator('[data-send-gate="S10"]')).toHaveText('✖ Not known — the guard has not read the day')
   await expect(dialog.locator('[data-executor-blocked]')).toHaveText('Nothing is sent while a row is ✖ — the plan stays saved.')
   await expect(dialog.locator('[data-executor-confirm]')).toBeDisabled()
   await expect(dialog.locator('[data-executor-preview]')).toContainText('4150.00')
@@ -393,7 +394,7 @@ test('«Duplicate»: the first entry of a plan’s «…», one press, a plan un
   expect(await child.evaluate((row) => row.previousElementSibling?.getAttribute('data-card-id'))).toBe(plan.id)
   expect(sends, 'the press sends nothing').toEqual([])
 
-  // Drawn smaller, offered whole: its send and its dialog's nine gates, its record, its closing, its own menu, its pencil.
+  // Drawn smaller, offered whole: its send and its dialog's ten gates, its record, its closing, its own menu, its pencil.
   await unfoldAll(page)
   await child.locator('[data-card-chip]').hover()
   await expect(child.getByRole('button', { name: 'Send to MetaTrader' })).toHaveText('MetaTrader')
@@ -401,7 +402,7 @@ test('«Duplicate»: the first entry of a plan’s «…», one press, a plan un
   await expect(child.locator('[data-plan-closure-control]')).toBeVisible()
   await child.locator('[data-executor-send]').click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.locator('[data-send-gate]')).toHaveCount(9)
+  await expect(dialog.locator('[data-send-gate]')).toHaveCount(10)
   await expect(dialog.locator('[data-executor-preview]')).toContainText('4150.00')
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)

@@ -23,6 +23,8 @@ const words = {
     'daily-dd-full': 'An entry is not possible within the prop daily drawdown.',
     'total-dd-full': 'An entry is not possible within the prop total drawdown.',
   },
+  /** RISK-FRAME-1 session 2's rider, FARSI §178 (APPROVED 2026-12-17 22:35): the symbol's own day cap used up, named. */
+  symbolCapFull: (symbol: string): ReactNode => `${symbol}’s daily loss cap is full`,
   /** PROP-2, §80: the cap that binds among the open-risk limit and the firm's two ceilings — named, with its room. */
   capName: { 'open-risk': 'open-risk limit', 'daily-dd': 'prop daily drawdown', 'total-dd': 'prop total drawdown', survival: 'survival risk' },
   bindingCap: (name: string, room: string): ReactNode => `Binding cap: ${name} — ${room} left`,

@@ -1,7 +1,11 @@
+import { createElement, Fragment, type ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { SizingStatus, SymbolFrameStatus } from '../../../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus } from '../../../shared/live-guard/status.ts'
+import en from './locale/en.ts'
+import fa from './locale/fa.ts'
 import { sizingAnswer } from './sizingAnswer.ts'
 
 /**
@@ -12,7 +16,8 @@ import { sizingAnswer } from './sizingAnswer.ts'
  * And its room is the smaller of R9's and what the symbol's day cap has left (commit 5; the plan's §2.3).
  *
  * Red-proofs, against this file alone: the panel sizing by the account's figure where its symbol has its own; its room R9's
- * alone where the symbol's day has less left.
+ * alone where the symbol's day has less left; the budget's reason standing in for the symbol's (session 2's rider, D-1209);
+ * one reason only where both rooms are gone.
  */
 const GOLD = { price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
 const BUDGET: BudgetStatus = {
@@ -26,8 +31,8 @@ const sizing = (symbols?: SizingStatus['symbols']): SizingStatus => ({
 const frame = (symbol: string, per_trade_minor: number, day: { cap: number; loss: number; open: number | null } | null = null) => ({
   symbol, per_trade_minor, day_cap_minor: day?.cap ?? null, day_loss_minor: day === null ? null : day.loss, open_risk_minor: day === null ? null : day.open,
 })
-const answer = (status: SizingStatus, symbol = 'XAUUSD') => sizingAnswer({
-  budget: BUDGET, sizing: status, symbol, direction: 'LONG', instrument: GOLD, entryScaled: 415_000, stopScaled: 414_000, targetScaled: null,
+const answer = (status: SizingStatus, symbol = 'XAUUSD', budget: BudgetStatus = BUDGET) => sizingAnswer({
+  budget, sizing: status, symbol, direction: 'LONG', instrument: GOLD, entryScaled: 415_000, stopScaled: 414_000, targetScaled: null,
   fixedExitPlan: false, setupRrMinHundredths: null, weightBp: 10_000, prop: null,
 })
 const allowed = (status: SizingStatus, symbol = 'XAUUSD') => answer(status, symbol).allowed_minor
@@ -62,10 +67,24 @@ describe('the panel’s room on a symbol with a day cap', () => {
     expect(said.allowed_minor).toBe(50_000)
   })
 
-  it('is used up once the symbol has lost its cap — no entry on it', () => {
+  it('is used up once the symbol has lost its cap — no entry on it, and the reason is the symbol’s, not the budget’s (the rider)', () => {
     const spent = answer(sizing([frame('XAUUSD', 50_000, { cap: 150_000, loss: 150_000, open: 0 })]))
     expect(spent.room_minor).toBe(0)
-    expect(spent.blocked).toContain('budget-exhausted')
+    expect(spent.blocked).toEqual(['symbol-cap-full'])
     expect(spent.size).toEqual({ state: 'waiting' })
+  })
+
+  it('says each room that is gone: R9’s alone, or both', () => {
+    const r9Spent: BudgetStatus = { ...BUDGET, used: { state: 'known', open_risk_minor: 0, used_minor: 200_000 } }
+    expect(answer(sizing([frame('XAUUSD', 50_000, { cap: 150_000, loss: 0, open: 0 })]), 'XAUUSD', r9Spent).blocked).toEqual(['budget-exhausted'])
+    expect(answer(sizing([frame('XAUUSD', 50_000, { cap: 150_000, loss: 100_000, open: 60_000 })]), 'XAUUSD', r9Spent).blocked).toEqual(['budget-exhausted', 'symbol-cap-full'])
+  })
+})
+
+describe('the symbol’s reason, in words (FARSI §178, APPROVED 2026-12-17 22:35)', () => {
+  const text = (node: ReactNode): string => renderToStaticMarkup(createElement(Fragment, null, node))
+  it('names the symbol, isolated left to right in Farsi', () => {
+    expect(text(fa.symbolCapFull('XAUUSD'))).toBe('سقف ضرر روزانهٔ <bdi dir="ltr">XAUUSD</bdi> پر شده است')
+    expect(text(en.symbolCapFull('XAUUSD'))).toBe('XAUUSD’s daily loss cap is full')
   })
 })
