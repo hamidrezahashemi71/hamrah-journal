@@ -11,6 +11,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { cardOfRow, rowOfCard } from '../repository/card-columns.ts'
 import { cardBefore0030, cardBefore0036 } from '../test-support/cards-before-0026.ts'
 import { makeAccount, makeCard, makeImage, makeResultCard, makeTradeCard, POSITION } from '../test-support/fixtures.ts'
+import { before0094 } from '../test-support/instrument-row.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -45,7 +46,7 @@ const insert = (db: Db, table: string, row: Record<string, unknown>): void => {
   db.prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`).run(row)
 }
 const define = (db: Db, accountId: string): void => {
-  for (const row of definitionsOfAnOlderBackup([{ account_id: accountId, symbol: 'XAUUSD' }], '2026-10-10T09:00:00+03:30')) insert(db, 'instruments', row)
+  for (const row of definitionsOfAnOlderBackup([{ account_id: accountId, symbol: 'XAUUSD' }], '2026-10-10T09:00:00+03:30')) insert(db, 'instruments', before0094(row))
 }
 const rows = (db: Db, sql: string): Record<string, unknown>[] => db.prepare(sql).all() as Record<string, unknown>[]
 const ddlOf = (db: Db, table: string): string => (db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) as { sql: string }).sql

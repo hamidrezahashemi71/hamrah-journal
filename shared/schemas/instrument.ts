@@ -11,6 +11,7 @@ import {
   SymbolSchema,
   VolumeLotsSchema,
 } from './primitives.ts'
+import { FRAME_WITHIN_CAP_MESSAGE, frameWithinCap, RiskFrameBpSchema } from './risk-frame.ts'
 
 /**
  * An `instruments` row — what the app is allowed to know about a tradable symbol.
@@ -162,6 +163,16 @@ export const InstrumentSchema = z.strictObject({
   /** In hundredths of a lot: the largest volume the broker takes in one order. Shown, never enforced. */
   max_lot: z.int().positive().nullable(),
   spec_read_at: IsoInstantSchema.nullable(),
+  /**
+   * **His risk frame for the symbol** (migration 0094, RISK-FRAME-1, `risk-frame.ts`) — not part of the definition: written
+   * only by `setRiskFrame`, which never moves `updated_at`, the definition's evidence.
+   *
+   * The one place in this shape where absent is a value: **`default(null)` is for a backup written before 0094**, which has no
+   * such key, and restores with no frame. A row READ from the table cannot arrive without them, because `INSTRUMENT_COLUMNS`
+   * names both — a column renamed or dropped fails at the `SELECT`, which is the guarantee D-019 asks of the others here.
+   */
+  risk_per_trade_bp: RiskFrameBpSchema.nullable().default(null),
+  day_loss_max_bp: RiskFrameBpSchema.nullable().default(null),
   created_at: IsoInstantSchema,
   updated_at: IsoInstantSchema,
 })
@@ -190,6 +201,8 @@ export const InstrumentSchema = z.strictObject({
   .refine((row) => row.fill_profit_minor !== 0, 'a fill that paid nothing proves nothing')
   .refine((row) => row.spec_server === null || !row.spec_server.includes(String.fromCharCode(0)), 'a server name holds no NUL')
   .refine((row) => row.max_lot === null || row.max_lot >= row.min_lot, 'the largest volume is not below the smallest')
+  /** 0094's `instrument_trade_risk_within_day_cap`. */
+  .refine(frameWithinCap, FRAME_WITHIN_CAP_MESSAGE)
 
 export type Instrument = z.infer<typeof InstrumentSchema>
 export type ValueSource = z.infer<typeof ValueSourceSchema>

@@ -8,7 +8,7 @@ import { getInstrument, listInstruments } from '../repository/instruments.ts'
 import { SYNTHETIC_THREE_DECIMAL_DEALS, SYNTHETIC_THREE_DECIMAL_LOGIN } from '../test-support/deals-snapshot.ts'
 import { fakeConnector, type FakeAnswer, type FakeConnector } from '../test-support/fake-connector.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
-import { NO_EVIDENCE, withoutColumns } from '../test-support/instrument-row.ts'
+import { NO_EVIDENCE, NO_FRAME, withoutColumns } from '../test-support/instrument-row.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
 import type { DefinitionAnswer } from './instrument-define.ts'
@@ -83,7 +83,7 @@ const refusalOf = async (response: Response) => (await response.json()) as { err
 const READ_FROM_TERMINAL = (accountId: string): Instrument => ({
   account_id: accountId, symbol: 'XAUUSD', ...FIGURES, value_source: 'MT5', ...NO_EVIDENCE, confirmed_login: LOGIN,
   spec_server: 'FeneFX-Server', spec_login: LOGIN, spec_contract_value_per_unit_minor: 10_000, spec_tick_value_per_unit_minor: 10_000,
-  max_lot: 10_000, spec_read_at: STAMP, created_at: STAMP, updated_at: STAMP,
+  max_lot: 10_000, spec_read_at: STAMP, ...NO_FRAME, created_at: STAMP, updated_at: STAMP,
 })
 
 describe('a terminal whose two derivations agree', () => {
@@ -256,7 +256,7 @@ describe('a terminal whose two derivations differ', () => {
     fill_volume_lots_hundredths: 2, fill_profit_minor: 942,
     // Both derivations are kept as read: the tick pair's 1000 beside the contract's 10000, which the deal vouches for.
     spec_server: 'FeneFX-Server', spec_login: LOGIN, spec_contract_value_per_unit_minor: 10_000, spec_tick_value_per_unit_minor: 1000,
-    max_lot: 10_000, spec_read_at: STAMP, created_at: STAMP, updated_at: STAMP,
+    max_lot: 10_000, spec_read_at: STAMP, ...NO_FRAME, created_at: STAMP, updated_at: STAMP,
   })
 
   it('is settled by a closed position of the same login that only the contract derivation reproduces', async () => {

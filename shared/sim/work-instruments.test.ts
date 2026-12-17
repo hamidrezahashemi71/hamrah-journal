@@ -26,7 +26,8 @@ const his = (over: Partial<Instrument> = {}): Instrument => ({
   fill_login: PAID_526.login, fill_ticket: PAID_526.ticket, fill_open_price_scaled: PAID_526.open_price_scaled, fill_close_price_scaled: PAID_526.close_price_scaled,
   fill_volume_lots_hundredths: 1, fill_profit_minor: 526,
   spec_server: 'Alpari-MT5-Demo', spec_login: 53_196_379, spec_contract_value_per_unit_minor: 10_000, spec_tick_value_per_unit_minor: 1_000, max_lot: 10_000,
-  spec_read_at: '2026-10-29T12:00:00+03:30', created_at: '2026-10-29T12:00:00+03:30', updated_at: '2026-10-29T12:00:00+03:30', ...over,
+  spec_read_at: '2026-10-29T12:00:00+03:30', risk_per_trade_bp: null, day_loss_max_bp: null,
+  created_at: '2026-10-29T12:00:00+03:30', updated_at: '2026-10-29T12:00:00+03:30', ...over,
 })
 const SEEDED = {
   value_source: 'SEEDED', fill_login: null, fill_ticket: null, fill_open_price_scaled: null, fill_close_price_scaled: null, fill_volume_lots_hundredths: null, fill_profit_minor: null,

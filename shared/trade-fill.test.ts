@@ -5,7 +5,7 @@ import type { Deal, OpeningOrder } from './schemas/deal.ts'
 import type { Instrument } from './schemas/instrument.ts'
 import type { Ticket } from './schemas/primitives.ts'
 import { tradeFillFor } from './trade-fill.ts'
-import { NO_READING } from '../server/test-support/instrument-row.ts'
+import { NO_FRAME, NO_READING } from '../server/test-support/instrument-row.ts'
 
 /**
  * **His own 2026-10-06 deals, as the broker reports them.** Login 53196379, Alpari-MT5-Demo, read
@@ -21,7 +21,7 @@ import { NO_READING } from '../server/test-support/instrument-row.ts'
 
 const XAUUSD: Instrument = {
   account_id: 'acct-his',
-  ...NO_READING,
+  ...NO_READING, ...NO_FRAME,
   symbol: 'XAUUSD',
   price_scale: 100,
   value_per_unit_minor: 10000,

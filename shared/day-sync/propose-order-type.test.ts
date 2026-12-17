@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { DEALS } from '../../server/test-support/deals-snapshot.ts'
-import { NO_READING } from '../../server/test-support/instrument-row.ts'
+import { NO_FRAME, NO_READING } from '../../server/test-support/instrument-row.ts'
 import type { DayOrder } from '../schemas/day-order.ts'
 import type { Instrument } from '../schemas/instrument.ts'
 import { proposeDaySync, type DaySyncInput } from './propose.ts'
@@ -20,7 +20,7 @@ afterAll(() => {
 })
 
 const instrument = (symbol: string, price_scale: number, value_per_unit_minor: number): Instrument => ({
-  account_id: 'acct-his', ...NO_READING,
+  account_id: 'acct-his', ...NO_READING, ...NO_FRAME,
   symbol, price_scale, value_per_unit_minor, lot_step: 1, min_lot: 1, value_source: 'SEEDED',
   created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30',
   confirmed_login: null, fill_login: null, fill_ticket: null, fill_open_price_scaled: null,

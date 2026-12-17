@@ -1,8 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { DEFINITIONS_BEFORE_0027, definitionBefore0027 } from '../../../shared/definitions-before-0027.ts'
 import { PlayerViewSchema, SIM_PLAYER_API } from '../../../shared/sim/player/api.ts'
 import { PlayerStateSchema, SIM_PLAYER_PATH } from '../../../shared/sim/player/protocol.ts'
 import { createAccount, getAccount } from '../../repository/accounts.ts'
+import { defineInstrument } from '../../repository/define-instrument.ts'
+import { setRiskFrame } from '../../repository/instrument-frames.ts'
+import { getInstrument } from '../../repository/instruments.ts'
 import { addSimPlayer, PlayerRefused, turnPlayer, twinOf } from '../../repository/sim-players.ts'
 import { brokerUnix, writeBarDay, type BarDay, type BarRow } from '../../test-support/bar-day.ts'
 import { makeAccount } from '../../test-support/fixtures.ts'
@@ -10,7 +14,7 @@ import { startTestReplay, type TestReplay } from '../../test-support/replay.ts'
 import { makeTempDb, type TempDb } from '../../test-support/temp-db.ts'
 import { createPlayerReplay } from './replay.ts'
 import { playerRoutes } from './routes.ts'
-import { ensureTwin } from './twin.ts'
+import { copyDefinition, ensureTwin } from './twin.ts'
 
 /**
  * **The switch** (SIM-4, the brief's item 5) — the simulator's route alone; his journal has no such path
@@ -75,6 +79,28 @@ describe(`POST ${SIM_PLAYER_API}`, () => {
     const account = getAccount(temp.db, third)
     if (account === null) throw new Error('no account')
     expect(ensureTwin({ db: temp.db, his: account, playerLogin: 10_900_001, now: new Date(), newId: () => crypto.randomUUID() }).is_on).toBe(false)
+  })
+})
+
+/** RISK-FRAME-1 (0094, trap 4): the twin copies his definitions, never his frame — as its account takes none of his limits. */
+describe('his risk frame stays his', () => {
+  it('is copied onto the twin with no frame — at its making, and with a symbol he defined after', () => {
+    const at = '2026-10-21T10:00:00+03:30'
+    const sim = createAccount(temp.db, makeAccount({ name: 'Sim 4', account_type: 'SIM', mt5_account_number: null }))
+    defineInstrument(temp.db, definitionBefore0027(sim.id, DEFINITIONS_BEFORE_0027[0], at))
+    setRiskFrame(temp.db, sim.id, 'XAUUSD', { risk_per_trade_bp: 50, day_loss_max_bp: 100 })
+
+    const twin = ensureTwin({ db: temp.db, his: sim, playerLogin: 10_950_001, now: new Date(), newId: () => crypto.randomUUID() }).account_id
+    expect(getInstrument(temp.db, twin, 'XAUUSD')).toMatchObject({ price_scale: 100, value_per_unit_minor: 10_000, risk_per_trade_bp: null, day_loss_max_bp: null })
+
+    defineInstrument(temp.db, definitionBefore0027(sim.id, DEFINITIONS_BEFORE_0027[1], at))
+    setRiskFrame(temp.db, sim.id, 'US30', { risk_per_trade_bp: 25, day_loss_max_bp: null })
+    expect(copyDefinition(temp.db, twin, 'US30', sim.id, at)).toBe(true)
+    expect(getInstrument(temp.db, twin, 'US30')).toMatchObject({ price_scale: 10, risk_per_trade_bp: null, day_loss_max_bp: null })
+
+    expect([getInstrument(temp.db, sim.id, 'XAUUSD'), getInstrument(temp.db, sim.id, 'US30')]).toMatchObject([
+      { risk_per_trade_bp: 50, day_loss_max_bp: 100 }, { risk_per_trade_bp: 25, day_loss_max_bp: null },
+    ])
   })
 })
 

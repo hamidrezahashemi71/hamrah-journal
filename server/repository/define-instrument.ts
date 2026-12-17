@@ -35,7 +35,7 @@ export function defineInstrument(db: Db, instrument: Instrument): Defined {
      VALUES (@account_id, @symbol, @price_scale, @value_per_unit_minor, @lot_step, @min_lot, @value_source, @confirmed_login,
              @fill_login, @fill_ticket, @fill_open_price_scaled, @fill_close_price_scaled, @fill_volume_lots_hundredths,
              @fill_profit_minor, @spec_server, @spec_login, @spec_contract_value_per_unit_minor, @spec_tick_value_per_unit_minor,
-             @max_lot, @spec_read_at, @created_at, @updated_at)`,
+             @max_lot, @spec_read_at, @risk_per_trade_bp, @day_loss_max_bp, @created_at, @updated_at)`,
   ).run(row)
   return { ok: true, instrument: row }
 }
@@ -68,6 +68,9 @@ export function definitionRow(
     spec_tick_value_per_unit_minor: spec.value_per_unit_minor,
     max_lot: spec.max_lot,
     spec_read_at: at,
+    // A definition is the broker's figures; his frame (0094) is typed on Settings, never read from a terminal.
+    risk_per_trade_bp: null,
+    day_loss_max_bp: null,
     created_at: at,
     updated_at: at,
   }

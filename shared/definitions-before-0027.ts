@@ -39,6 +39,8 @@ export function definitionBefore0027(accountId: string, figures: Figures, at: st
     spec_tick_value_per_unit_minor: null,
     max_lot: null,
     spec_read_at: null,
+    risk_per_trade_bp: null,
+    day_loss_max_bp: null,
     created_at: at,
     updated_at: at,
   }

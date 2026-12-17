@@ -15,7 +15,7 @@ import { fillComparisonFor } from '../../shared/fill-confirms-instrument.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import { createApp } from '../http/app.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
-import { NO_EVIDENCE, NO_READING } from '../test-support/instrument-row.ts'
+import { NO_EVIDENCE, NO_FRAME, NO_READING } from '../test-support/instrument-row.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -75,6 +75,7 @@ describe('the instruments repository', () => {
         value_source: 'SEEDED',
         ...NO_EVIDENCE,
         ...NO_READING,
+        ...NO_FRAME,
         created_at: INSTANT,
         updated_at: INSTANT,
       },
@@ -88,6 +89,7 @@ describe('the instruments repository', () => {
         value_source: 'SEEDED',
         ...NO_EVIDENCE,
         ...NO_READING,
+        ...NO_FRAME,
         created_at: INSTANT,
         updated_at: INSTANT,
       },
@@ -627,6 +629,7 @@ describe('defineInstrument', () => {
       spec_tick_value_per_unit_minor: 10_000,
       max_lot: 10_000,
       spec_read_at: AT,
+      ...NO_FRAME,
       created_at: AT,
       updated_at: AT,
       ...overrides,

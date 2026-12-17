@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from '../repository/accounts.ts'
 import { INSTANT, makeAccount, makeCard, POSITION } from '../test-support/fixtures.ts'
-import { NO_EVIDENCE, NO_READING } from '../test-support/instrument-row.ts'
+import { NO_EVIDENCE, NO_FRAME, NO_READING } from '../test-support/instrument-row.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -182,9 +182,10 @@ describe('the instruments table', () => {
         min_lot: 1,
         value_source: 'SEEDED',
         // NULL on purpose: no terminal has confirmed it and no fill has proved it, and recording either here would
-        // be inventing evidence (0010, 0011) — and no terminal was read for it (0027's six).
+        // be inventing evidence (0010, 0011) — and no terminal was read for it (0027's six), and he typed no frame (0094's two).
         ...NO_EVIDENCE,
         ...NO_READING,
+        ...NO_FRAME,
         created_at: INSTANT,
         updated_at: INSTANT,
       },

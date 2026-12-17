@@ -16,6 +16,7 @@ import { getCard, listAllCards } from '../repository/cards.ts'
 import { listAllSetups } from '../repository/setups.ts'
 import { cardBefore0029 } from '../test-support/cards-before-0026.ts'
 import { makeAccount, makeCard, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
+import { before0094 } from '../test-support/instrument-row.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -50,7 +51,7 @@ const insert = (db: Db, table: string, row: Record<string, unknown>): void => {
 }
 /** The two definitions every journal held before 0027, as this account's own: its trades name XAUUSD. */
 const define = (db: Db, accountId: string): void => {
-  for (const row of definitionsOfAnOlderBackup([{ account_id: accountId, symbol: 'XAUUSD' }], '2026-10-10T09:00:00+03:30')) insert(db, 'instruments', row)
+  for (const row of definitionsOfAnOlderBackup([{ account_id: accountId, symbol: 'XAUUSD' }], '2026-10-10T09:00:00+03:30')) insert(db, 'instruments', before0094(row))
 }
 const rows = (db: Db, sql: string): Record<string, unknown>[] => db.prepare(sql).all() as Record<string, unknown>[]
 const without = (row: Record<string, unknown>, column: string): Record<string, unknown> => Object.fromEntries(Object.entries(row).filter(([name]) => name !== column))

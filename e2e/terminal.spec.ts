@@ -47,6 +47,8 @@ const JOURNAL_ROW = {
   // 0027's six, NULL on a row carried over from before definitions were per account: no reading was kept.
   spec_server: null, spec_login: null, spec_contract_value_per_unit_minor: null, spec_tick_value_per_unit_minor: null,
   max_lot: null, spec_read_at: null,
+  // 0094's two, NULL until he types a frame on Settings.
+  risk_per_trade_bp: null, day_loss_max_bp: null,
   created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30',
 }
 

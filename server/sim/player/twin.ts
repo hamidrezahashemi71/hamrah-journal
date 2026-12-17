@@ -18,7 +18,8 @@ import { addSimPlayer, PlayerRefused, twinOf } from '../../repository/sim-player
  * - **opening with his SIM account's balance at that moment** — derived from his cards (SPEC §4), never stored — and his
  *   currency, broker and first day; no risk % of its own: the player reads his account's, live;
  * - **his definitions of every symbol, copied whole** through the one writer of a definition (`defineInstrument`), with
- *   the evidence that vouched for each — the same broker and the same terminal (0027 copied rows across accounts so);
+ *   the evidence that vouched for each — the same broker and the same terminal (0027 copied rows across accounts so) —
+ *   but never his risk frame (0094), which is his as his limits are;
  * - **the marker** (`sim_players`), switched off until the route has stepped its book to the clock.
  *
  * Its name says what it is (`MECHANICAL_NAME`, FARSI_COPY_REVIEW §106 Q3, the owner's ruling of 2026-11-02): Farsi,
@@ -64,9 +65,12 @@ export function ensureTwin({ db, his, playerLogin, now, newId }: TwinMaking): Si
   })()
 }
 
-/** His definition of `symbol` onto the twin, when the twin has none yet (a symbol he defined after the twin was made). */
+/**
+ * His definition of `symbol` onto the twin, when the twin has none yet (a symbol he defined after the twin was made). The
+ * broker's figures only: his risk frame (0094) stays his, as the twin's account takes none of his limits above.
+ */
 export function copyDefinition(db: Db, twinId: string, symbol: string, hisId: string, at: string): boolean {
   const his = getInstrument(db, hisId, symbol)
   if (his === null || getInstrument(db, twinId, symbol) !== null) return false
-  return defineInstrument(db, { ...his, account_id: twinId, created_at: at, updated_at: at }).ok
+  return defineInstrument(db, { ...his, account_id: twinId, risk_per_trade_bp: null, day_loss_max_bp: null, created_at: at, updated_at: at }).ok
 }

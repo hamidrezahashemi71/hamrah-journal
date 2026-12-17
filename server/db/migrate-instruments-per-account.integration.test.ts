@@ -11,10 +11,9 @@ import { createAccount } from '../repository/accounts.ts'
 import { CardSchema } from '../../shared/schemas/card.ts'
 import { rowOfCard } from '../repository/card-columns.ts'
 import { createCard } from '../repository/cards.ts'
-import { listInstruments } from '../repository/instruments.ts'
 import { cardBefore0028 } from '../test-support/cards-before-0026.ts'
 import { makeAccount, makeCard, makeImage, makeResultCard, makeTradeCard, POSITION } from '../test-support/fixtures.ts'
-import { NO_EVIDENCE, NO_READING, withoutColumns } from '../test-support/instrument-row.ts'
+import { NO_EVIDENCE, NO_FRAME, NO_READING, withoutColumns } from '../test-support/instrument-row.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -140,8 +139,11 @@ const OLD_HISTORY = [
   { id: 'c0ffee00-0000-4000-8000-000000000002', symbol: 'US30', confirmed_login: 53_080_421, confirmed_at: '2026-10-07T10:00:00+03:30', replaced_at: '2026-10-07T11:00:00+03:30', replaced_by_fill_ticket: 'DEAL:342046468' },
 ]
 
+/** A definition as 0027 wrote it: his risk frame (0094) came later, and a journal at 0027 has no column for it. */
+type At0027 = Omit<Instrument, keyof typeof NO_FRAME>
+
 /** What 0027 must give one account: both old rows, figure for figure and with their evidence, and no reading. By hand. */
-function carriedTo(accountId: string): Instrument[] {
+function carriedTo(accountId: string): At0027[] {
   return [
     {
       account_id: accountId, symbol: 'US30', price_scale: 10, value_per_unit_minor: 100, lot_step: 1, min_lot: 1, value_source: 'MT5',
@@ -221,6 +223,11 @@ afterEach(() => {
   temp.cleanup()
 })
 
+/**
+ * One account's definitions as the journal holds them at 0027, by its own columns: today's repository reads 0094's too, which
+ * a journal at 0027 does not have (a case that needs the repository runs `applyTheRest` first).
+ */
+const definedAt0027 = (accountId: string): At0027[] => journal.prepare('SELECT * FROM instruments WHERE account_id = ? ORDER BY symbol').all(accountId) as At0027[]
 function apply0027(): void {
   fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
   expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
@@ -304,19 +311,20 @@ describe('0027 on a journal that already exists', () => {
   it('copies both old rows, with their evidence and no reading, to each account holding a priced card — and to no other', () => {
     apply0027()
 
-    const rows = journal.prepare('SELECT * FROM instruments ORDER BY account_id, symbol').all() as Instrument[]
+    const rows = journal.prepare('SELECT * FROM instruments ORDER BY account_id, symbol').all() as At0027[]
     expect(rows).toEqual(byOwner(CARRIED_TO.flatMap((account) => carriedTo(account.id))))
-    for (const account of GIVEN_NOTHING) expect(listInstruments(journal, account.id)).toEqual([])
+    for (const account of GIVEN_NOTHING) expect(definedAt0027(account.id)).toEqual([])
     // A deleted card counts (it is restored whole, D-218) and one symbol is enough for both rows: the old table
     // priced every symbol for every account, so an account that only ever traded US30 could plan gold yesterday too.
-    expect(listInstruments(journal, DELETED_ONLY.id).map((row) => row.symbol)).toEqual(['US30', 'XAUUSD'])
-    expect(listInstruments(journal, US30_ONLY.id).map((row) => row.symbol)).toEqual(['US30', 'XAUUSD'])
+    expect(definedAt0027(DELETED_ONLY.id).map((row) => row.symbol)).toEqual(['US30', 'XAUUSD'])
+    expect(definedAt0027(US30_ONLY.id).map((row) => row.symbol)).toEqual(['US30', 'XAUUSD'])
 
     // The six columns 0027 added are NULL on every carried row, each by name; and the schema reads every row.
     for (const column of Object.keys(NO_READING)) expect(journal.prepare(`SELECT COUNT(*) AS filled FROM instruments WHERE ${column} IS NOT NULL`).get()).toEqual({ filled: 0 })
-    expect(rows.map((row) => InstrumentSchema.parse(row))).toEqual(rows)
+    // …and reads it as an older backup's row: with no frame (0094's columns are not there yet).
+    expect(rows.map((row) => InstrumentSchema.parse(row))).toEqual(rows.map((row) => ({ ...row, ...NO_FRAME })))
     // The evidence says whose it was, which on four of the five accounts is another account's login. It is kept as it stands.
-    expect(listInstruments(journal, ALPARI_1.id).map((row) => [row.symbol, row.value_source, row.confirmed_login, row.fill_login])).toEqual([
+    expect(definedAt0027(ALPARI_1.id).map((row) => [row.symbol, row.value_source, row.confirmed_login, row.fill_login])).toEqual([
       ['US30', 'MT5', 53_196_379, null],
       ['XAUUSD', 'MANUAL', null, 53_196_379],
     ])
@@ -460,17 +468,17 @@ describe('what 0027 lets a definition hold', () => {
   const owner = NOTES_ONLY.id // given nothing by the migration, so each row below is the only one it holds
 
   /** No terminal was read: a carried row. */
-  const CARRIED: Instrument = {
+  const CARRIED: At0027 = {
     account_id: owner, symbol: 'XAUUSD', price_scale: 1000, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, value_source: 'SEEDED',
     ...NO_EVIDENCE, ...NO_READING, created_at: AT, updated_at: AT,
   }
   /** The terminal's two derivations agreed: its own description vouches for the figure. */
-  const READ: Instrument = {
+  const READ: At0027 = {
     ...CARRIED, value_source: 'MT5', confirmed_login: 96_938, spec_server: 'FeneFX-Server', spec_login: 96_938,
     spec_contract_value_per_unit_minor: 10_000, spec_tick_value_per_unit_minor: 10_000, max_lot: 10_000, spec_read_at: AT,
   }
   /** They differed, and a closed deal settled it: 0.02 lot, 4187.692 → 4192.402, 9.42 — synthetic. */
-  const PROVED: Instrument = {
+  const PROVED: At0027 = {
     ...READ, value_source: 'MANUAL', confirmed_login: null, spec_tick_value_per_unit_minor: 1000,
     fill_login: 96_938, fill_ticket: 'POSITION:12497401', fill_open_price_scaled: 4_187_692, fill_close_price_scaled: 4_192_402,
     fill_volume_lots_hundredths: 2, fill_profit_minor: 942,
@@ -506,7 +514,7 @@ describe('what 0027 lets a definition hold', () => {
     expect(InstrumentSchema.safeParse(row).success).toBe(true)
   })
 
-  it.each<[string, Instrument, Record<string, unknown>, string]>([
+  it.each<[string, At0027, Record<string, unknown>, string]>([
     // 0010's rule, named by 0027.
     ['MT5 with no login', READ, { confirmed_login: null }, 'confirmed_login_iff_mt5'],
     ['a login of zero', READ, { confirmed_login: 0 }, 'confirmed_login_iff_mt5'],

@@ -65,7 +65,8 @@ const definedRow = (accountId: string, login: number): Instrument => ({
   account_id: accountId, symbol: 'XAUUSD', ...FIGURES, value_source: 'MT5', confirmed_login: login,
   fill_login: null, fill_ticket: null, fill_open_price_scaled: null, fill_close_price_scaled: null, fill_volume_lots_hundredths: null, fill_profit_minor: null,
   spec_server: 'FeneFX-Server', spec_login: login, spec_contract_value_per_unit_minor: 10_000, spec_tick_value_per_unit_minor: 10_000,
-  max_lot: 5000, spec_read_at: '2026-10-12T10:00:00+03:30', created_at: '2026-10-12T10:00:00+03:30', updated_at: '2026-10-12T10:00:00+03:30',
+  max_lot: 5000, spec_read_at: '2026-10-12T10:00:00+03:30', risk_per_trade_bp: null, day_loss_max_bp: null,
+  created_at: '2026-10-12T10:00:00+03:30', updated_at: '2026-10-12T10:00:00+03:30',
 })
 
 async function accountBoundTo(page: Page, login: number, name: string): Promise<string> {

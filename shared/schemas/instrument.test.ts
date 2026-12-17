@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { InstrumentSchema } from './instrument.ts'
 import type { InstrumentSpec } from '../risk.ts'
-import { FIXTURE_ACCOUNT_ID, NO_READING, withoutColumns } from '../../server/test-support/instrument-row.ts'
+import { FIXTURE_ACCOUNT_ID, NO_FRAME, NO_READING, withoutColumns } from '../../server/test-support/instrument-row.ts'
 
 const XAUUSD = {
   account_id: FIXTURE_ACCOUNT_ID,
   ...NO_READING,
+  ...NO_FRAME,
   symbol: 'XAUUSD',
   price_scale: 100,
   value_per_unit_minor: 10_000,
@@ -175,6 +176,30 @@ describe('the instrument row', () => {
 
   it('refuses a lowercase symbol, so a query cannot silently find nothing', () => {
     expect(InstrumentSchema.safeParse({ ...XAUUSD, symbol: 'xauusd' }).success).toBe(false)
+  })
+
+  /**
+   * **His risk frame** (migration 0094, RISK-FRAME-1): 0094's three CHECKs said again, so a frame the table would refuse is
+   * refused before a restore writes. `migrate-risk-frame.integration.test.ts` holds the same values against the table.
+   */
+  describe('his risk frame', () => {
+    it.each([
+      [{ risk_per_trade_bp: 50, day_loss_max_bp: null }], [{ risk_per_trade_bp: null, day_loss_max_bp: 300 }],
+      [{ risk_per_trade_bp: 50, day_loss_max_bp: 100 }], [{ risk_per_trade_bp: 100, day_loss_max_bp: 100 }], [{ risk_per_trade_bp: 1, day_loss_max_bp: 10_000 }],
+    ])('takes %o', (frame) => {
+      expect(InstrumentSchema.parse({ ...XAUUSD, ...frame })).toEqual({ ...XAUUSD, ...frame })
+    })
+
+    it.each([
+      [{ risk_per_trade_bp: 150, day_loss_max_bp: 100 }], [{ risk_per_trade_bp: 0 }], [{ day_loss_max_bp: 10_001 }], [{ risk_per_trade_bp: 1.5 }], [{ day_loss_max_bp: '100' }],
+    ])('refuses %o', (frame) => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...frame }).success).toBe(false)
+    })
+
+    /** The one place absent is a value: a backup written before 0094 has no such key, and restores with no frame. */
+    it('reads a row with neither key as one with no frame', () => {
+      expect(InstrumentSchema.parse(withoutColumns(XAUUSD, 'risk_per_trade_bp', 'day_loss_max_bp'))).toEqual(XAUUSD)
+    })
   })
 
   it('is strict — an unknown column is a schema that has drifted from the DDL', () => {

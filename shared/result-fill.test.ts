@@ -4,10 +4,10 @@ import { DEALS } from '../server/test-support/deals-snapshot.ts'
 import type { Deal } from './schemas/deal.ts'
 import type { Instrument } from './schemas/instrument.ts'
 import { resultFillFor } from './result-fill.ts'
-import { NO_READING } from '../server/test-support/instrument-row.ts'
+import { NO_FRAME, NO_READING } from '../server/test-support/instrument-row.ts'
 
 const XAUUSD: Instrument = {
-  account_id: 'acct-his', ...NO_READING,
+  account_id: 'acct-his', ...NO_READING, ...NO_FRAME,
   symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10000, lot_step: 1, min_lot: 1, value_source: 'SEEDED',
   created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30', confirmed_login: null,
   fill_login: null, fill_ticket: null, fill_open_price_scaled: null, fill_close_price_scaled: null,

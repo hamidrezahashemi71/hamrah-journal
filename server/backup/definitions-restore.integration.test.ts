@@ -11,7 +11,7 @@ import { defineInstrument } from '../repository/define-instrument.ts'
 import { listConfirmationHistory, listEveryInstrument } from '../repository/instrument-records.ts'
 import { confirmFromFill, confirmFromMt5, listInstruments } from '../repository/instruments.ts'
 import { makeAccount, makeCard, makeTradeCard } from '../test-support/fixtures.ts'
-import { NO_EVIDENCE, NO_READING, withoutColumns } from '../test-support/instrument-row.ts'
+import { NO_EVIDENCE, NO_FRAME, NO_READING, withoutColumns } from '../test-support/instrument-row.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { exportJournal, takeBackup } from './export.ts'
 import { restoreBackup, snapshotRoot } from './restore.ts'
@@ -61,7 +61,7 @@ afterEach(() => {
 const HIS_FILL = { login: 53_196_379, ticket: 'POSITION:385735537', open_price_scaled: 414_674, close_price_scaled: 415_200, volume_lots_hundredths: 1, profit_minor: 526 }
 const seeded = (accountId: string, symbol: 'XAUUSD' | 'US30', at: string): Instrument => ({
   account_id: accountId, symbol, ...(symbol === 'XAUUSD' ? { price_scale: 100, value_per_unit_minor: 10_000 } : { price_scale: 10, value_per_unit_minor: 100 }),
-  lot_step: 1, min_lot: 1, value_source: 'SEEDED', ...NO_EVIDENCE, ...NO_READING, created_at: at, updated_at: at,
+  lot_step: 1, min_lot: 1, value_source: 'SEEDED', ...NO_EVIDENCE, ...NO_READING, ...NO_FRAME, created_at: at, updated_at: at,
 })
 
 /**
@@ -77,7 +77,7 @@ function hisJournal() {
   const read: Instrument = {
     account_id: fenefx.id, symbol: 'XAUUSD', price_scale: 1000, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, value_source: 'MT5',
     ...NO_EVIDENCE, confirmed_login: 96_938, spec_server: 'FeneFX-Server', spec_login: 96_938, spec_contract_value_per_unit_minor: 10_000,
-    spec_tick_value_per_unit_minor: 10_000, max_lot: 10_000, spec_read_at: READ_AT, created_at: READ_AT, updated_at: READ_AT,
+    spec_tick_value_per_unit_minor: 10_000, max_lot: 10_000, spec_read_at: READ_AT, ...NO_FRAME, created_at: READ_AT, updated_at: READ_AT,
   }
   defineInstrument(temp.db, read)
   defineInstrument(temp.db, seeded(alpari.id, 'XAUUSD', '2026-09-12T00:00:00+03:30'))

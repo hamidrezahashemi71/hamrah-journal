@@ -37,7 +37,7 @@ export type Confirmation =
 export const INSTRUMENT_COLUMNS = `account_id, symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, confirmed_login,
     fill_login, fill_ticket, fill_open_price_scaled, fill_close_price_scaled, fill_volume_lots_hundredths,
     fill_profit_minor, spec_server, spec_login, spec_contract_value_per_unit_minor, spec_tick_value_per_unit_minor,
-    max_lot, spec_read_at, created_at, updated_at`
+    max_lot, spec_read_at, risk_per_trade_bp, day_loss_max_bp, created_at, updated_at`
 
 /** One account's definitions, alphabetically — the order a picker uses. */
 export function listInstruments(db: Db, accountId: string): Instrument[] {
