@@ -81,7 +81,7 @@ export function survivalCapOf(settings: GuardFacts['settings'], balanceAtDayStar
 }
 
 /** B6's test: the stop at the entry or beyond it. Two prices compared — no instrument needed. A stopless leg is not. */
-export const atBreakEven = ({ direction, stop_scaled, entry_scaled }: LivePosition): boolean =>
+export const atBreakEven = ({ direction, stop_scaled, entry_scaled }: Pick<LivePosition, 'direction' | 'stop_scaled' | 'entry_scaled'>): boolean =>
   stop_scaled !== null && (direction === 'LONG' ? stop_scaled >= entry_scaled : stop_scaled <= entry_scaled)
 
 /**

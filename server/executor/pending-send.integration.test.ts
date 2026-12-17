@@ -5,7 +5,7 @@ import path from 'node:path'
 import { Hono } from 'hono'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { formatHeartbeat } from '../../shared/executor/protocol.ts'
+import { formatAck, formatHeartbeat } from '../../shared/executor/protocol.ts'
 import type { SendVerdict } from '../../shared/executor/send-gates.ts'
 import { evaluate } from '../../shared/live-guard/evaluate.ts'
 import type { GuardFacts } from '../../shared/live-guard/facts.ts'
@@ -20,10 +20,11 @@ import { createCard } from '../repository/cards.ts'
 import { listAllExecutorOrders } from '../repository/executor-orders.ts'
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
-import { ABSENT_TERMINAL_READING, flatTerminal, terminalReading, type CountingTerminal } from '../test-support/flat-terminal.ts'
+import { ABSENT_TERMINAL_READING, flatTerminal, snapshotOf, terminalReading, type CountingTerminal } from '../test-support/flat-terminal.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
+import { createExecutorPass } from './pass.ts'
 import { createExecutorTokenStore } from './token-store.ts'
 
 /**
@@ -71,9 +72,11 @@ function judgedOf(guard: GuardFacts): JudgedDay {
   return { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [opening], dealsAtMs: NOW.getTime(), atMs: NOW.getTime() }
 }
 
+/** A new id at every send — a second send that should have been refused fails its test, never loops on one id. */
+let serial = 0
 const app = (terminal: CountingTerminal) => new Hono().route('/api/executor', executorRoutes({
   db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => NOW,
-  randomBytes: () => Uint8Array.from([5, 9, 2, 3, 4, 5, 6, 7]), quotes: NO_QUOTES, terminal,
+  randomBytes: () => { serial += 1; return Uint8Array.from([serial % 256, 9, 2, 3, 4, 5, 6, 7]) }, quotes: NO_QUOTES, terminal,
 }))
 const SHORT = { ...PLAN, direction: 'SHORT', stop_price_scaled: 416_000, target_price_scaled: 413_000 } as const
 const planId = (card: typeof PLAN | typeof SHORT = PLAN): string => createCard(temp.db, makeCard(accountId, card), BY_OWNER).id
@@ -143,6 +146,28 @@ describe('S10 at the press — one leg at a time on a symbol and side, until bre
     expect(rowOf(second.body, 'S10')).toEqual({ gate: 'S10', pass: false, reason: { key: 'order-live', side: 'LONG', symbol: 'XAUUSD', ticket: `H#${first?.id ?? ''}` } })
     expect(rowOf((await press(terminal, SHORT)).body, 'S10')).toEqual({ gate: 'S10', pass: true, reason: { key: 'stack-ok', side: 'SHORT', symbol: 'XAUUSD' } })
     expect([requests(), listAllExecutorOrders(temp.db)].map((written) => written.length)).toEqual([1, 1])
+  })
+
+  /**
+   * The race the data-integrity-reviewer found (SEVERE, on commits 7–9): the EA's answer applied by the pass WHILE MetaTrader
+   * is read — the first order PLACED since the press began, and in no snapshot. Counted still: SENT as the press began
+   * (`sentNow`, before the read is awaited). Red-proof, this file alone: `sent_before` left empty in `readsFor`.
+   */
+  it('an order the EA answers while MetaTrader is read is counted still — S10 and S5 ✖, nothing written', async () => {
+    expect((await press(flatTerminal(LOGIN))).status).toBe(201)
+    const id = listAllExecutorOrders(temp.db)[0]?.id ?? ''
+    const answeredMidRead = terminalReading(() => {
+      const blank = { position: null, type: null, price: null, sl: null, tp: null, lots: null, code: null, reason: null, cause: null } as const
+      fs.writeFileSync(path.join(folder, `ack-${String(LOGIN)}-${id}-1.txt`), formatAck({ ...blank, id, status: 'PLACED', order: '385816903', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05', at_broker: '2026-10-12T12:00:05' }))
+      createExecutorPass({ db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => NOW, randomBytes: () => Uint8Array.from([7, 7, 2, 3, 4, 5, 6, 7]), report: (cause) => { throw cause } }).tick()
+      return snapshotOf(LOGIN) // read before the order reached MetaTrader's list
+    })
+    const { status, body } = await press(answeredMidRead)
+    expect(listAllExecutorOrders(temp.db).map((order) => order.status)).toEqual(['PLACED'])
+    expect(status).toBe(409)
+    expect(rowOf(body, 'S10')?.reason).toEqual({ key: 'order-live', side: 'LONG', symbol: 'XAUUSD', ticket: `H#${id}` })
+    expect(rowOf(body, 'S5')?.reason).toEqual({ key: 'pending-low', n: 1, sum_minor: 5_200, risk_minor: 5_200, limit_minor: 6_000 })
+    expect(requests()).toHaveLength(1)
   })
 
   it('2026-12-15: a long gold leg with its stop below its entry — ✖ naming it, nothing written; at break-even, sent', async () => {

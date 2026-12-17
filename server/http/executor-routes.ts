@@ -15,7 +15,7 @@ import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
 import { replaceOrder, replacePreview, type ReplaceWait } from '../executor/replace.ts'
-import { cancelByOwner, preflight, send, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
+import { cancelByOwner, preflight, send, sentNow, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
@@ -69,10 +69,15 @@ async function pendingsFor(terminal: Pick<TerminalSource, 'read'>, signal: Abort
 
 type RouteDeps = ExecutorDeps & { readonly quotes: QuoteSource; readonly terminal: Pick<TerminalSource, 'read'> }
 
-/** Both reads of a press, made before the judging (`PressReads`): the Bid when he asked for a price cancel, the waiting list always. */
+/**
+ * Both reads of a press, made before the judging (`PressReads`): the Bid when he asked for a price cancel, the waiting list
+ * always — and, before either is awaited, the ledger's rows still SENT, so an order the EA answers while MetaTrader is read is
+ * counted still (data-integrity-reviewer, SEVERE, on commits 7–9; `pendingFactsOf`).
+ */
 async function readsFor(deps: RouteDeps, planId: string, input: SendConditions, signal: AbortSignal): Promise<PressReads> {
+  const sent_before = sentNow(deps.db)
   const [bid, pendings] = await Promise.all([bidFor(deps, planId, input, signal), pendingsFor(deps.terminal, signal)])
-  return { bid, pendings }
+  return { bid, pendings, sent_before }
 }
 
 /**

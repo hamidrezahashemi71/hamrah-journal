@@ -55,6 +55,13 @@ describe('S10 — one leg at a time until break-even', () => {
     expect(s10(input(facts({ positions: [{ ...LEG, stop_scaled: null }] }), read()))?.reason.key).toBe('leg-before-be') // no stop: not at break-even
   })
 
+  it('a stop moved back since the guard’s read: MetaTrader’s own position at the press refuses (data-integrity-reviewer)', () => {
+    const atBe = { ...LEG, stop_scaled: 370_299 }
+    const movedBack: TerminalPosition = { ticket: LEG.ticket, symbol: 'XAUUSD', direction: 'LONG', volume_lots_hundredths: 5, price_scale: 100, entry_scaled: 370_299, stop_scaled: 369_975, target_scaled: null }
+    expect(s10(input(facts({ positions: [atBe] }), read([], {}, [movedBack])))?.reason).toEqual({ key: 'leg-before-be', side: 'LONG', symbol: 'XAUUSD', ticket: 'POSITION:415203304' })
+    expect(s10(input(facts({ positions: [atBe] }), read([], {}, [{ ...movedBack, stop_scaled: 370_299 }])))?.pass).toBe(true)
+  })
+
   it('the leg at break-even — its stop at its entry or beyond — lets the next leg go', () => {
     expect(s10(input(facts({ positions: [{ ...LEG, stop_scaled: 370_299 }] }), read()))?.pass).toBe(true)
     expect(s10(input(facts({ positions: [{ ...LEG, stop_scaled: 370_400 }] }), read()))?.pass).toBe(true)
