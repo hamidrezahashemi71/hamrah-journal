@@ -22,6 +22,7 @@ export function fixFieldOf(row: GateRow): FieldFocus | null {
     case 'target-side': return 'target'
     case 'rr-below': return 'target'
     case 'risk-above': return 'risk'
+    case 'risk-above-symbol': return 'risk'
     case 'budget-low': return 'risk'
     case 'prop-low': return 'risk'
     default: return null

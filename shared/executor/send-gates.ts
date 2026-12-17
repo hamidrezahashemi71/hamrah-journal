@@ -1,13 +1,13 @@
-import { commissionForMinor, referenceCommissions, type CommissionReference } from '../live-guard/pyramid-sizing.ts'
+import type { CommissionReference } from '../live-guard/pyramid-sizing.ts'
 import type { Deal } from '../schemas/deal.ts'
-import { perTradeRiskMinor } from '../live-guard/budget.ts'
 import { openRiskRoomMinor } from '../live-guard/prop.ts'
-import { plannedRrHundredths, riskForVolumeMinor } from '../risk.ts'
+import { plannedRrHundredths } from '../risk.ts'
 import type { Direction } from '../schemas/primitives.ts'
 import { budgetRoom, dailyLimitReached, expiryOf, moodGateClosed, outsideHours, revengeUntil, tradesToday, type Judged } from './day-gates.ts'
 import type { GateReason, PlanField, PropRoom } from './gate-reason.ts'
 import type { OwnOrders } from './plan-orders.ts'
 import type { Heartbeat } from './protocol.ts'
+import { planRisk, s3Verdict, type PlanRisk } from './risk-gate.ts'
 
 /**
  * **S1–S9: may this plan be sent, now?** (HAMRAH_PLAN_EXECUTOR_SPEC §4.1, EXEC-1 item 3). Pure, over the guard's last
@@ -23,6 +23,8 @@ export type GateId = (typeof GATE_IDS)[number]
 
 /** Each row's reason, in its own file since PAUSE-1's commit 1 — re-exported, so every reader imports it from here as before. */
 export type { GateReason, PlanField, PropRoom } from './gate-reason.ts'
+/** S3's own file since RISK-FRAME-1 (D-1207) — re-exported, so every reader imports them from here as before. */
+export { planRisk, planRiskMinor, type PlanRisk } from './risk-gate.ts'
 
 export interface GateRow {
   readonly gate: GateId
@@ -114,20 +116,6 @@ export function s1(plan: SendPlan, today: string | null, moment: GateMoment = 's
   return row('S1', true, { key: 'complete' })
 }
 
-/** The plan's risk in minor units with its exit cost — the sizing panel's rule (two commission sides); null when unknown. */
-export function planRiskMinor(facts: SendFacts): number | null | 'unpriced' {
-  const { plan, judged } = facts
-  if (judged === null || plan.symbol === null || plan.entry_price_scaled === null || plan.stop_price_scaled === null || plan.volume_lots_hundredths === null) return null
-  const instrument = judged.facts.instruments.get(plan.symbol)
-  if (instrument === undefined) return 'unpriced'
-  // The sizing panel's own reference: the newest opening deal of the symbol (`referenceCommissions`, owner's ruling 2026-10-11).
-  const reference = referenceCommissions(judged.deals)[plan.symbol] ?? facts.commissionFallback ?? undefined
-  if (reference === undefined) return null
-  const lots = plan.volume_lots_hundredths
-  const distance = riskForVolumeMinor({ instrument, entryScaled: plan.entry_price_scaled, stopScaled: plan.stop_price_scaled, volumeLotsHundredths: lots })
-  return distance + 2 * commissionForMinor(reference, lots)
-}
-
 export function s2(plan: SendPlan, accountMin: number | null): GateRow {
   const rr = plan.entry_price_scaled === null || plan.stop_price_scaled === null || plan.target_price_scaled === null
     ? null : plannedRrHundredths(plan.entry_price_scaled, plan.stop_price_scaled, plan.target_price_scaled)
@@ -138,16 +126,10 @@ export function s2(plan: SendPlan, accountMin: number | null): GateRow {
   return row('S2', rr >= min.value, { key: rr >= min.value ? 'rr-ok' : 'rr-below', rr_hundredths: rr, min_hundredths: min.value, source: min.source })
 }
 
-export function s3(facts: SendFacts, risk: number | null | 'unpriced'): GateRow {
-  if (facts.judged === null) return row('S3', false, { key: 'no-facts' })
-  if (risk === 'unpriced') return row('S3', false, { key: 'unpriced' })
-  if (risk === null) return row('S3', false, { key: 'exit-cost-unknown' })
-  const { facts: guard, evaluation } = facts.judged
-  if (guard.limits.risk_pct_max_bp === null) return row('S3', true, { key: 'risk-unset', risk_minor: risk })
-  if (evaluation.figures === null) return row('S3', false, { key: 'no-facts' })
-  const cap = perTradeRiskMinor(guard, evaluation.figures, evaluation.drawdown)
-  if (cap === null) return row('S3', false, { key: 'no-facts' })
-  return row('S3', risk <= cap, { key: risk <= cap ? 'risk-ok' : 'risk-above', risk_minor: risk, cap_minor: cap })
+/** S3 — the per-trade limits: the symbol's clause to the stop, the account's with the exit cost (`risk-gate.ts`, D-1207). */
+export function s3(facts: SendFacts, risk: PlanRisk | null | 'unpriced'): GateRow {
+  const { pass, reason } = s3Verdict(facts, risk)
+  return row('S3', pass, reason)
 }
 
 export function s4(facts: SendFacts, risk: number | null): GateRow {
@@ -229,8 +211,8 @@ export interface SendVerdict {
 }
 
 export function sendGates(facts: SendFacts): SendVerdict {
-  const risk = planRiskMinor(facts)
-  const known = typeof risk === 'number' ? risk : null
+  const risk = planRisk(facts)
+  const known = risk === null || risk === 'unpriced' ? null : risk.full_minor
   const rows = [s1(facts.plan, facts.today), s2(facts.plan, facts.accountRrMinHundredths), s3(facts, risk), s4(facts, known), s5(facts, known), s6(facts), s7(facts), s8(facts), s9(facts)]
   return { rows, sendable: rows.every((gate) => gate.pass), risk_minor: known }
 }

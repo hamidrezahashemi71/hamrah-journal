@@ -40,6 +40,18 @@ describe('a gate row', () => {
     expect(gateText({ key: 'paused', until_broker_unix: null }, en, money, mood)).toBe('✖ The day is paused — until you resume')
     expect(gateText({ key: 'algo-off' }, fa, money, mood)).toBe('✖ الگو تریدینگ در متاتریدر خاموش است (Ctrl+E)')
   })
+
+  // RISK-FRAME-1 (D-1207), FARSI §177 rows 8–9: a framed symbol's S3 names its two figures — to the stop, and with commissions.
+  it('words a framed symbol’s S3 with both of its figures, and the first clause alone where the account has no limit', () => {
+    const above: GateReason = { key: 'risk-above-symbol', symbol: 'US500', distance_minor: 6_000, cap_minor: 5_000 }
+    expect(gateText(above, en, money, mood)).toBe('✖ To the stop 60.00 USD, above US500’s cap per trade 50.00 USD')
+    expect(gateText(above, fa, money, mood)).toBe('✖ تا حد ضرر 60.00 USD، بیشتر از سقف هر معاملهٔ US500 50.00 USD')
+    const ok: GateReason = { key: 'risk-ok-symbol', symbol: 'US500', distance_minor: 4_000, symbol_cap_minor: 5_000, risk_minor: 4_300, cap_minor: 20_000 }
+    expect(gateText(ok, en, money, mood)).toBe('✓ To the stop 40.00 USD within US500’s 50.00 USD; with commissions 43.00 USD within the account’s 200.00 USD')
+    expect(gateText(ok, fa, money, mood)).toBe('✓ تا حد ضرر 40.00 USD در سقف US500 50.00 USD؛ با کمیسیون 43.00 USD در سقف حساب 200.00 USD')
+    expect(gateText({ ...ok, cap_minor: null }, en, money, mood)).toBe('✓ To the stop 40.00 USD within US500’s 50.00 USD')
+    expect(gateText({ ...ok, cap_minor: null }, fa, money, mood)).toBe('✓ تا حد ضرر 40.00 USD در سقف US500 50.00 USD')
+  })
 })
 
 describe('a sent order’s line', () => {

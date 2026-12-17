@@ -77,7 +77,6 @@ export function pyramidView(facts: GuardFacts, figures: DayFigures | null, drawd
     return instrument === null || risk_minor === null || exit_minor === null ? null : { instrument, risk_minor, exit_minor }
   })
 
-  const per_trade_minor = perTradeRiskMinor(facts, figures, drawdown)
   const sized: SizedLeg[] = [...facts.legs]
   const fresh: FreshLeg[] = []
   unsized.forEach((position, index) => {
@@ -92,7 +91,8 @@ export function pyramidView(facts: GuardFacts, figures: DayFigures | null, drawd
     const room_before_minor = budget.budget_minor - Math.max(0, -(figures.realized_minor - paid_minor)) - (budget.used.open_risk_minor - later_minor)
     const one: FreshLeg = {
       position_id: positionIdOf(position), pyramid_id: leg.pyramid_id, leg_index: leg.leg_index, room_before_minor,
-      allowed_risk_minor: legRiskMinor({ earlier: earlierLegs(sized, leg.pyramid_id, leg.leg_index), perTradeMinor: per_trade_minor, roomMinor: room_before_minor }),
+      // Its symbol's per-trade limit (RISK-FRAME-1, D-1207): the smaller of his frame for it and the account's.
+      allowed_risk_minor: legRiskMinor({ earlier: earlierLegs(sized, leg.pyramid_id, leg.leg_index), perTradeMinor: perTradeRiskMinor(facts, figures, drawdown, position.symbol), roomMinor: room_before_minor }),
       risk_minor: mine.risk_minor,
       exit_minor: mine.exit_minor,
       position,

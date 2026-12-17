@@ -22,6 +22,11 @@ const gates = {
   riskOk: (risk: string, cap: string): ReactNode => sentence('✓ Risk ', ltr(risk), ' within the per-trade cap ', ltr(cap)),
   riskAbove: (risk: string, cap: string): ReactNode => sentence('✖ Risk ', ltr(risk), ' is above the per-trade cap ', ltr(cap)),
   riskUnset: (risk: string): ReactNode => sentence('✓ Risk ', ltr(risk), ' — no per-trade cap is set'),
+  // RISK-FRAME-1 (D-1207), FARSI §177 rows 8–9 — a framed symbol: to the stop against its cap; with commissions against the account's.
+  riskAboveSymbol: (distance: string, symbol: string, cap: string): ReactNode => sentence('✖ To the stop ', ltr(distance), ', above ', ltr(symbol), '’s cap per trade ', ltr(cap)),
+  riskOkSymbol: (distance: string, symbol: string, cap: string, full: string, limit: string | null): ReactNode => (limit === null
+    ? sentence('✓ To the stop ', ltr(distance), ' within ', ltr(symbol), '’s ', ltr(cap))
+    : sentence('✓ To the stop ', ltr(distance), ' within ', ltr(symbol), '’s ', ltr(cap), '; with commissions ', ltr(full), ' within the account’s ', ltr(limit))),
   unpriced: '✖ This symbol has no price definition here',
   exitCostUnknown: '✖ The exit cost is not known — no commission to size from yet',
   budgetOk: (room: string, risk: string): ReactNode => sentence('✓ The day’s budget has ', ltr(room), ' for ', ltr(risk)),

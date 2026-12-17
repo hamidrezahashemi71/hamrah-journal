@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { positionChecks, type PositionFigures, type Thresholds } from './position-checks.ts'
+import { positionChecks, thresholdsFor, type PositionFigures, type Thresholds } from './position-checks.ts'
 import { plannedRrHundredths, riskForVolumeMinor, riskPctBpOf, type InstrumentSpec } from './risk.ts'
 
 /**
@@ -176,5 +176,16 @@ describe('positionChecks', () => {
     }
 
     expect(positionChecks(empty, HIS_RULES)).toEqual({ riskOverMax: null, rrBelowMin: null })
+  })
+})
+
+/** RISK-FRAME-1 (D-1207): the ceiling on a symbol he framed — the smaller of its figure and the account's; the floor untouched. */
+describe('thresholdsFor', () => {
+  it('narrows the ceiling to the symbol’s figure, never widens it, and leaves an unframed symbol to the account', () => {
+    expect(thresholdsFor(HIS_RULES, { risk_per_trade_bp: 50 })).toEqual({ riskPctMaxBp: 50, rrMinHundredths: 200 })
+    expect(thresholdsFor(HIS_RULES, { risk_per_trade_bp: 150 })).toEqual(HIS_RULES)
+    expect(thresholdsFor(HIS_RULES, { risk_per_trade_bp: null })).toEqual(HIS_RULES)
+    expect(thresholdsFor(HIS_RULES, null)).toEqual(HIS_RULES)
+    expect(thresholdsFor({ riskPctMaxBp: null, rrMinHundredths: null }, { risk_per_trade_bp: 75 })).toEqual({ riskPctMaxBp: 75, rrMinHundredths: null })
   })
 })

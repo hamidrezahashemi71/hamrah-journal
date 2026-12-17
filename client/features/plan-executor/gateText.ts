@@ -45,6 +45,8 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'risk-ok': return gates.riskOk(money(reason.risk_minor), money(reason.cap_minor))
     case 'risk-above': return gates.riskAbove(money(reason.risk_minor), money(reason.cap_minor))
     case 'risk-unset': return gates.riskUnset(money(reason.risk_minor))
+    case 'risk-above-symbol': return gates.riskAboveSymbol(money(reason.distance_minor), reason.symbol, money(reason.cap_minor))
+    case 'risk-ok-symbol': return gates.riskOkSymbol(money(reason.distance_minor), reason.symbol, money(reason.symbol_cap_minor), money(reason.risk_minor), reason.cap_minor === null ? null : money(reason.cap_minor))
     case 'unpriced': return gates.unpriced
     case 'exit-cost-unknown': return gates.exitCostUnknown
     case 'budget-ok': return gates.budgetOk(money(reason.room_minor), money(reason.risk_minor))

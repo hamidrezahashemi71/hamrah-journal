@@ -20,6 +20,10 @@ const gates: Words<typeof en> = {
   riskOk: (risk: string, cap: string): ReactNode => sentence('✓ ریسک ', ltr(risk), ' در سقف هر معامله ', ltr(cap)),
   riskAbove: (risk: string, cap: string): ReactNode => sentence('✖ ریسک پلن ', ltr(risk), ' بیشتر از سقف هر معامله ', ltr(cap)),
   riskUnset: (risk: string): ReactNode => sentence('✓ ریسک ', ltr(risk), ' — سقف هر معامله تنظیم نشده'),
+  riskAboveSymbol: (distance: string, symbol: string, cap: string): ReactNode => sentence('✖ تا حد ضرر ', ltr(distance), '، بیشتر از سقف هر معاملهٔ ', ltr(symbol), ' ', ltr(cap)),
+  riskOkSymbol: (distance: string, symbol: string, cap: string, full: string, limit: string | null): ReactNode => (limit === null
+    ? sentence('✓ تا حد ضرر ', ltr(distance), ' در سقف ', ltr(symbol), ' ', ltr(cap))
+    : sentence('✓ تا حد ضرر ', ltr(distance), ' در سقف ', ltr(symbol), ' ', ltr(cap), '؛ با کمیسیون ', ltr(full), ' در سقف حساب ', ltr(limit))),
   unpriced: '✖ این نماد اینجا تعریف قیمت ندارد',
   exitCostUnknown: '✖ هزینهٔ خروج نامعلوم — هنوز کمیسیونی برای اندازه‌گیری نیست',
   budgetOk: (room: string, risk: string): ReactNode => sentence('✓ جای بودجهٔ روز ', ltr(room), ' برای ', ltr(risk)),

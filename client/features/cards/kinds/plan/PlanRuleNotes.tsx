@@ -21,7 +21,7 @@ export function PlanRiskNote({ answer, checks }: { answer: PlanGateAnswer | null
   const s3 = answer?.rows[2]
   if (answer === null || s3 === undefined || RISK_UNJUDGED.has(s3.reason.key)) return <RiskPlanNote checks={checks} />
   const lots = answer.lots_at_cap_hundredths
-  if (s3.reason.key !== 'risk-above' || lots === null) return null
+  if ((s3.reason.key !== 'risk-above' && s3.reason.key !== 'risk-above-symbol') || lots === null) return null
   return <Note variant="advice">{words.lotsAtCap(formatLots(lots))}</Note>
 }
 

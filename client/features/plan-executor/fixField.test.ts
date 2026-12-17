@@ -22,6 +22,7 @@ describe('the box «اصلاح» opens on', () => {
 
   it('the risk cap, the budget and the prop room: the risk %', () => {
     expect(shut('S3', { key: 'risk-above', risk_minor: 10_400, cap_minor: 10_000 })).toBe('risk')
+    expect(shut('S3', { key: 'risk-above-symbol', symbol: 'US500', distance_minor: 6_000, cap_minor: 5_000 })).toBe('risk') // RISK-FRAME-1
     expect(shut('S4', { key: 'budget-low', room_minor: 5_000, risk_minor: 5_200 })).toBe('risk')
     expect(shut('S5', { key: 'prop-low', which: 'daily', room_minor: 5_000, risk_minor: 5_200 })).toBe('risk')
   })

@@ -97,7 +97,9 @@ export function sizingAnswer(input: SizingInput): SizingAnswer {
   const room_minor = budget === null || budget.budget_minor === null || budget.used.state === 'unknown' ? null : budget.budget_minor - budget.used.used_minor
 
   const earlier = pyramid?.earlier ?? []
-  const allowed_minor = room_minor === null || leg === null ? null : legRiskMinor({ earlier, perTradeMinor: sizing.per_trade_minor, roomMinor: room_minor })
+  // Its symbol's per-trade figure (RISK-FRAME-1, D-1207), else the account's — as R4 and R11 judge the leg it opens.
+  const perTradeMinor = sizing.symbols?.find((one) => one.symbol === input.symbol)?.per_trade_minor ?? sizing.per_trade_minor
+  const allowed_minor = room_minor === null || leg === null ? null : legRiskMinor({ earlier, perTradeMinor, roomMinor: room_minor })
   const [first] = earlier
   const base = first === undefined
     ? (allowed_minor === null || room_minor === null ? null : { r1_minor: allowed_minor, room0_minor: room_minor })

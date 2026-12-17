@@ -3,6 +3,7 @@ import type { Deal } from '../schemas/deal.ts'
 import type { LivePosition } from '../schemas/live.ts'
 import type { DayFigures, Drawdown } from './day-figures.ts'
 import { positionSubject, type GuardFacts } from './facts.ts'
+import { effectiveRiskBp, symbolRiskBp } from './symbol-frame.ts'
 
 /**
  * **The daily risk budget's figures — every formula of Addendum B §4 that part 1 uses, and nothing else computes
@@ -154,11 +155,13 @@ export function dayBudget(facts: GuardFacts, figures: DayFigures | null): DayBud
 }
 
 /**
- * **The per-trade risk in money: the account's own limit of the balance at day start, halved the moment R8 is active**
- * (rule 15c, D-404). R4 judges by it and a pyramid's first leg is sized by it. Null when the account has no limit.
+ * **The per-trade risk in money: the limit of the balance at day start, halved the moment R8 is active** (rule 15c,
+ * D-404). On a named symbol the limit is the smaller of its own and the account's (RISK-FRAME-1, D-1207,
+ * `symbol-frame.ts`); with no symbol, the account's own — S3's account clause and the panel's account figure. R4 judges
+ * by it, a pyramid's first leg is sized by it. Null when neither limit is set.
  */
-export function perTradeRiskMinor(facts: GuardFacts, figures: DayFigures, drawdown: Drawdown | null): number | null {
-  const limitBp = facts.limits.risk_pct_max_bp
+export function perTradeRiskMinor(facts: GuardFacts, figures: DayFigures, drawdown: Drawdown | null, symbol: string | null): number | null {
+  const limitBp = effectiveRiskBp(symbolRiskBp(facts.instruments, symbol), facts.limits.risk_pct_max_bp)
   if (limitBp === null) return null
   return riskBudgetMinor(drawdown?.active === true ? Math.floor(limitBp / 2) : limitBp, figures.balance_at_day_start_minor)
 }

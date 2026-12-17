@@ -23,6 +23,8 @@ import { survivalRiskBp, survivalRiskMinor } from '../survive/survival-risk.ts'
  * - `survival` (SURVIVE-1, D-777) — R32: the survival risk per trade, the three figures it is worked from, and its money
  *   of the day's start balance — the sizing panel's fourth cap. Null while R32 is off.
  * - `allowed_setups` (SURVIVE-1 §3, D-781) — the account's setup list, for the panel's warning; null is any setup.
+ * - `symbols` (RISK-FRAME-1, D-1207) — per instrument of the account, its per-trade figure: the smaller of his frame for it
+ *   and the account's limit, as R4 judges that symbol. The panel sizes a symbol by its own; absent, by `per_trade_minor`.
  */
 export interface SizingStatus {
   readonly per_trade_minor: number | null
@@ -43,6 +45,14 @@ export interface SizingStatus {
   /** Absent from an older server's status, which is "off" too. */
   readonly survival?: SurvivalCap | null
   readonly allowed_setups?: readonly string[] | null
+  /** Absent from an older server's status: every symbol then sizes by `per_trade_minor`. */
+  readonly symbols?: readonly SymbolFrameStatus[]
+}
+
+/** One symbol's per-trade figure (RISK-FRAME-1): money of the day's start balance, halved under R8; null when no limit is set. */
+export interface SymbolFrameStatus {
+  readonly symbol: string
+  readonly per_trade_minor: number | null
 }
 
 export interface SurvivalCap {
@@ -86,7 +96,7 @@ export function sizingStatusOf(
 
   const stops = locked && budget !== null ? lockStops(facts, budget) : null
   return {
-    per_trade_minor: perTradeRiskMinor(facts, figures, drawdown),
+    per_trade_minor: perTradeRiskMinor(facts, figures, drawdown, null),
     rr_min_hundredths: rrMinHundredths,
     max_adds: facts.settings.max_adds,
     pyramids: [...groups].map(([key, open]) => {
@@ -110,5 +120,6 @@ export function sizingStatusOf(
     commissions: referenceCommissions(history),
     survival: survivalCapOf(facts.settings, figures.balance_at_day_start_minor),
     allowed_setups: facts.settings.allowed_setups,
+    symbols: [...facts.instruments.keys()].map((symbol) => ({ symbol, per_trade_minor: perTradeRiskMinor(facts, figures, drawdown, symbol) })),
   }
 }

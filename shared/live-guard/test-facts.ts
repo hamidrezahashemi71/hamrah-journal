@@ -1,9 +1,9 @@
 import { brokerMidnight } from '../broker-day.ts'
-import type { InstrumentSpec } from '../risk.ts'
 import type { Deal } from '../schemas/deal.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../schemas/guard-settings.ts'
 import type { LivePosition } from '../schemas/live.ts'
 import type { Alert, Fired, GuardFacts } from './facts.ts'
+import type { GuardInstrument } from './symbol-frame.ts'
 
 /**
  * **The account every live-guard test is worked against by hand.** Not a test file itself: three of them share it.
@@ -21,7 +21,8 @@ export const NOON = DAY_START + 12 * 3600
 export const instantOfBroker = (brokerTimeUnix: number): string => new Date((brokerTimeUnix - 180 * 60) * 1000).toISOString()
 export const SOD_BALANCE_MINOR = 1_000_000
 
-export const GOLD: InstrumentSpec = { price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
+/** No risk frame of his (0094): every case before RISK-FRAME-1 reads the account's limit alone, as it always did. */
+export const GOLD: GuardInstrument = { price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, risk_per_trade_bp: null, day_loss_max_bp: null }
 
 let serial = 0
 const next = (): number => (serial += 1)
@@ -83,6 +84,8 @@ export function facts(overrides: {
   contexts?: GuardFacts['contexts']
   /** The day's moods (R29). By default none: no case before GREEN-2 is about them. */
   moods?: GuardFacts['moods']
+  /** The account's instruments. By default gold alone, with no frame (RISK-FRAME-1's cases name theirs). */
+  instruments?: GuardFacts['instruments']
   now?: number
 } = {}): GuardFacts {
   // The baseline day, spelled out: no deals, nothing paid in, nothing floating. A case overrides what it is about.
@@ -107,7 +110,7 @@ export function facts(overrides: {
       anythingBefore: overrides.opened_today !== true,
     },
     history: overrides.history === undefined ? { pnl_minor: 0, peak_pnl_minor: 0 } : overrides.history,
-    instruments: new Map([['XAUUSD', GOLD]]),
+    instruments: overrides.instruments ?? new Map([['XAUUSD', GOLD]]),
     limits: { daily_loss_max_bp: 200, risk_pct_max_bp: 100, ...overrides.limits },
     // The budget and the profit lock are off here: this is the account R1–R8 were worked against, and each case of
     // theirs still reads exactly what it read. A budget case switches them on by name.

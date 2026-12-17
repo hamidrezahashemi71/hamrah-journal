@@ -1,3 +1,4 @@
+import { effectiveRiskBp } from './live-guard/symbol-frame.ts'
 import { riskBudgetMinor, sizeForRisk, type InstrumentSpec } from './risk.ts'
 
 /**
@@ -39,6 +40,14 @@ export function thresholdsOf(
   return account === null
     ? { riskPctMaxBp: null, rrMinHundredths: null }
     : { riskPctMaxBp: account.risk_pct_max_bp, rrMinHundredths: account.rr_min_hundredths }
+}
+
+/**
+ * **The ceiling on a symbol he framed** (RISK-FRAME-1, D-1207): the smaller of its per-trade figure and the account's — the
+ * same limit R4, S3 and «پنل» judge it by. No instrument, or no figure on it: the account's thresholds unchanged.
+ */
+export function thresholdsFor(thresholds: Thresholds, instrument: { readonly risk_per_trade_bp: number | null } | null): Thresholds {
+  return instrument === null ? thresholds : { ...thresholds, riskPctMaxBp: effectiveRiskBp(instrument.risk_per_trade_bp, thresholds.riskPctMaxBp) }
 }
 
 /** The figures a position already shows, plus what is needed to work out the fix. */

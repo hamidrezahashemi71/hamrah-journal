@@ -14,6 +14,10 @@ export type GateReason =
   | { readonly key: 'rr-unset'; readonly rr_hundredths: number | null }
   | { readonly key: 'risk-ok' | 'risk-above'; readonly risk_minor: number; readonly cap_minor: number }
   | { readonly key: 'risk-unset'; readonly risk_minor: number } | { readonly key: 'unpriced' } | { readonly key: 'exit-cost-unknown' }
+  // RISK-FRAME-1 (D-1207): a framed symbol — its clause measures to the stop (`distance_minor`); the ✓ names the account's
+  // clause too, `risk_minor` with the exit cost against `cap_minor`, null where the account has no limit.
+  | { readonly key: 'risk-above-symbol'; readonly symbol: string; readonly distance_minor: number; readonly cap_minor: number }
+  | { readonly key: 'risk-ok-symbol'; readonly symbol: string; readonly distance_minor: number; readonly symbol_cap_minor: number; readonly risk_minor: number; readonly cap_minor: number | null }
   | { readonly key: 'budget-ok' | 'budget-low'; readonly room_minor: number; readonly risk_minor: number }
   | { readonly key: 'budget-unset' } | { readonly key: 'budget-unknown' } | { readonly key: 'daily-limit-reached' }
   | { readonly key: 'prop-ok' } | { readonly key: 'prop-unset' }

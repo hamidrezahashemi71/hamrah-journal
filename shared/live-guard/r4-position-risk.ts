@@ -2,13 +2,16 @@ import type { InstrumentSpec } from '../risk.ts'
 import type { LivePosition } from '../schemas/live.ts'
 import { instrumentOf, liveRiskMinor, perTradeRiskMinor } from './budget.ts'
 import { groupSubject, hasFired } from './facts.ts'
+import { anyRiskFrame } from './symbol-frame.ts'
 import type { GuardRule } from './rule.ts'
 
 /**
  * **R4 — the risk open on a symbol exceeds the per-trade risk** (level 2).
  *
  * The limit is the account's own `risk_pct_max_bp` of the balance at broker-day start — **halved while R8 is active**
- * (rule 15c). Risk is what is lost if the stops are hit now: stop distance × volume × the instrument's value.
+ * (rule 15c); on a symbol he framed, the smaller of its own figure and the account's (RISK-FRAME-1, D-1207). Off only
+ * where neither the account nor any symbol has one. Risk is what is lost if the stops are hit now: stop distance × volume
+ * × the instrument's value.
  *
  * - **Positions of one symbol and direction are judged together** — a pyramid's legs are one risk, summed leg by leg
  *   to each leg's own stop.
@@ -41,12 +44,10 @@ export function unpricedSymbols(positions: readonly LivePosition[], instruments:
 export const r4PositionRisk: GuardRule = {
   id: 'R4',
   judge({ facts, figures, drawdown, fired }) {
-    if (facts.limits.risk_pct_max_bp === null) return []
+    if (facts.limits.risk_pct_max_bp === null && !anyRiskFrame(facts.instruments)) return []
     if (figures === null) return 'unavailable'
 
     const halved = drawdown?.active === true
-    const limit_minor = perTradeRiskMinor(facts, figures, drawdown)
-    if (limit_minor === null) return []
 
     const groups = new Map<string, { symbol: string; direction: string; tickets: string[]; risk_minor: number }>()
     for (const position of facts.positions) {
@@ -62,7 +63,8 @@ export const r4PositionRisk: GuardRule = {
 
     return [...groups.values()].flatMap((group) => {
       const subject = groupSubject(group.tickets)
-      if (group.risk_minor <= limit_minor || hasFired(fired, 'R4', subject, 0)) return []
+      const limit_minor = perTradeRiskMinor(facts, figures, drawdown, group.symbol)
+      if (limit_minor === null || group.risk_minor <= limit_minor || hasFired(fired, 'R4', subject, 0)) return []
       return [{
         rule: 'R4' as const, level: 2 as const, subject, step: 0,
         measured: {

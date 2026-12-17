@@ -1,4 +1,4 @@
-import { ruleVerdicts, type RuleVerdicts, type Thresholds } from '../../../../shared/position-checks.ts'
+import { ruleVerdicts, thresholdsFor, type RuleVerdicts, type Thresholds } from '../../../../shared/position-checks.ts'
 import { formatScaled } from '../../../../shared/price.ts'
 import type { InstrumentSpec } from '../../../../shared/risk.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
@@ -31,10 +31,13 @@ import type { RiskDerived, RiskDraft } from './types.ts'
  * the foot of this file are what a parent puts in a slot — one per figure, one per tone.
  */
 
-/** The figures the read-out already shows, handed to the rules with the account's thresholds. */
+/**
+ * The figures the read-out already shows, handed to the rules with the account's thresholds — the ceiling narrowed to the
+ * instrument's own per-trade figure where he typed one (RISK-FRAME-1, D-1207, `thresholdsFor`).
+ */
 export function checksOf(
   source: {
-    readonly instrument: InstrumentSpec | null
+    readonly instrument: (InstrumentSpec & { readonly risk_per_trade_bp: number | null }) | null
     readonly draft: RiskDraft
     readonly derived: RiskDerived | null
     readonly balanceMinor: number | null
@@ -50,7 +53,7 @@ export function checksOf(
       rrHundredths: source.derived?.rrHundredths ?? null,
       balanceMinor: source.balanceMinor,
     },
-    thresholds,
+    thresholdsFor(thresholds, source.instrument),
   )
 }
 

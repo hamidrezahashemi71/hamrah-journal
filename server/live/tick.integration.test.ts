@@ -196,6 +196,8 @@ describe('a tick', () => {
         commissions: { XAUUSD: { paid_minor: 35, volume_lots_hundredths: 5 } },
         // SURVIVE-1: R32 is off and the account trades any setup.
         survival: null, allowed_setups: null,
+        // RISK-FRAME-1 (D-1207): each instrument of the account, by its per-trade figure — no frame typed, so the account's 1 %.
+        symbols: [{ symbol: 'US30', per_trade_minor: 10_050 }, { symbol: 'XAUUSD', per_trade_minor: 10_050 }],
       },
       // PROP-1: both prop limits are off on this account; the basis and the floating P/L are still measured.
       prop: { basis: 'balance_sod', basis_minor: 1_005_000, open_risk: null, floating: null, floating_minor: -915 },

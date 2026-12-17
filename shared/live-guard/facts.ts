@@ -1,11 +1,11 @@
 import type { ContextCall } from '../day-context/alignment.ts'
-import type { InstrumentSpec } from '../risk.ts'
 import type { AlertLevel, Measured } from '../schemas/alert-event.ts'
 import type { BalanceDeal, Deal } from '../schemas/deal.ts'
 import type { MoodRow } from '../day-mood/gate.ts'
 import type { GuardSettings } from '../schemas/guard-settings.ts'
 import type { LivePosition } from '../schemas/live.ts'
 import type { Widening } from './stop-widenings.ts'
+import type { GuardInstrument } from './symbol-frame.ts'
 
 /**
  * **What the live guard judges from** (5L-A, HAMRAH_LIVE_ASSISTANT_SPEC §3 L-A). Plain data, gathered by the server's
@@ -56,8 +56,11 @@ export interface GuardFacts {
   } | null
   /** The closed P/L before this broker day: its total and the highest it ever stood — null when not read. */
   readonly history: ClosedHistory | null
-  /** The journal's instruments by symbol. A symbol not here has no risk the guard may compute (D-252). */
-  readonly instruments: ReadonlyMap<string, InstrumentSpec>
+  /**
+   * The journal's instruments by symbol, each with his risk frame (0094, `symbol-frame.ts`). A symbol not here has no risk
+   * the guard may compute (D-252).
+   */
+  readonly instruments: ReadonlyMap<string, GuardInstrument>
   /** The account's own two limits: R1's and R4's. Null is off. */
   readonly limits: { readonly daily_loss_max_bp: number | null; readonly risk_pct_max_bp: number | null }
   readonly settings: GuardSettings
