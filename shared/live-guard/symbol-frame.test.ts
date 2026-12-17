@@ -84,6 +84,7 @@ describe('«پنل» and R11 by the symbol’s limit', () => {
     const seen = day(50)
     const status = sizingStatusOf(seen, evaluate(seen, []), false, null, [opening])
     expect(status?.per_trade_minor).toBe(100_000)
-    expect(status?.symbols).toEqual([{ symbol: 'XAUUSD', per_trade_minor: 50_000 }, { symbol: 'US500', per_trade_minor: 100_000 }])
+    const noDay = { day_cap_minor: null, day_loss_minor: null, open_risk_minor: null }
+    expect(status?.symbols).toEqual([{ symbol: 'XAUUSD', per_trade_minor: 50_000, ...noDay }, { symbol: 'US500', per_trade_minor: 100_000, ...noDay }])
   })
 })

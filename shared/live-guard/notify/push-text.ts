@@ -51,6 +51,7 @@ function figures(alert: PushAlert, currency: string) {
       return typeof scale === 'number' && scale > 0 ? number(key, (scaled) => formatScaled(scaled, scale)) : MISSING
     },
     has: (key: string): boolean => typeof alert.measured[key] === 'number',
+    number,
     text: (key: string): string => (typeof alert.measured[key] === 'string' ? alert.measured[key] : MISSING),
     /** A broker time's `HH:MM`, on the broker's own clock. */
     brokerClock: (key: string): string => number(key, (unix) => brokerStampIso(unix).slice(11, 16)),
@@ -121,6 +122,8 @@ const SENTENCES: Record<RuleId, Say> = {
   // start equity are level 1, never pushed.
   R30: (alert, read) => (alert.measured.state === undefined ? `daily drawdown start equity ${read.money('basis_minor')}` : ceilingSentence('prop daily drawdown', alert, read)),
   R31: (alert, read) => ceilingSentence('prop total drawdown', alert, read),
+  // RISK-FRAME-1 (D-1207): a symbol's realized loss at the day cap he typed for it.
+  R33: (_alert, read) => `${read.symbol}: today's loss ${read.money('loss_minor')} reached its cap ${read.money('cap_minor')} (${read.number('cap_bp', (bp) => `${bpText(bp)}%`)}) - no more sends on ${read.symbol} today`,
 }
 
 const CEILING_WHERE: Readonly<Record<string, string>> = { l2: 'at 60% of its limit', l3: 'at 80% of its limit', breach: 'BREACHED' }

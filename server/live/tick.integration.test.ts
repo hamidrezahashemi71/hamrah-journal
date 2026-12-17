@@ -15,6 +15,7 @@ import { getDayWatch } from '../repository/day-watch.ts'
 import { createCard } from '../repository/cards.ts'
 import { listAllLegs, listAllLockDays } from '../repository/pyramid-facts.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
+import { setRiskFrame } from '../repository/instrument-frames.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { INSTANT, makeAccount, makeCardOfKind, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -196,8 +197,12 @@ describe('a tick', () => {
         commissions: { XAUUSD: { paid_minor: 35, volume_lots_hundredths: 5 } },
         // SURVIVE-1: R32 is off and the account trades any setup.
         survival: null, allowed_setups: null,
-        // RISK-FRAME-1 (D-1207): each instrument of the account, by its per-trade figure — no frame typed, so the account's 1 %.
-        symbols: [{ symbol: 'US30', per_trade_minor: 10_050 }, { symbol: 'XAUUSD', per_trade_minor: 10_050 }],
+        // RISK-FRAME-1 (D-1207): each instrument of the account, by its per-trade figure — no frame typed, so the account's 1 % —
+        // and no day of its own, with no cap typed.
+        symbols: [
+          { symbol: 'US30', per_trade_minor: 10_050, day_cap_minor: null, day_loss_minor: null, open_risk_minor: null },
+          { symbol: 'XAUUSD', per_trade_minor: 10_050, day_cap_minor: null, day_loss_minor: null, open_risk_minor: null },
+        ],
       },
       // PROP-1: both prop limits are off on this account; the basis and the floating P/L are still measured.
       prop: { basis: 'balance_sod', basis_minor: 1_005_000, open_risk: null, floating: null, floating_minor: -915 },
@@ -926,5 +931,22 @@ describe('what the guard does not judge from', () => {
     await guard.tick()
     expect(stored().filter((alert) => alert.rule === 'R29').map((alert) => [alert.level, alert.measured])).toEqual([[3, { mood: 'GREEDY', mood_at: '2026-10-06T08:00:00.000Z' }]])
     expect(guard.status()).toMatchObject({ state: 'watching', trades: { n: 2, max: 3 } })
+  })
+
+  /**
+   * RISK-FRAME-1 (D-1207): the tick reads his frame off the instrument row, and R33 is stored once, the symbol its subject.
+   * The day's XAUUSD deals realized −91.35 (the IN commissions included) against a cap of 0.50 % of 10,050.00 = 50.25; the
+   * open position's floating −9.15 is not in it.
+   */
+  it('fires R33 once when a symbol’s realized loss reaches the day cap he typed for it — not on the next tick, nor after a restart', async () => {
+    expect(setRiskFrame(temp.db, accountId, 'XAUUSD', { risk_per_trade_bp: null, day_loss_max_bp: 50 })).not.toBeNull()
+    const guard = guardOn()
+    await guard.tick()
+    await guard.tick()
+    await guardOn().tick()
+    expect(stored().filter((alert) => alert.rule === 'R33').map((alert) => [alert.level, alert.subject, alert.step, alert.measured])).toEqual([
+      [2, 'XAUUSD', 0, { symbol: 'XAUUSD', loss_minor: 9_135, cap_minor: 5_025, cap_bp: 50, balance_at_day_start_minor: 1_005_000 }],
+    ])
+    expect(guard.status()).toMatchObject({ sizing: { symbols: [{ symbol: 'US30', day_cap_minor: null }, { symbol: 'XAUUSD', day_cap_minor: 5_025, day_loss_minor: 9_135, open_risk_minor: null }] } })
   })
 })

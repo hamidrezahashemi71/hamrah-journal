@@ -5,6 +5,7 @@ import type { Evaluation } from './evaluate.ts'
 import type { GuardFacts } from './facts.ts'
 import { earlierLegs, positionIdOf } from './pyramid-view.ts'
 import { survivalRiskBp, survivalRiskMinor } from '../survive/survival-risk.ts'
+import { symbolDays } from './symbol-day.ts'
 
 /**
  * **What the sizing panel needs beyond the budget line** (5L-B2; Addendum B §6) — worked on the server from the same
@@ -25,6 +26,7 @@ import { survivalRiskBp, survivalRiskMinor } from '../survive/survival-risk.ts'
  * - `allowed_setups` (SURVIVE-1 §3, D-781) — the account's setup list, for the panel's warning; null is any setup.
  * - `symbols` (RISK-FRAME-1, D-1207) — per instrument of the account, its per-trade figure: the smaller of his frame for it
  *   and the account's limit, as R4 judges that symbol. The panel sizes a symbol by its own; absent, by `per_trade_minor`.
+ *   With a day cap, its day too (`symbol-day.ts`): the panel's room is the smaller of R9's and what the symbol has left.
  */
 export interface SizingStatus {
   readonly per_trade_minor: number | null
@@ -53,6 +55,12 @@ export interface SizingStatus {
 export interface SymbolFrameStatus {
   readonly symbol: string
   readonly per_trade_minor: number | null
+  /** Its day cap in money, of the day's start balance — R33's. Null with no cap; then the three day figures are null. */
+  readonly day_cap_minor: number | null
+  /** Today's realized loss on it, never below zero. */
+  readonly day_loss_minor: number | null
+  /** Its open positions' risk to their stops with the exit cost; null when one of them is not known. */
+  readonly open_risk_minor: number | null
 }
 
 export interface SurvivalCap {
@@ -95,6 +103,7 @@ export function sizingStatusOf(
   }
 
   const stops = locked && budget !== null ? lockStops(facts, budget) : null
+  const days = new Map((symbolDays(facts, figures) ?? []).map((day) => [day.symbol, day]))
   return {
     per_trade_minor: perTradeRiskMinor(facts, figures, drawdown, null),
     rr_min_hundredths: rrMinHundredths,
@@ -120,6 +129,12 @@ export function sizingStatusOf(
     commissions: referenceCommissions(history),
     survival: survivalCapOf(facts.settings, figures.balance_at_day_start_minor),
     allowed_setups: facts.settings.allowed_setups,
-    symbols: [...facts.instruments.keys()].map((symbol) => ({ symbol, per_trade_minor: perTradeRiskMinor(facts, figures, drawdown, symbol) })),
+    symbols: [...facts.instruments.keys()].map((symbol) => {
+      const day = days.get(symbol)
+      return {
+        symbol, per_trade_minor: perTradeRiskMinor(facts, figures, drawdown, symbol),
+        day_cap_minor: day?.cap_minor ?? null, day_loss_minor: day?.loss_minor ?? null, open_risk_minor: day?.open_risk_minor ?? null,
+      }
+    }),
   }
 }

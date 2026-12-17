@@ -23,6 +23,7 @@ import { r25AgainstContext, r26NoContext } from './r25-r26-context.ts'
 import { r27OpenRisk, r28FloatingLoss } from './r27-r28-prop.ts'
 import { r29MoodGate } from './r29-mood-gate.ts'
 import { r30DailyDrawdown, r31TotalDrawdown } from './r30-r31-prop-drawdown.ts'
+import { r33SymbolDay } from './r33-symbol-day.ts'
 import type { GuardRule } from './rule.ts'
 import { surviveFacts, type SurviveFacts } from '../survive/tomorrow.ts'
 
@@ -37,7 +38,7 @@ export const GUARD_RULES: readonly GuardRule[] = [
   r1DailyLoss, r2OpenAfterLimit, r3NoStop, r4PositionRisk, r5RevengeWindow, r6MaxTrades, r7AllowedHours, r8Drawdown,
   r9Budget, r10AddBeforeBreakEven, r11LegOverFormula, r12TooManyAdds, r13ProfitLock, r13aLockNotSecured, r13bOpenAfterLock, r14BeforeDayEnd, r15DayStart, r16StopWidened,
   r17WriteTheReason, r20AlternativesBothOpen, r25AgainstContext, r26NoContext, r27OpenRisk, r28FloatingLoss, r29MoodGate,
-  r30DailyDrawdown, r31TotalDrawdown,
+  r30DailyDrawdown, r31TotalDrawdown, r33SymbolDay,
 ]
 
 export interface Evaluation {

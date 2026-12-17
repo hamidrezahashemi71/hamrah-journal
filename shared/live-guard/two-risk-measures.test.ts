@@ -37,6 +37,7 @@ const LIVE_READERS: Readonly<Record<string, string>> = {
   'shared/live-guard/evaluate.ts': 'computes the day’s budget once for every rule',
   'shared/live-guard/rule.ts': 'the context a rule reads',
   'shared/live-guard/r4-position-risk.ts': 'R4 — the per-trade risk, judged live and stored on no card',
+  'shared/live-guard/symbol-day.ts': 'R33 and the panel’s symbol room — a symbol’s open legs, as R9 counts them (RISK-FRAME-1)',
   'shared/live-guard/status.ts': 'the day view’s budget line',
   'shared/live-guard/pyramid-sizing.ts': 'the sizing formulas — the room a leg is sized in, and no card’s figure',
   'shared/live-guard/pyramid-view.ts': 'sizes a leg once, from the room as it stands, for R11 and the panel',

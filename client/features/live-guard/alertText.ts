@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { partsOf } from '../../../shared/live-guard/r17-reason.ts'
 import { NEWS_WINDOW_AFTER_MINUTES } from '../../../shared/news/news-alerts.ts'
+import { bpText } from '../../../shared/live-guard/prop.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
@@ -125,6 +126,8 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     // PROP-2: the prop firm's ceilings, by the state each moved to (`ceilingText.ts`).
     R30: () => r30Text(alert, words, money),
     R31: () => r31Text(alert, words),
+    // RISK-FRAME-1 (D-1207): a symbol's realized loss at the day cap he typed for it — the loss veils, the cap does not.
+    R33: () => words.rule.R33(symbol, money('loss_minor'), money('cap_minor'), figure('cap_bp', (bp) => `${bpText(bp)}%`)),
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
 }

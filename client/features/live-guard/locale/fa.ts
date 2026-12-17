@@ -89,6 +89,9 @@ const words: Words<typeof en> = {
     R25: (symbol: string, side: string, context: string, lots: string, allowed: string): ReactNode =>
       sentence(ltr(symbol), ' ', side, ' ', ltr(lots), ' لات خلاف ساختار روز (', context, ') — ساختار تا ', ltr(allowed), ' لات اجازه می‌دهد.'),
     R26: (symbol: string, side: string): ReactNode => sentence(ltr(symbol), ' ', side, ' بدون تعیین ساختار روز باز شد.'),
+    // §177 row 22 (RISK-FRAME-1, D-1207), APPROVED 2026-12-17: a symbol's realized loss at the day cap he typed for it.
+    R33: (symbol: string, loss: string, cap: string, pct: string): ReactNode =>
+      sentence(ltr(symbol), ': ضرر امروز ', ltr(loss), ' به سقفش ', ltr(cap), ' (', ltr(pct), ') رسید — امروز ارسال دیگری روی ', ltr(symbol), ' نیست'),
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
   dayContext: { UP: 'صعودی', DOWN: 'نزولی', RANGE: 'رنج' },

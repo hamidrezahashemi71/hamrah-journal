@@ -92,7 +92,8 @@ interface Leg {
 
 const REASONS: readonly UnknownReason[] = ['no-stop', 'unpriced', 'exit-cost']
 
-function legOf(position: LivePosition, facts: GuardFacts, openings: readonly Deal[]): Leg | UnknownReason {
+/** One open position's risk to its stop with the exit cost, or why it is not known — R9's leg, and R33's symbol room's (`symbol-day.ts`). */
+export function legOf(position: LivePosition, facts: GuardFacts, openings: readonly Deal[]): Leg | UnknownReason {
   if (position.stop_scaled === null) return 'no-stop'
   const instrument = instrumentOf(position, facts.instruments)
   if (instrument === null) return 'unpriced'

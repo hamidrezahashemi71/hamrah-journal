@@ -61,6 +61,9 @@ const words = {
     R25: (symbol: string, side: string, context: string, lots: string, allowed: string): ReactNode =>
       `${symbol} ${side} ${lots} lot against the day’s structure (${context}) — the structure allows ${allowed} lot.`,
     R26: (symbol: string, side: string): ReactNode => `${symbol} ${side} opened with no day structure set.`,
+    /** RISK-FRAME-1 — `FARSI_COPY_REVIEW.md` §177 row 22, APPROVED 2026-12-17: a symbol's realized loss at its day cap. */
+    R33: (symbol: string, loss: string, cap: string, pct: string): ReactNode =>
+      `${symbol}: today’s loss ${loss} reached its cap ${cap} (${pct}) — no more sends on ${symbol} today`,
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },
