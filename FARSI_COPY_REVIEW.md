@@ -6802,3 +6802,19 @@ English is the source (O4). Rows 10–16 and 18–20 are rows of the send dialog
 | 23 | `symbolCapFull` (`client/features/sizing/locale/`) | «پنل» — the next add's block on a live trade — when the symbol's own day cap has no room left; beside «سقف ریسک روزانه پر شده است» when R9's budget is used up too, each said when its own room is gone | {symbol}’s daily loss cap is full | سقف ضرر روزانهٔ {symbol} پر شده است |
 
 **Reused, not new** (approved strings, said where these clauses need them): S8's «حساب دیگری» row (`wrongLogin`) for a terminal on another login; S4's «بودجهٔ روز نامعلوم است» (`budgetUnknown`) for a leg of the symbol whose risk is not known; S3's exit-cost row (`exitCostUnknown`) for an order whose commission is not known; «نامعلوم — نگهبان روز را نخوانده» (`noFacts`) for S10 when the guard is not judging; «خرید» / «فروش» for `{side}`.
+
+## 179. FAST-PLAN-1 — «پلن سریع», slides 1–6 and the send (D-1213, D-1214) — **PROPOSED, 2026-12-18** (row 1's «پلن سریع» is the owner's own, his brief of 2026-12-17 14:02; shown to him in GATE 2 session 4's report); built in GATE 2, session 4
+
+English is the source (O4). Everything else a slide says is the main form's, the send dialog's or the pause's approved wording, reused: the fields' names, «خرید» / «فروش», the plays, the rows, the refusal of a figure finer than the symbol, «افزودن پلن».
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `kinds.fast` (`client/features/cards/locale/`) | the icon beside «پلن» in the day's bar — its name and tooltip, with the key F — and the slides' dialog title; `{label}` the kind's name | Fast plan | پلن سریع |
+| 2 | `previous` (`client/features/cards/kinds/plan/fast/locale/`) | the step back's icon: its name and tooltip (§14b's approved word) | Previous | قبلی |
+| 3 | `next` | the step forward's icon: its name and tooltip (§14b's approved word) | Next | بعدی |
+| 4 | `enterPrice` | under a price slide's box, left empty at a forward step, `role="alert"` | Enter the price. | قیمت را وارد کنید. |
+| 5 | `stopSide` | under the stop's box, a stop on the entry's wrong side (§82's approved S1 sentence, without its mark) | The stop is on the wrong side of the entry. | حد ضرر سمت اشتباه ورود است. |
+| 6 | `send` | the last press, where the account sends from the journal (the card's button's approved name, copied: core may not import the executor; a test holds them equal) | Send to MetaTrader | ارسال به متاتریدر |
+| 7 | `checking` | the last press while the plan's checks are read (the send dialog's approved words, held equal the same way) | Checking the gates… | بررسی شرط‌ها… |
+| 8 | `notOpened` | a toast: the plan was saved and its send dialog did not open by itself within eight seconds (a filter hides the card) | The plan is saved, but its send dialog did not open — press «MetaTrader» on its card. | پلن ذخیره شد، ولی پنجره‌ی ارسال باز نشد — روی کارت آن «متاتریدر» را بزنید. |
+| 9 | `birth.ended` (`client/features/day-pause/locale/`) | the way in's tooltip once his day is over (§156 row 24's sentence) | The day is over — no plan is sent until the trading day ends. | روز تمام شده — تا پایان روز معاملاتی هیچ پلنی فرستاده نمی‌شود. |

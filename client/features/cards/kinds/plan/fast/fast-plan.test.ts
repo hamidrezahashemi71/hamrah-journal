@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,6 +12,10 @@ import type { CardFormSaveProps } from '../../../useCardFormSave.ts'
 import type * as SaveModule from '../../../useCardFormSave.ts'
 import { formOf, slidesOf } from '../../index.ts'
 import type { CardFormProps, CardSeed } from '../../types.ts'
+import { PLAN_EXECUTOR_WORDS } from '../../../../plan-executor/locale/index.ts'
+import { usePlanFormState } from '../usePlanFormState.ts'
+import { FastPlan } from './FastPlan.tsx'
+import { FAST_PLAN_WORDS } from './locale/index.ts'
 import { SIDE_PICKED } from './slides.ts'
 
 /**
@@ -19,7 +23,7 @@ import { SIDE_PICKED } from './slides.ts'
  * caught as it is handed, and asked for its payload: the same prices, size, play, rules and 1R mark, column for column.
  *
  * Red-proofs, this file alone: a payload of the slides' own; a side drawn as chosen before he pressed one; the send press
- * open on the first slide.
+ * open on the first slide; the last press named a send where the account only saves.
  */
 const handed = vi.hoisted(() => ({ props: [] as CardFormSaveProps[] }))
 vi.mock('../../../useCardFormSave.ts', async (original) => {
@@ -38,15 +42,18 @@ const SUPPLY: CardFormSupply = {
 }
 const PLAN = kindFilledFrom('ORDER', 'opening')?.id ?? 'PLAN'
 
+const propsOf = (layout: string, seed?: CardSeed): CardFormProps => ({
+  card: undefined, day: '2026-12-18', definition: getCardKind(PLAN), instruments: INSTRUMENTS, balanceMinor: 1_000_000, currency: 'USD', thresholds: SUPPLY.thresholds,
+  exposure: SUPPLY.exposure, draftKey: `test:${layout}`, onSubmit: () => Promise.resolve(), onCancel: () => undefined, ...(seed === undefined ? {} : { seed }),
+})
+const markupOf = (node: ReactNode): string =>
+  renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' }, createElement(CardFormSupplyContext, { value: SUPPLY }, createElement(KindLabelContext, { value: 'پلن' }, node))))
+
 function draw(layout: 'form' | 'slides', seed?: CardSeed): { markup: string; save: CardFormSaveProps } {
-  const props: CardFormProps = {
-    card: undefined, day: '2026-12-18', definition: getCardKind(PLAN), instruments: INSTRUMENTS, balanceMinor: 1_000_000, currency: 'USD', thresholds: SUPPLY.thresholds,
-    exposure: SUPPLY.exposure, draftKey: `test:${layout}`, onSubmit: () => Promise.resolve(), onCancel: () => undefined, ...(seed === undefined ? {} : { seed }),
-  }
   const Layout = layout === 'form' ? formOf(PLAN) : slidesOf(PLAN)
   if (Layout === null) throw new Error('the kind has no slides')
   handed.props.length = 0
-  const markup = renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' }, createElement(CardFormSupplyContext, { value: SUPPLY }, createElement(KindLabelContext, { value: 'پلن' }, createElement(Layout, props)))))
+  const markup = markupOf(createElement(Layout, propsOf(layout, seed)))
   const save = handed.props.at(-1)
   if (save === undefined) throw new Error('nothing was handed to the save')
   return { markup, save }
@@ -70,6 +77,25 @@ describe('one plan, two layouts', () => {
   it('keep the same draft, but for the side he pressed — the form’s always holds one', () => {
     const form = draw('form', TYPED).save.draftValues
     expect(draw('slides', TYPED).save.draftValues).toEqual({ ...form, [SIDE_PICKED]: '' })
+  })
+})
+
+describe('the last press says what it does', () => {
+  function Slides({ sends }: { sends: boolean }) {
+    return createElement(FastPlan, { plan: usePlanFormState(propsOf('press', TYPED)), sends, checks: { settled: true, failing: [] }, riskWith: () => null })
+  }
+  const press = (sends: boolean): string => /data-fast-send[^>]*>([^<]*)</.exec(markupOf(createElement(Slides, { sends })))?.[1] ?? ''
+
+  it('«ارسال به متاتریدر» where the account sends from the journal, «افزودن پلن» where it does not', () => {
+    expect(press(true)).toBe('ارسال به متاتریدر')
+    expect(press(false)).toBe('افزودن پلن')
+  })
+
+  it('in the executor’s own words — core copies them, for it may not import the module', () => {
+    for (const language of ['en', 'fa'] as const) {
+      const { send, checking } = FAST_PLAN_WORDS[language]
+      expect({ send, checking }).toEqual({ send: PLAN_EXECUTOR_WORDS[language].send, checking: PLAN_EXECUTOR_WORDS[language].checking })
+    }
   })
 })
 

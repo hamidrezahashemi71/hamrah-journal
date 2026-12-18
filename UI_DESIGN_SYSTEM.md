@@ -276,6 +276,7 @@ Source: `client/design/icons/Icon.tsx` · Exports: `Icon`
   again, unchanged — a #trade's position open in MetaTrader now, and its state that cannot be told, in its kind's chip.
   **`search`** (SEARCH-1, D-1177): Lucide again, unchanged — «جست‌وجو»'s magnifier, first in the top bar's end slot.
   **`moved`** (FEED-MOVE-1, D-1184): Lucide `arrow-up-down`, unchanged, under the code's own word — a card he moved in its day's list, beside its time.
+  **`zap`** (FAST-PLAN-1, D-1213): Lucide again, unchanged — «پلن سریع», beside its kind in the day's bar, with no label.
 - **How one is added**: its file `drawings/<name>.tsx` (the name says what is drawn), its line in `registry.ts`, and the
   gallery shows it at every size — `#/dev/icons`, the development app only, never in his journal's navigation.
 - **Older drawings kept as they were** (ICON-1 changed no drawing; for his ruling, left as they are): the 16-unit sets —
@@ -1292,6 +1293,29 @@ Source: `client/features/trade-context/ContextAsk.tsx`, `client/features/trade-c
 - Don't: a dialog, or anything that opens by itself; colour of its own; a tip's look (it is his record, asked once);
   the questions on a #plan or a #live.
 
+### The fast plan — a form asked one slide at a time (FAST-PLAN-1)
+Source: `client/features/cards/kinds/plan/fast/FastPlan.tsx`, `client/features/cards/kinds/plan/fast/AskedSlide.tsx`, `client/features/cards/kinds/plan/fast/Tiles.tsx`, `client/features/cards/kinds/plan/fast/slides.ts`, `client/features/cards/FastWayInButton.tsx`
+- **A second layout of one form, never a second form** (D-1210, D-1213): the slides draw the plan form's own boxes over its own
+  state, draft and save. A rule of a plan is never written on a slide. Another kind that wants slides adds `Slides` to its
+  registry row and reuses `slides.ts`'s shape.
+- **The way in**: the `zap` icon, no label, right after its kind in the day's bar, and the key `F` (its tooltip says both);
+  `aria-disabled` with the reason while the day is paused or over.
+- **One question per slide** (P4) in a `Dialog`: the symbol; the play over the side; the entry; the stop; the target. Above, a
+  hairline per question, filled to this one (decoration). The slide's height is reserved, so the buttons stay under the hand.
+- **`Tiles`** — a radio group whose choice is a press: 44 px, `--border-control`; the chosen one by a filled ring, the raised
+  ground and weight, never colour (law 1). One tile in the Tab order; ↑ / ↓ walk them, Enter chooses. A side is never pre-chosen.
+- **A price slide** is the form's `PriceField` at 44 px and `--text-lg`, focused with its text selected, so a paste replaces it.
+- **A step**: a pasted price the box accepts, Enter, a pressed tile or the next icon — one forward step. A refused answer stays
+  and says why under itself (`role="alert"`). ← / → walk the slides by the page's direction, from a box only at the edge of
+  its text, and never save.
+- **The risk slide** comes only when a check fails: the form's own risk-and-size block with the failing rows alone, each
+  turning to its tick in place; no line about the rows that are not there.
+- **The last press** (`primary`) is shut until the target is in: «ارسال به متاتریدر» saves and opens the send dialog, where
+  «ارسال» stays his (E-1); «افزودن پلن» where the account only saves.
+- **Motion**: a slide comes in from the side the step went to, 150 ms on `--ease-out`, mirrored by direction; none under
+  `prefers-reduced-motion`.
+- Don't: a check list on a slide; a slide naming what was chosen before; pictures or notes; a send without the dialog.
+
 ### After a result — the questions at the close (HOUG-1)
 Source: `client/features/after-result/AfterResultHost.tsx`, `client/features/after-result/AfterResultDialog.tsx`, `client/features/after-result/QuestionViews.tsx`, `client/features/after-result/AfterResultLine.tsx`, `client/features/after-result/flow.ts`
 - **The one dialog that opens by itself** (D-1024, the owner's rulings; §9 S5): when a position MetaTrader held closes
@@ -1794,7 +1818,8 @@ prices; a chord that works only while the caret is in a field. Held: the full ke
 **S5 · No modal in the trading moment.** A condition or price alert is a calm strip line (+ an optional sound), never
 over the chart or a card. Don't: a dialog that opens by itself. Held: the strip's specs. **One exception, the owner's ruling** (HOUG-1, D-1024): the
 questions after a closing result open by themselves — WORK only, never over another dialog, and left in two keys through
-their warning (§4 «After a result»).
+their warning (§4 «After a result»). The fast plan's send dialog is no exception: it opens on his own last press (§4 «The
+fast plan», D-1214).
 
 **S6 · Speed is measured.** Analysis→plan and plan→send are facts the journal records for STATS-1. Don't: a speed
 claimed and not stored.

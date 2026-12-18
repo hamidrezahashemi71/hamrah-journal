@@ -6,14 +6,17 @@ import { stopIsOnLosingSide } from '../../../../../../shared/schemas/card-rules.
  *
  * - **One forward step**: the next icon, Enter and a pasted price are the same step. A slide whose answer is refused — or not
  *   given — stays and says why; nothing is skipped in silence.
- * - **The last step saves**: from the target the plan is saved as the main form's «افزودن» saves it.
+ * - **The last step is the plan's**: from the target, the plan's checks are asked; with one that fails the risk slide opens
+ *   with those rows alone, else the plan is saved. From the risk slide the plan is saved whatever its rows say — a ✖ warns,
+ *   and the send dialog judges every gate again (D-769).
  */
 export const ASKED = ['symbol', 'side', 'entry', 'stop', 'target'] as const
 export type AskedSlide = (typeof ASKED)[number]
-export type SlideId = AskedSlide
+/** `risk` — the plan form's risk-and-size block, only when a check fails. */
+export type SlideId = AskedSlide | 'risk'
 
 /** Why each slide cannot be left yet — the form's own words — or null once its answer is taken. */
-export type Refused = Readonly<Record<SlideId, string | null>>
+export type Refused = Readonly<Record<AskedSlide, string | null>>
 
 /** What he has answered so far, as the form's draft holds it — with the side only once he pressed one. */
 export interface Answers {
@@ -48,18 +51,26 @@ export interface FastState {
   /** Which way the last step went — the side the slide comes in from. */
   readonly way: 'forward' | 'back'
   /** The slide that refused a step, said under its answer until he changes it. */
-  readonly said: SlideId | null
+  readonly said: AskedSlide | null
+  /** The target is in and the plan's checks are being asked. */
+  readonly judging: boolean
+  /** The rows the risk slide shows: those that failed when it opened, and any that failed since — each keeps its place. */
+  readonly rows: readonly string[]
 }
 
-export const FIRST: FastState = { at: 'symbol', way: 'forward', said: null }
+export const FIRST: FastState = { at: 'symbol', way: 'forward', said: null, judging: false, rows: [] }
 
 export type FastEvent =
   | { readonly type: 'forward' }
   | { readonly type: 'back' }
-  /** He changed an answer: what was said of the old one goes. */
+  /** A price was pasted: the forward step, on a price slide alone — a figure pasted on the risk slide saves nothing. */
+  | { readonly type: 'pasted' }
+  /** He changed an answer: what was said of the old one goes, and so does a judging of it. */
   | { readonly type: 'changed' }
+  /** The checks answered for the plan on screen — the rows that fail, perhaps none. */
+  | { readonly type: 'judged'; readonly failing: readonly string[] }
   /** A draft came back: the first slide it left unanswered. */
-  | { readonly type: 'resume'; readonly at: SlideId }
+  | { readonly type: 'resume'; readonly at: AskedSlide }
 
 /** The state after one event — and whether the plan is to be saved now. */
 export interface FastStep {
@@ -67,25 +78,40 @@ export interface FastStep {
   readonly save: boolean
 }
 
+const PRICES: readonly SlideId[] = ['entry', 'stop', 'target']
 const stay = (state: FastState): FastStep => ({ state, save: false })
-const open = (at: SlideId, way: FastState['way']): FastStep => stay({ at, way, said: null })
+const open = (state: FastState, at: SlideId, way: FastState['way']): FastStep => stay({ ...state, at, way, said: null, judging: false })
 
 export function stepFast(state: FastState, event: FastEvent, refused: Refused): FastStep {
   switch (event.type) {
     case 'changed':
-      return stay({ ...state, said: null })
+      return stay({ ...state, said: null, judging: false })
     case 'resume':
-      return open(event.at, 'forward')
+      return open(state, event.at, 'forward')
     case 'back':
-      return state.at === 'symbol' ? stay(state) : open(ASKED[ASKED.indexOf(state.at) - 1] ?? 'symbol', 'back')
+      return state.at === 'symbol' ? stay(state) : open(state, state.at === 'risk' ? 'target' : (ASKED[ASKED.indexOf(state.at) - 1] ?? 'symbol'), 'back')
+    case 'judged':
+      if (!state.judging) return stay(state)
+      if (event.failing.length === 0) return { state: { ...state, judging: false }, save: true }
+      return stay({ ...state, at: 'risk', way: 'forward', judging: false, rows: event.failing })
+    case 'pasted':
+      return PRICES.includes(state.at) ? stepFast(state, { type: 'forward' }, refused) : stay(state)
     case 'forward': {
+      if (state.judging) return stay(state)
+      if (state.at === 'risk') return { state, save: true }
       if (refused[state.at] !== null) return stay({ ...state, said: state.at })
-      if (state.at !== 'target') return open(ASKED[ASKED.indexOf(state.at) + 1] ?? 'target', 'forward')
+      if (state.at !== 'target') return open(state, ASKED[ASKED.indexOf(state.at) + 1] ?? 'target', 'forward')
       // An answer he went back and changed may have refused a later one (the side turned over, the stop now beyond the entry).
       const first = ASKED.find((slide) => refused[slide] !== null)
-      return first === undefined ? { state: { ...state, said: null }, save: true } : stay({ at: first, way: 'back', said: first })
+      return first === undefined ? stay({ ...state, said: null, judging: true }) : stay({ ...state, at: first, way: 'back', said: first })
     }
   }
+}
+
+/** The rows the risk slide keeps: those it opened with, then any that failed since, in the order they failed. */
+export const keptRows = (rows: readonly string[], failing: readonly string[]): readonly string[] => {
+  const added = failing.filter((id) => !rows.includes(id))
+  return added.length === 0 ? rows : [...rows, ...added]
 }
 
 /**
@@ -93,14 +119,14 @@ export function stepFast(state: FastState, event: FastEvent, refused: Refused): 
  * once the target is in"). Not before: the 1R target fills itself as soon as the stop is typed, and he has not seen it yet.
  */
 export function lastPressOpen(at: SlideId, prices: { readonly entryScaled: number | null; readonly stopScaled: number | null; readonly targetScaled: number | null }): boolean {
-  return at === 'target' && prices.entryScaled !== null && prices.stopScaled !== null && prices.targetScaled !== null
+  return (at === 'target' || at === 'risk') && prices.entryScaled !== null && prices.stopScaled !== null && prices.targetScaled !== null
 }
 
 /** The side he pressed, as the draft keeps it: the form's own draft always holds one (Long), pressed or not. */
 export const SIDE_PICKED = 'fastSide'
 
 /** Where a draft resumes: its first slide with no answer, else the target — the texts as typed, judged again on screen. */
-export function resumeAt(values: Readonly<Record<string, string | undefined>>): SlideId {
+export function resumeAt(values: Readonly<Record<string, string | undefined>>): AskedSlide {
   const blank = (key: string): boolean => (values[key] ?? '').trim() === ''
   if (blank('symbol')) return 'symbol'
   if (blank(SIDE_PICKED)) return 'side'

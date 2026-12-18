@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest'
 
-import { arrowStep, ASKED, atEdge, FIRST, lastPressOpen, refusedOf, resumeAt, SIDE_PICKED, stepFast, tileFrom, type FastState, type Refused } from './slides.ts'
+import { arrowStep, ASKED, atEdge, FIRST, keptRows, lastPressOpen, refusedOf, resumeAt, SIDE_PICKED, stepFast, tileFrom, type FastState, type Refused } from './slides.ts'
 
 /**
  * **What a step of «پلن سریع» does** (FAST-PLAN-1, D-1213) — the owner's brief of 2026-12-17 and his additions, each a case: a value the
- * field refuses never advances and is said; nothing is skipped; the last press opens once the target is in.
+ * field refuses never advances and is said; nothing is skipped; the last press opens once the target is in; the risk slide
+ * opens only for a check that fails (D-1214).
  *
  * Red-proofs, each against this file alone: a refused answer advancing; the last press open before the target's slide; the
  * 1R target that filled itself opening it on the stop's slide; a later answer refused by an earlier change saved over; an
- * arrow saving from the last slide; a stop on the wrong side taken.
+ * arrow saving from the last slide; a stop on the wrong side taken; the risk slide shown with nothing failing, and skipped with a failing row; a figure pasted
+ * on it saving the plan; a check's answer taken after he changed the plan.
  */
 const TAKEN: Refused = { symbol: null, side: null, entry: null, stop: null, target: null }
 const at = (slide: FastState['at'], rest: Partial<FastState> = {}): FastState => ({ ...FIRST, at: slide, ...rest })
 const READ = { entryScaled: 415_000, stopScaled: 415_600, targetScaled: 413_800 }
 
 describe('a forward step — the next icon, Enter, a pasted price, a pressed tile', () => {
-  it('walks the five questions in the order of his brief, and saves after the last', () => {
+  it('walks the five questions in the order of his brief, and asks the checks after the last — it saves nothing yet', () => {
     let state = FIRST
     const walked = [state.at]
     for (let step = 0; step < 4; step += 1) {
@@ -25,12 +27,12 @@ describe('a forward step — the next icon, Enter, a pasted price, a pressed til
       walked.push(state.at)
     }
     expect(walked).toEqual(['symbol', 'side', 'entry', 'stop', 'target'])
-    expect(stepFast(state, { type: 'forward' }, TAKEN).save).toBe(true)
+    expect(stepFast(state, { type: 'forward' }, TAKEN)).toEqual({ state: at('target', { judging: true }), save: false })
   })
 
   it.each([...ASKED])('stays on «%s» while its answer is refused, says so, and saves nothing', (slide) => {
     const step = stepFast(at(slide), { type: 'forward' }, { ...TAKEN, [slide]: 'why' })
-    expect(step).toEqual({ state: { at: slide, way: 'forward', said: slide }, save: false })
+    expect(step).toEqual({ state: at(slide, { said: slide }), save: false })
   })
 
   it('takes back what was said once he changes the answer, and on the next slide', () => {
@@ -41,7 +43,7 @@ describe('a forward step — the next icon, Enter, a pasted price, a pressed til
 
   it('goes back to the first answer an earlier change refused, rather than saving over it', () => {
     // The side turned over after the stop was typed: the stop is now on the wrong side of the entry.
-    expect(stepFast(at('target'), { type: 'forward' }, { ...TAKEN, stop: 'wrong side' })).toEqual({ state: { at: 'stop', way: 'back', said: 'stop' }, save: false })
+    expect(stepFast(at('target'), { type: 'forward' }, { ...TAKEN, stop: 'wrong side' })).toEqual({ state: at('stop', { way: 'back', said: 'stop' }), save: false })
   })
 })
 
@@ -70,16 +72,58 @@ describe('why a slide cannot be left', () => {
   })
 })
 
+describe('the checks, once the target is in', () => {
+  const judging = at('target', { judging: true })
+
+  it('nothing fails: the risk slide is skipped and the plan is saved', () => {
+    expect(stepFast(judging, { type: 'judged', failing: [] }, TAKEN)).toEqual({ state: at('target'), save: true })
+  })
+
+  it('one fails: the risk slide opens with that row alone, and nothing is saved', () => {
+    expect(stepFast(judging, { type: 'judged', failing: ['S3'] }, TAKEN)).toEqual({ state: at('risk', { rows: ['S3'] }), save: false })
+  })
+
+  it('an answer he no longer waits for does nothing: he changed the target meanwhile, or went back', () => {
+    const changed = stepFast(judging, { type: 'changed' }, TAKEN).state
+    expect(stepFast(changed, { type: 'judged', failing: [] }, TAKEN)).toEqual({ state: at('target'), save: false })
+    expect(stepFast(stepFast(judging, { type: 'back' }, TAKEN).state, { type: 'judged', failing: ['S3'] }, TAKEN).state.at).toBe('stop')
+  })
+
+  it('a second press while they are asked is the same press', () => {
+    expect(stepFast(judging, { type: 'forward' }, TAKEN)).toEqual({ state: judging, save: false })
+  })
+
+  it('from the risk slide the plan is saved whatever its rows say — a ✖ warns, the dialog judges (D-769)', () => {
+    expect(stepFast(at('risk', { rows: ['S3'] }), { type: 'forward' }, TAKEN).save).toBe(true)
+  })
+
+  it('a price pasted is a step on a price slide alone: on the risk slide it saves nothing', () => {
+    expect(stepFast(at('entry'), { type: 'pasted' }, TAKEN).state.at).toBe('stop')
+    expect(stepFast(at('entry'), { type: 'pasted' }, { ...TAKEN, entry: 'too fine' })).toEqual({ state: at('entry', { said: 'entry' }), save: false })
+    const risk = at('risk', { rows: ['S3'] })
+    expect(stepFast(risk, { type: 'pasted' }, TAKEN)).toEqual({ state: risk, save: false })
+  })
+
+  it('a row stays in its place once fixed, and one that fails since joins after it', () => {
+    const rows = ['S3']
+    expect(keptRows(rows, [])).toBe(rows)
+    expect(keptRows(rows, ['S3'])).toBe(rows)
+    expect(keptRows(rows, ['S2', 'S3'])).toEqual(['S3', 'S2'])
+  })
+})
+
 describe('a step back', () => {
   it('goes one question back, never before the first, and is never refused', () => {
     expect(stepFast(at('target'), { type: 'back' }, { ...TAKEN, target: 'why' }).state).toEqual(at('stop', { way: 'back' }))
     expect(stepFast(FIRST, { type: 'back' }, TAKEN)).toEqual({ state: FIRST, save: false })
+    expect(stepFast(at('risk'), { type: 'back' }, TAKEN).state.at).toBe('target')
   })
 })
 
 describe('the last press', () => {
-  it('is open on the target’s slide with the three prices read', () => {
+  it('is open on the target’s slide with the three prices read, and on the risk slide', () => {
     expect(lastPressOpen('target', READ)).toBe(true)
+    expect(lastPressOpen('risk', READ)).toBe(true)
   })
 
   it('is shut before the target’s slide, the 1R target already in the box or not', () => {
@@ -122,6 +166,7 @@ describe('the arrows', () => {
   it('← and → walk the questions and never save: forward from the last one does nothing', () => {
     expect(ASKED.map((slide) => arrowStep(slide, 1)?.type ?? null)).toEqual(['forward', 'forward', 'forward', 'forward', null])
     expect(ASKED.map((slide) => arrowStep(slide, -1)?.type)).toEqual(ASKED.map(() => 'back'))
+    expect(arrowStep('risk', 1)).toBeNull()
   })
 
   it('↑ and ↓ walk the tiles and stop at their ends; no other key does', () => {

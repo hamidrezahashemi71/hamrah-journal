@@ -4,8 +4,8 @@ import { DayLimitNote } from '../../../journal/DayLimitNote.tsx'
 import { OpenRiskAdvice } from '../../../open-plans/OpenRisk.tsx'
 import { PlanBuildFields, priceNotesOf, SourceLabel } from '../../../plan-build/index.ts'
 import { CancelBox } from '../../../plan-cancel/index.ts'
-import { PlanGateRows } from '../../../plan-executor/PlanGateRows.tsx'
-import { usePlanGates } from '../../../plan-executor/usePlanGates.ts'
+import { PlanGateRows, warningIdsOf, type GateRowsShown } from '../../../plan-executor/PlanGateRows.tsx'
+import { usePlanGates, useSendsFromJournal, type PlanGatesRead } from '../../../plan-executor/usePlanGates.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { RISK_WORDS } from '../../risk/locale/index.ts'
@@ -20,7 +20,7 @@ import { FastPlan } from './fast/FastPlan.tsx'
 import { extraColumns } from './planExtras.ts'
 import { PlanExtrasFields } from './PlanExtrasFields.tsx'
 import { PlanRiskNote, PlanRrNote } from './PlanRuleNotes.tsx'
-import { usePlanFormState } from './usePlanFormState.ts'
+import { usePlanFormState, type PlanFormState } from './usePlanFormState.ts'
 
 /**
  * The commitment: what he intends to do, written before he does it.
@@ -44,10 +44,10 @@ import { usePlanFormState } from './usePlanFormState.ts'
  * decides — the same advisory rule the warnings will follow.
  */
 export function PlanForm(props: CardFormProps) {
-  const { card, day, definition, balanceMinor, currency, exposure, focus, onCancel } = props
+  const { card, day, definition, exposure, focus, onCancel } = props
   const words = useWords(RISK_WORDS)
   const plan = usePlanFormState(props)
-  const { errors, position, extras, checks, built, box, namer, accountId } = plan
+  const { errors, position, extras, built, box, namer, accountId } = plan
   // S1–S6 of the plan as it stands, live (PLAN-2 item 3, D-765) — read by the rows and the notes, never by the save (D-769).
   const { answer: gates } = usePlanGates(plan.gateDraft)
 
@@ -84,55 +84,7 @@ export function PlanForm(props: CardFormProps) {
         simply records which one he last typed, so reopening the card shows it the way it was
         entered — and the volume is what the two of them produce.
       */}
-      {position.instruments.length > 0 && position.balanceKnown && (
-        <RiskGroup legend={words.groups.plan}>
-          <RiskRow>
-            <RiskPercentField
-              value={position.texts.riskPct}
-              autoFocus={focus === 'risk'}
-              onChange={(text) => { position.setText('riskPct', text) }}
-              hint={words.hints.ofBalance}
-              {...(errors.risk_pct_bp !== undefined ? { error: errors.risk_pct_bp } : {})}
-            />
-            <RiskMoneyField
-              value={position.texts.riskMoney}
-              onChange={(text) => { position.setText('riskMoney', text) }}
-              onBlur={position.settleRiskMoney}
-              hint={words.hints.inMoney}
-            />
-            <VolumeField
-              label={words.fields.volumeLots}
-              value={position.texts.volume}
-              autoFocus={focus === 'volume'}
-              onChange={(text) => { position.setText('volume', text) }}
-              hint={words.hints.computed}
-              {...(errors.volume_lots_hundredths !== undefined
-                ? { error: errors.volume_lots_hundredths }
-                : {})}
-            />
-          </RiskRow>
-          <SourceLabel source={built.labels?.lots ?? null} namer={namer} /><RiskDefaultNote shown={position.riskFromSymbol} />
-          <RiskReadout
-            derived={position.derived}
-            lots={position.draft.volumeLotsHundredths}
-            currency={currency}
-            // The rows decide; these keep the number that fixes a ✖ (owner's ruling, D-770).
-            riskNote={<PlanRiskNote answer={gates} checks={checks} />}
-            rrNote={<PlanRrNote answer={gates} checks={checks} priceScale={position.instrument?.price_scale ?? null} entryScaled={position.draft.entryScaled} stopScaled={position.draft.stopScaled} targetScaled={position.draft.targetScaled} />}
-            breakEven={<BreakEvenFigure derived={position.derived} />}
-          />
-          {/* What is already at stake, said while this plan can still change (14, D-204). Read by nothing that saves. */}
-          <OpenRiskAdvice
-            editingId={card?.id}
-            thisRiskMinor={position.derived?.riskActualMinor ?? null}
-            openPlans={exposure?.openPlans ?? null}
-            scenarios={plan.scenarios.members}
-            instruments={position.instruments}
-            balanceMinor={balanceMinor}
-          />
-          <PlanGateRows answer={gates} currency={currency} entryFar={built.entryFar} />
-        </RiskGroup>
-      )}
+      {position.instruments.length > 0 && position.balanceKnown && <PlanRisk form={props} plan={plan} gates={gates} show="all" />}
       <CancelBox box={box} errors={errors} direction={position.direction} />
       <PlanExtrasFields cardId={card?.id} day={day} definition={definition} extras={extras} errors={errors} onChange={plan.setExtras} />
       <PlanBuildFields built={built} direction={position.direction} entryScaled={position.draft.entryScaled} stopScaled={position.draft.stopScaled} entryType={extraColumns(extras).entry_type} priceScale={position.instrument?.price_scale ?? null} />
@@ -143,7 +95,83 @@ export function PlanForm(props: CardFormProps) {
   )
 }
 
-/** **The same plan, one slide at a time** — «پلن سریع» (FAST-PLAN-1, D-1213): a second layout over the one state above, never a second form. */
+/**
+ * **The risk-and-size block** — the percent, the amount, the lots, what they come to, what is already at stake, and the plan's
+ * checks. One element for both layouts (FAST-PLAN-1, D-1214): the form shows every check row under it, the slides open it only
+ * when a check fails and show those rows alone.
+ */
+function PlanRisk({ form, plan, gates, show }: {
+  readonly form: CardFormProps
+  readonly plan: PlanFormState
+  readonly gates: PlanGatesRead['answer']
+  readonly show: GateRowsShown
+}) {
+  const { card, balanceMinor, currency, exposure, focus } = form
+  const { errors, position, checks, built, namer } = plan
+  const words = useWords(RISK_WORDS)
+  return (
+    <RiskGroup legend={words.groups.plan}>
+      <RiskRow>
+        <RiskPercentField
+          value={position.texts.riskPct}
+          autoFocus={focus === 'risk'}
+          onChange={(text) => { position.setText('riskPct', text) }}
+          hint={words.hints.ofBalance}
+          {...(errors.risk_pct_bp !== undefined ? { error: errors.risk_pct_bp } : {})}
+        />
+        <RiskMoneyField
+          value={position.texts.riskMoney}
+          onChange={(text) => { position.setText('riskMoney', text) }}
+          onBlur={position.settleRiskMoney}
+          hint={words.hints.inMoney}
+        />
+        <VolumeField
+          label={words.fields.volumeLots}
+          value={position.texts.volume}
+          autoFocus={focus === 'volume'}
+          onChange={(text) => { position.setText('volume', text) }}
+          hint={words.hints.computed}
+          {...(errors.volume_lots_hundredths !== undefined
+            ? { error: errors.volume_lots_hundredths }
+            : {})}
+        />
+      </RiskRow>
+      <SourceLabel source={built.labels?.lots ?? null} namer={namer} /><RiskDefaultNote shown={position.riskFromSymbol} />
+      <RiskReadout
+        derived={position.derived}
+        lots={position.draft.volumeLotsHundredths}
+        currency={currency}
+        // The rows decide; these keep the number that fixes a ✖ (owner's ruling, D-770).
+        riskNote={<PlanRiskNote answer={gates} checks={checks} />}
+        rrNote={<PlanRrNote answer={gates} checks={checks} priceScale={position.instrument?.price_scale ?? null} entryScaled={position.draft.entryScaled} stopScaled={position.draft.stopScaled} targetScaled={position.draft.targetScaled} />}
+        breakEven={<BreakEvenFigure derived={position.derived} />}
+      />
+      {/* What is already at stake, said while this plan can still change (14, D-204). Read by nothing that saves. */}
+      <OpenRiskAdvice
+        editingId={card?.id}
+        thisRiskMinor={position.derived?.riskActualMinor ?? null}
+        openPlans={exposure?.openPlans ?? null}
+        scenarios={plan.scenarios.members}
+        instruments={position.instruments}
+        balanceMinor={balanceMinor}
+      />
+      <PlanGateRows answer={gates} currency={currency} entryFar={built.entryFar} show={show} />
+    </RiskGroup>
+  )
+}
+
+/**
+ * **The same plan, one slide at a time** — «پلن سریع» (FAST-PLAN-1, D-1213): a second layout over the one state above, never a second
+ * form. What it needs of the executor — the checks, whether the account sends from the journal — is read here and handed down.
+ */
 export function PlanSlides(props: CardFormProps) {
-  return <FastPlan plan={usePlanFormState(props)} />
+  const plan = usePlanFormState(props)
+  const { answer, settled } = usePlanGates(plan.gateDraft)
+  const sends = useSendsFromJournal(plan.accountId)
+  return (
+    <FastPlan
+      plan={plan} sends={sends} checks={{ settled, failing: warningIdsOf(answer, plan.built.entryFar) }}
+      riskWith={(rows) => <PlanRisk form={props} plan={plan} gates={answer} show={{ only: rows }} />}
+    />
+  )
 }

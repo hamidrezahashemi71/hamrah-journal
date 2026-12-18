@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type { PlanGateAnswer } from '../../../shared/executor/plan-gates.ts'
 import type { PlanDraft } from '../../../shared/schemas/plan-draft.ts'
-import { readPlanGates } from './api.ts'
+import { readExecutorAccount, readPlanGates } from './api.ts'
 
 /** How long the form waits after a keystroke before asking: one read per pause in his typing, not per character. */
 export const PLAN_GATES_PAUSE_MS = 300
@@ -47,4 +47,19 @@ export function usePlanGates(draft: PlanDraft | null): PlanGatesRead {
 
   // The answer of an older draft still stands while the new one is asked — it is replaced, never shown blank.
   return key === null ? { answer: null, settled: true } : { answer: held?.value ?? null, settled: held?.key === key }
+}
+
+/**
+ * **Whether this account sends plans from the journal** — «اجرای پلن از ژورنال» (FAST-PLAN-1, D-1214), for the fast plan's last press
+ * to say what it does: a send, or a save. Read once as the slides open; off while unread, as the card's own button is.
+ */
+export function useSendsFromJournal(accountId: string): boolean {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const abort = new AbortController()
+    setOn(false)
+    readExecutorAccount(accountId, abort.signal).then((view) => { setOn(view.executor_enabled === 1) }, () => { setOn(false) })
+    return () => { abort.abort() }
+  }, [accountId])
+  return on
 }
