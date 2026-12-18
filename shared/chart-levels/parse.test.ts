@@ -173,6 +173,31 @@ describe('the slash: each price its own level', () => {
   })
 })
 
+/**
+ * Zeros beyond the scale became readable (D-1212), and half a number that had been refused for its decimals with it:
+ * «4.100,50» gave a level at 4.10 (`data-integrity-reviewer`, 2026-12-18). A number is read to its end or not at all.
+ */
+describe('a number that goes on after the price is not a price', () => {
+  it('a point for thousands, three groups, a dotted date \u2014 the whole line is unread', () => {
+    for (const [text, scale] of [
+      ['4.100,50\tسقف', GOLD], ['4.100.000\tسقف', GOLD], ['4.100,50 سقف', GOLD], ['3640.50.1\tسقف', GOLD],
+      ['45.000,5\tسقف', 10], ['2026.10.05 4100.5\tسقف', 10], ['2026.12.05 4100.50\tسقف', GOLD],
+    ] as const) expect(one(text, scale), text).toMatchObject({ read: 'unread', reason: 'noPrice' })
+  })
+
+  it('a zone or a slash pair is not cut to the part that reads', () => {
+    for (const text of ['4.100,50 - 4.120,00\tفروش', '3625.00\u20133.628,90\tفروش', '3577.20 / 3.558,38\tکف']) {
+      expect(one(text), text).toMatchObject({ read: 'unread', reason: 'noPrice' })
+    }
+  })
+
+  it('what only follows a whole number is still its meaning', () => {
+    expect(read('3640.50. سقف')).toEqual([line(364050, '. سقف')])
+    expect(read('3640.50, 3 تست')).toEqual([line(364050, '3 تست')])
+    expect(read('3640.50 3 تست')).toEqual([line(364050, '3 تست')])
+  })
+})
+
 describe('at the symbol’s own scale (C4) \u2014 never a literal, never rounded', () => {
   it('the same price on the old FeneFX accounts’ 1000 and an index at 10', () => {
     expect(read('3640.505\tسقف', 1000)).toEqual([line(3640505, 'سقف')])

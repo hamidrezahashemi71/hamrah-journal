@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import en from '../locale/en.ts'
+import fa from '../locale/fa.ts'
 import {
   explainPrice,
   explainScaled,
@@ -67,6 +69,15 @@ describe('trailing zeros beyond a box’s decimals (D-1212)', () => {
     expect(parseRiskPctBp('0.750')).toBe(75)
     expect(explainPrice('4408.250', GOLD)).toBeNull()
     expect(explainScaled('0.120', HUNDREDTHS_SCALE, 'volume')).toBeNull()
+  })
+
+  it('money drops none: the box is refused for its decimals, in both languages', () => {
+    for (const typed of ['12.340', '4,100', '-5.000', '12.345']) {
+      expect(en.refuse.money(typed), typed).toMatch(/at most two decimal places/)
+      expect(fa.refuse.money(typed), typed).toBe(`مبلغ حداکثر دو رقم اعشار دارد: ${typed}`)
+    }
+    expect(fa.refuse.money('12x')).toBe('این مبلغ معتبر نیست: 12x')
+    expect(fa.refuse.money('4,10')).toBeNull()
   })
 })
 

@@ -90,6 +90,8 @@ const SLASHES = new RegExp(String.raw`^${P}(?:\s*/\s*${P})+`, 'u')
 const ONE = new RegExp(`^${P}`, 'u')
 const EACH = new RegExp(P, 'gu')
 const IS_GROUPED = new RegExp(`^(?:${GROUPED})$`, 'u')
+/** A number that goes on where the expression stopped: `4.100` of «4.100,50», `2026.10` of «2026.10.05». */
+const GOES_ON = /^[.,]?\d/u
 /** What joins a price to its meaning when nothing separates them. */
 const JOINER = /^[\s,\u060c:;\u061b\-\u2013\u2014\u2212|\u00b7]+/u
 
@@ -101,8 +103,16 @@ interface Expression {
   readonly end: number
 }
 
-/** The price expression `text` (already Latin) starts with, or null. */
+/**
+ * The price expression `text` (already Latin) starts with, or null — null too when its last number goes on after it: half
+ * a number is another price, and no shorter expression is tried in its place (D-1212, `data-integrity-reviewer`).
+ */
 function expressionAt(text: string): Expression | null {
+  const found = longestAt(text)
+  return found === null || GOES_ON.test(text.slice(found.end)) ? null : found
+}
+
+function longestAt(text: string): Expression | null {
   const zone = ZONE.exec(text)
   if (zone !== null) return { prices: [zone[1] ?? '', zone[2] ?? ''], zone: true, end: zone[0].length }
   const slashes = SLASHES.exec(text)

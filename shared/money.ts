@@ -13,6 +13,9 @@
 /** `12`, `12.3`, `12.34`, with an optional leading minus and `,` accepted as the separator. */
 const MONEY = /^(-?)(\d+)(?:[.,](\d{1,2}))?$/
 
+/** A third decimal — the near-miss with a reason of its own, in both languages. Zeros too: money has no finer scale to drop. */
+export const isFinerThanMoney = (input: string): boolean => /^-?\d+[.,]\d{3,}$/.test(input.trim())
+
 /**
  * Parse what a person typed into integer minor units.
  *
@@ -28,7 +31,7 @@ export function parseMoneyToMinor(input: string): number {
   if (match === null) {
     // A third decimal is the common near-miss, and it deserves its own message: rounding it
     // for the user would be picking a cent on their behalf.
-    if (/^-?\d+[.,]\d{3,}$/.test(trimmed)) {
+    if (isFinerThanMoney(trimmed)) {
       throw new Error(`money has at most two decimal places: ${input}`)
     }
     throw new Error(`not a money value: ${input}`)

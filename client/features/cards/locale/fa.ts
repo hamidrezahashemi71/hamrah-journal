@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from 'react'
 
-import { parseMoneyToMinor } from '../../../../shared/money.ts'
+import { isFinerThanMoney, parseMoneyToMinor } from '../../../../shared/money.ts'
 import { decimalProblem } from '../../../../shared/price.ts'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
@@ -13,8 +13,8 @@ import type en from './en.ts'
 
 /**
  * A money box that will not read, said in Farsi from the fact (D-164's shape). **Whether it reads is the money
- * parser's question**, exactly as in English; `decimalProblem` only chooses the words, over the digits with the
- * sign and a comma separator normalised, because the money parser accepts both and the price reader does not.
+ * parser's question**, exactly as in English, and so is «too many decimals»: a price drops the zeros beyond its scale
+ * (D-1212), money does not. `decimalProblem` only says a figure is too large, over the digits without their sign.
  */
 function moneyRefusal(text: string): string | null {
   if (text.trim() === '') return null
@@ -22,9 +22,8 @@ function moneyRefusal(text: string): string | null {
     parseMoneyToMinor(text)
     return null
   } catch {
-    const found = decimalProblem(text.trim().replace(/^-/, '').replace(',', '.'), 100)
-    if (found?.problem === 'tooPrecise') return `مبلغ حداکثر دو رقم اعشار دارد: ${text}`
-    if (found?.problem === 'tooLarge') return `این عدد برای ثبت دقیق بیش از حد بزرگ است: ${text}`
+    if (isFinerThanMoney(text)) return `مبلغ حداکثر دو رقم اعشار دارد: ${text}`
+    if (decimalProblem(text.trim().replace(/^-/, '').replace(',', '.'), 100)?.problem === 'tooLarge') return `این عدد برای ثبت دقیق بیش از حد بزرگ است: ${text}`
     return `این مبلغ معتبر نیست: ${text}`
   }
 }
