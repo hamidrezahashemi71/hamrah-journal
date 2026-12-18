@@ -59,7 +59,7 @@ export function CardFormFrame({ formError, onCancel, children, ...save }: CardFo
       className={styles.form}
       // A kind that writes in the editor fills the dialog, and only its text scrolls (UX-9 item 3) — the registry's field.
       data-layout={definition.writing}
-      onSubmit={(event) => void submit(event)}
+      onSubmit={(event) => { event.preventDefault(); void submit() }}
       // **`Ctrl`/`Cmd`+`Enter` saves** (UX rule 2) — on the form and, with the focus elsewhere in its dialog, on the
       // window (`useSaveChord`, UX-12 item 1, D-1091); either way the box is left first, as a click on Save leaves it (11d).
       ref={chord.form}

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
-import { CALCULATOR_KEY, dayStepOf, isBareKey, isTypingIn, kindForDigit, NEW_CARD_KEY, ownsKeys } from './keymap.ts'
+import { CALCULATOR_KEY, dayStepOf, isBareKey, isFastPlanKey, isTypingIn, kindForDigit, NEW_CARD_KEY, ownsKeys } from './keymap.ts'
 
 /**
  * The impure half of the keyboard map: one `keydown` listener on the window.
@@ -38,11 +38,13 @@ interface CardKeymapOptions {
   onFocusPicker?: () => void
   /** `C` was pressed: open the scratch calculator. Needs no day — it writes nothing. */
   onOpenCalculator: () => void
+  /** `F` was pressed: «پلن سریع» (FAST-PLAN-1, D-1213). Absent with no day. */
+  onFastPlan?: () => void
   /** ← or → (WRAP-1 item 7): one day back or forward, as the tabs lie on screen. Absent with no day selected. */
   onStepDay?: (step: 1 | -1) => void
 }
 
-export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalculator, onStepDay }: CardKeymapOptions): void {
+export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalculator, onFastPlan, onStepDay }: CardKeymapOptions): void {
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     /**
      * `enabled` is tested **here**, not in the effect's dependencies.
@@ -109,6 +111,13 @@ export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalcul
       if (onFocusPicker === undefined) return
       event.preventDefault()
       onFocusPicker()
+      return
+    }
+
+    if (isFastPlanKey(event)) {
+      if (onFastPlan === undefined) return
+      event.preventDefault()
+      onFastPlan()
       return
     }
 

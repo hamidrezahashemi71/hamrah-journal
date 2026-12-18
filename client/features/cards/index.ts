@@ -28,3 +28,8 @@ export { DELETE_WINDOW_MS } from './deletion/deletionWindow.ts'
 export { default as undoStripStyles } from './deletion/UndoDeleteStrip.module.css'
 /** Ctrl+K by the key's place (SEARCH-1 D7, D-1177) — read where the search page is opened from. */
 export { isSearchChord, SEARCH_CHORD_KEYS } from './keymap.ts'
+/** «پلن سریع»'s way in, as the day's page builds it (FAST-PLAN-1, D-1213): the bar's icon, the slides' draft slot, and the account's one symbol. */
+export type { FastWayIn } from './FastWayInButton.tsx'
+export { draftKey, draftSlot, FAST_SLOT } from './draft.ts'
+export { forgetDraft } from './useCardDraft.ts'
+export { soleSymbol } from './risk/symbol.ts'

@@ -7,10 +7,10 @@ import type { CardFormTarget } from './CardFormDialog.tsx'
 import { ParentInstantContext } from './childOpening.ts'
 import { useCardFormSupply } from './CardFormSupply.ts'
 import { useDayCards } from './dayCards.ts'
-import { draftKey, draftSlot } from './draft.ts'
+import { draftKey, draftSlot, FAST_SLOT } from './draft.ts'
 import { FormUntouchedContext } from './formUntouched.ts'
 import { KindLabelContext } from './kindLabel.ts'
-import { formOf, getCardKindUi } from './kinds/index.ts'
+import { formOf, getCardKindUi, slidesOf } from './kinds/index.ts'
 import type { AttachImages, CardWriteInput, FieldFocus } from './kinds/types.ts'
 import { seedFrom } from './record.ts'
 
@@ -44,14 +44,14 @@ export function CardFormBody({ target, day, untouched, focus, onSubmit, onClose 
   const source = target.mode === 'record' ? target.from : undefined
   const parent = target.mode === 'under' ? target.parent : undefined
   const definition = getCardKind(kindId)
-  const Form = formOf(kindId)
+  const Form = (target.mode === 'fast' ? slidesOf(kindId) : null) ?? formOf(kindId)
   const kindLabel = useWords(getCardKindUi(kindId).words).label
 
   /**
    * The plan's numbers, captured once: the form reads them only when it opens, and the plan itself is never
    * written to by anything in this form.
    */
-  const [seed] = useState(() => (target.mode === 'seeded' ? target.seed : source !== undefined ? seedFrom(source, definition) : undefined))
+  const [seed] = useState(() => (target.mode === 'seeded' || target.mode === 'fast' ? target.seed : source !== undefined ? seedFrom(source, definition) : undefined))
 
   return (
     // The frame's "Add Plan" needs the label in the page's language; see `kindLabel.ts`.
@@ -76,7 +76,7 @@ export function CardFormBody({ target, day, untouched, focus, onSubmit, onClose 
          * carries the card id — so the send dialog's «اصلاح» and the card's own edit share one draft. `day` is the tab
          * the form opened on, never the editable field: the key has to be stable for the life of the form.
          */
-        draftKey={draftKey(supply.accountId, day, draftSlot(card?.id, kindId, source?.id ?? (parent !== undefined ? `under:${parent.id}` : target.mode === 'seeded' ? target.slot : undefined)))}
+        draftKey={draftKey(supply.accountId, day, draftSlot(card?.id, kindId, source?.id ?? (parent !== undefined ? `under:${parent.id}` : target.mode === 'seeded' ? target.slot : target.mode === 'fast' ? FAST_SLOT : undefined)))}
         onSubmit={onSubmit}
         onCancel={onClose}
       />

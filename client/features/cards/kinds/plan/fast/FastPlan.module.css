@@ -1,0 +1,151 @@
+/*
+ * «پلن سریع» (FAST-PLAN-1, D-1213) — one question a slide, inside the card dialog. No colour of its own: the raised ground,
+ * the strong edge and a filled ring say what is chosen (law 1); the figures are the form's own boxes, drawn larger.
+ */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* How far he is: a hairline per question, filled to the one on screen. Decoration — the slide's own label says what it asks. */
+.track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+.step {
+  block-size: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--border);
+}
+
+.step[data-done] {
+  background: var(--text-secondary);
+}
+
+/*
+ * The slide. Its height is reserved, so the buttons under it stay where the hand is while the question changes. It comes in
+ * from the side the step went to — the end of the line forward, its start back — and the page's direction turns both over.
+ */
+.slide {
+  --from: var(--space-6);
+
+  min-block-size: 9.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: slide-in calc(var(--motion-fast) * 1.25) var(--ease-out);
+}
+
+.slide[data-way='back'] {
+  --from: calc(-1 * var(--space-6));
+}
+
+:global([dir='rtl']) .slide {
+  --from: calc(-1 * var(--space-6));
+}
+
+:global([dir='rtl']) .slide[data-way='back'] {
+  --from: var(--space-6);
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide {
+    animation: none;
+  }
+}
+
+/* A price slide's one box: the form's own, at the size of what is being asked. */
+.price input {
+  min-block-size: 44px;
+  font-size: var(--text-lg);
+}
+
+.notes {
+  min-block-size: 1.25rem;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-2);
+}
+
+.tile {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-base);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+
+.tile:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-control-hover);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tile[aria-checked='true'] {
+  background: var(--bg-raised-hover);
+  border-color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+/* The radio's own sign: a ring, filled when chosen. */
+.ring {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 1px solid var(--border-control-hover);
+  border-radius: 50%;
+}
+
+.tile[aria-checked='true'] .ring {
+  border-color: var(--text-primary);
+  background: radial-gradient(circle, var(--text-primary) 45%, transparent 50%);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--danger);
+}

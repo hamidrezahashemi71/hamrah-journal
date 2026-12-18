@@ -225,8 +225,8 @@ export interface Exposure {
  * guard test proves both components are really components.
  */
 export type CardKindUi = CardKindUiCommon & (
-  /** He writes it: the picker, its digit, the form, and an edit. */
-  | { entry: 'form'; Form: (props: CardFormProps) => React.ReactNode }
+  /** He writes it: the picker, its digit, the form, and an edit. `Slides`: a new card asked one slide at a time, over the same form (FAST-PLAN-1, D-1213). */
+  | { entry: 'form'; Form: (props: CardFormProps) => React.ReactNode; Slides?: (props: CardFormProps) => React.ReactNode }
   /**
    * Only a sync writes it (`#balance`, 23B-4): no form, so nothing here could open one — no picker button, no digit, no
    * edit. Mirrors the shared registry's `entry` (`registry.test.ts`).

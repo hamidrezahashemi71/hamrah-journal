@@ -76,6 +76,7 @@ import { drawing as unplug } from './drawings/unplug.tsx'
 import { drawing as volume2 } from './drawings/volume2.tsx'
 import { drawing as volumeX } from './drawings/volumeX.tsx'
 import { drawing as warning } from './drawings/warning.tsx'
+import { drawing as zap } from './drawings/zap.tsx'
 
 /**
  * **The pack's names** (ICON-1, D-1049) — one per file under `drawings/`, the file named as the icon (`registry.test.ts`
@@ -173,6 +174,8 @@ export const ICONS = {
   search,
   // A card he moved in its day's list, beside its time (FEED-MOVE-1, D-1184): Lucide `arrow-up-down`, unchanged, under the code's own word.
   moved,
+  // «پلن سریع», beside its kind in the day's bar (FAST-PLAN-1, D-1213): Lucide `zap`, unchanged.
+  zap,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS

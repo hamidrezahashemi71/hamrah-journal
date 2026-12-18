@@ -12,7 +12,7 @@ import { LiveForm } from './live/Form.tsx'
 import { LiveView } from './live/View.tsx'
 import { NoteForm } from './note/Form.tsx'
 import { NoteView } from './note/View.tsx'
-import { PlanForm } from './plan/Form.tsx'
+import { PlanForm, PlanSlides } from './plan/Form.tsx'
 import { PlanView } from './plan/View.tsx'
 import { ResultForm } from './result/Form.tsx'
 import { ResultView } from './result/View.tsx'
@@ -43,7 +43,7 @@ import type { CardFormProps, CardKindUi } from './types.ts'
  */
 export const CARD_KIND_UI = {
   ANALYSIS: { entry: 'form', View: AnalysisView, Form: AnalysisForm, Summary: AnalysisLine, words: KIND_WORDS.ANALYSIS },
-  PLAN: { entry: 'form', View: PlanView, Form: PlanForm, Summary: PositionLine, words: KIND_WORDS.PLAN },
+  PLAN: { entry: 'form', View: PlanView, Form: PlanForm, Slides: PlanSlides, Summary: PositionLine, words: KIND_WORDS.PLAN },
   TRADE: { entry: 'form', View: TradeView, Form: TradeForm, Summary: TradeSummary, words: KIND_WORDS.TRADE },
   RESULT: { entry: 'form', View: ResultView, Form: ResultForm, Summary: NoLine, words: KIND_WORDS.RESULT },
   NOTE: { entry: 'form', View: NoteView, Form: NoteForm, Summary: FirstLine, words: KIND_WORDS.NOTE },
@@ -87,4 +87,10 @@ export function kindChipOf(id: CardKindId, language: Language): KindChip {
  */
 export function formOf(id: CardKindId): (props: CardFormProps) => React.ReactNode {
   return CARD_KIND_UI[id].Form
+}
+
+/** **A kind's new card asked one slide at a time** — «پلن سریع» (FAST-PLAN-1, D-1213) — or null for a kind with its form alone. */
+export function slidesOf(id: CardKindId): ((props: CardFormProps) => React.ReactNode) | null {
+  const ui = getCardKindUi(id)
+  return ui.entry === 'form' ? (ui.Slides ?? null) : null
 }

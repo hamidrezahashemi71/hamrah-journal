@@ -43,6 +43,7 @@ const fa: Words<typeof en> = {
     timed: (at: string): string => `روز تا ${at} در مکث است — تا آن وقت پلن تازه ساخته نمی‌شود.`,
     open: 'روز در مکث است — تا ادامه ندهید پلن تازه ساخته نمی‌شود.',
     kept: 'متن شما نگه داشته می‌شود.',
+    ended: 'روز تمام شده — تا پایان روز معاملاتی هیچ پلنی فرستاده نمی‌شود.', // §179, PROPOSED — §156 row 24's sentence
   },
   openedInPause: 'در مکث باز شد',
   brokerAt: (time: string): string => `${time} بروکر`,

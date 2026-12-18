@@ -41,6 +41,8 @@ export type CardFormTarget =
   | { mode: 'seeded'; kind: CardKindId; seed: CardSeed; slot: string }
   /** A new card made under another, from that card (UX-12 item 7): the kind's ordinary form, saved already drawn there. */
   | { mode: 'under'; kind: CardKindId; parent: Card }
+  /** A new card asked one slide at a time (FAST-PLAN-1, D-1213) — the registry's `Slides`, in a draft slot of its own. */
+  | { mode: 'fast'; kind: CardKindId; seed: CardSeed }
 
 interface CardFormDialogProps {
   target: CardFormTarget
@@ -63,7 +65,9 @@ export function CardFormDialog({ target, day, onSaved, onCancel }: CardFormDialo
       ? words.editTitle(kindLabel)
       : source !== undefined
         ? words.recordTitle(kindLabel)
-        : words.newTitle(kindLabel)
+        : target.mode === 'fast'
+          ? words.fast(kindLabel)
+          : words.newTitle(kindLabel)
   const editor = getCardKind(kindId).writing === 'editor'
   const [full, setFull] = useState(false)
   const [saved, setSaved] = useState<Card | null>(null)

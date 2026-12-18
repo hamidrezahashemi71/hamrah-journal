@@ -65,7 +65,11 @@ export function usePlanFormState({
     setupId: extraColumns(extras).setup_id,
   })
 
-  function buildPayload(): CardPayload | null {
+  /**
+   * **What the form would refuse now, and the payload it would send** — it sets nothing, so the slides ask it of the one box on
+   * screen (FAST-PLAN-1, D-1213) and the save below asks it of them all: one check, whichever layout asks.
+   */
+  function check(): { readonly errors: Record<string, string>; readonly payload: CardPayload | null } {
     /**
      * **A box with something unreadable in it refuses the save**, before anything is built.
      *
@@ -81,15 +85,17 @@ export function usePlanFormState({
     // PLAY-1A (his Q4, D-992): a play, or «بدون پلی», is pressed before a plan is saved — never blank.
     const noPlay = playMissing(extras) ? { setup_id: playWords.required } : {}
     const unreadable = { ...positionErrors(position, words.refuse), ...blank, ...noPlay, ...built.linkErrors(extraColumns(extras).analysis_card_id), ...box.errors(position.draft.entryScaled, position.direction) }
-    if (Object.keys(unreadable).length > 0) {
-      setErrors(unreadable)
-      return null
-    }
+    if (Object.keys(unreadable).length > 0) return { errors: unreadable, payload: null }
 
     const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type), ...box.columns(), target_rule: oneR.rule }
     const found = fieldErrors(definition.schema, payload)
-    setErrors(found)
-    return Object.keys(found).length === 0 ? { ...payload, ...built.createOnly() } : null
+    return { errors: found, payload: Object.keys(found).length === 0 ? { ...payload, ...built.createOnly() } : null }
+  }
+
+  function buildPayload(): CardPayload | null {
+    const checked = check()
+    setErrors(checked.errors)
+    return checked.payload
   }
 
   /** What `useCardFormSave` is handed, by either layout: the card, its draft and what its save does after the row exists. */
@@ -127,7 +133,7 @@ export function usePlanFormState({
     },
   }
 
-  return { body, setBody, timeframe, setTimeframe, extras, setExtras, errors, position, scenarios, checks, accountId, built, oneR, box, namer, gateDraft, save }
+  return { body, setBody, timeframe, setTimeframe, extras, setExtras, errors, check, position, scenarios, checks, accountId, built, oneR, box, namer, gateDraft, save }
 }
 
 export type PlanFormState = ReturnType<typeof usePlanFormState>

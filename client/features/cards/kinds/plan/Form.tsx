@@ -16,6 +16,7 @@ import { BreakEvenFigure, RiskReadout } from '../../risk/RiskReadout.tsx'
 import { FORM_LEVEL } from '../../validation.ts'
 import type { CardFormProps } from '../types.ts'
 import { LiveEntry } from './LiveEntry.tsx'
+import { FastPlan } from './fast/FastPlan.tsx'
 import { extraColumns } from './planExtras.ts'
 import { PlanExtrasFields } from './PlanExtrasFields.tsx'
 import { PlanRiskNote, PlanRrNote } from './PlanRuleNotes.tsx'
@@ -140,4 +141,9 @@ export function PlanForm(props: CardFormProps) {
       {position.instruments.length > 0 && !position.balanceKnown && <NoBalance />}
     </CardFormFrame>
   )
+}
+
+/** **The same plan, one slide at a time** — «پلن سریع» (FAST-PLAN-1, D-1213): a second layout over the one state above, never a second form. */
+export function PlanSlides(props: CardFormProps) {
+  return <FastPlan plan={usePlanFormState(props)} />
 }

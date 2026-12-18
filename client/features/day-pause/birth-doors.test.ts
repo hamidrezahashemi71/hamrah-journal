@@ -9,7 +9,7 @@ import { LanguageContext } from '../../app/locale/useWords.ts'
 import { DayRulesContext, type DayRulesState } from '../day-rules/dayRules.ts'
 import { PlanOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
 import { DuplicateEntry } from '../plan-duplicate/DuplicateMenuItem.tsx'
-import { useFormBirth, usePlanBirth, useShutKinds } from './birth.tsx'
+import { useFastPlanBirth, useFormBirth, usePlanBirth, useShutKinds } from './birth.tsx'
 
 /**
  * **Every door of a new plan, shut while the day is paused** (PAUSE-1 §2.3, D-1124) — static markup (D-034), under today's rules
@@ -18,7 +18,7 @@ import { useFormBirth, usePlanBirth, useShutKinds } from './birth.tsx'
  * no pause, and with no measured clock.
  *
  * Red-proofs, each against this file alone: the sentence's time on his own clock; «ساخت #plan» drawn open while paused; «تکثیر»
- * offered while paused; the form's line without «متن شما نگه داشته می‌شود.».
+ * offered while paused; the form's line without «متن شما نگه داشته می‌شود.»; «پلن سریع» open while paused, and once the day is over.
  */
 const ACCOUNT = '00000000-0000-4000-8000-000000000002'
 const PAUSE: DayPause = {
@@ -36,14 +36,15 @@ const draw = (pause: DayPause | null, node: ReactNode): string =>
 const TIMED = 'روز تا 14:30 بروکر در مکث است — تا آن وقت پلن تازه ساخته نمی‌شود.'
 const OPEN = 'روز در مکث است — تا ادامه ندهید پلن تازه ساخته نمی‌شود.'
 
-function Probe({ of }: { of: 'birth' | 'kinds' | 'form' | 'form-none' }) {
+function Probe({ of }: { of: 'birth' | 'kinds' | 'form' | 'form-none' | 'fast' }) {
+  const fast = useFastPlanBirth(ACCOUNT)
   const birth = usePlanBirth(ACCOUNT)
   const kinds = useShutKinds(ACCOUNT)
   const form = useFormBirth(of === 'form-none' ? null : ACCOUNT)
-  const said = of === 'birth' ? String(birth) : of === 'kinds' ? [...kinds.keys()].join(',') : `${String(form.shut)}|${form.line ?? ''}`
+  const said = of === 'fast' ? String(fast) : of === 'birth' ? String(birth) : of === 'kinds' ? [...kinds.keys()].join(',') : `${String(form.shut)}|${form.line ?? ''}`
   return createElement('output', null, said)
 }
-const probe = (pause: DayPause | null, of: 'birth' | 'kinds' | 'form' | 'form-none'): string =>
+const probe = (pause: DayPause | null, of: 'birth' | 'kinds' | 'form' | 'form-none' | 'fast'): string =>
   /<output>(.*)<\/output>/.exec(draw(pause, createElement(Probe, { of })))?.[1] ?? ''
 
 describe('the one sentence', () => {
@@ -51,6 +52,14 @@ describe('the one sentence', () => {
     expect(probe(PAUSE, 'birth')).toBe(TIMED)
     expect(probe({ ...PAUSE, span: 'UNTIL_RESUMED' }, 'birth')).toBe(OPEN)
     expect(probe(null, 'birth')).toBe('null')
+  })
+
+  it('shuts «پلن سریع» too — and once his day is over, with the day’s end said (FAST-PLAN-1, D-1213)', () => {
+    const over: DayRulesToday = { ...today(null), day_end: { ended_by: 'MANUAL', at: '2026-12-02T15:00:00.000Z', note: null } }
+    const ended = renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' }, createElement(DayRulesContext, { value: rules(over) }, createElement(Probe, { of: 'fast' }))))
+    expect(probe(PAUSE, 'fast')).toBe(TIMED)
+    expect(probe(null, 'fast')).toBe('null')
+    expect(ended).toContain('روز تمام شده — تا پایان روز معاملاتی هیچ پلنی فرستاده نمی‌شود.')
   })
 
   it('shuts the registry’s kinds — the #plan — while paused, none otherwise', () => {

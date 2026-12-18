@@ -33,6 +33,7 @@ import { monthOf, shiftMonth } from './month.ts'
 import { stepDay } from './stepDay.ts'
 import { useMonthData } from './useMonthData.ts'
 import { usePlanFromCalculator } from './usePlanFromCalculator.ts'
+import { useFastPlan } from './useFastPlan.ts'
 import { usePickKind } from './usePickKind.ts'
 import { useStickyStack } from './useStickyOffset.ts'
 import { NoInstrumentScope } from '../terminal/checklist/NoInstrument.tsx'
@@ -51,6 +52,7 @@ interface MonthPageProps {
 
 /** Hoisted so a fallback is not a new array — a fresh prop — on every render (`rerender-memo-with-default-value`). */
 const NO_INSTRUMENTS: readonly Instrument[] = []
+const NO_CARDS: readonly Card[] = []
 
 export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const data = useMonthData(accountId, month, day)
@@ -71,6 +73,11 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const pickerRef = useRef<HTMLDivElement>(null)
   const columns = useDayColumns() // the day page's columns as he chose them: `N` brings a hidden day back (COL-HIDE-1)
   const pickKind = usePickKind(accountId, (kind) => { setComposing({ mode: 'create', kind }) }, pickerRef) // the bar's and the digit's one way (D-1124)
+  // «پلن سریع»: the icon beside the kind and the key F (FAST-PLAN-1, D-1213) — ready when the balance is, as «ثبت معامله» is.
+  const fast = useFastPlan({
+    accountId, day, ready: view.data !== null && instruments.data !== null, cards: dayView.data?.cards ?? NO_CARDS, instruments: instruments.data ?? NO_INSTRUMENTS,
+    composing, open: (kind, seed) => { setComposing({ mode: 'fast', kind, seed }) }, picker: pickerRef, unfold: (cardId) => { folds.setFolded(cardId, false) },
+  })
   // The day's controls stick beneath the top bar and — while «وضعیت روز» is folded — the header, both measured (§4, D-809).
   const [statusOpen, setStatusOpen] = useDayStatusOpen()
   const { toolbarRef, headerRef, toolbar, stickyOffset } = useStickyStack(statusOpen)
@@ -91,6 +98,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           // `N` does not open anything — it moves focus to the picker, which is where the digits are
           // shown. The app has no "New card" step to open (the buttons *are* the picker), so a key
           // that invented one would add the keystroke the bar exists to remove. The day hidden, it comes back first (D-1206).
+          onFastPlan: fast.wayIn.onPress,
           onFocusPicker: () => { columns.revealDay(() => { pickerRef.current?.querySelector('button')?.focus() }) },
           // ← / → (WRAP-1 item 7): the same navigation a tab's click makes, across a month's end too.
           onStepDay: (step) => { stepDay(accountId, day, step) },
@@ -185,7 +193,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           instruments={instrumentRows}
           recordable={recordable} openPlanIds={openPlanIds}
           deletion={deletion}
-          onPick={pickKind}
+          onPick={pickKind} fast={fast.wayIn}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }} onUnder={(kind, parent) => { setComposing({ mode: 'under', kind, parent }) }}
           onRecord={startRecording} onClosureChange={announceDayChanged} onPlan={canRecord ? planFrom.start : undefined}
           onStepDay={day === null ? undefined : (step) => { stepDay(accountId, day, step) }}
@@ -207,9 +215,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           // A trade recorded from the open-plans strip with no day selected is filed under today —
           // it is being recorded as it fills. Every other target opens from a selected day.
           day={day ?? today}
-          onCancel={() => { setComposing(null) }}
+          onCancel={() => { fast.onClosed(); setComposing(null) }}
           onSaved={(cardId) => {
-            planFrom.onSaved(cardId)
+            planFrom.onSaved(cardId); fast.onSaved(cardId)
             setComposing(null)
             // Land where the new card went, so the trade he just recorded is on screen.
             if (day === null) navigate({ name: 'month', accountId, month: monthOf(today), day: today })

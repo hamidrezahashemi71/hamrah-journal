@@ -25,6 +25,17 @@ export function usePlanBirth(accountId: string | null): string | null {
   return now === null || now.day === null || now.pause === null ? null : birthSentence(now.pause, now.day.edge.clock, words)
 }
 
+/**
+ * **The fast plan's way in** (FAST-PLAN-1, D-1213): shut while paused with every door of a new plan — and once his day is over, with
+ * the day's own end said: its last press is a send, and nothing is sent until the trading day ends. Null: open.
+ */
+export function useFastPlanBirth(accountId: string | null): string | null {
+  const words = useWords(DAY_PAUSE_WORDS)
+  const paused = usePlanBirth(accountId)
+  const ended = usePauseNow(accountId)?.ended === true
+  return paused ?? (ended ? words.birth.ended : null)
+}
+
 const NONE: ReadonlyMap<CardKindId, string> = new Map()
 
 /** The kinds shut now, each with why — the bar's and the digit's; empty while not paused. The registry's variant, no kind named. */

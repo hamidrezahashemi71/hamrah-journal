@@ -62,8 +62,10 @@ export function useSaveChord(): { form: RefObject<HTMLFormElement | null>; onKey
  * at dispatch, so the save sees the settled form. Focus goes back afterwards, so a refused save leaves the caret where he
  * left it. `requestSubmit()` rather than calling the handler: it runs native constraint validation first, so a `required`
  * field that is empty is reported exactly as it is when the button is clicked.
+ *
+ * The fast plan's `Enter` in a box is the same press (FAST-PLAN-1, D-1213).
  */
-function saveByChord(form: HTMLFormElement): void {
+export function saveByChord(form: HTMLFormElement): void {
   const active = document.activeElement
   if (active instanceof HTMLElement && form.contains(active)) {
     flushSync(() => { active.blur() })

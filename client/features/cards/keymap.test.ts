@@ -6,6 +6,7 @@ import {
   chordSaves,
   digitForKind,
   isBareKey,
+  isFastPlanKey,
   isSaveChord,
   isSearchChord,
   isTypingIn,
@@ -183,6 +184,23 @@ describe('isSearchChord', () => {
     expect(isSearchChord({ ...k, ctrlKey: true, altKey: true })).toBe(false)
     expect(isSearchChord({ ...k, ctrlKey: true, shiftKey: true })).toBe(false)
     expect(isSearchChord({ ...k, code: 'KeyL', ctrlKey: true })).toBe(false)
+  })
+})
+
+/** **F — «پلن سریع»** (FAST-PLAN-1, D-1213). Red-proof: matching `key === 'f'` instead of `code` fails the Farsi-layout row — there it types «ب». */
+describe('isFastPlanKey', () => {
+  const f = { ...bare, key: 'f', code: 'KeyF' }
+  it('is the physical F alone, on his Farsi layout too', () => {
+    expect(isFastPlanKey(f)).toBe(true)
+    expect(isFastPlanKey({ ...f, key: 'ب' })).toBe(true)
+    expect(isFastPlanKey({ ...f, code: 'KeyG' })).toBe(false)
+  })
+
+  it('never with a modifier — Ctrl+F is the browser’s find — and is no other key of the page', () => {
+    for (const held of ['ctrlKey', 'metaKey', 'altKey'] as const) expect(isFastPlanKey({ ...f, [held]: true }), held).toBe(false)
+    expect(kindForDigit('f')).toBeNull()
+    expect(['f', 'F']).not.toContain(CALCULATOR_KEY)
+    expect(NEW_CARD_KEY.toLowerCase()).not.toBe('f')
   })
 })
 

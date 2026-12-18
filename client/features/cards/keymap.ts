@@ -37,6 +37,9 @@ export const NEW_CARD_KEY = 'n'
  */
 export const CALCULATOR_KEY = 'c'
 
+/** The fast plan's key as its tooltip says it (FAST-PLAN-1, D-1213) — a key's own Latin name, as `SEARCH_CHORD_KEYS` is. */
+export const FAST_PLAN_KEY_CAP = 'F'
+
 /** `'1' -> 'ANALYSIS'`, in registry order. */
 export const KIND_FOR_DIGIT: ReadonlyMap<string, CardKindId> = new Map(
   WRITABLE_KIND_LIST.slice(0, MAX_DIGIT_SHORTCUTS).map((kind, index) => [String(index + 1), kind.id]),
@@ -148,6 +151,14 @@ export interface PlacedChord extends KeyChord {
  */
 export function isSearchChord(event: PlacedChord): boolean {
   return event.code === 'KeyK' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+}
+
+/**
+ * **`F` — «پلن سریع»** (FAST-PLAN-1, D-1213): the physical F, alone. By `code`, for the search's reason: on his Farsi layout the same
+ * key types «ب», and a way in meant to be fast must not depend on the layout he last typed in.
+ */
+export function isFastPlanKey(event: PlacedChord): boolean {
+  return event.code === 'KeyF' && isBareKey(event)
 }
 
 /**

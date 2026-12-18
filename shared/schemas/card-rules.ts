@@ -76,6 +76,11 @@ export function assertLegHasItsPyramid(row: { pyramid_id: string | null; leg_ind
   ctx.addIssue({ code: 'custom', path: ['leg_index'], message: 'a leg number and its pyramid are set together, or neither' })
 }
 
+/** Below the entry for a long, above it for a short — the one comparison, asked by the row's rule below and by the fast plan's stop slide (D-1213). */
+export function stopIsOnLosingSide(direction: Direction, entry: number, stop: number): boolean {
+  return direction === 'LONG' ? stop < entry : stop > entry
+}
+
 /**
  * **The stop is on the losing side, by definition of a stop.**
  *
@@ -99,12 +104,11 @@ export function assertStopOnLosingSide(
   const { direction, entry_price_scaled: entry, stop_price_scaled: stop } = row
   if (direction === null || entry === null || stop === null) return
 
-  const long = direction === 'LONG'
-  if (long ? stop < entry : stop > entry) return
+  if (stopIsOnLosingSide(direction, entry, stop)) return
 
   ctx.addIssue({
     code: 'custom',
     path: ['stop_price_scaled'],
-    message: `a ${direction} stop must be ${long ? 'below' : 'above'} the entry`,
+    message: `a ${direction} stop must be ${direction === 'LONG' ? 'below' : 'above'} the entry`,
   })
 }

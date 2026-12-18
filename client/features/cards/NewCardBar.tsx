@@ -1,10 +1,11 @@
-import type { CSSProperties, Ref } from 'react'
+import { Fragment, type CSSProperties, type Ref } from 'react'
 
 import { WRITABLE_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Tooltip } from '../../design/index.ts'
-import { useKindName } from './kinds/index.ts'
+import { FastWayInButton, type FastWayIn } from './FastWayInButton.tsx'
+import { slidesOf, useKindName } from './kinds/index.ts'
 import { digitForKind } from './keymap.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import styles from './NewCardBar.module.css'
@@ -41,6 +42,8 @@ interface NewCardBarProps {
    * tooltip says the sentence; a press opens nothing.
    */
   shut?: ReadonlyMap<CardKindId, string>
+  /** «پلن سریع» (FAST-PLAN-1, D-1213): an icon beside each kind the registry gives slides. Absent, none is drawn. */
+  fast?: FastWayIn | undefined
   /**
    * Where `N` sends focus. A plain prop, not `forwardRef` — React 19 passes `ref` like anything
    * else (`react19-no-forwardref`).
@@ -48,7 +51,7 @@ interface NewCardBarProps {
   ref?: Ref<HTMLDivElement>
 }
 
-export function NewCardBar({ onPick, variant = 'bar', disabled = false, shut, ref }: NewCardBarProps) {
+export function NewCardBar({ onPick, variant = 'bar', disabled = false, shut, fast, ref }: NewCardBarProps) {
   const words = useWords(CARDS_WORDS).picker
   const nameOf = useKindName()
 
@@ -93,7 +96,9 @@ export function NewCardBar({ onPick, variant = 'bar', disabled = false, shut, re
             )}
           </button>
         )
-        return why === undefined ? button : <Tooltip key={definition.id} text={why}>{button}</Tooltip>
+        const drawn = why === undefined ? button : <Tooltip key={definition.id} text={why}>{button}</Tooltip>
+        if (fast === undefined || slidesOf(definition.id) === null) return drawn
+        return <Fragment key={definition.id}>{drawn}<FastWayInButton kindName={nameOf(definition.id)} wayIn={fast} disabled={disabled} /></Fragment>
       })}
     </div>
   )

@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { FoldControls } from '../cards/fold/FoldControls.tsx'
+import type { FastWayIn } from '../cards/index.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 import { NewCardBar } from '../cards/NewCardBar.tsx'
 import { CardOrderToggle } from '../cards/order/CardOrderToggle.tsx'
@@ -31,6 +32,8 @@ interface DayControlsProps {
   onPick: (kind: CardKindId) => void
   /** The kinds a pause shuts now, each with why (PAUSE-1, D-1124) — the picker draws them shut. */
   shut: ReadonlyMap<CardKindId, string>
+  /** «پلن سریع»'s way in (FAST-PLAN-1, D-1213) — the picker's icon. */
+  fast: FastWayIn
   /**
    * The day sync's control, or nothing (a slot since day 18; the sync's alone since SYNC-1). Passed in rather
    * than rendered here, so this bar stays a bar: it knows where its controls sit and not what they read from. The
@@ -46,7 +49,7 @@ interface DayControlsProps {
   filter?: ReactNode
 }
 
-export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, shut, sync, paste, filter }: DayControlsProps) {
+export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, shut, fast, sync, paste, filter }: DayControlsProps) {
   const [panels, setPanels] = useState<HTMLDivElement | null>(null)
   const [bar, setBar] = useState<HTMLDivElement | null>(null)
   useScrollPaddingBelow(bar, stickyOffset)
@@ -59,7 +62,7 @@ export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, 
         data-sticky-bar
         style={{ '--sticky-offset': `${String(stickyOffset)}px` } as CSSProperties}
       >
-        <NewCardBar ref={pickerRef} variant="compact" disabled={disabled} shut={shut} onPick={onPick} />
+        <NewCardBar ref={pickerRef} variant="compact" disabled={disabled} shut={shut} fast={fast} onPick={onPick} />
         <BarSlotProvider value={panels}>{paste}</BarSlotProvider>
         <FoldControls folds={folds} />
         <BarSlotProvider value={panels}>{filter}</BarSlotProvider>

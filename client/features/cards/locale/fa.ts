@@ -43,6 +43,7 @@ const fa = {
     editTitle: (label: string): string => `ویرایش ${label}`,
     recordTitle: (label: string): string => `ثبت ${label}`,
     add: (label: string): string => `افزودن ${label}`,
+    fast: (label: string): string => `${label} سریع`, // §179 — «پلن سریع» is his (the brief, 2026-12-17)
     record: (label: string): string => `ثبت ${label}`,
     deleteTitle: (label: string): string => `این ${label} حذف شود؟`,
   },

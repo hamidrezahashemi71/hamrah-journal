@@ -93,6 +93,9 @@ const KEY_PREFIX = `hamrah:card-draft:v${String(DRAFT_VERSION)}`
  * only "restored" on screen to show for it. That is a fill that quietly reports the wrong entry, stop and
  * size, which is the most expensive thing this app could get wrong.
  */
+/** The slot of a kind's slides (FAST-PLAN-1, D-1213): its own, so a plan begun in them never opens in the form, nor the form's in them. */
+export const FAST_SLOT = 'fast'
+
 export function draftSlot(cardId: string | undefined, kindId: CardKindId, from?: string): string {
   if (cardId !== undefined) return cardId
   return from === undefined ? `new:${kindId}` : `new:${kindId}:from:${from}`

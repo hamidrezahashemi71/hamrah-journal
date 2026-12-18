@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 
 import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
@@ -134,8 +134,7 @@ export function useCardFormSave({
     setImageNotice(media.add(files) ? null : 'stillSaving')
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault()
+  async function submit(): Promise<void> {
     if (inFlight.current || birth.shut) return // a shut birth writes nothing; the text stays (the draft is kept as typed)
     setTimeError(null)
 
@@ -194,5 +193,5 @@ export function useCardFormSave({
     }
   }
 
-  return { when, timeError, saving, imageNotice, setImageNotice, media, birth, draft, addFiles, submit: handleSubmit }
+  return { when, timeError, saving, imageNotice, setImageNotice, media, birth, draft, addFiles, submit }
 }

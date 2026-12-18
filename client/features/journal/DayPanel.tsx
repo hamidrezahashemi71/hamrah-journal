@@ -26,6 +26,7 @@ import { DayControls } from './DayControls.tsx'
 import { useShutKinds } from '../day-pause/index.ts'
 import { DayLimitNote } from './DayLimitNote.tsx'
 import { PlanFromCardContext } from '../live-trade/planFromCard.ts'
+import type { FastWayIn } from '../cards/index.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { useDaySwipe } from './useDaySwipe.ts'
 import { PriceAlerts, PriceAlertsReserved } from '../price-alerts/PriceAlerts.tsx'
@@ -94,6 +95,7 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   openPlanIds: ReadonlySet<string> | null
   deletion: CardDeletion
   onPick: (kind: CardKindId) => void
+  fast: FastWayIn
   onEdit: (card: Card) => void
   onRecord: (source: Card) => void
   /** Re-read after a plan is withdrawn or reopened (23B-5), the guard wrote a card by itself (5L-B), or a card was pasted (UX-4) — the page's `reloadAfterWrite`. */
@@ -130,6 +132,7 @@ export function DayPanel({
   openPlanIds,
   deletion,
   onPick,
+  fast,
   onEdit,
   onRecord,
   onClosureChange,
@@ -162,7 +165,7 @@ export function DayPanel({
       <ClockNotice notice={clockNotice} accountId={accountId} />
       {day !== null && (
         <DayControls
-          folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync} shut={shut}
+          folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync} shut={shut} fast={fast}
           // Keyed by the place, so what one day's paste said is not still showing on the next (UX-4).
           paste={<PasteCardButton key={`${accountId}/${day}`} accountId={accountId} day={day} onPasted={onClosureChange} />}
           filter={<FilterControl filter={filter} tags={dayView.data?.tag_list ?? []} />}

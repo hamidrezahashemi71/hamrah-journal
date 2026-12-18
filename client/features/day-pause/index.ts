@@ -4,5 +4,5 @@
  */
 export { PauseControls } from './PauseControls.tsx'
 export { usePauseLine } from './usePauseLine.ts'
-export { isPausedRefusal, ShutTip, useFormBirth, usePausedRefusalText, usePlanBirth, useShutKinds, type FormBirth } from './birth.tsx'
+export { isPausedRefusal, ShutTip, useFastPlanBirth, useFormBirth, usePausedRefusalText, usePlanBirth, useShutKinds, type FormBirth } from './birth.tsx'
 export { DayPausesScope, OpenedInPauseLine } from './DayPauses.tsx'
