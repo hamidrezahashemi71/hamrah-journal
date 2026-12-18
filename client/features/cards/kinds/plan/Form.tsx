@@ -48,7 +48,7 @@ export function PlanForm(props: CardFormProps) {
   const plan = usePlanFormState(props)
   const { errors, position, extras, checks, built, box, namer, accountId } = plan
   // S1–S6 of the plan as it stands, live (PLAN-2 item 3, D-765) — read by the rows and the notes, never by the save (D-769).
-  const gates = usePlanGates(plan.gateDraft)
+  const { answer: gates } = usePlanGates(plan.gateDraft)
 
   return (
     <CardFormFrame

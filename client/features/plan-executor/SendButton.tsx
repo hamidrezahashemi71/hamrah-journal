@@ -6,7 +6,9 @@ import type { ChartLevelLines, SendConditions } from '../../../shared/schemas/ex
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
+import { useDialogOpen } from '../../app/dialogOpen.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { takeSendRequest, useSendRequested } from '../../app/sendRequest.ts'
 import { Button, Dialog, Tooltip, useToast } from '../../design/index.ts'
 import { CardFormBody } from '../cards/CardFormBody.tsx'
 import { useCardFormSupply } from '../cards/CardFormSupply.ts'
@@ -35,14 +37,19 @@ const CONDITIONS_READ_MS = 300
  *
  * **The face of the plan's one primary** (UX-11 item 7, his ruling; UX-11A2, D-1035): «متاتریدر» with a rocket, its name
  * and tooltip the whole «ارسال به متاتریدر» — `OrderPrimary` draws it while the plan has no live order.
+ *
+ * **The fast plan's last press opens the same dialog** (FAST-PLAN-1, D-1211): it asks core for it by the card's id
+ * (`sendRequest.ts`), and this button, the one opener there is, answers. The dialog, its gates and its confirm are unchanged.
  */
 export function SendButton({ plan }: { plan: Card }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const { enabled } = usePlanExecutor()
   const [open, setOpen] = useState(false)
+  const requested = useSendRequested(plan.id)
   if (!enabled) return null
   return (
     <>
+      {requested && <OpenWhenAsked planId={plan.id} onOpen={() => { setOpen(true) }} />}
       <Tooltip text={words.send}>
         <Button size="sm" variant="secondary" icon="rocket" aria-label={words.send} data-executor-send onClick={() => { setOpen(true) }}>{words.sendFace}</Button>
       </Tooltip>
@@ -50,6 +57,15 @@ export function SendButton({ plan }: { plan: Card }) {
       {open && createPortal(<SendDialog plan={plan} onClose={() => { setOpen(false) }} />, document.body)}
     </>
   )
+}
+
+/** Takes the request for this plan once no dialog stands open — the slides' own closes first, and one of his is never covered. Draws nothing. */
+function OpenWhenAsked({ planId, onOpen }: { readonly planId: string; readonly onOpen: () => void }) {
+  const covered = useDialogOpen()
+  useEffect(() => {
+    if (!covered && takeSendRequest(planId)) onOpen()
+  }, [covered, planId, onOpen])
+  return null
 }
 
 /**
