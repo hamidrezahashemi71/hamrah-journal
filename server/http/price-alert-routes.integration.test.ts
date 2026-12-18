@@ -67,6 +67,10 @@ describe('setting a price alert', () => {
     expect((await set({ direction: 'either', price: '3300.00' })).body).toMatchObject({ approach: null })
   })
 
+  it('reads a level with zeros beyond the symbol’s digits as the same level (D-1212)', async () => {
+    expect(await set({ direction: 'up', price: '3360.000' })).toMatchObject({ status: 201, body: { price_scaled: 336_000 } })
+  })
+
   it.each([
     [{ symbol: 'EURUSD' }, 'unknown-symbol'],
     [{ price: '3358.405' }, 'bad-price'],

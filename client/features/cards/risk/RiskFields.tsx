@@ -5,6 +5,7 @@ import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import { DirectionSchema } from '../../../../shared/schemas/primitives.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { Field, NO_VALUE, SelectMenu, TextInput } from '../../../design/index.ts'
+import { tooPreciseSaid } from './livePrecision.ts'
 import { RISK_WORDS } from './locale/index.ts'
 import type { Direction } from './types.ts'
 import styles from './Risk.module.css'
@@ -45,21 +46,16 @@ interface NumberFieldProps {
  * choice for the same reason.
  *
  * The hint states the instrument's precision, which is the one thing a person cannot guess and the
- * one the parser will refuse him for: gold is two decimals, a five-decimal pair is five.
+ * one the parser will refuse him for: gold is two decimals, a five-decimal pair is five. A figure finer than that is said
+ * under the box as he types or pastes it, in the save's own words (`tooPreciseSaid`, D-1212).
  *
  * **`priceScale: null` is the inert box** (D-305): no symbol is chosen, so there is no precision to
  * show and nothing to parse against. The box is disabled rather than accepting digits it cannot give a
  * meaning to, and `inertNote` names the line that says why (`PickSymbolFirst`).
  */
-export function PriceField({
-  label,
-  value,
-  onChange,
-  priceScale,
-  inertNote,
-  error,
-  autoFocus = false,
-}: NumberFieldProps & { priceScale: number | null; inertNote?: string }) {
+export function PriceField({ label, value, onChange, priceScale, inertNote, error, autoFocus = false }: NumberFieldProps & { priceScale: number | null; inertNote?: string }) {
+  const live = tooPreciseSaid(value, priceScale, useWords(RISK_WORDS).refuse)
+  const said = error ?? live
   return (
     <NumberBox
       label={label}
@@ -68,7 +64,7 @@ export function PriceField({
       placeholder={priceScale === null ? '' : placeholderFor(priceScale)}
       autoFocus={autoFocus}
       {...(priceScale === null ? { inert: { noteId: inertNote } } : {})}
-      {...(error !== undefined ? { error } : {})}
+      {...(said !== undefined ? { error: said } : {})}
     />
   )
 }

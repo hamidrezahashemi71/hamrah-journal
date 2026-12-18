@@ -100,6 +100,9 @@ describe('a line with content is never dropped silently', () => {
     expect(one('M1 3619.30\tحمایت')).toMatchObject({ read: 'unread', reason: 'noPrice' })
     expect(one('0.00\tصفر')).toMatchObject({ read: 'unread', reason: 'noPrice' })
     expect(one('3640.505\tریز')).toMatchObject({ read: 'unread', reason: 'finer', decimals: 2 })
+    expect(read('3640.500\tسقف')).toEqual([line(364050, 'سقف')]) // zeros carry no value (D-1212)
+    // A lone thousands group is never a level at 3.64 — in his digits and his own thousands mark too.
+    for (const grouped of ['3,640', '۳٬۶۴۰']) expect(one(`${grouped}\tسقف`), grouped).toMatchObject({ read: 'unread', reason: 'finer', decimals: 2 })
     expect(one('3625.00\u20133625.00\tیکی')).toMatchObject({ read: 'unread', reason: 'sameEdges' })
   })
 })

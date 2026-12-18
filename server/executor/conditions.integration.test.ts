@@ -172,6 +172,12 @@ describe('the Bid level', () => {
     expect((await send({ cancel_price: '4160.505' })).status).toBe(400)
   })
 
+  it('zeros beyond the symbol’s digits are the same level: the request file and the row hold the symbol’s digits, never his text (D-1212)', async () => {
+    const order = (await (await send({ cancel_price: '4160.5000' })).json()) as ExecutorOrder
+    expect(requestOf(order).cancel).toEqual({ price: '4160.50', when: 'GE' })
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ cancel_price: '4160.50' })
+  })
+
   it('refused, never dropped (M4): an EA before 1.02, none running, no fresh Bid, the simulator', async () => {
     beat('1.01')
     expect(await refused(await send({ cancel_price: '4160.00' }))).toEqual(['price-ea-old'])

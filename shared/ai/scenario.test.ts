@@ -55,6 +55,7 @@ describe('the scenario block', () => {
       return scenario === null ? 'unread' : scenarioSeedOf(scenario, 100)
     }
     expect(seed({ entry: '2345.105' })).toBeNull()
+    expect(seed({ entry: '2345.100' })).toMatchObject({ entry_price_scaled: 234_510 }) // zeros carry no value (D-1212)
     expect(seed({ stop: '2350.00' })).toBeNull()
     expect(seed({ target: '2340.00' })).toBeNull()
   })

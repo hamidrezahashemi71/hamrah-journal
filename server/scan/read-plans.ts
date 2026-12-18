@@ -67,7 +67,7 @@ function executorOf(order: ExecutorOrder, priceScale: number | null, nowMs: numb
   }
 }
 
-/** The order's cancel level is stored as its request file wrote it; at another scale than the account's, no price is printed. */
+/** The order's cancel level is stored as its request file wrote it; one the account's scale cannot hold exactly is not printed. */
 function scaledOrNull(decimal: string, priceScale: number): number | null {
   try {
     return parsePriceToScaled(decimal, priceScale)

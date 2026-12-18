@@ -82,6 +82,14 @@ describe('parsePriceToScaled', () => {
   })
 
   /** And within the permitted precision it is exact, which is the whole claim being made. */
+  it('reads trailing zeros beyond the scale as the same price, at the same stored integer (D-1212)', () => {
+    expect(parsePriceToScaled('6942.60', 10)).toBe(69_426)
+    expect(parsePriceToScaled('6942.60', 10)).toBe(parsePriceToScaled('6942.6', 10))
+    expect(parsePriceToScaled('4394.1200', 100)).toBe(439_412)
+    expect(parsePriceToScaled('44512.00', 1)).toBe(44_512)
+    expect(() => parsePriceToScaled('6942.65', 10)).toThrow(/1 decimal places/)
+  })
+
   it('is exact at the full precision each scale allows', () => {
     expect(parsePriceToScaled('4394.99', XAUUSD)).toBe(439_499)
     expect(parsePriceToScaled('1.99999', EURUSD)).toBe(199_999)

@@ -41,6 +41,7 @@ describe('what the dialog asks', () => {
     expect(draftProblems({ ...NO_CONDITIONS, minutes: '2.5' }, 100)).toEqual([{ field: 'minutes' }])
     expect(draftProblems({ ...NO_CONDITIONS, mode: 'until', until: '25:00' }, 100)).toEqual([{ field: 'until' }])
     expect(draftProblems({ ...NO_CONDITIONS, price: '4160.505' }, 100)).toEqual([{ field: 'price', decimals: 2 }])
+    expect(draftProblems({ ...NO_CONDITIONS, price: '4160.500' }, 100)).toEqual([]) // the server writes it at the symbol's digits (D-1212)
     expect(draftProblems({ ...NO_CONDITIONS, price: '0.00' }, 100)).toEqual([{ field: 'price', decimals: 2 }])
     expect(draftProblems({ ...NO_CONDITIONS, price: '4160.5' }, null)).toEqual([{ field: 'price', decimals: 0 }])
     expect(draftProblems({ ...NO_CONDITIONS, price: '4160.5', minutes: '30' }, 100)).toEqual([])

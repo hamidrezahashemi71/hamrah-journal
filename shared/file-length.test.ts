@@ -72,8 +72,9 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // off, and it left this list. An entry removed, never to return.
   // Day 22: the inert price box (D-305) and a third notice would have grown this, so the three sentences a
   // form says instead of boxes moved to `RiskNotices.tsx`. Eleven lines paid off. PLAN-2: «اصلاح» opens on a box, so
-  // four boxes take `autoFocus`; their props moved onto one line each, and seven more lines paid off.
-  'client/features/cards/risk/RiskFields.tsx': 284,
+  // four boxes take `autoFocus`; their props moved onto one line each, and seven more lines paid off. FAST-PLAN-1 (D-1212): the
+  // live refusal came in with its rule in `livePrecision.ts`, and the price box's props went onto one line — four more.
+  'client/features/cards/risk/RiskFields.tsx': 280,
   // `client/features/cards/risk/recompute.ts` paid its debt off with PLAN-3 and left this list: §11's seeded stop and 2R
   // target were removed (D-835), and it came in at 249. An entry removed, never to return.
   // `server/repository/cards.ts` paid its debt off on day 23B-5 and left this list: the closures' predicate would have

@@ -66,6 +66,11 @@ const PRICE = /^(\d+)(?:[.,](\d+))?$/
  * `4394.12` would be choosing a value on his behalf, on a field that decides the size of his
  * position — and the message he needs names the limit, not a number he did not type.
  *
+ * **Trailing zeros are not more decimals** (FAST-PLAN-1, D-1212; the owner's rule of 2026-12-17): a platform copies `6942.60`
+ * for a symbol quoted to one, and that is 6942.6 exactly — nothing is chosen for him, so it reads. `6942.65` is refused.
+ * **After a point only**: `4,100` is as likely four thousand one hundred as 4.10, so a comma with more digits than the scale
+ * holds stays refused, as it always was (`data-integrity-reviewer`, 2026-12-18: read, it was a thousand times too small).
+ *
  * ## Why `subject` is a parameter
  *
  * A price is not the only decimal a person types into this app. A **volume** is `0.04` lots at a
@@ -133,9 +138,11 @@ function readDecimal(input: string, scale: number): DecimalRead {
   if (match === null) return { ok: false, problem: 'notNumber', decimals }
 
   const [, whole = '0', fraction = ''] = match
-  if (fraction.length > decimals) return { ok: false, problem: 'tooPrecise', decimals }
+  // Beyond the scale only zeros may stand (D-1212) — they carry no value — and after a comma not even they: `4,100` may be thousands.
+  const beyond = fraction.slice(decimals)
+  if (beyond !== '' && (/[1-9]/.test(beyond) || !input.includes('.'))) return { ok: false, problem: 'tooPrecise', decimals }
 
-  const scaled = Number(whole) * scale + Number(fraction.padEnd(decimals, '0') || '0')
+  const scaled = Number(whole) * scale + Number(fraction.slice(0, decimals).padEnd(decimals, '0') || '0')
 
   // Not a theoretical limit: the calculator multiplies a scaled price by a volume and a per-unit
   // value, and a value that is already near the ceiling makes that product silently lossy.

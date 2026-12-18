@@ -60,6 +60,16 @@ describe('parsing while he types', () => {
   })
 })
 
+describe('trailing zeros beyond a box’s decimals (D-1212)', () => {
+  it('are the same price, the same lots, the same percent — and nothing is refused', () => {
+    expect(parsePositiveScaled('4394.1200', GOLD, 'price')).toBe(439_412)
+    expect(parsePositiveScaled('0.040', HUNDREDTHS_SCALE, 'volume')).toBe(4)
+    expect(parseRiskPctBp('0.750')).toBe(75)
+    expect(explainPrice('4408.250', GOLD)).toBeNull()
+    expect(explainScaled('0.120', HUNDREDTHS_SCALE, 'volume')).toBeNull()
+  })
+})
+
 /**
  * **The defect a browser found on the day this was written, and the guard that closes it.**
  *

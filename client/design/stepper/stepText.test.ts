@@ -23,6 +23,7 @@ describe('stepText', () => {
     expect(stepText('1', 1, percent, 'press')).toBe('1.25')
     expect(stepText('2.5', -1, percent, 'wheel')).toBe('2.25')
     expect(stepText(' 1.10 ', 1, percent, 'press')).toBe('1.35')
+    expect(stepText('1.000', 1, percent, 'press')).toBe('1.25') // trailing zeros carry no value (D-1212)
     // The save's own parser reads a decimal comma, so the step does too.
     expect(stepText('1,5', 1, percent, 'press')).toBe('1.75')
   })
