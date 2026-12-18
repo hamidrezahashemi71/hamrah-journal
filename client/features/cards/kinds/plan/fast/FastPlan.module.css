@@ -71,7 +71,12 @@
   font-size: var(--text-lg);
 }
 
+/* The target has two notes, «1R خودکار» and the 2R price: side by side with a gap, or «1R» runs into the figure after it. */
 .notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
   min-block-size: 1.25rem;
   font-size: var(--text-xs);
   color: var(--text-secondary);

@@ -10,13 +10,14 @@ import { NewCardBar } from './NewCardBar.tsx'
 
 /**
  * **«پلن سریع»'s way in** (FAST-PLAN-1, D-1213): one icon beside the kind that has slides, no label — named for a screen reader, with
- * its key; shut while the day is paused or over it is `aria-disabled` and keeps its Tab stop; not ready it is disabled.
+ * its key; shut while the day is paused or over, or while the day loads, it is `aria-disabled` and keeps its Tab stop and focus.
  *
- * Red-proofs, this file alone: the icon drawn open while shut; drawn beside every kind; its name left out.
+ * Red-proofs, this file alone: the icon drawn open while shut; drawn beside every kind; its name left out; `disabled` while
+ * the day loads; open while the day loads.
  */
 const OPEN: FastWayIn = { onPress: () => undefined, shut: null, ready: true }
-const html = (fast?: FastWayIn, language: 'en' | 'fa' = 'fa'): string =>
-  renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(NewCardBar, { variant: 'compact', onPick: () => undefined, ...(fast === undefined ? {} : { fast }) })))
+const html = (fast?: FastWayIn, language: 'en' | 'fa' = 'fa', disabled = false): string =>
+  renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(NewCardBar, { variant: 'compact', disabled, onPick: () => undefined, ...(fast === undefined ? {} : { fast }) })))
 const tagOf = (markup: string): string => /<button[^>]*data-fast-plan-open[^>]*>/.exec(markup)?.[0] ?? ''
 
 describe('the icon beside the kind', () => {
@@ -35,11 +36,11 @@ describe('the icon beside the kind', () => {
     expect(html(OPEN).replace(/<[^>]*>/g, ' ')).not.toContain('سریع')
   })
 
-  it('shut, it is aria-disabled and keeps its Tab stop; not ready, disabled', () => {
-    const shut = tagOf(html({ ...OPEN, shut: 'why' }))
-    expect(shut).toContain('aria-disabled="true"')
-    expect(shut).not.toMatch(/\sdisabled=""/)
-    expect(tagOf(html({ ...OPEN, ready: false }))).toMatch(/\sdisabled=""/)
+  it('shut, not ready or while the day loads, it is aria-disabled — never disabled, which would drop the focus it holds', () => {
+    for (const waiting of [html({ ...OPEN, shut: 'why' }), html({ ...OPEN, ready: false }), html(OPEN, 'fa', true)]) {
+      expect(tagOf(waiting)).toContain('aria-disabled="true"')
+      expect(tagOf(waiting)).not.toMatch(/\sdisabled=""/)
+    }
     expect(tagOf(html(OPEN))).not.toMatch(/disabled/)
   })
 

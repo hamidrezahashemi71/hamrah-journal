@@ -78,6 +78,9 @@ for (const [width, height, language] of [[1280, 720, 'en'], [1280, 720, 'fa'], [
     await paste(page, '4140.00')
     await at(page, 'target')
     await expect(box(page), 'the 1R target the form works out').toHaveValue('4160.00')
+    const [auto, two] = await Promise.all(['[data-source="AUTO_1R"]', '[data-two-r]'].map((note) => slideOf(page).locator(note).boundingBox()))
+    if (auto == null || two == null) throw new Error('a note of the target is not laid out')
+    expect(Math.max(two.x - (auto.x + auto.width), auto.x - (two.x + two.width)), '«1R» does not run into the 2R price').toBeGreaterThanOrEqual(8)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'nothing runs off the side').toBe(true)
     await paste(page, '4170.00')
 
@@ -89,8 +92,10 @@ for (const [width, height, language] of [[1280, 720, 'en'], [1280, 720, 'fa'], [
     expect(cards).toHaveLength(1)
     expect(cards[0]).toMatchObject({ kind: 'PLAN', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000 })
 
+    // One `Esc`: no tooltip stands open behind the dialog to take it, and the focus goes back to where he began.
     await page.keyboard.press('Escape')
     await dialogClosed(page)
+    await expect(page.locator('[data-fast-plan-open]')).toBeFocused()
     await expect(page.locator(`[data-card-id="${String(cards[0]?.id)}"]`), 'closed without sending, the plan stays').toBeVisible()
     expect(sent, 'nothing was sent').toEqual([])
   })
@@ -154,7 +159,7 @@ test('the card is the main form’s card, column for column — and with the swi
   await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 
-  const own = ['id', 'sort_index', 'occurred_at', 'created_at', 'updated_at', 'revision']
+  const own = ['id', 'ref', 'sort_index', 'occurred_at', 'created_at', 'updated_at', 'revision']
   const facts = (await cardsOf(page, accountId, day)).map((card) => Object.fromEntries(Object.entries(card).filter(([column]) => !own.includes(column))))
   expect(facts).toHaveLength(2)
   expect(facts[0]).toEqual(facts[1])

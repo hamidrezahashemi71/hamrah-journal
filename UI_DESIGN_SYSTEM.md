@@ -1299,12 +1299,14 @@ Source: `client/features/cards/kinds/plan/fast/FastPlan.tsx`, `client/features/c
   state, draft and save. A rule of a plan is never written on a slide. Another kind that wants slides adds `Slides` to its
   registry row and reuses `slides.ts`'s shape.
 - **The way in**: the `zap` icon, no label, right after its kind in the day's bar, and the key `F` (its tooltip says both);
-  `aria-disabled` with the reason while the day is paused or over.
+  `aria-disabled` with the reason while the day is paused or over — and while the day loads, never `disabled`: the slides give
+  the focus back to it, and a disabled button drops it and leaves its tooltip standing.
 - **One question per slide** (P4) in a `Dialog`: the symbol; the play over the side; the entry; the stop; the target. Above, a
   hairline per question, filled to this one (decoration). The slide's height is reserved, so the buttons stay under the hand.
 - **`Tiles`** — a radio group whose choice is a press: 44 px, `--border-control`; the chosen one by a filled ring, the raised
   ground and weight, never colour (law 1). One tile in the Tab order; ↑ / ↓ walk them, Enter chooses. A side is never pre-chosen.
 - **A price slide** is the form's `PriceField` at 44 px and `--text-lg`, focused with its text selected, so a paste replaces it.
+  Its notes stand side by side with a gap («1R خودکار», «2R: …»).
 - **A step**: a pasted price the box accepts, Enter, a pressed tile or the next icon — one forward step. A refused answer stays
   and says why under itself (`role="alert"`). ← / → walk the slides by the page's direction, from a box only at the edge of
   its text, and never save.
