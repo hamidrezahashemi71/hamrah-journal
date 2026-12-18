@@ -1,0 +1,133 @@
+import { useState } from 'react'
+
+import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
+import { alternativeShown } from '../../../../../shared/scenarios/standing.ts'
+import { useWords } from '../../../../app/locale/useWords.ts'
+import { useNamer, useOneRTarget, usePlanBuildForm } from '../../../plan-build/index.ts'
+import { useCancelBox } from '../../../plan-cancel/index.ts'
+import { PLAY_WORDS } from '../../../plays/index.ts'
+import { setScenario, useScenarios } from '../../../scenarios/index.ts'
+import { useCardFormSupply } from '../../CardFormSupply.ts'
+import { RISK_WORDS } from '../../risk/locale/index.ts'
+import { usePositionForm } from '../../risk/PositionForm.tsx'
+import { checksOf } from '../../risk/PositionNotes.tsx'
+import { blankRiskError, positionErrors, positionPayload } from '../../risk/positionRules.ts'
+import type { CardFormSaveProps } from '../../useCardFormSave.ts'
+import { asTimeframe, fieldErrors } from '../../validation.ts'
+import type { CardFormProps, CardPayload } from '../types.ts'
+import { planDraftOf } from './planDraft.ts'
+import { alternativeToSend, extraColumns, extrasDraft, extrasFromDraft, openingExtras, playMissing } from './planExtras.ts'
+
+/**
+ * **Everything the plan form knows, with no markup** (FAST-PLAN-1, D-1210) — moved out of `Form.tsx` whole, so the form and
+ * the slides are two layouts over one state: the same prices, the same sizing, the same 1R target, the same payload and the
+ * same draft. A rule of a plan is written here or below it, never in a layout.
+ */
+export function usePlanFormState({
+  card,
+  seed,
+  day,
+  definition,
+  images,
+  instruments,
+  balanceMinor,
+  thresholds,
+  draftKey,
+  onSubmit,
+}: CardFormProps) {
+  const [body, setBody] = useState(card?.body ?? seed?.body ?? '')
+  // Nothing is recorded *as* a plan today, but a seed means the same thing on any form that has the
+  // fields for it — honouring it here costs a line and keeps the two forms symmetrical (§10).
+  const openingTimeframe = (card ?? seed)?.timeframe ?? null
+  const [timeframe, setTimeframe] = useState<Timeframe | null>(openingTimeframe)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const words = useWords(RISK_WORDS)
+  const playWords = useWords(PLAY_WORDS)
+
+  const position = usePositionForm({ card, seed, instruments, balanceMinor, accountRiskBp: thresholds.riskPctMaxBp })
+  // The setup and the scenario (PLAN-1, 0030). Captured once, like every opening value: the draft's fingerprint is
+  // measured against it, and the account's groups re-read behind an open form must not move it.
+  const scenarios = useScenarios()
+  const [openingOfExtras] = useState(() => openingExtras(card, seed, scenarios.members, scenarios.suggested))
+  const [extras, setExtras] = useState(openingOfExtras)
+  // A plan is advice, before the fact (D-140). Read by the read-out below and by nothing that saves.
+  const checks = checksOf(position, thresholds)
+  const { accountId } = useCardFormSupply()
+  // PLAN-3 (D-837, D-838): the grade, each figure's source, the entry-far row, and what «ساخت #plan» derived.
+  const built = usePlanBuildForm({ card, seed, position, accountId, instruments })
+  const oneR = useOneRTarget(position, card) // UX-8 A3: the target follows 1R until he types his own (D-978)
+  const [builtBaseline] = useState(built.draftValues)
+  const box = useCancelBox({ card, scale: position.instrument?.price_scale ?? null, accountId, symbol: position.symbol, rules: built.rulesFor(extraColumns(extras).entry_type) }) // «لغو ساختاری» (PLAN-CANCEL-1A)
+  const namer = useNamer()
+  // What S1–S6 are asked about (PLAN-2 item 3, D-765): the rows and the notes read the answer, never the save (D-769).
+  const gateDraft = planDraftOf({
+    accountId, cardId: card?.id, day, symbol: position.symbol, direction: position.direction, draft: position.draft,
+    setupId: extraColumns(extras).setup_id,
+  })
+
+  function buildPayload(): CardPayload | null {
+    /**
+     * **A box with something unreadable in it refuses the save**, before anything is built.
+     *
+     * Text that is not a number parses to null, and a null column is perfectly valid — so without
+     * this the card saves and the value he typed is gone with nothing to say so. `ResultForm` runs
+     * the same guard over its two money boxes, and for the same reason.
+     *
+     * A plan also refuses an **empty** Risk % box, which would otherwise save as 0% (see
+     * `blankRiskError`). Only this form renders that box, so only this form asks — and says it in the
+     * page's language, from the rule's answer rather than its English sentence (D-163).
+     */
+    const blank = 'risk_pct_bp' in blankRiskError(position) ? { risk_pct_bp: words.fields.blankRisk } : {}
+    // PLAY-1A (his Q4, D-992): a play, or «بدون پلی», is pressed before a plan is saved — never blank.
+    const noPlay = playMissing(extras) ? { setup_id: playWords.required } : {}
+    const unreadable = { ...positionErrors(position, words.refuse), ...blank, ...noPlay, ...built.linkErrors(extraColumns(extras).analysis_card_id), ...box.errors(position.draft.entryScaled, position.direction) }
+    if (Object.keys(unreadable).length > 0) {
+      setErrors(unreadable)
+      return null
+    }
+
+    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type), ...box.columns(), target_rule: oneR.rule }
+    const found = fieldErrors(definition.schema, payload)
+    setErrors(found)
+    return Object.keys(found).length === 0 ? { ...payload, ...built.createOnly() } : null
+  }
+
+  /** What `useCardFormSave` is handed, by either layout: the card, its draft and what its save does after the row exists. */
+  const save: CardFormSaveProps = {
+    card,
+    day,
+    definition,
+    ...(images !== undefined ? { images } : {}),
+    buildPayload,
+    /*
+     * **The alternative is told after the card exists** — it is not a column: joining a group may write the other
+     * plan too (`scenario-group.ts`). It rides the same step the screenshots do, so a refusal keeps the dialog open
+     * with everything on screen, and the retry is an update of the card already written (UX rule 4).
+     */
+    onSubmit: (input, attachImages) => onSubmit(input, async (cardId, revision) => {
+      await attachImages(cardId, revision)
+      const alternative = alternativeToSend(extras, alternativeShown(scenarios.members, card?.id))
+      if (alternative !== undefined) await setScenario(cardId, alternative)
+    }),
+    draftKey,
+    draftValues: { body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras), ...built.draftValues, ...oneR.draftValues, ...box.draftValues },
+    baselineValues: {
+      body: card?.body ?? seed?.body ?? '',
+      timeframe: openingTimeframe ?? '',
+      ...position.baselineValues,
+      ...extrasDraft(openingOfExtras),
+      ...builtBaseline, ...oneR.baselineValues, ...box.baselineValues,
+    },
+    onRestoreDraft: (values) => {
+      setBody(values.body ?? '')
+      setTimeframe(asTimeframe(values.timeframe))
+      position.restoreFromDraft(values)
+      setExtras(extrasFromDraft(values))
+      built.restore(values); oneR.restore(values); box.restore(values)
+    },
+  }
+
+  return { body, setBody, timeframe, setTimeframe, extras, setExtras, errors, position, scenarios, checks, accountId, built, oneR, box, namer, gateDraft, save }
+}
+
+export type PlanFormState = ReturnType<typeof usePlanFormState>

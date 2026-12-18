@@ -67,8 +67,9 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // the actions became the shared ActionRow, the refusal its `message` — five more. UX-12 item 1: the save chord moved
   // to `useSaveChord.ts` with its window listener (D-1091) — thirty-seven more. UX-12 item 5: the strip's two new props went on its one line — four more.
   // PAUSE-1 (D-1124): the form's paste listener moved to `clipboard.ts`'s `pasteInto` with its reasoning, whole, and the pause's
-  // door came in (its hook, a guard, a held refusal) — twenty-nine more.
-  'client/features/cards/CardFormFrame.tsx': 298,
+  // door came in (its hook, a guard, a held refusal) — twenty-nine more. FAST-PLAN-1 (D-1210): the draft and the save moved to
+  // `useCardFormSave.ts` whole, so the fast plan's slides save the way a form does, and the frame came in at 121 — its debt paid
+  // off, and it left this list. An entry removed, never to return.
   // Day 22: the inert price box (D-305) and a third notice would have grown this, so the three sentences a
   // form says instead of boxes moved to `RiskNotices.tsx`. Eleven lines paid off. PLAN-2: «اصلاح» opens on a box, so
   // four boxes take `autoFocus`; their props moved onto one line each, and seven more lines paid off.
