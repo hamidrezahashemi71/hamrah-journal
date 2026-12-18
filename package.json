@@ -13,7 +13,7 @@
     "build": "vite build",
     "start": "node server/main.ts --client dist",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.e2e.json --noEmit",
-    "lint": "eslint .",
+    "lint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js .",
     "imports": "node server/dev/ratchets/imports.ts",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
