@@ -1,3 +1,4 @@
+import { callsFor, currentContext } from '../../../shared/day-context/alignment.ts'
 import { moveText, ratioText } from '../../../shared/sp2l/context-text.ts'
 import type { DayContext, DayContextInput, DayContextValue } from '../../../shared/schemas/day-context.ts'
 import type { ContextProposalRow } from '../../../shared/schemas/signal.ts'
@@ -9,7 +10,8 @@ import type { ContextProposalRow } from '../../../shared/schemas/signal.ts'
  * digits (P1). One press accepts it: a NORMAL call, `{ context, note: '', source: 'PROPOSAL', symbol }` — the proposal's own
  * symbol (DAY-SYMBOLS-1, D-1216) — through CTX-1's own POST — his call stays
  * the only context in force, and the proposal is never one. The press is offered only while the day takes a call and
- * the call in force is not already the proposal's. «نامعلوم» proposes nothing, so it offers nothing.
+ * the call in force **on the proposal's symbol** is not already the proposal's (`callsFor`, D-1218): another symbol's
+ * call is never its answer. «نامعلوم» proposes nothing, so it offers nothing.
  */
 export type ProposalShown =
   | { readonly state: 'unknown' }
@@ -23,10 +25,16 @@ export type ProposalShown =
     readonly accept: DayContextInput | null
   }
 
-export function proposalShown(proposal: ContextProposalRow | null, current: DayContextValue | null, editable: boolean, superseded = false): ProposalShown | null {
+export function proposalShown(
+  proposal: ContextProposalRow | null,
+  calls: readonly Pick<DayContext, 'context' | 'set_at' | 'symbol'>[],
+  editable: boolean,
+  superseded = false,
+): ProposalShown | null {
   if (proposal === null) return null
   if (proposal.label === 'UNKNOWN' || proposal.ratio_bp === null || proposal.move_atr_hundredths === null) return { state: 'unknown' }
   const label = proposal.label
+  const current: DayContextValue | null = currentContext(callsFor(calls, proposal.symbol))?.context ?? null
   return {
     state: 'proposed', label, symbol: proposal.symbol, ratio: ratioText(proposal.ratio_bp), move: moveText(proposal.move_atr_hundredths),
     accept: editable && !superseded && current !== label ? { context: label, note: '', source: 'PROPOSAL', symbol: proposal.symbol } : null,
@@ -42,17 +50,17 @@ export function proposalShown(proposal: ContextProposalRow | null, current: DayC
  * The stale press came from neither a cache nor a second source: the day holds one proposal, and its press was offered
  * whenever the call in force differed from it — so the call the 11:40 re-check made («رنج») brought back the morning's
  * «ترند صعودی … پذیرفتن», an older reading offered over a newer one. Instants are compared as instants (`Date.parse`:
- * each carries its own offset), never as strings.
+ * each carries its own offset), never as strings. Only the proposal's own symbol's calls count (D-1218).
  */
 export function newerReadingThan(
-  proposal: Pick<ContextProposalRow, 'computed_at'> | null,
-  calls: readonly Pick<DayContext, 'source' | 'measured_at'>[],
+  proposal: Pick<ContextProposalRow, 'computed_at' | 'symbol'> | null,
+  calls: readonly Pick<DayContext, 'source' | 'measured_at' | 'symbol'>[],
   recheckOnScreen: boolean,
 ): boolean {
   if (proposal === null) return false
   if (recheckOnScreen) return true
   const computedMs = Date.parse(proposal.computed_at)
-  return calls.some((call) => call.source === 'RECHECK' && call.measured_at !== null && Date.parse(call.measured_at) > computedMs)
+  return callsFor(calls, proposal.symbol).some((call) => call.source === 'RECHECK' && call.measured_at !== null && Date.parse(call.measured_at) > computedMs)
 }
 
 // The two figures' text lives in `shared/` since PREP-1, where the prep card's server text reads it too.

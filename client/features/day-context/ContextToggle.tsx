@@ -2,7 +2,7 @@ import { Fragment, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import type { Resource } from '../../app/useResource.ts'
 
-import { currentContext } from '../../../shared/day-context/alignment.ts'
+import { callsFor, currentContext } from '../../../shared/day-context/alignment.ts'
 import { CONTEXT_NOTE_MAX, type DayContext, type DayContextInput, type DayContextsView, type DayContextValue } from '../../../shared/schemas/day-context.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, IconButton, useToast } from '../../design/index.ts'
@@ -43,16 +43,17 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
   const say = useToast()
 
   const rows: readonly DayContext[] = calls.data?.rows ?? []
-  const current = currentContext(rows)
   // The symbol this row's calls are about (DAY-SYMBOLS-1, D-1216): the day's own. An account that defines none takes no call.
   const symbol = calls.data?.symbols[0] ?? null
+  // Its call in force is its own: another symbol's call is never this row's (D-1218).
+  const current = symbol === null ? null : currentContext(callsFor(rows, symbol))
   const editable = calls.data !== null && calls.data.refused === null && symbol !== null
 
   // The 09:30 proposal is a press only while it is the newest reading (UX-12 item 3, D-1093): a re-check adopted after it,
   // or one measured on screen now with its own «پذیرفتن», leaves it the day's reference line.
   const recheckOnScreen = recheck.phase === 'shown' && recheck.answer.ok && recheck.answer.label !== null
   const superseded = newerReadingThan(calls.data?.proposal ?? null, rows, recheckOnScreen)
-  const proposal = proposalShown(calls.data?.proposal ?? null, current?.context ?? null, editable, superseded)
+  const proposal = proposalShown(calls.data?.proposal ?? null, rows, editable, superseded)
 
   async function save(context: DayContextValue): Promise<void> {
     if (symbol !== null) await submit({ context, note: note.trim(), source: 'OWNER', symbol })

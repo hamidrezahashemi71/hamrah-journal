@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import type { DayContextsView } from '../../shared/schemas/day-context.ts'
 import { localDay } from '../../shared/time.ts'
 import { createAccount } from '../repository/accounts.ts'
@@ -7,7 +9,8 @@ import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { createCard } from '../repository/cards.ts'
 import { addContextProposal } from '../repository/context-proposals.ts'
 import { listAllDayContexts } from '../repository/day-contexts.ts'
-import { makeAccount, makeResultCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
+import { addPrepRun } from '../repository/prep.ts'
+import { makeAccount, makeCardOfKind, makeResultCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { dayContextRoutes } from './day-context-routes.ts'
 
@@ -122,12 +125,20 @@ describe('setting the day\'s context', () => {
 })
 
 /**
- * **Whose call it is** (DAY-SYMBOLS-1, 0095, D-1216): every call names the symbol it is about, and the view says the day's
- * symbol. Every test account defines XAUUSD then US30 and holds no card, so with nothing else said the day is XAUUSD's —
- * the first definition, since `daySymbolFor` is null for two definitions and no card (data-integrity's finding 3).
+ * **Whose call it is** (DAY-SYMBOLS-1, 0095, D-1216, D-1218): every call names a symbol the account defines, and the view
+ * lists the day's symbols: what the day names, the day's own first. Every test account defines XAUUSD then US30 and holds
+ * no card, so with nothing else said the day is XAUUSD's — the first definition, since `daySymbolFor` is null for two
+ * definitions and no card (data-integrity's finding 3).
  */
 describe('the symbol a call is about', () => {
   const symbolsOf = async (id: string): Promise<readonly string[]> => (await read(id, '2026-10-14')).symbols
+  const prep = (accountId: string, symbol: string) => addPrepRun(temp.db, {
+    id: testId(`prep-${symbol}`), account_id: accountId, broker_day: '2026-10-14', symbol, label: 'RANGE', ratio_bp: 4_257, move_atr_hundredths: 801,
+    atr5_scaled: 427, atr1_scaled: 162, m5_bars: 102, computed_at_broker: '2026-10-14T09:30:00', imported_at: '2026-10-14T09:31:00+03:30', source: 'indicator', card_id: null,
+  }, [])
+  const card = (accountId: string, kind: 'TRADE' | 'ANALYSIS', fields: Partial<Card>) => createCard(
+    temp.db, makeCardOfKind(accountId, CARD_KINDS[kind], { id: crypto.randomUUID(), day: '2026-10-14', occurred_at: '2026-10-14T11:00:00+03:30', ...fields }), { by: 'owner' },
+  )
   const proposal = (accountId: string, symbol: string) => addContextProposal(temp.db, {
     id: testId('prop'), account_id: accountId, broker_day: '2026-10-14', symbol, label: 'UP', ratio_bp: 7_712, move_atr_hundredths: 1_190, m5_bars: 102, computed_at: '2026-10-14T10:00:04+03:30',
   })
@@ -156,6 +167,40 @@ describe('the symbol a call is about', () => {
     const other = createAccount(temp.db, makeAccount({ mt5_account_number: null })).id // one login is one account
     proposal(other, 'EURUSD')
     expect(await symbolsOf(other)).toEqual(['XAUUSD'])
+  })
+
+  it('lists every symbol the day names, the proposal’s first: its prep runs, its live cards, its calls', async () => {
+    const id = measuredAccount()
+    prep(id, 'US30')
+    expect(await symbolsOf(id)).toEqual(['US30'])
+    prep(id, 'XAUUSD')
+    expect(await symbolsOf(id)).toEqual(['US30', 'XAUUSD']) // no proposal, no trade: alphabetically
+    proposal(id, 'XAUUSD')
+    expect(await symbolsOf(id)).toEqual(['XAUUSD', 'US30'])
+  })
+
+  it('keeps a call’s symbol named: the day it was made on lists it', async () => {
+    const id = measuredAccount()
+    expect((await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'UP', note: '', source: 'OWNER', symbol: 'US30' }))).status).toBe(200)
+    expect(await symbolsOf(id)).toEqual(['US30'])
+  })
+
+  it('reads an analysis by its analysis symbol, and no binned card, no card of another tab, no symbol the account does not define', async () => {
+    const id = measuredAccount()
+    card(id, 'TRADE', { symbol: 'US30', deleted_at: '2026-10-14T12:00:00+03:30' })
+    card(id, 'ANALYSIS', { analysis_symbol: 'US30', day: '2026-10-13' })
+    card(id, 'ANALYSIS', { analysis_symbol: 'EURUSD' })
+    expect(await symbolsOf(id)).toEqual(['XAUUSD'])
+    card(id, 'ANALYSIS', { analysis_symbol: 'US30' })
+    expect(await symbolsOf(id)).toEqual(['US30'])
+  })
+
+  it('refuses a call on a symbol the account does not define, and writes nothing', async () => {
+    const id = measuredAccount()
+    const response = await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'UP', note: '', source: 'OWNER', symbol: 'EURUSD' }))
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'NOT_DEFINED' })
+    expect(listAllDayContexts(temp.db)).toEqual([])
   })
 
   it('an account that defines nothing has no symbol', async () => {

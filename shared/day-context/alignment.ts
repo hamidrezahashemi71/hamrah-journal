@@ -52,6 +52,15 @@ export function referenceCalls<C extends { readonly source?: DayContextSource | 
   return calls.filter((call) => call.source !== 'RECHECK')
 }
 
+/**
+ * **A symbol's calls** (DAY-SYMBOLS-1, D-1218): a call is one symbol's, so a reader of symbol S reads S's own calls and
+ * the ones that name no symbol. Those come only from before 0095, and they apply to every symbol of their day, as every
+ * call did then. Another symbol's call is left out. The order is kept, so `contextAt` and `currentContext` read on.
+ */
+export function callsFor<C extends { readonly symbol: string | null }>(calls: readonly C[], symbol: string): C[] {
+  return calls.filter((call) => call.symbol === symbol || call.symbol === null)
+}
+
 /** The day's context as it stands now — its latest call. */
 export function currentContext<C extends ContextCall>(calls: readonly C[]): C | null {
   return contextAt(calls, Number.POSITIVE_INFINITY)

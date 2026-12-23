@@ -21,7 +21,8 @@ import { dayContextRoutes } from './day-context-routes.ts'
  *
  * Red-proofs, each against this file alone: the forming bucket counted; the day not judged again after the read; the latest
  * call not read again after it; the login not read again after it; a label the bars no longer say; a proposal's accept of
- * another label; the simulator answered.
+ * another label; the simulator answered; a re-check written with the posted symbol, not its bars'; the latest call judged
+ * across symbols (DAY-SYMBOLS-1, plan §8, 6 and 7).
  */
 const LOGIN = 96_938
 const OFFSET = 180
@@ -150,7 +151,7 @@ describe('«پذیرفتن»', () => {
     expect(response.status).toBe(200)
     const view = (await response.json()) as DayContextsView
     expect(view.rows).toHaveLength(1)
-    expect(view.rows[0]).toMatchObject({ context: 'UP', source: 'RECHECK' })
+    expect(view.rows[0]).toMatchObject({ context: 'UP', source: 'RECHECK', symbol: 'XAUUSD' })
     expect(view.rows[0]?.measured_at).toBe(view.rows[0]?.set_at)
     expect(Date.parse(view.rows[0]?.set_at ?? '')).toBe(clock.getTime())
   })
@@ -175,6 +176,13 @@ describe('«پذیرفتن»', () => {
     expect(await response.json()).toEqual({ refused: 'RECHECK_UNREAD', recheck: { ok: false, reason: 'NO_BARS' } })
   })
 
+  it('refuses a re-check posted as another symbol than the one its bars are, and writes nothing (D-1216)', async () => {
+    const response = await post({ context: 'UP', note: '', source: 'RECHECK', symbol: 'US30' })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'NOT_THE_RECHECKS_SYMBOL' })
+    expect(listAllDayContexts(temp.db)).toEqual([])
+  })
+
   it('takes no instant from the browser', async () => {
     expect((await post({ context: 'UP', note: '', source: 'RECHECK', symbol: 'XAUUSD', measured_at: '2026-10-14T10:00:00+03:30' })).status).toBe(400)
   })
@@ -196,6 +204,12 @@ describe('what can happen while the bars are being read', () => {
     expect(response.status).toBe(409)
     expect(await response.json()).toMatchObject({ refused: 'CALL_CHANGED' })
     expect(listAllDayContexts(temp.db).map((call) => call.source)).toEqual(['OWNER'])
+  })
+
+  it('another symbol’s call made meanwhile changes nothing: the re-check is about its own symbol’s calls (D-1218)', async () => {
+    const response = await during(() => { addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context: 'RANGE', set_at: clock.toISOString(), note: '', source: 'OWNER', symbol: 'US30' }) })
+    expect(response.status).toBe(200)
+    expect(listAllDayContexts(temp.db).map((call) => [call.source, call.symbol])).toEqual([['OWNER', 'US30'], ['RECHECK', 'XAUUSD']])
   })
 
   it('the broker’s day rolling over refuses it: it is never filed under yesterday', async () => {
@@ -245,7 +259,14 @@ describe('every other call says where it came from', () => {
     expect((await post({ context: 'DOWN', note: '', source: 'PROPOSAL', symbol: 'XAUUSD' })).status).toBe(409)
     expect(listAllDayContexts(temp.db)).toEqual([])
     expect((await post({ context: 'UP', note: '', source: 'PROPOSAL', symbol: 'XAUUSD' })).status).toBe(200)
-    expect(listAllDayContexts(temp.db)[0]).toMatchObject({ context: 'UP', source: 'PROPOSAL', measured_at: null })
+    expect(listAllDayContexts(temp.db)[0]).toMatchObject({ context: 'UP', source: 'PROPOSAL', measured_at: null, symbol: 'XAUUSD' })
+  })
+
+  it('a proposal’s accept is refused on any symbol but the proposal’s own (D-1216)', async () => {
+    const response = await post({ context: 'UP', note: '', source: 'PROPOSAL', symbol: 'US30' })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'NOT_THE_PROPOSALS_SYMBOL' })
+    expect(listAllDayContexts(temp.db)).toEqual([])
   })
 
   it('a call naming no source is refused', async () => {
