@@ -67,7 +67,7 @@ describe('the end row', () => {
 
 describe('«وضعیت روز» folded', () => {
   it('names the pause FIRST while there is one, in its own isolated fact', () => {
-    const facts = dayStatusFacts({ calls: [], survive: null, news: undefined, nowMs: 0, pause: 'مکث تا 14:30 بروکر' })
+    const facts = dayStatusFacts({ calls: [], symbols: [], survive: null, news: undefined, nowMs: 0, pause: 'مکث تا 14:30 بروکر' })
     const html = draw(today(), createElement(DayStatus, { facts, open: false, onOpenChange: () => undefined, children: null }))
     expect(html).toMatch(/<p[^>]*data-day-status-line[^>]*><bdi dir="auto" data-day-status-fact="pause">مکث تا 14:30 بروکر<\/bdi>/)
     const none = draw(today(), createElement(DayStatus, { facts: { ...facts, pause: null }, open: false, onOpenChange: () => undefined, children: null }))

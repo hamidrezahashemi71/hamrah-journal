@@ -229,5 +229,42 @@ for (const width of [390, 1280]) {
       await expect(header(page).locator('[data-history-panel="mood"]')).toHaveText('ثبت نشده')
       await expect(header(page).locator('[data-history-panel="context"]')).toHaveText('تعیین نشده')
     })
+
+    /**
+     * **A day naming two symbols draws a row for each** (DAY-SYMBOLS-1, D-1218; the plan's §1.5 and §8): one under the
+     * other with no overlap, the choices aligned to the pixel, nothing scrolling sideways, the mood chip in the call's
+     * row, and the rows' order — the calendar under all — held as everywhere above. A one-symbol day is every test above.
+     */
+    test('a day naming two symbols draws two rows, their choices aligned, and nothing scrolls sideways', async ({ page }) => {
+      const day = await aHeader(page, width)
+      const accountId = await accountByApi(page, `Rows two symbols ${String(width)}`, NO_RULES)
+      for (const [context, symbol] of [['UP', 'XAUUSD'], ['DOWN', 'US30']] as const) {
+        const response = await page.request.post(`/api/day-context/accounts/${accountId}/days/${day.today}`, { data: { context, note: '', source: 'OWNER', symbol } })
+        expect(response.ok(), `the call was set: ${await response.text()}`).toBe(true)
+      }
+      await measure(day, 'two symbols, no release', { id: accountId, calls: 'none' }, NO_RELEASE)
+
+      const rows = header(page).locator('[data-day-context]')
+      await expect(rows).toHaveCount(2)
+      // Neither is the day's own (no proposal, no trade), so alphabetically; each its own call.
+      await expect(header(page).locator('[data-context-symbol-cell]')).toHaveText(['US30', 'XAUUSD'])
+      await expect(rows.nth(0)).toHaveAttribute('data-day-context', 'DOWN')
+      await expect(rows.nth(1)).toHaveAttribute('data-day-context', 'UP')
+      const box = async (selector: string, index: number) => {
+        const found = await header(page).locator(selector).nth(index).boundingBox()
+        expect(found, `${selector} ${String(index)} is laid out`).not.toBeNull()
+        return { x: found?.x ?? NaN, y: found?.y ?? NaN, width: found?.width ?? NaN, bottom: (found?.y ?? NaN) + (found?.height ?? NaN) }
+      }
+      const [first, second] = [await box('[data-day-context]', 0), await box('[data-day-context]', 1)]
+      expect(second.y, 'the second row starts under the first').toBeGreaterThanOrEqual(first.bottom - 0.5)
+      const [choicesA, choicesB] = [await box('[data-day-context] [role="group"]', 0), await box('[data-day-context] [role="group"]', 1)]
+      expect(Math.abs(choicesA.x - choicesB.x), 'the choices start at one x').toBeLessThanOrEqual(0.5)
+      expect(Math.abs(choicesA.width - choicesB.width), 'and are one width').toBeLessThanOrEqual(0.5)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'nothing scrolls sideways').toBeLessThanOrEqual(0)
+      const context = await top(page, '[data-header-row="context"]')
+      const chip = await top(page, '[data-mood-chip]')
+      expect(chip.y).toBeGreaterThanOrEqual(context.y - 0.5)
+      expect(chip.bottom).toBeLessThanOrEqual(context.bottom + 0.5)
+    })
   })
 }

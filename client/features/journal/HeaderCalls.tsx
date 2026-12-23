@@ -31,9 +31,12 @@ export function HeaderCalls({ accountId, day, calls }: { accountId: string; day:
   const moods = useDayMoods(accountId, day)
   const [open, setOpen] = useState<{ readonly context: boolean; readonly mood: boolean }>({ context: false, mood: false })
 
+  // On a day naming more than one symbol each line starts with its call's symbol, or «همهٔ نمادها» for one from before the
+  // symbols (DAY-SYMBOLS-1, D-1218); a one-symbol day's lines are as before.
+  const manySymbols = (calls.data?.symbols.length ?? 0) > 1
   const contextRows: ChangeRow[] = (calls.data?.rows ?? []).toReversed().map((call) => ({
     key: call.id,
-    content: <><span className="tabular">{clockOf(call.set_at)}</span> · <span>{contextWords.context[call.context]}</span>{call.source === 'RECHECK' && <> · <span data-context-call-recheck>{contextWords.recheck.history}</span></>}{call.note !== '' && <> · <bdi dir="auto">{call.note}</bdi></>}</>,
+    content: <>{manySymbols && <>{call.symbol === null ? <span>{contextWords.everySymbol}</span> : <bdi dir="ltr">{call.symbol}</bdi>} · </>}<span className="tabular">{clockOf(call.set_at)}</span> · <span>{contextWords.context[call.context]}</span>{call.source === 'RECHECK' && <> · <span data-context-call-recheck>{contextWords.recheck.history}</span></>}{call.note !== '' && <> · <bdi dir="auto">{call.note}</bdi></>}</>,
   }))
   const moodRows: ChangeRow[] = (moods.data?.rows ?? []).toReversed().map((row) => ({
     key: row.id,

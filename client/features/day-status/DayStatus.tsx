@@ -50,9 +50,13 @@ export function DayStatus({ facts, open, onOpenChange, children }: { facts: DayS
 function DayStatusLine({ facts }: { facts: DayStatusFacts }) {
   const words = useWords(DAY_STATUS_WORDS)
   const contextWords = useWords(DAY_CONTEXT_WORDS)
+  // A day naming more than one symbol says each one's call: «XAUUSD صعودی · US500 —» (DAY-SYMBOLS-1, D-1218).
+  const contexts: [string, ReactNode][] = facts.contexts.length === 0
+    ? [['context', facts.context === null ? words.contextUnset : contextWords.context[facts.context]]]
+    : facts.contexts.map(({ symbol, context }) => [`context-${symbol}`, <><bdi dir="ltr">{symbol}</bdi> {context === null ? '—' : contextWords.context[context]}</>])
   const parts: [string, ReactNode][] = [
     ...(facts.pause === null ? [] : [['pause', facts.pause] as [string, ReactNode]]),
-    ['context', facts.context === null ? words.contextUnset : contextWords.context[facts.context]],
+    ...contexts,
     ['tomorrow', facts.tomorrow === null ? words.tomorrow.none : words.tomorrow[facts.tomorrow]],
     ['news', facts.news.state === 'ahead' ? words.news.ahead(facts.news.minutes) : words.news[facts.news.state]],
   ]
@@ -62,7 +66,7 @@ function DayStatusLine({ facts }: { facts: DayStatusFacts }) {
         <Fragment key={name}>
           {index > 0 && <span className={styles.dot} aria-hidden="true">·</span>}
           {/* Each fact isolated: «News: ?» in English on a right-to-left page must not lend its «?» to its neighbour. */}
-          <bdi dir="auto" data-day-status-fact={name} data-state={name === 'tomorrow' ? (facts.tomorrow ?? 'none') : undefined}>{text}</bdi>
+          <bdi dir="auto" data-day-status-fact={name.startsWith('context') ? 'context' : name} data-state={name === 'tomorrow' ? (facts.tomorrow ?? 'none') : undefined}>{text}</bdi>
         </Fragment>
       ))}
     </p>

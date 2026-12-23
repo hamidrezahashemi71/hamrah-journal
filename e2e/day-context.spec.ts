@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+import { accountByApi, openDayOf } from './account-api.ts'
 import { pick } from './form-cases.ts'
 import { blur, dialogClosed, openADay } from './helpers.ts'
+import { todayAndYesterday } from './journal-api.ts'
 
 /**
  * **«ساختار روز» and the size it weights** (CTX-1, D-559, D-560). The arithmetic is `shared/risk.ts`'s and
@@ -69,6 +71,35 @@ test('the day takes a call and a change of it, and the calculator sizes by the c
   const range = await sized()
   expect(range.volume).toBe('0.15')
   await expect(range.breakdown.locator('[data-weighted-risk]')).toHaveText('0.75%')
+})
+
+/**
+ * **A day naming two symbols takes a call on each** (DAY-SYMBOLS-1, D-1218): one row per symbol, each showing its own
+ * call; a call made on one row never moves the other, and «Structure history» says whose each call is.
+ */
+test('a day naming two symbols takes a call on each row, and neither row moves the other', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Day context two symbols', { risk_pct_max_bp: null, rr_min_hundredths: null })
+  for (const [context, symbol] of [['UP', 'XAUUSD'], ['DOWN', 'US30']] as const) {
+    const response = await page.request.post(`/api/day-context/accounts/${accountId}/days/${today}`, { data: { context, note: '', source: 'OWNER', symbol } })
+    expect(response.ok(), `the call was set: ${await response.text()}`).toBe(true)
+  }
+  await openDayOf(page, accountId, today)
+  const header = page.locator('header[data-sticky-bar]')
+  const row = (symbol: string) => header.locator(`[data-day-context][data-context-symbol="${symbol}"]`)
+  await expect(header.locator('[data-day-context]')).toHaveCount(2)
+  await expect(row('XAUUSD')).toHaveAttribute('data-day-context', 'UP')
+  await expect(row('US30')).toHaveAttribute('data-day-context', 'DOWN')
+
+  await row('US30').getByRole('button', { name: 'Range' }).click()
+  await row('US30').locator('[data-context-note]').press('Enter')
+  await expect(row('US30')).toHaveAttribute('data-day-context', 'RANGE')
+  await expect(row('XAUUSD')).toHaveAttribute('data-day-context', 'UP')
+
+  await header.locator('[data-history-toggle="context"]').click()
+  const history = header.locator('[data-history-panel="context"]')
+  await expect(history).toContainText('US30 · ')
+  await expect(history).toContainText('XAUUSD · ')
 })
 
 test('a day with no call sizes at 1.00 and says so beside the size', async ({ page }) => {

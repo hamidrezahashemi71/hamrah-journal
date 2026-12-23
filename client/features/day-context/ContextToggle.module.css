@@ -20,6 +20,30 @@
   color: var(--text-secondary);
 }
 
+/*
+ * A day naming more than one symbol (DAY-SYMBOLS-1, D-1218): one row each, stacked in one grid whose five columns every
+ * row shares — the label (the first row's only), the symbol, the choices, the status, the proposal — so the choices
+ * align to the pixel. A day naming one draws its row alone, as before, and none of this.
+ */
+.rows {
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.rows > .context {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+/* The row's symbol, as quiet as the label; Latin, isolated left to right. */
+.symbol {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
 .choices {
   display: inline-flex;
   border: 1px solid var(--border-control);

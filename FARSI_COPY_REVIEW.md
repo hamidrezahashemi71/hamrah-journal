@@ -6818,3 +6818,13 @@ English is the source (O4). Everything else a slide says is the main form's, the
 | 7 | `checking` | the last press while the plan's checks are read (the send dialog's approved words, held equal the same way) | Checking the gates… | بررسی شرط‌ها… |
 | 8 | `notOpened` | a toast: the plan was saved and its send dialog did not open by itself within eight seconds (a filter hides the card) | The plan is saved, but its send dialog did not open — press «MetaTrader» on its card. | پلن ذخیره شد، ولی پنجره‌ی ارسال باز نشد — روی کارت آن «متاتریدر» را بزنید. |
 | 9 | `birth.ended` (`client/features/day-pause/locale/`) | the way in's tooltip once his day is over (§156 row 24's sentence) | The day is over — no plan is sent until the trading day ends. | روز تمام شده — تا پایان روز معاملاتی هیچ پلنی فرستاده نمی‌شود. |
+
+## 180. DAY-SYMBOLS-1 — «ساختار روز» per symbol: a row's name, a call from before the symbols, a symbol not defined (D-1218) — **PROPOSED, 2026-12-24** (the plan's §7 rows 1, 2 and 4, as the plan proposed them; the plan wrote §178, which RISK-FRAME-1 had taken); built in GATE 3, session 1
+
+English is the source (O4). A symbol stays Latin and `ltr`-isolated, as everywhere (D-163). «ساختار روز», «تعیین نشده» and «پذیرفتن» are reused unchanged. R26's words are unchanged: they already name the symbol («{symbol} {side} بدون تعیین ساختار روز باز شد.»), and now read true for that symbol alone.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `rowName(symbol)` (`client/features/day-context/locale/`) | a symbol's row's accessible name, on a day naming more than one symbol; `{symbol}` Latin | Day structure of {symbol} | ساختار روز {symbol} |
+| 2 | `everySymbol` | a call from before the release, which names no symbol and applies to every symbol of its day: «تاریخچهٔ ساختار» on a day naming more than one symbol | All symbols | همهٔ نمادها |
+| 4 | `notDefined` | the save's toast when the server refuses a symbol the account does not define (the POST's 400), in place of «ذخیره نشد» | This symbol is not defined on the account. | این نماد روی این حساب تعریف نشده است. |

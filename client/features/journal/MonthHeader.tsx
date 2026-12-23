@@ -105,7 +105,7 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
   const survive = watched?.state === 'watching' && watched.account_id === account?.id ? (watched.survive ?? null) : null
   const nowMs = useTicking()
   const pause = usePauseLine(guard?.live === true ? (account?.id ?? null) : null) // today's only, as the strip's row
-  const facts = dayStatusFacts({ calls: calls.data?.rows ?? null, survive, news, nowMs, pause })
+  const facts = dayStatusFacts({ calls: calls.data?.rows ?? null, symbols: calls.data?.symbols ?? [], survive, news, nowMs, pause })
 
   return (
     <header className={styles.header} ref={ref} data-sticky-bar>

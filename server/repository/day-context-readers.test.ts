@@ -28,7 +28,7 @@ const READERS: Readonly<Record<string, string>> = {
   'server/ai/quality-input.ts': 'IN FORCE at a plan’s save — a prep level’s plan by `referenceCalls`, as its grade was',
   'server/analytics/derive/trades.ts': 'IN FORCE at the fill — context_in_force and context_source_in_force',
   'server/analytics/columns/trades.ts': 'the dictionary’s words for those two columns',
-  'client/features/day-context/ContextToggle.tsx': 'IN FORCE — the pressed choice',
+  'client/features/day-context/ContextRow.tsx': 'IN FORCE — the pressed choice, its own symbol’s (DAY-SYMBOLS-1, D-1219)',
   'client/features/day-context/proposal.ts': 'IN FORCE — the 09:30 proposal’s press only while its own symbol’s call in force differs (DAY-SYMBOLS-1, D-1218)',
   'client/features/day-context/weightInputs.ts': 'IN FORCE — the weight of a size; `referenceWeights` for a prep level’s',
   'client/features/calculator/ScratchCalculator.tsx': 'IN FORCE — the calculator’s weight',

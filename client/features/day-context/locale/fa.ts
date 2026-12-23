@@ -12,6 +12,10 @@ const words: Words<typeof en> = {
   pastDay: 'فقط ساختار روز جاری را می‌توان تعیین کرد.',
   noClock: 'هنوز نه: ساعت بروکر برای این حساب سنجیده نشده است. اول یک روز را با متاتریدر همگام کنید.',
   saveError: 'ذخیره نشد — دوباره امتحان کنید.',
+  // §180 (DAY-SYMBOLS-1, D-1218) — PROPOSED, 2026-12-24.
+  rowName: (symbol: string): string => `ساختار روز ${symbol}`,
+  everySymbol: 'همهٔ نمادها',
+  notDefined: 'این نماد روی این حساب تعریف نشده است.',
   // §102 (SIG-A, D-855) — approved with the plan, 2026-10-31.
   proposal: {
     lead: 'پیشنهاد:',

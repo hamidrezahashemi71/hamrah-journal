@@ -13,6 +13,10 @@ const en = {
   pastDay: 'Only the current day’s structure can be set.',
   noClock: 'Not yet: the broker’s clock has not been measured for this account. Sync a day with MetaTrader first.',
   saveError: 'Not saved — try again.',
+  /** DAY-SYMBOLS-1 (D-1218) — §180, PROPOSED: a symbol's row's name, a call from before the symbols, a symbol not defined. */
+  rowName: (symbol: string): string => `Day structure of ${symbol}`,
+  everySymbol: 'All symbols',
+  notDefined: 'This symbol is not defined on the account.',
   /** SIG-A's 09:30 proposal (D-855) — §102: «پیشنهاد: ترند صعودی (0.77 · 11.9 ATR)» and its one-click accept. */
   proposal: {
     lead: 'Proposal:',

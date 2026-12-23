@@ -1674,7 +1674,13 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   when opened (UX-10B, D-1018): twelve columns scrolling inside their own frame, each row one line; net, swap and
   commission «••••» on a row whose later of filing and close day is veiled, its R and prices left in view. Beside the 09:30
   proposal, on a day that takes a call, «بررسی دوبارهٔ ساختار» as the `sync` icon at the ★'s own size; its answer is a row of
-  its own only after the press, so the header keeps its height until he asks (UX-10B, D-1019).
+  its own only after the press, so the header keeps its height until he asks (UX-10B, D-1019). **«ساختار روز» is one
+  row per symbol of the day** (DAY-SYMBOLS-1, D-1218, D-1219): a day naming one symbol draws its one row exactly as
+  before, with no symbol cell; a day naming more stacks a row for each in one grid whose columns they share (`subgrid`),
+  so the choices align to the pixel — the label on the first row only, the symbol in its own cell after it (`--text-xs`,
+  `--text-secondary`, Latin, `ltr`), and the proposal, its «پذیرفتن» and the re-check on the proposal's symbol's row
+  only. «تاریخچهٔ ساختار» then starts each line with its symbol («همهٔ نمادها» for a call from before the symbols), and
+  the folded «وضعیت روز» says each symbol's call: «XAUUSD صعودی · US500 —». No new token.
 - **Settings**: the category page of §4 — `#/settings/<category>`; the account editor, the simulator's settings and
   the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821): **the theme is a
   menu of the three** since THEME-1 (his ruling, D-1023) — the ghost icon button drawing the theme in force (moon, sun,
