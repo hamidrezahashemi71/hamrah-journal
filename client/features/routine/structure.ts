@@ -1,5 +1,6 @@
+import { callsFor, currentContext } from '../../../shared/day-context/alignment.ts'
 import type { PrepCardView } from '../../../shared/prep/view.ts'
-import type { DayContextValue } from '../../../shared/schemas/day-context.ts'
+import type { DayContextsView, DayContextValue } from '../../../shared/schemas/day-context.ts'
 import type { Strength } from '../../../shared/schemas/day-routine.ts'
 import type { ContextProposalRow } from '../../../shared/schemas/signal.ts'
 import { moveText, ratioText } from '../../../shared/sp2l/context-text.ts'
@@ -28,6 +29,38 @@ export interface StructureFacts {
 export interface StructureScreen {
   readonly lines: readonly string[]
   readonly choices: readonly Choice[]
+}
+
+/** What the structure step reads, all of the day's symbol (`dayStructureOf`). */
+export interface DayStructure {
+  /** The view's first symbol: the proposal's, else the 2026-10-28 rule's, else the first definition; null with none. */
+  readonly symbol: string | null
+  /** That symbol's prep card, if the indicator wrote one for it today, and the card's id (its levels are drawn by it). */
+  readonly prep: PrepCardView | null
+  readonly prepCardId: string | null
+  /** That symbol's call in force (`callsFor`: its own, or one from before the symbols). */
+  readonly called: DayContextValue | null
+  /** SIG-A's 09:30 proposal, when it read that symbol's bars. */
+  readonly proposal: ContextProposalRow | null
+}
+
+/**
+ * **The routine's structure step is the day's symbol's** (DAY-SYMBOLS-1, D-1220). Pure. The day's symbol is the view's
+ * first; the step shows that symbol's prep card, its call in force and its proposal, and writes that symbol's call. The
+ * pick of the alphabetically first prep card (US500 before XAUUSD) is gone; the other symbols are set in the header.
+ */
+export function dayStructureOf(view: DayContextsView | null, prep: Readonly<Record<string, PrepCardView>> | undefined): DayStructure {
+  const symbol = view?.symbols[0] ?? null
+  const rows = view?.rows ?? []
+  const proposal = view?.proposal ?? null
+  const card = symbol === null ? undefined : Object.entries(prep ?? {}).find(([, each]) => each.symbol === symbol)
+  return {
+    symbol,
+    prep: card?.[1] ?? null,
+    prepCardId: card?.[0] ?? null,
+    called: currentContext(symbol === null ? rows : callsFor(rows, symbol))?.context ?? null,
+    proposal: proposal !== null && proposal.symbol === symbol ? proposal : null,
+  }
 }
 
 /** The trend to confirm: the prep card's (which already prefers his call, then SIG-A's), else his call, else SIG-A's. */

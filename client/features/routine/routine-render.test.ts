@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { PrepCardView } from '../../../shared/prep/view.ts'
+import type { DayContext, DayContextsView } from '../../../shared/schemas/day-context.ts'
 import type { ContextProposalRow } from '../../../shared/schemas/signal.ts'
 import { ROOT } from '../../../shared/source-files.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
@@ -17,7 +18,7 @@ import { accountLineOf, challengeLine, deadlineText, doneText, newsTextOf, planC
 import { ROUTINE_WORDS } from './locale/index.ts'
 import { BeforeChartStep, RoutineFrame, RoutineOffer, ScenariosStep, StructureStep } from './RoutineSteps.tsx'
 import { challengeFromOf, identityOf } from './settings/IdentityBlock.tsx'
-import { proposedOf, structureScreen } from './structure.ts'
+import { dayStructureOf, proposedOf, structureScreen } from './structure.ts'
 
 /**
  * **«آیین پیش‌بازار» as markup** (SMB7-C; no DOM layer here, D-034): the offer row and no step behind it; one step per
@@ -25,8 +26,9 @@ import { proposedOf, structureScreen } from './structure.ts'
  * prep card, and S1's fallback slides without one; the No-Trade line prefilled; and every line the steps and «آمار»
  * say. **Never a dialog** (S5): no file of the feature draws one.
  *
- * Red-proof, against this file alone: `BeforeChartStep` drawing nothing but the invitation while the sentence is empty
- * (no «دیدم») — "an empty identity invites" failed.
+ * Red-proofs, against this file alone: `BeforeChartStep` drawing nothing but the invitation while the sentence is empty
+ * (no «دیدم») — "an empty identity invites" failed; the structure step back on the alphabetically first prep card
+ * (DAY-SYMBOLS-1, D-1220).
  */
 const html = (element: ReactElement): string => renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' }, element))
 const fa = wordsFor(ROUTINE_WORDS, 'fa')
@@ -120,6 +122,37 @@ describe('step 1 — the structure, read before it is asked (S1)', () => {
     const screen = structureScreen('STRENGTH', { prep: PREP, called: 'UP', proposal: null, proposed: 'UP', strength: 'WEAK' }, fa, prepFa)
     expect(screen.lines).toEqual(['قدرت روند؟', 'حرکت 4.1 × ATR'])
     expect(screen.choices.map((choice) => [choice.label, choice.pressed])).toEqual([['قوی', false], ['ضعیف', true]])
+  })
+})
+
+/**
+ * **The structure step is the day's symbol's** (DAY-SYMBOLS-1, D-1220): the view's first symbol, its prep card — never
+ * the alphabetically first (US500 before XAUUSD) — its own call in force, and SIG-A's proposal only when it read it.
+ */
+describe('step 1 — on the day’s symbol', () => {
+  const US500_PREP: PrepCardView = { ...PREP, run_id: '44444444-4444-4444-8444-444444444444', symbol: 'US500', trend: { trend: 'DOWN', from: 'PROPOSAL' } }
+  const PREPS = { a: US500_PREP, b: PREP }
+  const call = (n: number, context: DayContext['context'], symbol: string | null): DayContext => ({
+    id: `55555555-5555-4555-8555-55555555555${String(n)}`, account_id: PROPOSAL.account_id, day: '2026-11-10', context,
+    set_at: `2026-11-10T10:0${String(n)}:00+03:30`, note: '', source: 'OWNER', measured_at: null, symbol,
+  })
+  const view = (symbols: string[], over: Partial<DayContextsView> = {}): DayContextsView => ({ day: '2026-11-10', rows: [], refused: null, proposal: PROPOSAL, symbols, ...over })
+
+  it('reads the day’s symbol’s prep card, never the alphabetically first', () => {
+    expect(dayStructureOf(view(['XAUUSD', 'US500']), PREPS)).toMatchObject({ symbol: 'XAUUSD', prep: { symbol: 'XAUUSD' }, prepCardId: 'b', proposal: { symbol: 'XAUUSD' } })
+    expect(dayStructureOf(view(['US500', 'XAUUSD']), PREPS)).toMatchObject({ symbol: 'US500', prep: { symbol: 'US500' }, prepCardId: 'a', proposal: null })
+    expect(dayStructureOf(view(['US30']), PREPS)).toMatchObject({ symbol: 'US30', prep: null, prepCardId: null })
+  })
+
+  it('reads that symbol’s call in force — another symbol’s later call is never it; one from before the symbols is', () => {
+    const rows = [call(1, 'UP', 'XAUUSD'), call(2, 'DOWN', 'US500')]
+    expect(dayStructureOf(view(['XAUUSD', 'US500'], { rows }), PREPS).called).toBe('UP')
+    expect(dayStructureOf(view(['XAUUSD'], { rows: [call(1, 'RANGE', null)] }), PREPS).called).toBe('RANGE')
+  })
+
+  it('has no symbol and no prep before the day is read, or for an account that defines nothing', () => {
+    expect(dayStructureOf(null, PREPS)).toEqual({ symbol: null, prep: null, prepCardId: null, called: null, proposal: null })
+    expect(dayStructureOf(view([]), PREPS)).toMatchObject({ symbol: null, prep: null, proposal: null })
   })
 })
 

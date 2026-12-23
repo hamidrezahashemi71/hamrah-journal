@@ -1,7 +1,6 @@
 import { useDirection } from '@radix-ui/react-direction'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
-import { currentContext } from '../../../shared/day-context/alignment.ts'
 import { prepAccountOf } from '../../../shared/prep/account.ts'
 import type { DayRoutineRow } from '../../../shared/schemas/day-routine.ts'
 import { nowIsoWithOffset } from '../../../shared/time.ts'
@@ -28,7 +27,7 @@ import { accountLineOf, newsTextOf, planCount } from './lines.ts'
 import { ROUTINE_WORDS } from './locale/index.ts'
 import type { RoutineDayProps } from './RoutineRow.tsx'
 import { BeforeChartStep, MorningStep, RoutineFrame, ScenariosStep, SilenceStep, StructureStep } from './RoutineSteps.tsx'
-import { proposedOf, structureScreen } from './structure.ts'
+import { dayStructureOf, proposedOf, structureScreen } from './structure.ts'
 
 /** "Now", every second while the five minutes run — and not at all otherwise. */
 function useEverySecond(active: boolean): number {
@@ -65,10 +64,8 @@ export function RoutineFlow({ accountId, day, currency, news, prep, cards, instr
   // Into the step on «شروع آیین» — the keys are the flow's from the first press.
   useEffect(() => { slide.current?.focus() }, [])
 
-  const [prepCard] = Object.entries(prep ?? {}).sort(([, a], [, b]) => (a.symbol < b.symbol ? -1 : 1))
-  const prepView = prepCard?.[1] ?? null
-  const called = currentContext(calls.data?.rows ?? [])?.context ?? null
-  const proposal = calls.data?.proposal ?? null
+  // The day's symbol's prep, call and proposal (DAY-SYMBOLS-1, D-1220); the other symbols are set in the header.
+  const { symbol, prep: prepView, prepCardId, called, proposal } = dayStructureOf(calls.data, prep)
   const facts: StepFacts = { proposed: proposedOf(prepView, called, proposal), called, prepUnconfirmed: prepView !== null && prepView.confirmed_at === null, noTradeWritten: row?.no_trade_card_id != null }
 
   const silent = state.step === 4
@@ -81,9 +78,8 @@ export function RoutineFlow({ accountId, day, currency, news, prep, cards, instr
     try {
       if (effect.type === 'STRUCTURE') {
         if (effect.call !== null) {
-          // The day's symbol's call (DAY-SYMBOLS-1, D-1216); an account that defines none takes no call — said, never dropped.
-          const symbol = calls.data?.symbols[0]
-          if (symbol === undefined) throw new Error('no symbol to call the structure of')
+          // The day's symbol's call (D-1220); an account that defines none takes no call — said, never dropped.
+          if (symbol === null) throw new Error('no symbol to call the structure of')
           await setDayContext(accountId, day, { context: effect.call, note: '', source: 'OWNER', symbol })
         }
         if (effect.confirmPrep && prepView !== null) await confirmPrep(prepView.run_id, accountId)
@@ -144,7 +140,7 @@ export function RoutineFlow({ accountId, day, currency, news, prep, cards, instr
     () => <StructureStep lines={screen.lines} choices={screen.choices} saving={saving} onChoose={press} />,
     () => (
       <ScenariosStep words={words} plans={planCount(cards ?? [])} line={state.line} written={facts.noTradeWritten} saving={saving} onLine={(line) => { update({ ...state, line }) }} onWrite={() => { press(1) }}
-        levels={prepCard === undefined ? null : <PrepLevels cardId={prepCard[0]} accountId={accountId} view={prepCard[1]} instruments={instruments} onPlan={onPlan} />} />
+        levels={prepView === null || prepCardId === null ? null : <PrepLevels cardId={prepCardId} accountId={accountId} view={prepView} instruments={instruments} onPlan={onPlan} />} />
     ),
     () => <MorningStep words={words} refusal={refusal} making={saving} onChoose={press} />,
     () => <SilenceStep words={words} left={minutesText(left)} saving={saving} onChoose={press} />,

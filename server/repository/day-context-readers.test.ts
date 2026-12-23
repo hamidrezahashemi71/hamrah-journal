@@ -37,7 +37,7 @@ const READERS: Readonly<Record<string, string>> = {
   'client/features/plan-build/buildSeed.ts': 'BY KIND — through `sizingInputsOf`: a prep level’s on the reference, an analysis-built plan’s in force',
   'client/features/signals/signalSeed.ts': 'IN FORCE — a plan from a shadow signal is graded by the call in force now, as any plan but a prep level’s (UX-11 item 29, D-1052)',
   'client/features/plan-build/usePlanBuildForm.ts': 'BY KIND — a typed plan’s rule grade in force; `chooseGrade` through `sizingInputsOf`',
-  'client/features/routine/RoutineFlow.tsx': 'IN FORCE — the call the routine shows; a different «تأیید» is his own new call',
+  'client/features/routine/structure.ts': 'IN FORCE — the call the routine shows, the day’s symbol’s (DAY-SYMBOLS-1, D-1220); a different «تأیید» is his own new call',
   // Every call, as the record of the day.
   'server/http/day-context-routes.ts': 'EVERY CALL — the header’s view; the suggested weights filter through `referenceCalls`',
   'server/http/day-review-input.ts': 'EVERY CALL — the review, day.md and the export list what he called',
