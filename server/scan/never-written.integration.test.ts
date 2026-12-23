@@ -56,7 +56,7 @@ const KEPT_BY_TABLE: Readonly<Record<string, string>> = {
   cards: 'id account_id day kind occurred_at timeframe symbol direction from_plan_card_id settles_card_id created_at updated_at deleted_at mt5_broker_time stop_set_broker_time pyramid_id setup_id author_source_id copied_from_day scenario_group_id analysis_card_id missed_at hypo_at analysis_symbol live_of_card_id attached_to_card_id ref triggered_at risk_typed_at moved_to_at',
   chart_levels: 'id account_id symbol day kind source_card_id created_at updated_at removed_at',
   context_proposals: 'id account_id broker_day symbol computed_at',
-  day_contexts: 'id account_id day set_at source measured_at',
+  day_contexts: 'id account_id day set_at source measured_at symbol',
   day_ends: 'id account_id broker_day ended_at',
   day_moods: 'id account_id broker_day',
   day_pauses: 'id account_id broker_day paused_at span ends_at ended_at',
@@ -142,7 +142,7 @@ function seedDay(): { accountId: string } {
   }), BY_OWNER)
   const tag = createTag(temp.db, account.id, crypto.randomUUID(), { name: 'revenge', colour: 'teal', emoji: null }, '2026-12-09T09:00:00.000Z')
   setCardTags(temp.db, trade.id, [tag.id], '2026-12-09T09:00:00.000Z')
-  addDayContext(temp.db, { id: crypto.randomUUID(), account_id: account.id, day: DAY, context: 'DOWN', set_at: '2026-12-09T09:31:00.000Z', note: 'his reason', source: 'OWNER' })
+  addDayContext(temp.db, { id: crypto.randomUUID(), account_id: account.id, day: DAY, context: 'DOWN', set_at: '2026-12-09T09:31:00.000Z', note: 'his reason', source: 'OWNER', symbol: 'XAUUSD' })
   addDayMood(temp.db, { id: crypto.randomUUID(), account_id: account.id, broker_day: DAY, at: '2026-12-09T09:32:00.000Z', mood: 'TIRED', note: 'slept badly' })
   return { accountId: account.id }
 }

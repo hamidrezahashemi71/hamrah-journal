@@ -75,7 +75,7 @@ async function calledAccount(day: Header): Promise<string> {
   const { page, today } = day
   const called = await accountByApi(page, `Rows called ${String(day.width)}`, NO_RULES)
   for (const [context, note] of [['DOWN', ''], ['RANGE', ''], ['UP', LONG_REASON]] as const) {
-    const response = await page.request.post(`/api/day-context/accounts/${called}/days/${today}`, { data: { context, note, source: 'OWNER' } })
+    const response = await page.request.post(`/api/day-context/accounts/${called}/days/${today}`, { data: { context, note, source: 'OWNER', symbol: 'XAUUSD' } })
     expect(response.ok(), `the call was set: ${await response.text()}`).toBe(true)
   }
   // Neither the chip nor the history line may move a row.

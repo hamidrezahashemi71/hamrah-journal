@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { IdSchema, IsoInstantSchema, LocalDaySchema } from './primitives.ts'
+import { IdSchema, IsoInstantSchema, LocalDaySchema, SymbolSchema } from './primitives.ts'
 import { ContextProposalRowSchema } from './signal.ts'
 
 /**
@@ -36,6 +36,10 @@ const FINER_THAN_A_MILLISECOND = /\.\d{4,}/
  * One call, as the table holds it. `source` is null only on a call made before 0075, and `measured_at` is the moment an
  * adopted re-check measured: `day_context_measured_only_on_a_recheck` and `day_context_measured_before_set`, judged here
  * too so a damaged backup is refused before a restore touches anything (D-087).
+ *
+ * **`symbol`** (0095, DAY-SYMBOLS-1, D-1216): the instrument the call is about. Null only on a call from before 0095 whose
+ * symbol the journal could not prove, or one an older backup puts back — "every symbol of its day", which is what every
+ * call meant before. A restore runs no resolver (D-1217), so a file from before 0095 restores its calls null.
  */
 export const DayContextSchema = z.strictObject({
   id: IdSchema,
@@ -46,6 +50,7 @@ export const DayContextSchema = z.strictObject({
   note: ContextNoteSchema,
   source: DayContextSourceSchema.nullable().default(null),
   measured_at: IsoInstantSchema.nullable().default(null),
+  symbol: SymbolSchema.nullable().default(null),
 }).superRefine((call, ctx) => {
   if ((call.source === 'RECHECK') !== (call.measured_at !== null)) {
     ctx.addIssue({ code: 'custom', path: ['measured_at'], message: 'a measured moment stands on a re-check, and on every re-check' })
@@ -60,10 +65,11 @@ export const DayContextSchema = z.strictObject({
 export type DayContext = z.infer<typeof DayContextSchema>
 
 /**
- * What the header sends: the call, his reason, and where it came from. The day is the route's and the instant the
- * server's — an adopted re-check's measured moment included: the browser never sends one.
+ * What the header sends: the call, his reason, where it came from, and the symbol it is about (0095, D-1216 — always
+ * named). The day is the route's and the instant the server's — an adopted re-check's measured moment included: the
+ * browser never sends one.
  */
-export const DayContextInputSchema = z.strictObject({ context: DayContextValueSchema, note: ContextNoteSchema, source: DayContextSourceSchema })
+export const DayContextInputSchema = z.strictObject({ context: DayContextValueSchema, note: ContextNoteSchema, source: DayContextSourceSchema, symbol: SymbolSchema })
 export type DayContextInput = z.infer<typeof DayContextInputSchema>
 
 /**
@@ -104,5 +110,10 @@ export const DayContextsViewSchema = z.strictObject({
   refused: z.enum(['NOT_TODAY', 'NO_CLOCK']).nullable(),
   /** The day's 09:30 proposal (SIG-A, D-855) — never the context in force; null when none was made. */
   proposal: ContextProposalRowSchema.nullable(),
+  /**
+   * **The day's symbols, the day's own first** (DAY-SYMBOLS-1, D-1216): each takes its own call. Empty only for an account
+   * that defines no instrument — it takes no call.
+   */
+  symbols: z.array(SymbolSchema),
 })
 export type DayContextsView = z.infer<typeof DayContextsViewSchema>

@@ -95,7 +95,7 @@ async function runTheSession(pass: ReturnType<typeof passOf>, from = at(10, 30),
 
 const stored = () => listSignalsOfDay(temp.db, accountId, DAY)
 const asReference = () => stored().map((signal) => `${brokerStampIso(signal.signal_time).replace('T', ' ')} ${signal.side}`)
-const call = (context: 'UP' | 'DOWN' | 'RANGE', brokerUnix: number) => addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context, set_at: instantAt(brokerUnix), source: 'OWNER', note: '' })
+const call = (context: 'UP' | 'DOWN' | 'RANGE', brokerUnix: number) => addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context, set_at: instantAt(brokerUnix), source: 'OWNER', note: '', symbol: 'XAUUSD' })
 
 describe('the 09:30 proposal', () => {
   it('proposes 10-09 as UP from 09:30 broker, with his figures (0.77 · 11.9), and nothing a second before', async () => {
@@ -189,7 +189,7 @@ describe('the detector, minute by minute through 10-09', () => {
   it('reads a re-check he adopted from its adoption on: the kept side and context_in_force follow it (UX-11 item 31, D-1053)', async () => {
     const adopted = at(11, 0)
     call('UP', at(9, 40))
-    addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context: 'DOWN', set_at: instantAt(adopted), source: 'RECHECK', measured_at: instantAt(adopted), note: '' })
+    addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context: 'DOWN', set_at: instantAt(adopted), source: 'RECHECK', measured_at: instantAt(adopted), note: '', symbol: 'XAUUSD' })
     await runTheSession(passOf(connector().source))
     const rows = stored()
     expect(rows.some((signal) => signal.signal_time + 120 >= adopted)).toBe(true) // the day has hits on both sides of the adoption

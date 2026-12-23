@@ -76,7 +76,7 @@ function held(inner: OhlcBarsSource) {
 const routes = () => dayContextRoutes({ db: temp.db, now: () => clock, newId: () => crypto.randomUUID(), recheck: { db: temp.db, bars: source, sim, watched: () => watched } })
 const measure = async (day = DAY): Promise<RecheckAnswer> => (await (await routes().request(`/accounts/${accountId}/days/${day}/recheck`)).json()) as RecheckAnswer
 const post = (body: unknown) => routes().request(`/accounts/${accountId}/days/${DAY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-const adopt = (context: string) => post({ context, note: '', source: 'RECHECK' })
+const adopt = (context: string) => post({ context, note: '', source: 'RECHECK', symbol: 'XAUUSD' })
 const proposal = (label: 'UP' | 'DOWN' | 'RANGE' | 'UNKNOWN' = 'UP') => {
   addContextProposal(temp.db, { id: testId('proposal'), account_id: accountId, broker_day: DAY, symbol: 'XAUUSD', label, ratio_bp: label === 'UNKNOWN' ? null : 7_712, move_atr_hundredths: label === 'UNKNOWN' ? null : 1_190, m5_bars: 101, computed_at: '2026-10-14T10:00:04+03:30' })
 }
@@ -176,7 +176,7 @@ describe('«پذیرفتن»', () => {
   })
 
   it('takes no instant from the browser', async () => {
-    expect((await post({ context: 'UP', note: '', source: 'RECHECK', measured_at: '2026-10-14T10:00:00+03:30' })).status).toBe(400)
+    expect((await post({ context: 'UP', note: '', source: 'RECHECK', symbol: 'XAUUSD', measured_at: '2026-10-14T10:00:00+03:30' })).status).toBe(400)
   })
 })
 
@@ -192,7 +192,7 @@ describe('what can happen while the bars are being read', () => {
   }
 
   it('a call he makes meanwhile wins: nothing is adopted over it', async () => {
-    const response = await during(() => { addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context: 'RANGE', set_at: clock.toISOString(), note: '', source: 'OWNER' }) })
+    const response = await during(() => { addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context: 'RANGE', set_at: clock.toISOString(), note: '', source: 'OWNER', symbol: 'XAUUSD' }) })
     expect(response.status).toBe(409)
     expect(await response.json()).toMatchObject({ refused: 'CALL_CHANGED' })
     expect(listAllDayContexts(temp.db).map((call) => call.source)).toEqual(['OWNER'])
@@ -214,7 +214,7 @@ describe('what can happen while the bars are being read', () => {
   })
 
   it('the clock stepping back behind the day’s latest call refuses it: it would be filed before that call, and never stand', async () => {
-    addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context: 'RANGE', set_at: clock.toISOString(), note: '', source: 'OWNER' })
+    addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context: 'RANGE', set_at: clock.toISOString(), note: '', source: 'OWNER', symbol: 'XAUUSD' })
     const response = await during(() => { clock = instantOf(brokerAt(14, 1)) })
     expect(response.status).toBe(409)
     expect(await response.json()).toMatchObject({ refused: 'CALL_CHANGED' })
@@ -237,14 +237,14 @@ describe('what can happen while the bars are being read', () => {
 
 describe('every other call says where it came from', () => {
   it('his press is OWNER', async () => {
-    expect((await post({ context: 'RANGE', note: 'رنج شد', source: 'OWNER' })).status).toBe(200)
+    expect((await post({ context: 'RANGE', note: 'رنج شد', source: 'OWNER', symbol: 'XAUUSD' })).status).toBe(200)
     expect(listAllDayContexts(temp.db)[0]).toMatchObject({ source: 'OWNER', measured_at: null })
   })
 
   it('a proposal’s accept is refused unless it is the day’s proposal', async () => {
-    expect((await post({ context: 'DOWN', note: '', source: 'PROPOSAL' })).status).toBe(409)
+    expect((await post({ context: 'DOWN', note: '', source: 'PROPOSAL', symbol: 'XAUUSD' })).status).toBe(409)
     expect(listAllDayContexts(temp.db)).toEqual([])
-    expect((await post({ context: 'UP', note: '', source: 'PROPOSAL' })).status).toBe(200)
+    expect((await post({ context: 'UP', note: '', source: 'PROPOSAL', symbol: 'XAUUSD' })).status).toBe(200)
     expect(listAllDayContexts(temp.db)[0]).toMatchObject({ context: 'UP', source: 'PROPOSAL', measured_at: null })
   })
 

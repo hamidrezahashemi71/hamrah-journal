@@ -8,11 +8,12 @@ import type { Db } from '../db/connection.ts'
  *   then the order they were written in (`rowid`, never the random id) — is the day's context, and the earlier ones
  *   are what a fill made before the change is judged against.
  * - **Ids and instants arrive as arguments** — the http edge makes them — and every row passes its schema both ways.
- * - **Every new call names its source** (0075, UX-10B, D-1019); only a row a restore puts back may have none.
+ * - **Every new call names its source** (0075, UX-10B, D-1019) **and its symbol** (0095, DAY-SYMBOLS-1, D-1216); only a
+ *   row a restore puts back may have neither — a restore runs no resolver (D-1217).
  *
  * The account's delete takes its calls by cascade, and its confirmation counts them (rule 6).
  */
-const COLUMNS = 'id, account_id, day, context, set_at, note, source, measured_at'
+const COLUMNS = 'id, account_id, day, context, set_at, note, source, measured_at, symbol'
 const IN_ORDER = "ORDER BY unixepoch(set_at, 'subsec'), rowid"
 
 const rowOf = (row: unknown): DayContext => DayContextSchema.parse(row)
@@ -38,20 +39,21 @@ export function listDayContextsBetween(db: Db, accountId: string, from: string, 
   return rows.map(rowOf)
 }
 
-/** A call as it is first written: its source always, and a measured moment only on a re-check. */
-export type NewDayContext = Omit<DayContext, 'source' | 'measured_at'> & (
+/** A call as it is first written: its source and its symbol always, and a measured moment only on a re-check. */
+export type NewDayContext = Omit<DayContext, 'source' | 'measured_at' | 'symbol'> & { readonly symbol: string } & (
   | { readonly source: Exclude<DayContextSource, 'RECHECK'>; readonly measured_at?: null }
   | { readonly source: 'RECHECK'; readonly measured_at: string }
 )
 
 function insert(db: Db, row: DayContext): void {
-  db.prepare(`INSERT INTO day_contexts (${COLUMNS}) VALUES (@id, @account_id, @day, @context, @set_at, @note, @source, @measured_at)`).run(row)
+  db.prepare(`INSERT INTO day_contexts (${COLUMNS}) VALUES (@id, @account_id, @day, @context, @set_at, @note, @source, @measured_at, @symbol)`).run(row)
 }
 
-/** A new call. Through the schema first; one with no source is refused, whatever a caller's types said. */
+/** A new call. Through the schema first; one with no source or no symbol is refused, whatever a caller's types said. */
 export function addDayContext(db: Db, call: NewDayContext): DayContext {
   const row = DayContextSchema.parse(call)
   if (row.source === null) throw new Error('a new day-context call must name its source')
+  if (row.symbol === null) throw new Error('a new day-context call must name its symbol')
   insert(db, row)
   return row
 }
@@ -69,7 +71,10 @@ export function listAllDayContexts(db: Db): DayContext[] {
   return rows.map(rowOf)
 }
 
-/** A row as it was, by a restore — a call from before 0075 keeps its empty source. */
+/**
+ * A row as it was, by a restore — a call from before 0075 keeps its empty source, and one from before 0095 its empty
+ * symbol: the schema's default makes the named parameter present, null (D-1217).
+ */
 export function putBackDayContext(db: Db, call: DayContext): void {
   insert(db, DayContextSchema.parse(call))
 }

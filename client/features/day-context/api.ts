@@ -47,9 +47,12 @@ export type AdoptOutcome =
   | { readonly state: 'call-changed' }
   | { readonly state: 'refused' }
 
-/** The label he saw; the server measures again and writes its own reading, with its own clock. */
-export async function adoptRecheck(accountId: string, day: string, context: DayContextValue): Promise<AdoptOutcome> {
-  const response = await contexts.accounts[':id'].days[':day'].$post({ param: { id: accountId, day }, json: { context, note: '', source: 'RECHECK' } })
+/**
+ * The label he saw, and the symbol it measured; the server measures again and writes its own reading, with its own clock
+ * and the symbol of the bars it read (DAY-SYMBOLS-1, D-1216).
+ */
+export async function adoptRecheck(accountId: string, day: string, context: DayContextValue, symbol: string): Promise<AdoptOutcome> {
+  const response = await contexts.accounts[':id'].days[':day'].$post({ param: { id: accountId, day }, json: { context, note: '', source: 'RECHECK', symbol } })
   if (response.status === 409) {
     const body = await response.json()
     if ('recheck' in body) return { state: body.refused === 'RECHECK_CHANGED' ? 'changed' : 'unread', answer: body.recheck }

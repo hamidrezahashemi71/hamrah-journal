@@ -44,7 +44,9 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
 
   const rows: readonly DayContext[] = calls.data?.rows ?? []
   const current = currentContext(rows)
-  const editable = calls.data !== null && calls.data.refused === null
+  // The symbol this row's calls are about (DAY-SYMBOLS-1, D-1216): the day's own. An account that defines none takes no call.
+  const symbol = calls.data?.symbols[0] ?? null
+  const editable = calls.data !== null && calls.data.refused === null && symbol !== null
 
   // The 09:30 proposal is a press only while it is the newest reading (UX-12 item 3, D-1093): a re-check adopted after it,
   // or one measured on screen now with its own «پذیرفتن», leaves it the day's reference line.
@@ -53,7 +55,7 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
   const proposal = proposalShown(calls.data?.proposal ?? null, current?.context ?? null, editable, superseded)
 
   async function save(context: DayContextValue): Promise<void> {
-    await submit({ context, note: note.trim(), source: 'OWNER' })
+    if (symbol !== null) await submit({ context, note: note.trim(), source: 'OWNER', symbol })
   }
 
   async function measure(): Promise<void> {
@@ -66,9 +68,12 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
   }
 
   async function adopt(context: DayContextValue): Promise<void> {
+    // The symbol whose bars the reading on screen measured — the server writes its own, and refuses another.
+    const measured = recheck.phase === 'shown' && recheck.answer.ok ? recheck.answer.symbol : symbol
+    if (measured === null) return
     setSaving(true)
     try {
-      const outcome = await adoptRecheck(accountId, day, context)
+      const outcome = await adoptRecheck(accountId, day, context, measured)
       if (outcome.state === 'adopted') setRecheck({ phase: 'idle' })
       else if (outcome.state === 'changed') setRecheck({ phase: 'shown', answer: outcome.answer, changed: true })
       else if (outcome.state === 'unread') setRecheck({ phase: 'shown', answer: outcome.answer, changed: false })

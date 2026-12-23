@@ -30,8 +30,10 @@ describe('the figures', () => {
 
 describe('the one-click accept — a normal call, offered only when it changes something', () => {
   it('offers the proposal\'s label with no reason while the day takes a call', () => {
-    expect(proposalShown(ROW, null, true)).toEqual({ state: 'proposed', label: 'UP', symbol: 'XAUUSD', ratio: '0.77', move: '11.9', accept: { context: 'UP', note: '', source: 'PROPOSAL' } })
-    expect(proposalShown(ROW, 'RANGE', true)).toMatchObject({ accept: { context: 'UP', note: '', source: 'PROPOSAL' } })
+    expect(proposalShown(ROW, null, true)).toEqual({ state: 'proposed', label: 'UP', symbol: 'XAUUSD', ratio: '0.77', move: '11.9', accept: { context: 'UP', note: '', source: 'PROPOSAL', symbol: 'XAUUSD' } })
+    expect(proposalShown(ROW, 'RANGE', true)).toMatchObject({ accept: { context: 'UP', note: '', source: 'PROPOSAL', symbol: 'XAUUSD' } })
+    // DAY-SYMBOLS-1 (D-1216): the accept is a call about the symbol whose bars the proposal read — never another's.
+    expect(proposalShown({ ...ROW, symbol: 'US500' }, null, true)).toMatchObject({ symbol: 'US500', accept: { symbol: 'US500' } })
   })
 
   it('offers nothing when his call in force is already it, or the day takes none, or nothing is proposed', () => {

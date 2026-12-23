@@ -16,6 +16,7 @@ import { listLiveCardsFrom } from '../repository/card-batch.ts'
 import { getContextProposal } from '../repository/context-proposals.ts'
 import { addDayContext, listDayContexts, listDayContextsBetween } from '../repository/day-contexts.ts'
 import { listInstruments } from '../repository/instruments.ts'
+import { daySymbolFor, definedSymbolsInOrder } from '../repository/latest-symbol.ts'
 import { isTrade } from '../domain/day-review/input.ts'
 import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
 import { measureRecheck, stillWatched, type RecheckDeps } from './day-context-recheck.ts'
@@ -43,9 +44,20 @@ export const DAY_CONTEXT_PATH = '/api/day-context'
 const Params = z.strictObject({ id: IdSchema, day: LocalDaySchema })
 
 export function dayContextRoutes({ db, now, newId, recheck }: { db: Db; now: () => Date; newId: () => string; recheck?: RecheckDeps }) {
+  /**
+   * The day's one symbol, of those the account defines (DAY-SYMBOLS-1, D-1216): its proposal's, else the 2026-10-28 rule's
+   * (`daySymbolFor`), else its first definition. None for an account that defines nothing — it takes no call.
+   */
+  const daySymbolOf = (account: Account, proposed: string | null): string[] => {
+    const defined = definedSymbolsInOrder(db, account.id)
+    const first = [proposed, daySymbolFor(db, account), defined[0] ?? null].find((symbol) => symbol !== null && defined.includes(symbol))
+    return first === undefined || first === null ? [] : [first]
+  }
+
   const viewOf = (account: Account, day: string, instant: Date): DayContextsView => {
     const verdict = headerCallVerdict(db, account, day, instant)
-    return { day, rows: listDayContexts(db, account.id, day), refused: verdict === 'OK' ? null : verdict, proposal: getContextProposal(db, account.id, day) }
+    const proposal = getContextProposal(db, account.id, day)
+    return { day, rows: listDayContexts(db, account.id, day), refused: verdict === 'OK' ? null : verdict, proposal, symbols: daySymbolOf(account, proposal?.symbol ?? null) }
   }
 
   const latestCallId = (accountId: string, day: string): string | null => listDayContexts(db, accountId, day).at(-1)?.id ?? null
@@ -117,7 +129,8 @@ export function dayContextRoutes({ db, now, newId, recheck }: { db: Db; now: () 
         if ((latest?.id ?? null) !== seen || (latest !== undefined && Date.parse(latest.set_at) > instant.getTime())) return c.json({ refused: 'CALL_CHANGED', view: viewOf(current, day, instant) } as const, 409)
         if (measured.answer.label !== input.context) return c.json({ refused: 'RECHECK_CHANGED', recheck: measured.answer } as const, 409)
         const at = nowIsoWithOffset(instant)
-        addDayContext(db, { id: newId(), account_id: current.id, day, context: input.context, set_at: at, note: input.note, source: 'RECHECK', measured_at: at })
+        // The symbol whose bars were measured — the proposal's — never the one posted.
+        addDayContext(db, { id: newId(), account_id: current.id, day, context: input.context, set_at: at, note: input.note, source: 'RECHECK', measured_at: at, symbol: measured.answer.symbol })
         return c.json(viewOf(current, day, instant))
       }
 
@@ -125,7 +138,7 @@ export function dayContextRoutes({ db, now, newId, recheck }: { db: Db; now: () 
       const verdict = headerCallVerdict(db, account, day, instant)
       if (verdict !== 'OK') return c.json({ refused: verdict } as const, 409)
       if (input.source === 'PROPOSAL' && getContextProposal(db, account.id, day)?.label !== input.context) return c.json({ refused: 'NOT_THE_PROPOSAL' } as const, 409)
-      addDayContext(db, { id: newId(), account_id: account.id, day, context: input.context, set_at: nowIsoWithOffset(instant), note: input.note, source: input.source })
+      addDayContext(db, { id: newId(), account_id: account.id, day, context: input.context, set_at: nowIsoWithOffset(instant), note: input.note, source: input.source, symbol: input.symbol })
       return c.json(viewOf(account, day, instant))
     })
 }

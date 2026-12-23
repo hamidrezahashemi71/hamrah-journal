@@ -28,8 +28,8 @@ const SIZING: SizingStatus = { per_trade_minor: 100_000, rr_min_hundredths: 200,
 const watching = { state: 'watching', account_id: ACCOUNT, budget: BUDGET, sizing: SIZING, prop: null } as unknown as GuardStatus
 const SETTINGS = { ...DEFAULT_GUARD_SETTINGS, ctx_with_bp: 10_000, ctx_against_bp: 3_000, news_weight_bp: 5_000 }
 
-const OWNER_UP: DayContext = { id: '00000000-0000-4000-8000-0000000000c1', account_id: ACCOUNT, day: DAY, context: 'UP', note: '', set_at: `${DAY}T09:40:00+03:30`, source: 'OWNER', measured_at: null }
-const RECHECK_DOWN: DayContext = { id: '00000000-0000-4000-8000-0000000000c2', account_id: ACCOUNT, day: DAY, context: 'DOWN', note: '', set_at: `${DAY}T12:00:00+03:30`, source: 'RECHECK', measured_at: `${DAY}T12:00:00+03:30` }
+const OWNER_UP: DayContext = { id: '00000000-0000-4000-8000-0000000000c1', account_id: ACCOUNT, day: DAY, context: 'UP', note: '', set_at: `${DAY}T09:40:00+03:30`, source: 'OWNER', measured_at: null, symbol: 'XAUUSD' }
+const RECHECK_DOWN: DayContext = { id: '00000000-0000-4000-8000-0000000000c2', account_id: ACCOUNT, day: DAY, context: 'DOWN', note: '', set_at: `${DAY}T12:00:00+03:30`, source: 'RECHECK', measured_at: `${DAY}T12:00:00+03:30`, symbol: 'XAUUSD' }
 
 const weights = (calls: readonly DayContext[], newsActive: readonly string[] = []): WeightInputs => ({ state: 'ready', settings: SETTINGS, newsActive, drawdownActive: false, newsLater: null, calls })
 const inputs = (calls: readonly DayContext[], newsActive: readonly string[] = []): BuildInputs => ({

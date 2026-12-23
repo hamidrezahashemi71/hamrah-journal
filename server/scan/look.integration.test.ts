@@ -71,7 +71,7 @@ function rig({ sim = false }: { sim?: boolean } = {}) {
 
 describe('a look', () => {
   it('reads quote A, the bars, quote B — then writes the bars, the state, and FORMAT.md beside them', async () => {
-    addDayContext(temp.db, { id: crypto.randomUUID(), account_id: account.id, day: DAY, context: 'DOWN', set_at: '2026-12-09T09:31:00.000Z', note: '', source: 'OWNER' })
+    addDayContext(temp.db, { id: crypto.randomUUID(), account_id: account.id, day: DAY, context: 'DOWN', set_at: '2026-12-09T09:31:00.000Z', note: '', source: 'OWNER', symbol: 'XAUUSD' })
     const { order, reported, tick } = rig()
     await tick(NOW_MS)
     expect(reported).toEqual([])

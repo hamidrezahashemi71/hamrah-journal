@@ -30,7 +30,7 @@ const DAY = '2026-10-14'
 
 function journal() {
   const account = createAccount(temp.db, makeAccount())
-  const call = (context: DayContext['context'], set_at: string, note = ''): DayContext => addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context, set_at, source: 'OWNER', note })
+  const call = (context: DayContext['context'], set_at: string, note = ''): DayContext => addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context, set_at, source: 'OWNER', note, symbol: 'XAUUSD' })
   // Two calls of one second: the later-written is the day's context, and a restore must keep that.
   const calls = [call('DOWN', `${DAY}T08:10:00+03:30`, 'زیر سقف دیروز'), call('RANGE', `${DAY}T09:43:00+03:30`), call('UP', `${DAY}T09:43:00+03:30`)]
   saveGuardSettings(temp.db, account.id, { ...DEFAULT_GUARD_SETTINGS, ctx_against_bp: 3_000 }, INSTANT)
@@ -49,7 +49,7 @@ describe('0033 across a restore', () => {
   it('comes back exactly: a call made after the backup is gone, and the later of two same-instant calls is still the day’s', () => {
     const { account, calls, backUp, restore } = journal()
     const { name } = backUp()
-    addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'DOWN', set_at: `${DAY}T11:00:00+03:30`, source: 'OWNER', note: '' })
+    addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'DOWN', set_at: `${DAY}T11:00:00+03:30`, source: 'OWNER', note: '', symbol: 'XAUUSD' })
 
     restore(name)
 
@@ -88,7 +88,7 @@ describe('0033 across a restore', () => {
   /** UX-10B (0075, D-1019): a re-check that lost its source in a restore would become a reference call, and move the prep trend. */
   it('brings an adopted re-check back as a re-check, still out of the day’s reference', () => {
     const { account, backUp, restore } = journal()
-    const adopted = addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'DOWN', set_at: `${DAY}T12:00:00+03:30`, note: '', source: 'RECHECK', measured_at: `${DAY}T11:59:30+03:30` })
+    const adopted = addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'DOWN', set_at: `${DAY}T12:00:00+03:30`, note: '', source: 'RECHECK', measured_at: `${DAY}T11:59:30+03:30`, symbol: 'XAUUSD' })
     const { name } = backUp()
     restore(name)
     expect(listAllDayContexts(temp.db).at(-1)).toEqual(adopted)
@@ -105,6 +105,31 @@ describe('0033 across a restore', () => {
     fs.writeFileSync(file, JSON.stringify(before0075))
     restore(stored.name)
     expect(listAllDayContexts(temp.db).map((call) => [call.source, call.measured_at])).toEqual([[null, null], [null, null], [null, null]])
+  })
+
+  /** DAY-SYMBOLS-1 (0095, D-1216, D-1217): a call keeps its symbol, and a restore runs no resolver — an older file's calls name none. */
+  it('keeps each call’s symbol, and restores a backup from before 0095 with no symbol on any call — none is guessed', () => {
+    const { account, backUp, restore } = journal()
+    addDayContext(temp.db, { id: testId('ctx'), account_id: account.id, day: DAY, context: 'RANGE', set_at: `${DAY}T12:00:00+03:30`, source: 'OWNER', note: '', symbol: 'US30' })
+    const stored = backUp()
+    restore(stored.name)
+    expect(listAllDayContexts(temp.db).map((call) => call.symbol)).toEqual(['XAUUSD', 'XAUUSD', 'XAUUSD', 'US30'])
+
+    const file = path.join(stored.directory, 'journal.json')
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown> & { day_contexts: Record<string, unknown>[] }
+    const before0095 = { ...parsed, day_contexts: parsed.day_contexts.map((call) => Object.fromEntries(Object.entries(call).filter(([key]) => key !== 'symbol'))) }
+    expect(BackupSchema.safeParse(before0095).success).toBe(true)
+    fs.writeFileSync(file, JSON.stringify(before0095))
+    restore(stored.name)
+    expect(listAllDayContexts(temp.db).map((call) => call.symbol)).toEqual([null, null, null, null])
+    expect(listDayContexts(temp.db, account.id, DAY).at(-1)?.context).toBe('RANGE')
+
+    // A damaged symbol is refused before a restore touches anything — what the table's CHECK and the schema both refuse.
+    const [first] = exportJournal(temp.db, NOW).day_contexts ?? []
+    if (first === undefined) throw new Error('the journal above holds four calls')
+    for (const symbol of ['', 'xauusd', 'X'.repeat(33), 5]) {
+      expect(BackupSchema.safeParse({ ...exportJournal(temp.db, NOW), day_contexts: [{ ...first, symbol }] }).success, String(symbol)).toBe(false)
+    }
   })
 
   it('refuses a damaged file before a restore touches anything: a measured moment off a re-check, or after its adoption', () => {

@@ -38,12 +38,12 @@ beforeEach(() => {
 afterEach(() => { temp.cleanup() })
 
 const owner = (context: DayContextValue, hhmm: string): DayContext =>
-  addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context, set_at: at(hhmm), note: '', source: 'OWNER' })
+  addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context, set_at: at(hhmm), note: '', source: 'OWNER', symbol: 'XAUUSD' })
 const adopted = (context: DayContextValue, hhmm: string): DayContext =>
-  addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context, set_at: at(hhmm), note: '', source: 'RECHECK', measured_at: at(hhmm) })
+  addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context, set_at: at(hhmm), note: '', source: 'RECHECK', measured_at: at(hhmm), symbol: 'XAUUSD' })
 /** A call as 0074 left it: no source at all. */
 const before0075 = (context: DayContextValue, hhmm: string): void => {
-  putBackDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context, set_at: at(hhmm), note: '', source: null, measured_at: null })
+  putBackDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context, set_at: at(hhmm), note: '', source: null, measured_at: null, symbol: null })
 }
 
 describe('the day’s reference', () => {
@@ -140,8 +140,20 @@ describe('the export’s context_source_in_force', () => {
 
 describe('a new call must name where it came from', () => {
   it('is refused without one, whatever its caller’s types said', () => {
-    const nameless = { id: testId('ctx'), account_id: accountId, day: DAY, context: 'UP', set_at: at('09:00'), note: '' } as unknown as Parameters<typeof addDayContext>[1]
+    const nameless = { id: testId('ctx'), account_id: accountId, day: DAY, context: 'UP', set_at: at('09:00'), note: '', symbol: 'XAUUSD' } as unknown as Parameters<typeof addDayContext>[1]
     expect(() => addDayContext(temp.db, nameless)).toThrow(/must name its source/)
     expect(listAllDayContexts(temp.db)).toEqual([])
+  })
+})
+
+/** DAY-SYMBOLS-1 (0095, D-1216): only a row a restore puts back may name no symbol — never a new call. */
+describe('a new call must name the symbol it is about', () => {
+  it('is refused without one, or with null, whatever its caller’s types said — and is written with the one it names', () => {
+    const call = { id: testId('ctx'), account_id: accountId, day: DAY, context: 'UP', set_at: at('09:00'), note: '', source: 'OWNER' } as const
+    expect(() => addDayContext(temp.db, call as unknown as Parameters<typeof addDayContext>[1])).toThrow(/must name its symbol/)
+    expect(() => addDayContext(temp.db, { ...call, symbol: null } as unknown as Parameters<typeof addDayContext>[1])).toThrow(/must name its symbol/)
+    expect(listAllDayContexts(temp.db)).toEqual([])
+    addDayContext(temp.db, { ...call, id: testId('ctx'), symbol: 'US30' })
+    expect(listAllDayContexts(temp.db).map((row) => row.symbol)).toEqual(['US30'])
   })
 })

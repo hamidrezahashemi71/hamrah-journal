@@ -34,3 +34,12 @@ export function daySymbolFor(db: Db, account: Account): string | null {
   const defined = listInstruments(db, account.id)
   return defined.length === 1 ? (defined[0]?.symbol ?? null) : null
 }
+
+/**
+ * **The account's definitions in the order they were written** — `created_at`, then `rowid` (DAY-SYMBOLS-1, D-1216): the
+ * last say of which symbol a day is about when nothing else says one. `listInstruments` is alphabetical, the picker's.
+ */
+export function definedSymbolsInOrder(db: Db, accountId: string): string[] {
+  const rows = db.prepare("SELECT symbol FROM instruments WHERE account_id = ? ORDER BY unixepoch(created_at, 'subsec'), rowid").all(accountId) as { symbol: string }[]
+  return rows.map((row) => row.symbol)
+}
