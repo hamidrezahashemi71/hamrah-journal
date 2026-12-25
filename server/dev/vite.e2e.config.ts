@@ -1,6 +1,6 @@
 import { Agent } from 'node:http'
 
-import type { ProxyOptions, UserConfig } from 'vite'
+import type { Plugin, ProxyOptions, UserConfig } from 'vite'
 
 import base from '../../vite.config.ts'
 
@@ -18,13 +18,26 @@ import base from '../../vite.config.ts'
  * closes an idle connection, and a request sent on it at that moment is lost — a 502 with no body, or ECONNRESET, three times
  * in the gate of 2026-12-25. Node's agent follows the API's announced time only when it has a `timeout` of its own. An
  * answer that takes longer is not cut.
+ *
+ * **The run's other link has the same fault, and it is closed from this end** (`holdsConnections`): Playwright's own
+ * requests (`page.request`, `route.fetch`) go through an agent with no `timeout`, which is not ours to set, and since the
+ * answers stopped saying `close` it keeps its connections too. So the page's server never lets an idle one go: it lives as
+ * long as the run.
  */
 const agent = new Agent({ keepAlive: true, timeout: 4_000 })
 
 const kept = (target: string | ProxyOptions): ProxyOptions => ({ ...(typeof target === 'string' ? { target } : target), agent })
 
+const holdsConnections: Plugin = {
+  name: 'hamrah-e2e-holds-connections',
+  configureServer({ httpServer }) {
+    if (httpServer !== null && 'keepAliveTimeout' in httpServer) httpServer.keepAliveTimeout = 0
+  },
+}
+
 const config: UserConfig = {
   ...base,
+  plugins: [...(base.plugins ?? []), holdsConnections],
   server: { ...base.server, proxy: Object.fromEntries(Object.entries(base.server?.proxy ?? {}).map(([prefix, target]) => [prefix, kept(target)])) },
 }
 
