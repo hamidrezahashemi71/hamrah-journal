@@ -25,6 +25,8 @@ export interface LookMemory {
   readonly looked: Map<number, { readonly minute: number; readonly symbols: readonly string[] }>
   /** Each login's last good read by the guard: `connection.last_read_at` while it is not connected. */
   readonly lastReadAt: Map<number, number>
+  /** The symbols of each login's open positions as last read: what a look while MetaTrader is away takes them to be. */
+  readonly held: Map<number, readonly string[]>
   /** Each account's symbol of the day, pinned at its first look of the day so a file never changes its name mid-day. */
   readonly symbols: Map<string, { readonly day: string; readonly symbol: string }>
   /** The state files this run knows hold something other than ENDED — each is ended once, and only these are. */
@@ -32,7 +34,7 @@ export interface LookMemory {
 }
 
 export function freshMemory(): LookMemory {
-  return { windows: new Map(), minutes: new Map(), looked: new Map(), lastReadAt: new Map(), symbols: new Map(), notEnded: new Map() }
+  return { windows: new Map(), minutes: new Map(), looked: new Map(), lastReadAt: new Map(), held: new Map(), symbols: new Map(), notEnded: new Map() }
 }
 
 /** One look's reach: the journal, the two MetaTrader reads, the judged folder, and the moment the look began. */

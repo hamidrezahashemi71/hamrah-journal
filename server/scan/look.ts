@@ -48,8 +48,8 @@ interface MarketRead {
 }
 
 /**
- * Writes the login's files and says which day and symbols they were for — null when this tick looked at nothing. A
- * symbol's failure goes to `report` and the next symbol is still written.
+ * Writes the login's files and says which day and symbols they were for — null when this tick looked at nothing, or
+ * cannot know every symbol. A symbol's failure goes to `report` and the next symbol is still written.
  */
 export async function writeTarget(io: ScanIo, target: Target, report: (cause: unknown) => void): Promise<LookDay | null> {
   const { db, memory, nowMs } = io
@@ -62,7 +62,9 @@ export async function writeTarget(io: ScanIo, target: Target, report: (cause: un
   if (account === null || !scanEnabledFor(db, account.id, io.folder)) return null
   const edge = dayEdgeOf(db, account, new Date(nowMs))
   if (edge === null || edge.clock.zone !== 'broker') return null // no file until the login's broker offset has been read once
-  const symbols = symbolsOfLook(io, account, target.login, edge.day, target.mode === 'live' ? target.live.snapshot.positions : [])
+  if (target.mode === 'live') memory.held.set(target.login, target.live.snapshot.positions.map((position) => position.symbol))
+  const held = memory.held.get(target.login)
+  const symbols = symbolsOfLook(io, account, target.login, edge.day, held ?? [])
   if (symbols.length === 0) io.log(`scan: state_${String(target.login)} — no symbol of the day a file can be named by`)
   memory.looked.set(target.login, { minute, symbols })
   let wrote = false
@@ -74,7 +76,8 @@ export async function writeTarget(io: ScanIo, target: Target, report: (cause: un
     }
   }
   if (wrote) await keepFormat(await io.ready())
-  return { day: edge.day, symbols }
+  // With no position read yet this run, a symbol held overnight is not known: no file's day is judged over (D-1226).
+  return held === undefined ? null : { day: edge.day, symbols }
 }
 
 interface SymbolLook {
@@ -103,7 +106,9 @@ async function writeSymbol(io: ScanIo, target: Target, { account, edge, offsetMi
   let window = memory.windows.get(names.state) ?? freshWindow(edge.day, plainFileExists(io.folder, names.bars) ? null : [])
   if (target.mode === 'live' && waitsToSettle(window, nowMs)) return false // the pair's second waits for its 60 s: a later tick
   looked()
-  const at: LookAt = { nowMs, brokerNow: Math.floor(nowMs / 1000) + offsetMinutes * 60, brokerDay: edge.day }
+  // The moment THIS symbol is read, not the look's start: an earlier symbol's slow reads may have crossed a minute.
+  const readingMs = io.clock()
+  const at: LookAt = { nowMs: readingMs, brokerNow: Math.floor(readingMs / 1000) + offsetMinutes * 60, brokerDay: edge.day }
   const market = target.mode === 'live' ? await readMarket(io, window, at, target.login, symbol, priceScale) : null
   window = market?.window ?? notWatched(window)
   memory.windows.set(names.state, window)

@@ -2,7 +2,6 @@ import { definitionFor } from '../../shared/instrument-definition.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { isLiveAt } from '../../shared/schemas/executor-order.ts'
-import type { LivePosition } from '../../shared/schemas/live.ts'
 import type { Db } from '../db/connection.ts'
 import { isPlan, isTrade } from '../domain/day-review/input.ts'
 import { getCard, listCardsByDay } from '../repository/cards.ts'
@@ -24,12 +23,12 @@ import { symbolOfDay } from './read.ts'
  *
  * The day's names are read here and not through `daySymbolsOf`: that rule gives a day which names nothing one symbol by
  * a fallback, and a fallback must never add a file beside the pinned one. A pending order placed by hand is not seen:
- * the guard's `/live` read holds positions only.
+ * the guard's `/live` read holds positions only. `held`: the symbols of the login's open positions, as last read.
  */
-export function symbolsOfLook(io: ScanIo, account: Account, login: number, day: string, positions: readonly LivePosition[]): string[] {
+export function symbolsOfLook(io: ScanIo, account: Account, login: number, day: string, held: readonly string[]): string[] {
   const own = pinnedSymbol(io, account, day)
   const kept = [...io.memory.notEnded.values()].filter((entry) => entry.login === login && entry.brokerDay === day).map((entry) => entry.symbol)
-  const others = new Set([...inPlay(io, account, positions), ...namedByDay(io.db, account.id, day), ...kept])
+  const others = new Set([...inPlay(io, account, held), ...namedByDay(io.db, account.id, day), ...kept])
   if (own !== null) others.delete(own)
   const sorted = [...others].sort((a, b) => (a < b ? -1 : 1)) // by code unit: the order never moves with a locale
   return own === null ? sorted : [own, ...sorted]
@@ -44,10 +43,10 @@ function pinnedSymbol(io: ScanIo, account: Account, day: string): string | null 
   return symbol
 }
 
-function inPlay({ db, nowMs }: ScanIo, account: Account, positions: readonly LivePosition[]): string[] {
+function inPlay({ db, nowMs }: ScanIo, account: Account, held: readonly string[]): string[] {
   const ordered = listUnendedOrders(db, account.id).filter((order) => isLiveAt(order, nowMs))
     .map((order) => (order.plan_card_id === null ? null : (getCard(db, order.plan_card_id)?.symbol ?? null)))
-  return definedOnly(db, account.id, [...listOpenPlans(db, account.id).filter(isPlan).map((plan) => plan.symbol), ...ordered, ...positions.map((position) => position.symbol)])
+  return definedOnly(db, account.id, [...listOpenPlans(db, account.id).filter(isPlan).map((plan) => plan.symbol), ...ordered, ...held])
 }
 
 function namedByDay(db: Db, accountId: string, day: string): string[] {
