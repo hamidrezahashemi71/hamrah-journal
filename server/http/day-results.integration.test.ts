@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import { DayHeatSchema } from '../../shared/schemas/day-heat.ts'
 import { DayResultsSchema, type DayResults } from '../../shared/schemas/day-results.ts'
 import { StatsReportSchema, type StatsReport } from '../../shared/schemas/stats.ts'
 import { dayLoss } from '../domain/balance.ts'
@@ -212,5 +213,39 @@ describe('GET /accounts/:id/days/:day — «آمار»’s own count of one day'
     expect(await dayOf(D1, sim.id)).toMatchObject({ currency: 'EUR', trades: { n: 0 }, balance: null })
     for (const day of DAYS) await dayOf(day)
     expect({ version: version(), rows: counts() }).toEqual({ version: before, rows })
+  })
+})
+
+/**
+ * **«نقشهٔ عملکرد» reads every day as «کارنامهٔ روز» reads it, and sums as «آمار» sums** (HEATMAP-1, D-1232) — over the same
+ * eight days, whose D2, D3 and D7 move the balance by other than their trades' net. Red-proof: the day's net put where
+ * the balance's P/L is.
+ */
+describe('GET /accounts/:id/days?from&to — every day by the one-day count', () => {
+  const ask = (query: string, id = accountId) => routes().request(`/accounts/${id}/days?${query}`)
+
+  it('answers each day as the one-day read does, and the range’s sums as the report does', async () => {
+    const response = await ask(`from=${D0}&to=${D7}`)
+    expect(response.status).toBe(200)
+    const heat = DayHeatSchema.parse(await response.json())
+    const report = StatsReportSchema.parse(await (await routes().request(`/accounts/${accountId}?from=${D0}&to=${D7}`)).json())
+    const withCards = (await Promise.all(DAYS.map((day) => dayOf(day)))).filter((one) => one.balance !== null)
+    expect(withCards).toHaveLength(7)
+    expect(heat.days).toEqual(withCards.map((one) => ({
+      day: one.day, trades_n: one.trades.n, wins_n: one.closed.wins.n, losses_n: one.closed.losses.n, net_minor: one.closed.net?.net_minor ?? null,
+      start_minor: one.balance?.start_minor, pnl_minor: one.balance?.pnl_minor, pnl_bp: one.balance?.pnl_bp,
+    })))
+    expect(heat.totals).toEqual({
+      trades_n: report.closed_n + report.open_n, wins_n: report.win_loss.wins.n, losses_n: report.win_loss.losses.n,
+      win_rate: report.win_rate, net_minor: report.daily.at(-1)?.cumulative.net_minor,
+    })
+    // The carried trade: its net on the day it was filed, the balance moved on the day it closed.
+    expect(heat.days.find((one) => one.day === D2)).toMatchObject({ net_minor: 471, pnl_minor: 0 })
+    expect(heat.days.find((one) => one.day === D3)).toMatchObject({ trades_n: 0, net_minor: null, pnl_minor: 471 })
+  })
+
+  it('refuses a range that ends before it begins, and an account that is not there', async () => {
+    expect((await ask(`from=${D7}&to=${D0}`)).status).toBe(400)
+    expect((await ask(`from=${D0}&to=${D7}`, '7d1b2c3e-0000-4000-8000-0000000000ff')).status).toBe(404)
   })
 })

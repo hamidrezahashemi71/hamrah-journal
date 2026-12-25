@@ -42,15 +42,27 @@ const BASIS_POINTS = 10_000
 export function dayResultsOf(tables: readonly Table[], scope: DayResultsScope): DayResults {
   const { day } = scope
   const who = whoOf(tables, scope.account)
-  const trades = tradeRows(tables).filter((trade) => trade.journal_day === day)
+  const row = dayRows(tables).find((one) => one.journal_day === day) ?? null
+  return resultsOfDay({ day, currency: who.currency, trades: tradeRows(tables).filter((trade) => trade.journal_day === day), row })
+}
+
+/** One day as its rows: its own trades, and its `v_days` row — null when no card is filed on it. */
+export interface DayInput {
+  readonly day: string
+  readonly currency: string
+  readonly trades: readonly TradeRow[]
+  readonly row: DayRow | null
+}
+
+/** **The one count of a day**, from its parsed rows — «کارنامهٔ روز»'s, and every cell of «نقشهٔ عملکرد»'s (HEATMAP-1, `day-heat.ts`). */
+export function resultsOfDay({ day, currency, trades, row }: DayInput): DayResults {
   const ordered = inCloseOrder(closedOf(trades))
   const lines = tradesTableOf(ordered)
-  const row = dayRows(tables).find((one) => one.journal_day === day) ?? null
   const net = row === null ? null : (dailyOf([row])[0]?.total ?? null)
   const { wins, losses, flat_n } = winLossOf(ordered.map((trade) => trade.figure))
   return {
     day,
-    currency: who.currency,
+    currency,
     trades: { n: trades.length, open_n: trades.length - ordered.length, ideas_n: ideasOf(trades) },
     closed: { n: ordered.length, wins, losses, flat_n, net },
     adherence: {

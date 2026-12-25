@@ -12,6 +12,7 @@ import type { StatsFailure } from '../../shared/stats-failure.ts'
 import { AnalyticsRefused, exportAnalytics } from '../analytics/export.ts'
 import { readAnalyticsOn, tablesOf, withReadOnly } from '../analytics/read.ts'
 import { folderOf, maskLogin, nameWithoutLogin } from '../domain/day-export/names.ts'
+import { dayHeatOf } from '../domain/stats/day-heat.ts'
 import { dayResultsOf } from '../domain/stats/day-results.ts'
 import { statsMarkdown } from '../domain/stats/markdown.ts'
 import { statsOf } from '../domain/stats/report.ts'
@@ -82,6 +83,7 @@ export function reportOf({ db, dbFile }: Pick<StatsDeps, 'db' | 'dbFile'>, accou
  *
  * - `GET  …/accounts/:id?from&to`   the report of a range, by journal day
  * - `GET  …/accounts/:id/days/:day` «کارنامهٔ روز»: one day's results, counted by the report's own functions (D-1155)
+ * - `GET  …/accounts/:id/days?from&to` «نقشهٔ عملکرد»: every day of a range by that same count (HEATMAP-1, D-1232)
  * - `POST …/accounts/:id/csv`       «ذخیرهٔ CSV»: his folder from Windows' dialog, then the CLI's own `exportAnalytics`
  *                                   into it — the same bytes, the same refusals (never into `data\`, WORK and SIM apart)
  * - `POST …/accounts/:id/ai-export` «خروجی برای AI», the weekly variant: the range's day packages (`exportDays`) and
@@ -119,6 +121,26 @@ export function statsRoutes(deps: StatsDeps) {
       try {
         return c.json(withReadOnly(deps.dbFile, (reader) =>
           dayResultsOf(tablesOf(readAnalyticsOn(reader, { accountId: account.id, from: day, to: day })), { account: whoOfAccount(account), day })))
+      } catch (cause: unknown) {
+        if (cause instanceof StatsRefused) return c.json({ error: cause.message }, 409)
+        // As the report's read (B3, D-981): a named failure for the page, the cause and its stack for the log.
+        const failure = statsFailureOfCause(cause)
+        console.error(`${faultLine('GET', c.req.path, cause instanceof Error ? cause : new Error(String(cause)))}\n  → ${failure}`)
+        return c.json({ error: failure } satisfies { error: StatsFailure }, 500)
+      }
+    })
+    /**
+     * «نقشهٔ عملکرد» (HEATMAP-1, D-1232): the range's days, each by «کارنامهٔ روز»'s own count, and the range's sums by the
+     * report's — one read of the range's datasets on its own read-only connection. The veil is the page's.
+     */
+    .get('/accounts/:id/days', zValidator('param', Params), zValidator('query', StatsRangeSchema), (c) => {
+      const account = accountOf(c.req.valid('param').id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      const { from, to } = c.req.valid('query')
+      if (from > to) return c.json({ error: 'from is after to' } as const, 400)
+      try {
+        return c.json(withReadOnly(deps.dbFile, (reader) =>
+          dayHeatOf(tablesOf(readAnalyticsOn(reader, { accountId: account.id, from, to })), { account: whoOfAccount(account), from, to })))
       } catch (cause: unknown) {
         if (cause instanceof StatsRefused) return c.json({ error: cause.message }, 409)
         // As the report's read (B3, D-981): a named failure for the page, the cause and its stack for the log.

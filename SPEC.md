@@ -568,6 +568,12 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > win → loss, the win rate beside it (Q4); and a trade table — new — with «طبق پلن» and the R:R its prices planned.
 > Still out: "markets by profit" until a second instrument has trades, hover or tooltips on the charts, sorting or
 > filtering the table, and a profit or loss tint on any chart.
+> **A map of the days is in, by the owner's words of 2026-12-18 14:00 and his ruling of 2026-12-25 17:28** (HEATMAP-1,
+> D-1232, D-1233): «نقشهٔ عملکرد», a dialog opened above the month strip — one account's days over six months, each cell
+> coloured by the day's result as a percent of that day's start balance, and over it the range's trades, wins, losses, win
+> rate, net, best and worst day. Every figure is «کارنامهٔ روز»'s or «آمار»'s own, computed on the read, stored nowhere.
+> **Still out:** a filter by symbol, a number inside a cell, advice of any kind.
+>
 > **The trade table is on the day's page too, by the owner's UX-10 brief and his rulings of 2026-11-17** (UX-10B item 7,
 > D-1018): one table on both pages, widened with the symbol, the side, the entry, stop and target, and the swap and
 > commission; on the day's page it is folded by default, read only when opened, and lists the closed trades filed under
