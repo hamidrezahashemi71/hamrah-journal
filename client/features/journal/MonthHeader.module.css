@@ -58,6 +58,17 @@
   gap: var(--space-1);
 }
 
+/* On a phone's width the row holds one control more since HEATMAP-1: its buttons give the room, so the month stays on one line. */
+@media (max-width: 30rem) {
+  .monthNav {
+    gap: 0;
+  }
+
+  .monthNav > button {
+    padding-inline: var(--space-1);
+  }
+}
+
 .month {
   margin: 0;
   min-width: 10rem;

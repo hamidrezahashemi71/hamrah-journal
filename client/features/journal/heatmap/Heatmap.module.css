@@ -1,0 +1,179 @@
+/*
+ * «نقشهٔ عملکرد» (HEATMAP-1, D-1233): the dialog is as wide as its grid, up to the window; past that the grid scrolls inside
+ * it and the page never does. The strengths are `tokens.css`'s `--heat-*`.
+ */
+.map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  inline-size: min-content;
+  max-inline-size: 100%;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.range {
+  text-align: center;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+.figure > dt {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.figure > dd {
+  margin: 0;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+/* The focus ring of a cell at the edge is drawn inside this box's own padding, never cut by its scroll. */
+.scroll {
+  overflow-x: auto;
+  padding: var(--space-1);
+}
+
+.grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: auto repeat(7, 1.125rem);
+  grid-auto-columns: 1.125rem;
+  grid-template-columns: auto;
+  gap: var(--space-hairline);
+  inline-size: max-content;
+}
+
+.loading {
+  opacity: 0.55;
+}
+
+/* The weekdays stay while the weeks scroll under them. */
+.corner,
+.weekday {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  padding-inline-end: var(--space-1);
+  background: var(--bg-surface);
+}
+
+.weekday,
+.month {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.125rem;
+  white-space: nowrap;
+}
+
+/* A month's name is wider than its week: it runs over the weeks after it, and takes no width. */
+.month {
+  inline-size: 0;
+}
+
+.cell,
+.swatch {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.cell {
+  padding: 0;
+  cursor: pointer;
+}
+
+.cell:hover {
+  border-color: var(--border-strong);
+}
+
+.cell[aria-current='date'] {
+  border-color: var(--text-primary);
+}
+
+.swatch {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
+/* A day with no trade is an empty place, a flat day a filled one: two faint cells, told apart by the outline. */
+[data-look='none'] {
+  background: none;
+  border-color: var(--border);
+}
+
+[data-look='flat'] {
+  background: var(--heat-flat);
+}
+
+[data-look='unmeasured'] {
+  background: none;
+  border: 1px dashed var(--border-control);
+}
+
+[data-look='profit-1'] {
+  background: var(--heat-profit-1);
+}
+
+[data-look='profit-2'] {
+  background: var(--heat-profit-2);
+}
+
+[data-look='profit-3'] {
+  background: var(--heat-profit-3);
+}
+
+[data-look='profit-4'] {
+  background: var(--heat-profit-4);
+}
+
+[data-look='profit-5'] {
+  background: var(--heat-profit-5);
+}
+
+[data-look='loss-1'] {
+  background: var(--heat-loss-1);
+}
+
+[data-look='loss-2'] {
+  background: var(--heat-loss-2);
+}
+
+[data-look='loss-3'] {
+  background: var(--heat-loss-3);
+}
+
+[data-look='loss-4'] {
+  background: var(--heat-loss-4);
+}
+
+[data-look='loss-5'] {
+  background: var(--heat-loss-5);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-hairline);
+  color: var(--text-secondary);
+}
+
+.tipLine {
+  display: block;
+}

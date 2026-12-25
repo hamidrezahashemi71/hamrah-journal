@@ -199,6 +199,19 @@
      calendar unchanged). Never alone: the plan's trade line says the net in words (law 1). */
   --ground-profit: color-mix(in srgb, var(--profit) 10%, transparent);
   --ground-loss: color-mix(in srgb, var(--loss) 10%, transparent);
+  /* «نقشهٔ عملکرد»'s cells (HEATMAP-1, D-1233): five strengths of each money colour, from a tint a little over the calendar's
+     to the colour itself, by the day's percent (its steps: UI_DESIGN_SYSTEM §4); a flat day is the faint ink's own. */
+  --heat-flat: color-mix(in srgb, var(--text-faint) 30%, transparent);
+  --heat-profit-1: color-mix(in srgb, var(--profit) 20%, transparent);
+  --heat-profit-2: color-mix(in srgb, var(--profit) 38%, transparent);
+  --heat-profit-3: color-mix(in srgb, var(--profit) 56%, transparent);
+  --heat-profit-4: color-mix(in srgb, var(--profit) 76%, transparent);
+  --heat-profit-5: color-mix(in srgb, var(--profit) 100%, transparent);
+  --heat-loss-1: color-mix(in srgb, var(--loss) 20%, transparent);
+  --heat-loss-2: color-mix(in srgb, var(--loss) 38%, transparent);
+  --heat-loss-3: color-mix(in srgb, var(--loss) 56%, transparent);
+  --heat-loss-4: color-mix(in srgb, var(--loss) 76%, transparent);
+  --heat-loss-5: color-mix(in srgb, var(--loss) 100%, transparent);
   /* «حال و هوا» (FIELD-1F, D-615): three tones for eight moods — steady (calm, confident) as a rule kept, heated
      (impatient, greedy, angry) a quiet clay, low (hesitant, tired, bored) plain secondary text. The icon tells them apart. */
   --mood-steady: var(--compliance-within);

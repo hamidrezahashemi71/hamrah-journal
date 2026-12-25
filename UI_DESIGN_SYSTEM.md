@@ -109,6 +109,7 @@ and the blocks equal; every token a theme must say is said by its own block (`to
 | `--mark-stroke` / `--mark-fill` | the logo's hollow / filled bar | primary / gold | primary / gold | Mark |
 | `--clock-gold` | the day's clock's gold — its minute hand, its four batons at 12 / 3 / 6 / 9 and the LED's lit digits (CLOCK-1, D-1167); ≥ 3:1 on the dial and the page, every theme (`tokens.test.ts`); a played clock reassigns it to `--practice` on the clock's root; «طلوع» = the mark's gold, never `--mt-gold` (its loss) | = `--mark-fill` | `--gold-deep` `#a07a2c` (his Q3 = A; the brand gold is 2.22:1 on paper) | DayClock |
 | `--day-off` | a market-closed day (mix of faint) | — | — | calendar strip |
+| `--heat-profit-1…5` / `--heat-loss-1…5` / `--heat-flat` | a day's result on «نقشهٔ عملکرد» (HEATMAP-1, D-1233): `--profit` / `--loss` at 20 · 38 · 56 · 76 · 100 %; flat, `--text-faint` at 30 % | — | — | `client/features/journal/heatmap/` only |
 | `--ground-profit` / `--ground-loss` | a filled plan's ground by its trade's net (UX-11 item 17, D-1065): `--profit` / `--loss` at 10 % — the largest whole share at which every ink holds 4.5:1 on it, every theme (`contrast.test.ts`); the calendar keeps its 16 % | mix | mix | CardShell `ground` |
 | `--scrim` | wash behind media controls (mix of page) | — | — | ImageStrip, ReadShot |
 | `--backdrop` | dimming behind a modal / narrow sidebar | `rgb(10 9 7 / 70%)` | `--paper-900` at 32% (D-826) | Dialog, Sidebar |
@@ -367,7 +368,7 @@ Source: `client/design/Dialog.tsx` · Exports: `Dialog`
   `reader` and `viewer` dock theirs by their grid.
 - Rules (FIELD-1A, D-574): Esc and × close every modal; **while `dirty()` says yes they ask «تغییرات ذخیره نشده — بسته
   شود؟»** first («بستن» keeps a card's draft, «ادامهٔ ویرایش» returns). **A click beside a modal never closes it.**
-  `closeButton="none"` only on that question itself. Sizes `standard` (≤ 32rem) / `viewer` / `chat` (≤ 44rem ×
+  `closeButton="none"` only on that question itself. Sizes `standard` (≤ 32rem) / `viewer` / `fitted` (its content's own width, up to the window) / `chat` (≤ 44rem ×
   80% of the window; its body fills it and scrolls inside — the «گفت‌وگو» panel, D-850; holding the #note's editor form,
   the window less a margin up to 48rem, UX-9) / `reader` (the whole window
   less a margin; the head and the docked foot stay, the page inside scrolls — the read screen, D-914).
@@ -651,6 +652,35 @@ Source: `client/features/day-results/DayResultsBox.tsx`, `client/features/day-re
   press, no tooltip. Blank with the column drawn, on a day with no #trade, and on today (the row is the guard's).
 - Don't: a figure counted here (every one is C1's answer, «آمار»'s own functions); a running tally beside an open trade; a
   partial R sum shown as the day's; money on the rail.
+
+### «نقشهٔ عملکرد» — six months of days, coloured by their results (HEATMAP-1)
+Source: `client/features/journal/heatmap/HeatmapButton.tsx`, `client/features/journal/heatmap/HeatmapDialog.tsx`, `client/features/journal/heatmap/HeatGrid.tsx`, `client/features/journal/heatmap/HeatSummary.tsx`, `client/features/journal/heatmap/look.ts`, `client/features/journal/heatmap/range.ts`
+- **The way in** (D-1233): the `dayGrid` icon after «امروز» in the month's row, above the calendar; shut, as the month's arrows are,
+  while the simulator hides a random day's date. A `Dialog` as wide as its grid (`fitted`).
+- **The grid**: a column a week, a row a weekday from Monday, six whole months; 18 px cells, `--space-hairline` between. It runs
+  from the page's start edge, so in Farsi the newest week is on the left. A month's name stands over the week its first day
+  is in. Narrower than the grid, the grid scrolls in its own box with the weekdays held; the dialog and the page do not.
+- **A cell's colour** is the day's result over that day's start balance (his ruling), its side the money's own sign, its
+  strength one of five — the same edges on both sides:
+
+  | step | percent of the day's start | tokens |
+  |---|---|---|
+  | 1 | under 0.25 % | `--heat-profit-1` / `--heat-loss-1` (20 % of the colour) |
+  | 2 | from 0.25 % | `--heat-profit-2` / `--heat-loss-2` (38 %) |
+  | 3 | from 0.5 % | `--heat-profit-3` / `--heat-loss-3` (56 %) |
+  | 4 | from 1 % | `--heat-profit-4` / `--heat-loss-4` (76 %) |
+  | 5 | from 2 % | `--heat-profit-5` / `--heat-loss-5` (the colour itself) |
+
+  A flat day is `--heat-flat`, filled; a day with no trade an empty outline; a day with no start balance to measure by a
+  dashed outline, and its tooltip says why. No number in a cell.
+- **Never by colour alone** (law 1): the tooltip and the accessible name say the date, the weekday, the trades, won and lost,
+  and the signed percent; the scale under the grid stands between a − and a +.
+- **Over the grid**: trades, won, lost, win rate, net, best and worst day of the window shown, best and worst by percent. The
+  net is the closed trades' own, as «آمار» says it; a trade closed on a later day is in the net of its own day and in the
+  colour of the day it closed (D-1232). The header's eye hides the net alone: the percents and the colours stay (his word).
+- **Keys**: an arrow comes to the grid at the page's day, then moves as the cells lie on screen; Enter or a press goes to the
+  day; one `Esc` closes, a cell's open tooltip or not. One cell in the Tab order.
+- Don't: a figure counted in the page; a number or a mark inside a cell; the colour from the rounded percent's sign.
 
 ### The day's clock — the top of the start column (CLOCK-1)
 Source: `client/features/day-clock/DayClockColumn.tsx`, `client/features/day-clock/DayClock.tsx`, `client/features/day-clock/AnalogueFace.tsx`, `client/features/day-clock/LedFace.tsx`, `client/features/day-clock/faceChoice.ts`, `client/features/day-clock/reading.ts`, `client/features/day-clock/captions.ts`, `client/app/clock/useSecondNow.ts`

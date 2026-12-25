@@ -22,6 +22,7 @@ import { drawing as clock } from './drawings/clock.tsx'
 import { drawing as compact } from './drawings/compact.tsx'
 import { drawing as copy } from './drawings/copy.tsx'
 import { drawing as copy16 } from './drawings/copy16.tsx'
+import { drawing as dayGrid } from './drawings/dayGrid.tsx'
 import { drawing as databaseBackup } from './drawings/databaseBackup.tsx'
 import { drawing as del } from './drawings/delete.tsx'
 import { drawing as delete16 } from './drawings/delete16.tsx'
@@ -176,6 +177,8 @@ export const ICONS = {
   moved,
   // «پلن سریع», beside its kind in the day's bar (FAST-PLAN-1, D-1213): Lucide `zap`, unchanged.
   zap,
+  // «نقشهٔ عملکرد», at the month's row (HEATMAP-1, D-1233): drawn here.
+  dayGrid,
 } as const satisfies Readonly<Record<string, IconDrawing>>
 
 export type IconName = keyof typeof ICONS

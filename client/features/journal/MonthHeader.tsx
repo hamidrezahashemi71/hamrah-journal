@@ -20,6 +20,7 @@ import { jalaliMonthRange } from './jalali.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
 import { HeaderCalls } from './HeaderCalls.tsx'
+import { HeatmapButton } from './heatmap/HeatmapButton.tsx'
 import { changeTone, signedPercent } from '../../../shared/percent.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { NewsPlan } from '../news-day/NewsPlan.tsx'
@@ -134,6 +135,8 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
         <Button variant="ghost" size="sm" disabled={dated === null} onClick={onToday}>
           {words.today}
         </Button>
+        {/* «نقشهٔ عملکرد» (HEATMAP-1, D-1233): one press above the calendar; shut while a random day's date is hidden. */}
+        <HeatmapButton accountId={dated === null ? null : (account?.id ?? null)} day={day} money={shown ? 'shown' : 'hidden'} />
         {/* The day column's own control, at the row's end (COL-HIDE-1, D-1206): it hides the day, the others take its width. */}
         <ColumnHead column="day" place="row" />
       </div>

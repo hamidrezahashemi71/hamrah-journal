@@ -6837,3 +6837,21 @@ English is the source (O4). The three slides ask the plan form's own «لغو س
 |---|---|---|---|---|
 | 1 | `optional` (`client/features/cards/kinds/plan/fast/locale/`) | one quiet line over each of the three slides he may pass empty | Optional | اختیاری |
 | 2 | `fromNow` | over the quick times under slide 8's box; each tile says its length in the approved units («30 دقیقه», «1 ساعت») and, at its end, the broker's HH:MM it writes | From now | از الان |
+
+## 182. HEATMAP-1 — «نقشهٔ عملکرد» (D-1233) — **PROPOSED, 2026-12-25**; built in GATE 3, session 5
+
+English is the source (O4). `client/features/journal/heatmap/locale/`. The tooltip's weekdays are the simulator's approved ones in full («دوشنبه» …).
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `title` | the icon's tooltip and the dialog's title (his words) | Performance map | نقشهٔ عملکرد |
+| 2 | `earlier / later` | the two arrows | Previous 6 months / Next 6 months | 6 ماه قبل / 6 ماه بعد |
+| 3 | `trades / wins / losses` | over the grid | Trades / Won / Lost | معامله / برد / باخت |
+| 4 | `winRate` | over the grid («آمار»'s word) | Win rate | نرخ برد |
+| 5 | `net` | over the grid («کارنامهٔ روز»'s word) | Net | خالص |
+| 6 | `best / worst` | over the grid | Best day / Worst day | بهترین روز / بدترین روز |
+| 7 | `counts` | a cell's tooltip, second line | 3 trades · 2 won · 1 lost | 3 معامله · 2 برد · 1 باخت |
+| 8 | `noTrade` | a cell's tooltip on a day with no trade | No trade | بدون معامله |
+| 9 | `noStart` | a cell's tooltip in place of the percent, when the day has no balance to start from | No colour: this day has no balance to start from | بی‌رنگ: این روز بالانس شروع ندارد |
+| 10 | `notRead` | in the dialog, when the read fails; «دوباره امتحان کنید» follows it | The map was not read. | نقشهٔ عملکرد خوانده نشد. |
+| 11 | `grid` | the grid's accessible name | Days | روزها |

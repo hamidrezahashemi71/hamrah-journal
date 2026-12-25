@@ -59,10 +59,12 @@ interface DialogProps {
    * - `standard` — a form or a question, capped at 32rem.
    * - `viewer` — as wide as what it shows, up to the window. A screenshot held to a form's width is a
    *   thumbnail again, which is the one thing the screenshot viewer exists not to be.
+   * - `fitted` — as wide as its content asks, up to the window (HEATMAP-1): a grid of fixed cells, neither cut to a form's
+   *   width nor left in an empty window.
    * - `chat` — sized like a desktop chat (UX-7 item 5): the body fills it and scrolls inside, the head and foot stay.
    * - `reader` — the read screen (READ-1): the whole window less a margin; the body scrolls, the foot is docked.
    */
-  size?: 'standard' | 'viewer' | 'chat' | 'reader'
+  size?: 'standard' | 'viewer' | 'fitted' | 'chat' | 'reader'
   /** Keys for the dialog's own content — the viewer's ← and →. `Esc` stays the element's own. */
   onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void
   children: ReactNode
