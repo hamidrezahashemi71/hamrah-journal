@@ -6,6 +6,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { useToast } from '../../design/index.ts'
 import { ATTACH_WORDS } from '../attach/index.ts'
 import { createCard, updateCard } from './api.ts'
+import { retryInputOf } from './createOnly.ts'
 import type { AttachImages, CardWriteInput } from './kinds/types.ts'
 
 /**
@@ -72,7 +73,8 @@ export function useCardWrite({ accountId, card, kindId, source, under, onSaved, 
 
     const { card: saved, revision } = creates
       ? await createCard({ ...input, ...link, ...place, account_id: accountId, kind: kindId })
-      : await updateCard(existingId, input)
+      // A retry is an update of the card this form's own create wrote: what that create stored once is not sent again.
+      : await updateCard(existingId, card === undefined ? retryInputOf(input) : input)
     // Where it went, as a drag's own drop says it (S4); the drawing under its parent says the rest.
     if (creates && under !== undefined) say({ key: 'card-attach', tone: 'success', text: attachWords.attached })
 
