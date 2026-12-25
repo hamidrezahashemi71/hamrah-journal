@@ -6836,3 +6836,4 @@ English is the source (O4). The three slides ask the plan form's own «لغو س
 | # | key | where | English | Farsi |
 |---|---|---|---|---|
 | 1 | `optional` (`client/features/cards/kinds/plan/fast/locale/`) | one quiet line over each of the three slides he may pass empty | Optional | اختیاری |
+| 2 | `fromNow` | over the quick times under slide 8's box; each tile says its length in the approved units («30 دقیقه», «1 ساعت») and, at its end, the broker's HH:MM it writes | From now | از الان |

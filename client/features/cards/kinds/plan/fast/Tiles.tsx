@@ -7,6 +7,8 @@ export interface Tile {
   readonly value: string
   readonly label: string
   readonly dir?: 'ltr'
+  /** A figure beside the words, Latin — the time a quick expiry writes. */
+  readonly note?: string
 }
 
 /**
@@ -38,6 +40,7 @@ export function Tiles({ name, label, tiles, value, asks = false, error, onChoose
           >
             <span className={styles.ring} aria-hidden="true" />
             <bdi dir={tile.dir ?? 'auto'}>{tile.label}</bdi>
+            {tile.note !== undefined && <span className={styles.note}><bdi dir="ltr">{tile.note}</bdi></span>}
           </button>
         ))}
       </div>

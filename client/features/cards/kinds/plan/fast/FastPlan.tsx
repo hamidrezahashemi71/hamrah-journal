@@ -42,7 +42,7 @@ export function FastPlan({ plan, sends, checks, riskWith }: {
   const kindLabel = useKindLabel()
   const rtl = useDirection() === 'rtl'
   const chord = useSaveChord()
-  const { state, rows, save, sidePicked, step, said, refusals, open, ended, onPasted, onSymbol, onSide } = useFastSteps(plan, sends, checks)
+  const { state, rows, save, sidePicked, step, said, refusals, open, ended, onPasted, onSymbol, onSide, onExpiry } = useFastSteps(plan, sends, checks)
   const slide = useFocusAsked(state.at)
   const last = useRef<HTMLButtonElement>(null)
 
@@ -95,7 +95,7 @@ export function FastPlan({ plan, sends, checks, riskWith }: {
         {state.at === 'risk'
           ? riskWith(rows)
           : isOptional(state.at)
-            ? <OptionalSlide at={state.at} box={plan.box} errors={refusals} onChanged={() => { step({ type: 'changed' }) }} />
+            ? <OptionalSlide at={state.at} accountId={plan.accountId} box={plan.box} errors={refusals} onChanged={() => { step({ type: 'changed' }) }} onExpiry={onExpiry} />
             : <AskedSlide at={state.at} plan={plan} sidePicked={sidePicked} error={said} onSymbol={onSymbol} onSide={onSide} onChanged={() => { step({ type: 'changed' }) }} />}
       </div>
       <ActionRow ground="dialog" message={line === undefined ? undefined : <p className={styles.error} role="alert" data-form-refusal>{line}</p>}>

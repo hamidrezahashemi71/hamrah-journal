@@ -1294,7 +1294,7 @@ Source: `client/features/trade-context/ContextAsk.tsx`, `client/features/trade-c
   the questions on a #plan or a #live.
 
 ### The fast plan — a form asked one slide at a time (FAST-PLAN-1)
-Source: `client/features/cards/kinds/plan/fast/FastPlan.tsx`, `client/features/cards/kinds/plan/fast/AskedSlide.tsx`, `client/features/cards/kinds/plan/fast/OptionalSlide.tsx`, `client/features/cards/kinds/plan/fast/Tiles.tsx`, `client/features/cards/kinds/plan/fast/slides.ts`, `client/features/cards/FastWayInButton.tsx`
+Source: `client/features/cards/kinds/plan/fast/FastPlan.tsx`, `client/features/cards/kinds/plan/fast/AskedSlide.tsx`, `client/features/cards/kinds/plan/fast/OptionalSlide.tsx`, `client/features/cards/kinds/plan/fast/QuickExpiry.tsx`, `client/features/cards/kinds/plan/fast/Tiles.tsx`, `client/features/cards/kinds/plan/fast/slides.ts`, `client/features/cards/FastWayInButton.tsx`
 - **A second layout of one form, never a second form** (D-1210, D-1213): the slides draw the plan form's own boxes over its own
   state, draft and save. A rule of a plan is never written on a slide. Another kind that wants slides adds `Slides` to its
   registry row and reuses `slides.ts`'s shape.
@@ -1317,6 +1317,9 @@ Source: `client/features/cards/kinds/plan/fast/FastPlan.tsx`, `client/features/c
   (`plan-cancel`), one a slide, under a quiet «اختیاری». Each is passed empty; a refused answer stays, as everywhere. The last,
   empty, has nowhere to go on to: its next icon is shut and Enter brings the focus to the last press; filled, a step forward is
   the last press. A figure pasted moves on only where the slide has one box.
+- **The quick expiry** (D-1230): `Tiles` under the expiry's box, half an hour to four hours from now, each with the broker's HH:MM
+  it writes at its end; a press is the answer and the step. None past the day's last sendable minute, none without the broker's
+  clock of today — then the box alone.
 - **The last press** (`primary`) is shut until the first optional slide: «ارسال به متاتریدر» saves and opens the send dialog, where
   «ارسال» stays his (E-1); «افزودن پلن» where the account only saves.
 - **Motion**: a slide comes in from the side the step went to, 150 ms on `--ease-out`, mirrored by direction; none under

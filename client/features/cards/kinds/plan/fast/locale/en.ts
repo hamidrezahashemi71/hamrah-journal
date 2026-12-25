@@ -13,6 +13,8 @@ const en = {
   checking: 'Checking the gates…',
   /** Over each of the three slides he may pass empty. */
   optional: 'Optional',
+  /** Over the expiry's quick times — half an hour, one, two and four hours. */
+  fromNow: 'From now',
   /** The plan is saved and its send dialog did not open by itself: a filter hides the card, or the page was slow. */
   notOpened: 'The plan is saved, but its send dialog did not open — press «MetaTrader» on its card.',
 }

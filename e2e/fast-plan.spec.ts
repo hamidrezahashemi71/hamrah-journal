@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY, type Language } from '../client/app/language.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
+import { brokerDayOfUnix } from '../shared/broker-day.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { apply } from './form-cases.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
@@ -132,6 +133,34 @@ test('a figure the symbol cannot hold does not move on and is said; trailing zer
   await page.keyboard.press('ControlOrMeta+A')
   await paste(page, '4150.5000')
   await at(page, 'stop')
+})
+
+test('a quick expiry is one press: its broker time in the box, and the next slide', async ({ page }, testInfo) => {
+  // No MetaTrader in a run, so the clock is answered here — at an offset that makes it past noon at the broker, whenever it runs.
+  const now = new Date()
+  const clock = { state: 'stored', broker: 'Test', offset_minutes: (12 - now.getUTCHours()) * 60, measured_day: brokerDayOfUnix(Math.floor(now.getTime() / 1000)) }
+  await page.route(/\/api\/accounts\/([^/]+)\/clock-notice/, async (route) => {
+    const accountId = /accounts\/([^/]+)\//.exec(route.request().url())?.[1]
+    await route.fulfill({ json: { changes: [], clock: { account_id: accountId, ...clock } } })
+  })
+  await today(page, `Fast expiry (${testInfo.project.name})`)
+  await page.locator('[data-fast-plan-open]').click()
+  await toEntry(page, 'LONG')
+  await paste(page, '4150.00')
+  await paste(page, '4140.00')
+  await paste(page, '4170.00')
+  await at(page, 'cancel')
+  await page.keyboard.press('Enter')
+  await at(page, 'expiry')
+  const tiles = slideOf(page).locator('[data-tiles="expiry"] [data-tile]')
+  await expect(tiles).toHaveCount(4)
+  const chosen = await tiles.nth(1).getAttribute('data-tile')
+  expect(chosen).toMatch(/^1[34]:\d[05]$/)
+  await tiles.nth(1).click()
+  await at(page, 'invalidation')
+  await page.getByRole('dialog').locator('[data-fast-previous]').click()
+  await expect(box(page)).toHaveValue(chosen ?? '')
+  await expect(tiles.nth(1)).toHaveAttribute('aria-checked', 'true')
 })
 
 test('only what fails opens the risk block, its row turns to a tick there, and the press then saves', async ({ page }, testInfo) => {

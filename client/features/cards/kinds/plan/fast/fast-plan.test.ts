@@ -104,7 +104,7 @@ describe('the last press says what it does', () => {
 describe('the three optional slides', () => {
   const OWN = { cancel: 'data-plan-cancel-why', expiry: 'data-plan-cancel-expiry', invalidation: 'data-chips="plan-invalidation-kind"' } as const
   function Part({ at, errors }: { at: Optional; errors: Readonly<Record<string, string>> }) {
-    return createElement(OptionalSlide, { at, box: usePlanFormState(propsOf('part', TYPED)).box, errors, onChanged: () => undefined })
+    return createElement(OptionalSlide, { at, accountId: ACCOUNT, box: usePlanFormState(propsOf('part', TYPED)).box, errors, onChanged: () => undefined, onExpiry: () => undefined })
   }
   const part = (at: Optional, errors: Readonly<Record<string, string>> = {}): string => markupOf(createElement(Part, { at, errors }))
 

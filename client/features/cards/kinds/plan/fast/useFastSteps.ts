@@ -93,5 +93,6 @@ export function useFastSteps(plan: PlanFormState, sends: boolean, checks: PlanCh
     onPasted: (): void => { answer('pasted') },
     onSymbol: (symbol: string): void => { plan.position.setSymbol(symbol); answer('forward') },
     onSide: (side: 'LONG' | 'SHORT'): void => { plan.position.setDirection(side); setSidePicked(true); answer('forward') },
+    onExpiry: (expiry: string): void => { plan.box.set({ expiry }); answer('forward') },
   }
 }
