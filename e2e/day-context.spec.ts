@@ -75,7 +75,8 @@ test('the day takes a call and a change of it, and the calculator sizes by the c
 
 /**
  * **A day naming two symbols takes a call on each** (DAY-SYMBOLS-1, D-1218): one row per symbol, each showing its own
- * call; a call made on one row never moves the other, and «Structure history» says whose each call is.
+ * call; a call made on one row never moves the other, both stand after a reload, and «Structure history» says whose each
+ * call is. What reads them (R25/R26, the weight, the signals) is held by unit and integration tests (D-1221 … D-1223).
  */
 test('a day naming two symbols takes a call on each row, and neither row moves the other', async ({ page }) => {
   const { today } = todayAndYesterday()
@@ -95,11 +96,56 @@ test('a day naming two symbols takes a call on each row, and neither row moves t
   await row('US30').locator('[data-context-note]').press('Enter')
   await expect(row('US30')).toHaveAttribute('data-day-context', 'RANGE')
   await expect(row('XAUUSD')).toHaveAttribute('data-day-context', 'UP')
+  await row('XAUUSD').getByRole('button', { name: 'Down' }).click()
+  await row('XAUUSD').locator('[data-context-note]').press('Enter')
+  await expect(row('XAUUSD')).toHaveAttribute('data-day-context', 'DOWN')
+  await expect(row('US30')).toHaveAttribute('data-day-context', 'RANGE')
+
+  await page.reload()
+  await expect(row('XAUUSD')).toHaveAttribute('data-day-context', 'DOWN')
+  await expect(row('US30')).toHaveAttribute('data-day-context', 'RANGE')
 
   await header.locator('[data-history-toggle="context"]').click()
   const history = header.locator('[data-history-panel="context"]')
   await expect(history).toContainText('US30 · ')
   await expect(history).toContainText('XAUUSD · ')
+})
+
+/**
+ * **«Accept» stands on the proposal's symbol's row only, and moves that row alone** (D-1218, D-1219). No test journal has a
+ * 09:30 proposal (the signal pass needs MetaTrader), so the day's read is given one here; the press is checked as sent —
+ * a PROPOSAL naming its symbol — and handed on as his own call, since the server rightly knows of no proposal.
+ */
+test('the 09:30 proposal is accepted on its own symbol’s row, and the other symbol’s call stays', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Day context proposal', { risk_pct_max_bp: null, rr_min_hundredths: null })
+  for (const symbol of ['XAUUSD', 'US30']) {
+    const response = await page.request.post(`/api/day-context/accounts/${accountId}/days/${today}`, { data: { context: 'UP', note: '', source: 'OWNER', symbol } })
+    expect(response.ok(), `the call was set: ${await response.text()}`).toBe(true)
+  }
+  const proposal = { id: '00000000-0000-4000-8000-0000000000e1', account_id: accountId, broker_day: today, symbol: 'XAUUSD', label: 'DOWN', ratio_bp: -7_712, move_atr_hundredths: 1_190, m5_bars: 102, computed_at: `${today}T10:00:04+03:30` }
+  const sent: unknown[] = []
+  await page.route(/\/api\/day-context\/accounts\/[^/]+\/(?:today|days\/[^/]+)$/, async (route) => {
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON() as object
+      sent.push(body)
+      await route.continue({ postData: JSON.stringify({ ...body, source: 'OWNER' }) })
+      return
+    }
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json() as object), proposal } })
+  })
+  await openDayOf(page, accountId, today)
+  const header = page.locator('header[data-sticky-bar]')
+  const row = (symbol: string) => header.locator(`[data-day-context][data-context-symbol="${symbol}"]`)
+  await expect(header.locator('[data-context-accept]')).toHaveCount(1)
+  await expect(row('US30').locator('[data-context-proposal]')).toHaveCount(0)
+
+  await row('XAUUSD').locator('[data-context-accept]').click()
+  await expect(row('XAUUSD')).toHaveAttribute('data-day-context', 'DOWN')
+  expect(sent).toEqual([{ context: 'DOWN', note: '', source: 'PROPOSAL', symbol: 'XAUUSD' }])
+  await expect(row('US30')).toHaveAttribute('data-day-context', 'UP')
+  await expect(header.locator('[data-context-accept]'), 'answered: nothing left to accept').toHaveCount(0)
 })
 
 test('a day with no call sizes at 1.00 and says so beside the size', async ({ page }) => {

@@ -186,6 +186,16 @@ describe('the detector, minute by minute through 10-09', () => {
     expect(stored().every((signal) => signal.context_in_force === 'UP')).toBe(true)
   })
 
+  /** DAY-SYMBOLS-1 (D-1223): the pass runs on gold; US30's down day neither drops gold's longs nor replaces gold's own call. */
+  it('reads the calls of its own symbol alone: a later DOWN on US30 leaves gold’s UP in force', async () => {
+    call('UP', at(9, 40))
+    addDayContext(temp.db, { id: testId('call'), account_id: accountId, day: DAY, context: 'DOWN', set_at: instantAt(at(9, 45)), source: 'OWNER', note: '', symbol: 'US30' })
+    await runTheSession(passOf(connector().source))
+    const longs = referenceOfTheDay.filter((hit) => hit.side === 'LONG')
+    expect(asReference()).toEqual(longs.map((hit) => `${hit.signal_t} ${hit.side}`))
+    expect(stored().every((signal) => signal.context_in_force === 'UP')).toBe(true)
+  })
+
   it('reads a re-check he adopted from its adoption on: the kept side and context_in_force follow it (UX-11 item 31, D-1053)', async () => {
     const adopted = at(11, 0)
     call('UP', at(9, 40))

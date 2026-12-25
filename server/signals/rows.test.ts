@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import type { DayContext } from '../../shared/schemas/day-context.ts'
+import type { Sp2lHit } from '../../shared/sp2l/detect.ts'
 import type { WholeCalendar } from '../live/calendar-source.ts'
-import { newsBlocked } from './rows.ts'
+import { newsBlocked, signalRows } from './rows.ts'
 
 /**
  * **The news flag says what was checked, and nothing more** (SIG-A item 3, D-856, D-859): 1 a release of the symbol's
@@ -34,5 +36,35 @@ describe('newsBlocked', () => {
   it('is unknown with no calendar, or one that does not cover the half hour', () => {
     expect(newsBlocked(null, 'XAUUSD', AT)).toBeNull()
     expect(newsBlocked({ ...CALENDAR, to_unix: AT + 600 }, 'XAUUSD', AT)).toBeNull()
+  })
+})
+
+/**
+ * **A hit is kept, or dropped, by its own symbol's call** (DAY-SYMBOLS-1, D-1223). A hit on the other side is never
+ * written, so one dropped by another symbol's structure could not be found again.
+ *
+ * Red-proof, against this file alone: `signalRows` reading every symbol's calls.
+ */
+describe('signalRows — the call is the pass’s symbol’s', () => {
+  const hit = (side: 'LONG' | 'SHORT'): Sp2lHit => ({ signal_time: AT - 60, key_time: AT - 60, side, e1_scaled: 415_000, sl_scaled: 414_000, tp_scaled: 417_000, atr_scaled: 150 })
+  const call = (symbol: string | null, context: DayContext['context'], minutesBefore: number): DayContext => ({
+    id: '00000000-0000-4000-8000-0000000000c1', account_id: '2f1a8e0e-a0d6-4ac3-b644-9d4e072fb803', day: '2026-10-06', symbol, context, note: '',
+    set_at: new Date((AT - minutesBefore * 60) * 1000).toISOString(), source: 'OWNER', measured_at: null,
+  })
+  const kept = (symbol: string, calls: readonly DayContext[]): string[] =>
+    signalRows([hit('LONG'), hit('SHORT')], { accountId: 'a', symbol, priceScale: 100, offsetMinutes: 0, calls, calendar: null, detectedAt: '', newId: () => 'id' }).map((row) => `${row.side} ${row.context_in_force}`)
+
+  it('drops no hit for another symbol’s call, and stamps none', () => {
+    expect(kept('US500', [call('XAUUSD', 'DOWN', 30)])).toEqual(['LONG NONE', 'SHORT NONE'])
+  })
+
+  it('reads its own call though another symbol was called later', () => {
+    const calls = [call('XAUUSD', 'UP', 30), call('US500', 'DOWN', 10)]
+    expect(kept('XAUUSD', calls)).toEqual(['LONG UP'])
+    expect(kept('US500', calls)).toEqual(['SHORT DOWN'])
+  })
+
+  it('reads a call from before the symbols as every symbol’s', () => {
+    expect(kept('US500', [call(null, 'DOWN', 30)])).toEqual(['SHORT DOWN'])
   })
 })

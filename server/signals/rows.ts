@@ -1,4 +1,4 @@
-import { contextAt } from '../../shared/day-context/alignment.ts'
+import { callsFor, contextAt } from '../../shared/day-context/alignment.ts'
 import { activeCurrencies, currenciesOf, NEWS_BLOCK_MINUTES } from '../../shared/news/calendar.ts'
 import type { DayContext } from '../../shared/schemas/day-context.ts'
 import type { Signal } from '../../shared/schemas/signal.ts'
@@ -12,7 +12,8 @@ import type { WholeCalendar } from '../live/calendar-source.ts'
  *
  * - **The moment** is the key bar's close — `key_time + 60` — when the pattern exists and an alert could first have gone
  *   out. Everything about the moment is judged there.
- * - **The context in force** is the day's call at that moment (`contextAt`, as R25/R26 judge a fill), so a minute caught
+ * - **The context in force** is the day's call **on the pass's symbol** (`callsFor`, DAY-SYMBOLS-1, D-1223) at that moment
+ *   (`contextAt`, as R25/R26 judge a fill), so a minute caught
  *   up later is still judged by the call that stood then — **from every call of the day**: his own, the proposal he
  *   confirmed, or a re-check he adopted, whichever is latest at the minute (UX-11 item 31, his ruling 19:38, D-1053; a
  *   signal is stamped once, at its own minute, so a later call cannot rewrite it). On a trend day only a with-direction
@@ -29,7 +30,7 @@ export interface RowFacts {
   readonly symbol: string
   readonly priceScale: number
   readonly offsetMinutes: number
-  /** The broker day's calls, every one, in the order they were made (D-1053). */
+  /** The broker day's calls, every one and of every symbol, in the order they were made (D-1053): the hit reads its own. */
   readonly calls: readonly DayContext[]
   readonly calendar: WholeCalendar | null
   readonly detectedAt: string
@@ -52,7 +53,7 @@ export function signalRows(hits: readonly Sp2lHit[], facts: RowFacts): Signal[] 
   const rows: Signal[] = []
   for (const hit of hits) {
     const at = completedAt(hit)
-    const call = contextAt(facts.calls, (at - facts.offsetMinutes * 60) * 1000)
+    const call = contextAt(callsFor(facts.calls, facts.symbol), (at - facts.offsetMinutes * 60) * 1000)
     if (!sidesFor(call?.context ?? null).includes(hit.side)) continue
     rows.push({
       id: facts.newId(),

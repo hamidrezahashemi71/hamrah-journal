@@ -22,9 +22,9 @@ const READERS: Readonly<Record<string, string>> = {
   'shared/day-context/v2.ts': 'REFERENCE — `bucketRows` over the calls its route filters through `referenceCalls`',
   // In force from the press on.
   'server/signals/pass.ts': 'IN FORCE AT ITS MINUTE — every call, an adopted re-check included: the shadow signals’ kept side and context_in_force (0052; UX-11 item 31, D-1053)',
-  'server/signals/rows.ts': 'IN FORCE AT ITS MINUTE — judges each hit against the calls `pass.ts` hands it',
+  'server/signals/rows.ts': 'IN FORCE AT ITS MINUTE — judges each hit against its own symbol’s of the calls `pass.ts` hands it (DAY-SYMBOLS-1, D-1223)',
   'server/live/tick.ts': 'IN FORCE — hands R25/R26 every call of the day',
-  'shared/live-guard/r25-r26-context.ts': 'IN FORCE — each fill by the call standing at it; an earlier fill stays judged as it was',
+  'shared/live-guard/r25-r26-context.ts': 'IN FORCE — each fill by its own symbol’s call standing at it (DAY-SYMBOLS-1, D-1221); an earlier fill stays judged as it was',
   'server/ai/quality-input.ts': 'IN FORCE at a plan’s save — a prep level’s plan by `referenceCalls`, as its grade was',
   'server/analytics/derive/trades.ts': 'IN FORCE at the fill — context_in_force and context_source_in_force',
   'server/analytics/columns/trades.ts': 'the dictionary’s words for those two columns',
