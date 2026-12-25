@@ -109,13 +109,14 @@ test('on another day it is absent — no heading, no «Today only», no empty bo
   await expect(page.locator('[data-side-column]').getByText('Position events')).toHaveCount(0)
 })
 
-test('drawn only while the window leaves its room past the column’s end edge — with the rail and without — on that side', async ({ page }) => {
+async function openAt(page: Page, accountId: string, today: string, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: 900 })
+  await openDayOf(page, accountId, today)
+}
+
+test('drawn only while the window leaves its room past the column’s end edge, on that side — with the rail', async ({ page }) => {
   const { accountId, today } = await feedDay(page, 'Feed widths')
-  const at = async (width: number): Promise<void> => {
-    await page.setViewportSize({ width, height: 900 })
-    await openDayOf(page, accountId, today)
-  }
-  await at(1330)
+  await openAt(page, accountId, today, 1330)
   await expect(feed(page)).toBeVisible()
   const rtl = await page.evaluate(() => document.documentElement.dir === 'rtl')
   const box = await feed(page).boundingBox()
@@ -125,15 +126,18 @@ test('drawn only while the window leaves its room past the column’s end edge �
   if (rtl) expect(box.x + box.width).toBeLessThanOrEqual(column.x)
   else expect(box.x).toBeGreaterThanOrEqual(column.x + column.width)
 
-  await at(1310)
+  await openAt(page, accountId, today, 1310)
   await expect(page.locator('[data-column]')).toBeVisible()
   await expect(feed(page)).toHaveCount(0)
+})
 
+test('drawn only while the window leaves its room past the column’s end edge — without the rail', async ({ page }) => {
+  const { accountId, today } = await feedDay(page, 'Feed widths, no rail')
   // The rail put away: the column has 160 px more beside it, so 1170 px is room enough and 1150 px is not.
-  await page.evaluate((key) => { window.localStorage.setItem(key, 'hidden') }, SIDEBAR_STORAGE_KEY)
-  await at(1170)
+  await page.addInitScript((key) => { window.localStorage.setItem(key, 'hidden') }, SIDEBAR_STORAGE_KEY)
+  await openAt(page, accountId, today, 1170)
   await expect(feed(page)).toBeVisible()
-  await at(1150)
+  await openAt(page, accountId, today, 1150)
   await expect(page.locator('[data-column]')).toBeVisible()
   await expect(feed(page)).toHaveCount(0)
 })

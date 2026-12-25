@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { createServer as createApi, get, type IncomingMessage } from 'node:http'
+import { createServer as createApi, get, type IncomingMessage, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
+import { setTimeout } from 'node:timers/promises'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createServer, type ProxyOptions } from 'vite'
 
@@ -11,7 +12,8 @@ import config from './vite.e2e.config.ts'
 /**
  * **A test run's `/api` answers leave the browser its connection** (D-1231) — asked of a real Vite in front of a stand-in API.
  *
- * Red-proofs, this file alone: the proxy without its agent; a prefix of the app's own proxy left out; `dev:test` on the
+ * Red-proofs, this file alone: the proxy without its agent; the agent without its `timeout`; an answer cut at 2 s
+ * (`proxyTimeout`); a prefix of the app's own proxy left out; `dev:test` on the
  * app's config.
  */
 const REPO = join(import.meta.dirname, '../..')
@@ -29,8 +31,11 @@ describe('the page’s server in a test run', () => {
     expect(Object.entries(scripts).filter(([, line]) => line.includes('vite.e2e.config.ts')).map(([name]) => name)).toEqual(['dev:test'])
   })
 
-  it('does not tell the browser to close after an answer', async () => {
-    const api = createApi((_request, response) => { response.end('{}') })
+  /** A real Vite with the run's own proxy, in front of a stand-in API; `opened` counts the connections the API was given. */
+  async function served(answer: RequestListener): Promise<{ ask: () => Promise<IncomingMessage>; opened: () => number; idleMs: number }> {
+    const api = createApi(answer)
+    let opened = 0
+    api.on('connection', () => { opened += 1 })
     await new Promise<void>((done) => { api.listen(0, '127.0.0.1', done) })
     closers.push(() => new Promise((done) => { api.closeAllConnections(); api.close(done) }))
     const proxy = config.server?.proxy?.['/api'] as ProxyOptions
@@ -38,9 +43,35 @@ describe('the page’s server in a test run', () => {
     closers.push(() => vite.close())
     await vite.listen()
     const { port } = vite.httpServer?.address() as AddressInfo
-    const answer = await new Promise<IncomingMessage>((done, fail) => { get({ host: '127.0.0.1', port, path: '/api/x' }, done).on('error', fail) })
-    answer.resume()
+    const ask = async (): Promise<IncomingMessage> => {
+      const answer = await new Promise<IncomingMessage>((done, fail) => { get({ host: '127.0.0.1', port, path: '/api/x' }, done).on('error', fail) })
+      answer.resume()
+      return answer
+    }
+    return { ask, opened: () => opened, idleMs: api.keepAliveTimeout }
+  }
+
+  it('does not tell the browser to close after an answer', async () => {
+    const { ask } = await served((_request, response) => { response.end('{}') })
+    const answer = await ask()
     expect(answer.statusCode).toBe(200)
     expect(answer.headers.connection).not.toBe('close')
+  }, 60_000)
+
+  it('keeps a connection between two requests, and lets an idle one go before the API would close it', async () => {
+    const { ask, opened, idleMs } = await served((_request, response) => { response.end('{}') })
+    await ask()
+    await setTimeout(200)
+    await ask()
+    expect(opened()).toBe(1)
+    // Idle for just under the API's own limit: the API still holds the connection, so only the proxy can have let it go.
+    await setTimeout(idleMs - 500)
+    expect((await ask()).statusCode).toBe(200)
+    expect(opened()).toBe(2)
+  }, 60_000)
+
+  it('does not cut an answer that takes longer than the idle limit', async () => {
+    const { ask } = await served((_request, response) => { void setTimeout(5_000).then(() => response.end('{}')) })
+    expect((await ask()).statusCode).toBe(200)
   }, 60_000)
 })
