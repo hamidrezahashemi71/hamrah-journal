@@ -12,13 +12,17 @@ import type { ScanWindow } from './window.ts'
 export interface StateEntry {
   readonly login: number
   readonly symbol: string
+  /** The broker day the file was last written for (its own `clock.broker_day`); null when the file does not say. */
+  readonly brokerDay: string | null
 }
 
 export interface LookMemory {
   /** Each (login, symbol)'s M1 window, by its state file's name. */
   readonly windows: Map<string, ScanWindow>
-  /** Each login's minute last looked at — one look a minute (§3.1). */
-  readonly minutes: Map<number, number>
+  /** Each `login|symbol`'s minute last looked at — one look a minute for each file (§3.1; D-1224). */
+  readonly minutes: Map<string, number>
+  /** Each login's last list of symbols and its minute: with every one looked at, a later tick of the minute reads nothing. */
+  readonly looked: Map<number, { readonly minute: number; readonly symbols: readonly string[] }>
   /** Each login's last good read by the guard: `connection.last_read_at` while it is not connected. */
   readonly lastReadAt: Map<number, number>
   /** Each account's symbol of the day, pinned at its first look of the day so a file never changes its name mid-day. */
@@ -28,7 +32,7 @@ export interface LookMemory {
 }
 
 export function freshMemory(): LookMemory {
-  return { windows: new Map(), minutes: new Map(), lastReadAt: new Map(), symbols: new Map(), notEnded: new Map() }
+  return { windows: new Map(), minutes: new Map(), looked: new Map(), lastReadAt: new Map(), symbols: new Map(), notEnded: new Map() }
 }
 
 /** One look's reach: the journal, the two MetaTrader reads, the judged folder, and the moment the look began. */
@@ -64,7 +68,7 @@ export function namesOf(login: number, symbol: string): { readonly state: string
 const STATE_NAME = /^state_([1-9]\d{0,17})_([A-Z0-9._]{1,32})\.json$/
 
 /** The login and symbol a state file's name says — null for a name that is not one. */
-export function entryOfName(name: string): StateEntry | null {
+export function entryOfName(name: string): Omit<StateEntry, 'brokerDay'> | null {
   const match = STATE_NAME.exec(name)
   const login = Number(match?.[1])
   const symbol = match?.[2]

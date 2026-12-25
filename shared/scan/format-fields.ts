@@ -48,7 +48,7 @@ export const STATE_FIELDS: readonly DocField[] = [
   ['account.balance', 'money'],
   ['account.equity', 'money: the balance with every open position’s floating profit and swap'],
   ['account.read_at', 'an instant: when MetaTrader said it'],
-  ['symbol', 'the day’s symbol ({ name } alone when ENDED)'],
+  ['symbol', 'the file’s symbol ({ name } alone when ENDED)'],
   ['symbol.name', 'its name in the journal'],
   ['symbol.digits', 'an integer: the decimals of its prices'],
   ['symbol.price_scale', 'an integer: 10 to the power of digits'],

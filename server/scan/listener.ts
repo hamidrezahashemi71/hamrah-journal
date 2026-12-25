@@ -5,7 +5,7 @@ import type { GuardListener, GuardSeen } from '../live/guard-listener.ts'
 import { listAllScanAccounts } from '../repository/scan-accounts.ts'
 import type { OhlcBarsSource } from '../terminal/bars-source.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
-import { endOthers, fillNotEnded } from './ended.ts'
+import { endOthers, fillNotEnded, type LookDay } from './ended.ts'
 import { judgeFolder, readyFolder, ScanFolderRefused } from './files.ts'
 import { writeTarget, type Target } from './look.ts'
 import { freshMemory, type ScanIo } from './memory.ts'
@@ -89,11 +89,13 @@ export function createScanListener(deps: ScanListenerDeps): ScanListener {
     const target = targetOf(seen, nowMs)
     const own = target?.mode === 'live' ? `state_${String(target.login)}_` : null
     for (const [name, window] of memory.windows) if (own === null || !name.startsWith(own)) memory.windows.set(name, notWatched(window))
+    let today: LookDay | null = null
     try {
-      if (target !== null) await writeTarget(io, target)
+      // One symbol's trouble is reported by itself: it never keeps another's file, or an ending, from being written.
+      if (target !== null) today = await writeTarget(io, target, deps.report)
     } finally {
       // Whatever became of this look's own file, the files that must end are ended — never held up by another's failure.
-      await endOthers(io, target?.login ?? null, seen.status.state === 'unbound')
+      await endOthers(io, { watchedLogin: target?.login ?? null, unbound: seen.status.state === 'unbound', today })
     }
   }
 

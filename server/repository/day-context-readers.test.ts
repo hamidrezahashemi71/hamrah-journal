@@ -43,6 +43,7 @@ const READERS: Readonly<Record<string, string>> = {
   'server/http/day-review-input.ts': 'EVERY CALL — the review, day.md and the export list what he called',
   'server/backup/export-day-calls.ts': 'EVERY CALL — a backup carries them whole (`dayCallRowsOf`, spread into `export.ts`)',
   'server/scan/read.ts': 'EVERY CALL — the market snapshot lists what he called, each with its moment and its source, never its note (SCAN-1, D-1194)',
+  'server/scan/symbols.ts': 'EVERY CALL — only the symbol each names: which symbols the market snapshot writes a file pair for (DAY-SYMBOLS-1 Part S, D-1224)',
   'server/repository/day-symbols.ts': 'EVERY CALL — only the symbol each names, so a symbol called once stays a row of its day (DAY-SYMBOLS-1, D-1218)',
 }
 

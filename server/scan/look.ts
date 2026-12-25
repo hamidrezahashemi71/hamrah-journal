@@ -7,19 +7,23 @@ import { formatDoc } from '../../shared/scan/format-doc.ts'
 import { FORMAT_FILE, type CONNECTION_STATES, type NOT_CONNECTED_REASONS, type UNREAD_REASONS } from '../../shared/scan/schema.ts'
 import { liveState, notConnectedState, stateJson } from '../../shared/scan/state.ts'
 import type { Account } from '../../shared/schemas/account.ts'
+import type { DayEdge } from '../../shared/day-pause/rule.ts'
 import { dayEdgeOf } from '../http/account-broker-day.ts'
 import type { LastSnapshot } from '../live/last-positions.ts'
 import type { OhlcBarsReading } from '../terminal/bars-source.ts'
 import type { QuoteReading } from '../terminal/quote-source.ts'
+import type { LookDay } from './ended.ts'
 import { scanEnabledFor, writableAccount } from './enabled.ts'
 import { ALWAYS, plainFileExists, readCapped, writeWhole } from './files.ts'
 import { localOffsetAt, namesOf, type ScanIo } from './memory.ts'
-import { lookClockOf, positionsOf, readJournalParts, scaleOf, symbolOfDay, type DaySpot } from './read.ts'
+import { lookClockOf, positionsOf, readJournalParts, scaleOf, type DaySpot } from './read.ts'
+import { symbolsOfLook } from './symbols.ts'
 import { applyRead, diskDiffers, freshWindow, notWatched, planRead, refused, waitsToSettle, written, type LookAt, type ReadAnswer, type ScanWindow } from './window.ts'
 
 /**
  * **One login's look: read, compose, write** (SCAN-1 commit 4, D-1194; the plan's §3.1, §4) — once a minute: the clock by
- * ONE `dayEdgeOf` (none read yet: no file — his ruling of 2026-12-15 12:45), the day's symbol, then — connected — quote A,
+ * ONE `dayEdgeOf` (none read yet: no file — his ruling of 2026-12-15 12:45), then a file pair for each symbol of the look
+ * (`symbolsOfLook`, D-1224), one after another, the day's own first. For each — connected — quote A,
  * the bars, quote B, bracketed (same login and server, the instrument's scale) and merged; the facts composed and parsed
  * against the contract BEFORE a byte is written; the switch asked again right before the bars' rename and again right
  * before the state's (`writeWhole`'s `mayRename`); bars before state, so the state never names rows the disk lacks;
@@ -43,24 +47,62 @@ interface MarketRead {
   readonly quote: LiveFacts['quote']
 }
 
-export async function writeTarget(io: ScanIo, target: Target): Promise<void> {
+/**
+ * Writes the login's files and says which day and symbols they were for — null when this tick looked at nothing. A
+ * symbol's failure goes to `report` and the next symbol is still written.
+ */
+export async function writeTarget(io: ScanIo, target: Target, report: (cause: unknown) => void): Promise<LookDay | null> {
   const { db, memory, nowMs } = io
   // Whole minutes on both clocks: the broker's offset is whole minutes, so its minute turns with this one.
   const minute = Math.floor(nowMs / 60_000)
-  if (memory.minutes.get(target.login) === minute) return
+  const due = (symbol: string): boolean => memory.minutes.get(`${String(target.login)}|${symbol}`) !== minute
+  const last = memory.looked.get(target.login)
+  if (last?.minute === minute && !last.symbols.some(due)) return null
   const account = writableAccount(db, target.accountId, target.login)
-  if (account === null || !scanEnabledFor(db, account.id, io.folder)) return
+  if (account === null || !scanEnabledFor(db, account.id, io.folder)) return null
   const edge = dayEdgeOf(db, account, new Date(nowMs))
-  if (edge === null || edge.clock.zone !== 'broker') return // no file until the login's broker offset has been read once
-  const offsetMinutes = edge.clock.offset_minutes
-  const symbol = daySymbol(io, account, edge.day)
-  const names = symbol === null ? null : namesOf(target.login, symbol)
-  if (symbol === null || names === null) return io.log(`scan: state_${String(target.login)} — no symbol of the day a file can be named by`)
+  if (edge === null || edge.clock.zone !== 'broker') return null // no file until the login's broker offset has been read once
+  const symbols = symbolsOfLook(io, account, target.login, edge.day, target.mode === 'live' ? target.live.snapshot.positions : [])
+  if (symbols.length === 0) io.log(`scan: state_${String(target.login)} — no symbol of the day a file can be named by`)
+  memory.looked.set(target.login, { minute, symbols })
+  let wrote = false
+  for (const symbol of symbols.filter(due)) {
+    try {
+      if (await writeSymbol(io, target, { account, edge, offsetMinutes: edge.clock.offset_minutes, minute, symbol })) wrote = true
+    } catch (cause: unknown) {
+      report(cause)
+    }
+  }
+  if (wrote) await keepFormat(await io.ready())
+  return { day: edge.day, symbols }
+}
+
+interface SymbolLook {
+  readonly account: Account
+  readonly edge: DayEdge
+  readonly offsetMinutes: number
+  readonly minute: number
+  readonly symbol: string
+}
+
+/** One symbol's pair: true once its state file was written. */
+async function writeSymbol(io: ScanIo, target: Target, { account, edge, offsetMinutes, minute, symbol }: SymbolLook): Promise<boolean> {
+  const { db, memory, nowMs } = io
+  const stillOn = (): boolean => writableAccount(db, account.id, target.login) !== null && scanEnabledFor(db, account.id, io.folder)
+  if (!stillOn()) return false // lost while an earlier symbol was read: MetaTrader is not asked again
+  const looked = (): void => void memory.minutes.set(`${String(target.login)}|${symbol}`, minute)
+  const skip = (why: string): false => {
+    looked()
+    io.log(why)
+    return false
+  }
+  const names = namesOf(target.login, symbol)
+  if (names === null) return skip(`scan: state_${String(target.login)} — a symbol of the day that no file can be named by`)
   const priceScale = scaleOf(db, account.id, symbol)
-  if (priceScale === null) return io.log(`scan: ${names.state} — the account defines no instrument for its symbol`)
+  if (priceScale === null) return skip(`scan: ${names.state} — the account defines no instrument for its symbol`)
   let window = memory.windows.get(names.state) ?? freshWindow(edge.day, plainFileExists(io.folder, names.bars) ? null : [])
-  if (target.mode === 'live' && waitsToSettle(window, nowMs)) return // the pair's second waits for its 60 s: a later tick
-  memory.minutes.set(target.login, minute)
+  if (target.mode === 'live' && waitsToSettle(window, nowMs)) return false // the pair's second waits for its 60 s: a later tick
+  looked()
   const at: LookAt = { nowMs, brokerNow: Math.floor(nowMs / 1000) + offsetMinutes * 60, brokerDay: edge.day }
   const market = target.mode === 'live' ? await readMarket(io, window, at, target.login, symbol, priceScale) : null
   window = market?.window ?? notWatched(window)
@@ -86,34 +128,24 @@ export async function writeTarget(io: ScanIo, target: Target): Promise<void> {
   const rewrite = target.mode === 'live' && diskDiffers(window) && window.held.length > 0
   // Composed — and parsed against the contract — before a byte is written: a figure it refuses writes nothing at all.
   let text = textOf(rewrite ? written(window) : window)
-  if (text === null) return io.log(`scan: ${names.state} — not written until ${names.bars} is rewritten`)
-  const stillOn = (): boolean => writableAccount(db, account.id, target.login) !== null && scanEnabledFor(db, account.id, io.folder)
+  if (text === null) return skip(`scan: ${names.state} — not written until ${names.bars} is rewritten`)
   if (rewrite) {
     const result = await writeWhole(await io.ready(), names.bars, barsCsv(window.held, priceScale), stillOn)
-    if (result === 'withheld') return
+    if (result === 'withheld') return false
     window = result === 'written' ? written(window) : refused(window)
     memory.windows.set(names.state, window)
     if (result === 'refused') {
       io.log(`scan: ${names.bars} — its rename was refused; the old file stands`)
       text = textOf(window)
-      if (text === null) return
+      if (text === null) return false
     }
   }
-  const folder = await io.ready() // judged again before each write (H7)
-  const result = await writeWhole(folder, names.state, text, stillOn)
+  // The folder is judged again before each write (H7).
+  const result = await writeWhole(await io.ready(), names.state, text, stillOn)
   if (result === 'refused') io.log(`scan: ${names.state} — its rename was refused; the old file stands`)
-  if (result !== 'written') return
-  memory.notEnded.set(names.state, { login: target.login, symbol })
-  await keepFormat(folder)
-}
-
-/** The day's symbol, pinned at the account's first look of the day. */
-function daySymbol(io: ScanIo, account: Account, day: string): string | null {
-  const pinned = io.memory.symbols.get(account.id)
-  if (pinned?.day === day) return pinned.symbol
-  const symbol = symbolOfDay(io.db, account, day)
-  if (symbol !== null) io.memory.symbols.set(account.id, { day, symbol })
-  return symbol
+  if (result !== 'written') return false
+  memory.notEnded.set(names.state, { login: target.login, symbol, brokerDay: edge.day })
+  return true
 }
 
 /** What only MetaTrader says now: the account and the positions as the guard's own `/live` read them, the risk as it judged. */

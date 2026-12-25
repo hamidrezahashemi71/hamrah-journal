@@ -37,7 +37,7 @@ const ALLOWED = new Set([
   '../http/account-broker-day.ts', '../http/day-review-input.ts', '../http/day-rules-today.ts',
   '../live/calendar-source.ts', '../live/guard-listener.ts', '../live/last-positions.ts', '../live/news-day.ts', '../live/news.ts',
   '../plan-lapse/pass.ts',
-  '../repository/accounts.ts', '../repository/card-refs.ts', '../repository/context-proposals.ts', '../repository/day-contexts.ts',
+  '../repository/accounts.ts', '../repository/card-refs.ts', '../repository/cards.ts', '../repository/context-proposals.ts', '../repository/day-contexts.ts',
   '../repository/executor-orders.ts', '../repository/instruments.ts', '../repository/latest-symbol.ts', '../repository/open-plans.ts',
   '../repository/prep.ts', '../repository/scan-accounts.ts', '../repository/setup-history.ts', '../repository/setups.ts',
   '../repository/signal-plans.ts', '../repository/signals.ts',
@@ -54,7 +54,7 @@ const READ_NAME = /^(get|list|is|refsOf|positionRefsOf|accountBoundTo|daySymbolF
 
 describe('the scan module reaches', () => {
   it('its sources are there to read', () => {
-    expect(sources).toEqual(expect.arrayContaining(['ended.ts', 'enabled.ts', 'files.ts', 'index.ts', 'listener.ts', 'look.ts', 'read.ts', 'routes.ts', 'window.ts']))
+    expect(sources).toEqual(expect.arrayContaining(['ended.ts', 'enabled.ts', 'files.ts', 'index.ts', 'listener.ts', 'look.ts', 'read.ts', 'routes.ts', 'symbols.ts', 'window.ts']))
   })
 
   it('no delete, no fetch, no SQL, no timer, no status spelled LIVE', () => {

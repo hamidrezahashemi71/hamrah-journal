@@ -63,7 +63,8 @@ const EventName = z.string().regex(/^[\x20-\x7e]{0,120}$/, 'an event name as the
 
 export const SCAN_STATUSES = ['LIVE', 'NOT_CONNECTED', 'ENDED'] as const
 export const NOT_CONNECTED_REASONS = ['NO_CONNECTOR', 'NO_TERMINAL', 'OLD_CONNECTOR', 'UNREADABLE', 'NO_CLOCK'] as const
-export const ENDED_REASONS = ['OTHER_LOGIN', 'SWITCHED_OFF'] as const
+/** `DAY_OVER` (D-1224): the file's broker day ended, and its symbol is not one of the new day's. */
+export const ENDED_REASONS = ['OTHER_LOGIN', 'SWITCHED_OFF', 'DAY_OVER'] as const
 /** The live guard's state, as `GuardStatus.state` says it. */
 export const CONNECTION_STATES = ['WATCHING', 'STARTING', 'ABSENT', 'UNREADABLE', 'UNBOUND', 'CLOCK', 'OFF'] as const
 export const BARS_STATES = ['WHOLE', 'SETTLING', 'UNREAD'] as const

@@ -17,26 +17,40 @@ import { entryOfName, localOffsetAt, type ScanIo, type StateEntry } from './memo
  * consent he gave to an older line or another folder, a restore without the list), and `OTHER_LOGIN` when no live account
  * of the journal holds that login any more (archived, deleted, unbound, the simulator's) or MetaTrader shows another login.
  * The files this run must still end are the ones it wrote and the ones it found in the folder at its first look, by their
- * header alone; each is ended once, then forgotten. A file of the watched login's OTHER symbol is not ended — the contract
- * has no word for it and it ages (D-1194, found, not built).
+ * header alone; each is ended once, then forgotten. A file of the watched login left from an EARLIER broker day, whose
+ * symbol is not one of the new day's, is ended `DAY_OVER` at the new day's first look (D-1224): never left looking live.
  */
 type EndedReason = (typeof ENDED_REASONS)[number]
 const ENDED = SCAN_STATUSES[2]
 
-/** A file's own header — its format and its status — and nothing else read of it. */
-const HeaderSchema = z.object({ format: z.literal(SCAN_FORMAT), status: z.enum(SCAN_STATUSES) })
+/** A file's own header — its format, its status and its broker day — and nothing else read of it. */
+const HeaderSchema = z.object({ format: z.literal(SCAN_FORMAT), status: z.enum(SCAN_STATUSES), clock: z.object({ broker_day: z.string() }).nullable().catch(null) })
+type Header = z.infer<typeof HeaderSchema>
+
+/** What this look found the watched login's day to be: its broker day, and the symbols whose files it writes. */
+export interface LookDay {
+  readonly day: string
+  readonly symbols: readonly string[]
+}
+
+/** Whom this look is about: the login (null when none), whether MetaTrader shows an unbound one, and its day once read. */
+export interface EndingLook {
+  readonly watchedLogin: number | null
+  readonly unbound: boolean
+  readonly today: LookDay | null
+}
 
 /** The state files of the folder that say something other than ENDED: read once, at the run's first look. */
 export async function fillNotEnded(io: ScanIo): Promise<void> {
   for (const name of await listStateFiles(io.folder)) {
     const entry = entryOfName(name)
     if (entry === null) continue
-    const status = await headerStatusOf(io, name)
-    if (status !== null && status !== ENDED) io.memory.notEnded.set(name, entry)
+    const header = await headerOf(io, name)
+    if (header !== null && header.status !== ENDED) io.memory.notEnded.set(name, { ...entry, brokerDay: header.clock?.broker_day ?? null })
   }
 }
 
-async function headerStatusOf(io: ScanIo, name: string): Promise<string | null> {
+async function headerOf(io: ScanIo, name: string): Promise<Header | null> {
   let bytes: Buffer | null
   try {
     bytes = await readCapped(io.folder, name)
@@ -48,7 +62,7 @@ async function headerStatusOf(io: ScanIo, name: string): Promise<string | null> 
   if (bytes === null) return null
   try {
     const parsed = HeaderSchema.safeParse(JSON.parse(bytes.toString('utf8')))
-    return parsed.success ? parsed.data.status : null
+    return parsed.success ? parsed.data : null
   } catch {
     return null // not JSON: not a file of ours to end
   }
@@ -61,24 +75,27 @@ function holderOf(db: Db, login: number): Account | null {
 }
 
 /**
- * **Why a file must end now, or null when it stands.** `watchedLogin`: the login this look is about (null when none);
- * `unbound`: MetaTrader shows a login no account of the journal is bound to.
+ * **Why a file must end now, or null when it stands.** `DAY_OVER` only for the watched login, on a look that read its
+ * day, and for a file that says an earlier day and a symbol the new day does not write: a symbol of today whose write
+ * failed this minute is tried again, never ended.
  */
-export function endedReasonOf(io: ScanIo, entry: StateEntry, watchedLogin: number | null, unbound: boolean): EndedReason | null {
+export function endedReasonOf(io: ScanIo, entry: StateEntry, { watchedLogin, unbound, today }: EndingLook): EndedReason | null {
   const account = holderOf(io.db, entry.login)
   if (account === null) return 'OTHER_LOGIN'
   if (!scanEnabledFor(io.db, account.id, io.folder)) return 'SWITCHED_OFF'
-  return (watchedLogin !== null && watchedLogin !== entry.login) || unbound ? 'OTHER_LOGIN' : null
+  if ((watchedLogin !== null && watchedLogin !== entry.login) || unbound) return 'OTHER_LOGIN'
+  if (watchedLogin === null || today === null || entry.brokerDay === null) return null
+  return entry.brokerDay < today.day && !today.symbols.includes(entry.symbol) ? 'DAY_OVER' : null
 }
 
 /**
  * Ends every file that must end now — each written once; a refused one is tried again next look. Asked at the end of
  * every look, so a look that lost its switch before its rename ends its own file here, never LIVE.
  */
-export async function endOthers(io: ScanIo, watchedLogin: number | null, unbound: boolean): Promise<void> {
+export async function endOthers(io: ScanIo, look: EndingLook): Promise<void> {
   for (const [name, entry] of [...io.memory.notEnded]) {
     try {
-      const reason = endedReasonOf(io, entry, watchedLogin, unbound)
+      const reason = endedReasonOf(io, entry, look)
       if (reason !== null) await writeEnded(io, name, entry, reason)
     } catch (cause: unknown) {
       // One file's trouble never keeps another from ending. A file that can never be ended by this contract — not a plain
