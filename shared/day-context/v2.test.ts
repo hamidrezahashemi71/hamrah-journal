@@ -72,9 +72,9 @@ describe('suggestion — the weight, and the gate', () => {
 
 describe('bucketRows — the call in force at each fill, on its own day', () => {
   const calls = [
-    { day: '2026-10-14', context: 'DOWN' as const, set_at: '2026-10-14T08:10:00+03:30' },
-    { day: '2026-10-14', context: 'RANGE' as const, set_at: '2026-10-14T09:43:00+03:30' },
-    { day: '2026-10-15', context: 'UP' as const, set_at: '2026-10-15T08:00:00+03:30' },
+    { symbol: null, day: '2026-10-14', context: 'DOWN' as const, set_at: '2026-10-14T08:10:00+03:30' },
+    { symbol: null, day: '2026-10-14', context: 'RANGE' as const, set_at: '2026-10-14T09:43:00+03:30' },
+    { symbol: null, day: '2026-10-15', context: 'UP' as const, set_at: '2026-10-15T08:00:00+03:30' },
   ]
   const trade = (day: string, clock: string, direction: 'LONG' | 'SHORT' = 'LONG') => ({ direction, day, occurred_at: `${day}T${clock}+03:30`, r_hundredths: 100 })
   it('places each trade by the call in force when it was filled', () => {

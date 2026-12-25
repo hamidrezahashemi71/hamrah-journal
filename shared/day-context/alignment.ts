@@ -16,8 +16,9 @@ export function alignmentOf(direction: 'LONG' | 'SHORT', context: DayContextValu
   return (direction === 'LONG') === (context === 'UP') ? 'WITH' : 'AGAINST'
 }
 
-/** A call as the fill-time rule needs it: what, and when. */
+/** A call as the fill-time rule needs it: whose, what, and when. No symbol: a call from before 0095, every symbol's. */
 export interface ContextCall {
+  readonly symbol: string | null
   readonly context: DayContextValue
   readonly set_at: string
 }
@@ -27,10 +28,10 @@ export interface ContextCall {
  * fill is judged against this, never against the day's final call: a LONG filled at 09:42 on a day turned نزولی → رنج
  * at 09:43 was filled against the context, and stays so.
  *
- * `calls` are one day's, in the order they were made (the table's `set_at`, then `rowid`); two calls at one instant
+ * `calls` are one day's — for one symbol's call, passed through `callsFor` first — in the order they were made (the table's `set_at`, then `rowid`); two calls at one instant
  * resolve to the later-made.
  */
-export function contextAt<C extends ContextCall>(calls: readonly C[], atMs: number): C | null {
+export function contextAt<C extends Pick<ContextCall, 'set_at'>>(calls: readonly C[], atMs: number): C | null {
   let found: C | null = null
   let foundMs = Number.NEGATIVE_INFINITY
   for (const call of calls) {
@@ -57,11 +58,11 @@ export function referenceCalls<C extends { readonly source?: DayContextSource | 
  * the ones that name no symbol. Those come only from before 0095, and they apply to every symbol of their day, as every
  * call did then. Another symbol's call is left out. The order is kept, so `contextAt` and `currentContext` read on.
  */
-export function callsFor<C extends { readonly symbol: string | null }>(calls: readonly C[], symbol: string): C[] {
+export function callsFor<C extends Pick<ContextCall, 'symbol'>>(calls: readonly C[], symbol: string): C[] {
   return calls.filter((call) => call.symbol === symbol || call.symbol === null)
 }
 
 /** The day's context as it stands now — its latest call. */
-export function currentContext<C extends ContextCall>(calls: readonly C[]): C | null {
+export function currentContext<C extends Pick<ContextCall, 'set_at'>>(calls: readonly C[]): C | null {
   return contextAt(calls, Number.POSITIVE_INFINITY)
 }

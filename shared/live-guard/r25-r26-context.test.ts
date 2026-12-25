@@ -12,15 +12,18 @@ import { DAY_START, GOLD, deal, facts, firedFrom, instantOfBroker, position } fr
  *
  * Red-proofs, each against this file alone (three): the day's last call used in place of the call in force at the
  * fill; the weight left out of R25's size; a fill before any call taken as having a context — each turned a case red.
+ * DAY-SYMBOLS-1 (D-1221), two more: R25, then R26, reading every symbol's calls.
  */
 const at = (hours: number, minutes: number): number => DAY_START + hours * 3600 + minutes * 60
-const call = (context: DayContextValue, brokerTime: number) => ({ context, set_at: instantOfBroker(brokerTime) })
+const call = (context: DayContextValue, brokerTime: number, symbol: string | null = 'XAUUSD') => ({ symbol, context, set_at: instantOfBroker(brokerTime) })
 
 /** An opening deal and the position it opened, one number for both. */
-function filled(lots: number, more: { direction?: 'LONG' | 'SHORT'; stop?: number | null; time?: number } = {}) {
+function filled(lots: number, more: { direction?: 'LONG' | 'SHORT'; stop?: number | null; time?: number; symbol?: string } = {}) {
   const direction = more.direction ?? 'LONG'
-  const opening = deal({ entry: 'IN', deal_type: direction === 'LONG' ? 'BUY' : 'SELL', volume_lots_hundredths: lots, broker_time_unix: more.time ?? at(10, 0) })
+  const symbol = more.symbol ?? 'XAUUSD'
+  const opening = deal({ symbol, entry: 'IN', deal_type: direction === 'LONG' ? 'BUY' : 'SELL', volume_lots_hundredths: lots, broker_time_unix: more.time ?? at(10, 0) })
   const open = position({
+    symbol,
     ticket: `POSITION:${String(opening.position_id)}`, direction, volume_lots_hundredths: lots,
     stop_scaled: more.stop === undefined ? (direction === 'LONG' ? 414_000 : 416_000) : more.stop,
   })
@@ -114,5 +117,45 @@ describe('R26 — a fill while the day has no context', () => {
   it('fires on a day with no call at all, and is silent once one was made before the fill', () => {
     expect(judge(r26NoContext, { ...filled(5), contexts: [] })).toHaveLength(1)
     expect(judge(r26NoContext, { ...filled(5, { time: at(8, 10) }), contexts: [call('UP', at(8, 10))] })).toEqual([])
+  })
+})
+
+/**
+ * **A call is one symbol's** (DAY-SYMBOLS-1, D-1221) — what 12-15 got wrong: an index's fill judged by gold's structure.
+ * The second instrument is priced as gold is, so 0.06 against a down day is over the 0.05 allowed, as above.
+ */
+describe('a fill is judged by its own symbol’s calls', () => {
+  const instruments = new Map([['XAUUSD', GOLD], ['US500', GOLD]])
+  const index = filled(6, { symbol: 'US500' })
+
+  it('R25 is silent on another symbol’s fill, however far it is against this one’s day', () => {
+    const contexts = [call('DOWN', DAY_START, 'XAUUSD')]
+    expect(judge(r25AgainstContext, { ...index, instruments, contexts })).toEqual([])
+    expect(judge(r25AgainstContext, { ...filled(6), instruments, contexts })).toHaveLength(1)
+  })
+
+  it('R26 fires for the symbol with no call, though another symbol has one', () => {
+    const contexts = [call('DOWN', DAY_START, 'XAUUSD')]
+    expect(judge(r26NoContext, { ...index, instruments, contexts })).toMatchObject([{ level: 1, measured: { symbol: 'US500', direction: 'LONG' } }])
+    expect(judge(r26NoContext, { ...filled(6), instruments, contexts })).toEqual([])
+  })
+
+  it('two fills in one look, each by its own: gold against its day is R25’s, the index with no call is R26’s', () => {
+    const gold = filled(6)
+    const both = { deals: [...gold.deals, ...index.deals], positions: [...gold.positions, ...index.positions], instruments, contexts: [call('DOWN', DAY_START, 'XAUUSD')] }
+    expect(judge(r25AgainstContext, both).map((alert) => alert.measured.symbol)).toEqual(['XAUUSD'])
+    expect(judge(r26NoContext, both).map((alert) => alert.measured.symbol)).toEqual(['US500'])
+  })
+
+  it('a later call on another symbol does not replace this one’s', () => {
+    const contexts = [call('DOWN', DAY_START, 'US500'), call('UP', at(9, 0), 'XAUUSD')]
+    expect(judge(r25AgainstContext, { ...index, instruments, contexts })).toMatchObject([{ measured: { symbol: 'US500', context: 'DOWN' } }])
+    expect(judge(r26NoContext, { ...index, instruments, contexts })).toEqual([])
+  })
+
+  it('a call from before the symbols is every symbol’s: R25 judges by it and R26 is answered', () => {
+    const contexts = [call('DOWN', DAY_START, null)]
+    expect(judge(r25AgainstContext, { ...index, instruments, contexts })).toHaveLength(1)
+    expect(judge(r26NoContext, { ...index, instruments, contexts })).toEqual([])
   })
 })

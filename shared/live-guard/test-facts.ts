@@ -80,7 +80,7 @@ export function facts(overrides: {
   trades?: GuardFacts['trades']
   /** The account's either/or groups, as position numbers (R20). */
   scenarios?: GuardFacts['scenarios']
-  /** The day's context calls (R25, R26). By default one RANGE call at the day's start: no case of R1–R24 is about it. */
+  /** The day's context calls (R25, R26). By default one RANGE call at the day's start, every symbol's: no case of R1–R24 is about it. */
   contexts?: GuardFacts['contexts']
   /** The day's moods (R29). By default none: no case before GREEN-2 is about them. */
   moods?: GuardFacts['moods']
@@ -119,7 +119,7 @@ export function facts(overrides: {
     legs: overrides.legs ?? [],
     trades: overrides.trades ?? new Map(),
     scenarios: overrides.scenarios ?? [],
-    contexts: overrides.contexts ?? [{ context: 'RANGE', set_at: instantOfBroker(DAY_START) }],
+    contexts: overrides.contexts ?? [{ symbol: null, context: 'RANGE', set_at: instantOfBroker(DAY_START) }],
     moods: overrides.moods ?? [],
   }
 }

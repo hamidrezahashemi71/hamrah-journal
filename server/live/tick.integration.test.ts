@@ -949,4 +949,36 @@ describe('what the guard does not judge from', () => {
     ])
     expect(guard.status()).toMatchObject({ sizing: { symbols: [{ symbol: 'US30', day_cap_minor: null }, { symbol: 'XAUUSD', day_cap_minor: 5_025, day_loss_minor: 9_135, open_risk_minor: null }] } })
   })
+
+  /**
+   * DAY-SYMBOLS-1 (D-1221): the day's calls reach the rules with their symbols. A US500 long of 0.10 at 4150.00, its stop at
+   * 4140.00, priced as gold is: the base is 1 % of 10,050.00 = 100.50 over 10.00 → 0.10 lot, against the day × 0.50 → 0.05.
+   * Gold's call is down from midnight, so before the symbols this fill was R25's; now the index has no call, and that is R26's.
+   */
+  it('judges a US500 fill by US500’s own calls: gold’s down day fires R26 on it, never R25 — and its own down day fires R25', async () => {
+    temp.db.prepare(`INSERT INTO instruments (account_id, symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, created_at, updated_at)
+      SELECT account_id, 'US500', price_scale, value_per_unit_minor, lot_step, min_lot, value_source, created_at, updated_at FROM instruments WHERE account_id = ? AND symbol = 'XAUUSD'`).run(accountId)
+    const midnight = new Date((MIDNIGHT - 3 * 3_600) * 1000).toISOString()
+    const down = (symbol: string) => addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: '2026-10-06', context: 'DOWN', set_at: midnight, source: 'OWNER', note: '', symbol })
+    const [openGold] = LIVE.positions
+    if (openGold === undefined) throw new Error('the fixture holds one position')
+    live = { state: 'present', snapshot: { ...LIVE, positions: [{ ...openGold, symbol: 'US500', volume_lots_hundredths: 10, stop_scaled: 414_000 }] } }
+    history = {
+      state: 'present',
+      snapshot: { ...HISTORY, deals: HISTORY.deals.map((one) => (one.position_id === 386_000_001 ? { ...one, symbol: 'US500', volume_lots_hundredths: 10 } : one)) },
+    }
+    const ofTheDay = () => stored().filter((alert) => alert.rule === 'R25' || alert.rule === 'R26').map((alert) => [alert.rule, alert.subject, alert.measured])
+    down('XAUUSD')
+
+    await guardOn().tick()
+    expect(ofTheDay()).toEqual([['R26', 'POSITION:386000001', { symbol: 'US500', direction: 'LONG' }]])
+
+    // Written back to midnight only to reach R25 in one test: the route stamps its own moment, so one fill never earns both live.
+    down('US500')
+    await guardOn().tick()
+    expect(ofTheDay()).toMatchObject([
+      ['R25', 'POSITION:386000001', { symbol: 'US500', direction: 'LONG', context: 'DOWN', volume_lots_hundredths: 10, allowed_lots_hundredths: 5 }],
+      ['R26', 'POSITION:386000001', { symbol: 'US500' }],
+    ])
+  })
 })

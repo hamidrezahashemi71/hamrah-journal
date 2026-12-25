@@ -89,7 +89,7 @@ export interface GuardFacts {
   readonly scenarios: readonly ScenarioPositions[]
   /**
    * **This broker day's context calls, in the order he made them** (CTX-1, `day_contexts`) — what R25 and R26 judge a
-   * fill against: the call in force at its fill time, never the day's last. Empty: he has made none yet.
+   * fill against: the call in force **on the fill's symbol** at its fill time, never the day's last. Empty: none made yet.
    */
   readonly contexts: readonly ContextCall[]
   /**
