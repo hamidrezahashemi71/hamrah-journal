@@ -46,6 +46,8 @@ const words = {
     box: 'Levels — type or paste: a price or a range, then its meaning',
     keys: 'Enter puts them on the chart · Shift+Enter a new line',
     unread: (n: number): string => `${String(n)} line(s) not read — correct them here, then Enter`,
+    /** Under the box and as a toast, after a paste or a typed level is saved (D-1234, §182 row 12). */
+    saved: (n: number, symbol: string): string => `${String(n)} level(s) saved under ${symbol}`,
     onChart: (n: number): string => `On the chart (${String(n)})`,
     drawn: (n: number, total: number, age: string): string => `drawn ${String(n)} of ${String(total)} · ${age} ago`,
     removeAll: 'Remove all',

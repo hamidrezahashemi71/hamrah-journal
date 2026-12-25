@@ -155,6 +155,46 @@ test('his example pasted in «سطوح» reaches the levels file at once; remove
   expect(overlap, 'the price and his words never overlap').toBe(0)
 })
 
+/**
+ * **His word of 2026-12-25 (D-1234)**: a paste goes to the symbol on screen, so «سطوح» comes back to the one he last chose
+ * — after another tab, and after a reload — and a save names its symbol, in the panel and as the journal's toast. Another
+ * account opens on its own first symbol.
+ */
+test('«سطوح» comes back to the symbol he last chose, for that account alone; a paste says the symbol it was saved under', async ({ page, context }, info) => {
+  const { accountId } = await boundAccount(page, `Levels symbol (${info.project.name})`)
+  const { accountId: other } = await boundAccount(page, `Levels other (${info.project.name})`)
+  const levelsOf = async (id: string): Promise<Page> => {
+    await openDayOf(page, id, localDay())
+    const [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
+    await panel.getByRole('tab', { name: 'Levels' }).click()
+    await expect(panel.locator('[data-levels-tab]')).toBeVisible()
+    return panel
+  }
+  const panel = await levelsOf(accountId)
+  const symbol = panel.getByLabel('Symbol')
+  const first = await symbol.inputValue()
+  const chosen = await symbol.locator('option').last().getAttribute('value')
+  if (chosen === null || chosen === first) throw new Error('the account offers two symbols at least')
+  await symbol.selectOption(chosen)
+
+  await page.evaluate((text) => navigator.clipboard.writeText(text), '3692')
+  await panel.locator('[data-levels-box]').focus()
+  await panel.keyboard.press('ControlOrMeta+V')
+  await expect(panel.locator('[data-levels-saved]')).toHaveText(`1 level(s) saved under ${chosen}`)
+  await expect(page.locator('[data-toast="levels-saved"]')).toContainText(`1 level(s) saved under ${chosen}`)
+
+  await panel.getByRole('tab', { name: 'Plans' }).click()
+  await panel.getByRole('tab', { name: 'Levels' }).click()
+  await expect(symbol).toHaveValue(chosen)
+  await panel.close()
+
+  const again = await levelsOf(accountId)
+  await expect(again.getByLabel('Symbol'), 'after a reload').toHaveValue(chosen)
+  await expect(again.locator('[data-level-row]')).toHaveCount(1)
+  await again.close()
+  await expect((await levelsOf(other)).getByLabel('Symbol'), 'another account’s own').toHaveValue(first)
+})
+
 test('«اندیکاتور» draws the switches the indicator declares; a press writes its login’s settings file; back to its inputs', async ({ page, context }, info) => {
   const { accountId, login, day } = await boundAccount(page, `Indicator (${info.project.name})`)
   playIndicator(login, day, 0)

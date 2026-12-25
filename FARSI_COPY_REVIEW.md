@@ -6829,7 +6829,7 @@ English is the source (O4). A symbol stays Latin and `ltr`-isolated, as everywhe
 | 2 | `everySymbol` | a call from before the release, which names no symbol and applies to every symbol of its day: «تاریخچهٔ ساختار» on a day naming more than one symbol | All symbols | همهٔ نمادها |
 | 4 | `notDefined` | the save's toast when the server refuses a symbol the account does not define (the POST's 400), in place of «ذخیره نشد» | This symbol is not defined on the account. | این نماد روی این حساب تعریف نشده است. |
 
-## 181. FAST-PLAN-1 — «پلن سریع», slides 7–9 (D-1229, D-1230) — **PROPOSED, 2026-12-25**; built in GATE 3, session 4
+## 181. FAST-PLAN-1 — «پلن سریع», slides 7–9 (D-1229, D-1230) — **APPROVED by the owner, as proposed** (chat 2026-12-25 19:27); built in GATE 3, session 4
 
 English is the source (O4). The three slides ask the plan form's own «لغو ساختاری» box, so every other word on them is §138's approved one: «لغو با لمس», «چرا», «ساعت انقضا», «ابطال بعد از پر شدن», «نوع ابطال», «سطح ابطال» and each refusal.
 
@@ -6838,7 +6838,7 @@ English is the source (O4). The three slides ask the plan form's own «لغو س
 | 1 | `optional` (`client/features/cards/kinds/plan/fast/locale/`) | one quiet line over each of the three slides he may pass empty | Optional | اختیاری |
 | 2 | `fromNow` | over the quick times under slide 8's box; each tile says its length in the approved units («30 دقیقه», «1 ساعت») and, at its end, the broker's HH:MM it writes | From now | از الان |
 
-## 182. HEATMAP-1 — «نقشهٔ عملکرد» (D-1233) — **PROPOSED, 2026-12-25**; built in GATE 3, session 5
+## 182. HEATMAP-1 — «نقشهٔ عملکرد» (D-1233), and the save's words of «سطوح» (D-1234) — **PROPOSED, 2026-12-25**; built in GATE 3, session 5
 
 English is the source (O4). `client/features/journal/heatmap/locale/`. The tooltip's weekdays are the simulator's approved ones in full («دوشنبه» …).
 
@@ -6855,3 +6855,4 @@ English is the source (O4). `client/features/journal/heatmap/locale/`. The toolt
 | 9 | `noStart` | a cell's tooltip in place of the percent, when the day has no balance to start from | No colour: this day has no balance to start from | بی‌رنگ: این روز بالانس شروع ندارد |
 | 10 | `notRead` | in the dialog, when the read fails; «دوباره امتحان کنید» follows it | The map was not read. | نقشهٔ عملکرد خوانده نشد. |
 | 11 | `grid` | the grid's accessible name | Days | روزها |
+| 12 | `levels.saved(n, symbol)` (`client/features/plan-lines/locale/`) | «سطوح»: under the box and as a toast, after a paste or a typed level is saved; `{symbol}` Latin | {n} level(s) saved under {symbol} | {n} سطح برای {symbol} ذخیره شد |

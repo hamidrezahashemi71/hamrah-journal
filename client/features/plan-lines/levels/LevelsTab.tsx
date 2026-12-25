@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } fro
 import type { ChartLevelsWrite } from '../../../../shared/schemas/chart-level.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Field, Select, TextArea, UNDO_TOAST_MS } from '../../../design/index.ts'
+import { Field, Select, TextArea, UNDO_TOAST_MS, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { readIndicator, readLevels, writeLevels } from '../chartApi.ts'
 import { PLAN_LINES_WORDS } from '../locale/index.ts'
@@ -11,6 +11,7 @@ import { createStatusPoll, type StatusPoll } from '../statusPoll.ts'
 import { boxPressOf, type KeptLine } from './box.ts'
 import { drawnLineOf, type ChartStatusRead } from './drawn.ts'
 import { KeptLines, LevelList } from './LevelList.tsx'
+import { readSymbolChoice, shownSymbolOf, writeSymbolChoice } from './symbolChoice.ts'
 import styles from './LevelsTab.module.css'
 
 type Operations = Partial<Pick<ChartLevelsWrite, 'add' | 'change' | 'remove' | 'revive'>>
@@ -25,6 +26,8 @@ type Operations = Partial<Pick<ChartLevelsWrite, 'add' | 'change' | 'remove' | '
  *   A write that does not reach the journal puts his whole text back, and says so (UX rule 4).
  * - **The list** is what the symbol's file carries now (`GET …/levels`): each row its kind, keep and remove; «برداشتن
  *   همه»; every removal undone for 15 s from one line here (the toast host is the journal, hidden behind MetaTrader).
+ * - **The symbol** is the one he last chose here, for this account and in this browser (D-1234): it decides where a paste is
+ *   written. A save says the symbol it went under — in the box's own line, and as the journal's toast.
  * - **Reads**: the levels on open, after each write and on the day's bus; the indicator's status on open, ~1.5 s after a
  *   write and every 5 s while shown (`statusPoll.ts`) — for «کشیده‌شده n از t». Its writes announce nothing on the day's
  *   bus (nothing the day view reads changes); the tab reads itself again.
@@ -33,11 +36,14 @@ export function LevelsTab({ accountId }: { readonly accountId: string }) {
   const words = useWords(PLAN_LINES_WORDS)
   const common = useWords(COMMON_WORDS)
   const levels = useResource((signal) => readLevels(accountId, signal), [accountId], { refetch: 'on-day-change' })
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<string | null>(() => readSymbolChoice(accountId, () => window.localStorage))
   const [text, setText] = useState('')
   const [kept, setKept] = useState<readonly KeptLine[]>([])
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<'box' | 'row' | null>(null)
+  /** The last save's own words, for as long as an undo stays. */
+  const [saved, setSaved] = useState<string | null>(null)
+  const say = useToast()
   const [undo, setUndo] = useState<readonly string[] | null>(null)
   const [charts, setCharts] = useState<readonly ChartStatusRead[] | null>(null)
   const poll = useRef<StatusPoll | null>(null)
@@ -58,9 +64,15 @@ export function LevelsTab({ accountId }: { readonly accountId: string }) {
     return () => { window.clearTimeout(timer) }
   }, [undo])
 
+  useEffect(() => {
+    if (saved === null) return
+    const timer = window.setTimeout(() => { setSaved(null) }, UNDO_TOAST_MS)
+    return () => { window.clearTimeout(timer) }
+  }, [saved])
+
   const data = levels.data
   const symbols = data?.symbols ?? []
-  const shown = symbols.find((one) => one.symbol === chosen) ?? symbols[0] ?? null
+  const shown = shownSymbolOf(symbols, chosen)
 
   /** One write of explicit operations on the symbol shown — true when the journal took it. */
   async function send(operations: Operations): Promise<boolean> {
@@ -89,8 +101,14 @@ export function LevelsTab({ accountId }: { readonly accountId: string }) {
     setText(read.text)
     setKept(read.kept)
     setFailure(null)
+    setSaved(null)
     if (read.adds.length === 0) return
-    if (await send({ add: [...read.adds] })) return
+    if (await send({ add: [...read.adds] })) {
+      const line = words.levels.saved(read.adds.length, shown.symbol) // the symbol it was sent under, not the one chosen since
+      setSaved(line)
+      say({ key: 'levels-saved', tone: 'success', text: line })
+      return
+    }
     setText(value)
     setKept([])
     setFailure('box')
@@ -102,6 +120,14 @@ export function LevelsTab({ accountId }: { readonly accountId: string }) {
     if (!done) setFailure('row')
     else if (removed !== null) setUndo(removed)
     else if (operations.revive !== undefined) setUndo(null)
+  }
+
+  function choose(symbol: string): void {
+    setChosen(symbol)
+    writeSymbolChoice(accountId, symbol, () => window.localStorage)
+    setUndo(null)
+    setKept([])
+    setSaved(null)
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
@@ -125,7 +151,7 @@ export function LevelsTab({ accountId }: { readonly accountId: string }) {
       {symbols.length > 1 && (
         <Field label={words.levels.symbol}>
           {({ id }) => (
-            <Select id={id} value={shown.symbol} onChange={(event) => { setChosen(event.currentTarget.value); setUndo(null); setKept([]) }}>
+            <Select id={id} value={shown.symbol} onChange={(event) => { choose(event.currentTarget.value) }}>
               {symbols.map((one) => <option key={one.symbol} value={one.symbol}>{one.symbol}</option>)}
             </Select>
           )}
@@ -146,6 +172,7 @@ export function LevelsTab({ accountId }: { readonly accountId: string }) {
         )}
       </Field>
       <KeptLines kept={kept} symbol={shown.symbol} />
+      {saved !== null && <p className={styles.line} role="status" data-levels-saved>{saved}</p>}
       {failure !== null && <p className={styles.failed} role="alert">{failure === 'box' ? words.levels.notSaved : words.ind.notSaved}</p>}
       <LevelList
         rows={shown.rows}
