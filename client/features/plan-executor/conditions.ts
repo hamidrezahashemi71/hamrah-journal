@@ -1,5 +1,5 @@
 import { brokerClockOf } from '../../../shared/plan-cancel.ts'
-import { decimalProblem, decimalsFor, formatScaled } from '../../../shared/price.ts'
+import { decimalProblem, decimalsFor, formatScaled, parsePriceToScaled } from '../../../shared/price.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { SendConditions } from '../../../shared/schemas/exec-send.ts'
 
@@ -60,6 +60,21 @@ export function conditionsOf(draft: ConditionsDraft): SendConditions {
     ...(draft.mode === 'until' && until !== '' ? { until } : {}),
     ...(price !== '' ? { cancel_price: price } : {}),
   }
+}
+
+/**
+ * **Whether two drafts ask the same of a live order** — the time as text, which has one spelling (HH:MM), the level as the
+ * price it reads to at the symbol's scale: «4160.5» over an order at 4160.50 is no change, and a press that changes nothing
+ * would cancel the order to send its twin (the owner's YES, 2026-12-24). A level that does not read is compared as typed:
+ * two texts that read to nothing are never one level.
+ */
+export function sameConditions(one: ConditionsDraft, other: ConditionsDraft, priceScale: number | null): boolean {
+  const asked = (draft: ConditionsDraft): string => {
+    const { cancel_price: price, ...time } = conditionsOf(draft)
+    const reads = price !== undefined && priceScale !== null && decimalProblem(price, priceScale) === null
+    return JSON.stringify([time, reads ? parsePriceToScaled(price, priceScale) : (price ?? null)])
+  }
+  return asked(one) === asked(other)
 }
 
 export type DraftProblem =

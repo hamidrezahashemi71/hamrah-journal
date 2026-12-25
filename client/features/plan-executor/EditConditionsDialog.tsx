@@ -14,7 +14,7 @@ import { isSim } from '../sim/simClock.ts'
 import { GateLine } from '../sizing/GateLine.tsx'
 import { readReplacePreview, replaceOrder, type Preflight, type ReplaceAnswer } from './api.ts'
 import { CancelConditions } from './CancelConditions.tsx'
-import { conditionsOf, draftOfOrder, draftProblems, type ConditionsDraft } from './conditions.ts'
+import { conditionsOf, draftOfOrder, draftProblems, sameConditions, type ConditionsDraft } from './conditions.ts'
 import { gateText } from './gateText.ts'
 import type en from './locale/en.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
@@ -67,7 +67,7 @@ export function EditConditionsDialog({ plan, order, initial, onClose }: {
   const priceScale = definitionFor(supply.instruments, plan.symbol)?.price_scale ?? null
   const askable = draftProblems(draft, priceScale).length === 0
   const asked = JSON.stringify(conditionsOf(draft))
-  const unchanged = asked === JSON.stringify(conditionsOf(draftOfOrder(order)))
+  const unchanged = sameConditions(draft, draftOfOrder(order), priceScale)
 
   useEffect(() => {
     if (!askable || outcome !== null) return undefined

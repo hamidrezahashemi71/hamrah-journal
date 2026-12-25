@@ -8,7 +8,7 @@ import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { LanguageContext } from '../../app/locale/useWords.ts'
 import { CancelConditions } from './CancelConditions.tsx'
 import { conditionText, kindText, priceWatchOf, warningText, watchText } from './conditionText.ts'
-import { conditionsOf, draftProblems, NO_CONDITIONS } from './conditions.ts'
+import { conditionsOf, draftOfOrder, draftProblems, NO_CONDITIONS, sameConditions } from './conditions.ts'
 import { statusText } from './gateText.ts'
 import en from './locale/en.ts'
 import fa from './locale/fa.ts'
@@ -45,6 +45,32 @@ describe('what the dialog asks', () => {
     expect(draftProblems({ ...NO_CONDITIONS, price: '0.00' }, 100)).toEqual([{ field: 'price', decimals: 2 }])
     expect(draftProblems({ ...NO_CONDITIONS, price: '4160.5' }, null)).toEqual([{ field: 'price', decimals: 0 }])
     expect(draftProblems({ ...NO_CONDITIONS, price: '4160.5', minutes: '30' }, 100)).toEqual([])
+  })
+})
+
+describe('a change of a live order’s conditions', () => {
+  // Red-proofs, this file alone: the level compared as typed; a level that does not read taken for the order's own.
+  const order = draftOfOrder({ expires_broker: '2026-11-17T12:52:00', cancel_price: '4160.50' })
+  const same = (over: Partial<typeof order>, scale: number | null = 100): boolean => sameConditions({ ...order, ...over }, order, scale)
+
+  it('the same price written another way is no change — nothing to cancel and send again', () => {
+    for (const price of ['4160.50', '4160.5', '4160.500', ' 4160.5 ']) expect(same({ price }), price).toBe(true)
+    const whole = draftOfOrder({ expires_broker: '2026-11-17T12:52:00', cancel_price: '4160.00' })
+    expect(sameConditions({ ...whole, price: '4160' }, whole, 100)).toBe(true)
+  })
+
+  it('another price, none, or another time is a change', () => {
+    for (const price of ['4160.51', '4160.05', '']) expect(same({ price }), price).toBe(false)
+    expect(same({ until: '12:53' })).toBe(false)
+    expect(same({ mode: 'minutes', minutes: '30' })).toBe(false)
+    expect(sameConditions({ ...order, price: '4160.50' }, { ...order, price: '' }, 100), 'a level where the order has none').toBe(false)
+  })
+
+  it('a level that does not read, or no scale to read it at, is compared as typed', () => {
+    expect(sameConditions({ ...order, price: '4160.505' }, { ...order, price: 'x' }, 100)).toBe(false)
+    expect(same({ price: '4160.505' })).toBe(false)
+    expect(same({ price: '4160.5' }, null)).toBe(false)
+    expect(same({}, null)).toBe(true)
   })
 })
 
