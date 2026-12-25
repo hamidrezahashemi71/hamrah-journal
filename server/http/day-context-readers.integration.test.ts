@@ -24,7 +24,7 @@ import { dayContextRoutes } from './day-context-routes.ts'
  * from before 0075 has no source and stays one of his.
  *
  * Red-proofs, each against this file alone: `prepBeside` back on `listDayContexts`; the suggestion's range read without
- * `referenceCalls`; `listReferenceDayContexts` written with `<>`.
+ * `referenceCalls`; `listReferenceDayContexts` written with `<>`; `prepBeside` on every symbol's calls (D-1222).
  */
 const DAY = '2026-11-12'
 const at = (hhmm: string): string => `${DAY}T${hhmm}:00+03:30`
@@ -77,6 +77,16 @@ describe('the prep trend', () => {
   it('and with no proposal either, to the indicator', () => {
     adopted('DOWN', '12:00')
     expect(trend()).toEqual({ trend: 'RANGE', from: 'INDICATOR' })
+  })
+
+  /** DAY-SYMBOLS-1 (D-1222): gold's run follows gold's call; a call on another symbol is not one of its day. */
+  it('stays on the run’s own symbol, whatever another symbol is called', () => {
+    const dow = (hhmm: string) => addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: DAY, context: 'UP', set_at: at(hhmm), note: '', source: 'OWNER', symbol: 'US30' })
+    dow('09:35')
+    expect(trend()).toEqual({ trend: 'RANGE', from: 'INDICATOR' })
+    owner('DOWN', '09:40')
+    dow('09:50')
+    expect(trend()).toEqual({ trend: 'DOWN', from: 'CALL' })
   })
 
   it('reads a call from before 0075 as his', () => {

@@ -7,7 +7,7 @@ import type { DayContext } from '../../../shared/schemas/day-context.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../../shared/schemas/guard-settings.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
-import { buildPlanSeed, panelLots, sizingInputsOf, type BuildInputs } from './buildSeed.ts'
+import { buildPlanSeed, panelLots, ruleNow, sizingInputsOf, type BuildInputs } from './buildSeed.ts'
 
 /**
  * **Which call a plan is graded and sized from** (UX-10B, D-1019; his plan-mode rulings of 2026-11-18): a prep level's plan
@@ -15,7 +15,8 @@ import { buildPlanSeed, panelLots, sizingInputsOf, type BuildInputs } from './bu
  * built from an analysis card included, follows the call in force, an adopted re-check too.
  *
  * Red-proofs, each against this file alone: `buildPlanSeed` on the inputs as given; `sizingInputsOf` returning its inputs
- * for a prep level (the weight and the lots then read the re-check).
+ * for a prep level (the weight and the lots then read the re-check). DAY-SYMBOLS-1 (D-1222), two more: `weightFor`, then
+ * `ruleNow`, reading every symbol's calls.
  */
 const ACCOUNT = '2f1a8e0e-a0d6-4ac3-b644-9d4e072fb803'
 const DAY = '2026-11-12'
@@ -90,5 +91,35 @@ describe('any other plan follows the call in force', () => {
   it('leaves the inputs as they were', () => {
     const given = inputs([OWNER_UP, RECHECK_DOWN])
     expect(sizingInputsOf(given, false)).toBe(given)
+  })
+})
+
+/**
+ * **A size and a grade follow their own symbol's call** (DAY-SYMBOLS-1, D-1222): gold up, the index down, made in either
+ * order. By his weights here a long with its structure is 1.00 and one against it 0.30.
+ */
+describe('each symbol by its own call', () => {
+  const INDEX_DOWN: DayContext = { ...OWNER_UP, id: '00000000-0000-4000-8000-0000000000c3', symbol: 'US500', context: 'DOWN', set_at: `${DAY}T09:41:00+03:30` }
+  const INDEX_FIRST: DayContext = { ...INDEX_DOWN, set_at: `${DAY}T09:39:00+03:30` }
+  const weigh = (calls: readonly DayContext[], symbol: string) => weightFor(weights(calls), { direction: 'LONG', symbol, drawdown: 'in-limit' })
+
+  it.each([['made after gold’s', [OWNER_UP, INDEX_DOWN]], ['made before gold’s', [INDEX_FIRST, OWNER_UP]]] as const)('the index’s call %s: a gold long weighs 1.00, an index long 0.30', (_label, calls) => {
+    expect(weigh(calls, 'XAUUSD')).toMatchObject({ applied_bp: 10_000 })
+    expect(weigh(calls, 'US500')).toMatchObject({ applied_bp: 3_000 })
+  })
+
+  it('a symbol with no call is unset, though another has one — and a call from before the symbols is every symbol’s', () => {
+    expect(weigh([INDEX_DOWN], 'XAUUSD')).toEqual(weigh([], 'XAUUSD'))
+    expect(weigh([{ ...INDEX_DOWN, symbol: null }], 'XAUUSD')).toMatchObject({ applied_bp: 3_000 })
+  })
+
+  it('the rule’s grade — a typed plan’s, a built one’s — is by the same call as its size', () => {
+    const calls = weights([OWNER_UP, INDEX_DOWN])
+    expect(ruleNow(calls, { symbol: 'XAUUSD', direction: 'LONG' })).toMatchObject({ alignment: 'WITH', grade: { rule: 'A' } })
+    expect(ruleNow(calls, { symbol: 'US500', direction: 'LONG' })).toMatchObject({ alignment: 'AGAINST', grade: { rule: 'C' } })
+  })
+
+  it('a gold plan built after a call on the index is the one built without it — its grade and its lots', () => {
+    expect(buildPlanSeed(ANALYSIS, 'LONG', inputs([OWNER_UP, INDEX_DOWN]), '').seed).toEqual(buildPlanSeed(ANALYSIS, 'LONG', inputs([OWNER_UP]), '').seed)
   })
 })

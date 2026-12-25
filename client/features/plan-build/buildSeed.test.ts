@@ -37,7 +37,7 @@ const SIZING: SizingStatus = { per_trade_minor: 100_000, rr_min_hundredths: 200,
 const watching = { state: 'watching', account_id: ACCOUNT, budget: BUDGET, sizing: SIZING, prop: null } as unknown as GuardStatus
 const RANGE_DAY: WeightInputs = {
   state: 'ready', settings: DEFAULT_GUARD_SETTINGS, newsActive: [], drawdownActive: false, newsLater: null,
-  calls: [{ id: '00000000-0000-4000-8000-0000000000c1', account_id: ACCOUNT, day: '2026-10-30', context: 'RANGE', note: null, set_at: '2026-10-30T09:00:00+03:30' }],
+  calls: [{ id: '00000000-0000-4000-8000-0000000000c1', account_id: ACCOUNT, day: '2026-10-30', symbol: 'XAUUSD', context: 'RANGE', note: null, set_at: '2026-10-30T09:00:00+03:30' }],
 } as unknown as WeightInputs
 const inputs = (more: Partial<BuildInputs> = {}): BuildInputs => ({
   accountId: ACCOUNT, settings: { ...DEFAULT_GUARD_SETTINGS, allowed_to_minute: 1_170 }, weights: RANGE_DAY, guard: watching, instruments: [GOLD], ...more,

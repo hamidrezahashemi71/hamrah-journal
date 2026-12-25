@@ -1,10 +1,7 @@
 import { useState } from 'react'
 
-import { alignmentOf, currentContext } from '../../../shared/day-context/alignment.ts'
-import { newsNear } from '../../../shared/day-context/weights.ts'
 import { familyOf } from '../../../shared/plan-build/derive.ts'
 import { entryFarOf, type EntryFar } from '../../../shared/plan-build/entry-far.ts'
-import { gradeByRule } from '../../../shared/plan-build/grade.ts'
 import { rulesOf } from '../../../shared/plan-build/rules.ts'
 import { sourcesOf, type FigureSources } from '../../../shared/plan-build/sources.ts'
 import { formatScaled } from '../../../shared/price.ts'
@@ -22,7 +19,7 @@ import type { PositionForm } from '../cards/risk/PositionForm.tsx'
 import { useWeightInputs } from '../day-context/useWeightInputs.ts'
 import { readGuardSettings } from '../live-guard/api.ts'
 import { readBuildInputs } from './api.ts'
-import { panelLots, sizingInputsOf } from './buildSeed.ts'
+import { panelLots, ruleNow, sizingInputsOf } from './buildSeed.ts'
 import { PLAN_BUILD_WORDS } from './locale/index.ts'
 import { prepLinkRefused } from './prepLink.ts'
 
@@ -31,7 +28,7 @@ import { prepLinkRefused } from './prepLink.ts'
  * save adds. Pure reads of the form's own state — the labels are compared, never stored as flags (`sourcesOf`).
  *
  * - **The grade** opens as the stored one on an edit, the built one from «ساخت #plan», and on a plan he types the
- *   rule's for the day's context and the news as the sizing panel reads them — until he picks one himself.
+ *   rule's for its symbol's structure and the news as the sizing panel reads them — until he picks one himself.
  * - **His grade moves the lots** while they are still the panel's (one source, D-837): the panel is asked again at the
  *   new grade's weight. Lots he typed are his and stay.
  * - **The derivation and the rules are written once**, on the create: an entry type that makes the plan SP2L writes
@@ -79,7 +76,7 @@ export function usePlanBuildForm({ card, seed, position, accountId, instruments 
 
   const { symbol, direction } = position
   const live = weights.state === 'ready' && symbol !== '' && symbol !== null && direction !== null
-    ? gradeByRule(alignmentOf(direction, currentContext(weights.calls)?.context ?? null), newsNear(symbol, weights.newsActive).state)
+    ? ruleNow(weights, { symbol, direction }).grade
     : null
   // The derivation is this plan's only while it is on the side and the symbol it was built for (`data-integrity-reviewer`):
   // turned over, it is said nowhere and sent nowhere — the plan is then his, as one he typed.

@@ -1,4 +1,4 @@
-import { alignmentOf, currentContext } from '../../../shared/day-context/alignment.ts'
+import { alignmentOf, callsFor, currentContext, type Alignment } from '../../../shared/day-context/alignment.ts'
 import { newsNear } from '../../../shared/day-context/weights.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import type { GuardStatus } from '../../../shared/live-guard/status.ts'
@@ -8,7 +8,7 @@ import { gradeByRule } from '../../../shared/plan-build/grade.ts'
 import { prepGradeOf } from '../../../shared/plan-build/prep-place.ts'
 import { rulesOf } from '../../../shared/plan-build/rules.ts'
 import { planSourcesOf } from '../../../shared/plan-build/sources.ts'
-import type { Grade } from '../../../shared/schemas/grade.ts'
+import type { Grade, RuleGrade } from '../../../shared/schemas/grade.ts'
 import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { SetupFamily } from '../../../shared/schemas/plan-sources.ts'
@@ -50,6 +50,17 @@ export const kFor = (family: SetupFamily, settings: GuardSettings): number => se
 export const sizingInputsOf = (inputs: BuildInputs, prepLevel: boolean): BuildInputs =>
   prepLevel ? { ...inputs, weights: referenceWeights(inputs.weights) } : inputs
 
+/**
+ * **The rule's grade of a plan now** (D-837): its side against the latest call **on its own symbol** (`callsFor`,
+ * DAY-SYMBOLS-1, D-1222), and that symbol's news. One place for the three that ask — a built plan, a typed one, a shadow
+ * signal's — so a plan is never graded by one symbol's structure and sized (`weightFor`) by another's.
+ */
+export function ruleNow(weights: WeightInputs, plan: { readonly symbol: string; readonly direction: 'LONG' | 'SHORT' }): { readonly alignment: Alignment; readonly grade: RuleGrade } {
+  const ready = weights.state === 'ready'
+  const alignment = alignmentOf(plan.direction, currentContext(ready ? callsFor(weights.calls, plan.symbol) : [])?.context ?? null)
+  return { alignment, grade: gradeByRule(alignment, ready ? newsNear(plan.symbol, weights.newsActive).state : 'unknown') }
+}
+
 /** The panel's lots for this position at this grade — null while the guard does not watch the account, or it sizes nothing. */
 export function panelLots(inputs: BuildInputs, plan: {
   readonly symbol: string
@@ -88,11 +99,9 @@ export function withPrepPlay(seed: CardSeed, facts: PlanBuildFacts, setups: read
 
 export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT', given: BuildInputs, body: string): Built {
   const inputs = sizingInputsOf(given, facts.after_trigger !== null)
-  const calls = inputs.weights.state === 'ready' ? inputs.weights.calls : []
-  const alignment = alignmentOf(direction, currentContext(calls)?.context ?? null)
-  const news = inputs.weights.state === 'ready' ? newsNear(facts.symbol, inputs.weights.newsActive).state : 'unknown'
+  const { alignment, grade: byRule } = ruleNow(inputs.weights, { symbol: facts.symbol, direction })
   // A prep level's plan on a day of his trend call: graded by where the level stands against the 09:30 close (UX-8 A4).
-  const rule = prepGradeOf(gradeByRule(alignment, news), facts, direction)
+  const rule = prepGradeOf(byRule, facts, direction)
   const family = familyOf(null, alignment)
   // A prep level's plan (PREP-1, R1): the level is the entry; the stop and the target wait for the trigger.
   const derivation = facts.after_trigger !== null && facts.entry !== null ? deriveAfterTrigger(facts.entry, direction) : derivePlan(facts, { direction, kHundredths: kFor(family, inputs.settings) })

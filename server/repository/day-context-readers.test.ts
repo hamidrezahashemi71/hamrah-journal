@@ -30,12 +30,12 @@ const READERS: Readonly<Record<string, string>> = {
   'server/analytics/columns/trades.ts': 'the dictionary’s words for those two columns',
   'client/features/day-context/ContextRow.tsx': 'IN FORCE — the pressed choice, its own symbol’s (DAY-SYMBOLS-1, D-1219)',
   'client/features/day-context/proposal.ts': 'IN FORCE — the 09:30 proposal’s press only while its own symbol’s call in force differs (DAY-SYMBOLS-1, D-1218)',
-  'client/features/day-context/weightInputs.ts': 'IN FORCE — the weight of a size; `referenceWeights` for a prep level’s',
+  'client/features/day-context/weightInputs.ts': 'IN FORCE — the weight of a size, by its own symbol’s call (DAY-SYMBOLS-1, D-1222); `referenceWeights` for a prep level’s',
   'client/features/calculator/ScratchCalculator.tsx': 'IN FORCE — the calculator’s weight',
   'client/features/live-trade/NextAddBlock.tsx': 'IN FORCE — the next add’s weight',
   'client/features/day-status/summary.ts': 'IN FORCE — the folded status line',
   'client/features/plan-build/buildSeed.ts': 'BY KIND — through `sizingInputsOf`: a prep level’s on the reference, an analysis-built plan’s in force',
-  'client/features/signals/signalSeed.ts': 'IN FORCE — a plan from a shadow signal is graded by the call in force now, as any plan but a prep level’s (UX-11 item 29, D-1052)',
+  'client/features/signals/signalSeed.ts': 'IN FORCE — a plan from a shadow signal is graded by its symbol’s call in force now (`ruleNow`), as any plan but a prep level’s (UX-11 item 29, D-1052)',
   'client/features/plan-build/usePlanBuildForm.ts': 'BY KIND — a typed plan’s rule grade in force; `chooseGrade` through `sizingInputsOf`',
   'client/features/routine/structure.ts': 'IN FORCE — the call the routine shows, the day’s symbol’s (DAY-SYMBOLS-1, D-1220); a different «تأیید» is his own new call',
   // Every call, as the record of the day.
@@ -46,7 +46,7 @@ const READERS: Readonly<Record<string, string>> = {
   'server/repository/day-symbols.ts': 'EVERY CALL — only the symbol each names, so a symbol called once stays a row of its day (DAY-SYMBOLS-1, D-1218)',
 }
 
-const READS_THE_CALLS = /\b(?:list(?:All|Reference)?DayContexts(?:Between)?|contextAt|currentContext|weightFor)\s*\(/
+const READS_THE_CALLS = /\b(?:list(?:All|Reference)?DayContexts(?:Between)?|contextAt|currentContext|weightFor|ruleNow)\s*\(/
 const READS_THE_REFERENCE = /\blistReferenceDayContexts\s*\(/
 
 describe('every reader of the day’s calls has decided', () => {

@@ -1,4 +1,4 @@
-import { alignmentOf, currentContext, referenceCalls } from '../../../shared/day-context/alignment.ts'
+import { alignmentOf, callsFor, currentContext, referenceCalls } from '../../../shared/day-context/alignment.ts'
 import { sizeWeight, type SizeWeight, type WeightSettings } from '../../../shared/day-context/weights.ts'
 import type { GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
@@ -45,13 +45,14 @@ export function referenceWeights(inputs: WeightInputs): WeightInputs {
 }
 
 /**
- * The weight of one size now: its direction against the day's latest call. Null until the inputs are ready. `grade` is
+ * The weight of one size now: its direction against the latest call **on its own symbol** (DAY-SYMBOLS-1, D-1222) — another
+ * symbol's call weighs nothing here. Null until the inputs are ready. `grade` is
  * a plan's own (PLAN-3, D-837) — absent, the rule's.
  */
 export function weightFor(inputs: WeightInputs, size: { readonly direction: 'LONG' | 'SHORT'; readonly symbol: string; readonly drawdown: 'here' | 'in-limit'; readonly grade?: Grade | null }): SizeWeight | null {
   if (inputs.state !== 'ready') return null
   return sizeWeight({
-    alignment: alignmentOf(size.direction, currentContext(inputs.calls)?.context ?? null),
+    alignment: alignmentOf(size.direction, currentContext(callsFor(inputs.calls, size.symbol))?.context ?? null),
     symbol: size.symbol, settings: inputs.settings, newsActive: inputs.newsActive, drawdownActive: inputs.drawdownActive, drawdown: size.drawdown,
     ...(size.grade === undefined ? {} : { grade: size.grade }),
   })

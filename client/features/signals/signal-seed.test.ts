@@ -23,7 +23,7 @@ const SIGNAL: Signal = {
 }
 const RANGE_NOW = {
   state: 'ready', settings: DEFAULT_GUARD_SETTINGS, newsActive: [], drawdownActive: false, newsLater: null,
-  calls: [{ id: '00000000-0000-4000-8000-0000000000c1', account_id: ACCOUNT, day: '2026-11-20', context: 'RANGE', note: null, set_at: '2026-11-20T12:06:00+03:30' }],
+  calls: [{ id: '00000000-0000-4000-8000-0000000000c1', account_id: ACCOUNT, day: '2026-11-20', symbol: 'XAUUSD', context: 'RANGE', note: null, set_at: '2026-11-20T12:06:00+03:30' }],
 } as unknown as WeightInputs
 const inputs = (more: Partial<BuildInputs> = {}): BuildInputs => ({
   accountId: ACCOUNT, settings: DEFAULT_GUARD_SETTINGS, weights: RANGE_NOW, guard: null, instruments: [GOLD], ...more,
@@ -53,7 +53,14 @@ describe('signalSeed', () => {
   })
 
   it('grades by the call in force now — a call against its side grades it as against', () => {
-    const up = { ...RANGE_NOW, calls: [{ id: '00000000-0000-4000-8000-0000000000c2', account_id: ACCOUNT, day: '2026-11-20', context: 'UP', note: null, set_at: '2026-11-20T16:42:00+03:30' }] } as unknown as WeightInputs
+    const up = { ...RANGE_NOW, calls: [{ id: '00000000-0000-4000-8000-0000000000c2', account_id: ACCOUNT, day: '2026-11-20', symbol: 'XAUUSD', context: 'UP', note: null, set_at: '2026-11-20T16:42:00+03:30' }] } as unknown as WeightInputs
     expect(signalSeed(SIGNAL, inputs({ weights: up }), '').grade).toBe(gradeByRule('AGAINST', 'none').rule)
+  })
+
+  /** DAY-SYMBOLS-1 (D-1222): a later call on another symbol neither grades nor hides gold's own. Red-proof: `ruleNow` on every call. */
+  it('grades by its own symbol’s call, whatever another symbol was called after it', () => {
+    const later = { id: '00000000-0000-4000-8000-0000000000c3', account_id: ACCOUNT, day: '2026-11-20', symbol: 'US500', context: 'UP', note: null, set_at: '2026-11-20T16:42:00+03:30' }
+    const both = { ...RANGE_NOW, calls: [...(RANGE_NOW as unknown as { calls: object[] }).calls, later] } as unknown as WeightInputs
+    expect(signalSeed(SIGNAL, inputs({ weights: both }), '').grade).toBe(gradeByRule('RANGE', 'none').rule)
   })
 })
