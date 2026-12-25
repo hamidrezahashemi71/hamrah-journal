@@ -41,6 +41,9 @@ describe('FORMAT.md', () => {
     // His ruling of 2026-12-15 15:10 (BATCH 10 session 2's found 1): a folder the journal stopped writing keeps its files' last
     // header — never marked ENDED — so the document says, in one sentence, that a file is judged by its own write time (D-1196).
     expect(text).toContain('A file the journal no longer writes — in a folder it has stopped writing to, or after it closed — keeps the status it was\nlast written with: judge every file by its own `written_at`, never by its status alone.')
+    // D-1225: which symbols have files, and which facts are the account's — a reader of two files must not add them up.
+    expect(text).toContain('are the whole account’s, the same in every file of the login: count\nthem once.')
+    expect(text).toContain('An order placed in MetaTrader by hand does not make a file by itself.')
     expect(text).not.toMatch(/claude|chatgpt|\bgpt|gemini|openai|anthropic|tradingview|telegram|\bAI\b|seconds old|two minutes|2 minutes|120 s/i)
   })
 

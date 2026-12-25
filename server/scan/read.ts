@@ -1,4 +1,5 @@
 import { brokerUnixOfStamp } from '../../shared/broker-clock.ts'
+import { callsFor } from '../../shared/day-context/alignment.ts'
 import { dayEndMs, dayMinuteMs, effectiveEndMs, type DayEdge } from '../../shared/day-pause/rule.ts'
 import { definitionFor } from '../../shared/instrument-definition.ts'
 import { isMarketClosedDay } from '../../shared/market-closed.ts'
@@ -76,7 +77,7 @@ export function readJournalParts(db: Db, calendar: CalendarSource, spot: DaySpot
     trades: tradesOf(db, account, edge.day, news, plays),
     levels: levelsOf(db, account.id, edge.day, spot.symbol.name),
     signals: signalsOf(db, account.id, signals.filter((one) => one.symbol === spot.symbol.name), links),
-    dayCalls: callsOf(db, account.id, edge.day),
+    dayCalls: callsOf(db, account.id, edge.day, spot.symbol.name),
     news: newsOf(calendar, account, spot, news),
   }
 }
@@ -113,7 +114,7 @@ function tradeOf({ fact, card, priceScale, closedAt, namedAfterClose }: DayTrade
   }]
 }
 
-/** The 09:30 prep's levels of the day's symbol — the latest run of the day, as the indicator wrote it. */
+/** The 09:30 prep's levels of the file's symbol — the latest run of the day, as the indicator wrote it. */
 function levelsOf(db: Db, accountId: string, day: string, symbol: string): JournalParts['levels'] {
   const run = listPrepRunsOfDay(db, accountId, day).filter((one) => one.symbol === symbol).at(-1)
   if (run === undefined) return null
@@ -129,11 +130,15 @@ function signalsOf(db: Db, accountId: string, signals: ReturnType<typeof listSig
   return signals.map((one) => ({ brokerTime: one.signal_time, side: one.side, entryScaled: one.e1_scaled, stopScaled: one.sl_scaled, targetScaled: one.tp_scaled, status: one.status, planRef: planOf(one.id) }))
 }
 
-/** EVERY call of the day, as the record of it — the proposal and his calls, never a call's note. */
-function callsOf(db: Db, accountId: string, day: string): JournalParts['dayCalls'] {
-  const proposal = getContextProposal(db, accountId, day)
+/**
+ * The file's symbol's calls of the day, every one of them (D-1225) — its own and any that names no symbol (`callsFor`),
+ * never a call's note; and the proposal only when it is this symbol's.
+ */
+function callsOf(db: Db, accountId: string, day: string, symbol: string): JournalParts['dayCalls'] {
+  const read = getContextProposal(db, accountId, day)
+  const proposal = read?.symbol === symbol ? read : null
   // A call's source is null only on one made before 0075 — never one of today's.
-  const calls = listDayContexts(db, accountId, day).flatMap((call) => (call.source === null ? [] : [{ context: call.context, setAtMs: Date.parse(call.set_at), source: call.source }]))
+  const calls = callsFor(listDayContexts(db, accountId, day), symbol).flatMap((call) => (call.source === null ? [] : [{ context: call.context, setAtMs: Date.parse(call.set_at), source: call.source }]))
   return { proposal: proposal === null ? null : { label: proposal.label, computedAtMs: Date.parse(proposal.computed_at) }, calls }
 }
 

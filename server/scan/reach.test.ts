@@ -24,7 +24,7 @@ const importsOf = (text: string): { names: string[]; from: string }[] =>
 /** Every import of the module from outside it — the whole of what it reaches. */
 const ALLOWED = new Set([
   '@hono/zod-validator', 'hono', 'node:fs', 'node:path', 'zod',
-  '../../shared/broker-clock.ts', '../../shared/day-pause/rule.ts', '../../shared/instrument-definition.ts', '../../shared/live-guard/status.ts',
+  '../../shared/broker-clock.ts', '../../shared/day-context/alignment.ts', '../../shared/day-pause/rule.ts', '../../shared/instrument-definition.ts', '../../shared/live-guard/status.ts',
   '../../shared/market-closed.ts', '../../shared/modules/areas/scan.ts', '../../shared/news/news-alerts.ts', '../../shared/plan-cancel.ts',
   '../../shared/price.ts', '../../shared/quote.ts', '../../shared/scan/bars-csv.ts', '../../shared/scan/bars.ts', '../../shared/scan/consent.ts',
   '../../shared/scan/facts.ts', '../../shared/scan/format-doc.ts', '../../shared/scan/schema.ts', '../../shared/scan/state.ts',

@@ -127,9 +127,9 @@ export interface JournalFacts {
   readonly day: DayFacts
   readonly plans: readonly PlanFacts[]
   readonly trades: readonly TradeFacts[]
-  /** The day's prep levels, at the day's symbol's scale. */
+  /** The day's prep levels of the file's symbol, at its scale. */
   readonly levels: { readonly computedAtBrokerTime: number; readonly items: readonly { readonly kind: PrepLevelKind; readonly priceScaled: number }[] } | null
-  /** The day's shadow signals, at the day's symbol's scale. */
+  /** The day's shadow signals of the file's symbol, at its scale. */
   readonly signals: readonly {
     readonly brokerTime: number; readonly side: Direction; readonly entryScaled: number; readonly stopScaled: number; readonly targetScaled: number
     readonly status: z.infer<typeof SignalStatusSchema>; readonly planRef: string | null
