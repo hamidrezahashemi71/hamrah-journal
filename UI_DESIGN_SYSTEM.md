@@ -661,7 +661,7 @@ Source: `client/features/journal/heatmap/HeatmapButton.tsx`, `client/features/jo
   from the page's start edge, so in Farsi the newest week is on the left. A month's name stands over the week its first day
   is in. Narrower than the grid, the grid scrolls in its own box with the weekdays held; the dialog and the page do not.
 - **A cell's colour** is the day's result over that day's start balance (his ruling), its side the money's own sign, its
-  strength one of five — the same edges on both sides:
+  strength one of five — the same edges on both sides (his, 2026-12-25):
 
   | step | percent of the day's start | tokens |
   |---|---|---|
@@ -669,7 +669,7 @@ Source: `client/features/journal/heatmap/HeatmapButton.tsx`, `client/features/jo
   | 2 | from 0.25 % | `--heat-profit-2` / `--heat-loss-2` (38 %) |
   | 3 | from 0.5 % | `--heat-profit-3` / `--heat-loss-3` (56 %) |
   | 4 | from 1 % | `--heat-profit-4` / `--heat-loss-4` (76 %) |
-  | 5 | from 2 % | `--heat-profit-5` / `--heat-loss-5` (the colour itself) |
+  | 5 | from 1.5 % | `--heat-profit-5` / `--heat-loss-5` (the colour itself) |
 
   A flat day is `--heat-flat`, filled; a day with no trade an empty outline; a day with no start balance to measure by a
   dashed outline, and its tooltip says why. No number in a cell.

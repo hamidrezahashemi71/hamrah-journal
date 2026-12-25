@@ -23,10 +23,10 @@ const heat = (over: Partial<HeatDay> = {}): HeatDay => ({ day: D, trades_n: 3, w
 const html = (element: ReactElement): string => renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(DirectionProvider, { dir: 'ltr' }, element)))
 
 describe('a cell’s strength', () => {
-  it('steps at 0.25, 0.5, 1 and 2 percent, the same on either side', () => {
-    const steps = [0, 24, 25, 49, 50, 99, 100, 199, 200, 5_000].map(stepOf)
+  it('steps at 0.25, 0.5, 1 and 1.5 percent, the same on either side', () => {
+    const steps = [0, 24, 25, 49, 50, 99, 100, 149, 150, 5_000].map(stepOf)
     expect(steps).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
-    expect([-24, -25, -50, -100, -200].map(stepOf)).toEqual([1, 2, 3, 4, 5])
+    expect([-24, -25, -50, -100, -150].map(stepOf)).toEqual([1, 2, 3, 4, 5])
   })
 
   it('takes its side from the money: a loss that rounds to 0.00% is a loss, not a flat day', () => {

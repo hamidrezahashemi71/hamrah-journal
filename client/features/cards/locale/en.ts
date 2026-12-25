@@ -44,7 +44,7 @@ const en = {
     editTitle: (label: string): string => `Edit ${label.toLowerCase()}`,
     recordTitle: (label: string): string => `Record the ${label.toLowerCase()}`,
     add: (label: string): string => `Add ${label}`,
-    /** The slides' way in, and their dialog's name (FAST-PLAN-1) — §179, PROPOSED; «پلن سریع» is his. */
+    /** The slides' way in, and their dialog's name (FAST-PLAN-1) — §179, APPROVED; «پلن سریع» is his. */
     fast: (label: string): string => `Fast ${label.toLowerCase()}`,
     record: (label: string): string => `Record the ${label.toLowerCase()}`,
     deleteTitle: (label: string): string => `Delete this ${label.toLowerCase()}?`,

@@ -1,4 +1,4 @@
-/** «پلن سریع»'s own words (FAST-PLAN-1) — `FARSI_COPY_REVIEW.md` §179, PROPOSED, and §181, APPROVED. Every field, row and refusal it reuses keeps the main form's. */
+/** «پلن سریع»'s own words (FAST-PLAN-1) — `FARSI_COPY_REVIEW.md` §179 and §181, APPROVED. Every field, row and refusal it reuses keeps the main form's. */
 const en = {
   /** The two step icons' names. */
   previous: 'Previous',

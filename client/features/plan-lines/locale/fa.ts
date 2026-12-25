@@ -33,7 +33,7 @@ const words: Words<typeof en> = {
     box: 'سطوح — بنویسید یا بچسبانید: یک قیمت یا یک بازه، سپس معنایش', // §157 rows 2–4 (row 4 in Claude's words, his word), 10–18
     keys: 'Enter روی چارت می‌گذارد · Shift+Enter خط تازه',
     unread: (n) => `${String(n)} خط خوانده نشد — همین‌جا درست کنید، بعد Enter`,
-    saved: (n, symbol) => `${String(n)} سطح برای ${symbol} ذخیره شد`, // §182 row 12, PROPOSED 2026-12-25
+    saved: (n, symbol) => `${String(n)} سطح برای ${symbol} ذخیره شد`, // §182 row 12, APPROVED 2026-12-25
     onChart: (n) => `روی چارت (${String(n)})`,
     drawn: (n, total, age) => `کشیده‌شده ${String(n)} از ${String(total)} · ${age} پیش`,
     removeAll: 'برداشتن همه',

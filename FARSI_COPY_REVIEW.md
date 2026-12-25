@@ -6803,7 +6803,7 @@ English is the source (O4). Rows 10–16 and 18–20 are rows of the send dialog
 
 **Reused, not new** (approved strings, said where these clauses need them): S8's «حساب دیگری» row (`wrongLogin`) for a terminal on another login; S4's «بودجهٔ روز نامعلوم است» (`budgetUnknown`) for a leg of the symbol whose risk is not known; S3's exit-cost row (`exitCostUnknown`) for an order whose commission is not known; «نامعلوم — نگهبان روز را نخوانده» (`noFacts`) for S10 when the guard is not judging; «خرید» / «فروش» for `{side}`.
 
-## 179. FAST-PLAN-1 — «پلن سریع», slides 1–6 and the send (D-1213, D-1214) — **PROPOSED, 2026-12-18** (row 1's «پلن سریع» is the owner's own, his brief of 2026-12-17 14:02; shown to him in GATE 2 session 4's report); built in GATE 2, session 4
+## 179. FAST-PLAN-1 — «پلن سریع», slides 1–6 and the send (D-1213, D-1214) — **APPROVED by the owner, as proposed** (chat 2026-12-25; proposed 2026-12-18; row 1's «پلن سریع» is the owner's own, his brief of 2026-12-17 14:02; shown to him in GATE 2 session 4's report); built in GATE 2, session 4
 
 English is the source (O4). Everything else a slide says is the main form's, the send dialog's or the pause's approved wording, reused: the fields' names, «خرید» / «فروش», the plays, the rows, the refusal of a figure finer than the symbol, «افزودن پلن».
 
@@ -6838,7 +6838,7 @@ English is the source (O4). The three slides ask the plan form's own «لغو س
 | 1 | `optional` (`client/features/cards/kinds/plan/fast/locale/`) | one quiet line over each of the three slides he may pass empty | Optional | اختیاری |
 | 2 | `fromNow` | over the quick times under slide 8's box; each tile says its length in the approved units («30 دقیقه», «1 ساعت») and, at its end, the broker's HH:MM it writes | From now | از الان |
 
-## 182. HEATMAP-1 — «نقشهٔ عملکرد» (D-1233), and the save's words of «سطوح» (D-1234) — **PROPOSED, 2026-12-25**; built in GATE 3, session 5
+## 182. HEATMAP-1 — «نقشهٔ عملکرد» (D-1233), and the save's words of «سطوح» (D-1234) — **APPROVED by the owner** (chat 2026-12-25), row 9 with his words «موجودی اول روز» for «بالانس شروع»; built in GATE 3, session 5
 
 English is the source (O4). `client/features/journal/heatmap/locale/`. The tooltip's weekdays are the simulator's approved ones in full («دوشنبه» …).
 
@@ -6852,7 +6852,7 @@ English is the source (O4). `client/features/journal/heatmap/locale/`. The toolt
 | 6 | `best / worst` | over the grid | Best day / Worst day | بهترین روز / بدترین روز |
 | 7 | `counts` | a cell's tooltip, second line | 3 trades · 2 won · 1 lost | 3 معامله · 2 برد · 1 باخت |
 | 8 | `noTrade` | a cell's tooltip on a day with no trade | No trade | بدون معامله |
-| 9 | `noStart` | a cell's tooltip in place of the percent, when the day has no balance to start from | No colour: this day has no balance to start from | بی‌رنگ: این روز بالانس شروع ندارد |
+| 9 | `noStart` | a cell's tooltip in place of the percent, when the day has no balance to start from | No colour: this day has no balance to start from | بی‌رنگ: این روز موجودی اول روز ندارد |
 | 10 | `notRead` | in the dialog, when the read fails; «دوباره امتحان کنید» follows it | The map was not read. | نقشهٔ عملکرد خوانده نشد. |
 | 11 | `grid` | the grid's accessible name | Days | روزها |
 | 12 | `levels.saved(n, symbol)` (`client/features/plan-lines/locale/`) | «سطوح»: under the box and as a toast, after a paste or a typed level is saved; `{symbol}` Latin | {n} level(s) saved under {symbol} | {n} سطح برای {symbol} ذخیره شد |

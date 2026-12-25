@@ -46,7 +46,7 @@ const en = {
     timed: (at: string): string => `The day is paused until ${at} — no new plan until then.`,
     open: 'The day is paused — no new plan until you resume.',
     kept: 'Your text is kept.',
-    /** The fast plan's way in, once his day is over (FAST-PLAN-1) — §179, PROPOSED; made of two approved sentences. */
+    /** The fast plan's way in, once his day is over (FAST-PLAN-1) — §179, APPROVED; made of two approved sentences. */
     ended: 'The day is over — no plan is sent until the trading day ends.',
   },
   /** One quiet line on a #trade opened by hand inside a pause (ruled; §156 row 28). */
