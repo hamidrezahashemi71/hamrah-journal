@@ -6,17 +6,24 @@ import { stopIsOnLosingSide } from '../../../../../../shared/schemas/card-rules.
  *
  * - **One forward step**: the next icon, Enter and a pasted price are the same step. A slide whose answer is refused — or not
  *   given — stays and says why; nothing is skipped in silence.
- * - **The last step is the plan's**: from the target, the plan's checks are asked; with one that fails the risk slide opens
- *   with those rows alone, else the plan is saved. From the risk slide the plan is saved whatever its rows say — a ✖ warns,
- *   and the send dialog judges every gate again (D-769).
+ * - **From the target, the plan's checks are asked**: with one that fails the risk slide opens with those rows alone, else the
+ *   optional slides. The risk slide is left whatever its rows say — a ✖ warns, and the send dialog judges every gate again (D-769).
+ * - **The three optional slides** (7–9, D-1229): each may be passed empty. The last press is open on all three; the last one
+ *   goes on by itself only once it is filled. Whichever way he ends, an answer refused anywhere takes him to its slide.
  */
 export const ASKED = ['symbol', 'side', 'entry', 'stop', 'target'] as const
 export type AskedSlide = (typeof ASKED)[number]
+/** The «لغو ساختاری» box's three parts, one a slide: the cancel and its reason, the expiry, the invalidation. */
+export const OPTIONAL = ['cancel', 'expiry', 'invalidation'] as const
+export type OptionalSlide = (typeof OPTIONAL)[number]
 /** `risk` — the plan form's risk-and-size block, only when a check fails. */
-export type SlideId = AskedSlide | 'risk'
+export type SlideId = AskedSlide | 'risk' | OptionalSlide
+/** Every slide in the order it is walked; `risk` is passed over when nothing fails. */
+const WALK = [...ASKED, 'risk', ...OPTIONAL] as const satisfies readonly SlideId[]
+export const isOptional = (at: SlideId): at is OptionalSlide => OPTIONAL.some((slide) => slide === at)
 
 /** Why each slide cannot be left yet — the form's own words — or null once its answer is taken. */
-export type Refused = Readonly<Record<AskedSlide, string | null>>
+export type Refused = Readonly<Record<SlideId, string | null>>
 
 /** What he has answered so far, as the form's draft holds it — with the side only once he pressed one. */
 export interface Answers {
@@ -43,6 +50,10 @@ export function refusedOf(answers: Answers, found: Readonly<Record<string, strin
     entry: price('entry_price_scaled', entryScaled),
     stop: price('stop_price_scaled', stopScaled) ?? (wrongSide ? words.stopSide : null),
     target: price('target_price_scaled', targetScaled),
+    risk: found.risk_pct_bp ?? found.volume_lots_hundredths ?? null,
+    cancel: found.structural_cancel_price_scaled ?? found.structural_cancel_reason ?? null,
+    expiry: found.plan_expiry_broker_minute ?? null,
+    invalidation: found.invalidation_kind ?? found.invalidation_level_scaled ?? null,
   }
 }
 
@@ -51,7 +62,7 @@ export interface FastState {
   /** Which way the last step went — the side the slide comes in from. */
   readonly way: 'forward' | 'back'
   /** The slide that refused a step, said under its answer until he changes it. */
-  readonly said: AskedSlide | null
+  readonly said: SlideId | null
   /** The target is in and the plan's checks are being asked. */
   readonly judging: boolean
   /** The rows the risk slide shows: those that failed when it opened, and any that failed since — each keeps its place. */
@@ -63,7 +74,9 @@ export const FIRST: FastState = { at: 'symbol', way: 'forward', said: null, judg
 export type FastEvent =
   | { readonly type: 'forward' }
   | { readonly type: 'back' }
-  /** A price was pasted: the forward step, on a price slide alone — a figure pasted on the risk slide saves nothing. */
+  /** The last press: the plan as it stands, from an optional slide — the ones after it are left as they are. */
+  | { readonly type: 'send' }
+  /** A figure was pasted: the forward step, on a slide of one box alone — on the others it is a change like any other. */
   | { readonly type: 'pasted' }
   /** He changed an answer: what was said of the old one goes, and so does a judging of it. */
   | { readonly type: 'changed' }
@@ -78,29 +91,42 @@ export interface FastStep {
   readonly save: boolean
 }
 
-const PRICES: readonly SlideId[] = ['entry', 'stop', 'target']
+const ONE_BOX: readonly SlideId[] = ['entry', 'stop', 'target', 'expiry']
 const stay = (state: FastState): FastStep => ({ state, save: false })
 const open = (state: FastState, at: SlideId, way: FastState['way']): FastStep => stay({ ...state, at, way, said: null, judging: false })
 
-export function stepFast(state: FastState, event: FastEvent, refused: Refused): FastStep {
+/** The end of the slides: the plan is saved, or the first answer refused — perhaps by an earlier one he changed since — is shown. */
+function finish(state: FastState, refused: Refused): FastStep {
+  const first = WALK.find((slide) => refused[slide] !== null)
+  if (first === undefined) return { state: { ...state, said: null }, save: true }
+  return stay({ ...state, at: first, way: first === state.at ? state.way : 'back', said: first })
+}
+
+/** @param filled whether the last slide holds an invalidation: empty, a step forward from it goes nowhere — the last press is his. */
+export function stepFast(state: FastState, event: FastEvent, refused: Refused, filled = false): FastStep {
   switch (event.type) {
     case 'changed':
       return stay({ ...state, said: null, judging: false })
     case 'resume':
       return open(state, event.at, 'forward')
     case 'back':
-      return state.at === 'symbol' ? stay(state) : open(state, state.at === 'risk' ? 'target' : (ASKED[ASKED.indexOf(state.at) - 1] ?? 'symbol'), 'back')
-    case 'judged':
+      if (state.at === 'symbol') return stay(state)
+      return open(state, state.at === 'cancel' && state.rows.length === 0 ? 'target' : (WALK[WALK.indexOf(state.at) - 1] ?? 'symbol'), 'back')
+    case 'judged': {
       if (!state.judging) return stay(state)
-      if (event.failing.length === 0) return { state: { ...state, judging: false }, save: true }
-      return stay({ ...state, at: 'risk', way: 'forward', judging: false, rows: event.failing })
+      const judged = { ...state, rows: event.failing }
+      if (event.failing.length === 0 && refused.risk === null) return open(judged, 'cancel', 'forward')
+      return stay({ ...open(judged, 'risk', 'forward').state, said: refused.risk === null ? null : 'risk' })
+    }
+    case 'send':
+      return isOptional(state.at) ? finish(state, refused) : stay(state)
     case 'pasted':
-      return PRICES.includes(state.at) ? stepFast(state, { type: 'forward' }, refused) : stay(state)
+      return ONE_BOX.includes(state.at) ? stepFast(state, { type: 'forward' }, refused, filled) : stay({ ...state, said: null })
     case 'forward': {
       if (state.judging) return stay(state)
-      if (state.at === 'risk') return { state, save: true }
       if (refused[state.at] !== null) return stay({ ...state, said: state.at })
-      if (state.at !== 'target') return open(state, ASKED[ASKED.indexOf(state.at) + 1] ?? 'target', 'forward')
+      if (state.at === 'invalidation') return filled ? finish(state, refused) : stay(state)
+      if (state.at !== 'target') return open(state, WALK[WALK.indexOf(state.at) + 1] ?? state.at, 'forward')
       // An answer he went back and changed may have refused a later one (the side turned over, the stop now beyond the entry).
       const first = ASKED.find((slide) => refused[slide] !== null)
       return first === undefined ? stay({ ...state, said: null, judging: true }) : stay({ ...state, at: first, way: 'back', said: first })
@@ -115,17 +141,17 @@ export const keptRows = (rows: readonly string[], failing: readonly string[]): r
 }
 
 /**
- * **Whether the last press is open** — from the target's slide on, with the three prices read (the owner, 2026-12-17: "enabled
- * once the target is in"). Not before: the 1R target fills itself as soon as the stop is typed, and he has not seen it yet.
+ * **Whether the last press is open** — on the three optional slides, with the three prices read (the owner, 2026-12-25: "enabled
+ * from slide 7", which replaced "once the target is in"). Not before: the target's own step asks the checks first.
  */
 export function lastPressOpen(at: SlideId, prices: { readonly entryScaled: number | null; readonly stopScaled: number | null; readonly targetScaled: number | null }): boolean {
-  return (at === 'target' || at === 'risk') && prices.entryScaled !== null && prices.stopScaled !== null && prices.targetScaled !== null
+  return isOptional(at) && prices.entryScaled !== null && prices.stopScaled !== null && prices.targetScaled !== null
 }
 
 /** The side he pressed, as the draft keeps it: the form's own draft always holds one (Long), pressed or not. */
 export const SIDE_PICKED = 'fastSide'
 
-/** Where a draft resumes: its first slide with no answer, else the target — the texts as typed, judged again on screen. */
+/** Where a draft resumes: its first slide with no answer, else the target — the texts as typed, judged again before the optional three. */
 export function resumeAt(values: Readonly<Record<string, string | undefined>>): AskedSlide {
   const blank = (key: string): boolean => (values[key] ?? '').trim() === ''
   if (blank('symbol')) return 'symbol'
@@ -143,18 +169,18 @@ export interface Caret {
 
 /**
  * **← / → walk the slides from a box only at the edge of its text** — inside it they move the caret, and over a selection they
- * close it, as everywhere. Prices run left to right on both pages, so the edge is the key's own side.
+ * close it, as everywhere. A price runs left to right on both pages; «چرا» runs as its words do, and Persian starts on the right.
  */
-export function atEdge(key: string, caret: Caret | null): boolean {
+export function atEdge(key: string, caret: Caret | null, text: 'ltr' | 'rtl' = 'ltr'): boolean {
   if (caret === null) return true
   if (caret.start !== caret.end) return false
-  return key === 'ArrowLeft' ? caret.start === 0 : caret.start === caret.length
+  return key === (text === 'rtl' ? 'ArrowRight' : 'ArrowLeft') ? caret.start === 0 : caret.start === caret.length
 }
 
-/** **An arrow walks and never saves**: forward from the last question it does nothing — the last step is a press, Enter or a paste. */
+/** **An arrow walks and never saves**: forward from the last slide, filled or not, it does nothing — that step is a press or Enter. */
 export function arrowStep(at: SlideId, way: 1 | -1): FastEvent | null {
   if (way === -1) return { type: 'back' }
-  return ASKED.slice(0, -1).some((slide) => slide === at) ? { type: 'forward' } : null
+  return at === 'invalidation' ? null : { type: 'forward' }
 }
 
 /** The tile ↑ or ↓ reaches from this one — the slide's tiles in one line, stopping at its ends; null for any other key. */

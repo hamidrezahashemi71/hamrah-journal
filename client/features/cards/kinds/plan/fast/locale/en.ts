@@ -1,4 +1,4 @@
-/** «پلن سریع»'s own words (FAST-PLAN-1) — `FARSI_COPY_REVIEW.md` §179, PROPOSED. Every field, row and refusal it reuses keeps the main form's. */
+/** «پلن سریع»'s own words (FAST-PLAN-1) — `FARSI_COPY_REVIEW.md` §179 and §181, PROPOSED. Every field, row and refusal it reuses keeps the main form's. */
 const en = {
   /** The two step icons' names. */
   previous: 'Previous',
@@ -11,6 +11,8 @@ const en = {
   send: 'Send to MetaTrader',
   /** While the plan's checks are read, after the target — the send dialog's own words. */
   checking: 'Checking the gates…',
+  /** Over each of the three slides he may pass empty. */
+  optional: 'Optional',
   /** The plan is saved and its send dialog did not open by itself: a filter hides the card, or the page was slow. */
   notOpened: 'The plan is saved, but its send dialog did not open — press «MetaTrader» on its card.',
 }

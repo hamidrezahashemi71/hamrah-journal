@@ -16,14 +16,16 @@ import { PLAN_EXECUTOR_WORDS } from '../../../../plan-executor/locale/index.ts'
 import { usePlanFormState } from '../usePlanFormState.ts'
 import { FastPlan } from './FastPlan.tsx'
 import { FAST_PLAN_WORDS } from './locale/index.ts'
-import { SIDE_PICKED } from './slides.ts'
+import { OptionalSlide } from './OptionalSlide.tsx'
+import { OPTIONAL, SIDE_PICKED, type OptionalSlide as Optional } from './slides.ts'
 
 /**
  * **The slides make the card the form makes** (FAST-PLAN-1, D-1213) — static markup (D-034). What each layout hands the one save is
  * caught as it is handed, and asked for its payload: the same prices, size, play, rules and 1R mark, column for column.
  *
  * Red-proofs, this file alone: a payload of the slides' own; a side drawn as chosen before he pressed one; the send press
- * open on the first slide; the last press named a send where the account only saves.
+ * open on the first slide; the last press named a send where the account only saves;
+ * an optional slide showing another's part, or a refusal it was not handed.
  */
 const handed = vi.hoisted(() => ({ props: [] as CardFormSaveProps[] }))
 vi.mock('../../../useCardFormSave.ts', async (original) => {
@@ -96,6 +98,28 @@ describe('the last press says what it does', () => {
       const { send, checking } = FAST_PLAN_WORDS[language]
       expect({ send, checking }).toEqual({ send: PLAN_EXECUTOR_WORDS[language].send, checking: PLAN_EXECUTOR_WORDS[language].checking })
     }
+  })
+})
+
+describe('the three optional slides', () => {
+  const OWN = { cancel: 'data-plan-cancel-why', expiry: 'data-plan-cancel-expiry', invalidation: 'data-chips="plan-invalidation-kind"' } as const
+  function Part({ at, errors }: { at: Optional; errors: Readonly<Record<string, string>> }) {
+    return createElement(OptionalSlide, { at, box: usePlanFormState(propsOf('part', TYPED)).box, errors, onChanged: () => undefined })
+  }
+  const part = (at: Optional, errors: Readonly<Record<string, string>> = {}): string => markupOf(createElement(Part, { at, errors }))
+
+  it.each([...OPTIONAL])('«%s» is its own part of the form’s box and no other, and says he may pass it', (at) => {
+    const markup = part(at)
+    expect(OPTIONAL.filter((one) => markup.includes(OWN[one]))).toEqual([at])
+    expect(markup).toContain('اختیاری')
+    expect(markup).not.toContain('role="alert"')
+  })
+
+  it.each([
+    ['cancel', 'structural_cancel_price_scaled'], ['cancel', 'structural_cancel_reason'], ['expiry', 'plan_expiry_broker_minute'],
+    ['invalidation', 'invalidation_kind'], ['invalidation', 'invalidation_level_scaled'],
+  ] as const)('«%s» says what its column %s was refused for', (at, column) => {
+    expect(part(at, { [column]: 'گفته شد' })).toContain('گفته شد')
   })
 })
 

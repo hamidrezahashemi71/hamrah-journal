@@ -12,12 +12,17 @@ import type { PlanFormState } from '../usePlanFormState.ts'
 import { AskedSlide } from './AskedSlide.tsx'
 import styles from './FastPlan.module.css'
 import { FAST_PLAN_WORDS } from './locale/index.ts'
-import { arrowStep, ASKED, atEdge, tileFrom, type SlideId } from './slides.ts'
+import { OptionalSlide } from './OptionalSlide.tsx'
+import { arrowStep, ASKED, atEdge, isOptional, OPTIONAL, tileFrom, type SlideId } from './slides.ts'
 import { useFastSteps, type PlanChecks } from './useFastSteps.ts'
+
+/** A hairline a question; the risk block is a correction, not one of them. */
+const TRACK: readonly SlideId[] = [...ASKED, ...OPTIONAL]
 
 /**
  * **«پلن سریع» — the plan form as slides** (FAST-PLAN-1, D-1213; the owner's brief, 2026-12-17): the symbol, the side and the play,
- * the entry, the stop, the target, one at a time — the risk block only when a check fails — then «ارسال به متاتریدر». **A second
+ * the entry, the stop, the target, one at a time — the risk block only when a check fails — then the structural cancel, the expiry
+ * and the invalidation, each optional, and «ارسال به متاتریدر» beside them (slides 7–9, D-1229). **A second
  * layout of one form**: its state, its payload, its draft and its save are `usePlanFormState` and `useCardFormSave`, the very
  * ones the main form uses, so the card it makes is the card the main form makes — and no rule of a plan is written here.
  *
@@ -37,8 +42,9 @@ export function FastPlan({ plan, sends, checks, riskWith }: {
   const kindLabel = useKindLabel()
   const rtl = useDirection() === 'rtl'
   const chord = useSaveChord()
-  const { state, rows, save, sidePicked, step, said, open, onPasted, onSymbol, onSide } = useFastSteps(plan, sends, checks)
+  const { state, rows, save, sidePicked, step, said, refusals, open, ended, onPasted, onSymbol, onSide } = useFastSteps(plan, sends, checks)
   const slide = useFocusAsked(state.at)
+  const last = useRef<HTMLButtonElement>(null)
 
   const onKeyDown = (event: KeyboardEvent<HTMLFormElement>): void => {
     chord.onKeyDown(event)
@@ -46,11 +52,13 @@ export function FastPlan({ plan, sends, checks, riskWith }: {
     const box = event.target instanceof HTMLInputElement ? event.target : null
     if (event.key === 'Enter' && (box !== null || event.repeat)) {
       event.preventDefault() // a held Enter is one press: it never answers the slide after the one it was pressed on
-      if (!event.repeat) saveByChord(event.currentTarget)
+      if (event.repeat) return
+      if (ended) last.current?.focus() // an empty last slide: Enter brings him to the last press, and the press stays his
+      else saveByChord(event.currentTarget)
       return
     }
     const way = dayStepOf(event.key, rtl ? 'rtl' : 'ltr')
-    if (way !== null && atEdge(event.key, box === null ? null : { start: box.selectionStart, end: box.selectionEnd, length: box.value.length })) {
+    if (way !== null && atEdge(event.key, box === null ? null : { start: box.selectionStart, end: box.selectionEnd, length: box.value.length }, box === null || getComputedStyle(box).direction !== 'rtl' ? 'ltr' : 'rtl')) {
       event.preventDefault()
       const walk = arrowStep(state.at, way)
       if (walk !== null) step(walk)
@@ -71,27 +79,29 @@ export function FastPlan({ plan, sends, checks, riskWith }: {
     else step({ type: 'changed' })
   }
 
-  // What the form refused that no slide asks — a save never fails in silence — and the pause's own line.
-  const line = save.birth.line ?? Object.values(plan.errors)[0]
+  // What the form refused that no slide asks — a save never fails in silence — the risk block's own refusal, and the pause's line.
+  const line = save.birth.line ?? (state.at === 'risk' ? said : undefined) ?? Object.values(plan.errors)[0]
 
   return (
     <form
       ref={chord.form} className={styles.form} data-fast-plan={state.at} onKeyDown={onKeyDown}
-      onSubmit={(event) => { event.preventDefault(); step({ type: 'forward' }) }}
+      onSubmit={(event) => { event.preventDefault(); step({ type: ended ? 'send' : 'forward' }) }}
     >
       <DraftNotice prompt={save.draft.prompt} onAccept={save.draft.accept} onDismiss={save.draft.dismissNotice} onDiscard={save.draft.discard} />
       <div className={styles.track} aria-hidden="true">
-        {ASKED.map((id, index) => <span key={id} className={styles.step} data-done={state.at === 'risk' || index <= ASKED.indexOf(state.at) ? '' : undefined} />)}
+        {TRACK.map((id, index) => <span key={id} className={styles.step} data-done={index <= TRACK.indexOf(state.at === 'risk' ? 'target' : state.at) ? '' : undefined} />)}
       </div>
       <div ref={slide} key={state.at} className={styles.slide} data-slide={state.at} data-way={state.way} onInput={onInput}>
         {state.at === 'risk'
           ? riskWith(rows)
-          : <AskedSlide at={state.at} plan={plan} sidePicked={sidePicked} error={said} onSymbol={onSymbol} onSide={onSide} onChanged={() => { step({ type: 'changed' }) }} />}
+          : isOptional(state.at)
+            ? <OptionalSlide at={state.at} box={plan.box} errors={refusals} onChanged={() => { step({ type: 'changed' }) }} />
+            : <AskedSlide at={state.at} plan={plan} sidePicked={sidePicked} error={said} onSymbol={onSymbol} onSide={onSide} onChanged={() => { step({ type: 'changed' }) }} />}
       </div>
       <ActionRow ground="dialog" message={line === undefined ? undefined : <p className={styles.error} role="alert" data-form-refusal>{line}</p>}>
         <Tooltip text={fast.previous}><Button variant="ghost" aria-label={fast.previous} disabled={state.at === 'symbol' || save.saving} data-fast-previous onClick={() => { step({ type: 'back' }) }}><Arrow towards="start" /></Button></Tooltip>
-        <Tooltip text={fast.next}><Button variant="ghost" aria-label={fast.next} disabled={save.saving || state.judging} data-fast-next onClick={() => { step({ type: 'forward' }) }}><Arrow towards="end" /></Button></Tooltip>
-        <Button variant="primary" disabled={!open || save.saving} aria-disabled={save.birth.shut || undefined} data-fast-send onClick={() => { step({ type: 'forward' }) }}>
+        <Tooltip text={fast.next}><Button variant="ghost" aria-label={fast.next} disabled={save.saving || state.judging || ended} data-fast-next onClick={() => { step({ type: 'forward' }) }}><Arrow towards="end" /></Button></Tooltip>
+        <Button ref={last} variant="primary" disabled={!open || save.saving} aria-disabled={save.birth.shut || undefined} data-fast-send onClick={() => { step({ type: 'send' }) }}>
           {save.saving ? words.form.saving : state.judging ? fast.checking : sends ? fast.send : words.kinds.add(kindLabel)}
         </Button>
       </ActionRow>

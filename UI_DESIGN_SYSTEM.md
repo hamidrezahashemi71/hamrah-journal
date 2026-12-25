@@ -1294,14 +1294,15 @@ Source: `client/features/trade-context/ContextAsk.tsx`, `client/features/trade-c
   the questions on a #plan or a #live.
 
 ### The fast plan — a form asked one slide at a time (FAST-PLAN-1)
-Source: `client/features/cards/kinds/plan/fast/FastPlan.tsx`, `client/features/cards/kinds/plan/fast/AskedSlide.tsx`, `client/features/cards/kinds/plan/fast/Tiles.tsx`, `client/features/cards/kinds/plan/fast/slides.ts`, `client/features/cards/FastWayInButton.tsx`
+Source: `client/features/cards/kinds/plan/fast/FastPlan.tsx`, `client/features/cards/kinds/plan/fast/AskedSlide.tsx`, `client/features/cards/kinds/plan/fast/OptionalSlide.tsx`, `client/features/cards/kinds/plan/fast/Tiles.tsx`, `client/features/cards/kinds/plan/fast/slides.ts`, `client/features/cards/FastWayInButton.tsx`
 - **A second layout of one form, never a second form** (D-1210, D-1213): the slides draw the plan form's own boxes over its own
   state, draft and save. A rule of a plan is never written on a slide. Another kind that wants slides adds `Slides` to its
   registry row and reuses `slides.ts`'s shape.
 - **The way in**: the `zap` icon, no label, right after its kind in the day's bar, and the key `F` (its tooltip says both);
   `aria-disabled` with the reason while the day is paused or over — and while the day loads, never `disabled`: the slides give
   the focus back to it, and a disabled button drops it and leaves its tooltip standing.
-- **One question per slide** (P4) in a `Dialog`: the symbol; the play over the side; the entry; the stop; the target. Above, a
+- **One question per slide** (P4) in a `Dialog`: the symbol; the play over the side; the entry; the stop; the target; then the three he may pass
+  empty. Above, a
   hairline per question, filled to this one (decoration). The slide's height is reserved, so the buttons stay under the hand.
 - **`Tiles`** — a radio group whose choice is a press: 44 px, `--border-control`; the chosen one by a filled ring, the raised
   ground and weight, never colour (law 1). One tile in the Tab order; ↑ / ↓ walk them, Enter chooses. A side is never pre-chosen.
@@ -1309,10 +1310,14 @@ Source: `client/features/cards/kinds/plan/fast/FastPlan.tsx`, `client/features/c
   Its notes stand side by side with a gap («1R خودکار», «2R: …»).
 - **A step**: a pasted price the box accepts, Enter, a pressed tile or the next icon — one forward step. A refused answer stays
   and says why under itself (`role="alert"`). ← / → walk the slides by the page's direction, from a box only at the edge of
-  its text, and never save.
+  its text (its own direction: «چرا» starts on the right in Persian), and never save.
 - **The risk slide** comes only when a check fails: the form's own risk-and-size block with the failing rows alone, each
   turning to its tick in place; no line about the rows that are not there.
-- **The last press** (`primary`) is shut until the target is in: «ارسال به متاتریدر» saves and opens the send dialog, where
+- **The three optional slides** (D-1229) — the structural cancel and «چرا», the expiry, the invalidation: the form's own parts
+  (`plan-cancel`), one a slide, under a quiet «اختیاری». Each is passed empty; a refused answer stays, as everywhere. The last,
+  empty, has nowhere to go on to: its next icon is shut and Enter brings the focus to the last press; filled, a step forward is
+  the last press. A figure pasted moves on only where the slide has one box.
+- **The last press** (`primary`) is shut until the first optional slide: «ارسال به متاتریدر» saves and opens the send dialog, where
   «ارسال» stays his (E-1); «افزودن پلن» where the account only saves.
 - **Motion**: a slide comes in from the side the step went to, 150 ms on `--ease-out`, mirrored by direction; none under
   `prefers-reduced-motion`.

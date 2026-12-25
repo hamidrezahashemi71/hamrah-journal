@@ -6828,3 +6828,11 @@ English is the source (O4). A symbol stays Latin and `ltr`-isolated, as everywhe
 | 1 | `rowName(symbol)` (`client/features/day-context/locale/`) | a symbol's row's accessible name, on a day naming more than one symbol; `{symbol}` Latin | Day structure of {symbol} | ساختار روز {symbol} |
 | 2 | `everySymbol` | a call from before the release, which names no symbol and applies to every symbol of its day: «تاریخچهٔ ساختار» on a day naming more than one symbol | All symbols | همهٔ نمادها |
 | 4 | `notDefined` | the save's toast when the server refuses a symbol the account does not define (the POST's 400), in place of «ذخیره نشد» | This symbol is not defined on the account. | این نماد روی این حساب تعریف نشده است. |
+
+## 181. FAST-PLAN-1 — «پلن سریع», slides 7–9 (D-1229, D-1230) — **PROPOSED, 2026-12-25**; built in GATE 3, session 4
+
+English is the source (O4). The three slides ask the plan form's own «لغو ساختاری» box, so every other word on them is §138's approved one: «لغو با لمس», «چرا», «ساعت انقضا», «ابطال بعد از پر شدن», «نوع ابطال», «سطح ابطال» and each refusal.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `optional` (`client/features/cards/kinds/plan/fast/locale/`) | one quiet line over each of the three slides he may pass empty | Optional | اختیاری |

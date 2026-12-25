@@ -13,7 +13,7 @@ import { newCardButton } from './kind-row.ts'
  * **«پلن سریع» on screen** (FAST-PLAN-1, D-1213, D-1214) — the owner's journey of 2026-12-17: a plan taken by pasting alone, to the send
  * dialog, whose «Send» stays his. What a step does, the price rule, the rows and the saved columns are held by their unit
  * tests; this spec holds what only a browser shows: the paste that moves on, the focus, the dialog that opens by itself for
- * the new card, the risk slide that opens and clears, and the icon on the day's one-row bar.
+ * the new card, the risk slide that opens and clears, the three optional slides filled and passed (D-1229), and the icon on the day's one-row bar.
  *
  * Nothing here can send: the run has no guard and no EA, and the spec counts the requests to the send route — none.
  *
@@ -74,23 +74,43 @@ for (const [width, height, language] of [[1280, 720, 'en'], [1280, 720, 'fa'], [
     await toEntry(page, 'LONG')
     await paste(page, '4150.00')
     await at(page, 'stop')
-    await expect(dialog.locator('[data-fast-send]'), 'shut until the target is in').toBeDisabled()
     await paste(page, '4140.00')
     await at(page, 'target')
     await expect(box(page), 'the 1R target the form works out').toHaveValue('4160.00')
-    const [auto, two] = await Promise.all(['[data-source="AUTO_1R"]', '[data-two-r]'].map((note) => slideOf(page).locator(note).boundingBox()))
-    if (auto == null || two == null) throw new Error('a note of the target is not laid out')
-    expect(Math.max(two.x - (auto.x + auto.width), auto.x - (two.x + two.width)), '«1R» does not run into the 2R price').toBeGreaterThanOrEqual(8)
+    await expect(slideOf(page).locator('[data-source="AUTO_1R"]')).toBeVisible()
+    await expect(slideOf(page).locator('[data-two-r]')).toBeVisible()
+    // Both in one frame: the slide is still coming in, and two readings a frame apart are of two places.
+    const gap = await slideOf(page).evaluate((slide) => {
+      const [auto, two] = ['[data-source="AUTO_1R"]', '[data-two-r]'].map((note) => slide.querySelector(note)?.getBoundingClientRect())
+      return auto === undefined || two === undefined ? null : Math.max(two.left - auto.right, auto.left - two.right)
+    })
+    expect(gap, '«1R» does not run into the 2R price').toBeGreaterThanOrEqual(8)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'nothing runs off the side').toBe(true)
     await paste(page, '4170.00')
 
-    // Nothing fails, so no risk slide: the plan is saved and its send dialog opens by itself — and waits for him.
+    // Nothing fails, so no risk slide: the three he may pass empty, the last press open on them all.
+    await at(page, 'cancel')
+    await expect(dialog.locator('[data-fast-send]')).toBeEnabled()
+    await paste(page, '4180.00')
+    await at(page, 'cancel')
+    await slideOf(page).locator('[data-plan-cancel-why]').fill('سقف روز')
+    await page.keyboard.press('Enter')
+    await at(page, 'expiry')
+    await paste(page, '23:30')
+    await at(page, 'invalidation')
+    await expect(box(page)).toBeFocused()
+    await box(page).fill('4139.00')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'nor off the tallest slide').toBe(true)
+    await page.keyboard.press('Enter')
+
+    // The last one filled: the plan is saved and its send dialog opens by itself — and waits for him.
     await expect(dialog.locator('[data-send-gate]')).toHaveCount(10)
     await expect(dialog.locator('[data-executor-preview]')).toContainText('4150.00')
     await expect(dialog.locator('[data-executor-confirm]'), 'the confirm is his').toBeVisible()
     const cards = await cardsOf(page, accountId, day)
     expect(cards).toHaveLength(1)
     expect(cards[0]).toMatchObject({ kind: 'PLAN', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000 })
+    expect(cards[0]).toMatchObject({ structural_cancel_price_scaled: 418_000, structural_cancel_reason: 'سقف روز', plan_expiry_broker_minute: 1410, invalidation_kind: 'M5_CLOSE_BEYOND', invalidation_level_scaled: 413_900 })
 
     // One `Esc`: no tooltip stands open behind the dialog to take it, and the focus goes back to where he began.
     await page.keyboard.press('Escape')
@@ -132,7 +152,11 @@ test('only what fails opens the risk block, its row turns to a tick there, and t
   await box(page).fill('2.00')
   await expect(rows.first(), 'the same row, fixed, in its place').toHaveAttribute('data-gate-mark', 'pass')
   await expect(rows).toHaveCount(1)
-  await page.getByRole('dialog').locator('[data-fast-send]').click()
+  const send = page.getByRole('dialog').locator('[data-fast-send]')
+  await expect(send, 'shut until the first optional slide').toBeDisabled()
+  await page.getByRole('dialog').locator('[data-fast-next]').click()
+  await at(page, 'cancel')
+  await send.click()
   await expect(page.getByRole('dialog').locator('[data-send-gate]')).toHaveCount(10)
   expect((await cardsOf(page, accountId, day))[0]).toMatchObject({ volume_lots_hundredths: 1, risk_pct_bp: 200 })
 })
@@ -147,6 +171,15 @@ test('the card is the main form’s card, column for column — and with the swi
   await page.keyboard.press('ControlOrMeta+A')
   await page.keyboard.type('4138.00')
   await expect(page.getByRole('dialog').locator('[data-fast-send]')).toHaveText('Add Plan')
+  // Enter alone from here: the three passed empty, then the last press, which it brings him to and does not make for him.
+  for (const slide of ['cancel', 'expiry', 'invalidation']) {
+    await page.keyboard.press('Enter')
+    await at(page, slide)
+    await expect(box(page)).toBeFocused()
+  }
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog').locator('[data-fast-send]')).toBeFocused()
+  expect(await cardsOf(page, accountId, day), 'nothing is saved yet').toHaveLength(0)
   await page.keyboard.press('Enter')
   await dialogClosed(page)
   await expect(toastOf(page, 'fast-plan-send')).toHaveCount(0)

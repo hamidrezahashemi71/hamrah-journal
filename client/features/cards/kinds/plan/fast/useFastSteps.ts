@@ -15,6 +15,8 @@ export interface PlanChecks {
   readonly failing: readonly string[]
 }
 
+const NOTHING_SAID: Readonly<Record<string, string>> = {}
+
 /**
  * **What «پلن سریع» knows beyond the plan form's own state** (FAST-PLAN-1, D-1213): the slide he is on, whether he pressed a side, and
  * the one save — `useCardFormSave`, the main form's, with the form's payload and draft handed to it untouched. What a step does
@@ -54,10 +56,12 @@ export function useFastSteps(plan: PlanFormState, sends: boolean, checks: PlanCh
 
   // Each slide's answer, judged by the form's own check (`plan.check`) — its sentence where it has one, else what is missing.
   const { draft, symbol } = plan.position
-  const refused = refusedOf({ ...draft, symbol, sidePicked }, plan.check().errors, { ...risk.liveEntry, ...fast })
+  const found = plan.check().errors
+  const refused = refusedOf({ ...draft, symbol, sidePicked }, found, { ...risk.liveEntry, ...fast })
+  const filled = plan.box.columns().invalidation_level_scaled !== null
 
   function step(event: FastEvent): void {
-    const next = stepFast(state, event, refused)
+    const next = stepFast(state, event, refused, filled)
     setState(next.state)
     if (next.save) void save.submit()
   }
@@ -79,8 +83,12 @@ export function useFastSteps(plan: PlanFormState, sends: boolean, checks: PlanCh
     state, rows, save, sidePicked, step,
     /** Why this slide was not left, once a step was refused; undefined otherwise. */
     said: state.said === state.at ? (refused[state.at] ?? undefined) : undefined,
+    /** The same by column, for a slide of more than one box; none until a step was refused. */
+    refusals: state.said === state.at ? found : NOTHING_SAID,
     /** The last press is open. */
     open: lastPressOpen(state.at, draft) && !state.judging,
+    /** The last slide, empty: there is nothing to go on to but the last press. */
+    ended: state.at === 'invalidation' && !filled && refused.invalidation === null,
     /** A price was pasted into this slide's box. */
     onPasted: (): void => { answer('pasted') },
     onSymbol: (symbol: string): void => { plan.position.setSymbol(symbol); answer('forward') },
