@@ -40,7 +40,7 @@ export function SymbolRiskRows({ rows, accountBp, onType, children }: {
   )
 
   return (
-    <fieldset className={`${settings.section} ${settings.form} ${styles.group}`} data-symbol-risk-block>
+    <fieldset className={`${settings.section} ${settings.form}`} data-symbol-risk-block>
       <legend className={`${settings.legend} ${settings.legendHint}`}>{words.title}<InfoHint text={words.hint} /></legend>
       {rows.length === 0 ? children : rows.map((row) => {
         const verdict = rowVerdict(row.texts, accountBp)

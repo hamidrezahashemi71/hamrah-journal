@@ -1,13 +1,7 @@
-/* «ریسک هر نماد» (RISK-FRAME-1, D-1207): a group of its own after «قوانین پراپ», ruled off as it is. */
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: var(--space-3) 0 0;
-  border: 0;
-  border-block-start: 1px solid var(--border-control);
-}
+/*
+ * «ریسک هر نماد» (RISK-FRAME-1, D-1207): what stands inside the block. Its frame and inner margin are the settings page's own
+ * (`Settings.module.css`'s `.section`), as every block beside it wears them — never taken off here.
+ */
 
 /* One symbol: its name over its two boxes, which share the width and wrap where it is narrow. */
 .row {
