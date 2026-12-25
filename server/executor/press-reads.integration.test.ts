@@ -48,7 +48,7 @@ let serial = 0
 const order = (planId: string, more: Partial<ExecutorOrder>): ExecutorOrder => insertExecutorOrder(temp.db, {
   id: `wait${String(++serial).padStart(4, '0')}`, account_id: account.id, plan_card_id: planId, login: LOGIN, status: 'SENT', refusal: null, retcode: null, risk_minor: 5_200,
   expires_broker: '2026-10-12T13:00:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
-  cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null,
+  cancel_retcode: null, cancel_try: null, part: null, part_of: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null,
   expiry_kind: 'SPECIFIED', ended_broker: null, ended_cause: null, expires_at: at(60), replaces: null, last_ack_n: 0, created_at: at(-1), updated_at: at(-1), ...more,
 })
 

@@ -4,6 +4,7 @@ import { cardBefore0087 } from './cards-before-0087.ts'
 
 export { CARD_COLUMNS_OF_0087 } from './cards-before-0087.ts' // with this file's, for `fixtures.ts` — at 250
 export { CARD_COLUMNS_OF_0091 } from './cards-before-0091.ts'
+export { CARD_COLUMNS_OF_0096 } from './cards-before-0096.ts'
 
 /**
  * 0079's three (PLAN-CANCEL-1A): a #plan's structural cancel, its reason, and its own expiry on the broker's clock.

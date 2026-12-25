@@ -26,6 +26,7 @@ const COLUMN_LIST = [
   'cancel_retcode', // 0083, EXEC-CANCEL-1
   'cancel_try', // 0085, EXEC-CANCEL-2 — a backup carries it, so a restore never resets a chain's count
   'doubt', 'settled_by', 'settled_at', // 0086, EXEC-SENT-1 — a settlement's SQL is `executor-settles.ts`'s
+  'part', 'part_of', // 0096, PLAN-PARTS-2
   'last_ack_n', 'created_at', 'updated_at',
 ] as const
 export const COLUMNS = COLUMN_LIST.join(', ')
@@ -227,19 +228,4 @@ export function countExecutorTickets(db: Db, accountId: string): number {
 export function listAllExecutorOrders(db: Db): ExecutorOrder[] {
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM executor_orders ORDER BY account_id, created_at, id`).all()
   return rows.map(rowOf)
-}
-
-/**
- * A row as it was, by a restore — first without the order it replaced (0078): the file's order is no promise that the
- * order replaced comes first (a clock stepped back between two sends), so every row goes in, then each pair
- * (`putBackReplaced`), inside the restore's one transaction (data-integrity-reviewer's M1).
- */
-export function putBackExecutorOrder(db: Db, order: ExecutorOrder): void {
-  insertExecutorOrder(db, { ...order, replaces: null })
-}
-
-/** The order a row replaced, put back once every row of the file is in — the table's trigger judges the pair then. */
-export function putBackReplaced(db: Db, order: Pick<ExecutorOrder, 'id' | 'replaces'>): void {
-  if (order.replaces === null) return
-  db.prepare('UPDATE executor_orders SET replaces = ? WHERE id = ?').run(order.replaces, order.id)
 }

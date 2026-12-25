@@ -97,6 +97,7 @@ export const COLUMN_NAMES = [
   'structural_cancel_price_scaled', 'structural_cancel_reason', 'plan_expiry_broker_minute', // 0079
   'day_tack', // 0087
   'moved_to_index', 'moved_to_at', // 0091
+  'target2_price_scaled', 'part1_lots_hundredths', // 0096
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

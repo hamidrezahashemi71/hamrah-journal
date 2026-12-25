@@ -190,7 +190,7 @@ describe('Z9 — his two rows of 2026-11-24 heal from MetaTrader’s history at 
     bought = createCard(temp.db, makeCard(accountId, { ...card, direction: 'LONG', entry_price_scaled: 361_760, stop_price_scaled: 360_960, target_price_scaled: 363_360, volume_lots_hundredths: 10, occurred_at: '2026-11-24T14:33:00+03:30', mt5_ticket: 'ORDER:405771851' }), BY_OWNER).id
     const common = {
       account_id: accountId, login: LOGIN, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null,
-      cancel_refusal: null, cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null,
+      cancel_refusal: null, cancel_retcode: null, cancel_try: null, part: null, part_of: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null,
       expiry_kind: 'SPECIFIED', ended_cause: null, replaces: null, last_ack_n: 1,
     } as const
     insertExecutorOrder(temp.db, {

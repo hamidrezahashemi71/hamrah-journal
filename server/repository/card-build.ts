@@ -23,7 +23,7 @@ const NO_BUILD: Readonly<Record<(typeof PLAN_WRITE_ONCE_COLUMNS)[number], null>>
   Object.fromEntries(PLAN_WRITE_ONCE_COLUMNS.map((column) => [column, null])) as Record<(typeof PLAN_WRITE_ONCE_COLUMNS)[number], null>,
 )
 
-type Levels = Pick<Card, 'direction' | 'symbol' | 'entry_price_scaled' | 'structural_cancel_price_scaled' | 'invalidation_kind' | 'invalidation_level_scaled'>
+type Levels = Pick<Card, 'direction' | 'symbol' | 'entry_price_scaled' | 'structural_cancel_price_scaled' | 'invalidation_kind' | 'invalidation_level_scaled' | 'target2_price_scaled'>
 
 /**
  * The merged row to validate, and whether its derivation is cleared with it — **after the plan's levels are judged as a
@@ -45,7 +45,7 @@ export function unbuiltIfMoved<Row extends Pick<Card, (typeof BUILD_INPUTS)[numb
  *   "at or below" would turn "at or above" with no word from him;
  * - **another symbol under a level the patch does not name** — a level is a price at the old symbol's scale. The form
  *   always sends the box's five columns, re-read at the new symbol's scale where he sees them; this guards every other
- *   caller of the patch (the reviewer's note 6).
+ *   caller of the patch (the reviewer's note 6). A second target (0096) is such a price, and held the same.
  */
 export function refusePlanLevels(current: Levels | null, merged: Levels, patch: Readonly<Record<string, unknown>>): void {
   const moved = (column: keyof Levels): boolean => current === null || merged[column] !== current[column]
@@ -61,8 +61,8 @@ export function refusePlanLevels(current: Levels | null, merged: Levels, patch: 
     throw new CardNotEditable('the entry moved across its structural cancel — move the level, or clear it, in the same save')
   }
   if (merged.symbol !== current.symbol) {
-    const kept = (column: 'structural_cancel_price_scaled' | 'invalidation_level_scaled'): boolean => merged[column] !== null && !(column in patch)
-    if (kept('structural_cancel_price_scaled') || kept('invalidation_level_scaled')) throw new CardNotEditable('another symbol: its levels are prices of the old one — write them again, or clear them, in the same save')
+    const kept = (column: 'structural_cancel_price_scaled' | 'invalidation_level_scaled' | 'target2_price_scaled'): boolean => merged[column] !== null && !(column in patch)
+    if (kept('structural_cancel_price_scaled') || kept('invalidation_level_scaled') || kept('target2_price_scaled')) throw new CardNotEditable('another symbol: its levels are prices of the old one — write them again, or clear them, in the same save')
   }
 }
 

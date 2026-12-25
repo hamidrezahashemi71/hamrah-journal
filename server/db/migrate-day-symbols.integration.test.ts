@@ -7,10 +7,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { BY_OWNER } from '../repository/card-revisions.ts'
-import { createCard } from '../repository/cards.ts'
 import { addContextProposal } from '../repository/context-proposals.ts'
 import { addPrepRun } from '../repository/prep.ts'
+import { insertCardBefore0096 } from '../test-support/cards-before-0096.ts'
 import { INSTANT, makeAccount, makeCardOfKind } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -20,8 +19,8 @@ import { MIGRATIONS_DIR } from './migrate.ts'
 /**
  * **Migration 0095 on a journal that already exists** (DAY-SYMBOLS-1, D-1216, D-1217; the plan's §5): `day_contexts.symbol`,
  * and every call already made given the symbol its day proves — or none. Each class of the plan's table is seeded on a
- * journal at 0094 BEFORE the file applies: the cards, proposals and prep runs by today's repository (none of their tables
- * moved after 0094), the calls by raw SQL (their table did). Every account defines XAUUSD then US30, as every test
+ * journal at 0094 BEFORE the file applies: the proposals and prep runs by today's repository (neither table moved
+ * after 0094), the cards as they stood before 0096, the calls by raw SQL (their table moved). Every account defines XAUUSD then US30, as every test
  * account does; EURUSD is a symbol no account defines.
  *
  * Red-proofs, each against this file alone: the resolver without its PROPOSAL/RECHECK branch; binned cards left out; the
@@ -80,7 +79,7 @@ function card(accountId: string, named: Named): void {
   const day = named.on ?? D
   const base = { day, occurred_at: `${day}T11:00:00+03:30`, deleted_at: named.binned === true ? `${day}T12:00:00+03:30` : null }
   const fields: Partial<Card> = { ...base, [SYMBOL_COLUMN[named.kind]]: named.symbol }
-  createCard(journal, makeCardOfKind(accountId, CARD_KINDS[named.kind], { id: nextId(), ...fields }), BY_OWNER)
+  insertCardBefore0096(journal, makeCardOfKind(accountId, CARD_KINDS[named.kind], { id: nextId(), ...fields }))
 }
 
 /** One account holding one day as the case says, and one call on it; the call's id. */

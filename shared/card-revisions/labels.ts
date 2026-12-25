@@ -115,6 +115,9 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   structural_cancel_price_scaled: { fa: 'لغو ساختاری', en: 'Structural cancel' },
   structural_cancel_reason: { fa: 'چرای لغو ساختاری', en: 'Why it cancels' },
   plan_expiry_broker_minute: { fa: 'ساعت انقضا', en: 'Expiry time' },
+  // PLAN-PARTS-2 (0096), §183, PROPOSED — the plan form's own two words.
+  target2_price_scaled: { fa: 'هدف دوم', en: 'Second target' },
+  part1_lots_hundredths: { fa: 'حجم نیمهٔ اول', en: 'First half' },
   invalidation_kind: { fa: 'ابطال بعد از پر شدن', en: 'Invalidation after the fill' },
   invalidation_level_scaled: { fa: 'سطح ابطال', en: 'Invalidation level' },
   [PLAN_CLOSURE_FIELD]: { fa: 'وضعیت پلن', en: 'Plan status' }, // PROPOSED

@@ -70,6 +70,7 @@ interface Held {
  * (0078, item 11) names one the file holds, of its own account and plan (`executor_replaces_same_plan`); no order is
  * replaced twice (`uq_executor_orders_replaces`) and no chain of them turns back on itself — judged against the whole
  * file, never its order: the restore puts the pairs back once every row is in (data-integrity-reviewer's M1).
+ * **A second half** (0096) names a first half the file holds, of its own account and plan, and no first half has two.
  * **A hand hold** is one per plan, of a plan of its account (0078). **A plan's lines** (0081) are one row per plan, of
  * a plan the file holds (no account of their own — the card's), and never a row at its defaults: the writer keeps none,
  * so one would be a file the journal could not have written. **A decision** (0086) names an order the file holds, once
@@ -87,7 +88,7 @@ export function executorIssues(backup: Held, accountIds: ReadonlySet<string>, ca
       issues.push({ path: ['executor_orders', index, 'plan_card_id'], message: `the order ${order.id} names plan ${order.plan_card_id}, which is not a card of its account in this backup` })
     }
   })
-  issues.push(...replacementIssues(orders, ids))
+  issues.push(...replacementIssues(orders, ids), ...partIssues(orders, ids))
   const numbered = new Set<string>()
   ;(backup.executor_settlements ?? []).forEach((row, index) => {
     const key = `${row.order_id} ${String(row.seq)}`
@@ -151,6 +152,27 @@ function replacementIssues(orders: readonly ExecutorOrder[], ids: ReadonlyMap<st
       }
       seen.add(at.id)
     }
+  })
+  return issues
+}
+
+/**
+ * Each second half (0096): its first half is in the file, is a first half, and is of the same account and plan; none is
+ * named twice. A first half with no second is not damage — half 2's request may have failed to be written — and the
+ * table takes it.
+ */
+function partIssues(orders: readonly ExecutorOrder[], ids: ReadonlyMap<string, ExecutorOrder>): Issue[] {
+  const issues: Issue[] = []
+  const paired = new Set<string>()
+  orders.forEach((order, index) => {
+    if (order.part_of === null) return
+    const path = ['executor_orders', index, 'part_of']
+    const first = ids.get(order.part_of)
+    if (first?.part !== 1 || first.account_id !== order.account_id || first.plan_card_id !== order.plan_card_id) {
+      issues.push({ path, message: `the order ${order.id} is the second half of ${order.part_of}, which is not a first half of its own plan in this backup` })
+    }
+    if (paired.has(order.part_of)) issues.push({ path, message: `the order ${order.part_of} has two second halves — this backup is damaged` })
+    paired.add(order.part_of)
   })
   return issues
 }

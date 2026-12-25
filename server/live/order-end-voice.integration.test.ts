@@ -60,7 +60,7 @@ function placed(planId: string, id: string, over: Partial<ExecutorOrder> = {}): 
   return insertExecutorOrder(temp.db, {
     id, account_id: accountId, plan_card_id: planId, login: LOGIN, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_000,
     expires_broker: '2026-12-04T14:00:00', expires_at: '2026-12-04T12:00:00.000Z', order_ticket: 'ORDER:385816903', position_ticket: null,
-    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null,
+    cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, part: null, part_of: null, doubt: null, settled_by: null, settled_at: null,
     cancel_at: null, cancel_price: '3564.50', cancel_when: 'GE', expiry_kind: null, ended_broker: null, ended_cause: null, replaces: null, last_ack_n: 1,
     created_at: '2026-12-04T10:31:00.000Z', updated_at: '2026-12-04T10:31:05.000Z', ...over,
   })

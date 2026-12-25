@@ -350,7 +350,7 @@ describe('offered, and refused, by one judge — the menu’s read and the press
     const live = (id: string, planId: string) => insertExecutorOrder(temp.db, {
       id, account_id: accountId, plan_card_id: planId, login: 96_440, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_200,
       expires_broker: `${DAY}T13:00:00`, order_ticket: `ORDER:3858169${String(id.length)}${id.startsWith('s') ? '1' : '2'}`, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
-      cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null,
+      cancel_retcode: null, cancel_try: null, part: null, part_of: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null,
       expiry_kind: 'SPECIFIED', ended_broker: null, ended_cause: null, expires_at: `${DAY}T09:30:00.000Z`, replaces: null, last_ack_n: 1,
       created_at: `${DAY}T08:00:00.000Z`, updated_at: `${DAY}T08:00:00.000Z`,
     })

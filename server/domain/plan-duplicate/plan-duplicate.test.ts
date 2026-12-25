@@ -20,6 +20,7 @@ const CARRIED = [
   'body', 'timeframe', 'setup_id', 'analysis_card_id', 'entry_type', 'grade',
   'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
   'trigger_required', 'target_rule', 'structural_cancel_price_scaled', 'structural_cancel_reason', 'plan_expiry_broker_minute',
+  'target2_price_scaled', 'part1_lots_hundredths',
   'symbol', 'direction', 'entry_price_scaled', 'stop_price_scaled', 'target_price_scaled', 'volume_lots_hundredths', 'risk_input_mode', 'risk_pct_bp',
 ]
 const declared = Object.keys(PLAN.schema.shape)

@@ -174,7 +174,7 @@ function seedDoubt(accountId: string, planId: string): { readonly id: string; re
   try {
     insertExecutorOrder(db, {
       id, account_id: accountId, plan_card_id: planId, login: 53_270_668, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031, risk_minor: 5_000,
-      expires_broker: broker(expiresAt), order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+      expires_broker: broker(expiresAt), order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, part: null, part_of: null,
       doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: 'SPECIFIED', ended_broker: broker(answeredAt), ended_cause: null,
       expires_at: utc(expiresAt), replaces: null, last_ack_n: 1, created_at: utc(sentAt), updated_at: utc(answeredAt),
     })
@@ -287,7 +287,7 @@ function seedPlaced(accountId: string, planId: string): { readonly id: string; r
   }
   write((db) => insertExecutorOrder(db, {
     id, account_id: accountId, plan_card_id: planId, login: 53_270_668, status: 'PLACED', refusal: null, retcode: null, risk_minor: 5_000,
-    expires_broker: broker(now + 50 * 60), order_ticket: 'ORDER:405771851', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+    expires_broker: broker(now + 50 * 60), order_ticket: 'ORDER:405771851', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, part: null, part_of: null,
     doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: '4165.00', cancel_when: 'GE', expiry_kind: 'SPECIFIED', ended_broker: null, ended_cause: null,
     expires_at: utc(now + 50 * 60), replaces: null, last_ack_n: 1, created_at: utc(now - 600), updated_at: utc(now - 590),
   }))

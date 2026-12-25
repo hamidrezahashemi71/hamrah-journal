@@ -54,7 +54,7 @@ const endDay = (): void => {
 function placed(more: Partial<ExecutorOrder> = {}): ExecutorOrder {
   const order: ExecutorOrder = {
     id: randomUUID().replaceAll('-', '').slice(0, 8), account_id: accountId, plan_card_id: null, login: LOGIN, status: 'PLACED', refusal: null, retcode: null, risk_minor: 6_000,
-    expires_broker: '2026-10-12T12:50:00', order_ticket: 'ORDER:405771851', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+    expires_broker: '2026-10-12T12:50:00', order_ticket: 'ORDER:405771851', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, part: null, part_of: null,
     doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: 'SPECIFIED', ended_broker: null, ended_cause: null,
     expires_at: utc(NOW.getTime() + 50 * 60_000), replaces: null, last_ack_n: 1, created_at: utc(NOW.getTime() - 600_000), updated_at: utc(NOW.getTime() - 590_000), ...more,
   }

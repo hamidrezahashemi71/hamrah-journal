@@ -37,7 +37,7 @@ const refused = (refusal: NonNullable<ExecutorOrder['refusal']>, retcode: number
   insertExecutorOrder(temp.db, {
     id: `r${String(n).padStart(7, '0')}`, account_id: accountId, plan_card_id: planId, login: 53_270_668, status: 'REFUSED', refusal, retcode, risk_minor: 1_000,
     expires_broker: '2026-11-24T13:57:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
-    cancel_retcode: null, cancel_try: null, doubt, settled_by: settled, settled_at: settled === null ? null : '2026-11-24T11:08:00.000Z', cancel_at: null,
+    cancel_retcode: null, cancel_try: null, part: null, part_of: null, doubt, settled_by: settled, settled_at: settled === null ? null : '2026-11-24T11:08:00.000Z', cancel_at: null,
     cancel_price: null, cancel_when: null, expiry_kind: null, ended_broker: '2026-11-24T13:06:21', ended_cause: null, expires_at: null, replaces: null,
     last_ack_n: 1, created_at: '2026-11-24T11:05:14.000Z', updated_at: '2026-11-24T11:06:21.000Z',
   })

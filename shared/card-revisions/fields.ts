@@ -49,6 +49,7 @@ export const TRACKED_FIELDS = [
   'excursion_timeframe', 'closed_volume_lots_hundredths', 'scenario_label', 'analysis_card_id',
   'entry_type', 'exit_why', 'grade', 'analysis_symbol', 'live_of_card_id', 'order_type', 'risk_typed_minor',
   'invalidation_kind', 'invalidation_level_scaled', 'structural_cancel_price_scaled', 'structural_cancel_reason', 'plan_expiry_broker_minute', // 0079
+  'target2_price_scaled', 'part1_lots_hundredths', // 0096 — his figures, as the target and the volume beside them
 ] as const satisfies readonly (keyof Card)[]
 
 export type TrackedField = (typeof TRACKED_FIELDS)[number]

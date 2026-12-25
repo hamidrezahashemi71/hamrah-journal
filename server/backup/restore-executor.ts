@@ -2,7 +2,8 @@ import type { Backup } from '../../shared/schemas/backup.ts'
 import { isLiveAt } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
 import { listAllChartLevels, putBackChartLevel } from '../repository/chart-levels.ts'
-import { listAllExecutorOrders, putBackExecutorOrder, putBackReplaced } from '../repository/executor-orders.ts'
+import { listAllExecutorOrders } from '../repository/executor-orders.ts'
+import { putBackExecutorOrder, putBackPart, putBackReplaced } from '../repository/executor-put-back.ts'
 import { listAllSettlements, putBackSettlement } from '../repository/executor-settles.ts'
 import { listAllChartLines, putBackChartLines } from '../repository/plan-chart.ts'
 import { listAllHandHolds, putBackHandHold } from '../repository/plan-hand-holds.ts'
@@ -30,6 +31,7 @@ export function executorRowsOf(db: Db): Pick<Backup, 'executor_orders' | 'plan_s
  * journal's own a moment ago: the file's rows are what stands, and a file from before 0044 leaves none (D-541's ruling).
  * An order that replaced another (0078) is put back without it, and every pair once all the orders are in — the
  * file's order is no promise (data-integrity-reviewer's M1); `executorIssues` judged the pairs against the whole file.
+ * The halves of a two-target plan (0096) go back the same way: `partIssues` judged them, the last pass joins them.
  *
  * An order restored as SENT or PLACED is still what the journal last knew; the pass reads its answers again from the
  * EA's files, which a restore does not touch. A plan held by hand (0078) is held again as the file says, and a plan's
@@ -41,6 +43,7 @@ export function executorRowsOf(db: Db): Pick<Backup, 'executor_orders' | 'plan_s
 export function putBackExecutorRows(db: Db, journal: Backup): void {
   for (const order of journal.executor_orders ?? []) putBackExecutorOrder(db, order)
   for (const order of journal.executor_orders ?? []) putBackReplaced(db, order) // 0078: every pair once every order is in
+  for (const order of journal.executor_orders ?? []) putBackPart(db, order) // 0096: every second half to its first, likewise
   for (const row of journal.executor_settlements ?? []) putBackSettlement(db, row) // 0086: after every order (their key)
   for (const sweep of journal.plan_sweeps ?? []) putBackPlanSweep(db, sweep)
   for (const hold of journal.plan_hand_holds ?? []) putBackHandHold(db, hold)

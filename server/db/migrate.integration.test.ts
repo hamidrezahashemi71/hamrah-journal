@@ -186,6 +186,7 @@ describe('migrations', () => {
       'idx_wait_tasks_order', // 0047
       'uq_card_revisions_card_batch_role', // 0092
       'uq_card_revisions_card_seq', // 0037
+      'uq_executor_orders_part_of', // 0096
       'uq_executor_orders_replaces', // 0078
       'uq_level_move', // 0034
       'uq_reminder_open_per_card', // 0035

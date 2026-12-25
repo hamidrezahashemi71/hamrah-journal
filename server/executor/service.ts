@@ -10,6 +10,7 @@ import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { hasTwoParts } from '../../shared/schemas/plan-parts.ts'
 import type { Db } from '../db/connection.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
@@ -170,6 +171,15 @@ export function preflight(
 }
 
 /**
+ * **A two-target plan is not sent by the one-order send** (PLAN-PARTS-2, D-1235): one request is one order at one target, so
+ * it would put the plan's whole volume at the first. Refused until its halves go as two orders — here, and before
+ * `replaceOrder` writes its cancel: refused only at the second send, the change would take the live order away and place none.
+ */
+export function refusedForParts(plan: Card | null): Extract<Refused, { readonly refused: 'bad-input' }> | null {
+  return plan !== null && hasTwoParts(plan) ? { refused: 'bad-input', detail: 'this plan has two targets, and its two halves cannot be sent yet — nothing was sent' } : null
+}
+
+/**
  * **His press, confirmed**: the gates judged again at this instant — a ✖ writes nothing — then the ledger row, committed,
  * and only then the request file (data-integrity-reviewer, M3). A file can therefore never exist without its row: a
  * write that throws ends the row UNSENT, and a process that dies between the two leaves a SENT row with no file, which
@@ -185,6 +195,8 @@ export function preflight(
 export function send(deps: ExecutorDeps, planId: string, input: SendConditions, reads: PressReads, options: SendOptions = {}): ExecutorOrder | Refused {
   const context = contextOf(deps, planId, options)
   if (context === null) return { refused: 'not-found' }
+  const parted = refusedForParts(context.plan)
+  if (parted !== null) return parted
   const verdict = sendGates(factsOf(deps, context, reads))
   const conditions = conditionsOf(deps, context, input, reads.bid)
   if ('bad' in conditions) return { refused: 'bad-input', detail: conditions.bad }
@@ -216,7 +228,7 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions, 
     expires_broker: request.expires_broker, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
     cancel_at: null, cancel_price: request.cancel?.price ?? null, cancel_when: request.cancel?.when ?? null, expiry_kind: conditions.expiry_kind,
     // Its own end, from the same instant as `expires_broker` and the offset the send was judged with (0078, D-1033).
-    ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: options.replaces ?? null, cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null, last_ack_n: 0, created_at: utc, updated_at: utc,
+    ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: options.replaces ?? null, cancel_retcode: null, cancel_try: null, part: null, part_of: null, doubt: null, settled_by: null, settled_at: null, last_ack_n: 0, created_at: utc, updated_at: utc,
   })))()
   try {
     deps.files.writeRequest(requestFileOf(login, order.id), formatRequest(request))

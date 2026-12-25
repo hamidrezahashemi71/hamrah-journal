@@ -363,6 +363,8 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
   PLAN: {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through Risk amount and the Risk figure',
     risk_input_mode: 'which of the two risk boxes he typed last — display only, it has no box (§11)',
+    target2_price_scaled: 'a second target — the form has no box for it yet (0096, PLAN-PARTS-2)',
+    part1_lots_hundredths: 'the first half’s lots — the form has no box for it yet (0096, PLAN-PARTS-2)',
     // GREEN-3 B (0043): «از دست رفت» is its own press on the card, and the verdict a reading of bars — never a field.
     missed_at: 'when he marked it «از دست رفت» — a press on the card, never a field of the form (D-685)',
     hypo_outcome: 'what it would have done, read from the day\'s M1 bars — never a field (D-684)',

@@ -197,7 +197,7 @@ describe('a refused send writes nothing — for every reason', () => {
     const id = plan().id
     const doubt: ExecutorOrder = insertExecutorOrder(temp.db, {
       id: 'wrns80gb', account_id: accountId, plan_card_id: id, login: LOGIN, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031, risk_minor: 5_000,
-      expires_broker: '2026-10-12T13:00:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+      expires_broker: '2026-10-12T13:00:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, part: null, part_of: null,
       doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: 'SPECIFIED', ended_broker: '2026-10-12T12:01:00', ended_cause: null,
       expires_at: '2026-10-12T10:00:00.000Z', replaces: null, last_ack_n: 1, created_at: NOW.toISOString(), updated_at: NOW.toISOString(),
     })

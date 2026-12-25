@@ -214,7 +214,7 @@ describe('a symbol gets a file', () => {
       insertExecutorOrder(temp.db, {
         id: 'k3f9x2ab', account_id: account.id, plan_card_id: plan.id, login: LOGIN, status: 'PLACED', refusal: null, retcode: 10_009, risk_minor: 5_200,
         expires_broker: `${DAY}T12:52:00`, order_ticket: 'ORDER:385816903', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
-        cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null,
+        cancel_retcode: null, cancel_try: null, part: null, part_of: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null,
         expiry_kind: null, ended_broker: null, ended_cause: null, expires_at: null, replaces: null, last_ack_n: 1,
         created_at: new Date(NOW_MS - 600_000).toISOString(), updated_at: new Date(NOW_MS - 600_000).toISOString(),
       })

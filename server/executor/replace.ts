@@ -4,11 +4,12 @@ import { replaceStepOf } from '../../shared/executor/replace-step.ts'
 import type { SendVerdict } from '../../shared/executor/send-gates.ts'
 import type { SendConditions } from '../../shared/schemas/exec-send.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { getCard } from '../repository/cards.ts'
 import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { dealtOfJudged } from './day-facts.ts'
 import type { BadLevel } from './send-conditions.ts'
 import { cancelByOwner } from './cancel.ts'
-import { preflight, send, type ExecutorDeps, type PressReads, type Refused } from './service.ts'
+import { preflight, refusedForParts, send, type ExecutorDeps, type PressReads, type Refused } from './service.ts'
 
 /**
  * **A live order's cancel conditions changed — one press that cancels it and sends the same plan again** (UX-11 item
@@ -70,7 +71,8 @@ function replaceable(deps: ExecutorDeps, orderId: string): { readonly order: Exe
 /** The dialog's read: every gate and condition of the send that would replace this order. Writes nothing. */
 export function replacePreview(deps: ExecutorDeps, orderId: string, input: SendConditions, reads: PressReads, wait: ReplaceWait = REPLACE_WAIT): ReturnType<typeof preflight> | Refused {
   const target = replaceable(deps, orderId)
-  return 'refused' in target ? target : preflight(deps, target.planId, input, reads, { setAside: target.order.id, reserveSeconds: reserveOf(wait) })
+  if ('refused' in target) return target
+  return refusedForParts(getCard(deps.db, target.planId)) ?? preflight(deps, target.planId, input, reads, { setAside: target.order.id, reserveSeconds: reserveOf(wait) })
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms) })
@@ -85,6 +87,8 @@ export async function replaceOrder(
   const { order, planId } = target
   // Filled in part already, by a deal the guard read: nothing to change, and nothing written (the reviewer's m5).
   if (order.order_ticket !== null && dealtOfJudged(deps.judgedOf(order.account_id))?.tickets.has(order.order_ticket) === true) return { outcome: 'filled' }
+  const parted = refusedForParts(getCard(deps.db, planId)) // before the cancel: the second send would refuse it
+  if (parted !== null) return parted
   const judged = preflight(deps, planId, input, reads, { setAside: order.id, reserveSeconds: reserveOf(wait) })
   if (judged === null) return { refused: 'not-found' }
   if ('bad' in judged) return judged

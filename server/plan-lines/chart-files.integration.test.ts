@@ -178,7 +178,7 @@ describe('the plans file’s two level lines (C and I)', () => {
   const order = (planId: string, status: ExecutorOrder['status'], created: string, extra: Partial<ExecutorOrder> = {}): ExecutorOrder => insertExecutorOrder(temp.db, {
     id: `o${String((ids += 1)).padStart(7, '0')}`, account_id: alpari, plan_card_id: planId, login: ALPARI, status, refusal: null, retcode: null, risk_minor: 5_000,
     expires_broker: '2026-11-11T22:00:00', order_ticket: status === 'SENT' ? null : 'ORDER:385816903', position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
-    cancel_retcode: null, cancel_try: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: '4103.50', cancel_when: 'GE', expiry_kind: null,
+    cancel_retcode: null, cancel_try: null, part: null, part_of: null, doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: '4103.50', cancel_when: 'GE', expiry_kind: null,
     ended_broker: null, ended_cause: null, expires_at: '2026-11-11T20:00:00.000Z', replaces: null, last_ack_n: 0, created_at: created, updated_at: created, ...extra,
   })
   const kinds = (): string[] => plansRows(ALPARI, 'XAUUSD').map((row) => row.split(',')[3] ?? '')

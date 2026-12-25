@@ -129,6 +129,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_plan_sweeps_1: 'one decision per (plan, broker day) — the sweep loop',
   // 0078 (UX-11A2). In `journal.json`, pre-flighted by `executorIssues` (backup-executor.ts).
   uq_executor_orders_replaces: 'one order replaces another at most once, an earlier one of its plan — the ledger loop',
+  // 0096 (PLAN-PARTS-2). Pre-flighted by `partIssues` (backup-executor.ts).
+  uq_executor_orders_part_of: 'one second half per first half, of its own plan — the ledger loop',
   sqlite_autoindex_plan_hand_holds_1: 'plan_hand_holds.card_id — one hold per plan, the hand-hold loop',
   // 0081 (UX-11 item 3). In `journal.json` beside the holds, pre-flighted by `executorIssues` (backup-executor.ts).
   sqlite_autoindex_plan_chart_lines_1: 'plan_chart_lines.card_id — one row of lines per plan, the chart-lines loop',

@@ -16,7 +16,7 @@ import type { JudgedDay } from '../live/judged-day.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
-import { createCard } from '../repository/cards.ts'
+import { createCard, updateCard } from '../repository/cards.ts'
 import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
@@ -137,6 +137,16 @@ const OWN_IN_METATRADER: TerminalOrder = {
 }
 
 describe('a change of a live order’s conditions', () => {
+  it('a plan given a second target since its send is refused before the cancel — its live order stays (PLAN-PARTS-2)', async () => {
+    const order = await placed()
+    updateCard(temp.db, order.plan_card_id ?? '', { target2_price_scaled: 418_000, part1_lots_hundredths: 3 }, INSTANT, BY_OWNER)
+    expect((await app().request(`/api/executor/orders/${order.id}/replace?until=15:00`)).status).toBe(400)
+    const response = await app().request(`/api/executor/orders/${order.id}/replace`, { method: 'POST', ...json({ until: '15:00' }) })
+    expect(response.status).toBe(400)
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+    expect(requests()).toHaveLength(1)
+  })
+
   it('cancels it and sends the same plan again at his time — the new row naming the one it replaced', async () => {
     const order = await placed()
     const { status, body } = await press(order, { until: '15:00' }, removed(order))

@@ -24,7 +24,7 @@ beforeEach(() => {
   accountId = createAccount(db, makeAccount({})).id
   insertExecutorOrder(db, {
     id: 'wrns80gb', account_id: accountId, plan_card_id: null, login: 53_270_668, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_031, risk_minor: 5_000,
-    expires_broker: '2026-11-24T13:57:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null,
+    expires_broker: '2026-11-24T13:57:00', order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null, cancel_retcode: null, cancel_try: null, part: null, part_of: null,
     doubt: null, settled_by: null, settled_at: null, cancel_at: null, cancel_price: null, cancel_when: null, expiry_kind: 'SPECIFIED', ended_broker: '2026-11-24T13:06:21', ended_cause: null,
     expires_at: '2026-11-24T11:57:00.000Z', replaces: null, last_ack_n: 1, created_at: '2026-11-24T11:05:14.000Z', updated_at: '2026-11-24T11:06:21.000Z',
   })

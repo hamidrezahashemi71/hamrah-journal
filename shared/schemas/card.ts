@@ -16,6 +16,7 @@ import { MISSED_PAYLOAD } from './missed-facts.ts'
 import { GRADE_PAYLOAD, PLAN_BUILD_PAYLOAD } from './plan-rules.ts'
 import { PLAN_CANCEL_PAYLOAD } from './plan-cancel.ts'
 import { PLAN_MARKS_PAYLOAD } from './plan-marks.ts'
+import { PLAN_PARTS_PAYLOAD } from './plan-parts.ts'
 import { TYPED_RISK_PAYLOAD } from './typed-risk.ts'
 import {
   BrokerTimeSchema,
@@ -207,6 +208,7 @@ export const CardRowSchema = z.strictObject({
   ...DAY_TACK_PAYLOAD, // DAY-PIN-1 (0087, D-1117): its place among its day's tacked cards, 1 or 2 — the day's mark, its own route (`day-tack.ts`)
   ...FEED_PLACE_PAYLOAD, // FEED-MOVE-1 (0091, D-1179): where he moved it to in its day's list, never when it happened (`feed-place.ts`)
   ...PLAN_CANCEL_PAYLOAD, // PLAN-CANCEL-1A (0079, D-1043): a #plan's structural cancel, its reason, its own expiry (`plan-cancel.ts`)
+  ...PLAN_PARTS_PAYLOAD, // PLAN-PARTS-2 (0096, D-1235): a #plan's second target and its first half's lots (`plan-parts.ts`)
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),

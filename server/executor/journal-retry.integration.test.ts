@@ -160,7 +160,7 @@ async function refusedOnce(more: Partial<Card> = {}, ticket = '405048097'): Prom
   const order = await placed(more, ticket)
   close(order)
   tick()
-  expect(row(order.id)).toMatchObject({ cancel_reason: 'PLAN_CLOSED', cancel_try: null })
+  expect(row(order.id)).toMatchObject({ cancel_reason: 'PLAN_CLOSED', cancel_try: null, part: null, part_of: null })
   refuse(order)
   tick()
   return row(order.id)
@@ -191,7 +191,7 @@ describe('J1 — a closed plan’s cancel refused 10031 is tried again at +15 s'
   it('no window; no file before +15 s; at it one new CANCEL naming the order — the row its new id, try 2, the refusal cleared', async () => {
     const order = await refusedOnce()
     const first = order.cancel_id ?? ''
-    expect(order).toMatchObject({ cancel_refusal: 'SEND_FAILED', cancel_retcode: 10_031, cancel_try: null })
+    expect(order).toMatchObject({ cancel_refusal: 'SEND_FAILED', cancel_retcode: 10_031, cancel_try: null, part: null, part_of: null })
     expect(said).toEqual([])
     at(15_000 - 1)
     tick()
@@ -307,7 +307,7 @@ describe('J6 — silence: no answer for ten minutes', () => {
       tick()
     }
     expect(cancels()).toHaveLength(1)
-    expect(row(order.id)).toMatchObject({ cancel_try: null, cancel_refusal: null })
+    expect(row(order.id)).toMatchObject({ cancel_try: null, part: null, part_of: null, cancel_refusal: null })
     expect(said).toEqual([])
   })
 })
@@ -318,7 +318,7 @@ describe('J7 — his press on a refused journal try (mandatory red-proof)', () =
     refuseUntil(order, 2)
     expect(row(order.id)).toMatchObject({ cancel_try: 2, cancel_refusal: 'SEND_FAILED' })
     expect(await press(order.id)).toBe(201)
-    expect(row(order.id)).toMatchObject({ cancel_reason: 'OWNER', cancel_try: null, cancel_refusal: null, cancel_at: now.toISOString() })
+    expect(row(order.id)).toMatchObject({ cancel_reason: 'OWNER', cancel_try: null, part: null, part_of: null, cancel_refusal: null, cancel_at: now.toISOString() })
     refuse(order)
     tick()
     expect(said).toHaveLength(1) // his own refusal: said at once, as EXEC-CANCEL-1 says it
@@ -360,7 +360,7 @@ describe('J8 — one open cancel per order, through the tries', () => {
     expect(await press(order.id)).toBe(201)
     at(15_000)
     tick()
-    expect(row(order.id)).toMatchObject({ cancel_reason: 'OWNER', cancel_try: null })
+    expect(row(order.id)).toMatchObject({ cancel_reason: 'OWNER', cancel_try: null, part: null, part_of: null })
     expect(cancels()).toHaveLength(2)
   })
 })
@@ -459,7 +459,7 @@ describe('J13 — a CANCEL_ALL refused, its orders tried apart', () => {
     const tried = row(left.id)
     expect(tried).toMatchObject({ cancel_try: 2, cancel_reason: 'GATE_R29' })
     expect(request(`req-${String(LOGIN)}-${tried.cancel_id ?? ''}.txt`)).toMatchObject({ op: 'CANCEL', target: left.id, reason: 'GATE_R29' })
-    expect(row(gone.id)).toMatchObject({ status: 'REMOVED', cancel_id: all, cancel_try: null })
+    expect(row(gone.id)).toMatchObject({ status: 'REMOVED', cancel_id: all, cancel_try: null, part: null, part_of: null })
     refuseUntil(left, 4)
     expect(said.map((one) => one.lines[0])).toEqual([GAVE_UP('XAUUSD خرید 0.05')])
   })

@@ -168,6 +168,12 @@ export const ExecutorOrderSchema = z
     doubt: z.enum(DOUBT_REFUSALS).nullable().default(null),
     settled_by: z.enum(SETTLERS).nullable().default(null),
     settled_at: UtcInstantSchema.nullable().default(null),
+    /**
+     * Which half of a two-target plan this order places, and — on half 2 — the half 1 it goes with (0096, PLAN-PARTS-2,
+     * D-1235). Both null on an order of a one-target plan; both default to null: a backup from before 0096 restores as it was.
+     */
+    part: z.union([z.literal(1), z.literal(2)]).nullable().default(null),
+    part_of: ExecIdSchema.nullable().default(null),
     last_ack_n: z.int().nonnegative(),
     created_at: UtcInstantSchema,
     updated_at: UtcInstantSchema,
@@ -197,6 +203,9 @@ export const ExecutorOrderSchema = z
     message: 'a price removal is a REMOVED order with a level and its moment', path: ['ended_cause'],
   })
   .refine((row) => row.replaces !== row.id, { message: 'an order never replaces itself', path: ['replaces'] })
+  // `executor_part_of_goes_with_the_second_half`, `executor_part_of_another` (0096).
+  .refine((row) => (row.part === 2) === (row.part_of !== null), { message: 'a second half names its first half, and only a second half does', path: ['part_of'] })
+  .refine((row) => row.part_of !== row.id, { message: 'an order is never its own first half', path: ['part_of'] })
   // `executor_expires_at_within_a_day`, `executor_expires_at_is_its_broker_time` (0078, data-integrity-reviewer's m1).
   .refine((row) => row.expires_at === null || expiresAtFits(row.expires_at, row.created_at, row.expires_broker), {
     message: 'an order’s end is after its writing, within a day, and its broker time less a whole-minute offset', path: ['expires_at'],

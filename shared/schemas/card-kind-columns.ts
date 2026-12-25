@@ -5,6 +5,7 @@ import { LIVE_COLUMNS } from './live-facts.ts'
 import { MISSED_COLUMNS } from './missed-facts.ts'
 import { PLAN_CANCEL_COLUMNS } from './plan-cancel.ts'
 import { PLAN_MARK_COLUMNS } from './plan-marks.ts'
+import { PLAN_PARTS_COLUMNS } from './plan-parts.ts'
 import { PLAN_BUILD_COLUMNS } from './plan-rules.ts'
 import { SCENARIO_COLUMNS } from './scenario.ts'
 import { TYPED_RISK_COLUMNS } from './typed-risk.ts'
@@ -54,4 +55,5 @@ export const KIND_CONDITIONAL_COLUMNS = [
   'order_type', // 0069 — a #trade's alone
   ...TYPED_RISK_COLUMNS, // 0071 — a #trade's alone
   ...PLAN_CANCEL_COLUMNS, // 0079 — a #plan's alone
+  ...PLAN_PARTS_COLUMNS, // 0096 — a #plan's alone
 ] as const

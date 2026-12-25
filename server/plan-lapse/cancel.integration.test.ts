@@ -124,6 +124,12 @@ describe('the two levels as a write (data-integrity-reviewer’s M1)', () => {
     expect(() => updateCard(temp.db, card.id, { symbol: 'EURUSD' }, at, BY_OWNER)).toThrow(CardNotEditable)
   })
 
+  it('another symbol under a second target the patch does not name is refused — a price of the old one (0096)', () => {
+    const card = plan({ structural_cancel_price_scaled: null, structural_cancel_reason: null, target_price_scaled: 354_000, volume_lots_hundredths: 10, target2_price_scaled: 352_000, part1_lots_hundredths: 5 })
+    expect(() => updateCard(temp.db, card.id, { symbol: 'US30' }, at, BY_OWNER)).toThrow(CardNotEditable)
+    expect(() => updateCard(temp.db, card.id, { symbol: 'US30', target2_price_scaled: null, part1_lots_hundredths: null }, at, BY_OWNER)).not.toThrow()
+  })
+
   it('an invalidation on the winning side: refused on a create and on a patch that moves it — at the entry is his structure', () => {
     expect(() => plan({ direction: 'LONG', entry_price_scaled: 358_250, structural_cancel_price_scaled: null, structural_cancel_reason: null, invalidation_kind: 'M5_CLOSE_BEYOND', invalidation_level_scaled: 359_000 }))
       .toThrow(CardNotEditable)

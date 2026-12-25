@@ -156,6 +156,17 @@ describe('the send', () => {
     expect(listAllExecutorOrders(temp.db)).toEqual([])
   })
 
+  it('a two-target plan is not sent as one order of its whole volume at the first target — nothing is written (PLAN-PARTS-2)', async () => {
+    const parted = plan({ target2_price_scaled: 418_000, part1_lots_hundredths: 3 }).id
+    const read = await app().request(`/api/executor/plans/${parted}/preflight`)
+    expect(read.status, 'the dialog’s read says it before the press does').toBe(400)
+    const response = await sendIt(parted)
+    expect(response.status).toBe(400)
+    expect(((await response.json()) as { error: string }).error).toContain('two targets')
+    expect(requests()).toEqual([])
+    expect(listAllExecutorOrders(temp.db)).toEqual([])
+  })
+
   it('a second send of one plan is S7 ✖ while the first waits — the read and the insert are one synchronous step', async () => {
     const order = await sent()
     const again = await sendIt(order.plan_card_id ?? '')

@@ -12,6 +12,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { COLUMN_NAMES } from '../repository/card-columns.ts'
 import { createCard } from '../repository/cards.ts'
 import { insertCardBefore0091 } from '../test-support/cards-before-0091.ts'
+import { CARD_COLUMNS_OF_0096 } from '../test-support/cards-before-0096.ts'
 import { makeAccount, makeCard, makeCardOfKind, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -86,7 +87,7 @@ describe('0091 on a journal that already exists', () => {
     expect(journal.pragma('foreign_key_check')).toEqual([])
     const columns = (journal.prepare("SELECT name FROM pragma_table_info('cards') ORDER BY cid").all() as { name: string }[]).map((column) => column.name)
     expect(columns.slice(-2), 'the order COLUMN_NAMES and FEED_PLACE_COLUMNS follow').toEqual([...FEED_PLACE_COLUMNS])
-    expect(COLUMN_NAMES.slice(-2)).toEqual([...FEED_PLACE_COLUMNS])
+    expect(COLUMN_NAMES.filter((name) => !CARD_COLUMNS_OF_0096.includes(name)).slice(-2)).toEqual([...FEED_PLACE_COLUMNS])
   })
 })
 

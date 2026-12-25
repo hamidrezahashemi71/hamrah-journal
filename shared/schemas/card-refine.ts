@@ -13,6 +13,7 @@ import { assertNestingIsWhole } from './live-facts.ts'
 import { assertHypoIsWhole } from './missed-facts.ts'
 import { assertPlanCancel } from './plan-cancel.ts'
 import { assertPlanMarks } from './plan-marks.ts'
+import { assertPlanParts } from './plan-parts.ts'
 import { assertPlanBuildIsWhole } from './plan-rules.ts'
 import { assertTypedRiskIsWhole } from './typed-risk.ts'
 
@@ -60,6 +61,7 @@ export function refineCardRow(row: CardRow, ctx: z.RefinementCtx): void {
   assertTypedRiskIsWhole(row, ctx)
   assertPlanBuildIsWhole(row, ctx)
   assertPlanCancel(row, ctx) // its structural cancel against its entry (0079, PLAN-CANCEL-1A)
+  assertPlanParts(row, ctx) // its two halves: the targets' order, and a first half less than the total (0096, PLAN-PARTS-2)
   assertNestingIsWhole(row, ctx)
   assertPlaceIsWhole(row, movesInDay(row.kind), ctx)
   assertPlanMarks(row, ctx, kindRecordedFrom(row.kind) !== null) // «نمایش روی چارت» only on a #plan (0065, D-961); AUTO_1R is 1R (0068)

@@ -4,6 +4,7 @@ import { EntryTypeSchema } from '../schemas/entry-type.ts'
 import { MISSED_PAYLOAD } from '../schemas/missed-facts.ts'
 import { PLAN_CANCEL_PAYLOAD } from '../schemas/plan-cancel.ts'
 import { PLAN_MARKS_PAYLOAD } from '../schemas/plan-marks.ts'
+import { PLAN_PARTS_PAYLOAD } from '../schemas/plan-parts.ts'
 import { GRADE_PAYLOAD, PLAN_BUILD_PAYLOAD } from '../schemas/plan-rules.ts'
 import { PlanSourceSchema, TimeframeSchema } from '../schemas/primitives.ts'
 import { SCENARIO_PAYLOAD } from '../schemas/scenario.ts'
@@ -89,6 +90,8 @@ export const PlanPayloadSchema = z.strictObject({
   ...PLAN_MARKS_PAYLOAD,
   /** PLAN-CANCEL-1A (0079, D-1043): «لغو ساختاری» — the level, «چرا», and «ساعت انقضا» on the broker's clock (`plan-cancel.ts`). */
   ...PLAN_CANCEL_PAYLOAD,
+  /** PLAN-PARTS-2 (0096, D-1235): a second target and the first half's lots — a plan's alone, so never in the shared position columns. */
+  ...PLAN_PARTS_PAYLOAD,
   ...POSITION_COLUMNS,
 })
 
