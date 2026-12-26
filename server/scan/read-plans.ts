@@ -11,7 +11,8 @@ import { hasTwoParts, secondHalfOf } from '../../shared/schemas/plan-parts.ts'
 import type { Db } from '../db/connection.ts'
 import { isPlan } from '../domain/day-review/input.ts'
 import { writtenOffsetOf } from '../plan-lapse/pass.ts'
-import { listOrdersOfPlans } from '../repository/executor-orders.ts'
+import { getCard } from '../repository/cards.ts'
+import { listOrdersOfPlans, listUnendedOrders } from '../repository/executor-orders.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 
@@ -20,9 +21,10 @@ import { listOpenPlans } from '../repository/open-plans.ts'
  * definition «ثبت معامله» and the executor read, filtered to the plan kind by the registry (`isPlan`); each with its order's
  * state as CHART-1 reads it — live first, then the latest (`listOrdersOfPlans`, `isLiveAt`); its play as a name and a
  * version, never a play's rules. No reason, scenario label or checklist of his is read into a fact (§6).
+ * And a plan sent as two halves for as long as an order of it is live (`stillWaiting`).
  */
 export function openPlansOf(db: Db, account: Account, spot: { readonly nowMs: number }, plays: ReadonlyMap<string, Played>, signalTimes: ReadonlyMap<string, number | null>): PlanFacts[] {
-  const plans = listOpenPlans(db, account.id).filter(isPlan)
+  const plans = inHisOrder(listOpenPlans(db, account.id).filter(isPlan), stillWaiting(db, account.id, spot.nowMs))
   const instruments = listInstruments(db, account.id)
   const orders = listOrdersOfPlans(db, plans.map((plan) => plan.id))
   return plans.flatMap((plan) => {
@@ -41,6 +43,23 @@ export function openPlansOf(db: Db, account: Account, spot: { readonly nowMs: nu
       target2Scaled: plan.target2_price_scaled, halves: halvesOf(plan, order, own, priceScale, spot.nowMs),
     }]
   })
+}
+
+/**
+ * **The plans sent as two halves with an order still live, open or not** (PLAN-PARTS-2, D-1247): a half filled and recorded takes its
+ * plan off the open list while the other waits in MetaTrader. The card's own rule (`halfWaits`, `CardList.tsx`; D-1239), so a plan
+ * sent as one order is never here. A deleted plan has no card to say.
+ */
+function stillWaiting(db: Db, accountId: string, nowMs: number): Card[] {
+  const live = listUnendedOrders(db, accountId).filter((order) => order.part !== null && isLiveAt(order, nowMs))
+  return [...new Set(live.map((order) => order.plan_card_id))].flatMap((id) => (id === null ? [] : (getCard(db, id) ?? []))).filter(isPlan)
+}
+
+/** The open plans as `listOpenPlans` orders them, a waiting one that has left it put where it stood: by its moment, its place, its id. */
+function inHisOrder(open: readonly Card[], waiting: readonly Card[]): readonly Card[] {
+  const gone = waiting.filter((plan) => !open.some((one) => one.id === plan.id))
+  if (gone.length === 0) return open
+  return [...open, ...gone].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at) || a.sort_index - b.sort_index || (a.id < b.id ? -1 : 1))
 }
 
 /** A two-target plan's halves (PLAN-PARTS-2, D-1244), each with its order of the send `order` is of; a plan sent as one order has none by half. A plan sent as two that has lost its second target since keeps both orders, that half's target unknown. */

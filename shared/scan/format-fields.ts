@@ -93,7 +93,7 @@ export const STATE_FIELDS: readonly DocField[] = [
   ['risk.prop.daily', 'the daily limit; null when off'], ...under('risk.prop.daily', CEILING),
   ['risk.prop.total', 'the total limit; null when off'], ...under('risk.prop.total', CEILING),
   ['risk.unavailable', 'the guard’s rules (R1…) a fact was missing for'],
-  ['plans', 'each open #plan of the account'],
+  ['plans', 'each open #plan of the account, and one sent as two orders for as long as either is live'],
   ...under('plans[]', [
     ['ref', 'its code'], ['symbol', 'its symbol'], ['side', 'LONG or SHORT'], ['entry_type', 'its entry type, or null'], ['order_type', 'MARKET, STOP or LIMIT, or null'],
     ['entry', 'a price, or null'], ['stop', 'a price, or null'], ['target', 'a price, or null; of a plan with two targets, the first half’s'], ['lots', 'lots with two decimals, or null; of a plan with two targets, both halves together'],
