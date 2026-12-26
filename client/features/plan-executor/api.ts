@@ -27,8 +27,6 @@ export interface Preflight {
   readonly preview: SendPreview
   /** The plan's two level lines as stored — what the two «روی چارت» open on (CHART-1, D-1135). */
   readonly chart_lines: ChartLevelLines
-  /** A plan the press refuses whatever its rows say — its halves are shown, and no send is offered (PLAN-PARTS-2, D-1237). */
-  readonly held?: 'two-parts'
 }
 
 /** A ✖ at the press: the rows as they stand now, S1–S10 and his conditions (UX-10C). */

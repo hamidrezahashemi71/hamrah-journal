@@ -32,11 +32,10 @@ const fa: Words<typeof en> = {
   },
   riskValue: (money: string, pct: string | null) => (pct === null ? money : `${money} (${pct}%)`),
   unknown: 'نامعلوم',
-  // §184 (PLAN-PARTS-2, D-1237) — PROPOSED.
+  // §184 (PLAN-PARTS-2, D-1237) — APPROVED 2026-12-26.
   halves: {
     half: { 1: 'نیمهٔ اول', 2: 'نیمهٔ دوم' },
     sum: 'مجموع دو نیمه',
-    held: 'پلن دو هدفه هنوز به متاتریدر فرستاده نمی‌شود — این‌ها رقم‌ها و شرط‌های آن است.',
   },
   fields: { symbol: 'نماد', side: 'جهت', entry: 'ورود', stop: 'حد ضرر', target: 'حد سود', lots: 'حجم' },
   gates,

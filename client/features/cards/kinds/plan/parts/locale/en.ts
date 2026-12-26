@@ -1,7 +1,7 @@
 import type { Direction } from '../../../../../../../shared/schemas/primitives.ts'
 
 /**
- * A plan's second target and its two halves (PLAN-PARTS-2, D-1236) — `FARSI_COPY_REVIEW.md` §183, PROPOSED. «هدف دوم» and
+ * A plan's second target and its two halves (PLAN-PARTS-2, D-1236) — `FARSI_COPY_REVIEW.md` §183, APPROVED 2026-12-26. «هدف دوم» and
  * «حجم نیمهٔ اول» are the history's names too (`labels-agree.test.ts`); `TP1` and `TP2` are MetaTrader's `TP`, numbered.
  */
 const en = {

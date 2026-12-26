@@ -652,8 +652,8 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > and the follow of a voided plan (PLAN-CANCEL-1B, queued); a closed-bar or a second structural level.
 >
 > **A plan with two targets is in, by the owner's rulings R1–R7 of 2026-12-23 and «all yes» of 2026-12-24** (PLAN-PARTS-2,
-> D-1235 … D-1237; migration 0096): one #plan, one entry, one stop, one expiry — and two halves, each its own order at its own
-> target. The plan's volume stays the total; he may move the split, which opens at half and half to the lot step. The
+> D-1235 … D-1238; migration 0096): one #plan, one entry, one stop, one expiry — and two halves, each its own order at its own
+> target, both sent by one press and one confirm. The plan's volume stays the total; he may move the split, which opens at half and half to the lot step. The
 > halves are judged as one plan on the sum of their risk, each half's R:R on its own target, and no figure of his risk frame changes. **The second half's
 > stop is moved by hand after the first target, and target 2 is not on MetaTrader's chart**: the card says both. Still out:
 > three targets, a second target on the fast plan, an order moved by the journal, a half sent again alone.

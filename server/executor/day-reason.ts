@@ -1,5 +1,6 @@
 import type { JournalReason } from '../../shared/executor/cancel-retry.ts'
 import { moodGateClosed, redDayGate, tradesToday } from '../../shared/executor/day-gates.ts'
+import { risksOfSends } from '../../shared/executor/order-pairs.ts'
 import { JUDGED_FRESH_MS } from '../../shared/executor/send-gates.ts'
 import type { DayGate } from '../../shared/live-guard/status.ts'
 import { awaitsDayGate, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
@@ -19,7 +20,7 @@ export interface DayReasonDeps {
 /**
  * **E-6's reading of the day for these orders** (EXEC-1 item 6) — moved out of `pass.ts` whole, unchanged, so the guard's
  * status can be lent the same verdict (GUARD-READ-1, D-1147): the first red gate by a fresh judging (R1's limit, R6 at its
- * most, the mood gate, R9's room below an order's risk, his «پایان روز»), or his «پایان روز» alone without one — or none. A
+ * most, the mood gate, R9's room below an order's risk — a two-target send's halves as one, D-1238 —, his «پایان روز»), or his «پایان روز» alone without one — or none. A
  * judging older than three ticks reads nothing as red: an unread day is not a red one. It reads; it writes nothing.
  */
 export function dayReasonOf(deps: DayReasonDeps, accountId: string, orders: readonly ExecutorOrder[], instant: Date): JournalReason | null {
@@ -29,7 +30,7 @@ export function dayReasonOf(deps: DayReasonDeps, accountId: string, orders: read
   const dayEnded = today !== null && getDayEnd(deps.db, accountId, today) !== null
   const judged = deps.judgedOf(accountId)
   const fresh = judged !== null && judged.accountId === accountId && instant.getTime() - judged.atMs <= JUDGED_FRESH_MS
-  const reason = fresh ? redDayGate(judged, dayEnded, orders.map((order) => order.risk_minor)) : dayEnded ? 'DAY_END' : null
+  const reason = fresh ? redDayGate(judged, dayEnded, risksOfSends(orders)) : dayEnded ? 'DAY_END' : null
   return reason === 'OWNER' ? null : reason
 }
 

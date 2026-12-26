@@ -31,6 +31,7 @@ import type { ExecFiles } from './exec-files.ts'
 import type { DueReads } from './due-reads.ts'
 import { conditionVerdictOf, heartbeatOf, lifeFactsOf, type BadLevel } from './send-conditions.ts'
 import { withLook } from './settle-facts.ts'
+import { halvesOf, refusedForParts, sendHalves } from './send-parts.ts'
 import { previewOf, type SendPreview } from './send-preview.ts'
 import { NO_READS, pendingFactsOf, type PressReads } from './press-reads.ts'
 import type { CancelNoticeDoor } from './refused-notice.ts'
@@ -148,24 +149,15 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }
   }
 }
 
-/** The order just written, and — in the same transaction, only when he sent them — the plan's two level lines (D-1135). */
-function withLevelLines(deps: ExecutorDeps, plan: Card, lines: ChartLevelLines | undefined, at: string, order: ExecutorOrder): ExecutorOrder {
-  if (lines !== undefined) setPlanLevelLines(deps.db, plan, lines, at)
-  return order
-}
-
 /** The plan's symbol's price scale, from the account's own definition (C4) — what every price on its cards is scaled by. */
 function scaleOf(deps: ExecutorDeps, { plan, account }: Context): number | undefined {
   return plan.symbol === null ? undefined : getInstrument(deps.db, account.id, plan.symbol)?.price_scale
 }
 
-/**
- * The dialog's read: every gate and every condition, and what would be sent. Writes nothing. **`held`** — a plan the press
- * refuses whatever its rows say (`refusedForParts`): the dialog shows its halves and offers no send. Absent on every other plan.
- */
+/** The dialog's read: every gate and every condition, and what would be sent. Writes nothing. */
 export function preflight(
   deps: ExecutorDeps, planId: string, input: SendConditions = {}, reads: PressReads = NO_READS, options: SendOptions = {},
-): { verdict: SendVerdict; conditions: ConditionVerdict; preview: SendPreview; held?: 'two-parts' } | BadLevel | null {
+): { verdict: SendVerdict; conditions: ConditionVerdict; preview: SendPreview } | BadLevel | null {
   const context = contextOf(deps, planId, options)
   if (context === null) return null
   const facts = factsOf(deps, context, reads)
@@ -174,16 +166,7 @@ export function preflight(
   if ('bad' in conditions) return conditions
   const dayStart = context.judged?.evaluation.figures?.balance_at_day_start_minor ?? null
   const preview = previewOf(context, scaleOf(deps, context), dayStart, verdict, conditions, riskOfHalves(facts, verdict.risk_minor))
-  return { verdict, conditions, preview, ...(refusedForParts(context.plan) === null ? {} : { held: 'two-parts' as const }) }
-}
-
-/**
- * **A two-target plan is not sent by the one-order send** (PLAN-PARTS-2, D-1235): one request is one order at one target, so
- * it would put the plan's whole volume at the first. Refused until its halves go as two orders — here, and before
- * `replaceOrder` writes its cancel: refused only at the second send, the change would take the live order away and place none.
- */
-export function refusedForParts(plan: Card | null): Extract<Refused, { readonly refused: 'bad-input' }> | null {
-  return plan !== null && hasTwoParts(plan) ? { refused: 'bad-input', detail: 'this plan has two targets, and its two halves cannot be sent yet — nothing was sent' } : null
+  return { verdict, conditions, preview }
 }
 
 /**
@@ -198,13 +181,17 @@ export function refusedForParts(plan: Card | null): Extract<Refused, { readonly 
  * **His conditions are judged again here, and a ✖ refuses — a condition is never dropped to let it through** (UX-10C,
  * M4): the time, and a price's EA version, mode, heartbeat and Bid age. **The row and the file come from one request
  * object, the row first**: what the ledger says was asked is, byte for byte, what the EA reads.
+ *
+ * **A two-target plan goes as two orders from this one judging** (PLAN-PARTS-2, D-1238; `send-parts.ts`) — never as one order
+ * of its whole volume at the first target: its halves not known whole, it is refused as a gate would refuse it.
  */
 export function send(deps: ExecutorDeps, planId: string, input: SendConditions, reads: PressReads, options: SendOptions = {}): ExecutorOrder | Refused {
   const context = contextOf(deps, planId, options)
   if (context === null) return { refused: 'not-found' }
-  const parted = refusedForParts(context.plan)
+  const parted = options.replaces === undefined ? null : refusedForParts(context.plan)
   if (parted !== null) return parted
-  const verdict = sendGates(factsOf(deps, context, reads))
+  const facts = factsOf(deps, context, reads)
+  const verdict = sendGates(facts)
   const conditions = conditionsOf(deps, context, input, reads.bid)
   if ('bad' in conditions) return { refused: 'bad-input', detail: conditions.bad }
   const { plan, account, judged, instant } = context
@@ -214,10 +201,12 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions, 
   const offset = judged?.facts.brokerOffsetMinutes ?? null
   const brokerNow = offset === null ? null : brokerNowUnix(instant, offset)
   const expiry = conditions.expiry_unix
+  const halves = scale === undefined ? null : halvesOf(plan, scale, riskOfHalves(facts, verdict.risk_minor))
   if (!verdict.sendable || !conditions.sendable || (input.cancel_price !== undefined && conditions.cancel === null)
     || verdict.risk_minor === null || token === null || login === null || scale === undefined || offset === null || brokerNow === null || expiry === null
     || plan.symbol === null || plan.direction === null || plan.entry_price_scaled === null || plan.stop_price_scaled === null
-    || plan.target_price_scaled === null || plan.volume_lots_hundredths === null) {
+    || plan.target_price_scaled === null || plan.volume_lots_hundredths === null
+    || (hasTwoParts(plan) && halves === null)) {
     return { refused: 'gates', verdict, conditions }
   }
   const risk = verdict.risk_minor
@@ -230,13 +219,21 @@ export function send(deps: ExecutorDeps, planId: string, input: SendConditions, 
     created_broker: brokerStampIso(brokerNow), token,
   }
   const utc = instant.toISOString()
-  const order = deps.db.transaction(() => withLevelLines(deps, plan, options.chartLines, utc, insertExecutorOrder(deps.db, {
+  const row: ExecutorOrder = {
     id: request.id, account_id: account.id, plan_card_id: plan.id, login, status: 'SENT', refusal: null, retcode: null, risk_minor: risk,
     expires_broker: request.expires_broker, order_ticket: null, position_ticket: null, cancel_id: null, cancel_reason: null, cancel_refusal: null,
     cancel_at: null, cancel_price: request.cancel?.price ?? null, cancel_when: request.cancel?.when ?? null, expiry_kind: conditions.expiry_kind,
     // Its own end, from the same instant as `expires_broker` and the offset the send was judged with (0078, D-1033).
     ended_broker: null, ended_cause: null, expires_at: utcOfBrokerUnix(expiry, offset), replaces: options.replaces ?? null, cancel_retcode: null, cancel_try: null, part: null, part_of: null, doubt: null, settled_by: null, settled_at: null, last_ack_n: 0, created_at: utc, updated_at: utc,
-  })))()
+  }
+  // In the rows' own transaction, only when he sent them: the plan's two level lines (D-1135).
+  const levelLines = (): void => { if (options.chartLines !== undefined) setPlanLevelLines(deps.db, plan, options.chartLines, utc) }
+  if (halves !== null) return sendHalves(deps, { request, row }, halves, levelLines)
+  const order = deps.db.transaction(() => {
+    const written = insertExecutorOrder(deps.db, row)
+    levelLines()
+    return written
+  })()
   try {
     deps.files.writeRequest(requestFileOf(login, order.id), formatRequest(request))
   } catch (cause: unknown) {

@@ -112,6 +112,26 @@ describe('the day gate lent to the guard’s status', () => {
     expect(gate()).toEqual({ rule: 'R9' })
   })
 
+  it('R9 counts a two-target send once, at its halves’ sum (PLAN-PARTS-2, D-1238) — and a half alone once the other has ended', () => {
+    judged = judging(facts({ settings: { budget_bp: 50 } })) // 50.00 of room
+    const one = placed({ risk_minor: 3_000, part: 1 })
+    expect(gate(), '30.00 alone fits').toBeNull()
+    placed({ risk_minor: 2_100 })
+    expect(gate(), 'another plan’s order is judged by itself, as before').toBeNull()
+    placed({ risk_minor: 2_000, part: 2, part_of: one.id })
+    expect(gate(), '30.00 + 20.00 is the room itself').toBeNull()
+    const other = placed({ risk_minor: 3_000, part: 1 })
+    placed({ risk_minor: 2_001, part: 2, part_of: other.id })
+    expect(gate(), '30.00 + 20.01 is above it, though each half fits').toEqual({ rule: 'R9' })
+  })
+
+  it('a half whose other half has ended is judged at its own risk', () => {
+    judged = judging(facts({ settings: { budget_bp: 50 } }))
+    const one = placed({ risk_minor: 3_000, part: 1, status: 'REMOVED', ended_broker: '2026-10-12T11:55:00' })
+    placed({ risk_minor: 3_000, part: 2, part_of: one.id })
+    expect(gate()).toBeNull()
+  })
+
   it('writes nothing: the ledger is as it was', () => {
     placed()
     judged = judging(facts({ settings: { budget_bp: 50 } }))

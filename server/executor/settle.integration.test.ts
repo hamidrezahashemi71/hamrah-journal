@@ -25,7 +25,7 @@ import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard, getCard } from '../repository/cards.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
-import { getExecutorOrder, insertExecutorOrder, listExecutorPositions } from '../repository/executor-orders.ts'
+import { getExecutorOrder, insertExecutorOrder, listExecutorPositions, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { listAllSettlements, settleNotPlaced } from '../repository/executor-settles.ts'
 import { saveExecRules } from '../repository/guard-settings.ts'
 import { setScenario } from '../repository/scenario-groups.ts'
@@ -659,6 +659,26 @@ describe('Z11, Z12 — an order recorded as not placed turns up after all', () =
     expect(said).toHaveLength(1)
     expect(said[0]?.lines).toHaveLength(2)
     expect(said[0]?.lines[1]).toBe('اکنون دو سفارش این پلن در متاتریدر است — یکی را همان‌جا بردارید.')
+  })
+
+  it('a two-target plan’s other half is no second order: the window names the one that turned up (PLAN-PARTS-2, D-1238)', async () => {
+    const one = await sent({ target2_price_scaled: 418_000, part1_lots_hundredths: 3 })
+    const two = listOrdersOfPlan(temp.db, one.plan_card_id ?? '').find((half) => half.part === 2)
+    if (two === undefined) throw new Error('no second half')
+    later(DOUBT_MS)
+    answer(one.id, 1, { status: 'PLACED', order: '405771850', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.03' })
+    answer(two.id, 1, { status: 'REFUSED', reason: 'SEND_FAILED', code: 10_031 })
+    tick()
+    later(SETTLE_ABSENT_AFTER_MS)
+    read([HAND])
+    tick()
+    expect([row(one.id).status, row(two.id).settled_by]).toEqual(['PLACED', 'JOURNAL'])
+    later(2_000)
+    read([HAND, marked(two.id, { volume_lots_hundredths: 2, target_scaled: 418_000 })])
+    tick()
+    expect(row(two.id).status).toBe('PLACED')
+    expect(said).toHaveLength(1)
+    expect(said[0]?.lines).toEqual([expect.stringContaining(`سفارش ${String(TICKET)} از پلن`)])
   })
 
   it('Z12: the resend is itself a doubt whose order the same read holds — both found, and the one window says two (m2)', async () => {

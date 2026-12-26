@@ -161,7 +161,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   }
 
   const preview = preflight?.preview
-  const sendable = fixing === null && askable && preflight?.verdict.sendable === true && preflight.conditions.sendable && preflight.held === undefined
+  const sendable = fixing === null && askable && preflight?.verdict.sendable === true && preflight.conditions.sendable
   return (
     <Dialog
       open title={words.dialogTitle}
@@ -195,7 +195,6 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
           {/* What he wrote to do once it fills (PLAN-3, D-838) — read-only here; SIG-A evaluates it. */}
           <ExecutionRulesBlock card={card} priceScale={priceScale} />
           {preflight !== null && <SendGateRows rows={preflight.verdict.rows} currency={currency} onFix={fix} onSaid={() => { setReads((n) => n + 1) }} />}
-          {preflight?.held !== undefined && <p className={styles.muted} data-executor-held>{words.halves.held}</p>}
           {preflight !== null && !preflight.verdict.sendable && <p className={styles.muted} data-executor-blocked>{words.blocked}</p>}
         </>
       )}

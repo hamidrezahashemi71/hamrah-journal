@@ -1,24 +1,26 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import type { Preflight } from '../client/features/plan-executor/api.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
+import { openExecutorDoor } from './executor-door.ts'
 import { apply, readForm } from './form-cases.ts'
 import { dialogClosed, openADay, pressAPlayIfAsked, pressCardAction, unfoldAll } from './helpers.ts'
 import { accountOnPage } from './journal-api.ts'
 import { newCardButton } from './kind-row.ts'
 import { screenVsRow } from './screen-vs-row.ts'
+import { shardJournalRoot } from './seed-definitions.ts'
 
 /**
  * **A plan with two targets, written and read back** (PLAN-PARTS-2, D-1236) — what a component test cannot see:
  *
  * - «+ هدف دوم» sits on the target's own label line and moves nothing: no box of the form is a pixel away from where it was;
  * - Tab still runs entry → stop → target → the risk % while the plan has one target (S3), the press being before them;
- * - the pair saved is the pair the form showed, reopened as it was, and removed it is a one-target plan again.
+ * - the pair saved is the pair the form showed, reopened as it was, and removed it is a one-target plan again;
+ * - the send dialog closed writes nothing; confirmed once, it writes two request files (D-1238; `executor-door.ts`).
  *
  * Red-proofs, this file alone: the press given a height; the press after the prices in the tree; the columns left out of the
- * form's payload; the closed row keeping its columns; the dialog's «Send» left to the gates alone. The dialog's own figures and
- * refusals are the shared code's and the server's tests'. **Cannot see:** a send — nothing of this plan reaches MetaTrader yet.
+ * form's payload; the closed row keeping its columns; the dialog's confirm sending on its opening. The dialog's own figures and
+ * refusals are the shared code's and the server's tests'. **Cannot see:** MetaTrader — its two orders are his hand tests'.
  */
 const box = (page: Page, label: string): Locator => page.getByRole('dialog').getByLabel(label, { exact: true })
 
@@ -103,7 +105,7 @@ test('a pair is saved as the form showed it, reopens as it was, and removed is a
   expect((await thePlan(page)).row).toMatchObject({ target2_price_scaled: null, part1_lots_hundredths: null, volume_lots_hundredths: 17, target_price_scaled: 416_000 })
 })
 
-test('the send dialog shows both halves and their sum, inside it at 390 too — and offers no send', async ({ page }) => {
+test('the send dialog shows both halves and their sum, inside it at 390 too: closed it writes nothing, confirmed once it writes two requests', async ({ page }, testInfo) => {
   await aPlanForm(page, 'Two targets sent')
   await box(page, 'Stop').fill('4140.00')
   await box(page, 'Volume (lots)').fill('0.17')
@@ -113,19 +115,8 @@ test('the send dialog shows both halves and their sum, inside it at 390 too — 
   await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
   expect((await page.request.put(`/api/live/accounts/${accountOnPage(page)}/exec-rules`, { data: { executor_enabled: 1, plan_lapse_minutes: 60 } })).status()).toBe(200)
-  // The guard reads nothing in this run, so its rows would shut «Send» by themselves and no risk is known: here every gate passes
-  // and the risk is written, as on his journal — the table is as wide as he sees it.
-  await page.route('**/api/executor/plans/*/preflight*', async (route) => {
-    const response = await route.fetch()
-    const body = (await response.json()) as Pick<Preflight, 'verdict' | 'conditions' | 'preview'>
-    const [first, second] = body.preview.halves ?? []
-    if (first === undefined || second === undefined) throw new Error('the read has no halves')
-    await route.fulfill({ response, json: {
-      ...body, conditions: { ...body.conditions, sendable: true },
-      verdict: { ...body.verdict, sendable: true, rows: body.verdict.rows.map((row) => ({ ...row, pass: true })) },
-      preview: { ...body.preview, risk_minor: 17_680, risk_pct_bp: 88, halves: [{ ...first, risk_minor: 9_360 }, { ...second, risk_minor: 8_320 }] },
-    } })
-  })
+  const { row } = await thePlan(page)
+  const door = await openExecutorDoor(page, { accountId: accountOnPage(page), login: 7_100_000 + testInfo.workerIndex * 100 + testInfo.retry * 10 + (testInfo.project.name.includes('rtl') ? 1 : 0), day: row.day, root: shardJournalRoot() })
   await page.reload()
   await unfoldAll(page)
   await page.locator('[data-executor-send]').click()
@@ -135,8 +126,7 @@ test('the send dialog shows both halves and their sum, inside it at 390 too — 
   await expect(dialog.locator('[data-executor-halves-sum]')).toContainText(/0\.17.*176\.80/)
   await expect(dialog.locator('[data-send-gate]')).toHaveCount(10)
   await expect(dialog.locator('[data-executor-blocked]'), 'every gate passes').toHaveCount(0)
-  await expect(dialog.locator('[data-executor-held]')).toBeVisible()
-  await expect(dialog.locator('[data-executor-confirm]')).toBeDisabled()
+  await expect(dialog.locator('[data-executor-confirm]')).toBeEnabled()
 
   await page.setViewportSize({ width: 390, height: 844 })
   const [table, frame] = await Promise.all([dialog.locator('[data-executor-halves]').boundingBox(), dialog.boundingBox()])
@@ -149,4 +139,18 @@ test('the send dialog shows both halves and their sum, inside it at 390 too — 
     return boxes.slice(1).map((one, index) => one.x - (boxes[index]?.right ?? 0))
   })
   expect(Math.min(...gaps), 'the figures stand apart').toBeGreaterThanOrEqual(6)
+
+  // Nothing reaches the folder without the confirm (R2): the dialog opened, read its rows and is closed.
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.keyboard.press('Escape')
+  await dialogClosed(page)
+  expect([door.requests(), door.orders(row.id)], 'closed: no file, no order').toEqual([[], []])
+
+  await page.locator('[data-executor-send]').click()
+  await dialog.locator('[data-executor-confirm]').click()
+  await dialogClosed(page)
+  const [second, first] = door.orders(row.id)
+  expect([first?.part, second?.part, second?.part_of], 'one confirm: both halves').toEqual([1, 2, first?.id])
+  expect(door.requests()).toHaveLength(2)
+  door.close()
 })

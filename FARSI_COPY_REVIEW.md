@@ -6857,7 +6857,7 @@ English is the source (O4). `client/features/journal/heatmap/locale/`. The toolt
 | 11 | `grid` | the grid's accessible name | Days | روزها |
 | 12 | `levels.saved(n, symbol)` (`client/features/plan-lines/locale/`) | «سطوح»: under the box and as a toast, after a paste or a typed level is saved; `{symbol}` Latin | {n} level(s) saved under {symbol} | {n} سطح برای {symbol} ذخیره شد |
 
-## 183. PLAN-PARTS-2 — a plan's second target and its two halves (D-1235, D-1236) — **PROPOSED** (GATE 4a session 1, 2026-12-26); rows 13 and 14 are the plan's own sentences (SCAN-2_PLAN §P6)
+## 183. PLAN-PARTS-2 — a plan's second target and its two halves (D-1235, D-1236) — **APPROVED by the owner as proposed, every row** (GATE 4a session 2’s prompt, 2026-12-26); rows 13 and 14 are the plan's own sentences (SCAN-2_PLAN §P6)
 
 English is the source (O4). `client/features/cards/kinds/plan/parts/locale/`, and `shared/card-revisions/labels.ts` for the history's two names, which are rows 3 and 4. «حد سود», «حجم», «R:R» are reused unchanged.
 
@@ -6879,9 +6879,9 @@ English is the source (O4). `client/features/cards/kinds/plan/parts/locale/`, an
 | 14 | `card.notDrawn` | the card, under it | The second target is not drawn on MetaTrader’s chart. | هدف دوم روی چارت متاتریدر کشیده نمی‌شود. |
 | 15 | `target2` (`client/features/cards/kinds/plan/prices/locale/`) | the folded card's mark, after `TP`; the same in both languages | TP2 | TP2 |
 
-## 184. PLAN-PARTS-2 — a two-target plan at the send gates and in the send dialog (D-1237) — **PROPOSED** (GATE 4a session 1, 2026-12-26); row 6 follows the plan's own sentence (SCAN-2_PLAN §P2)
+## 184. PLAN-PARTS-2 — a two-target plan at the send gates and in the send dialog (D-1237) — **APPROVED by the owner as proposed, every row** (GATE 4a session 2’s prompt, 2026-12-26); row 6 follows the plan's own sentence (SCAN-2_PLAN §P2)
 
-English is the source (O4). `client/features/plan-executor/locale/` (`gates-*` rows 1–8, `halves` rows 9–11). «حد سود», «حجم», «R:R», «ریسک» and the sources «حساب» / «پلی» are reused unchanged. The gates' rows are read in the plan form too.
+English is the source (O4). `client/features/plan-executor/locale/` (`gates-*` rows 1–8, `halves` rows 9–10). «حد سود», «حجم», «R:R», «ریسک» and the sources «حساب» / «پلی» are reused unchanged. The gates' rows are read in the plan form too.
 
 | # | key | where | English | Farsi |
 |---|---|---|---|---|
@@ -6895,4 +6895,4 @@ English is the source (O4). `client/features/plan-executor/locale/` (`gates-*` r
 | 8 | `rrPartsUnset` | S2: no minimum | ✓ R:R of the first half 1.00, the second 2.00 (average 1.50) — no minimum is set | ✓ R:R نیمهٔ اول 1.00، دوم 2.00 (میانگین 1.50) — حداقل تنظیم نشده |
 | 9 | `halves.half` | the send dialog: each half's row | First half / Second half | نیمهٔ اول / نیمهٔ دوم |
 | 10 | `halves.sum` | under them: the plan's total | Both halves | مجموع دو نیمه |
-| 11 | `halves.held` | under the ten rows; **goes with session 2's send of both halves** | A plan with two targets is not sent to MetaTrader yet — these are its figures and its gates. | پلن دو هدفه هنوز به متاتریدر فرستاده نمی‌شود — این‌ها رقم‌ها و شرط‌های آن است. |
+| 11 | `halves.held` | **taken away** with the send of both halves (D-1238, GATE 4a session 2), as this row said it would be | — | — |

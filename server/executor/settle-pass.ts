@@ -1,4 +1,5 @@
 import { brokerStampIso } from '../../shared/broker-clock.ts'
+import { areHalves } from '../../shared/executor/order-pairs.ts'
 import { DEFINITE_REFUSALS, isNotPlaced } from '../../shared/executor/plan-orders.ts'
 import { commentOf, followedEndOf, isDoubt, settleVerdictOf, type FoundShape, type SettleRead, type SettleRequest } from '../../shared/executor/settle.ts'
 import { TURN_UP_WORDS, turnUpNoticeOf } from '../../shared/executor/turn-up-notice.ts'
@@ -51,13 +52,14 @@ interface Look {
  * it. No mute, as a refused cancel's (D-1090): it is about an order, or a position, he may not know he has. An order that
  * had already ended unfilled when it turned up is in MetaTrader no more: its line says so, and no window is drawn. **Two of
  * the plan** — another live in the ledger, or another of its sends still a doubt whose order this very read holds (rows are
- * judged oldest first: the resend's is adopted a moment after — data-integrity-reviewer's m2).
+ * judged oldest first: the resend's is adopted a moment after — data-integrity-reviewer's m2). Its own other half is no second
+ * order: a two-target plan has two in MetaTrader (D-1238).
  */
 function announce(deps: ExecutorDeps, row: ExecutorOrder, found: FoundShape & { readonly ticket: string }, { judged, read }: Look): void {
   if (deps.notice === undefined || (found.status !== 'PLACED' && found.status !== 'FILLED')) return
   const planId = row.plan_card_id
   const held = (one: ExecutorOrder): boolean => (read.orders?.orders ?? []).some((order) => order.comment === commentOf(one.id) && (order.done_unix === null || order.position_id !== null))
-  const anotherLive = planId !== null && listOrdersOfPlan(deps.db, planId).some((one) => one.id !== row.id && (isLive(one.status) || (isDoubt(one) && held(one))))
+  const anotherLive = planId !== null && listOrdersOfPlan(deps.db, planId).some((one) => one.id !== row.id && !areHalves(one, row) && (isLive(one.status) || (isDoubt(one) && held(one))))
   const { lines, quiet } = turnUpNoticeOf(
     { ticket: found.ticket, plan: planId === null ? null : (getCard(deps.db, planId)?.ref ?? null), anotherLive, atBroker: brokerStampIso(judged.facts.brokerNowUnix) },
     TURN_UP_WORDS[deps.notice.language()],

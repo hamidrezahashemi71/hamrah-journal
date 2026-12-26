@@ -1,0 +1,88 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import type { Page } from '@playwright/test'
+import { Hono } from 'hono'
+
+import { openDb } from '../server/db/connection.ts'
+import { dataPathsOf } from '../server/db/paths.ts'
+import { createExecFiles } from '../server/executor/exec-files.ts'
+import { createExecutorPass } from '../server/executor/pass.ts'
+import { createExecutorTokenStore } from '../server/executor/token-store.ts'
+import { executorRoutes } from '../server/http/executor-routes.ts'
+import type { JudgedDay } from '../server/live/judged-day.ts'
+import { recordOffset } from '../server/repository/broker-clock-offsets.ts'
+import { listOrdersOfPlan } from '../server/repository/executor-orders.ts'
+import { NO_QUOTES } from '../server/terminal/quote-source.ts'
+import { flatTerminal } from '../server/test-support/flat-terminal.ts'
+import { formatAck, formatHeartbeat, type Ack } from '../shared/executor/protocol.ts'
+import { evaluate } from '../shared/live-guard/evaluate.ts'
+import { deal, facts } from '../shared/live-guard/test-facts.ts'
+import type { ExecutorOrder } from '../shared/schemas/executor-order.ts'
+
+/**
+ * **The executor's own routes, with a guard and an EA, for a page that has neither** (PLAN-PARTS-2, D-1238). A browser run's
+ * server reads no MetaTrader, so every send there is refused by its gates (`plan-executor.spec.ts`). Here the page's
+ * `/api/executor/**` calls are answered by the SAME routes, run in this process over the shard's own journal — with a guard's
+ * judging of an empty day, MetaTrader flat, and **a temp folder for the request files**: never the server's, never his (rule 18).
+ * The EA is played by `answers`: an ack file, then the real pass's tick. What is stubbed is what the day says; the gates, the
+ * ledger, the files and the page are the real ones.
+ *
+ * The clock is noon on the broker's clock, UTC+3, of `day` — so no run is near a rollover, whatever the hour.
+ */
+export interface ExecutorDoor {
+  /** The request files on disk, in their ids' order. */
+  requests(): string[]
+  orders(planId: string): ExecutorOrder[]
+  /** The EA's next answer to an order, read by the pass. */
+  answers(order: Pick<ExecutorOrder, 'id'>, n: number, ack: Partial<Ack> & Pick<Ack, 'status'>): void
+  close(): void
+}
+
+const BLANK = { order: null, position: null, type: null, price: null, sl: null, tp: null, lots: null, code: null, reason: null, cause: null } as const
+
+export async function openExecutorDoor(page: Page, { accountId, login, day, root }: { accountId: string; login: number; day: string; root: string }): Promise<ExecutorDoor> {
+  const db = openDb(dataPathsOf(root).dbFile)
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-e2e-exec-'))
+  const now = new Date(`${day}T09:00:00Z`)
+  const dayStartUnix = Date.parse(`${day}T00:00:00Z`) / 1000
+  const noon = dayStartUnix + 12 * 3600
+  db.prepare('UPDATE accounts SET mt5_account_number = ? WHERE id = ?').run(login, accountId)
+  recordOffset(db, { account_id: accountId, login, broker_day: day, offset_minutes: 180, measured_at: now.toISOString() })
+  const token = createExecutorTokenStore(path.join(folder, 'secrets'))
+  token.write('e2e-door-0123456789wxyz')
+  const beat = path.join(folder, `heartbeat-${String(login)}.txt`)
+  fs.writeFileSync(beat, formatHeartbeat({ login, mode: 'DRY_RUN', enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.02' }, `${day}T12:00:00`))
+  fs.utimesSync(beat, now, now)
+  // An empty day with no limit of his: every rule passes, and gold's newest opening paid 1.00 for 0.05 lot.
+  const guard = { ...facts({ limits: { daily_loss_max_bp: null, risk_pct_max_bp: null } }), brokerNowUnix: noon, dayStartUnix, contexts: [] }
+  const judged: JudgedDay = {
+    accountId, facts: guard, evaluation: evaluate(guard, []), dealsAtMs: now.getTime(), atMs: now.getTime(),
+    deals: [deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: noon - 2 * 86_400 })],
+  }
+  const deps = {
+    db, files: createExecFiles({ folder, override: true }), token, judgedOf: (id: string) => (id === accountId ? judged : null), now: () => now,
+    randomBytes: (size: number) => crypto.getRandomValues(new Uint8Array(size)), quotes: NO_QUOTES, terminal: flatTerminal(login),
+  }
+  const app = new Hono().route('/api/executor', executorRoutes(deps))
+  await page.route('**/api/executor/**', async (route) => {
+    const request = route.request()
+    const url = new URL(request.url())
+    const body = request.postData()
+    const response = await app.request(`${url.pathname}${url.search}`, { method: request.method(), headers: { 'content-type': 'application/json' }, ...(body === null ? {} : { body }) })
+    await route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() })
+  })
+  return {
+    requests: () => fs.readdirSync(folder).filter((name) => name.startsWith('req-')).sort(),
+    orders: (planId) => listOrdersOfPlan(db, planId),
+    answers(order, n, ack) {
+      fs.writeFileSync(path.join(folder, `ack-${String(login)}-${order.id}-${String(n)}.txt`), formatAck({ ...BLANK, id: order.id, at_broker: `${day}T12:00:05`, ...ack }))
+      createExecutorPass({ ...deps, report: (cause) => { throw cause instanceof Error ? cause : new Error(String(cause)) } }).tick()
+    },
+    close() {
+      db.close()
+      fs.rmSync(folder, { recursive: true, force: true })
+    },
+  }
+}

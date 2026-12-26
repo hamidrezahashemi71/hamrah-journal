@@ -1238,8 +1238,7 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
 - **A two-target plan in the send dialog** (PLAN-PARTS-2, D-1237; `PreviewNumbers.tsx`): entry and stop as before, then a table — a
   row a half (target, lots, R:R, risk), and «مجموع دو نیمه» under a `--border` hairline, semibold: the plan's lots and risk, which
   are what S3–S5 judge. No sum of the R:R. The rows stay ten; S2 says each half's R:R and, in brackets, their average, which it
-  does not judge. Until both halves are sent as two orders, «ارسال» is shut and one `--text-secondary` line says so. Don't: the
-  table on a one-target plan; an eleventh row; a press per half.
+  does not judge. One «ارسال» places both halves (D-1238). Don't: the table on a one-target plan; an eleventh row; a press per half.
 - **S3 on a symbol he framed names both of its figures** (RISK-FRAME-1, D-1207; FARSI §177 rows 8–9): the risk to the stop
   against the symbol's per-trade cap, and the risk with both commissions against the account's — so the dialog never shows
   two risk figures without saying which is which. Its ✖ says which cap; with no limit on the account, the ✓ is its first

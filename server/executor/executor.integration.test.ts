@@ -156,18 +156,6 @@ describe('the send', () => {
     expect(listAllExecutorOrders(temp.db)).toEqual([])
   })
 
-  it('a two-target plan is not sent as one order of its whole volume at the first target — nothing is written (PLAN-PARTS-2)', async () => {
-    const parted = plan({ target2_price_scaled: 418_000, part1_lots_hundredths: 3 }).id
-    const read = (await (await app().request(`/api/executor/plans/${parted}/preflight`)).json()) as { held?: string; verdict: { sendable: boolean } }
-    expect(read.held, 'the dialog’s read says it before the press does').toBe('two-parts')
-    expect(read.verdict.sendable, 'refused for its parts alone, not for a gate').toBe(true)
-    const response = await sendIt(parted)
-    expect(response.status).toBe(400)
-    expect(((await response.json()) as { error: string }).error).toContain('two targets')
-    expect(requests()).toEqual([])
-    expect(listAllExecutorOrders(temp.db)).toEqual([])
-  })
-
   it('the read of a two-target plan shows both halves and their sum, to the cent — and writes nothing (PLAN-PARTS-2, D-1237)', async () => {
     const id = plan({ target_price_scaled: 416_000, target2_price_scaled: 418_000, stop_price_scaled: 414_873, part1_lots_hundredths: 3 }).id
     const { preview, verdict } = (await (await app().request(`/api/executor/plans/${id}/preflight`)).json()) as { preview: SendPreview; verdict: { risk_minor: number; rows: unknown[] } }

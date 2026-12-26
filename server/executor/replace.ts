@@ -9,7 +9,8 @@ import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-order
 import { dealtOfJudged } from './day-facts.ts'
 import type { BadLevel } from './send-conditions.ts'
 import { cancelByOwner } from './cancel.ts'
-import { preflight, refusedForParts, send, type ExecutorDeps, type PressReads, type Refused } from './service.ts'
+import { HALF_REFUSED, refusedForParts } from './send-parts.ts'
+import { preflight, send, type ExecutorDeps, type PressReads, type Refused } from './service.ts'
 
 /**
  * **A live order's cancel conditions changed — one press that cancels it and sends the same plan again** (UX-11 item
@@ -58,6 +59,7 @@ export type ReplaceOutcome =
 
 /**
  * The order a change applies to: placed, no cancel written, its plan's newest — anything else is no live order of his. A
+ * half of a two-target send is refused by the ORDER's own `part` (D-1238): its plan may have been edited to one target since. A
  * spent cancel is still a cancel here (EXEC-CANCEL-1): «تغییر شرط‌های لغو» stays hidden; he cancels again from the face.
  */
 function replaceable(deps: ExecutorDeps, orderId: string): { readonly order: ExecutorOrder; readonly planId: string } | Refused {
@@ -65,6 +67,7 @@ function replaceable(deps: ExecutorDeps, orderId: string): { readonly order: Exe
   if (order === null) return { refused: 'not-found' }
   const planId = order.plan_card_id
   if (planId === null || order.status !== 'PLACED' || order.cancel_id !== null) return { refused: 'not-live' }
+  if (order.part !== null) return HALF_REFUSED
   return listOrdersOfPlan(deps.db, planId)[0]?.id === order.id ? { order, planId } : { refused: 'not-live' }
 }
 

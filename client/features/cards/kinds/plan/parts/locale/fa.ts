@@ -1,7 +1,7 @@
 import type { Words } from '../../../../../../app/locale/words.ts'
 import type en from './en.ts'
 
-/** PROPOSED — `FARSI_COPY_REVIEW.md` §183. The card's two lines are the plan's own (SCAN-2_PLAN §P6). */
+/** APPROVED 2026-12-26 — `FARSI_COPY_REVIEW.md` §183. The card's two lines are the plan's own (SCAN-2_PLAN §P6). */
 const fa = {
   form: {
     add: '+ هدف دوم',

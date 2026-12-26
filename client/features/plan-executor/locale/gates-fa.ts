@@ -19,7 +19,7 @@ const gates: Words<typeof en> = {
   rrOk: (rr: string, min: string, source: string): ReactNode => sentence('✓ ', ltr(`R:R ${rr}`), ` — حداقل ${source} `, ltr(min)),
   rrBelow: (rr: string, min: string, source: string): ReactNode => sentence('✖ ', ltr(`R:R ${rr}`), ' کمتر از حداقل ', ltr(min), ` (${source})`),
   rrUnset: (rr: string | null): ReactNode => (rr === null ? '✓ حداقل R:R تنظیم نشده' : sentence('✓ ', ltr(`R:R ${rr}`), ' — حداقل تنظیم نشده')),
-  // §184 (PLAN-PARTS-2, D-1237) — PROPOSED: a two-target plan's halves; its R:R line is the plan's own (SCAN-2_PLAN §P2).
+  // §184 (PLAN-PARTS-2, D-1237) — APPROVED 2026-12-26: a two-target plan's halves; its R:R line is the plan's own (SCAN-2_PLAN §P2).
   half: { 1: 'نیمهٔ اول', 2: 'نیمهٔ دوم' },
   target2Side: '✖ هدف دوم دورتر از حد سود نیست',
   halfEmpty: (half: string) => `✖ ${half} حجم ندارد`,

@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { Hono } from 'hono'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { formatAck, formatHeartbeat, type Ack } from '../../shared/executor/protocol.ts'
 import { parseRequest } from '../../shared/executor/protocol-read.ts'
@@ -145,6 +145,35 @@ describe('a change of a live order’s conditions', () => {
     expect(response.status).toBe(400)
     expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
     expect(requests()).toHaveLength(1)
+  })
+
+  it('a second target saved while the change waits is not sent: his press was on a one-target order (PLAN-PARTS-2, D-1238)', async () => {
+    const order = await placed()
+    const failed = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { body } = await press(order, { until: '15:00' }, () => {
+      updateCard(temp.db, order.plan_card_id ?? '', { target2_price_scaled: 418_000, part1_lots_hundredths: 3 }, INSTANT, BY_OWNER)
+      removed(order)()
+    })
+    expect(body.outcome).toBe('not-sent')
+    expect(listOrdersOfPlan(temp.db, order.plan_card_id ?? '').map((one) => one.status)).toEqual(['REMOVED'])
+    expect(requests(), 'the send and its cancel').toHaveLength(2)
+    expect(failed, 'refused, not stopped by the table').not.toHaveBeenCalled()
+    failed.mockRestore()
+  })
+
+  it('one half is never replaced, though its plan has been edited to one target since (PLAN-PARTS-2, D-1238)', async () => {
+    const plan = createCard(temp.db, makeCard(accountId, { ...PLAN, target2_price_scaled: 418_000, part1_lots_hundredths: 3 }), BY_OWNER)
+    expect((await app().request(`/api/executor/plans/${plan.id}/send`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status).toBe(201)
+    const [two, one] = listOrdersOfPlan(temp.db, plan.id)
+    if (one === undefined || two === undefined) throw new Error('not a pair')
+    temp.db.prepare(`UPDATE executor_orders SET status = 'PLACED', order_ticket = 'ORDER:1', last_ack_n = 1 WHERE id = ?`).run(two.id)
+    temp.db.prepare(`UPDATE executor_orders SET status = 'REMOVED', ended_broker = '2026-10-12T12:01:00', last_ack_n = 1 WHERE id = ?`).run(one.id)
+    updateCard(temp.db, plan.id, { target2_price_scaled: null, part1_lots_hundredths: null }, INSTANT, BY_OWNER)
+    expect((await app().request(`/api/executor/orders/${two.id}/replace?until=15:00`)).status).toBe(400)
+    const pressed = await app().request(`/api/executor/orders/${two.id}/replace`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ until: '15:00' }) })
+    expect([pressed.status, await pressed.text()]).toEqual([400, expect.stringContaining('one half')])
+    expect(getExecutorOrder(temp.db, two.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+    expect(requests(), 'the two halves, and nothing more').toHaveLength(2)
   })
 
   it('cancels it and sends the same plan again at his time — the new row naming the one it replaced', async () => {
