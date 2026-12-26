@@ -133,26 +133,27 @@ for (const size of [WIDE, { width: 1920, height: 1080 }]) {
   })
 }
 
-test('the last read: fresh in the ordinary ink; past 20 s in the warning rust with ⚠; after the page wakes, not fresh until the next read', async ({ page }) => {
+/*
+ * Three cases where there was one, at its own semicolons (FLAKY-3's way): in one test they ran past the 30-s limit under four
+ * shards' load (GATE 4a's first gate, 2026-12-26). Each has its own account, and every assertion is still made.
+ */
+const readTime = (page: Page): Locator => lastRead(page).locator('[data-mt-read-time]')
+/** «وضعیت روز»'s faint line: its «Watching 12:30» wears the same state, from the same memory (the owner, decision 3; D-1145). */
+const guardRow = (page: Page): Locator => page.locator('[data-strip-row="guard"]')
+const faintRead = (page: Page): Locator => guardRow(page).locator('[data-faint-read]')
+
+test('the last read: fresh in the ordinary ink', async ({ page }) => {
   await page.setViewportSize(WIDE)
-  let behindMs = 0
-  let holding = false
-  const held: (() => void)[] = []
-  const gate = (): Promise<void> => (holding ? new Promise((resolve) => { held.push(resolve) }) : Promise.resolve())
-  const { accountId, today } = await guardedDay(page, 'Last read', () => nowIsoWithOffset(new Date(Date.now() - behindMs)), { gate })
+  const { accountId, today } = await guardedDay(page, 'Last read', () => nowIsoWithOffset(new Date()))
   await openDayOf(page, accountId, today)
 
-  const time = lastRead(page).locator('[data-mt-read-time]')
-  // «وضعیت روز»'s faint line: its «Watching 12:30» wears the same state, from the same memory (the owner, decision 3; D-1145).
-  const row = page.locator('[data-strip-row="guard"]')
-  const faintTime = row.locator('[data-faint-read]')
+  const [time, faintTime] = [readTime(page), faintRead(page)]
   await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'fresh')
   await expect(time).toHaveCSS('color', await tokenColour(page, '--text-primary'))
   await expect(lastRead(page).locator('[data-mt-read-mark]')).toHaveCount(0)
   await expect(faintTime).toHaveAttribute('data-faint-read', 'fresh')
   await expect(faintTime.locator('bdi')).toHaveCSS('color', await tokenColour(page, '--text-faint'))
   await expect(faintTime.locator('[data-faint-read-mark]')).toHaveCount(0)
-  const oneRow = (await row.boundingBox())?.height
   await expect(lastRead(page).locator('[data-mt-read-age]')).toHaveText(/^\d{1,2} s ago$/)
   // An empty day: an empty read cannot be told to be his, so no change line at all (data-integrity-reviewer's MINOR 2) —
   // the day's read in hand first, so the count is not read before it.
@@ -165,6 +166,19 @@ test('the last read: fresh in the ordinary ink; past 20 s in the warning rust wi
   await page.reload()
   await expect(lastRead(page).locator('[data-mt-read-change="none"]')).toHaveText('No change today')
   await expect(lastRead(page).getByRole('button')).toHaveText(['Read again']) // «No change today» is not a press
+})
+
+test('the last read: after the page wakes, not fresh until the next read', async ({ page }) => {
+  await page.setViewportSize(WIDE)
+  let holding = false
+  const held: (() => void)[] = []
+  const gate = (): Promise<void> => (holding ? new Promise((resolve) => { held.push(resolve) }) : Promise.resolve())
+  const { accountId, today } = await guardedDay(page, 'Last read woken', () => nowIsoWithOffset(new Date()), { gate })
+  await openDayOf(page, accountId, today)
+  const [time, faintTime] = [readTime(page), faintRead(page)]
+  await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'fresh')
+  await expect(faintTime).toHaveAttribute('data-faint-read', 'fresh')
+  const oneRow = (await guardRow(page).boundingBox())?.height
 
   // Waking (a tab shown again, a laptop opened): the read in hand is not known current until the next one arrives — and
   // the journal is read again AT ONCE, not on the next 5-s beat (GUARD-READ-1, D-1148; BATCH 5's point 1, 7a). Its answer
@@ -178,12 +192,22 @@ test('the last read: fresh in the ordinary ink; past 20 s in the warning rust wi
   await expect(time).toHaveCSS('color', await tokenColour(page, '--caution'))
   await expect(faintTime).toHaveAttribute('data-faint-read', 'stale')
   await expect(faintTime.locator('bdi')).toHaveCSS('color', await tokenColour(page, '--caution'))
-  expect((await row.boundingBox())?.height).toBe(oneRow) // the mark in the row's one line: it never grows
+  expect((await guardRow(page).boundingBox())?.height).toBe(oneRow) // the mark in the row's one line: it never grows
   holding = false
   for (const answer of held.splice(0)) answer()
   await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'fresh', { timeout: 10_000 })
   await expect(faintTime).toHaveAttribute('data-faint-read', 'fresh')
   await expect(faintTime.locator('[data-faint-read-mark]')).toHaveCount(0)
+})
+
+test('the last read: past 20 s in the warning rust with ⚠', async ({ page }) => {
+  await page.setViewportSize(WIDE)
+  let behindMs = 0
+  const { accountId, today } = await guardedDay(page, 'Last read behind', () => nowIsoWithOffset(new Date(Date.now() - behindMs)))
+  await openDayOf(page, accountId, today)
+  const [time, faintTime] = [readTime(page), faintRead(page)]
+  await expect(lastRead(page)).toHaveAttribute('data-mt-read-state', 'fresh')
+  await expect(faintTime).toHaveAttribute('data-faint-read', 'fresh')
 
   // The guard's read 25 s old at every answer: the warning rust, the time and the age, with its ⚠ named.
   behindMs = 25_000

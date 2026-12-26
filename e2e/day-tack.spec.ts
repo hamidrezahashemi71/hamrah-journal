@@ -157,7 +157,10 @@ test('the bin frees a place and the undo takes it back, or says it could not', a
   }
   const undo = page.locator('[data-undo-strip]').getByRole('button', { name: 'Undo' })
 
+  // The first at the top before the second press: two presses 70 ms apart are two saves, and the later can land first
+  // (GATE 4a's first gate, 2026-12-26: 237 ms on a new connection against 42 ms).
   await press(page, a).click()
+  await expectTop(page, [a])
   await press(page, b).click()
   await expectTop(page, [a, b])
   await remove(a)

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
 
 import type { AiSourceInUse } from '../shared/schemas/ai-source.ts'
-import type { SetupInUse } from '../shared/schemas/setup.ts'
+import type { SetupInput, SetupInUse } from '../shared/schemas/setup.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { dialogClosed, discardPrompt, openSettings } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
@@ -34,7 +34,36 @@ const sourceRow = (page: Page, name: string): Locator => page.locator('[data-set
 const setupsOf = async (page: Page): Promise<SetupInUse[]> => (await (await page.request.get('/api/setups')).json()) as SetupInUse[]
 const sourcesOf = async (page: Page): Promise<AiSourceInUse[]> => (await (await page.request.get('/api/ai-sources')).json()) as AiSourceInUse[]
 
-test('a setup is defined, used on a trade, changed into a new version without touching the old card, and retired', async ({ page }, info) => {
+/*
+ * Three cases where there was one, at its own commas (FLAKY-3's way): in one test they ran past the 30-s limit under four
+ * shards' load (GATE 4a's first gate, 2026-12-26). What the case before proved is made by the route here, and every
+ * assertion is still made.
+ */
+const LINES = ['حجم طبق پلن است', 'Price is at the range low'] as const
+const inputOf = (name: string, version: string, checklist: SetupInput['checklist']): SetupInput =>
+  ({ name, version, description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist })
+
+interface MadeSetup { readonly accountId: string; readonly today: string; readonly id: string }
+
+/** An account, and the setup's first version with its two lines — no card names it yet. */
+async function setupByApi(page: Page, name: string): Promise<MadeSetup> {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Settings ${name}`, NO_RULES)
+  const response = await page.request.post('/api/setups', { data: inputOf(name, '1', LINES.map((wording) => ({ wording }))) })
+  expect(response.status(), await response.text()).toBe(201)
+  const { id } = (await response.json()) as { id: string }
+  return { accountId, today, id }
+}
+
+/** A #trade of today saved under it with its first line answered, and the setup as the list then has it. */
+async function tradeUnder(page: Page, { accountId, today, id }: MadeSetup): Promise<{ first: SetupInUse; trade: { id: string } }> {
+  const trade = await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, body: 'Bought the low', timeframe: null, setup_id: id, checklist_answers: { 1: 'YES' } })
+  const first = (await setupsOf(page)).find((setup) => setup.id === id)
+  if (first === undefined) throw new Error('the setup is in the list')
+  return { first, trade }
+}
+
+test('a setup is defined, and used on a trade at once', async ({ page }, info) => {
   const { today } = todayAndYesterday()
   const name = unique(info, 'BL')
   const accountId = await accountByApi(page, `Settings ${name}`, NO_RULES)
@@ -84,7 +113,7 @@ test('a setup is defined, used on a trade, changed into a new version without to
   expect(first?.checklist).toEqual([{ item_id: '1', wording: 'حجم طبق پلن است' }, { item_id: '2', wording: 'Price is at the range low' }])
 
   // --- It is in the trade form's select at once, with its own checklist; the trade is saved under it.
-  const trade = await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, body: 'Bought the low', timeframe: null })
+  await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, body: 'Bought the low', timeframe: null })
   await openDayOf(page, accountId, today)
   await kindRow(page, 'TRADE').getByRole('button', { name: 'Edit' }).click()
   await box(page, 'Play').selectOption({ label: `${name} v1` })
@@ -93,6 +122,16 @@ test('a setup is defined, used on a trade, changed into a new version without to
   await dialog(page).getByRole('button', { name: 'Save changes' }).click()
   await dialogClosed(page)
   await expect(kindRow(page, 'TRADE').locator('[data-review-line]')).toContainText(`Play ${name} v1`)
+})
+
+test('a setup a card names, changed, is saved as a new version', async ({ page }, info) => {
+  const name = unique(info, 'BV')
+  const made = await setupByApi(page, name)
+  // The page reads the lists once as it loads: here while no card names the setup, so the count it holds is the stale one.
+  const loaded = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/setups')
+  await openDayOf(page, made.accountId, made.today)
+  expect(((await (await loaded).json()) as SetupInUse[]).find((setup) => setup.id === made.id)?.cards).toBe(0)
+  const { first } = await tradeUnder(page, made)
 
   // --- A change to its checklist now says, before it is saved, that it will be a new version — and needs a new label.
   // The page's re-read of the lists is held until the dialog is open (FIELD-3, D-642): the dialog must follow it to the
@@ -124,9 +163,24 @@ test('a setup is defined, used on a trade, changed into a new version without to
     ['1', 1, ['حجم طبق پلن است', 'Price is at the range low']],
     ['2', 0, ['حجم طبق پلن است', 'Price is at the range low, twice']],
   ])
-  expect(versions[0]).toEqual(first === undefined ? undefined : { ...first, cards: 1 })
+  expect(first.cards, 'the trade names it').toBe(1)
+  expect(versions[0]).toEqual(first)
   // The same question kept its id across the two versions.
   expect(versions[1]?.checklist.map((item) => item.item_id)).toEqual(['1', '2'])
+})
+
+test('a version retired after a newer one leaves the picker and stays on its card, untouched', async ({ page }, info) => {
+  const name = unique(info, 'BR')
+  const made = await setupByApi(page, name)
+  const { accountId, today } = made
+  const { first, trade } = await tradeUnder(page, made)
+  const [one, two] = first.checklist
+  if (one === undefined || two === undefined) throw new Error('the setup has its two lines')
+  // The list orders one name's versions by when each was made, to the second: the second is made in a later one, as his is.
+  await expect.poll(() => Math.floor(Date.now() / 1000)).toBeGreaterThan(Date.parse(first.created_at) / 1000)
+  const changed = await page.request.put(`/api/setups/${first.id}`, { data: inputOf(name, '2', [one, { ...two, wording: `${LINES[1]}, twice` }]) })
+  expect(await changed.json()).toMatchObject({ setup: { name, version: '2' } })
+  await openSettings(page, 'journal')
 
   // --- Retiring the old one is confirmed with the true count, and leaves it on the card that names it.
   await setupRow(page, `${name} v1`).locator('[data-setup-retire]').click()
@@ -141,14 +195,14 @@ test('a setup is defined, used on a trade, changed into a new version without to
   // Its own form still offers the retired version it names — and the version after it; a card that names neither is
   // offered only the one he still trades.
   await kindRow(page, 'TRADE').getByRole('button', { name: 'Edit' }).click()
-  await expect(box(page, 'Play')).toHaveValue(first?.id ?? '')
+  await expect(box(page, 'Play')).toHaveValue(first.id)
   await expect(box(page, 'حجم طبق پلن است')).toHaveValue('YES')
   await expect(box(page, 'Play').locator('option').filter({ hasText: name })).toHaveText([`${name} v1`, `${name} v2`])
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 
   const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json()) as { cards: { id: string; setup_id: string | null; checklist_answers: unknown }[] }
-  expect(day.cards.find((card) => card.id === trade.id)).toMatchObject({ setup_id: first?.id, checklist_answers: { 1: 'YES' } })
+  expect(day.cards.find((card) => card.id === trade.id)).toMatchObject({ setup_id: first.id, checklist_answers: { 1: 'YES' } })
   const other = await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, body: 'Another', timeframe: null })
   await page.reload()
   await expect(kindRow(page, 'TRADE')).toHaveCount(2)
