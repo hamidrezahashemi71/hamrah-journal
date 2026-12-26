@@ -15,7 +15,7 @@ import { listSettlingCards } from './settling-cards.ts'
  * - **Live cards alone, on both sides of the link**, as the script reads them: a trade he deleted is not counted, though its
  *   live result still is in the balance.
  * - **Only what the journal holds**: a closed trade it has not recorded yet (automatic recording off, a look that failed) is in
- *   MetaTrader's day figure and not here, so a day with a loss can come with no losing trade.
+ *   MetaTrader's day figure and not here — `closesWithCard` says which of the day's closes are.
  * - The time is the broker's own stamp of the latest settling card that has one. A close he typed by hand has none and dates
  *   nothing, as the chat's script reads it.
  * - A trade closed in part is here once anything of it closed. What is still open is a position's, read from MetaTrader.
@@ -40,4 +40,20 @@ export function listClosedTradesSince(db: Db, accountId: string, fromBrokerUnix:
     if (outcome.state === 'open') return []
     return [{ symbol: trade.symbol, direction: trade.direction, closed_broker_unix: Math.max(...stamps), net_minor: outcome.net_minor, r_hundredths: outcome.r_hundredths }]
   })
+}
+
+/**
+ * **Which of these closing deals a card holds** (SIZE-CEIL-1; the owner's ruling of 2026-12-26 on FOUND 4) — by the deal's own
+ * ticket, on a live card that settles a live one: the very cards the read above counts. A trade or a result in the bin holds
+ * nothing here, so its close is «not known», never a day without that loss.
+ */
+export function closesWithCard(db: Db, accountId: string, tickets: readonly string[]): ReadonlySet<string> {
+  if (tickets.length === 0) return new Set()
+  const rows = db
+    .prepare(
+      `SELECT result.mt5_ticket FROM cards AS result JOIN cards AS trade ON trade.id = result.settles_card_id
+        WHERE result.account_id = ? AND result.mt5_ticket IN (${tickets.map(() => '?').join(', ')}) AND ${visible('live', 'result')} AND ${visible('live', 'trade')}`,
+    )
+    .all(accountId, ...tickets) as { mt5_ticket: string }[]
+  return new Set(rows.map((row) => row.mt5_ticket))
 }

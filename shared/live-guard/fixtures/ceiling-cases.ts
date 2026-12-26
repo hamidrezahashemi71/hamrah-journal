@@ -170,5 +170,5 @@ export function ceilingInputOf(one: CeilingCase, dayStart: number): CeilingInput
     dayStartUnix: dayStart, brokerNowUnix: dayStart + DAY_SECONDS / 2,
   }
   const figures = dayFigures(judged)
-  return { facts: judged, figures, drawdown: drawdownOf(judged, figures), closed: trades.flatMap((trade) => closedTradeOf(trade, dayStart)), orders: one.orders ?? [] }
+  return { facts: judged, figures, drawdown: drawdownOf(judged, figures), closed: trades.flatMap((trade) => closedTradeOf(trade, dayStart)), withoutCard: [], orders: one.orders ?? [] }
 }

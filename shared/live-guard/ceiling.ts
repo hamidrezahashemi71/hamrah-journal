@@ -2,6 +2,7 @@ import { brokerStampIso } from '../broker-clock.ts'
 import { riskBudgetMinor } from '../risk.ts'
 import { isLive, type ExecutorOrder } from '../schemas/executor-order.ts'
 import { instrumentOf, liveRiskMinor, perTradeRiskBp } from './budget.ts'
+import type { Deal } from '../schemas/deal.ts'
 import type { DayFigures, Drawdown } from './day-figures.ts'
 import { dayStopOf, type ClosedTrade } from './day-stop.ts'
 import type { GuardFacts } from './facts.ts'
@@ -21,8 +22,9 @@ import { brokerWeekStart, weekKilled, weekRHundredths } from './week-kill.ts'
  *
  * `NO_PLAN`, in the script's order: the day stop; a ceiling below `plan_min_bp` (or at nothing); then the symbol's weekly kill.
  * **What is known wins over what is not**: a day that has ended, or a known term already below the least, is no plan even while
- * the open risk cannot be read. `UNKNOWN` otherwise: nothing read; a symbol with no frame of his; a position with no stop, or
- * one the journal cannot price — never counted as nothing (the script counts it 0).
+ * the open risk cannot be read. `UNKNOWN` otherwise: nothing read; a symbol with no frame of his; a close of today that has no
+ * card (the day's losing trades and the symbol's R are read from the cards — his ruling of 2026-12-26: never «open»); a
+ * position with no stop, or one the journal cannot price — never counted as nothing (the script counts it 0).
  *
  * **Nothing here refuses anything**: no gate and no guard rule reads it. S4 also takes off the symbol's open risk and S10 one
  * side's live order, so a size within the ceiling can still be refused at the send.
@@ -38,8 +40,8 @@ export interface Ceiling {
   readonly bp: number | null
   readonly limit: CeilingLimit | null
   readonly no_plan: 'BELOW_MIN' | 'DAY_STOP' | 'WEEK_KILL' | null
-  readonly unknown: 'NO_READ' | 'NO_FRAME' | 'OPEN_RISK_UNKNOWN' | null
-  /** The symbol's R since Monday, broker; null when no trade with an R closed. */
+  readonly unknown: 'NO_READ' | 'NO_FRAME' | 'CLOSE_WITHOUT_CARD' | 'OPEN_RISK_UNKNOWN' | null
+  /** The symbol's R since Monday, broker; null when no trade with an R closed, or a close of today on it has no card. */
   readonly week_r_hundredths: number | null
 }
 
@@ -55,6 +57,8 @@ export interface DayLoss {
 
 export interface Ceilings {
   readonly day_losses: readonly DayLoss[]
+  /** Today's closing deals that no card holds. Above 0, `day_losses` is what is known of the day and not the whole of it. */
+  readonly closes_without_card: number
   /** The broker's stamp of the close that ended the day for new plans; null while it is open. */
   readonly day_stop_at: string | null
   /** One per instrument the account defines, in its order. */
@@ -67,6 +71,8 @@ export interface CeilingInput {
   readonly drawdown: Drawdown | null
   /** The #trades closed since the broker week's Monday, today's among them, oldest opening first. */
   readonly closed: readonly ClosedTrade[]
+  /** Today's closing deals that no live card holds. */
+  readonly withoutCard: readonly Pick<Deal, 'symbol'>[]
   /** The account's executor orders not yet at an end. */
   readonly orders: readonly Pick<ExecutorOrder, 'status' | 'risk_minor'>[]
 }
@@ -82,6 +88,7 @@ export function ceilingsOf(input: CeilingInput): Ceilings {
     day_losses: stop.events.map((event) => ({
       symbol: event.symbol, direction: event.direction, closed_broker: brokerStampIso(event.first_broker_unix), net_minor: event.net_minor, trades: event.trades,
     })),
+    closes_without_card: input.withoutCard.length,
     day_stop_at: stop.ended_broker_unix === null ? null : brokerStampIso(stop.ended_broker_unix),
     symbols: [...facts.instruments.keys()].map((symbol) => ceilingOf(input, symbol, week, stop.ended_broker_unix !== null)),
   }
@@ -110,7 +117,8 @@ const lossOf = (realizedMinor: number): number => Math.max(0, -realizedMinor)
 
 function ceilingOf(input: CeilingInput, symbol: string, week: readonly ClosedTrade[], dayEnded: boolean): Ceiling {
   const { facts, figures, drawdown } = input
-  const said = { symbol, week_r_hundredths: weekRHundredths(week, symbol) }
+  const weekKnown = input.withoutCard.every((deal) => deal.symbol !== symbol)
+  const said = { symbol, week_r_hundredths: weekKnown ? weekRHundredths(week, symbol) : null }
   const unknown = (why: NonNullable<Ceiling['unknown']>): Ceiling => ({ ...said, state: 'UNKNOWN', money_minor: null, bp: null, limit: null, no_plan: null, unknown: why })
   // R8 is read with the day: without the history its halving cannot be told, so nothing is sized from half a reading.
   if (facts.today === null || figures === null || drawdown === null) return unknown('NO_READ')
@@ -135,6 +143,9 @@ function ceilingOf(input: CeilingInput, symbol: string, week: readonly ClosedTra
   if (least !== null && (least.money_minor <= 0 || (plan_min_bp !== null && least.exact < exactly(plan_min_bp * sod)))) return noPlan('BELOW_MIN')
   if (weekKilled(said.week_r_hundredths, facts.settings.week_kill_r_hundredths)) return noPlan('WEEK_KILL')
   if (!framed) return unknown('NO_FRAME')
+  // A loss nobody has counted could be the one that ends the day, or the symbol's week.
+  const { day_stop_losses, week_kill_r_hundredths } = facts.settings
+  if ((day_stop_losses !== null && input.withoutCard.length > 0) || (week_kill_r_hundredths !== null && !weekKnown)) return unknown('CLOSE_WITHOUT_CARD')
   if (open === null && facts.settings.prop_open_risk_max_bp !== null) return unknown('OPEN_RISK_UNKNOWN')
   return { ...said, ...figure, state: 'SIZED', no_plan: null, unknown: null }
 }

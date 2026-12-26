@@ -27,7 +27,7 @@ const day = (...trades: CaseTrade[]): CeilingCase => ({ id: 'x', what: 'x', trad
 describe('the ceiling of a new plan', () => {
   it('names one ceiling per instrument, in the account’s order, with its money and its share', () => {
     expect(judge(caseOf('CEIL 01'))).toEqual({
-      day_losses: [], day_stop_at: null,
+      day_losses: [], closes_without_card: 0, day_stop_at: null,
       symbols: [
         { symbol: 'XAUUSD', state: 'SIZED', money_minor: 10_000, bp: 100, limit: 'FRAME', no_plan: null, unknown: null, week_r_hundredths: null },
         { symbol: 'US500', state: 'SIZED', money_minor: 5_000, bp: 50, limit: 'FRAME', no_plan: null, unknown: null, week_r_hundredths: null },
@@ -77,6 +77,39 @@ describe('the ceiling of a new plan', () => {
     const unread: CaseTrade = { symbol: 'XAUUSD', direction: 'LONG', opened: '08:00:00', risk_minor: null, commission_minor: 0 }
     expect(judge(day(unread, loss('XAUUSD', '09:00:00', -14_500))).symbols).toMatchObject([{ no_plan: 'BELOW_MIN' }, { state: 'UNKNOWN', unknown: 'OPEN_RISK_UNKNOWN', bp: null, money_minor: null }])
     expect(judge(day(unread, loss('XAUUSD', '09:00:00', -100), loss('XAUUSD', '10:00:00', -100))).symbols.map((one) => one.no_plan)).toEqual(['DAY_STOP', 'DAY_STOP'])
+  })
+
+  // His ruling of 2026-12-26 (FOUND 4): a close with no card is a loss nobody has counted — never an open day.
+  describe('with a close of today that no card holds', () => {
+    const without = (one: CeilingCase, symbols: readonly string[], settings: Partial<GuardFacts['settings']> = {}): Ceilings => {
+      const input = ceilingInputOf(one, DAY)
+      return ceilingsOf({ ...input, withoutCard: symbols.map((symbol) => ({ symbol })), facts: { ...input.facts, settings: { ...input.facts.settings, ...settings } } })
+    }
+
+    it('does not know the day stop, on any symbol', () => {
+      expect(without(caseOf('CEIL 01'), ['XAUUSD'])).toMatchObject({
+        closes_without_card: 1, day_stop_at: null,
+        symbols: [{ state: 'UNKNOWN', unknown: 'CLOSE_WITHOUT_CARD', money_minor: null }, { state: 'UNKNOWN', unknown: 'CLOSE_WITHOUT_CARD', money_minor: null }],
+      })
+    })
+
+    it('does not know that symbol’s week, and says no R for it', () => {
+      const lost = day({ ...loss('XAUUSD', '09:00:00', -41_000), daysBefore: 1 }, { ...loss('US500', '09:00:00', -1_000), daysBefore: 1 })
+      expect(judge(lost).symbols).toMatchObject([{ no_plan: 'WEEK_KILL', week_r_hundredths: -410 }, { state: 'SIZED', week_r_hundredths: -10 }])
+      expect(without(lost, ['XAUUSD'], { day_stop_losses: null }).symbols).toMatchObject([
+        { state: 'UNKNOWN', unknown: 'CLOSE_WITHOUT_CARD', week_r_hundredths: null }, { state: 'SIZED', week_r_hundredths: -10 },
+      ])
+      expect(without(lost, ['US500']).symbols).toMatchObject([{ no_plan: 'WEEK_KILL', week_r_hundredths: -410 }, { state: 'UNKNOWN', week_r_hundredths: null }])
+    })
+
+    it('still says what the cards already prove: a day that ended, a room used up', () => {
+      expect(without(caseOf('CEIL 07b'), ['XAUUSD']).symbols.map((one) => one.no_plan)).toEqual(['DAY_STOP', 'DAY_STOP'])
+      expect(without(caseOf('CEIL 06'), ['XAUUSD']).symbols).toMatchObject([{ no_plan: 'BELOW_MIN' }, { state: 'UNKNOWN' }])
+    })
+
+    it('is asked nothing with both rules off', () => {
+      expect(without(caseOf('CEIL 01'), ['XAUUSD'], { day_stop_losses: null, week_kill_r_hundredths: null }).symbols.map((one) => one.state)).toEqual(['SIZED', 'SIZED'])
+    })
   })
 
   it('does not know without the history R8 is read from', () => {
