@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import type { Preflight } from '../client/features/plan-executor/api.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { apply, readForm } from './form-cases.ts'
@@ -16,7 +17,8 @@ import { screenVsRow } from './screen-vs-row.ts'
  * - the pair saved is the pair the form showed, reopened as it was, and removed it is a one-target plan again.
  *
  * Red-proofs, this file alone: the press given a height; the press after the prices in the tree; the columns left out of the
- * form's payload; the closed row keeping its columns. **Cannot see:** a send — nothing of this plan reaches MetaTrader yet.
+ * form's payload; the closed row keeping its columns; the dialog's «Send» left to the gates alone. The dialog's own figures and
+ * refusals are the shared code's and the server's tests'. **Cannot see:** a send — nothing of this plan reaches MetaTrader yet.
  */
 const box = (page: Page, label: string): Locator => page.getByRole('dialog').getByLabel(label, { exact: true })
 
@@ -99,4 +101,52 @@ test('a pair is saved as the form showed it, reopens as it was, and removed is a
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
   await dialogClosed(page)
   expect((await thePlan(page)).row).toMatchObject({ target2_price_scaled: null, part1_lots_hundredths: null, volume_lots_hundredths: 17, target_price_scaled: 416_000 })
+})
+
+test('the send dialog shows both halves and their sum, inside it at 390 too — and offers no send', async ({ page }) => {
+  await aPlanForm(page, 'Two targets sent')
+  await box(page, 'Stop').fill('4140.00')
+  await box(page, 'Volume (lots)').fill('0.17')
+  await page.locator('[data-target-two-add]').click()
+  await box(page, 'Second target').fill('4180.00')
+  await pressAPlayIfAsked(page)
+  await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
+  await dialogClosed(page)
+  expect((await page.request.put(`/api/live/accounts/${accountOnPage(page)}/exec-rules`, { data: { executor_enabled: 1, plan_lapse_minutes: 60 } })).status()).toBe(200)
+  // The guard reads nothing in this run, so its rows would shut «Send» by themselves and no risk is known: here every gate passes
+  // and the risk is written, as on his journal — the table is as wide as he sees it.
+  await page.route('**/api/executor/plans/*/preflight*', async (route) => {
+    const response = await route.fetch()
+    const body = (await response.json()) as Pick<Preflight, 'verdict' | 'conditions' | 'preview'>
+    const [first, second] = body.preview.halves ?? []
+    if (first === undefined || second === undefined) throw new Error('the read has no halves')
+    await route.fulfill({ response, json: {
+      ...body, conditions: { ...body.conditions, sendable: true },
+      verdict: { ...body.verdict, sendable: true, rows: body.verdict.rows.map((row) => ({ ...row, pass: true })) },
+      preview: { ...body.preview, risk_minor: 17_680, risk_pct_bp: 88, halves: [{ ...first, risk_minor: 9_360 }, { ...second, risk_minor: 8_320 }] },
+    } })
+  })
+  await page.reload()
+  await unfoldAll(page)
+  await page.locator('[data-executor-send]').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('[data-executor-half="1"]')).toContainText(/4160\.00.*0\.09.*1\.00/)
+  await expect(dialog.locator('[data-executor-half="2"]')).toContainText(/4180\.00.*0\.08.*3\.00.*83\.20/)
+  await expect(dialog.locator('[data-executor-halves-sum]')).toContainText(/0\.17.*176\.80/)
+  await expect(dialog.locator('[data-send-gate]')).toHaveCount(10)
+  await expect(dialog.locator('[data-executor-blocked]'), 'every gate passes').toHaveCount(0)
+  await expect(dialog.locator('[data-executor-held]')).toBeVisible()
+  await expect(dialog.locator('[data-executor-confirm]')).toBeDisabled()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  const [table, frame] = await Promise.all([dialog.locator('[data-executor-halves]').boundingBox(), dialog.boundingBox()])
+  if (table === null || frame === null) throw new Error('not drawn')
+  expect(table.x).toBeGreaterThanOrEqual(frame.x)
+  expect(table.x + table.width).toBeLessThanOrEqual(frame.x + frame.width)
+  expect(await dialog.locator('[data-executor-halves]').evaluate((one) => one.scrollWidth - one.clientWidth), 'no column cut').toBe(0)
+  const gaps = await dialog.locator('[data-executor-half="1"] bdi').evaluateAll((all) => {
+    const boxes = all.map((one) => one.getBoundingClientRect()).sort((a, b) => a.x - b.x)
+    return boxes.slice(1).map((one, index) => one.x - (boxes[index]?.right ?? 0))
+  })
+  expect(Math.min(...gaps), 'the figures stand apart').toBeGreaterThanOrEqual(6)
 })

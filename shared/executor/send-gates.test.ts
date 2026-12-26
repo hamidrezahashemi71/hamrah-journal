@@ -17,7 +17,7 @@ import { sendGates, type GateId, type SendFacts, type SendPlan } from './send-ga
 const PLAN: SendPlan = {
   id: 'plan-1', day: '2026-10-12', open: true, symbol: 'XAUUSD', direction: 'LONG',
   entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5,
-  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, awaiting_trigger: false,
+  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, awaiting_trigger: false, target2_price_scaled: null, part1_lots_hundredths: null,
 }
 
 /** The read's newest XAUUSD opening, two days back: 1.00 for 0.05 lot — the commission the plan's exit cost reserves. */

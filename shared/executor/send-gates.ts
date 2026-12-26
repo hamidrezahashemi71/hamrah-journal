@@ -10,6 +10,7 @@ import type { Heartbeat } from './protocol.ts'
 import { pendingOpenRisk, symbolDayRefusal, type PendingFacts } from './waiting.ts'
 import { planRisk, s3Verdict, type PlanRisk } from './risk-gate.ts'
 import { s10Verdict } from './stack-gate.ts'
+import { lotGridOf, partsRefusal, partsRrVerdict, type LotGrid } from './parts-gate.ts'
 
 /**
  * **S1–S10: may this plan be sent, now?** (HAMRAH_PLAN_EXECUTOR_SPEC §4.1, EXEC-1 item 3; S10 RISK-FRAME-1, D-1209). Pure, over the guard's last
@@ -44,6 +45,9 @@ export interface SendPlan {
   readonly stop_price_scaled: number | null
   readonly target_price_scaled: number | null
   readonly volume_lots_hundredths: number | null
+  /** A second target and the first half's lots (PLAN-PARTS-2, D-1237) — both null on a one-target plan. */
+  readonly target2_price_scaled: number | null
+  readonly part1_lots_hundredths: number | null
   readonly scenario_group_id: string | null
   /** The plan's setup's own minimum R:R, when it names a setup that has one (CTX-1's first source). */
   readonly setup_rr_min_hundredths: number | null
@@ -103,7 +107,7 @@ const row = (gate: GateId, pass: boolean, reason: GateReason): GateRow => ({ gat
 export type GateMoment = 'send' | 'plan'
 
 /** S1 — complete, on its sides, open, written today (PLAN-SWEEP 4); at the send, first: no prep plan before its trigger (UX-8 A2). */
-export function s1(plan: SendPlan, today: string | null, moment: GateMoment = 'send'): GateRow {
+export function s1(plan: SendPlan, today: string | null, moment: GateMoment = 'send', grid?: LotGrid): GateRow {
   if (moment === 'send' && plan.awaiting_trigger) return row('S1', false, { key: 'awaiting-trigger' })
   const missing: PlanField[] = []
   if (plan.symbol === null) missing.push('symbol')
@@ -117,6 +121,8 @@ export function s1(plan: SendPlan, today: string | null, moment: GateMoment = 's
   const long = plan.direction === 'LONG'
   if (long ? stop >= entry : stop <= entry) return row('S1', false, { key: 'stop-side' })
   if (long ? target <= entry : target >= entry) return row('S1', false, { key: 'target-side' })
+  const parts = partsRefusal(plan, grid, moment === 'send')
+  if (parts !== null) return row('S1', false, parts)
   if (moment === 'plan') return row('S1', true, { key: 'complete' })
   if (!plan.open) return row('S1', false, { key: 'not-open' })
   if (today === null || plan.day !== today) return row('S1', false, { key: 'not-today', plan_day: plan.day })
@@ -128,6 +134,8 @@ export function s2(plan: SendPlan, accountMin: number | null): GateRow {
     ? null : plannedRrHundredths(plan.entry_price_scaled, plan.stop_price_scaled, plan.target_price_scaled)
   const min = plan.setup_rr_min_hundredths !== null ? { value: plan.setup_rr_min_hundredths, source: 'setup' as const }
     : accountMin !== null ? { value: accountMin, source: 'account' as const } : null
+  const parts = partsRrVerdict(plan, min) // a two-target plan: each half on its own target (`parts-gate.ts`)
+  if (parts !== null) return row('S2', parts.pass, parts.reason)
   if (min === null) return row('S2', rr !== null, { key: 'rr-unset', rr_hundredths: rr })
   if (rr === null) return row('S2', false, { key: 'rr-below', rr_hundredths: 0, min_hundredths: min.value, source: min.source })
   return row('S2', rr >= min.value, { key: rr >= min.value ? 'rr-ok' : 'rr-below', rr_hundredths: rr, min_hundredths: min.value, source: min.source })
@@ -236,6 +244,6 @@ export interface SendVerdict {
 export function sendGates(facts: SendFacts): SendVerdict {
   const risk = planRisk(facts)
   const known = risk === null || risk === 'unpriced' ? null : risk.full_minor
-  const rows = [s1(facts.plan, facts.today), s2(facts.plan, facts.accountRrMinHundredths), s3(facts, risk), s4(facts, known), s5(facts, known), s6(facts), s7(facts), s8(facts), s9(facts), s10(facts)]
+  const rows = [s1(facts.plan, facts.today, 'send', lotGridOf(facts)), s2(facts.plan, facts.accountRrMinHundredths), s3(facts, risk), s4(facts, known), s5(facts, known), s6(facts), s7(facts), s8(facts), s9(facts), s10(facts)]
   return { rows, sendable: rows.every((gate) => gate.pass), risk_minor: known }
 }

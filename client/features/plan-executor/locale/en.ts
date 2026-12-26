@@ -30,6 +30,12 @@ const words = {
   },
   riskValue: (money: string, pct: string | null) => (pct === null ? money : `${money} (${pct}%)`),
   unknown: '—',
+  // PLAN-PARTS-2 (D-1237), FARSI §184: a two-target plan in the dialog — a row a half, then their sum. `held` goes with the send of both.
+  halves: {
+    half: { 1: 'First half', 2: 'Second half' },
+    sum: 'Both halves',
+    held: 'A plan with two targets is not sent to MetaTrader yet — these are its figures and its gates.',
+  },
   fields: { symbol: 'symbol', side: 'side', entry: 'entry', stop: 'stop', target: 'target', lots: 'lots' },
   gates,
   settle,

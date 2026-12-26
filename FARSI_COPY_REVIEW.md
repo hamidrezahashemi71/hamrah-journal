@@ -6878,3 +6878,21 @@ English is the source (O4). `client/features/cards/kinds/plan/parts/locale/`, an
 | 13 | `card.stopByHand` | the card, under the halves, always | After the first target, move the second half’s stop to the entry yourself — the executor does not change an open position. | پس از هدف اول، حد ضرر نیمهٔ دوم را خودتان به نقطهٔ ورود ببرید — اجراکننده پوزیشن باز را تغییر نمی‌دهد. |
 | 14 | `card.notDrawn` | the card, under it | The second target is not drawn on MetaTrader’s chart. | هدف دوم روی چارت متاتریدر کشیده نمی‌شود. |
 | 15 | `target2` (`client/features/cards/kinds/plan/prices/locale/`) | the folded card's mark, after `TP`; the same in both languages | TP2 | TP2 |
+
+## 184. PLAN-PARTS-2 — a two-target plan at the send gates and in the send dialog (D-1237) — **PROPOSED** (GATE 4a session 1, 2026-12-26); row 6 follows the plan's own sentence (SCAN-2_PLAN §P2)
+
+English is the source (O4). `client/features/plan-executor/locale/` (`gates-*` rows 1–8, `halves` rows 9–11). «حد سود», «حجم», «R:R», «ریسک» and the sources «حساب» / «پلی» are reused unchanged. The gates' rows are read in the plan form too.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `half` | inside rows 3–5 | first half / second half | نیمهٔ اول / نیمهٔ دوم |
+| 2 | `target2Side` | S1: the second target at the first, or short of it | ✖ The second target is not beyond the first | ✖ هدف دوم دورتر از حد سود نیست |
+| 3 | `halfEmpty` | S1: a half with no lots | ✖ The first half has no volume | ✖ نیمهٔ اول حجم ندارد |
+| 4 | `halfBelowMin` | S1: a half under the symbol's minimum lot | ✖ The second half, 0.01 lots, is below the minimum lot 0.02 | ✖ حجم نیمهٔ دوم 0.01 کمتر از حداقل لات 0.02 |
+| 5 | `halfOffStep` | S1: a half off the lot step | ✖ The first half, 0.05 lots, is not on the lot step 0.02 | ✖ حجم نیمهٔ اول 0.05 روی گام لات 0.02 نیست |
+| 6 | `rrPartsOk` | S2: both halves pass; the average is left out while a half has no lots | ✓ R:R of the first half 1.00, the second 2.00 (average 1.50) — the account’s minimum is 1.00 | ✓ R:R نیمهٔ اول 1.00، دوم 2.00 (میانگین 1.50) — حداقل حساب 1.00 |
+| 7 | `rrPartsBelow` | S2: a half does not | ✖ R:R of the first half 1.00, the second 2.00 (average 1.50) — each half must reach the account’s minimum 1.50 | ✖ R:R نیمهٔ اول 1.00، دوم 2.00 (میانگین 1.50) — هر نیمه باید به حداقل 1.50 برسد (حساب) |
+| 8 | `rrPartsUnset` | S2: no minimum | ✓ R:R of the first half 1.00, the second 2.00 (average 1.50) — no minimum is set | ✓ R:R نیمهٔ اول 1.00، دوم 2.00 (میانگین 1.50) — حداقل تنظیم نشده |
+| 9 | `halves.half` | the send dialog: each half's row | First half / Second half | نیمهٔ اول / نیمهٔ دوم |
+| 10 | `halves.sum` | under them: the plan's total | Both halves | مجموع دو نیمه |
+| 11 | `halves.held` | under the ten rows; **goes with session 2's send of both halves** | A plan with two targets is not sent to MetaTrader yet — these are its figures and its gates. | پلن دو هدفه هنوز به متاتریدر فرستاده نمی‌شود — این‌ها رقم‌ها و شرط‌های آن است. |

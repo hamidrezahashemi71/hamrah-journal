@@ -1,3 +1,4 @@
+import { lotGridOf } from './parts-gate.ts'
 import { planRisk, s1, s2, s3, s4, s5, s6, type GateRow, type PlanRisk, type SendFacts } from './send-gates.ts'
 import { NOT_ASKED } from './waiting.ts'
 
@@ -44,7 +45,7 @@ export function planGates(facts: PlanGateFacts, setupOutside = false): PlanGateA
   const full: SendFacts = { ...facts, live: [], heartbeat: null, login: null, switchOn: false, tokenSet: false, pendings: NOT_ASKED }
   const risk = planRisk(full)
   const known = risk === null || risk === 'unpriced' ? null : risk.full_minor
-  const rows = [s1(full.plan, full.today, 'plan'), s2(full.plan, full.accountRrMinHundredths), s3(full, risk), s4(full, known, 'plan'), s5(full, known, 'plan'), s6(full, 'plan')]
+  const rows = [s1(full.plan, full.today, 'plan', lotGridOf(full)), s2(full.plan, full.accountRrMinHundredths), s3(full, risk), s4(full, known, 'plan'), s5(full, known, 'plan'), s6(full, 'plan')]
   const s3row = rows[2]
   return {
     rows,

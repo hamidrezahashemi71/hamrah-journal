@@ -13,6 +13,12 @@ export type GateReason =
   | { readonly key: 'stop-side' } | { readonly key: 'target-side' } | { readonly key: 'not-today'; readonly plan_day: string } | { readonly key: 'not-open' } | { readonly key: 'awaiting-trigger' }
   | { readonly key: 'rr-ok' | 'rr-below'; readonly rr_hundredths: number; readonly min_hundredths: number; readonly source: 'setup' | 'account' }
   | { readonly key: 'rr-unset'; readonly rr_hundredths: number | null }
+  // A two-target plan (PLAN-PARTS-2, D-1237): what a half is refused for, and each half's R:R — the average is information only.
+  | { readonly key: 'target2-side' } | { readonly key: 'half-empty'; readonly half: 1 | 2 }
+  | { readonly key: 'half-below-min'; readonly half: 1 | 2; readonly lots_hundredths: number; readonly min_lot: number }
+  | { readonly key: 'half-off-step'; readonly half: 1 | 2; readonly lots_hundredths: number; readonly lot_step: number }
+  | { readonly key: 'rr-parts-ok' | 'rr-parts-below'; readonly first_hundredths: number; readonly second_hundredths: number; readonly average_hundredths: number | null; readonly min_hundredths: number; readonly source: 'setup' | 'account' }
+  | { readonly key: 'rr-parts-unset'; readonly first_hundredths: number; readonly second_hundredths: number; readonly average_hundredths: number | null }
   | { readonly key: 'risk-ok' | 'risk-above'; readonly risk_minor: number; readonly cap_minor: number }
   | { readonly key: 'risk-unset'; readonly risk_minor: number } | { readonly key: 'unpriced' } | { readonly key: 'exit-cost-unknown' }
   // RISK-FRAME-1 (D-1207): a framed symbol — its clause measures to the stop (`distance_minor`); the ✓ names the account's

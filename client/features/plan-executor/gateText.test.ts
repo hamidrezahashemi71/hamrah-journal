@@ -26,6 +26,17 @@ const ORDER: ExecutorOrder = {
 }
 
 describe('a gate row', () => {
+  it('words a two-target plan’s halves (D-1237), the average said beside them and never as what was judged', () => {
+    const rr = { first_hundredths: 100, second_hundredths: 200, average_hundredths: 150 }
+    expect(gateText({ key: 'rr-parts-below', ...rr, min_hundredths: 150, source: 'account' }, fa, money, mood)).toBe('✖ R:R نیمهٔ اول 1.00، دوم 2.00 (میانگین 1.50) — هر نیمه باید به حداقل 1.50 برسد (حساب)')
+    expect(gateText({ key: 'rr-parts-ok', ...rr, min_hundredths: 100, source: 'setup' }, en, money, mood)).toBe('✓ R:R of the first half 1.00, the second 2.00 (average 1.50) — the play’s minimum is 1.00')
+    expect(gateText({ key: 'rr-parts-unset', ...rr, average_hundredths: null }, en, money, mood)).toBe('✓ R:R of the first half 1.00, the second 2.00 — no minimum is set')
+    expect(gateText({ key: 'half-below-min', half: 2, lots_hundredths: 1, min_lot: 2 }, fa, money, mood)).toBe('✖ حجم نیمهٔ دوم 0.01 کمتر از حداقل لات 0.02')
+    expect(gateText({ key: 'half-off-step', half: 1, lots_hundredths: 5, lot_step: 2 }, en, money, mood)).toBe('✖ The first half, 0.05 lots, is not on the lot step 0.02')
+    expect(gateText({ key: 'half-empty', half: 1 }, en, money, mood)).toBe('✖ The first half has no volume')
+    expect(gateText({ key: 'target2-side' }, fa, money, mood)).toBe('✖ هدف دوم دورتر از حد سود نیست')
+  })
+
   it('words each reason with its numbers', () => {
     expect(gateText({ key: 'budget-low', room_minor: 5_000, risk_minor: 5_200 }, fa, money, mood)).toBe('✖ جای بودجهٔ روز 50.00 USD کمتر از ریسک پلن 52.00 USD')
     expect(gateText({ key: 'rr-below', rr_hundredths: 140, min_hundredths: 200, source: 'setup' }, fa, money, mood)).toBe('✖ R:R 1.40 کمتر از حداقل 2.00 (پلی)')

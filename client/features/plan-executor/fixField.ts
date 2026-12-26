@@ -21,6 +21,11 @@ export function fixFieldOf(row: GateRow): FieldFocus | null {
     case 'stop-side': return 'stop'
     case 'target-side': return 'target'
     case 'rr-below': return 'target'
+    case 'target2-side': return 'target' // a two-target plan (D-1237): its second box is beside the first; a half's lots beside the total
+    case 'rr-parts-below': return 'target'
+    case 'half-empty': return 'volume'
+    case 'half-below-min': return 'volume'
+    case 'half-off-step': return 'volume'
     case 'risk-above': return 'risk'
     case 'risk-above-symbol': return 'risk'
     case 'budget-low': return 'risk'

@@ -33,7 +33,7 @@ const US500_OPENING = deal({ entry: 'IN', symbol: 'US500', price_scale: 10, pric
 const plan = (over: Partial<SendPlan> = {}): SendPlan => ({
   id: 'plan-8za6f', day: '2026-10-12', open: true, symbol: 'US500', direction: 'LONG',
   entry_price_scaled: 68_190, stop_price_scaled: 68_151, target_price_scaled: 68_300, volume_lots_hundredths: 2_550,
-  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, awaiting_trigger: false, ...over,
+  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, awaiting_trigger: false, target2_price_scaled: null, part1_lots_hundredths: null, ...over,
 })
 const order = (over: Partial<TerminalOrder> = {}): TerminalOrder => ({
   ticket: 'ORDER:600000001', pending_type: 'BUY_LIMIT', trigger_scaled: null, symbol: 'US500', direction: 'LONG',

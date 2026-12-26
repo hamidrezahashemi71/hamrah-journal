@@ -64,7 +64,7 @@ export function usePlanFormState({
   // What S1–S6 are asked about (PLAN-2 item 3, D-765): the rows and the notes read the answer, never the save (D-769).
   const gateDraft = planDraftOf({
     accountId, cardId: card?.id, day, symbol: position.symbol, direction: position.direction, draft: position.draft,
-    setupId: extraColumns(extras).setup_id,
+    setupId: extraColumns(extras).setup_id, parts: two.columns(),
   })
 
   /**

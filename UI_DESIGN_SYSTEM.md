@@ -1161,7 +1161,7 @@ Source: `client/features/cards/kinds/plan/parts/TargetTwo.tsx`, `client/features
   total less the first — one number is his. A ghost × at the row's end removes it. The first half follows the total until he
   types one. Tab passes through the row's two boxes on a two-target plan alone.
 - **The card**: one line per half, as the pair (its name, then size, target, R:R), then two lines at `--text-xs` in
-  `--text-secondary` for what stays his by hand; one order strip per half. The folded card adds `TP2` after `TP`, in its ink.
+  `--text-secondary` for what stays his by hand; one order strip per half. In the send dialog: §4 «سفارش پلن». The folded card adds `TP2` after `TP`, in its ink.
 - Don't: a second-half box; the row on the fast plan, a #trade or the calculator; anything of it on a one-target plan's card.
 
 ### «پایان پلن» — how he ends an open plan, one control (UX-11A1 items 1 + 8)
@@ -1235,6 +1235,11 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   window's own sentences (§4 «Tip»).
 - **The figures of the send dialog's rows are isolated left to right** (`ltr`, D-163; GUARD-BOX-1's ask): money and R:R, in
   both languages, in the dialog, the change's dialog and the plan form alike.
+- **A two-target plan in the send dialog** (PLAN-PARTS-2, D-1237; `PreviewNumbers.tsx`): entry and stop as before, then a table — a
+  row a half (target, lots, R:R, risk), and «مجموع دو نیمه» under a `--border` hairline, semibold: the plan's lots and risk, which
+  are what S3–S5 judge. No sum of the R:R. The rows stay ten; S2 says each half's R:R and, in brackets, their average, which it
+  does not judge. Until both halves are sent as two orders, «ارسال» is shut and one `--text-secondary` line says so. Don't: the
+  table on a one-target plan; an eleventh row; a press per half.
 - **S3 on a symbol he framed names both of its figures** (RISK-FRAME-1, D-1207; FARSI §177 rows 8–9): the risk to the stop
   against the symbol's per-trade cap, and the risk with both commissions against the account's — so the dialog never shows
   two risk figures without saying which is which. Its ✖ says which cap; with no limit on the account, the ✓ is its first

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { CANCEL_TRIES, trySaidOf } from '../../../shared/executor/cancel-retry.ts'
 import { isNotPlaced, outcomeUnknown, type DoubtLook } from '../../../shared/executor/plan-orders.ts'
+import type { PartsRr } from '../../../shared/executor/parts-gate.ts'
 import { refusalWordsOf } from '../../../shared/executor/refusal-words.ts'
 import type { GateReason, PlanField } from '../../../shared/executor/send-gates.ts'
 import { cancelStateOf, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
@@ -30,6 +31,10 @@ export function readText(look: DoubtLook | null, words: Words): string {
   return look?.read_at == null ? words.settle.noRead : words.settle.lastRead(nowIsoWithOffset(new Date(look.read_at)).slice(11, 19))
 }
 
+/** Each half's R:R and their average, as figures — the average is information, never what a half was judged on (D-1237). */
+const partsOf = (rr: PartsRr): { first: string; second: string; average: string | null } => (
+  { first: hundredths(rr.first_hundredths), second: hundredths(rr.second_hundredths), average: rr.average_hundredths === null ? null : hundredths(rr.average_hundredths) })
+
 export function gateText(reason: GateReason, words: Words, money: (minor: number) => string, moodName: (mood: string) => string): ReactNode {
   const gates = words.gates
   switch (reason.key) {
@@ -43,6 +48,13 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'rr-ok': return gates.rrOk(hundredths(reason.rr_hundredths), hundredths(reason.min_hundredths), gates.source[reason.source])
     case 'rr-below': return gates.rrBelow(hundredths(reason.rr_hundredths), hundredths(reason.min_hundredths), gates.source[reason.source])
     case 'rr-unset': return gates.rrUnset(reason.rr_hundredths === null ? null : hundredths(reason.rr_hundredths))
+    case 'target2-side': return gates.target2Side
+    case 'half-empty': return gates.halfEmpty(gates.half[reason.half])
+    case 'half-below-min': return gates.halfBelowMin(gates.half[reason.half], hundredths(reason.lots_hundredths), hundredths(reason.min_lot))
+    case 'half-off-step': return gates.halfOffStep(gates.half[reason.half], hundredths(reason.lots_hundredths), hundredths(reason.lot_step))
+    case 'rr-parts-ok': return gates.rrPartsOk(partsOf(reason), hundredths(reason.min_hundredths), gates.source[reason.source])
+    case 'rr-parts-below': return gates.rrPartsBelow(partsOf(reason), hundredths(reason.min_hundredths), gates.source[reason.source])
+    case 'rr-parts-unset': return gates.rrPartsUnset(partsOf(reason))
     case 'risk-ok': return gates.riskOk(money(reason.risk_minor), money(reason.cap_minor))
     case 'risk-above': return gates.riskAbove(money(reason.risk_minor), money(reason.cap_minor))
     case 'risk-unset': return gates.riskUnset(money(reason.risk_minor))

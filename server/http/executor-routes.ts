@@ -15,7 +15,7 @@ import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
 import { replaceOrder, replacePreview, type ReplaceWait } from '../executor/replace.ts'
-import { cancelByOwner, preflight, refusedForParts, send, sentNow, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
+import { cancelByOwner, preflight, send, sentNow, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
@@ -97,9 +97,6 @@ export function executorRoutes(deps: RouteDeps & { readonly files: ExecFiles; re
     .get('/plans/:id/preflight', id, zValidator('query', SendConditionsSchema), async (c) => {
       const planId = c.req.valid('param').id
       const input = c.req.valid('query')
-      // The press's own refusal, said by the read too (0096): a dialog never offers a send that the press would refuse.
-      const parted = refusedForParts(getCard(deps.db, planId))
-      if (parted !== null) return c.json({ error: parted.detail }, 400)
       const answer = preflight(deps, planId, input, await readsFor(deps, planId, input, c.req.raw.signal))
       if (answer === null) return c.json(notFound, 404)
       // What the dialog's two «روی چارت» open on: the plan's two level lines as stored (CHART-1, D-1135).

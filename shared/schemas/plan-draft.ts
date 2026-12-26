@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { DirectionSchema, IdSchema, LocalDaySchema, ScaledPriceSchema, SymbolSchema, VolumeLotsSchema } from './primitives.ts'
+import { PLAN_PARTS_PAYLOAD } from './plan-parts.ts'
 import { SetupIdSchema } from './setup.ts'
 
 /**
@@ -19,5 +20,6 @@ export const PlanDraftSchema = z.strictObject({
   target_price_scaled: ScaledPriceSchema.nullable(),
   volume_lots_hundredths: VolumeLotsSchema.nullable(),
   setup_id: SetupIdSchema.nullable(),
+  ...PLAN_PARTS_PAYLOAD, // the second target and the first half (PLAN-PARTS-2): S1 and S2 judge each half
 })
 export type PlanDraft = z.infer<typeof PlanDraftSchema>

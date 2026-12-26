@@ -7,6 +7,10 @@ import { ltr, sentence } from '../../../app/locale/isolate.ts'
  * pay-off: the pair stood at 231 / 228 lines), in `plan-executor`'s table as `gates`. Figures arrive formatted;
  * money and R:R are isolated left to right (`ltr`, GUARD-BOX-1's ask): in a Farsi sentence «52.00 USD» read «USD 52.00».
  */
+/** A two-target plan's R:R as figures: each half's, and their average by lots — null while a half has no lots. */
+export interface RrOfHalves { readonly first: string; readonly second: string; readonly average: string | null }
+const rrOfHalves = ({ first, second, average }: RrOfHalves): readonly ReactNode[] => ['R:R of the first half ', ltr(first), ', the second ', ltr(second), ...(average === null ? [] : [' (average ', ltr(average), ')'])]
+
 const gates = {
   complete: '✓ The plan is complete',
   incomplete: (missing: string) => `✖ The plan is not complete: ${missing}`,
@@ -18,6 +22,15 @@ const gates = {
   rrOk: (rr: string, min: string, source: string): ReactNode => sentence('✓ ', ltr(`R:R ${rr}`), ` — the ${source}’s minimum is `, ltr(min)),
   rrBelow: (rr: string, min: string, source: string): ReactNode => sentence('✖ ', ltr(`R:R ${rr}`), ` is below the ${source}’s minimum `, ltr(min)),
   rrUnset: (rr: string | null): ReactNode => (rr === null ? '✓ No minimum R:R is set' : sentence('✓ ', ltr(`R:R ${rr}`), ' — no minimum is set')),
+  // PLAN-PARTS-2 (D-1237), FARSI §184 — a two-target plan: each half on its own target and lots; the average is information only.
+  half: { 1: 'first half', 2: 'second half' },
+  target2Side: '✖ The second target is not beyond the first',
+  halfEmpty: (half: string) => `✖ The ${half} has no volume`,
+  halfBelowMin: (half: string, lots: string, min: string): ReactNode => sentence(`✖ The ${half}, `, ltr(lots), ' lots, is below the minimum lot ', ltr(min)),
+  halfOffStep: (half: string, lots: string, step: string): ReactNode => sentence(`✖ The ${half}, `, ltr(lots), ' lots, is not on the lot step ', ltr(step)),
+  rrPartsOk: (rr: RrOfHalves, min: string, source: string): ReactNode => sentence('✓ ', ...rrOfHalves(rr), ` — the ${source}’s minimum is `, ltr(min)),
+  rrPartsBelow: (rr: RrOfHalves, min: string, source: string): ReactNode => sentence('✖ ', ...rrOfHalves(rr), ` — each half must reach the ${source}’s minimum `, ltr(min)),
+  rrPartsUnset: (rr: RrOfHalves): ReactNode => sentence('✓ ', ...rrOfHalves(rr), ' — no minimum is set'),
   source: { setup: 'play', account: 'account' },
   riskOk: (risk: string, cap: string): ReactNode => sentence('✓ Risk ', ltr(risk), ' within the per-trade cap ', ltr(cap)),
   riskAbove: (risk: string, cap: string): ReactNode => sentence('✖ Risk ', ltr(risk), ' is above the per-trade cap ', ltr(cap)),

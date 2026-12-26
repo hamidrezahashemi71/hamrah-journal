@@ -3,6 +3,9 @@ import type { ReactNode } from 'react'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './gates-en.ts'
+import type { RrOfHalves } from './gates-en.ts'
+
+const rrOfHalves = ({ first, second, average }: RrOfHalves): readonly ReactNode[] => [ltr('R:R'), ' نیمهٔ اول ', ltr(first), '، دوم ', ltr(second), ...(average === null ? [] : [' (میانگین ', ltr(average), ')'])]
 
 /** The send dialog's ten rows, S1–S10 (`gates-en.ts`) — `FARSI_COPY_REVIEW.md` §82, APPROVED; each later row names its own section. */
 const gates: Words<typeof en> = {
@@ -16,6 +19,15 @@ const gates: Words<typeof en> = {
   rrOk: (rr: string, min: string, source: string): ReactNode => sentence('✓ ', ltr(`R:R ${rr}`), ` — حداقل ${source} `, ltr(min)),
   rrBelow: (rr: string, min: string, source: string): ReactNode => sentence('✖ ', ltr(`R:R ${rr}`), ' کمتر از حداقل ', ltr(min), ` (${source})`),
   rrUnset: (rr: string | null): ReactNode => (rr === null ? '✓ حداقل R:R تنظیم نشده' : sentence('✓ ', ltr(`R:R ${rr}`), ' — حداقل تنظیم نشده')),
+  // §184 (PLAN-PARTS-2, D-1237) — PROPOSED: a two-target plan's halves; its R:R line is the plan's own (SCAN-2_PLAN §P2).
+  half: { 1: 'نیمهٔ اول', 2: 'نیمهٔ دوم' },
+  target2Side: '✖ هدف دوم دورتر از حد سود نیست',
+  halfEmpty: (half: string) => `✖ ${half} حجم ندارد`,
+  halfBelowMin: (half: string, lots: string, min: string): ReactNode => sentence(`✖ حجم ${half} `, ltr(lots), ' کمتر از حداقل لات ', ltr(min)),
+  halfOffStep: (half: string, lots: string, step: string): ReactNode => sentence(`✖ حجم ${half} `, ltr(lots), ' روی گام لات ', ltr(step), ' نیست'),
+  rrPartsOk: (rr: RrOfHalves, min: string, source: string): ReactNode => sentence('✓ ', ...rrOfHalves(rr), ` — حداقل ${source} `, ltr(min)),
+  rrPartsBelow: (rr: RrOfHalves, min: string, source: string): ReactNode => sentence('✖ ', ...rrOfHalves(rr), ' — هر نیمه باید به حداقل ', ltr(min), ` برسد (${source})`),
+  rrPartsUnset: (rr: RrOfHalves): ReactNode => sentence('✓ ', ...rrOfHalves(rr), ' — حداقل تنظیم نشده'),
   source: { setup: 'پلی', account: 'حساب' },
   riskOk: (risk: string, cap: string): ReactNode => sentence('✓ ریسک ', ltr(risk), ' در سقف هر معامله ', ltr(cap)),
   riskAbove: (risk: string, cap: string): ReactNode => sentence('✖ ریسک پلن ', ltr(risk), ' بیشتر از سقف هر معامله ', ltr(cap)),

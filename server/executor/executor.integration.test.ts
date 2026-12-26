@@ -39,7 +39,7 @@ import { pauseFrom } from '../test-support/day-pause.ts'
 import { endPause } from '../repository/day-pauses.ts'
 import { createExecFiles, type ExecFiles } from './exec-files.ts'
 import { createExecutorPass } from './pass.ts'
-import type { ExecutorDeps } from './service.ts'
+import type { ExecutorDeps, SendPreview } from './service.ts'
 import { createExecutorTokenStore } from './token-store.ts'
 import { NO_QUOTES, type QuoteSource } from '../terminal/quote-source.ts'
 import { flatTerminal, type CountingTerminal } from '../test-support/flat-terminal.ts'
@@ -158,11 +158,26 @@ describe('the send', () => {
 
   it('a two-target plan is not sent as one order of its whole volume at the first target — nothing is written (PLAN-PARTS-2)', async () => {
     const parted = plan({ target2_price_scaled: 418_000, part1_lots_hundredths: 3 }).id
-    const read = await app().request(`/api/executor/plans/${parted}/preflight`)
-    expect(read.status, 'the dialog’s read says it before the press does').toBe(400)
+    const read = (await (await app().request(`/api/executor/plans/${parted}/preflight`)).json()) as { held?: string; verdict: { sendable: boolean } }
+    expect(read.held, 'the dialog’s read says it before the press does').toBe('two-parts')
+    expect(read.verdict.sendable, 'refused for its parts alone, not for a gate').toBe(true)
     const response = await sendIt(parted)
     expect(response.status).toBe(400)
     expect(((await response.json()) as { error: string }).error).toContain('two targets')
+    expect(requests()).toEqual([])
+    expect(listAllExecutorOrders(temp.db)).toEqual([])
+  })
+
+  it('the read of a two-target plan shows both halves and their sum, to the cent — and writes nothing (PLAN-PARTS-2, D-1237)', async () => {
+    const id = plan({ target_price_scaled: 416_000, target2_price_scaled: 418_000, stop_price_scaled: 414_873, part1_lots_hundredths: 3 }).id
+    const { preview, verdict } = (await (await app().request(`/api/executor/plans/${id}/preflight`)).json()) as { preview: SendPreview; verdict: { risk_minor: number; rows: unknown[] } }
+    // 1.27 to the stop: 3.81 + 0.60 × 2 = 5.01 and 2.54 + 0.40 × 2 = 3.34 — the plan's own 6.35 + 2.00 = 8.35.
+    expect(preview).toMatchObject({
+      entry: '4150.00', sl: '4148.73', tp: null, rr_hundredths: null, lots: '0.05', risk_minor: 835,
+      halves: [{ tp: '4160.00', lots: '0.03', risk_minor: 501, rr_hundredths: 787 }, { tp: '4180.00', lots: '0.02', risk_minor: 334, rr_hundredths: 2_362 }],
+    })
+    expect(verdict.risk_minor, 'the rows judge the sum the dialog shows: 501 + 334').toBe(835)
+    expect(verdict.rows, 'the ten rows, no more').toHaveLength(10)
     expect(requests()).toEqual([])
     expect(listAllExecutorOrders(temp.db)).toEqual([])
   })

@@ -11,6 +11,7 @@ import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { hasTwoParts } from '../../shared/schemas/plan-parts.ts'
+import { riskOfHalves } from '../../shared/executor/parts-gate.ts'
 import type { Db } from '../db/connection.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
@@ -61,7 +62,7 @@ export interface ExecutorDeps {
   readonly due?: DueReads | undefined
 }
 
-export type { SendPreview } from './send-preview.ts'
+export type { PreviewHalf, SendPreview } from './send-preview.ts'
 export { NO_READS, sentNow, type PressReads } from './press-reads.ts'
 /** The cancel half (EXEC-CANCEL-1): its own file, reached through this one — the routes' one door into the executor. */
 export { cancelByOwner, writeCancel } from './cancel.ts'
@@ -131,6 +132,7 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }
       id: plan.id, day: plan.day, open: listOpenPlans(deps.db, account.id).some((open) => open.id === plan.id),
       symbol: plan.symbol, direction: plan.direction, entry_price_scaled: plan.entry_price_scaled, stop_price_scaled: plan.stop_price_scaled,
       target_price_scaled: plan.target_price_scaled, volume_lots_hundredths: plan.volume_lots_hundredths, scenario_group_id: plan.scenario_group_id,
+      target2_price_scaled: plan.target2_price_scaled, part1_lots_hundredths: plan.part1_lots_hundredths,
       setup_rr_min_hundredths: plan.setup_id === null ? null : (getSetupInUse(deps.db, plan.setup_id)?.rr_min_hundredths ?? null),
       // Every order it ever had, no window (UX-9, D-1013); one the day's deals name is filled, whatever its row says (M-B);
       // an end MetaTrader held, trusted only on a deals read made after it (DEALS-1).
@@ -157,17 +159,22 @@ function scaleOf(deps: ExecutorDeps, { plan, account }: Context): number | undef
   return plan.symbol === null ? undefined : getInstrument(deps.db, account.id, plan.symbol)?.price_scale
 }
 
-/** The dialog's read: every gate and every condition, and what would be sent. Writes nothing. */
+/**
+ * The dialog's read: every gate and every condition, and what would be sent. Writes nothing. **`held`** — a plan the press
+ * refuses whatever its rows say (`refusedForParts`): the dialog shows its halves and offers no send. Absent on every other plan.
+ */
 export function preflight(
   deps: ExecutorDeps, planId: string, input: SendConditions = {}, reads: PressReads = NO_READS, options: SendOptions = {},
-): { verdict: SendVerdict; conditions: ConditionVerdict; preview: SendPreview } | BadLevel | null {
+): { verdict: SendVerdict; conditions: ConditionVerdict; preview: SendPreview; held?: 'two-parts' } | BadLevel | null {
   const context = contextOf(deps, planId, options)
   if (context === null) return null
-  const verdict = sendGates(factsOf(deps, context, reads))
+  const facts = factsOf(deps, context, reads)
+  const verdict = sendGates(facts)
   const conditions = conditionsOf(deps, context, input, reads.bid)
   if ('bad' in conditions) return conditions
   const dayStart = context.judged?.evaluation.figures?.balance_at_day_start_minor ?? null
-  return { verdict, conditions, preview: previewOf(context, scaleOf(deps, context), dayStart, verdict, conditions) }
+  const preview = previewOf(context, scaleOf(deps, context), dayStart, verdict, conditions, riskOfHalves(facts, verdict.risk_minor))
+  return { verdict, conditions, preview, ...(refusedForParts(context.plan) === null ? {} : { held: 'two-parts' as const }) }
 }
 
 /**

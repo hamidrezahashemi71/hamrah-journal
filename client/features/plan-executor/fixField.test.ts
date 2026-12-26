@@ -20,6 +20,14 @@ describe('the box «اصلاح» opens on', () => {
     expect(shut('S2', { key: 'rr-below', rr_hundredths: 150, min_hundredths: 200, source: 'account' })).toBe('target')
   })
 
+  it('a two-target plan (D-1237): its targets, or the volume its halves are cut from', () => {
+    expect(shut('S1', { key: 'target2-side' })).toBe('target')
+    expect(shut('S2', { key: 'rr-parts-below', first_hundredths: 100, second_hundredths: 300, average_hundredths: 200, min_hundredths: 150, source: 'account' })).toBe('target')
+    expect(shut('S1', { key: 'half-empty', half: 1 })).toBe('volume')
+    expect(shut('S1', { key: 'half-below-min', half: 2, lots_hundredths: 1, min_lot: 2 })).toBe('volume')
+    expect(shut('S1', { key: 'half-off-step', half: 1, lots_hundredths: 5, lot_step: 2 })).toBe('volume')
+  })
+
   it('the risk cap, the budget and the prop room: the risk %', () => {
     expect(shut('S3', { key: 'risk-above', risk_minor: 10_400, cap_minor: 10_000 })).toBe('risk')
     expect(shut('S3', { key: 'risk-above-symbol', symbol: 'US500', distance_minor: 6_000, cap_minor: 5_000 })).toBe('risk') // RISK-FRAME-1

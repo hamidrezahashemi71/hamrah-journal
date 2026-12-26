@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { ChartLevelLines, SendConditions } from '../../../shared/schemas/exec-send.ts'
-import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import { useDialogOpen } from '../../app/dialogOpen.ts'
@@ -26,6 +25,7 @@ import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
 import styles from './PlanExecutor.module.css'
 import { SendGateRows } from './PlanGateRows.tsx'
+import { PreviewNumbers } from './PreviewNumbers.tsx'
 import { SETTLE_REFRESH_MS } from './useSettleWatch.ts'
 
 /** How long after his last key the dialog reads his conditions again (UX-10C). */
@@ -160,14 +160,8 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
     setFixing(field)
   }
 
-  const money = (minor: number): string => `${formatMinor(minor)} ${currency}`
   const preview = preflight?.preview
-  const rows: readonly (readonly [string, string | null])[] = preview === undefined ? [] : [
-    [words.rows.entry, preview.entry], [words.rows.sl, preview.sl], [words.rows.tp, preview.tp], [words.rows.lots, preview.lots],
-    [words.rows.risk, preview.risk_minor === null ? null : words.riskValue(money(preview.risk_minor), preview.risk_pct_bp === null ? null : formatScaled(preview.risk_pct_bp, 100))],
-    [words.rows.rr, preview.rr_hundredths === null ? null : formatScaled(preview.rr_hundredths, 100)],
-  ]
-  const sendable = fixing === null && askable && preflight?.verdict.sendable === true && preflight.conditions.sendable
+  const sendable = fixing === null && askable && preflight?.verdict.sendable === true && preflight.conditions.sendable && preflight.held === undefined
   return (
     <Dialog
       open title={words.dialogTitle}
@@ -188,13 +182,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
       ) : (
         <>
           {preflight === null && loadError === null && <p className={styles.muted}>{words.checking}</p>}
-          {preview !== undefined && (
-            <dl className={styles.numbers} data-executor-preview>
-              {rows.map(([label, value]) => (
-                <div key={label} className={styles.number}><dt>{label}</dt><dd dir="ltr">{value ?? words.unknown}</dd></div>
-              ))}
-            </dl>
-          )}
+          {preview !== undefined && <PreviewNumbers preview={preview} currency={currency} />}
           {/* When it is cancelled, if it has not filled (UX-10C): a time always, a Bid level where his journal offers one. */}
           {preview !== undefined && (
             <CancelConditions draft={draft} onChange={setDraft} verdict={preflight?.conditions ?? null} priceScale={priceScale} priceOffered={!isSim()} planned={planned}>
@@ -207,6 +195,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
           {/* What he wrote to do once it fills (PLAN-3, D-838) — read-only here; SIG-A evaluates it. */}
           <ExecutionRulesBlock card={card} priceScale={priceScale} />
           {preflight !== null && <SendGateRows rows={preflight.verdict.rows} currency={currency} onFix={fix} onSaid={() => { setReads((n) => n + 1) }} />}
+          {preflight?.held !== undefined && <p className={styles.muted} data-executor-held>{words.halves.held}</p>}
           {preflight !== null && !preflight.verdict.sendable && <p className={styles.muted} data-executor-blocked>{words.blocked}</p>}
         </>
       )}

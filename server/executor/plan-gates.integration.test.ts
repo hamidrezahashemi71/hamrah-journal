@@ -55,7 +55,7 @@ const app = () => new Hono().route('/api/executor', executorRoutes({
 
 const draft = (over: Partial<PlanDraft> = {}): PlanDraft => ({
   account_id: accountId, card_id: null, day: '2026-10-12', symbol: 'XAUUSD', direction: 'LONG',
-  entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5, setup_id: null, ...over,
+  entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5, setup_id: null, target2_price_scaled: null, part1_lots_hundredths: null, ...over,
 })
 
 async function ask(body: unknown): Promise<Response> {
@@ -75,6 +75,16 @@ describe('the plan form’s rows', () => {
     expect(ok.risk_minor).toBe(5_200)
     const above = await rowsOf(draft({ volume_lots_hundredths: 10 }))
     expect(above.rows[2]).toEqual({ gate: 'S3', pass: false, reason: { key: 'risk-above', risk_minor: 10_400, cap_minor: 10_000 } })
+  })
+
+  it('judges a draft’s two halves (PLAN-PARTS-2): each on its own target and lots, and the total’s risk as before', async () => {
+    const pair = await rowsOf(draft({ target_price_scaled: 416_000, target2_price_scaled: 418_000, volume_lots_hundredths: 5, part1_lots_hundredths: 3 }))
+    expect(pair.rows[0]?.pass).toBe(true)
+    expect(pair.rows[1]).toEqual({ gate: 'S2', pass: false, reason: { key: 'rr-parts-below', first_hundredths: 100, second_hundredths: 300, average_hundredths: 180, min_hundredths: 200, source: 'account' } })
+    expect(pair.risk_minor).toBe(5_200)
+    // Half-typed: a second target at the first, and a first half not yet there.
+    expect((await rowsOf(draft({ target2_price_scaled: 417_000, part1_lots_hundredths: 3 }))).rows[0]?.reason).toEqual({ key: 'target2-side' })
+    expect((await rowsOf(draft({ target2_price_scaled: 418_000 }))).rows[0]?.reason).toEqual({ key: 'half-empty', half: 1 })
   })
 
   it('an empty draft is ✖ incomplete, and a guard that has not judged leaves S3–S6 ✖', async () => {

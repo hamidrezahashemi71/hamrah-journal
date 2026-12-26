@@ -53,6 +53,39 @@
   color: var(--text-primary);
 }
 
+/* A two-target plan's halves (PLAN-PARTS-2): a row a half, then their sum under a rule — read down a column, figures aligned. */
+.halves {
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.halves th {
+  padding: var(--space-hairline) 0;
+  font-weight: var(--weight-regular);
+  text-align: start;
+  color: var(--text-secondary);
+}
+
+.halves td {
+  padding: var(--space-hairline) 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* Between the columns, never before the first: on a phone the figures would run into one another. */
+.halves td,
+.halves thead th {
+  padding-inline-start: var(--space-2);
+}
+
+.halves tfoot th,
+.halves tfoot td {
+  border-block-start: 1px solid var(--border);
+  font-weight: var(--weight-semibold);
+}
+
 .muted {
   margin: var(--space-2) 0 0;
   font-size: var(--text-xs);

@@ -27,6 +27,7 @@ export function previewPlan(deps: ExecutorDeps, draft: PlanDraft): PlanGateAnswe
       id: draft.card_id ?? '', day: draft.day, open: true,
       symbol: draft.symbol, direction: draft.direction, entry_price_scaled: draft.entry_price_scaled, stop_price_scaled: draft.stop_price_scaled,
       target_price_scaled: draft.target_price_scaled, volume_lots_hundredths: draft.volume_lots_hundredths, scenario_group_id: null,
+      target2_price_scaled: draft.target2_price_scaled, part1_lots_hundredths: draft.part1_lots_hundredths,
       setup_rr_min_hundredths: setup?.rr_min_hundredths ?? null,
       own_orders: NO_ORDERS, // the plan's moment judges no S7 (`shared/executor/plan-gates.ts`)
       awaiting_trigger: false, // the plan moment leaves the trigger to the send (S1, UX-8 A2)
