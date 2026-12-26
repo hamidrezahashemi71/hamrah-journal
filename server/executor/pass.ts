@@ -7,10 +7,11 @@ import { awaitsDayGate, isLive, isLiveAt, type ExecutorOrder } from '../../share
 import { getCard } from '../repository/cards.ts'
 import { keptRetcodeOf, markCancelRefused } from '../repository/executor-cancels.ts'
 import { applyAck, listAwaitingAnswers } from '../repository/executor-orders.ts'
+import { listHalvesMaybeWaiting } from '../repository/executor-parts.ts'
 import { getClosure } from '../repository/plan-closures.ts'
 import { owedACancel } from './cancel-parts.ts'
 import { NoBrokerClock, writeCancel } from './cancel.ts'
-import { dayReasonOf } from './day-reason.ts'
+import { dayReasonOf, orderReasonOf, standsNow } from './day-reason.ts'
 import { followChart } from './follow-chart.ts'
 import { announceRefusals, type RefusedCancel } from './refused-notice.ts'
 import { retryRefused } from './retry-pass.ts'
@@ -31,7 +32,8 @@ import { createSettlePass } from './settle-pass.ts'
  *    at any age (UX-10C, M7); only E-6's removals keep `isLiveAt`'s window. So does a half his «لغو سفارش» met before the EA had
  *    placed it: its other half holds his cancel, and this one takes its own (D-1239).
  * 3. **E-6: a red day gate removes them all** — R1's limit, R6 at its max, the mood gate, R9's room below an order's
- *    risk, his «پایان روز» → one CANCEL_ALL with that reason, once per order. **Silent** (owner, 2026-10-23): no
+ *    risk, his «پایان روز» → one CANCEL_ALL with that reason, once per order — but R6 leaves a waiting half standing while
+ *    its other half is an open position (D-1242), and the rest then go one CANCEL each. **Silent** (owner, 2026-10-23): no
  *    `alert_events` row, no toast, no Telegram — the plan card says which rule removed it. A judging older than three
  *    ticks reads nothing as red: an unread day is not a red one, so nothing is removed on a guess.
  *
@@ -102,17 +104,27 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
   /** E-6: the day's reading for these orders (`day-reason.ts` — the same one the guard's status is lent, D-1147), then the cancel. */
   function dayGate(accountId: string, login: number, orders: readonly ExecutorOrder[], instant: Date): void {
     const reason = dayReasonOf(deps, accountId, orders, instant)
-    if (reason !== null) writeCancel(deps, login, orders, reason, 'all')
+    if (reason === null) return
+    // A CANCEL_ALL takes every order the EA holds: beside a half that stands — whatever its own row says — each goes by its name.
+    const beside = reason === 'GATE_R6' && listHalvesMaybeWaiting(deps.db, accountId, login).some((one) => standsNow(deps, one))
+    if (!beside) {
+      writeCancel(deps, login, orders, reason, 'all')
+      return
+    }
+    for (const order of orders) {
+      const own = orderReasonOf(deps, order, orders, instant)
+      if (own !== null) writeCancel(deps, login, [order], own, 'one')
+    }
   }
 
   /**
    * The reason the journal has NOW to remove this order (Q2 = A), judged as its first cancels are — its plan closed, or the
-   * day stopped as E-6 reads it: R9's room against the account's live orders with this one (commit B reviewer's minor 2).
+   * day stopped as E-6 reads it (a half R6 leaves standing has none, D-1242): R9's room against the account's live orders with this one (commit B reviewer's minor 2).
    */
   function reasonNowOf(order: ExecutorOrder, instant: Date): JournalReason | null {
     if (planClosed(order)) return 'PLAN_CLOSED'
     const others = listAwaitingAnswers(deps.db).filter((one) => one.account_id === order.account_id && one.id !== order.id && isLiveAt(one, instant.getTime()))
-    return dayReasonOf(deps, order.account_id, [order, ...others], instant)
+    return orderReasonOf(deps, order, [order, ...others], instant)
   }
 
 

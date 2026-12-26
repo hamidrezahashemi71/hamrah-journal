@@ -19,6 +19,18 @@ export function otherHalfOf(db: Db, id: string): ExecutorOrder | null {
 }
 
 /**
+ * The halves that may be waiting in MetaTrader whatever their row says (D-1242): sent and not answered, placed, or refused with
+ * nothing settled — a CANCEL_ALL would take each of them. A definite refusal is among them, which costs nothing.
+ */
+export function listHalvesMaybeWaiting(db: Db, accountId: string, login: number): ExecutorOrder[] {
+  const rows = db
+    .prepare(`SELECT id FROM executor_orders WHERE account_id = ? AND login = ? AND part IS NOT NULL
+                AND (status IN ('SENT', 'PLACED') OR (status = 'REFUSED' AND settled_by IS NULL))`)
+    .all(accountId, login) as { id: string }[]
+  return rows.flatMap(({ id }) => getExecutorOrder(db, id) ?? [])
+}
+
+/**
  * **The plans the executor placed an order for, each holding that order's ticket** (D-708) — for the day sync's facts
  * (`readSyncFacts`) only. A plan's `mt5_ticket` is written once, at its creation (`NEVER_UPDATED`), so the PLACED answer
  * never writes it; the sync reads the ledger's `ORDER:<n>` here instead, as if the plan held it. So the D-359 paths stay exact

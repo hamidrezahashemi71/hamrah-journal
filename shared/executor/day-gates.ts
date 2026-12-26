@@ -6,6 +6,7 @@ import { roomMinor } from '../live-guard/budget.ts'
 import { dealMoneyMinor } from '../live-guard/day-figures.ts'
 import type { Evaluation } from '../live-guard/evaluate.ts'
 import type { GuardFacts } from '../live-guard/facts.ts'
+import { positionSubject } from '../live-guard/facts.ts'
 import { positionsOpenedToday } from '../live-guard/positions-today.ts'
 import { symbolDays, symbolRoomMinor } from '../live-guard/symbol-day.ts'
 import { localMinuteOf, withinHours } from '../live-guard/r6-r7-openings.ts'
@@ -124,9 +125,30 @@ export function redDayGate(judged: Judged, dayEnded: boolean, liveRisks: readonl
   if (dailyLimitReached(judged) === true) return 'GATE_R1'
   const trades = tradesToday(judged)
   if (trades !== null && trades.n !== null && trades.n >= trades.max) return 'GATE_R6'
+  return redGateBesideR6(judged, dayEnded, liveRisks)
+}
+
+/** Every reason of E-6 but R6, in the same order — all that still removes a half R6 leaves standing (`standsAtR6`, D-1242). */
+export function redGateBesideR6(judged: Judged, dayEnded: boolean, liveRisks: readonly number[]): CancelReason | null {
+  if (dailyLimitReached(judged) === true) return 'GATE_R1'
   if (moodGateClosed(judged) !== null) return 'GATE_R29'
   const room = budgetRoom(judged)
   if (typeof room === 'number' && liveRisks.some((risk) => risk > room)) return 'GATE_R9'
   if (dayEnded) return 'DAY_END'
   return null
+}
+
+/**
+ * **A waiting half R6's maximum leaves standing** (D-1242; the owner's rulings of 2026-12-26: "half 2 stands, narrowly", "a two-part
+ * trade counts as one trade") — its other half is an OPEN position in this very judging, so its fill adds no trade to the count that
+ * reached the most. `other` is that half's own ledger row (which two are a pair is the ledger's to say: the judging may be a tick
+ * older than the waiting half's answer); that it is OPEN is the judging's alone: a fill or a position it does not hold leaves the
+ * waiting half an ordinary order, which R6 removes.
+ */
+export function standsAtR6({ facts }: Judged, other: { readonly order_ticket: string | null }): boolean {
+  const { today } = facts
+  if (other.order_ticket === null || today === null) return false
+  const number = Number(other.order_ticket.slice(other.order_ticket.indexOf(':') + 1))
+  const open = new Set(facts.positions.map((position) => position.ticket))
+  return [...today.dealsBefore, ...today.deals].some((deal) => deal.entry === 'IN' && deal.order === number && open.has(positionSubject(deal.position_id)))
 }

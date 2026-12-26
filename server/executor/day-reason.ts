@@ -1,5 +1,5 @@
 import type { JournalReason } from '../../shared/executor/cancel-retry.ts'
-import { moodGateClosed, redDayGate, tradesToday } from '../../shared/executor/day-gates.ts'
+import { moodGateClosed, redDayGate, redGateBesideR6, standsAtR6, tradesToday } from '../../shared/executor/day-gates.ts'
 import { risksOfSends } from '../../shared/executor/order-pairs.ts'
 import { JUDGED_FRESH_MS } from '../../shared/executor/send-gates.ts'
 import type { DayGate } from '../../shared/live-guard/status.ts'
@@ -10,6 +10,7 @@ import type { JudgedDay } from '../live/judged-day.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
 import { listAwaitingAnswers } from '../repository/executor-orders.ts'
+import { otherHalfOf } from '../repository/executor-parts.ts'
 
 /** What E-6's reading of the day reads: the ledger, and the guard's latest judging as the executor keeps it. */
 export interface DayReasonDeps {
@@ -24,13 +25,34 @@ export interface DayReasonDeps {
  * judging older than three ticks reads nothing as red: an unread day is not a red one. It reads; it writes nothing.
  */
 export function dayReasonOf(deps: DayReasonDeps, accountId: string, orders: readonly ExecutorOrder[], instant: Date): JournalReason | null {
+  return readDay(deps, accountId, orders, instant, redDayGate)
+}
+
+/**
+ * **E-6's reason to remove this one order** (D-1242) — the day's own, but for a waiting half whose other half is an open position:
+ * R6 at its most leaves it standing (`standsAtR6`), and any other red gate still removes it. `orders` is the set the day is read
+ * over, this one in it.
+ */
+export function orderReasonOf(deps: DayReasonDeps, order: ExecutorOrder, orders: readonly ExecutorOrder[], instant: Date): JournalReason | null {
+  const reason = dayReasonOf(deps, order.account_id, orders, instant)
+  return reason === 'GATE_R6' && standsNow(deps, order) ? readDay(deps, order.account_id, orders, instant, redGateBesideR6) : reason
+}
+
+/** Whether R6 leaves this order standing, by the latest judging — asked only once that judging has read R6 as red. */
+export function standsNow(deps: DayReasonDeps, order: ExecutorOrder): boolean {
+  const judged = deps.judgedOf(order.account_id)
+  const other = order.part === null ? null : otherHalfOf(deps.db, order.id)
+  return judged !== null && other !== null && standsAtR6(judged, other)
+}
+
+function readDay(deps: DayReasonDeps, accountId: string, orders: readonly ExecutorOrder[], instant: Date, gate: typeof redDayGate): JournalReason | null {
   const account = getAccount(deps.db, accountId)
   if (account === null) return null
   const today = headerCallDay(deps.db, account, instant)
   const dayEnded = today !== null && getDayEnd(deps.db, accountId, today) !== null
   const judged = deps.judgedOf(accountId)
   const fresh = judged !== null && judged.accountId === accountId && instant.getTime() - judged.atMs <= JUDGED_FRESH_MS
-  const reason = fresh ? redDayGate(judged, dayEnded, risksOfSends(orders)) : dayEnded ? 'DAY_END' : null
+  const reason = fresh ? gate(judged, dayEnded, risksOfSends(orders)) : dayEnded ? 'DAY_END' : null
   return reason === 'OWNER' ? null : reason
 }
 

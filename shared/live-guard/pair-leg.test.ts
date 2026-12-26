@@ -22,6 +22,7 @@ import { deal, facts, firedFrom, NOON, position } from './test-facts.ts'
  *
  * Red-proofs, each against this file alone: the pair as two legs; each half judged alone by R11; half 2's row given an
  * allowance; the later look-up taking half 2's row; a pair that is an add said twice by R10, by R12; the pair counted as two trades;
+ * a pair counted twice when its first half closed before the second filled;
  * a refused pair moving the legs after it down twice.
  */
 const PAIRS: ReadonlyMap<number, number> = new Map([[72, 71]])
@@ -140,6 +141,22 @@ describe('what counts legs', () => {
     const { figures } = evaluate(given, [])
     if (figures === null) throw new Error('unread')
     expect(positionsOpenedToday(given, figures)).toBe(1)
+  })
+
+  it('and one at every moment of the pair: one half in, both in, one closed, and the second in only after the first closed (D-1242)', () => {
+    const out = (number: number, seconds: number) => deal({ entry: 'OUT', position_id: number, deal_type: 'SELL', volume_lots_hundredths: 50, broker_time_unix: NOON - 3_000 + seconds })
+    const count = (legs: readonly Leg[], deals: ReturnType<typeof deal>[] = [], pairs = PAIRS) => {
+      const given = seen(legs, { deals, pairs })
+      const { figures } = evaluate(given, [])
+      if (figures === null) throw new Error('unread')
+      return positionsOpenedToday(given, figures)
+    }
+    const [one, two] = [half1(), half2()]
+    expect([count([one]), count([one, two]), count([two], [one.opening, out(1, 900)]), count([], [one.opening, two.opening, out(1, 900), out(2, 1_800)])]).toEqual([1, 1, 1, 1])
+    const late = leg(2, 72, 1_200)
+    expect(count([late], [one.opening, out(1, 900)]), 'the second filled after the first had closed').toBe(1)
+    expect(count([late], [one.opening, out(1, 900)], new Map([[71, 72]])), 'whichever half opened first').toBe(1)
+    expect(count([late], [one.opening, out(1, 900)], new Map()), 'two plans are two trades').toBe(2)
   })
 
   it('the sizing panel: one leg so far, one at risk, and the next is leg 2 sized from the pair’s row', () => {
