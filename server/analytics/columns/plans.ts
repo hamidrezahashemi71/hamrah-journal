@@ -44,4 +44,7 @@ export const PLAN_COLUMNS: readonly ColumnDoc[] = [
   { name: 'setup_name', unit: 'the setup\'s name — the play; Main = the built-in play, his main path (never "no setup")', source: 'cards.setup_id, its setup\'s name alone (setupParts)', origin: 'derived', nullMeans: 'no setup named' },
   { name: 'setup_version', unit: UNIT.text, source: 'the same setup\'s version label', origin: 'derived', nullMeans: 'no setup named, or «Main» (the built-in has no version)' },
   { name: 'hypo_r', unit: UNIT.r, source: 'hypoRHundredths (shared/hypo-r.ts): the missed plan\'s HYPOTHETICAL R by its own prices — TARGET + |target − entry| ÷ |entry − stop|, STOP −1; never a trade\'s R and never money', origin: 'derived', nullMeans: 'not missed, no verdict, NEITHER (never filled, or filled and neither level by the day\'s end — the bars cannot tell) or AMBIGUOUS — never 0' },
+  // PLAN-PARTS-2 (D-1243) — after `hypo_r`, as every new column is (C6). A one-target plan's are both empty.
+  { ...priceColumn('target2', 'target2_price_scaled — the SECOND half\'s target; `target` is the first half\'s'), nullMeans: 'a one-target plan, or the account defines no such symbol' },
+  { name: 'part1_lots', unit: UNIT.lots, source: 'cards.part1_lots_hundredths ÷ 100 — the FIRST half\'s lots; `lots` is the plan\'s total, so the second half is lots − part1_lots', origin: 'frozen', nullMeans: 'a one-target plan' },
 ]

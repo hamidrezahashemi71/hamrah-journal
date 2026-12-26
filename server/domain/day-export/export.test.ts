@@ -98,8 +98,8 @@ describe('trades.csv', () => {
   const result = makeResultCard(ACCOUNT, { day: DAY, occurred_at: `${DAY}T10:40:00+03:30`, settles_card_id: closed.id, loss_minor: 942 })
   const facts = dayFacts(input({ cards: [closed, open], settling: [result] }))
   const rows: CsvTrade[] = [
-    { fact: facts.trades.rows[0] as CsvTrade['fact'], card: closed, priceScale: 100, closedAt: result.occurred_at, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false },
-    { fact: facts.trades.rows[1] as CsvTrade['fact'], card: open, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false },
+    { fact: facts.trades.rows[0] as CsvTrade['fact'], card: closed, priceScale: 100, closedAt: result.occurred_at, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false, planParts: null, orderPart: null },
+    { fact: facts.trades.rows[1] as CsvTrade['fact'], card: open, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false, planParts: null, orderPart: null },
   ]
   const csv = tradesCsv(rows, 'USD', [SETUP])
   const lines = csv.slice(BOM.length).trimEnd().split('\r\n')
@@ -115,13 +115,13 @@ describe('trades.csv', () => {
 
   it('writes a closed position’s figures at their own scales, in Latin digits', () => {
     expect(lines[1]).toBe(
-      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N,0,,,,,,,,,,,WORK,,N,N`, // then SIM-1's mode (D-738), SIM-2b's slippage — empty in WORK (D-749) — DAY-PIN-1's tack (D-1118), and whose play was named after the close (D-1187)
+      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N,0,,,,,,,,,,,WORK,,N,N,,,`, // then SIM-1's mode (D-738), SIM-2b's slippage — empty in WORK (D-749) — DAY-PIN-1's tack (D-1118), and whose play was named after the close (D-1187), and PLAN-PARTS-2's three (D-1243)
     )
     expect(/[٠-٩۰-۹]/.test(csv)).toBe(false)
   })
 
   it('leaves a figure that does not exist empty — an open trade has no net and no R, never a zero', () => {
-    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N,0,,,,,,,,,,,WORK,,N,`) // the last cell empty: it names no play (D-1187)
+    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N,0,,,,,,,,,,,WORK,,N,,,,`) // the play's cell empty: it names no play (D-1187); then PLAN-PARTS-2's three (D-1243)
   })
 
   /** STOP-HIST-1 (D-572): each move at the broker's clock, a removal `none`, a move only the close knows of `?`. */
@@ -132,7 +132,7 @@ describe('trades.csv', () => {
       { level: 'TP' as const, broker_time: `${DAY}T12:40:00`, price_scale: 100, to_scaled: null },
     ] }
     const fact = dayFacts(input({ cards: [moved], levelMoves })).trades.rows[0] as CsvTrade['fact']
-    const row = tradesCsv([{ fact, card: moved, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
+    const row = tradesCsv([{ fact, card: moved, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false, planParts: null, orderPart: null }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
     expect([cellOf(row, 'sl_moves'), cellOf(row, 'tp_moves')]).toEqual(['4391.00@12:31:00;4394.12@?', 'none@12:40:00'])
   })
 
@@ -194,50 +194,59 @@ describe('trades.csv — GREEN-3 (D-688)', () => {
   const trade = makeTradeCard(ACCOUNT, { day: DAY, from_plan_card_id: plan.id })
   const fact = dayFacts(input({ cards: [trade], linkedPlans: [plan] })).trades.rows[0] as CsvTrade['fact']
   const rowWith = (entryType: CsvTrade['entryType'], results: CsvTrade['results']): string =>
-    tradesCsv([{ fact, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType, results, namedAfterClose: false }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
+    tradesCsv([{ fact, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType, results, namedAfterClose: false, planParts: null, orderPart: null }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
   const cellOf = (row: string, column: (typeof CSV_COLUMNS)[number]): string | undefined => row.split(',')[CSV_COLUMNS.indexOf(column)]
 
   it('appends its plan’s entry type and why each of its results closed — his reason over MetaTrader’s', () => {
     const row = rowWith('SP2L_E2', [{ exit_why: 'BE_STOP', exit_reason: 'STOP' }, { exit_why: null, exit_reason: 'TARGET' }, { exit_why: null, exit_reason: null }])
     expect([cellOf(row, 'entry_type'), cellOf(row, 'exit_reason')]).toEqual(['SP2L_E2', 'BE_STOP TARGET'])
-    expect(CSV_COLUMNS.slice(-7)).toEqual(['entry_type', 'exit_reason', 'entry_source', 'mode', 'slippage_points', 'tacked', 'setup_named_after_close']) // EXEC-1's one column, then SIM-1's, SIM-2b's, DAY-PIN-1's, SETUP-BULK-1's
+    expect(CSV_COLUMNS.slice(-10)).toEqual(['entry_type', 'exit_reason', 'entry_source', 'mode', 'slippage_points', 'tacked', 'setup_named_after_close', 'plan_target2', 'plan_part1_lots', 'order_part']) // EXEC-1's one column, then SIM-1's, SIM-2b's, DAY-PIN-1's, SETUP-BULK-1's, PLAN-PARTS-2's three
   })
 
   it('appends where the entry came from — EXEC-1 (D-710) — and leaves it empty when not known', () => {
-    expect(CSV_COLUMNS.at(-5)).toBe('entry_source')
+    expect(CSV_COLUMNS.at(-8)).toBe('entry_source')
   })
 
   it('appends the journal it was written in — SIM-1 (SIM-D3, D-738): WORK for his, SIM for the simulator’s', () => {
-    expect(CSV_COLUMNS.at(-4)).toBe('mode')
-    const csvOf = (mode?: 'WORK' | 'SIM'): string => tradesCsv([{ fact, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false }], 'USD', [], mode)
-    const modeCell = (csv: string): string | undefined => csv.split(EOL)[1]?.split(',').at(-4)
+    expect(CSV_COLUMNS.at(-7)).toBe('mode')
+    const csvOf = (mode?: 'WORK' | 'SIM'): string => tradesCsv([{ fact, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false, planParts: null, orderPart: null }], 'USD', [], mode)
+    const modeCell = (csv: string): string | undefined => csv.split(EOL)[1]?.split(',').at(-7)
     expect(modeCell(csvOf())).toBe('WORK')
     expect(modeCell(csvOf('SIM'))).toBe('SIM')
     expect(csvOf().split(EOL)[1]?.split(',')).toHaveLength(CSV_COLUMNS.length)
   })
 
   it('appends the simulator’s slippage — SIM-2b (SIM-F6, D-749): its points in SIM, 0 said as 0; empty in his journal', () => {
-    expect(CSV_COLUMNS.at(-3)).toBe('slippage_points')
-    const csvOf = (slippage: number | null): string => tradesCsv([{ fact, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false }], 'USD', [], slippage === null ? 'WORK' : 'SIM', slippage)
-    const slippageCell = (csv: string): string | undefined => csv.split(EOL)[1]?.trimEnd().split(',').at(-3)
+    expect(CSV_COLUMNS.at(-6)).toBe('slippage_points')
+    const csvOf = (slippage: number | null): string => tradesCsv([{ fact, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false, planParts: null, orderPart: null }], 'USD', [], slippage === null ? 'WORK' : 'SIM', slippage)
+    const slippageCell = (csv: string): string | undefined => csv.split(EOL)[1]?.trimEnd().split(',').at(-6)
     expect(slippageCell(csvOf(null))).toBe('')
     expect(slippageCell(csvOf(0))).toBe('0')
     expect(slippageCell(csvOf(3))).toBe('3')
   })
 
   it('appends whether the trade’s card is tacked to the top of its day — DAY-PIN-1 (D-1118), every column before it where it was (C6)', () => {
-    expect([CSV_COLUMNS.at(-2), CSV_COLUMNS.indexOf('tacked')]).toEqual(['tacked', CSV_COLUMNS.indexOf('slippage_points') + 1])
+    expect([CSV_COLUMNS.at(-5), CSV_COLUMNS.indexOf('tacked')]).toEqual(['tacked', CSV_COLUMNS.indexOf('slippage_points') + 1])
     const tackCell = (place: 1 | 2 | null): string | undefined =>
-      tradesCsv([{ fact, card: { ...trade, day_tack: place }, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false }], 'USD', []).split(EOL)[1]?.trimEnd().split(',').at(-2)
+      tradesCsv([{ fact, card: { ...trade, day_tack: place }, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false, planParts: null, orderPart: null }], 'USD', []).split(EOL)[1]?.trimEnd().split(',').at(-5)
     expect([tackCell(null), tackCell(1), tackCell(2)]).toEqual(['N', 'Y', 'Y'])
   })
 
   /** SETUP-BULK-1 (D-1187): a play put on after the close is not one chosen before the trade; with no play, nothing to say. */
-  it('appends whether the play was named after the close, last — and leaves it empty for a trade with no play', () => {
-    expect([CSV_COLUMNS.at(-1), CSV_COLUMNS.indexOf('setup_named_after_close')]).toEqual(['setup_named_after_close', CSV_COLUMNS.indexOf('tacked') + 1])
+  it('appends whether the play was named after the close, after the tack — and leaves it empty for a trade with no play', () => {
+    expect([CSV_COLUMNS.at(-4), CSV_COLUMNS.indexOf('setup_named_after_close')]).toEqual(['setup_named_after_close', CSV_COLUMNS.indexOf('tacked') + 1])
     const lastCell = (setupId: string | null, namedAfterClose: boolean): string | undefined =>
-      tradesCsv([{ fact: { ...fact, setup_id: setupId }, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose }], 'USD', [SETUP]).split(EOL)[1]?.trimEnd().split(',').at(-1)
+      tradesCsv([{ fact: { ...fact, setup_id: setupId }, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose, planParts: null, orderPart: null }], 'USD', [SETUP]).split(EOL)[1]?.trimEnd().split(',').at(-4)
     expect([lastCell(SETUP.id, true), lastCell(SETUP.id, false), lastCell(null, false)]).toEqual(['Y', 'N', ''])
+  })
+
+  /** PLAN-PARTS-2 (D-1243): the last three. A one-target plan's trade leaves all of them empty. */
+  it('appends its plan’s second target, its first half’s lots, and which half its order was, last', () => {
+    const partCells = (planParts: CsvTrade['planParts'], orderPart: CsvTrade['orderPart']): string[] | undefined =>
+      tradesCsv([{ fact, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [], namedAfterClose: false, planParts, orderPart }], 'USD', []).split(EOL)[1]?.trimEnd().split(',').slice(-3)
+    expect(partCells({ target2_price_scaled: 418_000, part1_lots_hundredths: 9 }, 2)).toEqual(['4180.00', '0.09', '2'])
+    expect(partCells({ target2_price_scaled: null, part1_lots_hundredths: null }, null)).toEqual(['', '', ''])
+    expect(partCells(null, null)).toEqual(['', '', ''])
   })
 
   it('leaves both empty for a trade with no plan and no result', () => {

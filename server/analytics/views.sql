@@ -68,7 +68,10 @@ SELECT
   -- HOUG-1 (D-1024): what brought him in, answered once after the close (0076), on the position's first leg — NULL: not asked or not answered.
   et.entry_trigger                                        AS entry_trigger,
   -- HOUG-1 item 8 (D-1027): his own tags on the card, one per line in his order — a tag's name holds no line break (0036).
-  (SELECT group_concat(g.name, char(10) ORDER BY g.sort_order, g.id) FROM card_tags ct JOIN tags g ON g.id = ct.tag_id WHERE ct.card_id = c.id) AS tags
+  (SELECT group_concat(g.name, char(10) ORDER BY g.sort_order, g.id) FROM card_tags ct JOIN tags g ON g.id = ct.tag_id WHERE ct.card_id = c.id) AS tags,
+  -- PLAN-PARTS-2 (D-1243): which half of a two-target plan its order was — the ledger's own, by the position the EA said it opened.
+  (SELECT o.part FROM executor_orders o WHERE o.account_id = c.account_id AND o.position_ticket = c.mt5_position_ticket AND o.part IS NOT NULL
+    ORDER BY unixepoch(o.created_at, 'subsec') DESC, o.id DESC LIMIT 1) AS order_part
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
@@ -122,7 +125,12 @@ SELECT
   {{ACTOR}}                                               AS actor,
   -- UX-8 (0068, D-978): the form's 1R target, and a prep plan's «تریگر زد» — after `actor`, as every new column is (C6).
   c.target_rule                                           AS target_rule,
-  c.triggered_at                                          AS triggered_at
+  c.triggered_at                                          AS triggered_at,
+  -- PLAN-PARTS-2 (0096, D-1243): the second half's target and the first half's lots — `target` and `lots` stay the first target and the total.
+  CASE WHEN c.target2_price_scaled IS NULL OR i.price_scale IS NULL THEN NULL WHEN i.price_scale = 1 THEN printf('%d', c.target2_price_scaled)
+       ELSE printf('%s%d.%0*d', iif(c.target2_price_scaled < 0, '-', ''), abs(c.target2_price_scaled) / i.price_scale, length(i.price_scale) - 1, abs(c.target2_price_scaled) % i.price_scale) END AS target2,
+  CASE WHEN c.part1_lots_hundredths IS NULL THEN NULL
+       ELSE printf('%d.%02d', c.part1_lots_hundredths / 100, c.part1_lots_hundredths % 100) END AS part1_lots
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol

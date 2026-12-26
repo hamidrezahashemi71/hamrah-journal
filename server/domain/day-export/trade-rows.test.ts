@@ -63,6 +63,7 @@ describe('dayTradeRows', () => {
     for (const row of rows) {
       expect(Object.keys(row)).not.toContain('tags')
       expect(Object.keys(row)).not.toContain('revisions')
+      expect(Object.keys(row)).not.toContain('orderPart')
     }
   })
 })

@@ -9,6 +9,7 @@ import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import type { EntryType } from '../../../shared/schemas/entry-type.ts'
 import { closeCells } from './close-text.ts'
 import { movesCell } from './moves-text.ts'
+import type { OrderPart } from './parts-text.ts'
 import { STAMP_COLUMNS, stampCells } from './stamp-text.ts'
 
 const HUNDREDTHS = 100
@@ -28,6 +29,7 @@ export const CSV_COLUMNS = [
   'slippage_points', // SIM-2b (SIM-F6, D-749): the points every simulated fill and exit was moved against him; empty in WORK
   'tacked', // DAY-PIN-1 (D-1118): Y while the trade's card is tacked to the top of its day — appended likewise
   'setup_named_after_close', // SETUP-BULK-1 (D-1187): Y when the play was put on the trade after its first exit; empty with no play
+  'plan_target2', 'plan_part1_lots', 'order_part', // PLAN-PARTS-2 (D-1243): its plan's second target and first half's lots, and which half its order was — empty on a one-target plan
 ] as const
 
 /** One position of the day, with everything the row is written from. */
@@ -50,6 +52,10 @@ export interface CsvTrade {
   readonly results: readonly Pick<Card, 'exit_why' | 'exit_reason'>[]
   /** Its play was named after it closed (`named-at.ts`) — read now, never one of the review's facts. */
   readonly namedAfterClose: boolean
+  /** Its plan's second target and first half's lots (0096), through the link; null: no plan, or one target. */
+  readonly planParts: Pick<Card, 'target2_price_scaled' | 'part1_lots_hundredths'> | null
+  /** Which half its order was, from the executor's ledger; null: a one-target plan's, or not read. */
+  readonly orderPart: OrderPart | null
 }
 
 /**
@@ -61,7 +67,7 @@ export interface CsvTrade {
  * column. Nothing here is a float: each cell is an integer printed at its scale.
  */
 export function tradesCsv(trades: readonly CsvTrade[], currency: string, setups: readonly Setup[], mode: JournalInstance = 'WORK', slippagePoints: number | null = null): string {
-  const rows = trades.map((trade) => [...rowOf(trade, currency, setups), mode, slippagePoints === null ? '' : String(slippagePoints), yesNo(trade.card.day_tack !== null), playNamedAfterClose(trade)])
+  const rows = trades.map((trade) => [...rowOf(trade, currency, setups), mode, slippagePoints === null ? '' : String(slippagePoints), yesNo(trade.card.day_tack !== null), playNamedAfterClose(trade), ...partCells(trade)])
   return BOM + [CSV_COLUMNS, ...rows].map((cells) => cells.map(cell).join(',')).join('\r\n') + '\r\n'
 }
 
@@ -85,6 +91,12 @@ const yesNo = (value: boolean): string => (value ? 'Y' : 'N')
 
 /** Empty when the trade names no play: there is nothing to have been named, before or after. */
 const playNamedAfterClose = ({ fact, namedAfterClose }: CsvTrade): string => (fact.setup_id === null ? '' : yesNo(namedAfterClose))
+
+const partCells = ({ planParts, orderPart, priceScale }: CsvTrade): string[] => [
+  planParts?.target2_price_scaled == null || priceScale === null ? '' : formatScaled(planParts.target2_price_scaled, priceScale),
+  planParts?.part1_lots_hundredths == null ? '' : formatScaled(planParts.part1_lots_hundredths, HUNDREDTHS),
+  orderPart === null ? '' : String(orderPart),
+]
 
 /** `SP2L v1.0`; `Main` for the built-in play (HOUG-1, D-1026); empty when the trade names none at all. */
 export function setupName(setups: readonly Setup[], id: string | null): string {

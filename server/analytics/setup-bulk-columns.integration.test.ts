@@ -16,7 +16,7 @@ import { TRADE_COLUMNS } from './columns/trades.ts'
 import { exportAnalytics } from './export.ts'
 
 /**
- * **SETUP-BULK-1's column, in the export** (D-1187): `setup_named_after_close`, the last one (C6) — Y for a play put on
+ * **SETUP-BULK-1's column, in the export** (D-1187): `setup_named_after_close`, the last one then (C6; PLAN-PARTS-2's `order_part` follows it) — Y for a play put on
  * after the close, N for one named before it and for an open trade, empty when the trade names no play. A later leg
  * spells its leg 1's play and takes its leg 1's answer, though it is filed another day and closed after the press.
  */
@@ -46,8 +46,8 @@ function cellsOf(accountId: string): Record<string, string> {
 }
 
 describe('the export’s `setup_named_after_close`', () => {
-  it('says Y, N or nothing for each trade, and is the last column', () => {
-    expect(TRADE_COLUMNS.at(-1)?.name).toBe('setup_named_after_close')
+  it('says Y, N or nothing for each trade, and is the last column but PLAN-PARTS-2’s', () => {
+    expect(TRADE_COLUMNS.at(-2)?.name).toBe('setup_named_after_close')
     const account = createAccount(temp.db, makeAccount({ name: 'Setup bulk' }))
     createSetup(temp.db, 'play-1', { name: 'BREAK', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist: [] }, at('07:00'))
     const trade = (time: string, over: Partial<Card> = {}): Card =>

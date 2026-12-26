@@ -90,6 +90,6 @@ describe('the export’s PLAY-1A columns', () => {
     for (const card of [neither, ambiguous, unread, open]) expect(pick(rows, card.id, ['hypo_r'])).toEqual({ hypo_r: '' })
     // after `triggered_at`, as every new column is (C6: no column moves)
     const keys = Object.keys(rows[0] ?? {})
-    expect(keys.slice(keys.indexOf('triggered_at'))).toEqual(['triggered_at', 'setup_name', 'setup_version', 'hypo_r'])
+    expect(keys.slice(keys.indexOf('triggered_at'))).toEqual(['triggered_at', 'setup_name', 'setup_version', 'hypo_r', 'target2', 'part1_lots'])
   })
 })

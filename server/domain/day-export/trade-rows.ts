@@ -4,8 +4,8 @@ import { tradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import type { DayReviewInput } from '../day-review/input.ts'
 import type { CsvTrade } from './csv.ts'
 
-/** A trade of the day as the facts and the cards give it — everything of `trades.csv`'s row but his tags and edit count. */
-export type DayTradeRow = Omit<CsvTrade, 'tags' | 'revisions'>
+/** A trade of the day as the facts and the cards give it — everything of `trades.csv`'s row but his tags, edit count and its order's half. */
+export type DayTradeRow = Omit<CsvTrade, 'tags' | 'revisions' | 'orderPart'>
 
 /**
  * **The day's trades, one row per position, from its facts** (AI export, D-542; lifted out of `readDayExport` whole by
@@ -24,8 +24,9 @@ export function dayTradeRows(input: DayReviewInput, facts: DayFacts, namedAfterC
     if (card === undefined) return []
     const results = input.settling.filter((one) => one.settles_card_id === card.id)
     const closedAt = results.at(-1)?.occurred_at ?? null
-    const entryType = input.linkedPlans.find((plan) => plan.id === card.from_plan_card_id)?.entry_type ?? null
+    const plan = input.linkedPlans.find((one) => one.id === card.from_plan_card_id)
+    const entryType = plan?.entry_type ?? null
     const priceScale = definitionFor(input.instruments, card.symbol)?.price_scale ?? null
-    return [{ fact, card, priceScale, closedAt, stamps: stamps[card.id] ?? null, entryType, results, namedAfterClose: namedAfterClose.has(card.id) }]
+    return [{ fact, card, priceScale, closedAt, stamps: stamps[card.id] ?? null, entryType, results, namedAfterClose: namedAfterClose.has(card.id), planParts: plan ?? null }]
   })
 }

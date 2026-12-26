@@ -16,6 +16,7 @@ import { daysBetween, folderOf, maskLogin, nameWithoutLogin } from '../domain/da
 import { dayFacts, factsDiffer } from '../domain/day-review/facts.ts'
 import { writeDayPackage, type PackageImage } from '../export/write-package.ts'
 import { listAccounts } from '../repository/accounts.ts'
+import { partsOfPositions } from '../repository/executor-parts.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
 import { listRevisions } from '../repository/card-revisions.ts'
 import { getAiThread, listAiMessages } from '../repository/ai-threads.ts'
@@ -120,8 +121,11 @@ export function readDayExport({ db, calendar, today }: Pick<ExportDeps, 'db' | '
   const stamps = Object.fromEntries(tradeStamps(input.stamps))
   // SETUP-BULK-1 (D-1187): whose play was named after the close — beside the facts, never in them: a saved review does not read as changed.
   const namedAfterClose = listNamedAfterClose(db, account.id)
+  // Which half of a two-target plan each trade is, from its own order (PLAN-PARTS-2, D-1243).
+  const partOf = partsOfPositions(db, account.id)
+  const orderPart = (card: { readonly mt5_position_ticket: string | null }) => (card.mt5_position_ticket === null ? null : (partOf.get(card.mt5_position_ticket) ?? null))
   // The day's trades as the facts give them (`dayTradeRows`, SCAN-1 D-1191), each with his tags and his edits beside it.
-  const trades: CsvTrade[] = dayTradeRows(input, facts, namedAfterClose).map((row) => ({ ...row, tags: tags[row.card.id] ?? [], revisions: edits(row.card.id) }))
+  const trades: CsvTrade[] = dayTradeRows(input, facts, namedAfterClose).map((row) => ({ ...row, tags: tags[row.card.id] ?? [], revisions: edits(row.card.id), orderPart: orderPart(row.card) }))
 
   return {
     markdown: {
@@ -129,6 +133,7 @@ export function readDayExport({ db, calendar, today }: Pick<ExportDeps, 'db' | '
       cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, namedAfterClose, contexts: input.contexts, moods: input.moods, news: facts.news,
       moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, liveEvents, stamps, localTime: localDateTime,
       dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
+      orderParts: Object.fromEntries(input.cards.flatMap((card) => { const part = orderPart(card); return part === null ? [] : [[card.id, part]] })),
       thread: threadOf(db, account.id, day),
       conditions: listPlanConditionsOfPlans(db, input.cards.map((card) => card.id)), // SIG-A engine (D-860)
       // SMB7-B (D-935): each trade's five context answers, as written once — a trade never asked has no key, and no line.

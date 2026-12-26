@@ -28,6 +28,7 @@ import { contextLine, entryFactLines, execFactLines, stampLine, type ContextByCa
 import { conditionFacts } from './condition-text.ts'
 import { movesLine } from './moves-text.ts'
 import { playLines } from './markdown-play.ts'
+import { HALF_WORDS, halvesText, planAgainst, type OrderPart } from './parts-text.ts'
 import { threadSection, type ThreadLine } from './thread-text.ts'
 import { morningSections, type MorningExport } from './prep-text.ts'
 
@@ -69,6 +70,8 @@ export interface DayExport extends MorningExport {
   readonly stamps: Readonly<Record<string, TradeStamps>>
   /** Each trade's five context answers, by card id — written once after it opened (SMB7-B, D-935); none, never asked. */
   readonly contextAnswers?: ContextByCard
+  /** Which half of a two-target plan each trade is, by card id — from its order (PLAN-PARTS-2); none: a one-target plan's, or not read. */
+  readonly orderParts?: Readonly<Record<string, OrderPart>>
   readonly localTime: (at: string) => string
   /** «پایان روز» on this day, read now (GREEN-3, D-683). */
   readonly dayEnd: DayEnd | null
@@ -221,17 +224,21 @@ function cardFacts(card: Card, input: DayExport): string[] {
   const net = pnlEffectMinor(card)
   const plan = card.from_plan_card_id === null ? null : (input.plans.find((one) => one.id === card.from_plan_card_id) ?? null)
   const settles = card.settles_card_id !== null
+  const halves = halvesText(card, price)
+  const part = input.orderParts?.[card.id] ?? null
   return [
     ...(card.timeframe === null ? [] : [`Timeframe: ${card.timeframe}`]),
     ...(card.author === null ? [] : ['Written with an AI']),
     ...(hasPosition(card) ? [`Position: ${card.symbol ?? '?'} ${card.direction ?? '?'}, entry ${price(card.entry_price_scaled)}, stop ${price(card.stop_price_scaled)}, target ${price(card.target_price_scaled)}, lots ${card.volume_lots_hundredths === null ? '—' : formatScaled(card.volume_lots_hundredths, HUNDREDTHS)}`] : []),
+    ...(halves === null ? [] : [`Two targets: ${halves}`]),
+    ...(part === null ? [] : [`Its order: the ${HALF_WORDS[part]} half of a two-target plan`]),
     // The card's stamp line (GREEN-1) and its five context answers (SMB7-B): only a trade has either, so no kind is named here.
     ...stampLine(input.stamps[card.id]), ...contextLine(input.contextAnswers?.[card.id]),
     ...(card.scenario_label === null ? [] : [`Scenario: ${card.scenario_label}`]),
     ...playLines(card, input),
     ...(card.pyramid_id === null ? [] : [`Pyramid ${card.pyramid_id}, leg ${String(card.leg_index)}`]),
     ...(['SL', 'TP'] as const).flatMap((kind) => { const line = movesLine(input.moves[card.id] ?? [], kind); return line === null ? [] : [line] }),
-    ...(plan === null ? [] : [`Plan against execution: ${planAgainst(plan, card, price)}`]),
+    ...(plan === null ? [] : [`Plan against execution: ${planAgainst(plan, card, price, part)}`]),
     ...(card.plan_adherence === null ? [] : [`Followed the plan: ${card.plan_adherence}`]),
     ...(card.mistake_tags === null ? [] : [`Mistake tags: ${card.mistake_tags.join(', ')}`]),
     ...(settles && net !== null ? [`Net: ${formatMinorForInput(net)} ${input.currency}`] : []),
@@ -240,11 +247,4 @@ function cardFacts(card: Card, input: DayExport): string[] {
     ...conditionFacts(input.conditions.filter((event) => event.card_id === card.id)), // SIG-A engine: the plan's rules that fired
     ...liveFacts(card, input.liveEvents[card.id], input), // LIVE-1: what the #live's save changed, with its values
   ]
-}
-
-/** Each price as planned and as executed, with the difference where both exist — same symbol, so the same scale. */
-function planAgainst(plan: Card, trade: Card, price: (scaled: number | null) => string): string {
-  const pair = (label: string, planned: number | null, executed: number | null): string =>
-    `${label} planned ${price(planned)} / executed ${price(executed)}${planned === null || executed === null ? '' : ` (difference ${price(Math.abs(executed - planned))}${executed === planned ? '' : executed > planned ? ' higher' : ' lower'})`}`
-  return [pair('entry', plan.entry_price_scaled, trade.entry_price_scaled), pair('stop', plan.stop_price_scaled, trade.stop_price_scaled), pair('target', plan.target_price_scaled, trade.target_price_scaled)].join('; ')
 }

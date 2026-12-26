@@ -57,6 +57,14 @@ export function listExecutorTicketedPlans(db: Db, accountId: string): Card[] {
   return rows.map(({ executor_ticket, ...row }) => ({ ...cardOfRow(row), mt5_ticket: executor_ticket }))
 }
 
+/** Which half each position of the account was opened by (D-1243) — `POSITION:<n>` → 1 or 2, for the halves the EA said were filled. */
+export function partsOfPositions(db: Db, accountId: string): ReadonlyMap<string, 1 | 2> {
+  const rows = db
+    .prepare(`SELECT position_ticket, part FROM executor_orders WHERE account_id = ? AND part IS NOT NULL AND position_ticket IS NOT NULL ORDER BY unixepoch(created_at, 'subsec'), id`)
+    .all(accountId) as { position_ticket: string; part: 1 | 2 }[]
+  return new Map(rows.map((row) => [row.position_ticket, row.part]))
+}
+
 /** Every two-target send of this account on this login, as its two orders (D-1241) — numbers are per broker server, so per login. */
 export function listOrderPairs(db: Db, accountId: string, login: number): LedgerPair[] {
   const rows = db

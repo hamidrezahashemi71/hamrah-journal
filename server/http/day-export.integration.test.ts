@@ -132,19 +132,19 @@ describe('the AI export of a day', () => {
   })
 
   /** SETUP-BULK-1 (D-1187): read from the card's history at the export, and never one of the facts a review freezes. */
-  it('says a play was named after the close — in trades.csv’s last column and under the play in day.md, never in the facts', async () => {
+  it('says a play was named after the close — in trades.csv and under the play in day.md, never in the facts', async () => {
     const { exportRange, read, account } = await journal()
     const day = listCardsByDay(temp.db, account.id, DAY)
     const trade = day.find((card) => day.some((other) => other.settles_card_id === card.id))
     if (trade === undefined) throw new Error('the journal above holds a settled trade')
     createSetup(temp.db, 'play-1', { name: 'BREAK', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist: [] }, `${DAY}T07:00:00+03:30`)
-    const lastCell = (): string | undefined => read('FeneFX-6938', DAY, 'trades.csv').split('\r\n')[1]?.split(',').at(-1)
+    const markCell = (): string | undefined => read('FeneFX-6938', DAY, 'trades.csv').split('\r\n')[1]?.split(',').at(-4)
 
     await exportRange(DAY, DAY)
-    expect(lastCell()).toBe('') // no play: nothing named, before or after
+    expect(markCell()).toBe('') // no play: nothing named, before or after
     updateCard(temp.db, trade.id, { setup_id: 'play-1' }, `${DAY}T11:00:00+03:30`, { by: 'owner' })
     await exportRange(DAY, DAY)
-    expect(lastCell()).toBe('Y')
+    expect(markCell()).toBe('Y')
     expect(read('FeneFX-6938', DAY, 'day.md')).toContain('- Setup: BREAK v1.0\n- Setup named after the close.\n')
     const facts = readDayExport({ db: temp.db, today: () => DAY }, account, DAY)?.facts
     expect(facts?.trades.rows).toHaveLength(1)

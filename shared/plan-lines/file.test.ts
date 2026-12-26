@@ -31,6 +31,11 @@ describe('the file for 0, 1 and 3 marked plans', () => {
     )
   })
 
+  it('a two-target plan is the same file, byte for byte: its T is the first target (PLAN-PARTS-2, D-1243)', () => {
+    const two = { ...plan({}), target2_price_scaled: 413_000, part1_lots_hundredths: 9 }
+    expect(fileOf([two])).toBe(fileOf([plan({})]))
+  })
+
   it('three plans in the order given, each with only the rows it has', () => {
     const text = fileOf([
       plan({}),
