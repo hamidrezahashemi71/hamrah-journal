@@ -1,6 +1,7 @@
 import { plannedRrHundredths } from '../../../../../../shared/risk.ts'
 import type { Card } from '../../../../../../shared/schemas/card.ts'
 import { secondHalfOf } from '../../../../../../shared/schemas/plan-parts.ts'
+import type { CopyField } from '../../../risk/clipboardValue.ts'
 
 /** One half of a two-target plan, as its card says it: its lots, its own target, and what that target pays for the stop. */
 export interface PlanHalf {
@@ -22,6 +23,14 @@ export function halvesOf(plan: Plan): readonly PlanHalf[] {
     { half: 1, lots: part1, targetScaled: first, rrHundredths: rr(first) },
     { half: 2, lots: part2, targetScaled: second, rrHundredths: rr(second) },
   ]
+}
+
+/**
+ * **Whether the card's own figure may be copied**: every figure of a one-target plan; of a two-target plan the entry and the
+ * stop alone, which both halves share — its total lots and its first target are no order of his (D-1249). Pure.
+ */
+export function figureIsCopied(plan: Plan, field: CopyField): boolean {
+  return halvesOf(plan).length === 0 || field === 'entry' || field === 'stop'
 }
 
 /**

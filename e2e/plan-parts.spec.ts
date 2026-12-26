@@ -98,6 +98,7 @@ test('a pair is saved as the form showed it, reopens as it was, and removed is a
   await unfoldAll(page)
   await expect(page.locator('[data-plan-half="2"]')).toContainText('4170.00')
   await expect(page.locator('[data-order-strip]'), 'one order to copy per half').toHaveCount(2)
+  await expect(page.locator('[data-card-id] button[data-copy]'), 'the entry and the stop: never the total or the first target').toHaveCount(2)
 
   await pressCardAction(page, page.locator('[data-card-id]').first(), 'Edit')
   await expect(box(page, 'Second target')).toHaveValue('4170.00')

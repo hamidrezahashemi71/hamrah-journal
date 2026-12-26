@@ -13,6 +13,7 @@ import type { Language } from '../../../../../app/language.ts'
 import { LanguageContext } from '../../../../../app/locale/useWords.ts'
 import { CardFormSupplyContext, type CardFormSupply } from '../../../CardFormSupply.ts'
 import { KindLabelContext } from '../../../kindLabel.ts'
+import { RISK_WORDS } from '../../../risk/locale/index.ts'
 import { PlanForm } from '../Form.tsx'
 import { PlanView } from '../View.tsx'
 
@@ -21,7 +22,9 @@ import { PlanView } from '../View.tsx'
  * markup taken from the code of `c708a8f8`, before the second target existed. The form's one difference is the «+ هدف دوم»
  * press, taken out here by name. React's generated ids are left out: they count the tree, not the page.
  *
- * Red-proofs, this file alone: `PlanHalves`' lines drawn for a plan with no second target; the second target's row drawn closed.
+ * Beside it, what the second target takes off the card: the copy icons of the total and of the first target (D-1249).
+ *
+ * Red-proofs, this file alone: `figureIsCopied` always true; `PlanHalves`' lines drawn for a plan with no second target; the second target's row drawn closed.
  */
 vi.mock('../../../../../design/Toast.tsx', async (original) => ({ ...(await original<object>()), useToast: () => () => undefined })) // its provider needs a page
 
@@ -39,10 +42,10 @@ const supply: CardFormSupply = {
   exposure: { openPlans: [], todayLimit: null }, imagesOf: () => [], afterWrite: () => undefined,
 }
 
-const drawn = (language: Language, what: 'card' | 'form'): string => {
+const drawn = (language: Language, what: 'card' | 'form', card: Card = plan): string => {
   const node = what === 'card'
-    ? createElement(PlanView, { card: plan, chip: { label: 'plan', color: 'PLAN' } as never, actions: null, media: null, instruments: [gold], currency: 'USD' } as never)
-    : createElement(PlanForm, { card: plan, day: plan.day, definition: getCardKind('PLAN'), instruments: [gold], balanceMinor: 1_990_000, currency: 'USD', thresholds: supply.thresholds, exposure: supply.exposure, draftKey: 'x', onSubmit: () => Promise.resolve(), onCancel: () => undefined })
+    ? createElement(PlanView, { card, chip: { label: 'plan', color: 'PLAN' } as never, actions: null, media: null, instruments: [gold], currency: 'USD' } as never)
+    : createElement(PlanForm, { card, day: card.day, definition: getCardKind('PLAN'), instruments: [gold], balanceMinor: 1_990_000, currency: 'USD', thresholds: supply.thresholds, exposure: supply.exposure, draftKey: 'x', onSubmit: () => Promise.resolve(), onCancel: () => undefined })
   const html = renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(KindLabelContext, { value: 'plan' }, createElement(CardFormSupplyContext, { value: supply }, node))))
   return html.replaceAll(/_R_\w*_/g, '_R_').replaceAll(/(_[A-Za-z]+)_[0-9a-f]{6}/g, '$1').replace(/<span class="[^"]*add[^"]*"><button[^>]*data-target-two-add.*?<\/button><\/span>/, '')
 }
@@ -54,5 +57,16 @@ describe('a one-target plan', () => {
 
   it('is drawn as it was before the second target, card and form, in both languages', () => {
     expect(all()).toEqual(JSON.parse(fs.readFileSync(FIXTURE, 'utf8')))
+  })
+})
+
+describe('the copy icons of an open plan', () => {
+  const icons = (card: Card, language: Language): string[] =>
+    [...drawn(language, 'card', card).matchAll(/<button[^>]*data-copy="[^"]*"[^>]*>/g)].map((match) => /aria-label="([^"]*)"/.exec(match[0])?.[1] ?? '')
+
+  it.each(['fa', 'en'] as const)('stand by the entry and the stop alone once there are two targets, in %s', (language) => {
+    const { volume, entry, stop, target } = RISK_WORDS[language].copy
+    expect(icons(plan, language)).toEqual([volume, entry, stop, target])
+    expect(icons({ ...plan, target2_price_scaled: 417_500, part1_lots_hundredths: 9 }, language)).toEqual([entry, stop])
   })
 })

@@ -14,7 +14,7 @@ import { useSettingsLists } from '../../../settings/lists.ts'
 import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { BreakEvenPart, PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
-import { ordersOfPlan } from './parts/halves.ts'
+import { figureIsCopied, ordersOfPlan } from './parts/halves.ts'
 import { PlanHalves } from './parts/PlanHalves.tsx'
 import { PlanPrices } from './prices/PlanPrices.tsx'
 import { OrderStrip } from './strip/OrderStrip.tsx'
@@ -72,8 +72,8 @@ export function PlanView({ card, chip, actions, dateNote, media, fold, marks, in
         instruments={instruments}
         currency={currency}
         rrCompanion={(rr) => <BreakEvenPart rrHundredths={rr} />}
-        // Into MetaTrader's ticket (14b, D-207). `TradeView` passes the same slot since 14e (D-217).
-        copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
+        // Into MetaTrader's ticket (14b, D-207), as `TradeView` (14e, D-217) — but never a two-target plan's total or first target (D-1249).
+        copy={(field, instrument) => figureIsCopied(card, field) && <CopyFigure field={field} card={card} instrument={instrument} />}
       />
       {/* A two-target plan's halves, and what stays his by hand (PLAN-PARTS-2). */}
       <PlanHalves card={card} instruments={instruments} />

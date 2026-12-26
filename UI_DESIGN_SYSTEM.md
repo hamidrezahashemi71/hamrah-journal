@@ -1161,7 +1161,8 @@ Source: `client/features/cards/kinds/plan/parts/TargetTwo.tsx`, `client/features
   total less the first — one number is his. A ghost × at the row's end removes it. The first half follows the total until he
   types one. Tab passes through the row's two boxes on a two-target plan alone.
 - **The card**: one line per half, as the pair (its name, then size, target, R:R), then two lines at `--text-xs` in
-  `--text-secondary` for what stays his by hand; one order strip per half. In the send dialog: §4 «سفارش پلن». The folded card adds `TP2` after `TP`, in its ink.
+  `--text-secondary` for what stays his by hand; one order strip per half, and no copy icon on the plan's own size or
+  target (D-1249). In the send dialog: §4 «سفارش پلن». The folded card adds `TP2` after `TP`, in its ink.
 - Don't: a second-half box; the row on the fast plan, a #trade or the calculator; anything of it on a one-target plan's card.
 
 ### «پایان پلن» — how he ends an open plan, one control (UX-11A1 items 1 + 8)
