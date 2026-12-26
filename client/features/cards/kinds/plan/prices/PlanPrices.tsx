@@ -3,6 +3,7 @@ import type { Card } from '../../../../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../../../../shared/schemas/instrument.ts'
 import { useWords } from '../../../../../app/locale/useWords.ts'
 import { RISK_WORDS } from '../../../risk/locale/index.ts'
+import { PLAN_PARTS_WORDS } from '../parts/locale/index.ts'
 import { PLAN_PRICE_WORDS } from './locale/index.ts'
 import { planPricesOf } from './planPrices.ts'
 import styles from './PlanPrices.module.css'
@@ -15,7 +16,7 @@ import styles from './PlanPrices.module.css'
  */
 export function PlanPrices({ card, instruments }: { readonly card: Card; readonly instruments: readonly Instrument[] }) {
   const words = useWords(PLAN_PRICE_WORDS)
-  const captions = useWords(RISK_WORDS).position
+  const captions = { ...useWords(RISK_WORDS).position, target2: useWords(PLAN_PARTS_WORDS).form.target2 }
   const prices = planPricesOf(card, definitionFor(instruments, card.symbol)?.price_scale ?? null)
   if (prices.length === 0) return null
   return (

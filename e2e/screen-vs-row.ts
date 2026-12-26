@@ -8,6 +8,7 @@ import { brokerMinuteOf } from '../shared/plan-cancel.ts'
 import { plannedRrHundredths, riskBudgetMinor, riskForVolumeMinor, riskPctBpOf } from '../shared/risk.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
+import { secondHalfOf } from '../shared/schemas/plan-parts.ts'
 import type { ScreenState } from './form-cases.ts'
 
 /**
@@ -222,6 +223,10 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     { key: 'Expiry time', columns: ['plan_expiry_broker_minute'], screen: (text) => (blank(text) ? null : brokerMinuteOf(text)), row: ({ row }) => row.plan_expiry_broker_minute },
     asIs('Invalidation kind', 'invalidation_kind'),
     price('Invalidation level', 'invalidation_level_scaled'),
+    /** The second target and its halves (0096, D-1236): a row there only on a two-target plan — closed, both columns are null. */
+    price('Second target', 'target2_price_scaled'),
+    { key: 'First half', columns: ['part1_lots_hundredths'], screen: (text) => hundredths(text, 'volume'), row: ({ row }) => row.part1_lots_hundredths },
+    { key: 'Second half', columns: [], screen: (text) => hundredths(text, 'volume'), row: ({ row }) => secondHalfOf(row) },
   ],
   TRADE: [
     ...POSITION,
@@ -363,8 +368,6 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
   PLAN: {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through Risk amount and the Risk figure',
     risk_input_mode: 'which of the two risk boxes he typed last — display only, it has no box (§11)',
-    target2_price_scaled: 'a second target — the form has no box for it yet (0096, PLAN-PARTS-2)',
-    part1_lots_hundredths: 'the first half’s lots — the form has no box for it yet (0096, PLAN-PARTS-2)',
     // GREEN-3 B (0043): «از دست رفت» is its own press on the card, and the verdict a reading of bars — never a field.
     missed_at: 'when he marked it «از دست رفت» — a press on the card, never a field of the form (D-685)',
     hypo_outcome: 'what it would have done, read from the day\'s M1 bars — never a field (D-684)',

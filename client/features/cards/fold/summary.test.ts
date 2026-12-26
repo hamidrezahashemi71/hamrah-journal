@@ -82,7 +82,7 @@ describe('the first line of the prose', () => {
  * price drawn as «—» (the second case red); the target before the stop (the first); the scale defaulted to 100 (the fourth).
  */
 describe('a folded plan’s prices', () => {
-  const PLAN = { entry_price_scaled: 360_735, stop_price_scaled: 361_163, target_price_scaled: 359_880 }
+  const PLAN = { entry_price_scaled: 360_735, stop_price_scaled: 361_163, target_price_scaled: 359_880, target2_price_scaled: null }
 
   it('are entry, stop, target, in that order, at the symbol’s decimals', () => {
     expect(planPricesOf(PLAN, 100)).toEqual([{ of: 'entry', value: '3607.35' }, { of: 'stop', value: '3611.63' }, { of: 'target', value: '3598.80' }])
@@ -91,7 +91,7 @@ describe('a folded plan’s prices', () => {
 
   it('leave a missing one out — no dash, no empty pair', () => {
     expect(planPricesOf({ ...PLAN, stop_price_scaled: null }, 100).map((price) => price.of)).toEqual(['entry', 'target'])
-    expect(planPricesOf({ entry_price_scaled: null, stop_price_scaled: null, target_price_scaled: null }, 100)).toEqual([])
+    expect(planPricesOf({ entry_price_scaled: null, stop_price_scaled: null, target_price_scaled: null, target2_price_scaled: null }, 100)).toEqual([])
   })
 
   const markup = (card: Partial<Card>, language: Language, instruments: readonly Instrument[] = [{ symbol: 'XAUUSD', price_scale: 100 } as Instrument]): string =>

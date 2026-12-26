@@ -43,6 +43,16 @@ export function secondHalfOf(plan: Pick<PlanParts, 'volume_lots_hundredths' | 'p
 }
 
 /**
+ * **The first half a plan opens on** (D-1236): the second half is the total's half rounded DOWN to the lot step, the first the
+ * rest — an odd lot rides to the nearer target. Null when nothing is left for a second half, or there is no total yet.
+ */
+export function evenSplit(totalHundredths: number | null, lotStep: number): number | null {
+  if (totalHundredths === null) return null
+  const second = Math.floor(totalHundredths / (2 * lotStep)) * lotStep
+  return second <= 0 ? null : totalHundredths - second
+}
+
+/**
  * **The two halves hold together** — 0096's CHECKs as sentences, run by `CardSchema` on the merged row, so a patch that
  * turns the side, moves or clears the first target, or cuts the total to its first half is refused here before the table
  * refuses it. Every row already satisfies them (the CHECKs), so a read never fails on them.

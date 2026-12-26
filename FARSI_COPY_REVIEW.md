@@ -6856,3 +6856,25 @@ English is the source (O4). `client/features/journal/heatmap/locale/`. The toolt
 | 10 | `notRead` | in the dialog, when the read fails; «دوباره امتحان کنید» follows it | The map was not read. | نقشهٔ عملکرد خوانده نشد. |
 | 11 | `grid` | the grid's accessible name | Days | روزها |
 | 12 | `levels.saved(n, symbol)` (`client/features/plan-lines/locale/`) | «سطوح»: under the box and as a toast, after a paste or a typed level is saved; `{symbol}` Latin | {n} level(s) saved under {symbol} | {n} سطح برای {symbol} ذخیره شد |
+
+## 183. PLAN-PARTS-2 — a plan's second target and its two halves (D-1235, D-1236) — **PROPOSED** (GATE 4a session 1, 2026-12-26); rows 13 and 14 are the plan's own sentences (SCAN-2_PLAN §P6)
+
+English is the source (O4). `client/features/cards/kinds/plan/parts/locale/`, and `shared/card-revisions/labels.ts` for the history's two names, which are rows 3 and 4. «حد سود», «حجم», «R:R» are reused unchanged.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `form.add` | the plan form: the press at the end of the target's label line | + Second target | + هدف دوم |
+| 2 | `form.remove` | the × of the second target's row: its name and tooltip | Remove the second target | حذف هدف دوم |
+| 3 | `form.target2` | the box; the history's name for the column; the folded card's accessible name | Second target | هدف دوم |
+| 4 | `form.part1` | the box; the history's name for the column | First half | حجم نیمهٔ اول |
+| 5 | `form.part2` | the figure beside it | Second half | حجم نیمهٔ دوم |
+| 6 | `refuse.empty` | under the second target, left empty at a save | Write the second target, or remove it. | هدف دوم را بنویسید یا آن را حذف کنید. |
+| 7 | `refuse.needsFirst` | under it, with no side or no first target | Write the side and the first target first. | اول جهت و حد سود را مشخص کنید. |
+| 8 | `refuse.notBeyond` | under it, on the wrong side of the first — a buy / a sell | The second target must be above the first. / … below the first. | هدف دوم باید بالاتر از حد سود باشد. / هدف دوم باید پایین‌تر از حد سود باشد. |
+| 9 | `refuse.needsTotal` | under the first half, with no volume on the plan | Write the plan’s volume first. | اول حجم پلن را بنویسید. |
+| 10 | `refuse.emptyHalf` | under it, emptied | Write the first half’s volume. | حجم نیمهٔ اول را بنویسید. |
+| 11 | `refuse.range / tooSmall` | under it: not less than the whole / the whole too small to part | The first half must be less than the whole volume. / This volume is too small to split in two. | حجم نیمهٔ اول باید کمتر از حجم کل باشد. / این حجم برای دو نیمه کم است. |
+| 12 | `card.half` | the card: each half's line | First half / Second half | نیمهٔ اول / نیمهٔ دوم |
+| 13 | `card.stopByHand` | the card, under the halves, always | After the first target, move the second half’s stop to the entry yourself — the executor does not change an open position. | پس از هدف اول، حد ضرر نیمهٔ دوم را خودتان به نقطهٔ ورود ببرید — اجراکننده پوزیشن باز را تغییر نمی‌دهد. |
+| 14 | `card.notDrawn` | the card, under it | The second target is not drawn on MetaTrader’s chart. | هدف دوم روی چارت متاتریدر کشیده نمی‌شود. |
+| 15 | `target2` (`client/features/cards/kinds/plan/prices/locale/`) | the folded card's mark, after `TP`; the same in both languages | TP2 | TP2 |

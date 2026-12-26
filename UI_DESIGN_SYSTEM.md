@@ -1136,8 +1136,8 @@ Source: `client/features/live-trade/liveSign.ts`, `client/features/live-trade/Li
 
 ### A folded plan's prices — the pair (UX-12 item 10)
 Source: `client/features/cards/kinds/plan/prices/PlanPrices.tsx`, `client/features/cards/kinds/plan/prices/planPrices.ts`
-- A folded #plan («متوسط») says `E 3607.35  SL 3611.63  TP 3598.80` in CardShell's `glance` (§3): entry, stop, target, in that
-  order, at the symbol's decimals; a price it lacks is left out, never a dash (P1); no definition of its symbol, no price.
+- A folded #plan («متوسط») says `E 3607.35  SL 3611.63  TP 3598.80` in CardShell's `glance` (§3): entry, stop, target (and
+  `TP2` on a two-target plan), in that order, at the symbol's decimals; a price it lacks is left out, never a dash (P1); no definition of its symbol, no price.
 - **The pair** — the one way of writing figures side by side on one line: a short mark in `--text-faint`, its figure in its own
   ink at `--weight-medium`, tabular, `--text-sm`; `--space-3` between pairs, **no mid-dot**; a pair never breaks, the line
   wraps between pairs. The mark carries the meaning, the ink only repeats it (law 1).
@@ -1152,6 +1152,17 @@ Source: `client/features/cards/kinds/plan/prices/PlanPrices.tsx`, `client/featur
 - One `<bdi dir="ltr" role="group">` in either language (prices are a mirroring exception, law 5), named by the card's own
   captions («قیمت ورود 3607.35، حد ضرر 3611.63، حد سود 3598.80»). An inactive plan's three inks are `--text-secondary`.
 - Don't: on an open or a compact card, on a #trade; a copy press on it (the open card's figures copy); the profit colour.
+
+### «هدف دوم» — a plan's second target and its halves (PLAN-PARTS-2, D-1236)
+Source: `client/features/cards/kinds/plan/parts/TargetTwo.tsx`, `client/features/cards/kinds/plan/parts/PlanHalves.tsx`
+- **The press**: a ghost `sm` «+ هدف دوم» at the end of the target's own label line, once the first target is there. It takes
+  no height and comes before the three prices in the tree, so Tab still runs entry → stop → target → size (S3).
+- **The row**, under the prices and their notes: «هدف دوم», «حجم نیمهٔ اول», and the second half as a figure (`<output>`), the
+  total less the first — one number is his. A ghost × at the row's end removes it. The first half follows the total until he
+  types one. Tab passes through the row's two boxes on a two-target plan alone.
+- **The card**: one line per half, as the pair (its name, then size, target, R:R), then two lines at `--text-xs` in
+  `--text-secondary` for what stays his by hand; one order strip per half. The folded card adds `TP2` after `TP`, in its ink.
+- Don't: a second-half box; the row on the fast plan, a #trade or the calculator; anything of it on a one-target plan's card.
 
 ### «پایان پلن» — how he ends an open plan, one control (UX-11A1 items 1 + 8)
 Source: `client/features/plan-closure/ClosureControl.tsx`, `client/features/plan-closure/ClosureLine.tsx`, `client/features/plan-lapse/HandHold.tsx`

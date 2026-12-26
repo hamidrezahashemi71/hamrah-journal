@@ -60,6 +60,8 @@ export function PositionFields({
   children,
   entryAside,
   priceNotes,
+  targetPress,
+  underPrices,
   focus,
 }: {
   position: PositionFieldsSource
@@ -72,6 +74,10 @@ export function PositionFields({
   entryAside?: ReactNode
   /** A line under each price — where a built plan's figure came from (PLAN-3, P2); the parent's. Text, never a stop of Tab. */
   priceNotes?: { readonly entry: ReactNode; readonly stop: ReactNode; readonly target: ReactNode } | undefined
+  /** A press on the target's label line, before the prices in the tree (S3) — the plan's «+ هدف دوم»; the parent's (D-1236). */
+  targetPress?: ReactNode
+  /** A row under the prices and their notes — the plan's second target and its halves; the parent's (D-1236). */
+  underPrices?: ReactNode
   /** The box to open on (PLAN-2 item 2: the send dialog's «اصلاح») — absent, none of these. */
   focus?: FieldFocus | undefined
 }) {
@@ -106,6 +112,7 @@ export function PositionFields({
       </RiskRow>
 
       {entryAside}
+      {targetPress}
       <RiskRow>
         <PriceField
           label={words.entry}
@@ -146,6 +153,7 @@ export function PositionFields({
           <span data-price-note="target">{priceNotes.target}</span>
         </RiskRow>
       )}
+      {underPrices}
       {scale === null && <PickSymbolFirst id={pickNoteId} />}
     </RiskGroup>
   )

@@ -15,6 +15,7 @@ import { blankRiskError, positionErrors, positionPayload } from '../../risk/posi
 import type { CardFormSaveProps } from '../../useCardFormSave.ts'
 import { asTimeframe, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
+import { useTargetTwo } from './parts/useTargetTwo.ts'
 import { planDraftOf } from './planDraft.ts'
 import { alternativeToSend, extraColumns, extrasDraft, extrasFromDraft, openingExtras, playMissing } from './planExtras.ts'
 
@@ -58,6 +59,7 @@ export function usePlanFormState({
   const oneR = useOneRTarget(position, card) // UX-8 A3: the target follows 1R until he types his own (D-978)
   const [builtBaseline] = useState(built.draftValues)
   const box = useCancelBox({ card, scale: position.instrument?.price_scale ?? null, accountId, symbol: position.symbol, rules: built.rulesFor(extraColumns(extras).entry_type) }) // «لغو ساختاری» (PLAN-CANCEL-1A)
+  const two = useTargetTwo(position, card) // the second target and the halves (PLAN-PARTS-2)
   const namer = useNamer()
   // What S1–S6 are asked about (PLAN-2 item 3, D-765): the rows and the notes read the answer, never the save (D-769).
   const gateDraft = planDraftOf({
@@ -84,10 +86,10 @@ export function usePlanFormState({
     const blank = 'risk_pct_bp' in blankRiskError(position) ? { risk_pct_bp: words.fields.blankRisk } : {}
     // PLAY-1A (his Q4, D-992): a play, or «بدون پلی», is pressed before a plan is saved — never blank.
     const noPlay = playMissing(extras) ? { setup_id: playWords.required } : {}
-    const unreadable = { ...positionErrors(position, words.refuse), ...blank, ...noPlay, ...built.linkErrors(extraColumns(extras).analysis_card_id), ...box.errors(position.draft.entryScaled, position.direction) }
+    const unreadable = { ...positionErrors(position, words.refuse), ...blank, ...noPlay, ...built.linkErrors(extraColumns(extras).analysis_card_id), ...box.errors(position.draft.entryScaled, position.direction), ...two.errors() }
     if (Object.keys(unreadable).length > 0) return { errors: unreadable, payload: null }
 
-    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type), ...box.columns(), target_rule: oneR.rule }
+    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type), ...box.columns(), ...two.columns(), target_rule: oneR.rule }
     const found = fieldErrors(definition.schema, payload)
     return { errors: found, payload: Object.keys(found).length === 0 ? { ...payload, ...built.createOnly() } : null }
   }
@@ -116,24 +118,24 @@ export function usePlanFormState({
       if (alternative !== undefined) await setScenario(cardId, alternative)
     }),
     draftKey,
-    draftValues: { body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras), ...built.draftValues, ...oneR.draftValues, ...box.draftValues },
+    draftValues: { body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras), ...built.draftValues, ...oneR.draftValues, ...box.draftValues, ...two.draftValues },
     baselineValues: {
       body: card?.body ?? seed?.body ?? '',
       timeframe: openingTimeframe ?? '',
       ...position.baselineValues,
       ...extrasDraft(openingOfExtras),
-      ...builtBaseline, ...oneR.baselineValues, ...box.baselineValues,
+      ...builtBaseline, ...oneR.baselineValues, ...box.baselineValues, ...two.baselineValues,
     },
     onRestoreDraft: (values) => {
       setBody(values.body ?? '')
       setTimeframe(asTimeframe(values.timeframe))
       position.restoreFromDraft(values)
       setExtras(extrasFromDraft(values))
-      built.restore(values); oneR.restore(values); box.restore(values)
+      built.restore(values); oneR.restore(values); box.restore(values); two.restore(values)
     },
   }
 
-  return { body, setBody, timeframe, setTimeframe, extras, setExtras, errors, check, position, scenarios, checks, accountId, built, oneR, box, namer, gateDraft, save }
+  return { body, setBody, timeframe, setTimeframe, extras, setExtras, errors, check, position, scenarios, checks, accountId, built, oneR, box, two, namer, gateDraft, save }
 }
 
 export type PlanFormState = ReturnType<typeof usePlanFormState>

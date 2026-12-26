@@ -17,6 +17,7 @@ import { FORM_LEVEL } from '../../validation.ts'
 import type { CardFormProps } from '../types.ts'
 import { LiveEntry } from './LiveEntry.tsx'
 import { FastPlan } from './fast/FastPlan.tsx'
+import { AddTargetTwo, TargetTwoRow } from './parts/TargetTwo.tsx'
 import { extraColumns } from './planExtras.ts'
 import { PlanExtrasFields } from './PlanExtrasFields.tsx'
 import { PlanRiskNote, PlanRrNote } from './PlanRuleNotes.tsx'
@@ -71,6 +72,7 @@ export function PlanForm(props: CardFormProps) {
       <PositionFields
         position={position} errors={errors} focus={focus} priceNotes={plan.oneR.notes(priceNotesOf(built.labels, namer), namer)}
         entryAside={<LiveEntry accountId={accountId} symbol={position.symbol} direction={position.direction} entryText={position.texts.entry} place={position.placeEntry} />}
+        targetPress={<AddTargetTwo two={plan.two} />} underPrices={<TargetTwoRow two={plan.two} errors={errors} />}
       >
         <TimeframeField
           value={plan.timeframe}

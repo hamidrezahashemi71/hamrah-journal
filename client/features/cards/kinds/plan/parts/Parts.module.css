@@ -1,0 +1,94 @@
+/*
+ * A plan's second target and its two halves (PLAN-PARTS-2, D-1236). The two presses sit on a label line that is there anyway
+ * (`Field`'s 20px first row and the gap under it), at the row's end, so neither adds a pixel to the form.
+ */
+/* A line of no height, the group's gap after it given back: the press hangs from it over the prices' label line. */
+.add {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  block-size: 0;
+  margin-block-end: calc(-1 * var(--space-2));
+}
+
+.add > * {
+  margin-block-start: calc(-1 * var(--space-1));
+}
+
+.row {
+  position: relative;
+}
+
+.remove {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--space-1));
+  inset-inline-end: 0;
+}
+
+/* One column (the row stacks): its end is no longer the target's, so the press takes a line of its own. */
+@media (max-width: 30rem) {
+  .add {
+    block-size: auto;
+    margin-block-end: 0;
+  }
+
+  .add > * {
+    margin-block-start: 0;
+  }
+
+  .remove {
+    position: static;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+/* The second half: a figure where a box would be, so the row's three stand on one line. */
+.half {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding-inline: var(--space-3); /* the boxes' own, so the three figures line up */
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* The card's two halves: one line each, figures as the pair (UI_DESIGN_SYSTEM §4). */
+.halves {
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.halves li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
+.name {
+  min-width: 5rem;
+  color: var(--text-secondary);
+}
+
+.pair {
+  white-space: nowrap;
+}
+
+.mark {
+  color: var(--text-faint);
+}
+
+.figure {
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.said {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

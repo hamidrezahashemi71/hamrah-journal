@@ -7,6 +7,7 @@ import { BALANCE_KIND_WORDS } from '../cards/kinds/balance/locale/index.ts'
 import { PYRAMID_WORDS } from '../cards/kinds/trade/pyramid/locale/index.ts'
 import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
 import { STOP_WORDS } from '../cards/kinds/trade/stops/locale/index.ts'
+import { PLAN_PARTS_WORDS } from '../cards/kinds/plan/parts/locale/index.ts'
 import { CARDS_WORDS } from '../cards/locale/index.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { PLAN_CANCEL_WORDS } from '../plan-cancel/locale/index.ts'
@@ -34,6 +35,8 @@ const MIRRORED: readonly (readonly [string, Label, Label])[] = [
   ['stop_price_scaled', FIELD_LABELS.stop_price_scaled, both(RISK_WORDS, (w) => w.position.stop)],
   ['target_price_scaled', FIELD_LABELS.target_price_scaled, both(RISK_WORDS, (w) => w.position.target)],
   ['volume_lots_hundredths', FIELD_LABELS.volume_lots_hundredths, both(RISK_WORDS, (w) => w.fields.volumeLots)],
+  ['target2_price_scaled', FIELD_LABELS.target2_price_scaled, both(PLAN_PARTS_WORDS, (w) => w.form.target2)],
+  ['part1_lots_hundredths', FIELD_LABELS.part1_lots_hundredths, both(PLAN_PARTS_WORDS, (w) => w.form.part1)],
   ['risk_pct_bp', FIELD_LABELS.risk_pct_bp, both(RISK_WORDS, (w) => w.fields.riskPct)],
   ['from_plan_card_id', FIELD_LABELS.from_plan_card_id, both(PLAN_LINK_WORDS, (w) => w.label)],
   ['mt5_ticket', FIELD_LABELS.mt5_ticket, both(BALANCE_KIND_WORDS, (w) => w.ticket)],

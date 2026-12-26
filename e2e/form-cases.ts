@@ -251,7 +251,8 @@ export async function readForm(page: Page): Promise<ScreenState> {
       const native =
         control instanceof HTMLInputElement ||
         control instanceof HTMLTextAreaElement ||
-        control instanceof HTMLSelectElement
+        control instanceof HTMLSelectElement ||
+        control instanceof HTMLOutputElement // a figure where a box would be: a plan's second half (PLAN-PARTS-2)
           ? control.value
           : undefined
       const read = chosen ?? ticked ?? native
