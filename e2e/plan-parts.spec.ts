@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { deal } from '../shared/live-guard/test-facts.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { openExecutorDoor } from './executor-door.ts'
@@ -18,6 +19,7 @@ import { shardJournalRoot } from './seed-definitions.ts'
  * - the pair saved is the pair the form showed, reopened as it was, and removed it is a one-target plan again;
  * - the send dialog closed writes nothing; confirmed once, it writes two request files (D-1238; `executor-door.ts`);
  * - one half placed and the other refused: a line each, no half sent again, and «لغو سفارش» cancels the one that is live (D-1239);
+ * - **the whole journey**: a saved plan, one press and one confirm, both halves placed and filled, two #trades of the one plan;
  * - one half filled and recorded, which takes the plan off the open list: «لغو سفارش» is still there for the other.
  *
  * Red-proofs, this file alone: the press given a height; the press after the prices in the tree; the columns left out of the
@@ -172,6 +174,48 @@ test('the send dialog shows both halves and their sum, inside it at 390 too: clo
   await expect(page.locator('[data-executor-cancel-state="cancelling"]')).toBeVisible()
   expect(door.requests(), 'one cancel, of the half that is live').toHaveLength(3)
   expect(door.orders(row.id).map((one) => [one.part, one.cancel_reason])).toEqual([[2, null], [1, 'OWNER']])
+  door.close()
+})
+
+test('from a saved two-target plan to its two linked trades: one press, one confirm, two fills', async ({ page }, testInfo) => {
+  await aPlanForm(page, 'Two targets, the journey')
+  await box(page, 'Stop').fill('4140.00')
+  await box(page, 'Volume (lots)').fill('0.17')
+  await page.locator('[data-target-two-add]').click()
+  await box(page, 'Second target').fill('4180.00')
+  await pressAPlayIfAsked(page)
+  await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
+  await dialogClosed(page)
+  const accountId = accountOnPage(page)
+  expect((await page.request.put(`/api/live/accounts/${accountId}/exec-rules`, { data: { executor_enabled: 1, plan_lapse_minutes: 60 } })).status()).toBe(200)
+  const { row: plan } = await thePlan(page)
+  const door = await openExecutorDoor(page, { accountId, login: 7_300_000 + testInfo.workerIndex * 100 + testInfo.retry * 10 + (testInfo.project.name.includes('rtl') ? 1 : 0), day: plan.day, root: shardJournalRoot() })
+  await page.reload()
+  await unfoldAll(page)
+  await page.locator('[data-executor-send]').click()
+  await page.getByRole('dialog').locator('[data-executor-confirm]').click()
+  await dialogClosed(page)
+  const [second, first] = door.orders(plan.id)
+  if (first === undefined || second === undefined) throw new Error('no halves')
+  const terms = { type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00' } as const
+  door.answers(first, 1, { status: 'PLACED', order: '70000021', ...terms, tp: '4160.00', lots: '0.09' })
+  door.answers(second, 1, { status: 'PLACED', order: '70000022', ...terms, tp: '4180.00', lots: '0.08' })
+  door.answers(first, 2, { status: 'FILLED', order: '70000021', position: '70000021' })
+  door.answers(second, 2, { status: 'FILLED', order: '70000022', position: '70000022' })
+  const at = Date.parse(`${plan.day}T11:59:00Z`) / 1000
+  const fill = (number: number, lots: number, broker_time_unix: number) => deal({ entry: 'IN', ticket: `DEAL:${String(number)}`, order: number, position_id: number, volume_lots_hundredths: lots, broker_time_unix })
+  door.records([fill(70_000_021, 9, at), fill(70_000_022, 8, at + 1)])
+
+  await page.reload()
+  await unfoldAll(page)
+  const { cards } = (await (await page.request.get(`/api/accounts/${accountId}/days/${plan.day}`)).json()) as { cards: Card[] }
+  const trades = cards.filter((card) => card.id !== plan.id).sort((a, b) => (a.mt5_ticket ?? '').localeCompare(b.mt5_ticket ?? ''))
+  expect(trades.map((card) => [card.from_plan_card_id, card.volume_lots_hundredths, card.leg_index]), 'two trades of the one plan, one leg').toEqual([[plan.id, 9, 1], [plan.id, 8, 1]])
+  expect(new Set(trades.map((card) => card.pyramid_id)).size, 'one position to the guard').toBe(1)
+  for (const card of trades) await expect(page.locator(`[data-card-id="${card.id}"]`).locator(`[data-plan-link="${plan.id}"]`), 'each trade names its plan').toHaveCount(1)
+  for (const half of ['1', '2']) await expect(page.locator(`[data-executor-part="${half}"]`)).toHaveAttribute('data-executor-status', 'FILLED')
+  await expect(page.locator('[data-executor-send]')).toHaveCount(0)
+  await expect(page.locator('[data-executor-cancel]'), 'nothing is left to cancel').toHaveCount(0)
   door.close()
 })
 

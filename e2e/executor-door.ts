@@ -14,11 +14,15 @@ import { executorRoutes } from '../server/http/executor-routes.ts'
 import type { JudgedDay } from '../server/live/judged-day.ts'
 import { recordOffset } from '../server/repository/broker-clock-offsets.ts'
 import { listOrdersOfPlan } from '../server/repository/executor-orders.ts'
+import { autoRecord } from '../server/live/auto-record.ts'
+import { getAccount } from '../server/repository/accounts.ts'
 import { NO_QUOTES } from '../server/terminal/quote-source.ts'
+import { DEALS } from '../server/test-support/deals-snapshot.ts'
 import { flatTerminal } from '../server/test-support/flat-terminal.ts'
 import { formatAck, formatHeartbeat, type Ack } from '../shared/executor/protocol.ts'
 import { evaluate } from '../shared/live-guard/evaluate.ts'
 import { deal, facts } from '../shared/live-guard/test-facts.ts'
+import type { Deal } from '../shared/schemas/deal.ts'
 import type { ExecutorOrder } from '../shared/schemas/executor-order.ts'
 
 /**
@@ -29,7 +33,9 @@ import type { ExecutorOrder } from '../shared/schemas/executor-order.ts'
  * The EA is played by `answers`: an ack file, then the real pass's tick. What is stubbed is what the day says; the gates, the
  * ledger, the files and the page are the real ones.
  *
- * The clock is noon on the broker's clock, UTC+3, of `day` — so no run is near a rollover, whatever the hour.
+ * The clock is noon on the broker's clock, UTC+3, of `day` — so no run is near a rollover, whatever the hour — **and the page is put
+ * on it too**: it judges a cancel's wait and an order's expiry by its own clock, so on the real one both were long over in a run
+ * after noon (red at 13:55 Tehran, 2026-12-26, green the same morning).
  */
 export interface ExecutorDoor {
   /** The request files on disk, in their ids' order. */
@@ -37,6 +43,8 @@ export interface ExecutorDoor {
   orders(planId: string): ExecutorOrder[]
   /** The EA's next answer to an order, read by the pass. */
   answers(order: Pick<ExecutorOrder, 'id'>, n: number, ack: Partial<Ack> & Pick<Ack, 'status'>): void
+  /** MetaTrader's deals of the day, recorded as the guard's tick records them (`autoRecord`) — the tick itself reads no MetaTrader here. */
+  records(deals: readonly Deal[]): void
   close(): void
 }
 
@@ -65,6 +73,7 @@ export async function openExecutorDoor(page: Page, { accountId, login, day, root
     db, files: createExecFiles({ folder, override: true }), token, judgedOf: (id: string) => (id === accountId ? judged : null), now: () => now,
     randomBytes: (size: number) => crypto.getRandomValues(new Uint8Array(size)), quotes: NO_QUOTES, terminal: flatTerminal(login),
   }
+  await page.clock.setFixedTime(now)
   const app = new Hono().route('/api/executor', executorRoutes(deps))
   await page.route('**/api/executor/**', async (route) => {
     const request = route.request()
@@ -79,6 +88,15 @@ export async function openExecutorDoor(page: Page, { accountId, login, day, root
     answers(order, n, ack) {
       fs.writeFileSync(path.join(folder, `ack-${String(login)}-${order.id}-${String(n)}.txt`), formatAck({ ...BLANK, id: order.id, at_broker: `${day}T12:00:05`, ...ack }))
       createExecutorPass({ ...deps, report: (cause) => { throw cause instanceof Error ? cause : new Error(String(cause)) } }).tick()
+    },
+    records(deals) {
+      const account = getAccount(db, accountId)
+      if (account === null) throw new Error('no account')
+      const snapshot = {
+        ...DEALS, account: { ...DEALS.account, number: login, balance_minor: account.initial_balance_minor },
+        deals: [...deals], deals_refused: [], opening_orders: [], orders: [], orders_refused: [], balance_deals: [], balance_deal_times: [],
+      }
+      autoRecord({ db, account, snapshot, brokerDay: day, recorder: null, now, newId: () => crypto.randomUUID() })
     },
     close() {
       db.close()
