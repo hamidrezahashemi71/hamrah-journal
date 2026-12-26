@@ -68,6 +68,32 @@ test('«Day rules» saves the three, and the account editor’s thresholds are l
   expect(await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json()).toMatchObject({ balance_intraday: 1 })
 })
 
+/** SIZE-CEIL-1 (D-1251): typed as he reads them — 0.10 %, 4.00 R — an empty box is off, and the seconds have no off but 0. */
+test('«Day rules» holds the four figures of a new plan’s ceiling, and refuses a box it cannot read', async ({ page }, testInfo) => {
+  const accountId = await accountByApi(page, `Ceiling rules (${testInfo.project.name})`, NO_RULES)
+  await openSettings(page, 'account', accountId)
+  const box = (field: string) => page.locator(`[data-day-rules-form] [data-day-rule="${field}"]`)
+  await expect(box('plan_min_bp')).toHaveValue('0.10')
+  await expect(box('day_stop_losses')).toHaveValue('2')
+  await expect(box('day_stop_group_seconds')).toHaveValue('60')
+  await expect(box('week_kill_r_hundredths')).toHaveValue('4.00')
+
+  await box('plan_min_bp').fill('0.25')
+  await box('day_stop_losses').fill('')
+  await box('week_kill_r_hundredths').fill('3.5')
+  await box('day_stop_group_seconds').fill('')
+  await expect(page.locator('[data-day-rules-form]').getByText('Enter a whole number from 0 to 3600, like 60.')).toBeVisible()
+  await box('day_stop_group_seconds').fill('0')
+  // Unreadable is never off: a box that may be empty is refused as the others are, and nothing is saved.
+  await box('week_kill_r_hundredths').fill('abc')
+  await expect(box('week_kill_r_hundredths')).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.locator('[data-settings-save]')).toBeDisabled()
+  await box('week_kill_r_hundredths').fill('3.5')
+  await saveSettings(page, 'account')
+  const stored = await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json() as Record<string, unknown>
+  expect(stored).toMatchObject({ plan_min_bp: 25, day_stop_losses: null, day_stop_group_seconds: 0, week_kill_r_hundredths: 350, missed_urge_minutes: 60, no_stop_seconds: 60 })
+})
+
 test('a mood of his day’s end puts the banner on every view, and a calm one after it does not take it away', async ({ page }, testInfo) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, `Mood gate (${testInfo.project.name})`, NO_RULES)

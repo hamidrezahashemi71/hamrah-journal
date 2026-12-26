@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { CEILING_DEFAULTS } from '../../shared/schemas/ceiling-settings.ts'
 import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, listAccounts } from '../repository/accounts.ts'
 import { getGuardSettings, saveDayRules, saveGuardThresholds, savePropRules } from '../repository/guard-settings.ts'
@@ -85,7 +86,7 @@ describe('0042 on a journal that already exists', () => {
     }
     expect(savePropRules(temp.db, account.id, fenefx, INSTANT)).toEqual({ ...DEFAULT_GUARD_SETTINGS, ...fenefx })
     saveGuardThresholds(temp.db, account.id, { ...DEFAULT_GUARD_THRESHOLDS, budget_bp: 150 }, INSTANT)
-    saveDayRules(temp.db, account.id, { max_trades_per_day: 2, end_moods: [], balance_intraday: 0, first_touch_warning: 'x', missed_urge_minutes: 0 }, INSTANT)
+    saveDayRules(temp.db, account.id, { max_trades_per_day: 2, end_moods: [], balance_intraday: 0, first_touch_warning: 'x', missed_urge_minutes: 0, ...CEILING_DEFAULTS }, INSTANT)
     expect(getGuardSettings(temp.db, account.id)).toMatchObject(fenefx)
   })
 })

@@ -4,10 +4,8 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { VOICE_DEFAULTS } from '../../shared/schemas/voice-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { getGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -45,7 +43,8 @@ beforeEach(() => {
   saved = createAccount(journal, makeAccount({ name: 'Alpari-Demo', mt5_account_number: 53_270_668 })).id
   unsaved = createAccount(journal, makeAccount({ name: 'FeneFX' })).id
   // His saved rules on one account: the recording off, the executor on, a day's limit — none of them a default.
-  saveGuardSettings(journal, saved, { ...DEFAULT_GUARD_SETTINGS, auto_record: 0, executor_enabled: 1, max_trades_per_day: 3 }, '2026-11-24T09:00:00+03:30')
+  // Written by hand: `saveGuardSettings` names every column of today's, and this journal stops before 0097's four.
+  journal.prepare('INSERT INTO account_guard_settings (account_id, auto_record, executor_enabled, max_trades_per_day, updated_at) VALUES (?, 0, 1, 3, ?)').run(saved, '2026-11-24T09:00:00+03:30')
 })
 
 afterEach(() => {
@@ -77,7 +76,7 @@ describe('0084 on a journal that already exists', () => {
     apply()
     expect(rows()).toEqual(before.map((row) => ({ ...row, signal_notice: 0, fill_sound: 1 })))
     expect([read('signal_notice').type, read('fill_sound').type]).toEqual(['integer', 'integer'])
-    expect(getGuardSettings(journal, saved)).toEqual({ ...DEFAULT_GUARD_SETTINGS, auto_record: 0, executor_enabled: 1, max_trades_per_day: 3 })
+    expect(journal.prepare('SELECT auto_record, executor_enabled, max_trades_per_day FROM account_guard_settings WHERE account_id = ?').get(saved)).toEqual({ auto_record: 0, executor_enabled: 1, max_trades_per_day: 3 })
     // Read by hand: a journal stopped at 0084 has 0084's two voices, not every voice `getVoices` names now (0090 added a third;
     // data-integrity-reviewer's M1 on ORDER-END-1 part 2).
     expect(journal.prepare('SELECT signal_notice, fill_sound FROM account_guard_settings WHERE account_id = ?').get(saved)).toEqual(AT_0084)

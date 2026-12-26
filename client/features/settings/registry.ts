@@ -84,8 +84,8 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
   },
   'day-rules': {
     category: 'account', save: 'category',
-    settings: prefixed('guard', ['max_trades_per_day', 'end_moods', 'balance_intraday', 'first_touch_warning', 'missed_urge_minutes']),
-    labels: from(DAY_RULES_WORDS, ({ settings: w }) => [w.dayRules, w.maxTrades, w.endMoods, w.balance, w.firstTouch, w.missedUrge]),
+    settings: prefixed('guard', ['max_trades_per_day', 'end_moods', 'balance_intraday', 'first_touch_warning', 'missed_urge_minutes', 'plan_min_bp', 'day_stop_losses', 'day_stop_group_seconds', 'week_kill_r_hundredths']),
+    labels: from(DAY_RULES_WORDS, ({ settings: w }) => [w.dayRules, w.maxTrades, w.endMoods, w.balance, w.firstTouch, w.missedUrge, ...Object.values(w.ceiling).map((row) => row.label)]),
   },
   'prop-rules': {
     category: 'account', save: 'category',

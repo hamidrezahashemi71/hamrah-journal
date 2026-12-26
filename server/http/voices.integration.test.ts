@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { CEILING_DEFAULTS } from '../../shared/schemas/ceiling-settings.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { VOICE_DEFAULTS } from '../../shared/schemas/voice-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
@@ -40,7 +41,7 @@ function journal() {
   return { account, press, read, dayRules }
 }
 
-const RULES = { max_trades_per_day: 2, end_moods: ['GREEDY'], balance_intraday: 0, first_touch_warning: 'تاچ اول — صبر کن', missed_urge_minutes: 30 }
+const RULES = { max_trades_per_day: 2, end_moods: ['GREEDY'], balance_intraday: 0, first_touch_warning: 'تاچ اول — صبر کن', missed_urge_minutes: 30, ...CEILING_DEFAULTS }
 
 describe('the voices’ routes', () => {
   it('reads the defaults — the fill’s sound on, the signals’ notice off — for an account with no row, and writes nothing', async () => {

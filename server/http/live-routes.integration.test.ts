@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
+import { CEILING_DEFAULTS } from '../../shared/schemas/ceiling-settings.ts'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES, EXEC_DEFAULTS, IDENTITY_DEFAULTS, PLAN_BUILD_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
@@ -155,6 +156,7 @@ describe('the guard’s thresholds', () => {
     const whole = {
       ...mine, max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null, ...DEFAULT_PROP_RULES,
       first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: DEFAULT_GUARD_SETTINGS.missed_urge_minutes,
+      ...CEILING_DEFAULTS, // 0097: the four of a new plan's ceiling, «قوانین روز»'s too
       ...EXEC_DEFAULTS, // 0044, 0077: the executor's switch and the lapse minutes, not the editor's either
       ...AI_DEFAULTS, // 0048: «گفت‌وگو»'s three, nor these
       ...PLAN_BUILD_DEFAULTS, // 0051: «قواعد پلن»'s four, nor these
@@ -201,7 +203,7 @@ describe('the guard’s thresholds', () => {
 describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () => {
   const putRules = (app: ReturnType<typeof journal>['app'], id: string, body: unknown) =>
     app.request(`/api/live/accounts/${id}/day-rules`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  const RULES = { max_trades_per_day: 2, end_moods: ['GREEDY'], balance_intraday: 0, first_touch_warning: 'تاچ اول — صبر کن', missed_urge_minutes: 30 }
+  const RULES = { max_trades_per_day: 2, end_moods: ['GREEDY'], balance_intraday: 0, first_touch_warning: 'تاچ اول — صبر کن', missed_urge_minutes: 30, plan_min_bp: 15, day_stop_losses: null, day_stop_group_seconds: 0, week_kill_r_hundredths: 350 }
 
   it('saves the three and leaves every threshold as it was', async () => {
     const { app, account, put } = journal()
@@ -226,6 +228,17 @@ describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () =>
     ['moods out of the picker’s order', { ...RULES, end_moods: ['ANGRY', 'GREEDY'] }],
     ['a balance switch that is no switch', { ...RULES, balance_intraday: 2 }],
     ['no trades at all', { ...RULES, max_trades_per_day: 0 }],
+    // SIZE-CEIL-1 (0097): each figure outside its range, a fraction, and the one that has no "off" but 0.
+    ['one of the ceiling’s figures left out', Object.fromEntries(Object.entries(RULES).filter(([key]) => key !== 'plan_min_bp'))],
+    ['a least risk of nothing', { ...RULES, plan_min_bp: 0 }],
+    ['a least risk above the whole balance', { ...RULES, plan_min_bp: 10_001 }],
+    ['no losses at all', { ...RULES, day_stop_losses: 0 }],
+    ['a hundred losses', { ...RULES, day_stop_losses: 100 }],
+    ['a grouping switched off with a null — 0 is its off', { ...RULES, day_stop_group_seconds: null }],
+    ['a grouping longer than an hour', { ...RULES, day_stop_group_seconds: 3_601 }],
+    ['a weekly figure of nothing', { ...RULES, week_kill_r_hundredths: 0 }],
+    ['a weekly figure as a loss — it is stored as a size', { ...RULES, week_kill_r_hundredths: -400 }],
+    ['a fraction of a hundredth of R', { ...RULES, week_kill_r_hundredths: 400.5 }],
     ['a threshold, which is the account editor’s', { ...RULES, no_stop_seconds: 45 }],
   ])('refuses %s, and keeps what was there', async (_name, body) => {
     const { app, account } = journal()

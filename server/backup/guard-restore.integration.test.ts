@@ -57,6 +57,8 @@ const MINE = {
   end_moods: ['GREEDY' as const], balance_intraday: 0 as const,
   // GREEN-3 (0043): his own FIRST_TOUCH words and a shorter urge window — neither the default.
   first_touch_warning: 'تاچ اول — زیر 0.5R', missed_urge_minutes: 30,
+  // SIZE-CEIL-1 (0097): another least, one loss, never grouped, a kill at 3 R — none of them the default.
+  plan_min_bp: 15, day_stop_losses: 1, day_stop_group_seconds: 0, week_kill_r_hundredths: 300,
   // EXEC-1 (0044), UX-11 item 14 (0077): the executor's switch on and the lapse minutes at 90 — neither the default.
   executor_enabled: 1 as const, plan_lapse_minutes: 90,
   // AI-1A (0048): another model, a smaller budget and the gates off — none of them the default.
@@ -172,6 +174,26 @@ describe('the live guard across a restore', () => {
     restore(stored.name)
 
     expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, ...AI_DEFAULTS })
+  })
+
+  it('restores a settings row from before 0097 with the ceiling’s four defaults, and three switched off exactly as they were', () => {
+    const { account, restore } = journal()
+    const stored = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+    const file = path.join(stored.directory, 'journal.json')
+    const backup = JSON.parse(fs.readFileSync(file, 'utf8')) as { account_guard_settings: Record<string, unknown>[] }
+    const rows = backup.account_guard_settings.map(({ plan_min_bp, day_stop_losses, day_stop_group_seconds, week_kill_r_hundredths, ...row }) => {
+      expect([plan_min_bp, day_stop_losses, day_stop_group_seconds, week_kill_r_hundredths]).toEqual([15, 1, 0, 300])
+      return row
+    })
+    fs.writeFileSync(file, JSON.stringify({ ...backup, account_guard_settings: rows }))
+    restore(stored.name)
+    expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, plan_min_bp: 10, day_stop_losses: 2, day_stop_group_seconds: 60, week_kill_r_hundredths: 400 })
+
+    // A null is his "off", never an absence: the row's defaults must not fill it.
+    const off = { plan_min_bp: null, day_stop_losses: null, day_stop_group_seconds: 0, week_kill_r_hundredths: null }
+    fs.writeFileSync(file, JSON.stringify({ ...backup, account_guard_settings: rows.map((row) => ({ ...row, ...off })) }))
+    restore(stored.name)
+    expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, ...off })
   })
 
   it('restores a settings row from before 0084 with the voices’ defaults — the fill’s sound on, the notice off', () => {

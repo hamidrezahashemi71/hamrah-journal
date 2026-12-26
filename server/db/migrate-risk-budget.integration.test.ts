@@ -186,6 +186,7 @@ describe('the budget’s four columns', () => {
       strategy_max_dd_r_hundredths: null, survival_safety_hundredths: 150, prop_chance_again: 0, allowed_setups: null,
       end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
       first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: 60,
+      plan_min_bp: 10, day_stop_losses: 2, day_stop_group_seconds: 60, week_kill_r_hundredths: 400, // 0097
       executor_enabled: 0, plan_lapse_minutes: 60, stale_plans: 'ASK', // 0077: the lapse minutes, and the retired column a backup carries
       ai_model: 'claude-sonnet-5-5', ai_daily_budget_tokens: 50_000, ai_time_gates: 1,
       stop_atr_sp2l_hundredths: 100, stop_atr_blsh_hundredths: 100, stop_atr_trend_hundredths: 100, entry_far_atr_hundredths: 50,

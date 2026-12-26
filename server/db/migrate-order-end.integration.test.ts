@@ -4,10 +4,9 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { VOICE_DEFAULTS } from '../../shared/schemas/voice-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { getGuardSettings, getVoices, saveGuardSettings } from '../repository/guard-settings.ts'
+import { getVoices } from '../repository/guard-settings.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -39,7 +38,8 @@ beforeEach(() => {
   defineForEveryNewAccount(journal)
   saved = createAccount(journal, makeAccount({ name: 'Alpari-Demo', mt5_account_number: 53_270_668 })).id
   unsaved = createAccount(journal, makeAccount({ name: 'FeneFX' })).id
-  saveGuardSettings(journal, saved, { ...DEFAULT_GUARD_SETTINGS, auto_record: 0, executor_enabled: 1, max_trades_per_day: 3 }, '2026-12-04T09:00:00+03:30')
+  // Written by hand: `saveGuardSettings` names every column of today's, and this journal stops before 0097's four.
+  journal.prepare('INSERT INTO account_guard_settings (account_id, auto_record, executor_enabled, max_trades_per_day, updated_at) VALUES (?, 0, 1, 3, ?)').run(saved, '2026-12-04T09:00:00+03:30')
   // His two voices of 0084, both away from their defaults: the signals' notice on, the fill's sound off.
   journal.prepare('UPDATE account_guard_settings SET signal_notice = 1, fill_sound = 0 WHERE account_id = ?').run(saved)
 })
@@ -74,7 +74,7 @@ describe('0090 on a journal that already exists', () => {
     expect(rows()).toEqual(before.map((row) => ({ ...row, order_end_sound: 1 })))
     expect(read()).toEqual({ value: 1, type: 'integer' })
     expect(getVoices(journal, saved)).toEqual({ signal_notice: 1, fill_sound: 0, order_end_sound: 1 })
-    expect(getGuardSettings(journal, saved)).toEqual({ ...DEFAULT_GUARD_SETTINGS, auto_record: 0, executor_enabled: 1, max_trades_per_day: 3 })
+    expect(journal.prepare('SELECT auto_record, executor_enabled, max_trades_per_day FROM account_guard_settings WHERE account_id = ?').get(saved)).toEqual({ auto_record: 0, executor_enabled: 1, max_trades_per_day: 3 })
     // An account with no row reads every default, and nothing is written for it.
     expect(getVoices(journal, unsaved)).toEqual(VOICE_DEFAULTS)
     expect(rows()).toHaveLength(1)

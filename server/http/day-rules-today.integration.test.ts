@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { DayRulesToday } from '../../shared/schemas/day-mood.ts'
+import { CEILING_DEFAULTS } from '../../shared/schemas/ceiling-settings.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { localDay } from '../../shared/time.ts'
 import { createAccount } from '../repository/accounts.ts'
@@ -79,7 +80,7 @@ describe('GET /accounts/:id/today', () => {
   it('reads his own set of moods, and his own balance switch over the account’s type', async () => {
     const id = account('LIVE')
     expect((await today(id)).balance_shown).toBe(true)
-    saveDayRules(temp.db, id, { max_trades_per_day: null, end_moods: ['TIRED'], balance_intraday: 0, first_touch_warning: 'x', missed_urge_minutes: 60 }, INSTANT)
+    saveDayRules(temp.db, id, { max_trades_per_day: null, end_moods: ['TIRED'], balance_intraday: 0, first_touch_warning: 'x', missed_urge_minutes: 60, ...CEILING_DEFAULTS }, INSTANT)
     await setMood(id, 'GREEDY')
     expect(await today(id)).toEqual({ day: '2026-10-14', gate: null, balance_shown: false, ...QUIET, ...ENDS_14TH, first_touch_warning: 'x' })
     later(1)

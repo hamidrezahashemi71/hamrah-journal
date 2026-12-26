@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test'
 
 import type { CreateCardInput } from '../shared/schemas/card-input.ts'
 import { EXIT_FACT_COLUMNS } from '../shared/schemas/exit-facts.ts'
-import type { GuardSettings } from '../shared/schemas/guard-settings.ts'
+import { DayRulesSchema, type GuardSettings } from '../shared/schemas/guard-settings.ts'
 import { localDay } from '../shared/time.ts'
 
 /**
@@ -82,9 +82,10 @@ export function goldPlan(accountId: string, day: string, stopScaled: number, lot
  */
 export async function showBalanceDuringDay(page: Page, accountId: string): Promise<void> {
   const stored = (await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json()) as GuardSettings
-  const { max_trades_per_day, end_moods, first_touch_warning, missed_urge_minutes } = stored
+  // Whatever «قوانین روز» holds today, as the schema names it — a rule added later rides along.
+  const rules = Object.fromEntries(Object.keys(DayRulesSchema.shape).map((key) => [key, stored[key as keyof GuardSettings]]))
   const saved = await page.request.put(`/api/live/accounts/${accountId}/day-rules`, {
-    data: { max_trades_per_day, end_moods, first_touch_warning, missed_urge_minutes, balance_intraday: 1 },
+    data: { ...rules, balance_intraday: 1 },
   })
   expect(saved.ok(), await saved.text()).toBe(true)
 }

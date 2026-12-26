@@ -184,6 +184,8 @@ test('what is saved reads back as typed, an empty box is off, and nothing is lef
     max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
     // GREEN-3: «قوانین روز»'s two more, likewise at their defaults.
     first_touch_warning: 'تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند', missed_urge_minutes: 60,
+    // SIZE-CEIL-1 (0097): «قوانین روز»'s four of a new plan's ceiling, the owner's defaults.
+    plan_min_bp: 10, day_stop_losses: 2, day_stop_group_seconds: 60, week_kill_r_hundredths: 400,
     // EXEC-1 (0044), UX-11 item 14 (0077): «اجرای پلن»'s switch and the lapse minutes, not this form's — OFF and 60 unsaved.
     executor_enabled: 0, plan_lapse_minutes: 60,
     // SMB7-C (0062): «هویت و چالش»'s two, not this form's — no sentence and the challenge off on an account that never saved them.

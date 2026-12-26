@@ -4,6 +4,7 @@ import { MoodSchema, MOODS, type Mood } from './day-mood.ts'
 import { NOT_ONE_LINE } from './one-line.ts'
 import { IdSchema, IsoInstantSchema } from './primitives.ts'
 import { AI_DEFAULTS, aiRuleFields, aiRuleRowFields } from './ai-settings.ts'
+import { CEILING_BOUNDS, CEILING_DEFAULTS, ceilingFields, ceilingRowFields } from './ceiling-settings.ts'
 import { EXEC_DEFAULTS, execRuleFields, execRuleRowFields, retiredExecRowFields } from './exec-settings.ts'
 import { IDENTITY_DEFAULTS, identityFields, identityRowFields } from './identity-settings.ts'
 import { PLAN_BUILD_DEFAULTS, planBuildRuleFields, planBuildRuleRowFields } from './plan-build-settings.ts'
@@ -49,6 +50,7 @@ export const GUARD_BOUNDS = {
   ctx_against_bp: { min: 0, max: 10_000 },
   news_weight_bp: { min: 0, max: 10_000 },
   ...PROP_BOUNDS,
+  ...CEILING_BOUNDS,
 } as const
 
 const within = (bounds: { readonly min: number; readonly max: number }) => z.int().min(bounds.min).max(bounds.max).nullable()
@@ -115,6 +117,7 @@ const dayRuleFields = {
     .refine((text) => text === text.trim() && !NOT_ONE_LINE.test(text), 'expected one line with no space at either end'),
   /** GREEN-3 B (D-686): how long after a plan is marked missed the panel asks «حس جبران؟». 0 is off. */
   missed_urge_minutes: z.int().min(0).max(MISSED_URGE_MINUTES_MAX),
+  ...ceilingFields, // SIZE-CEIL-1 (0097, D-1251): the four figures of a new plan's ceiling
 }
 
 /**
@@ -124,6 +127,7 @@ const dayRuleFields = {
 const DAY_RULE_DEFAULTS = {
   max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
   first_touch_warning: 'تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند', missed_urge_minutes: 60,
+  ...CEILING_DEFAULTS,
 } as const satisfies Record<keyof typeof dayRuleFields, unknown>
 
 /** His v1 rule (owner's brief, 2026-10-14): 1.00 · 0.75 · 0.50, and 0.50 near the news — read as `BUDGET_DEFAULTS` is: by the defaults, by a row that predates 0033, and by 0033's SQL. */
@@ -160,14 +164,14 @@ const LOCK = { message: 'the profit lock needs both its trigger and a level no h
 /** What the account editor's form saves: every threshold, and none of the day's rules (D-668) nor the prop firm's (D-679). */
 export const GuardThresholdsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
 
-/** What «قوانین روز» saves: the day's rules — 0041's three and 0043's two — and nothing else (D-668, D-686). */
+/** What «قوانین روز» saves: the day's rules — 0041's three, 0043's two and 0097's four — and nothing else (D-668, D-686, D-1251). */
 export const DayRulesSchema = z.strictObject(dayRuleFields)
 
 /** The whole set an account is guarded by — what the guard and every reader take. */
 export const GuardSettingsSchema = z.strictObject({ ...fields, ...dayRuleFields, ...propRuleFields, ...execRuleFields, ...aiRuleFields, ...planBuildRuleFields, ...identityFields }).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
 
 /**
- * The stored row — what a backup carries. **The four budget fields, `max_adds`, `auto_record`, the four weights, the ten prop fields and the two day rules of 0041 default
+ * The stored row — what a backup carries. **The four budget fields, `max_adds`, `auto_record`, the four weights, the ten prop fields, the two day rules of 0041 and the four of 0097 default
  * here and only here**: a backup taken before 0020 (or 0021, 0022, 0033, 0040, 0041, 0042) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
  * has no default — it is the whole set every time, so a key left out is a refusal, never "unchanged" (D-139).
  */
@@ -176,6 +180,7 @@ export const GuardSettingsRowSchema = z
     account_id: IdSchema,
     ...fields,
     ...dayRuleFields,
+    ...ceilingRowFields,
     ...propRuleFields,
     ...execRuleFields,
     ...aiRuleFields,
