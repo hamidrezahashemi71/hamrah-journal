@@ -66,7 +66,8 @@ export interface ExecutorDeps {
 export type { PreviewHalf, SendPreview } from './send-preview.ts'
 export { NO_READS, sentNow, type PressReads } from './press-reads.ts'
 /** The cancel half (EXEC-CANCEL-1): its own file, reached through this one — the routes' one door into the executor. */
-export { cancelByOwner, writeCancel } from './cancel.ts'
+export { writeCancel } from './cancel.ts'
+export { cancelSend } from './cancel-parts.ts'
 /** His word on a send MetaTrader answered unclearly (EXEC-SENT-1, D-1105): its own file, through the same door. */
 export { settleByOwner } from './settle-owner.ts'
 

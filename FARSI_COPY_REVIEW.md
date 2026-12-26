@@ -6896,3 +6896,12 @@ English is the source (O4). `client/features/plan-executor/locale/` (`gates-*` r
 | 9 | `halves.half` | the send dialog: each half's row | First half / Second half | نیمهٔ اول / نیمهٔ دوم |
 | 10 | `halves.sum` | under them: the plan's total | Both halves | مجموع دو نیمه |
 | 11 | `halves.held` | **taken away** with the send of both halves (D-1238, GATE 4a session 2), as this row said it would be | — | — |
+
+## 185. PLAN-PARTS-2 — a two-target send on the card (D-1239) — **PROPOSED** (GATE 4a session 2, 2026-12-26); row 2 is the plan's own sentence (SCAN-2_PLAN §P4)
+
+English is the source (O4). `client/features/plan-executor/locale/` (`halves`). «نیمهٔ اول» / «نیمهٔ دوم» are §184 row 9's, and every status after the colon is the line's own, unchanged.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `halves.line` | the card's status line, one a half; the folded row's ended mark | First half: … / Second half: … | نیمهٔ اول: … / نیمهٔ دوم: … |
+| 2 | `halves.noEdit` | the card, under a live two-target order, in place of «تغییر شرط‌های لغو» | To change the conditions, cancel the order and send it again. | برای تغییر شرط‌ها، سفارش را لغو و دوباره ارسال کنید. |

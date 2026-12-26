@@ -50,6 +50,49 @@ describe('the line under a placed order', () => {
   })
 })
 
+describe('a two-target send: a line a half, by the orders’ own `part` (PLAN-PARTS-2, D-1239)', () => {
+  const ONE: ExecutorOrder = { ...PLACED, id: 'half0001', part: 1 }
+  const TWO: ExecutorOrder = { ...PLACED, id: 'half0002', order_ticket: 'ORDER:2', part: 2, part_of: ONE.id }
+  const REFUSED: ExecutorOrder = { ...TWO, status: 'REFUSED', refusal: 'MAX_PENDINGS', order_ticket: null, expiry_kind: null }
+  const texts = (markup: string): string[] => markup.split('</p>').map((one) => one.replaceAll(/<[^>]+>/g, '')).filter((one) => one !== '')
+
+  it('both waiting: half 1 then half 2, their time said once, and no press that changes the conditions — what to do instead', () => {
+    const markup = line([TWO, ONE])
+    expect(texts(markup).slice(0, 2)).toEqual([expect.stringMatching(/^نیمهٔ اول: در انتظار/), expect.stringMatching(/^نیمهٔ دوم: در انتظار/)])
+    expect(markup.match(/data-executor-kind/g)).toHaveLength(1)
+    expect(markup).not.toContain('data-executor-edit')
+    expect(texts(markup)).toContain('برای تغییر شرط‌ها، سفارش را لغو و دوباره ارسال کنید.')
+    expect(markup, 'two halves are not two sends').not.toContain('data-executor-two')
+    expect(markup, 'and neither is an earlier send').not.toContain('data-executor-sends')
+  })
+
+  it('one refused beside a live one: which, and why, in the refusal’s ink — whichever half it is', () => {
+    const markup = line([REFUSED, ONE])
+    expect(texts(markup).slice(0, 2)).toEqual([expect.stringMatching(/^نیمهٔ اول: در انتظار/), `نیمهٔ دوم: ${fa.status.REFUSED(fa.refusals.MAX_PENDINGS)}`])
+    expect(markup).toMatch(/<p class="[^"]*missing[^"]*" data-executor-status="REFUSED" data-executor-part="2"/)
+    expect(markup.match(/missing/g)).toHaveLength(1)
+    expect(markup, 'the live half’s time is still said').toContain('data-executor-kind="SPECIFIED"')
+    const other = line([TWO, { ...ONE, status: 'UNSENT', order_ticket: null }])
+    expect(other).toMatch(/missing[^"]*" data-executor-status="UNSENT" data-executor-part="1"/)
+  })
+
+  it('is told from the orders, never from the plan: a plan given a second target after a one-order send keeps its one line and its press', () => {
+    const plan = { ...PLAN, target2_price_scaled: 418_000, part1_lots_hundredths: 3 } as unknown as Card
+    const markup = renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' }, createElement(PlanExecutorContext.Provider, { value: view([PLACED]) }, createElement(ExecutorLine, { plan }))))
+    expect(markup).toContain('data-executor-edit')
+    expect(markup).not.toContain('نیمهٔ')
+    expect(markup).toBe(line([PLACED]))
+  })
+
+  it('sent again: the earlier pair is listed under it, a line a half', () => {
+    const gone = [{ ...TWO, status: 'EXPIRED' as const }, { ...ONE, status: 'EXPIRED' as const }]
+    const markup = line([{ ...TWO, id: 'half0004', part_of: 'half0003' }, { ...ONE, id: 'half0003' }, ...gone])
+    expect(markup.match(/data-executor-send="EXPIRED"/g)).toHaveLength(2)
+    expect(markup).toContain('· نیمهٔ دوم: منقضی شد')
+    expect(markup.match(/data-executor-part/g)).toHaveLength(2)
+  })
+})
+
 describe('the change', () => {
   it('opens on the order’s own end and level', () => {
     expect(draftOfOrder(PLACED)).toEqual({ mode: 'until', minutes: null, until: '13:00', price: '4160.00' })

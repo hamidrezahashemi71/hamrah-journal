@@ -11,7 +11,7 @@ import { faceKeyOf } from './cancelWatch.ts'
  * - **An order that turns up is said once**, when this mount sees it go from not placed to waiting or filled; what a mount, a
  *   reload or a day switch finds is its baseline (law 2). One that had already ended unfilled is said by its line alone, as by
  *   the desktop window (D-1104).
- * - **Two of the plan's orders live at once** — only a turn-up can make them — is a state, so it is a line: the window speaks at
+ * - **Two of the plan's sends live at once** (the halves of a two-target one are one send, D-1239) — only a turn-up can make them — is a state, so it is a line: the window speaks at
  *   the turn-up alone, and a doubt found waiting beside another order draws none.
  */
 export const watchedAt = (orders: readonly ExecutorOrder[], nowMs: number): boolean =>
@@ -25,7 +25,7 @@ export function turnedUpOf(before: readonly ExecutorOrder[] | undefined, now: re
   return now.filter((one) => (one.status === 'PLACED' || one.status === 'FILLED') && before.some((was) => was.id === one.id && isNotPlaced(was)))
 }
 
-export const twoLive = (orders: readonly ExecutorOrder[]): boolean => orders.filter((one) => isLive(one.status)).length > 1
+export const twoLive = (orders: readonly ExecutorOrder[]): boolean => new Set(orders.filter((one) => isLive(one.status)).map((one) => one.part_of ?? one.id)).size > 1
 
 /**
  * **What the executor does not keep for an adopted order** (the plan's §2.7, string 9; data-integrity-reviewer's m4 on D-1104):

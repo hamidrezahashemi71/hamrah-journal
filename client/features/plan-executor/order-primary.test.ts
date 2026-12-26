@@ -63,6 +63,14 @@ describe('the primary', () => {
     expect(primary(view(true, [order('FILLED')]))).toBe('')
   })
 
+  it('a pair with one half refused: «لغو سفارش», pressable, though the newest row is the refused one (PLAN-PARTS-2)', () => {
+    const [one, two] = [{ ...order('PLACED'), part: 1, part_of: null }, { ...order('REFUSED'), id: 'half0002', part: 2, part_of: 'k3f9x2ab' }] as unknown as readonly [ExecutorOrder, ExecutorOrder]
+    const markup = primary(view(true, [two, one]))
+    expect(markup).toMatch(/data-executor-cancel-state="ready"[^>]*>لغو سفارش</)
+    expect(markup).not.toContain('disabled')
+    expect(markup).not.toContain('data-executor-send')
+  })
+
   it('the switch off: «ثبت معامله» stays the primary', () => {
     const markup = primary(view(false, [order('PLACED')]))
     expect(markup).toContain('data-record')

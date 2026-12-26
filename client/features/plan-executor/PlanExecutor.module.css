@@ -20,6 +20,11 @@
   color: var(--text-secondary);
 }
 
+/* A half that has no order while the other is live (PLAN-PARTS-2): the partial outcome, said loudly. */
+.missing {
+  color: var(--danger);
+}
+
 /* A plan sent again (UX-9): its earlier sends, one quiet line each under the newest's — the ledger is the record. */
 .sends {
   margin: var(--space-hairline) 0 0;

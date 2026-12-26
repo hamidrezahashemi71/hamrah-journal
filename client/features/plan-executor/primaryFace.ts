@@ -17,7 +17,7 @@ import { cancelStateOf, isSpent, type ExecutorOrder } from '../../../shared/sche
  * - **a filled order**: neither face (his ruling) — between the EA's FILLED and the trade's recording the plan is still in
  *   the open list, and a send would be refused (S7); a recorded or closed plan has no primary at all (`recordable`).
  *
- * The newest order decides (`ordersOf`, newest first): only it may be live (S7, one live order per plan).
+ * The newest send decides (`ordersOf`, newest first): only it may be live (S7) — one order, or two halves (`speakingOf`).
  */
 export type PrimaryFace =
   | { readonly face: 'record' }
@@ -38,6 +38,21 @@ interface PrimaryFacts {
 function cancelFaceOf(order: Pick<ExecutorOrder, 'cancel_id' | 'cancel_at' | 'cancel_refusal'>, nowMs: number): 'ready' | 'cancelling' | 'retry' {
   const state = cancelStateOf(order, nowMs)
   return state === 'none' ? 'ready' : isSpent(state) ? 'retry' : 'cancelling'
+}
+
+type FaceOrder = NonNullable<PrimaryFacts['newest']>
+
+/**
+ * **The order of the newest send the button speaks of** (PLAN-PARTS-2, D-1239) — a one-order send's own; of two halves, the one
+ * a press can still cancel (the server cancels every live half with it), then one being cancelled, then one waiting for its
+ * answer, then a filled one. So «متاتریدر» comes back only once both have ended unfilled, as S7 has it.
+ */
+export function speakingOf<T extends FaceOrder>(send: readonly T[], nowMs: number): T | null {
+  const rank = (order: T): number => {
+    if (order.status === 'PLACED') return { ready: 0, retry: 1, cancelling: 2 }[cancelFaceOf(order, nowMs)]
+    return order.status === 'SENT' ? 3 : order.status === 'FILLED' ? 4 : 5
+  }
+  return [...send].sort((a, b) => rank(a) - rank(b))[0] ?? null
 }
 
 export function primaryFaceOf({ enabled, plan, newest, nowMs }: PrimaryFacts): PrimaryFace {

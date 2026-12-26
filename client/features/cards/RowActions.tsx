@@ -19,9 +19,11 @@ import { RecordButton } from './RecordButton.tsx'
  * ceiling. Built by the list and handed to every View, which places them (D-040); which ones a card has is the
  * registry's and the data's to say, never a kind named here.
  */
-export function RowActions({ card, recordsAs, instruments, onRecord, onEdit, onDelete, onClosureChange }: {
+export function RowActions({ card, recordsAs, halfWaits, instruments, onRecord, onEdit, onDelete, onClosureChange }: {
   card: Card
   recordsAs: CardKindDefinition | null
+  /** A plan no longer open whose other half is still in MetaTrader: its primary is «لغو سفارش» alone. */
+  halfWaits: boolean
   instruments: readonly Instrument[]
   onRecord: () => void
   onEdit: () => void
@@ -32,7 +34,7 @@ export function RowActions({ card, recordsAs, instruments, onRecord, onEdit, onD
     <CardActions
       // The open plan's one primary stays on the header whenever anything fits; the rest may go to «…» (D-762): «متاتریدر» or
       // «لغو سفارش» while the account's switch is on, «ثبت معامله» while it is off (UX-11 item 7, D-1035).
-      {...(recordsAs !== null ? { primary: <OrderPrimary plan={card} record={<RecordButton kind={recordsAs.id} onRecord={onRecord} place="primary" />} /> } : {})}
+      {...(recordsAs !== null ? { primary: <OrderPrimary plan={card} record={<RecordButton kind={recordsAs.id} onRecord={onRecord} place="primary" />} /> } : halfWaits ? { primary: <OrderPrimary plan={card} record={null} /> } : {})}
       onEdit={onEdit}
       onDelete={onDelete}
     >

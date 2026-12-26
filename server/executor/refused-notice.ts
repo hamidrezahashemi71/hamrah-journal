@@ -1,4 +1,5 @@
 import { CANCEL_NOTICE_WORDS, cancelNoticeOf, type NamedOrder } from '../../shared/executor/cancel-notice.ts'
+import { lotsOfOrder } from '../../shared/executor/order-pairs.ts'
 import type { CancelRefusalCode } from '../../shared/executor/protocol.ts'
 import { REFUSAL_WORDS } from '../../shared/executor/refusal-words.ts'
 import type { Db } from '../db/connection.ts'
@@ -62,7 +63,7 @@ export function announceRefusals(deps: { readonly db: Db; readonly notice?: Canc
         const key = [order.account_id, refusal.code, String(refusal.retcode), String(refusal.tries)].join('|')
         const plan = order.plan_card_id === null ? null : getCard(deps.db, order.plan_card_id)
         const said = moments.get(key) ?? { refusal, orders: [], atBroker: refusal.atBroker }
-        said.orders.push({ symbol: plan?.symbol ?? null, direction: plan?.direction ?? null, lots_hundredths: plan?.volume_lots_hundredths ?? null, ticket: order.order_ticket })
+        said.orders.push({ symbol: plan?.symbol ?? null, direction: plan?.direction ?? null, lots_hundredths: plan === null ? null : lotsOfOrder(plan, order.part), ticket: order.order_ticket })
         if (refusal.atBroker > said.atBroker) said.atBroker = refusal.atBroker
         moments.set(key, said)
       }

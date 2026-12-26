@@ -1,3 +1,4 @@
+import { newestSendOf } from '../../../shared/executor/order-pairs.ts'
 import { isLive, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { lineKeyOf } from './settleWatch.ts'
 
@@ -43,8 +44,11 @@ export const movedSince = (before: readonly ExecutorOrder[], now: readonly Execu
 /**
  * **The end a compact row marks** (the queue's "one short mark"): the newest order of the plan, once it is over — filled, removed,
  * expired, refused or never sent. Null while it is live, for a plan never sent, and for DRY_RUN's answer (nothing was there).
+ * Of a two-target send (D-1239): null while either half is live; then the filled half, else half 2.
  */
 export function orderEndOf(sends: readonly ExecutorOrder[]): ExecutorOrder | null {
-  const newest = sends[0] ?? null
-  return newest === null || isLive(newest.status) || newest.status === 'WOULD_PLACE' ? null : newest
+  const { send } = newestSendOf(sends)
+  if (send.some((one) => isLive(one.status))) return null
+  const newest = send.find((one) => one.status === 'FILLED') ?? sends[0] ?? null
+  return newest === null || newest.status === 'WOULD_PLACE' ? null : newest
 }

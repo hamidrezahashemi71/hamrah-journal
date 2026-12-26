@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { orderNameOf, refusedSentenceOf } from '../../../shared/executor/cancel-notice.ts'
 import { triesSaidOf } from '../../../shared/executor/cancel-retry.ts'
+import { lotsOfOrder } from '../../../shared/executor/order-pairs.ts'
 import { refusalWordsOf } from '../../../shared/executor/refusal-words.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { CANCEL_ANSWER_MS, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
@@ -41,7 +42,7 @@ export function useCancelWatch(plan: Card, newest: ExecutorOrder | null): number
   // the timer is set once per deadline whatever else re-renders.
   const latest = useRef({ newest, replacing, words, changed, say, accountId })
   const name = (order: ExecutorOrder): string =>
-    orderNameOf({ symbol: plan.symbol, direction: plan.direction, lots_hundredths: plan.volume_lots_hundredths, ticket: order.order_ticket }, latest.current.words.notice)
+    orderNameOf({ symbol: plan.symbol, direction: plan.direction, lots_hundredths: order.part == null ? plan.volume_lots_hundredths : lotsOfOrder(plan, order.part), ticket: order.order_ticket }, latest.current.words.notice)
 
   useEffect(() => {
     latest.current = { newest, replacing, words, changed, say, accountId }
@@ -68,7 +69,9 @@ export function useCancelWatch(plan: Card, newest: ExecutorOrder | null): number
       const at = Date.now()
       setNowMs(at)
       if (orders === null) return
-      const fresh = orders[0] ?? null
+      // A half is followed by its own id: the plan's newest row is its other half's.
+      const half = latest.current.newest?.part == null ? null : latest.current.newest.id
+      const fresh = (half === null ? orders[0] : orders.find((one) => one.id === half)) ?? null
       if (faceKeyOf(fresh) !== faceKeyOf(latest.current.newest)) latest.current.changed()
       if (quiet || fresh === null || !unansweredAt(fresh, at, latest.current.replacing)) return
       const beat = await readExecutorAccount(latest.current.accountId).then((view) => view.heartbeat, () => null)

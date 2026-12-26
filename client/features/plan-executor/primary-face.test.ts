@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { CANCEL_ANSWER_MS, type ExecutorStatus } from '../../../shared/schemas/executor-order.ts'
-import { primaryFaceOf } from './primaryFace.ts'
+import { primaryFaceOf, speakingOf } from './primaryFace.ts'
 
 /**
  * **An open plan's one primary, in every state** (UX-11 item 7, his ruling of 2026-11-19 13:01; UX-11A2, D-1035): ONE
@@ -54,6 +54,28 @@ describe('the switch on — one button, two faces', () => {
   it('a prep-born plan before its stamp: «تریگر زد» in the send’s slot; once stamped, «متاتریدر»', () => {
     expect(primaryFaceOf({ enabled: true, plan: PREP, newest: null, nowMs })).toEqual({ face: 'trigger' })
     expect(primaryFaceOf({ enabled: true, plan: { ...PREP, triggered_at: '2026-11-19T08:12:30.000Z' }, newest: null, nowMs })).toEqual({ face: 'send' })
+  })
+})
+
+describe('two halves, one button (PLAN-PARTS-2, D-1239)', () => {
+  const face = (one: ReturnType<typeof order>, two: ReturnType<typeof order>) =>
+    primaryFaceOf({ enabled: true, plan: OPEN, newest: speakingOf([{ ...one, id: 'half0001' }, { ...two, id: 'half0002' }], nowMs), nowMs })
+
+  it.each([
+    ['both placed', order('PLACED'), order('PLACED'), { face: 'cancel', order: 'half0001', state: 'ready' }],
+    ['half 1 alone placed, half 2 refused', order('PLACED'), order('REFUSED'), { face: 'cancel', order: 'half0001', state: 'ready' }],
+    ['half 2 alone placed', order('REFUSED'), order('PLACED'), { face: 'cancel', order: 'half0002', state: 'ready' }],
+    ['one filled, the other still in MetaTrader', order('FILLED'), order('PLACED'), { face: 'cancel', order: 'half0002', state: 'ready' }],
+    ['one being cancelled, the other not', order('PLACED', 'c0ffee01'), order('PLACED'), { face: 'cancel', order: 'half0002', state: 'ready' }],
+    ['one being cancelled, the other’s cancel refused', order('PLACED', 'c0ffee01'), order('PLACED', 'c0ffee02', { cancel_refusal: 'SEND_FAILED' }), { face: 'cancel', order: 'half0002', state: 'retry' }],
+    ['both being cancelled', order('PLACED', 'c0ffee01'), order('PLACED', 'c0ffee02'), { face: 'cancel', order: 'half0001', state: 'cancelling' }],
+    ['one placed, one not answered', order('PLACED'), order('SENT'), { face: 'cancel', order: 'half0001', state: 'ready' }],
+    ['neither answered', order('SENT'), order('SENT'), { face: 'cancel', order: 'half0001', state: 'waiting' }],
+    ['one ended, one not answered', order('REFUSED'), order('SENT'), { face: 'cancel', order: 'half0002', state: 'waiting' }],
+    ['one filled, one refused', order('REFUSED'), order('FILLED'), { face: 'none' }],
+    ['both ended unfilled: the whole plan again', order('EXPIRED'), order('REFUSED'), { face: 'send' }],
+  ] as const)('%s', (_name, one, two, expected) => {
+    expect(face(one, two)).toEqual(expected)
   })
 })
 

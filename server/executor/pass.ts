@@ -8,6 +8,7 @@ import { getCard } from '../repository/cards.ts'
 import { keptRetcodeOf, markCancelRefused } from '../repository/executor-cancels.ts'
 import { applyAck, listAwaitingAnswers } from '../repository/executor-orders.ts'
 import { getClosure } from '../repository/plan-closures.ts'
+import { owedACancel } from './cancel-parts.ts'
 import { NoBrokerClock, writeCancel } from './cancel.ts'
 import { dayReasonOf } from './day-reason.ts'
 import { followChart } from './follow-chart.ts'
@@ -27,7 +28,8 @@ import { createSettlePass } from './settle-pass.ts'
  *    EXPIRED, REFUSED, WOULD_PLACE) is the last: nothing after it is read. Its plan's chart mark follows a placement
  *    and an unfilled end (`followChart`, UX-11 item 2).
  * 2. **A plan closed means its order goes** (E-3): deleted, withdrawn, closed by the broker or marked missed → CANCEL —
- *    at any age (UX-10C, M7); only E-6's removals keep `isLiveAt`'s window.
+ *    at any age (UX-10C, M7); only E-6's removals keep `isLiveAt`'s window. So does a half his «لغو سفارش» met before the EA had
+ *    placed it: its other half holds his cancel, and this one takes its own (D-1239).
  * 3. **E-6: a red day gate removes them all** — R1's limit, R6 at its max, the mood gate, R9's room below an order's
  *    risk, his «پایان روز» → one CANCEL_ALL with that reason, once per order. **Silent** (owner, 2026-10-23): no
  *    `alert_events` row, no toast, no Telegram — the plan card says which rule removed it. A judging older than three
@@ -159,7 +161,9 @@ export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cau
       // (data-integrity-reviewer's minor 2) — inside it, a missing token is reported as before.
       for (const order of unended) {
         try {
-          if (planClosed(order) && (tokenSet || isLiveAt(order, instant.getTime()))) writeCancel(deps, order.login, [order], 'PLAN_CLOSED', 'one', 'any-age')
+          if (!tokenSet && !isLiveAt(order, instant.getTime())) continue
+          if (planClosed(order)) writeCancel(deps, order.login, [order], 'PLAN_CLOSED', 'one', 'any-age')
+          else if (owedACancel(deps.db, order)) writeCancel(deps, order.login, [order], 'OWNER', 'one', 'any-age')
         } catch (cause: unknown) {
           failed(cause)
         }

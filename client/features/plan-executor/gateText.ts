@@ -177,10 +177,14 @@ function orderText(order: ExecutorOrder, words: Words, replaced: boolean, nowMs:
   return order.status === 'REMOVED' ? said : `${status} · ${said}`
 }
 
+/** What is said of an order, named by its half when it is one of two (PLAN-PARTS-2, D-1239) — by the ORDER's own `part`. */
+export const halfText = (order: Pick<ExecutorOrder, 'part'>, said: string, words: Words): string =>
+  (order.part == null ? said : words.halves.line(words.halves.half[order.part], said))
+
 /**
  * **An earlier send of the plan, listed under its status line** (UX-9 item 1, his Q3): «ارسال 10:42 · منقضی شد»,
  * «ارسال 11:05 · لغو 11:20: به دستور شما». The ledger is the record — one row per send (D-708).
  */
 export function sendLine(order: ExecutorOrder, words: Words, replaced = false): string {
-  return `${words.sentAt(localClock(order.created_at))} · ${statusText(order, words, replaced)}`
+  return `${words.sentAt(localClock(order.created_at))} · ${halfText(order, statusText(order, words, replaced), words)}`
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { areHalves } from '../../../shared/executor/order-pairs.ts'
 import { turnUpNoticeOf } from '../../../shared/executor/turn-up-notice.ts'
 import type { DoubtLook } from '../../../shared/executor/plan-orders.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
@@ -48,7 +49,7 @@ export function useTurnUp(plan: Card, sends: readonly ExecutorOrder[]): void {
     const found = turnedUpOf(seen.current, sends)
     seen.current = sends
     for (const order of found) {
-      const anotherLive = sends.some((one) => one.id !== order.id && isLive(one.status))
+      const anotherLive = sends.some((one) => one.id !== order.id && !areHalves(one, order) && isLive(one.status))
       const { lines } = turnUpNoticeOf({ ticket: order.order_ticket ?? '', plan: plan.ref, anotherLive, atBroker: '' }, words.turnUp)
       say({ key: `executor-turn-up-${order.id}`, tone: 'error', text: lines.join(' ') })
     }

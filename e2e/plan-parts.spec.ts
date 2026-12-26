@@ -5,7 +5,7 @@ import type { Instrument } from '../shared/schemas/instrument.ts'
 import { openExecutorDoor } from './executor-door.ts'
 import { apply, readForm } from './form-cases.ts'
 import { dialogClosed, openADay, pressAPlayIfAsked, pressCardAction, unfoldAll } from './helpers.ts'
-import { accountOnPage } from './journal-api.ts'
+import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 import { newCardButton } from './kind-row.ts'
 import { screenVsRow } from './screen-vs-row.ts'
 import { shardJournalRoot } from './seed-definitions.ts'
@@ -16,7 +16,9 @@ import { shardJournalRoot } from './seed-definitions.ts'
  * - «+ هدف دوم» sits on the target's own label line and moves nothing: no box of the form is a pixel away from where it was;
  * - Tab still runs entry → stop → target → the risk % while the plan has one target (S3), the press being before them;
  * - the pair saved is the pair the form showed, reopened as it was, and removed it is a one-target plan again;
- * - the send dialog closed writes nothing; confirmed once, it writes two request files (D-1238; `executor-door.ts`).
+ * - the send dialog closed writes nothing; confirmed once, it writes two request files (D-1238; `executor-door.ts`);
+ * - one half placed and the other refused: a line each, no half sent again, and «لغو سفارش» cancels the one that is live (D-1239);
+ * - one half filled and recorded, which takes the plan off the open list: «لغو سفارش» is still there for the other.
  *
  * Red-proofs, this file alone: the press given a height; the press after the prices in the tree; the columns left out of the
  * form's payload; the closed row keeping its columns; the dialog's confirm sending on its opening. The dialog's own figures and
@@ -152,5 +154,51 @@ test('the send dialog shows both halves and their sum, inside it at 390 too: clo
   const [second, first] = door.orders(row.id)
   expect([first?.part, second?.part, second?.part_of], 'one confirm: both halves').toEqual([1, 2, first?.id])
   expect(door.requests()).toHaveLength(2)
+  if (first === undefined || second === undefined) throw new Error('no halves')
+
+  // The EA took half 1 and refused half 2: each half says so in its own line, and nothing is cancelled by itself (R4, D-1239).
+  door.answers(first, 1, { status: 'PLACED', order: '70000001', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4160.00', lots: '0.09' })
+  door.answers(second, 1, { status: 'REFUSED', reason: 'MAX_PENDINGS' })
+  await page.reload()
+  await unfoldAll(page)
+  await expect(page.locator('[data-executor-part="1"]')).toHaveText(/^First half: /)
+  await expect(page.locator('[data-executor-part="1"]')).toHaveAttribute('data-executor-status', 'PLACED')
+  await expect(page.locator('[data-executor-part="2"]')).toHaveText(/^Second half: .*pending orders at their limit/)
+  await expect(page.locator('[data-executor-no-edit]')).toHaveText('To change the conditions, cancel the order and send it again.')
+  await expect(page.locator('[data-executor-edit]')).toHaveCount(0)
+  await expect(page.locator('[data-executor-send]'), 'no half is sent again alone').toHaveCount(0)
+  expect(door.requests(), 'nothing written by the refusal').toHaveLength(2)
+  await page.locator('[data-executor-cancel]').click()
+  await expect(page.locator('[data-executor-cancel-state="cancelling"]')).toBeVisible()
+  expect(door.requests(), 'one cancel, of the half that is live').toHaveLength(3)
+  expect(door.orders(row.id).map((one) => [one.part, one.cancel_reason])).toEqual([[2, null], [1, 'OWNER']])
+  door.close()
+})
+
+test('one half filled and its trade recorded: the plan keeps «لغو سفارش» for the other half', async ({ page }, testInfo) => {
+  await openADay(page, 'Two targets, one filled')
+  const [accountId, { today }] = [accountOnPage(page), todayAndYesterday()]
+  expect((await page.request.put(`/api/live/accounts/${accountId}/exec-rules`, { data: { executor_enabled: 1, plan_lapse_minutes: 60 } })).status()).toBe(200)
+  const position = { account_id: accountId, day: today, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 416_000 } as const
+  const plan = await postCard(page, { ...position, kind: 'PLAN', volume_lots_hundredths: 17, target2_price_scaled: 418_000, part1_lots_hundredths: 9 })
+  const door = await openExecutorDoor(page, { accountId, login: 7_200_000 + testInfo.workerIndex * 100 + testInfo.retry * 10 + (testInfo.project.name.includes('rtl') ? 1 : 0), day: today, root: shardJournalRoot() })
+  await page.reload()
+  await unfoldAll(page)
+  await page.locator('[data-executor-send]').click()
+  await page.getByRole('dialog').locator('[data-executor-confirm]').click()
+  await dialogClosed(page)
+  const [second, first] = door.orders(plan.id)
+  if (first === undefined || second === undefined) throw new Error('no halves')
+  const terms = { type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00' } as const
+  door.answers(first, 1, { status: 'PLACED', order: '70000011', ...terms, tp: '4160.00', lots: '0.09' })
+  door.answers(second, 1, { status: 'PLACED', order: '70000012', ...terms, tp: '4180.00', lots: '0.08' })
+  door.answers(first, 2, { status: 'FILLED', order: '70000011', position: '70000011' })
+  await postCard(page, { ...position, kind: 'TRADE', volume_lots_hundredths: 9, from_plan_card_id: plan.id })
+  await page.reload()
+  await unfoldAll(page)
+  await expect(page.locator('[data-executor-part="1"]')).toHaveAttribute('data-executor-status', 'FILLED')
+  await page.locator('[data-executor-cancel]').click()
+  await expect(page.locator('[data-executor-cancel-state="cancelling"]')).toBeVisible()
+  expect(door.orders(plan.id).map((one) => [one.part, one.cancel_reason])).toEqual([[2, 'OWNER'], [1, null]])
   door.close()
 })

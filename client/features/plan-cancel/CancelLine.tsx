@@ -38,7 +38,7 @@ export function CancelLine({ card, instruments }: { readonly card: Card; readonl
  * - **A live order that lacks the plan's level or «ساعت انقضا», changed on the plan after the order was sent**: one line
  *   saying so, and item 11's one press — «تغییر شرط‌های لغو», the dialog opened on the plan's values. Nothing is sent by
  *   itself (D-388); a value he changed in the send dialog on purpose is not nagged about, since the plan was not edited
- *   after it.
+ *   after it. A two-target send's halves are told the same with no press: `ExecutorLine` says what to do instead (D-1239).
  * - **An open plan whose structural cancel was touched once**: the engine keeps one touch per plan (D-860), so after his
  *   «باز کردن دوباره» or an edit of the level, nothing watches it — said, never implied.
  */
@@ -56,7 +56,7 @@ export function CancelNotes({ plan, fired, open }: { readonly plan: Card; readon
       {mismatch !== null && (
         <p className={styles.mismatch} data-plan-cancel-mismatch>
           <span dir="auto">{mismatch.text}</span>
-          <Button size="sm" variant="ghost" data-plan-cancel-change onClick={() => { setEditing(true) }}>{executor.edit.open}</Button>
+          {mismatch.order.part === null && <Button size="sm" variant="ghost" data-plan-cancel-change onClick={() => { setEditing(true) }}>{executor.edit.open}</Button>}
         </p>
       )}
       {spent && <p className={styles.line} data-plan-cancel-spent>{words.card.spent}</p>}

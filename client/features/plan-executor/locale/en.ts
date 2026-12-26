@@ -34,6 +34,9 @@ const words = {
   halves: {
     half: { 1: 'First half', 2: 'Second half' },
     sum: 'Both halves',
+    // §185 (D-1239), PROPOSED: a line a half on the card; the change of conditions a pair does not offer (SCAN-2_PLAN §P4).
+    line: (half: string, said: string) => `${half}: ${said}`,
+    noEdit: 'To change the conditions, cancel the order and send it again.',
   },
   fields: { symbol: 'symbol', side: 'side', entry: 'entry', stop: 'stop', target: 'target', lots: 'lots' },
   gates,

@@ -15,7 +15,7 @@ import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
 import { replaceOrder, replacePreview, type ReplaceWait } from '../executor/replace.ts'
-import { cancelByOwner, preflight, send, sentNow, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
+import { cancelSend, preflight, send, sentNow, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
@@ -122,11 +122,11 @@ export function executorRoutes(deps: RouteDeps & { readonly files: ExecFiles; re
 
     .get('/plans/:id/orders', id, (c) => c.json(listOrdersOfPlan(deps.db, c.req.valid('param').id)))
 
-    /** «لغو سفارش»: one CANCEL for one live order, reason OWNER — again, a new one, once its cancel is spent (D-1087). */
+    /** «لغو سفارش»: one CANCEL a live order, both halves of a two-target send (D-1239) — a new one once its cancel is spent (D-1087). */
     .post('/orders/:id/cancel', orderId, (c) => {
       const order = getExecutorOrder(deps.db, c.req.valid('param').id)
       if (order === null) return c.json(notFound, 404)
-      const outcome = cancelByOwner(deps, order)
+      const outcome = cancelSend(deps, order)
       if ('refused' in outcome) return c.json(outcome, 409)
       return c.json(getExecutorOrder(deps.db, order.id), 201)
     })

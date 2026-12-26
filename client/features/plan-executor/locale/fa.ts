@@ -36,6 +36,9 @@ const fa: Words<typeof en> = {
   halves: {
     half: { 1: 'نیمهٔ اول', 2: 'نیمهٔ دوم' },
     sum: 'مجموع دو نیمه',
+    // §185 (D-1239), PROPOSED.
+    line: (half: string, said: string) => `${half}: ${said}`,
+    noEdit: 'برای تغییر شرط‌ها، سفارش را لغو و دوباره ارسال کنید.',
   },
   fields: { symbol: 'نماد', side: 'جهت', entry: 'ورود', stop: 'حد ضرر', target: 'حد سود', lots: 'حجم' },
   gates,

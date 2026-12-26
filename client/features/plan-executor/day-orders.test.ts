@@ -79,6 +79,16 @@ describe('a compact row’s mark', () => {
     expect(markup.replaceAll(/<[^>]+>/g, ''), 'no words of its own on the row').toBe('')
   })
 
+  it('a two-target send: nothing while either half is live, then one glyph that says both (PLAN-PARTS-2, D-1239)', () => {
+    const one: ExecutorOrder = { ...ended('EXPIRED'), id: 'half0001', part: 1 }
+    const two: ExecutorOrder = { ...ended('REFUSED'), id: 'half0002', part: 2, part_of: one.id }
+    expect(orderEndOf([two, { ...one, status: 'PLACED' }]), 'half 2 refused, half 1 waiting').toBeNull()
+    expect(orderEndOf([two, { ...one, status: 'FILLED' }])?.status).toBe('FILLED')
+    const markup = mark([two, one], 'en')
+    expect(markup.match(/role="img"/g)).toHaveLength(1)
+    expect(markup).toMatch(/aria-label="First half: Expired[^"]* · Second half: Refused/)
+  })
+
   it('is nothing while the order is live, and for a plan never sent', () => {
     expect(mark([ORDER], 'fa')).toBe('')
     expect(mark([], 'fa')).toBe('')

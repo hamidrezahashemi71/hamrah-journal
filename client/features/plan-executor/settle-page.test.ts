@@ -141,6 +141,9 @@ describe('two orders of the plan live at once (string 8b, as a state)', () => {
   it('is a line of its own, whoever found the second — and no line for one live order beside an ended one', () => {
     const markup = line([second, FOUND])
     expect(markup).toMatch(/role="status" data-executor-two="true">اکنون دو سفارش این پلن در متاتریدر است — یکی را همان‌جا بردارید\.</)
+    const half = { ...second, id: 'half0002', part: 2 as const, part_of: second.id }
+    expect(twoLive([half, second]), 'the halves of one send are one (PLAN-PARTS-2)').toBe(false)
+    expect(twoLive([half, second, FOUND])).toBe(true)
     expect([twoLive([second, FOUND]), twoLive([second]), twoLive([second, { ...FOUND, status: 'FILLED' }])]).toEqual([true, false, false])
     expect(line([second, NOT_PLACED])).not.toContain('data-executor-two')
   })

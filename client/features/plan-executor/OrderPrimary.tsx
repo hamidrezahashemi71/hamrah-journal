@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
+import { newestSendOf } from '../../../shared/executor/order-pairs.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast } from '../../design/index.ts'
@@ -7,7 +8,7 @@ import { TriggerButton, TriggerInBody, TriggerStamp, useTriggerPress } from '../
 import { cancelOrder } from './api.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
-import { primaryFaceOf } from './primaryFace.ts'
+import { primaryFaceOf, speakingOf } from './primaryFace.ts'
 import { SendButton } from './SendButton.tsx'
 import { useCancelWatch } from './useCancelWatch.ts'
 
@@ -20,7 +21,7 @@ import { useCancelWatch } from './useCancelWatch.ts'
  * (`ExecutorLine`) keeps fresh while an order may be live — and, while a cancel waits, its own watch (`useCancelWatch`,
  * EXEC-CANCEL-1): drawn in every density, it opens the face on a folded card too.
  *
- * «لغو سفارش» is one press, as it was beside the status line (it removes an unfilled order — E-3); a refusal is the
+ * «لغو سفارش» is one press, as it was beside the status line (it removes an unfilled order — E-3; both of a two-target plan's); a refusal is the
  * server's sentence in a toast (D-818). «تریگر زد»'s undo strip lives here, so it outlives the press turning into the send.
  */
 export function OrderPrimary({ plan, record }: { readonly plan: Card; readonly record: ReactNode }) {
@@ -29,10 +30,11 @@ export function OrderPrimary({ plan, record }: { readonly plan: Card; readonly r
   const trigger = useTriggerPress(plan)
   const say = useToast()
   const [busy, setBusy] = useState(false)
-  const newest = enabled ? (ordersOf(plan.id)[0] ?? null) : null
+  const { send } = newestSendOf(enabled ? ordersOf(plan.id) : [])
   // A refused cancel opens the face at once; an unanswered one at the watch's read, CANCEL_ANSWER_MS on (EXEC-CANCEL-1).
-  const nowMs = useCancelWatch(plan, newest)
-  const face = primaryFaceOf({ enabled, plan, newest, nowMs })
+  // Each half of a two-target send has its own cancel, so its own watch (D-1239).
+  const nowMs = Math.max(useCancelWatch(plan, send[0] ?? null), useCancelWatch(plan, send[1] ?? null))
+  const face = primaryFaceOf({ enabled, plan, newest: speakingOf(send, nowMs), nowMs })
 
   const cancel = async (orderId: string): Promise<void> => {
     setBusy(true)

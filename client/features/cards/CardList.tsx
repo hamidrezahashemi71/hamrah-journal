@@ -124,6 +124,8 @@ function Rows(props: CardListProps) {
           const more = planExecutor.ordersOf(card.id).length > 0 || planExecutor.sweepOf(card.id) !== null || fired.length > 0
           // UX-11 item 16 (D-1065): an open card's order known to be in MetaTrader — the journal's live one, his hold, or the sync's ticket.
           const inMetaTrader = recordsAs !== null && (planExecutor.ordersOf(card.id).some((one) => isLiveAt(one, Date.now())) || planExecutor.handHoldOf(card.id) !== null || card.mt5_ticket !== null)
+          // One half of a two-target send filled and recorded takes its plan off the open list; the other still waits (D-1239).
+          const halfWaits = recordsAs === null && planExecutor.ordersOf(card.id).some((one) => one.part !== null && isLiveAt(one, Date.now()))
           const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine plan={card} /><CancelNotes plan={card} fired={fired} open={ending === null} /><ConditionLines events={fired} /></>
           const [edits, prep] = [revisionCounts?.[card.id] ?? 0, prepCards?.[card.id]]
           const event = liveEvents?.[card.id]
@@ -178,6 +180,7 @@ function Rows(props: CardListProps) {
                   <RowActions
                     card={card}
                     recordsAs={recordsAs}
+                    halfWaits={halfWaits}
                     instruments={instruments}
                     onRecord={() => { onRecord(card) }}
                     onEdit={() => { onEdit(card) }}

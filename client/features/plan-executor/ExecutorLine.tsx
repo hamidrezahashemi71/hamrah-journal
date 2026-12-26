@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { newestSendOf } from '../../../shared/executor/order-pairs.ts'
 import { outcomeUnknown } from '../../../shared/executor/plan-orders.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
-import { isLive } from '../../../shared/schemas/executor-order.ts'
+import { isLive, type ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Icon } from '../../design/icons/index.ts'
 import { Button, Tooltip } from '../../design/index.ts'
@@ -12,7 +13,7 @@ import { kindText, priceWatchOf, watchText } from './conditionText.ts'
 import { orderEndOf } from './dayOrders.ts'
 import { DoubtAnswer } from './DoubtAnswer.tsx'
 import { EditConditionsDialog } from './EditConditionsDialog.tsx'
-import { readText, sendLine, statusText } from './gateText.ts'
+import { halfText, readText, sendLine, statusText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
 import styles from './PlanExecutor.module.css'
@@ -40,6 +41,10 @@ const BEAT_REFRESH_MS = 5_000
  * read the deals for it, and holds the doubt's two presses (`DoubtAnswer`) — or the card that holds its order. An adopted order
  * says what the executor does not watch for it; two of the plan's orders live at once is a line of its own; a not-placed one
  * that turns up, a toast (`useTurnUp`).
+ *
+ * **A two-target send is two orders, a line each** (PLAN-PARTS-2, D-1239), by the orders' own `part` — so a half refused beside a
+ * live one is said, and why, in the refusal's ink. What both share — their time, their price — is said once. «تغییر شرط‌های لغو» is not
+ * offered on it: the card says what to do instead (§P4).
  */
 export function ExecutorLine({ plan }: { plan: Card }) {
   const planId = plan.id
@@ -47,12 +52,12 @@ export function ExecutorLine({ plan }: { plan: Card }) {
   const { ordersOf, readAt, changed, accountId, enabled } = usePlanExecutor()
   const [editing, setEditing] = useState(false)
   const sends = ordersOf(planId)
-  const order = sends[0] ?? null
+  const { send, earlier } = newestSendOf(sends)
+  // What the halves share is read from one that is still live.
+  const order = send.find((one) => isLive(one.status)) ?? send[0] ?? null
   // The EA's heartbeat, read only while an order sent with a price is placed (UX-10C, M3); undefined until the first read.
   const [beat, setBeat] = useState<ExecutorAccountView['heartbeat'] | undefined>(undefined)
   useTurnUp(plan, sends)
-  const doubt = order !== null && outcomeUnknown(order)
-  const look = useDoubtLook(planId, doubt ? order.id : null)
 
   const priced = order?.status === 'PLACED' && order.cancel_price !== null
   useEffect(() => {
@@ -64,21 +69,16 @@ export function ExecutorLine({ plan }: { plan: Card }) {
   }, [priced, accountId])
 
   if (order === null) return null
-  // A plan sent again (UX-9 item 1, his Q3): every earlier send, newest first, under the newest's line — the ledger's rows.
-  const earlier = sends.filter((one) => one.id !== order.id)
   const watch = beat === undefined ? null : priceWatchOf(order, beat)
   const unwatched = unwatchedOf(order)
   return (
     <>
-      <p className={styles.line} data-executor-status={order.status} data-executor-cancel-reason={order.cancel_reason ?? undefined} data-executor-ended-cause={order.ended_cause ?? undefined}>
-        <span>{statusText(order, words, false, readAt)}{doubt && words.settle.looking(readText(look, words))}</span>
-      </p>
-      {doubt && <DoubtAnswer key={order.id} order={order.id} look={look} place="line" onSaid={changed} />}
+      {send.map((one) => <OrderLine key={one.id} order={one} planId={planId} readAt={readAt} onSaid={changed} missing={(one.status === 'REFUSED' || one.status === 'UNSENT') && isLive(order.status)} />)}
       {twoLive(sends) && <p className={styles.line} role="status" data-executor-two>{words.turnUp.two}</p>}
       {/* How its time is kept, while it may be in MetaTrader (his Q2) — and a price nobody is watching (M3). */}
       {isLive(order.status) && (
         <p className={styles.line} data-executor-kind={order.expiry_kind ?? 'unknown'}>
-          {enabled && order.status === 'PLACED' && order.cancel_id === null ? (
+          {enabled && order.status === 'PLACED' && order.cancel_id === null && order.part === null ? (
             <span className={styles.kindPress}>
               <Tooltip text={words.edit.open}>
                 <Button size="sm" variant="ghost" icon="edit" aria-label={`${words.edit.open}: ${kindText(order.expiry_kind, words)}`} data-executor-edit onClick={() => { setEditing(true) }}>
@@ -89,14 +89,31 @@ export function ExecutorLine({ plan }: { plan: Card }) {
           ) : kindText(order.expiry_kind, words)}
         </p>
       )}
+      {isLive(order.status) && order.part !== null && <p className={styles.line} data-executor-no-edit>{words.halves.noEdit}</p>}
       {editing && createPortal(<EditConditionsDialog plan={plan} order={order} onClose={() => { setEditing(false) }} />, document.body)}
       {unwatched !== 'nothing' && <p className={styles.line} data-executor-unwatched={unwatched}>{words.settle.unwatched}{unwatched === 'time' && words.settle.unwatchedPast}</p>}
       {watch !== null && <p className={styles.line} role="status" data-executor-watch={watch.state}>{watchText(watch, words)}</p>}
+      {/* A plan sent again (UX-9 item 1, his Q3): every earlier send, newest first, under the newest's line — the ledger's rows. */}
       {earlier.length > 0 && (
         <ol className={styles.sends} data-executor-sends>
           {earlier.map((one) => <li key={one.id} data-executor-send={one.status}>{sendLine(one, words, sends.some((later) => later.replaces === one.id))}</li>)}
         </ol>
       )}
+    </>
+  )
+}
+
+/** One order's status, and the two presses of its doubt. `missing`: this half has no order while the other is live. */
+function OrderLine({ order, planId, readAt, onSaid, missing }: { readonly order: ExecutorOrder; readonly planId: string; readonly readAt: number; readonly onSaid: () => void; readonly missing: boolean }) {
+  const words = useWords(PLAN_EXECUTOR_WORDS)
+  const doubt = outcomeUnknown(order)
+  const look = useDoubtLook(planId, doubt ? order.id : null)
+  return (
+    <>
+      <p className={missing ? `${styles.line ?? ''} ${styles.missing ?? ''}` : styles.line} data-executor-status={order.status} data-executor-part={order.part ?? undefined} data-executor-cancel-reason={order.cancel_reason ?? undefined} data-executor-ended-cause={order.ended_cause ?? undefined}>
+        <span>{halfText(order, statusText(order, words, false, readAt), words)}{doubt && words.settle.looking(readText(look, words))}</span>
+      </p>
+      {doubt && <DoubtAnswer order={order.id} look={look} place="line" onSaid={onSaid} />}
     </>
   )
 }
@@ -109,9 +126,10 @@ export function ExecutorLine({ plan }: { plan: Card }) {
 export function OrderEndMark({ plan }: { plan: Card }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const { ordersOf, readAt } = usePlanExecutor()
-  const end = orderEndOf(ordersOf(plan.id))
+  const sends = ordersOf(plan.id)
+  const end = orderEndOf(sends)
   if (end === null) return null
-  const said = statusText(end, words, false, readAt)
+  const said = newestSendOf(sends).send.map((one) => halfText(one, statusText(one, words, false, readAt), words)).join(' · ')
   return (
     <Tooltip text={said}>
       <span className={styles.endMark} role="img" aria-label={said} data-order-end={end.status}><Icon name="square" size="feed" /></span>

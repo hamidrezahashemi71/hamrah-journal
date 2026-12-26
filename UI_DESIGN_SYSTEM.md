@@ -1239,6 +1239,10 @@ Source: `client/features/plan-executor/OrderPrimary.tsx`, `client/features/plan-
   row a half (target, lots, R:R, risk), and «مجموع دو نیمه» under a `--border` hairline, semibold: the plan's lots and risk, which
   are what S3–S5 judge. No sum of the R:R. The rows stay ten; S2 says each half's R:R and, in brackets, their average, which it
   does not judge. One «ارسال» places both halves (D-1238). Don't: the table on a one-target plan; an eleventh row; a press per half.
+- **A two-target send on the card** (PLAN-PARTS-2, D-1239; `ExecutorLine.tsx`): one status line a half, «نیمهٔ اول: …» then «نیمهٔ دوم:
+  …», each with its own doubt presses; a half refused or never sent beside a live one is in `--danger`. Time and price, which both share,
+  once under them, with no pencil: one `--text-secondary` line says to cancel and send again. One «لغو سفارش» for both. «فشرده»'s
+  ended mark says both halves, joined by « · ». Don't: a cancel or a send per half.
 - **S3 on a symbol he framed names both of its figures** (RISK-FRAME-1, D-1207; FARSI §177 rows 8–9): the risk to the stop
   against the symbol's per-trade cap, and the risk with both commissions against the account's — so the dialog never shows
   two risk figures without saying which is which. Its ✖ says which cap; with no limit on the account, the ✓ is its first
