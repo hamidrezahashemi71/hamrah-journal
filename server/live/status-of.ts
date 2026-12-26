@@ -1,4 +1,5 @@
 import type { Evaluation } from '../../shared/live-guard/evaluate.ts'
+import type { Ceilings } from '../../shared/live-guard/ceiling.ts'
 import type { Fired, GuardFacts } from '../../shared/live-guard/facts.ts'
 import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
 import { positionsOpenedToday } from '../../shared/live-guard/positions-today.ts'
@@ -40,6 +41,8 @@ export interface WatchingInput {
   readonly asks: AskCounts
   /** E-6's reading of the day (D-1147); undefined when it could not be made — the field is then left out. */
   readonly dayGate: DayGate | null | undefined
+  /** The ceilings of a new plan's risk (SIZE-CEIL-1); undefined when they could not be read — the field is then left out. */
+  readonly ceilings: Ceilings | undefined
 }
 
 /**
@@ -71,5 +74,6 @@ export function watchingStatusOf(input: WatchingInput): WatchingStatus {
     deals_asked: input.asks.doneAtMs === null ? null : input.asks.done,
     deals_at: input.asks.doneAtMs === null ? null : nowIsoWithOffset(new Date(input.asks.doneAtMs)),
     ...(input.dayGate === undefined ? {} : { day_gate: input.dayGate }),
+    ...(input.ceilings === undefined ? {} : { ceilings: input.ceilings }),
   }
 }

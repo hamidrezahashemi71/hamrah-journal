@@ -215,6 +215,11 @@ describe('a tick', () => {
       trades: null,
       // WAIT-1: the one position MetaTrader holds — the waiting list is not flat.
       open_positions: 1,
+      // SIZE-CEIL-1 (D-1253): no frame typed for either symbol, so no ceiling is said; no card settles a trade here.
+      ceilings: {
+        day_losses: [], day_stop_at: null,
+        symbols: ['US30', 'XAUUSD'].map((symbol) => ({ symbol, state: 'UNKNOWN', money_minor: null, bp: null, limit: null, no_plan: null, unknown: 'NO_FRAME', week_r_hundredths: null })),
+      },
       // UX-13C commit 8a (D-1164): and its ticket, from the same read — what a #trade's live sign matches (display only).
       open_tickets: ['POSITION:386000001'],
     })

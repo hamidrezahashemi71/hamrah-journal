@@ -34,6 +34,7 @@ import { createLevelMoveLook } from './level-moves.ts'
 import { createReadAsks } from './read-asks.ts'
 import { createRecording } from './recording.ts'
 import { watchingStatusOf } from './status-of.ts'
+import { statusReadings } from './status-readings.ts'
 import type { NewsPass } from './news.ts'
 import type { PricePass } from './prices.ts'
 import type { InstrumentAuto } from '../terminal/instrument-auto.ts'
@@ -226,7 +227,7 @@ export function createGuard(deps: GuardDeps): Guard {
     status = watchingStatusOf({
       account, login, at, brokerDay: broker_day, facts, evaluation, fired, settings, deals: read?.deals ?? [],
       recordedAt: recording.recordedAt(), movesAt: keepMoves.movesAt(), writes: recording.writes() + keepMoves.writes(), reader,
-      news: deps.news, prices: deps.prices, asks: asks.of(account.id), dayGate: dayGateNow(account.id, now),
+      news: deps.news, prices: deps.prices, asks: asks.of(account.id), ...statusReadings(deps, account.id, now, facts, evaluation),
     })
     // Last, after the alerts are stored and handed on, so a slow bars read never delays the judging: a position
     // closed today takes how far it went, read once per change of MetaTrader's state (EXIT-PRICE part 2, D-477).
@@ -234,16 +235,6 @@ export function createGuard(deps: GuardDeps): Guard {
       await excursions(`${account.id}|${cacheKey(snapshot)}|${String(seq)}`, { account, login, deals: read.deals, closings: split.today.deals, now })
     }
     return true
-  }
-
-  /** E-6's reading, lent (D-1147): one that throws is reported and said as not known — the status still stands, as before. */
-  function dayGateNow(accountId: string, now: Date): DayGate | null | undefined {
-    try {
-      return deps.dayGateOf(accountId, now)
-    } catch (cause: unknown) {
-      ;(deps.report ?? console.error)(cause)
-      return undefined
-    }
   }
 
   return { tick, status: () => status, ask: (accountId) => (status.state === 'watching' && status.account_id === accountId ? asks.ask(accountId) : null) }

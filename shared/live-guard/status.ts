@@ -1,4 +1,5 @@
 import type { DayBudget, RiskUsed, Secured } from './budget.ts'
+import type { Ceilings } from './ceiling.ts'
 import type { RuleId } from './facts.ts'
 import type { PropFigures } from './prop.ts'
 import type { PropDrawdown } from './prop-drawdown.ts'
@@ -181,4 +182,9 @@ export type GuardStatus =
        * server's status, and when the reading could not be made — the page then reads his «پایان روز» alone.
        */
       readonly day_gate?: DayGate | null
+      /**
+       * The most a new plan may risk per symbol at this judging, and the day's losing trades (SIZE-CEIL-1, D-1253, `ceiling.ts`).
+       * No rule and no gate reads it. Absent from an older server's status, and when it could not be read.
+       */
+      readonly ceilings?: Ceilings
     }
