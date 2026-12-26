@@ -40,6 +40,16 @@ describe('a LIVE state', () => {
     expect(state.trades_today[0]).toMatchObject({ net: '41.10', r: '0.39', mae_r: '-0.21', state: 'CLOSED', setup_named_after_close: false })
   })
 
+  /** PLAN-PARTS-2 (D-1244): added keys — what a reader of the first ones already holds is not changed by them. */
+  it('says a two-target plan’s halves, each with its target, lots and order — a one-target plan’s two keys are null', () => {
+    const [first] = exampleLook().plans
+    if (first === undefined) throw new Error('the example holds two plans')
+    const one = composed().plans[0]
+    expect([one?.target2, one?.halves]).toEqual([null, null])
+    const two = composed({ plans: [{ ...first, target2Scaled: 367_480, halves: [{ half: 1, targetScaled: 368_360, lotsHundredths: 13, executor: first.executor }, { half: 2, targetScaled: 367_480, lotsHundredths: 12, executor: null }] }] }).plans[0]
+    expect(two).toEqual({ ...one, target2: '3674.80', halves: [{ half: 1, target: '3683.60', lots: '0.13', executor: one?.executor }, { half: 2, target: '3674.80', lots: '0.12', executor: null }] })
+  })
+
   it('prints no price for a plan whose symbol the account does not define', () => {
     const [first] = exampleLook().plans
     if (first === undefined) throw new Error('the example holds two plans')
@@ -91,7 +101,7 @@ describe('the file’s text', () => {
     const states = [composed(), notConnectedState({ ...exampleLook(), reason: 'UNREADABLE' }), endedState({ writtenAtMs: 0, localOffsetMinutes: 210, brokerOffsetMinutes: null, login: 1, symbol: 'XAUUSD', reason: 'SWITCHED_OFF' })]
     for (const state of states) expect(Object.keys(state), state.status).toEqual([...STATE_KEYS])
     const text = stateJson(composed())
-    expect(text.startsWith('{\n  "format": "hamrah-market-snapshot",\n  "schema": 1,\n  "mode": "WORK",\n  "status": "LIVE",')).toBe(true)
+    expect(text.startsWith('{\n  "format": "hamrah-market-snapshot",\n  "schema": 2,\n  "mode": "WORK",\n  "status": "LIVE",')).toBe(true)
     expect(text.endsWith('}\n') && !text.includes('\r') && text.charCodeAt(0) !== 0xfeff).toBe(true)
   })
 })

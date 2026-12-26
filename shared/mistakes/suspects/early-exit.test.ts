@@ -13,9 +13,9 @@ import { earlyExitOf, type EarlyExitClose, type EarlyExitInput } from './early-e
  * symbol not compared (M1); the average exit read for the best price (m1) — each turned a case below red.
  */
 const close = (more: Partial<EarlyExitClose> = {}): EarlyExitClose => ({ id: 'result-1', occurred_at: '2026-11-03T10:30:00+03:30', exit_reason: 'OTHER', exit_why: null, ...more })
-const PLAN = { symbol: 'XAUUSD', direction: 'LONG', entry_scaled: 417_660, stop_scaled: 417_510, target_scaled: 418_000 } as const
+const PLAN = { symbol: 'XAUUSD', direction: 'LONG', entry_scaled: 417_660, stop_scaled: 417_510, target_scaled: 418_000, target2_scaled: null } as const
 const STAMP = { brk_outcome: 'FOLLOWED', brk_outcome_at: '2026-11-03T10:32:00+03:30', brk_mfe_r_hundredths: 227 } as const
-const held = (best: number | null, direction: 'LONG' | 'SHORT' | null = 'LONG') => ({ direction, symbol: 'XAUUSD', mfe_price_scaled: best })
+const held = (best: number | null, direction: 'LONG' | 'SHORT' | null = 'LONG') => ({ direction, symbol: 'XAUUSD', mfe_price_scaled: best, order_part: null })
 const base: EarlyExitInput = { trade: held(417_800), closes: [close()], plan: PLAN, stamp: STAMP }
 const at = (more: Partial<EarlyExitInput>): EarlyExitInput => ({ ...base, ...more })
 const FIRES = { rule: 'EARLY_EXIT', aim: 'TARGET', aim_r_hundredths: 227 }
@@ -23,6 +23,21 @@ const FIRES = { rule: 'EARLY_EXIT', aim: 'TARGET', aim_r_hundredths: 227 }
 describe('earlyExitOf', () => {
   it('a manual close short of the target, the plan reaching it after he was out: the aim in R on the stamp’s basis', () => {
     expect(earlyExitOf(base)).toEqual(FIRES)
+  })
+
+  /**
+   * PLAN-PARTS-2 (D-1244). Red-proofs, this file alone: the second half held to the first target; a trade whose half is not known
+   * held to the first; a second half with no second target at the first save aimed at the 1.5R mark.
+   */
+  it('a half of a two-target plan is held to its own target, and an unknown half accuses nothing', () => {
+    const two = { ...PLAN, target2_scaled: 418_200 } // 3.60R
+    const half = (order_part: 1 | 2 | null, best: number) => ({ ...held(best), order_part })
+    const far = { ...STAMP, brk_mfe_r_hundredths: 360 }
+    expect(earlyExitOf(at({ plan: two, trade: half(1, 417_800) }))).toEqual(FIRES)
+    expect(earlyExitOf(at({ plan: two, trade: half(2, 417_800) }))).toBeNull() // the move reached 2.27R, short of the second target
+    expect(earlyExitOf(at({ plan: two, trade: half(2, 418_100), stamp: far }))).toEqual({ ...FIRES, aim_r_hundredths: 360 })
+    expect(earlyExitOf(at({ plan: two, trade: half(null, 417_800), stamp: far }))).toBeNull()
+    expect(earlyExitOf(at({ trade: half(2, 417_800), stamp: far }))).toBeNull()
   })
 
   it('the 1.5R mark two whole minutes after the close fires; 119 seconds after does not', () => {
@@ -83,7 +98,7 @@ describe('earlyExitOf', () => {
   it('mirrors for a sell', () => {
     const short: EarlyExitInput = {
       trade: held(417_500, 'SHORT'), closes: [close()],
-      plan: { symbol: 'XAUUSD', direction: 'SHORT', entry_scaled: 417_660, stop_scaled: 417_810, target_scaled: 417_300 },
+      plan: { symbol: 'XAUUSD', direction: 'SHORT', entry_scaled: 417_660, stop_scaled: 417_810, target_scaled: 417_300, target2_scaled: null },
       stamp: { ...STAMP, brk_mfe_r_hundredths: 240 },
     }
     expect(earlyExitOf(short)).toEqual({ rule: 'EARLY_EXIT', aim: 'TARGET', aim_r_hundredths: 240 })

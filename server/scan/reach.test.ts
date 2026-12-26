@@ -29,7 +29,7 @@ const ALLOWED = new Set([
   '../../shared/price.ts', '../../shared/quote.ts', '../../shared/scan/bars-csv.ts', '../../shared/scan/bars.ts', '../../shared/scan/consent.ts',
   '../../shared/scan/facts.ts', '../../shared/scan/format-doc.ts', '../../shared/scan/schema.ts', '../../shared/scan/state.ts',
   '../../shared/scan/switch.ts', '../../shared/scan/units.ts', '../../shared/schemas/account.ts', '../../shared/schemas/card.ts',
-  '../../shared/schemas/executor-order.ts', '../../shared/schemas/live.ts', '../../shared/schemas/primitives.ts', '../../shared/schemas/scan-account.ts',
+  '../../shared/schemas/executor-order.ts', '../../shared/schemas/live.ts', '../../shared/schemas/plan-parts.ts', '../../shared/schemas/primitives.ts', '../../shared/schemas/scan-account.ts',
   '../../shared/schemas/setup.ts',
   '../db/connection.ts', '../db/e2e-root.ts', '../db/paths.ts',
   '../domain/day-export/trade-rows.ts', '../domain/day-review/facts.ts', '../domain/day-review/input.ts',

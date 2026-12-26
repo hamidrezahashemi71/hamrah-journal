@@ -68,13 +68,20 @@ export interface PlanFacts {
   readonly planSource: PlanSource | null
   readonly fromSignalBrokerTime: number | null
   readonly writtenAtMs: number
-  readonly executor: {
-    readonly status: ExecutorStatus
-    readonly orderTicket: string | null
-    readonly expiresBrokerTime: number | null
-    readonly cancelPriceScaled: number | null
-    readonly mayBeLive: boolean
-  } | null
+  readonly executor: PlanOrderFacts | null
+  /** The second half's target; null on a one-target plan (PLAN-PARTS-2, D-1244). */
+  readonly target2Scaled: number | null
+  /** The two halves, each with its own target, lots and order; null on a one-target plan. */
+  readonly halves: readonly { readonly half: 1 | 2; readonly targetScaled: number | null; readonly lotsHundredths: number | null; readonly executor: PlanOrderFacts | null }[] | null
+}
+
+/** An order sent from a plan, as the journal's ledger holds it. */
+export interface PlanOrderFacts {
+  readonly status: ExecutorStatus
+  readonly orderTicket: string | null
+  readonly expiresBrokerTime: number | null
+  readonly cancelPriceScaled: number | null
+  readonly mayBeLive: boolean
 }
 
 export interface PositionFacts {

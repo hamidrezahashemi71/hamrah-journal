@@ -33,7 +33,7 @@ import { ProposalLabelSchema, SignalStatusSchema } from '../schemas/signal.ts'
  * The keys keep one order in every status. `schema` rises by one on any change of shape (§4.4), and `FORMAT.md` with it.
  */
 export const SCAN_FORMAT = 'hamrah-market-snapshot'
-export const SCAN_SCHEMA_VERSION = 1
+export const SCAN_SCHEMA_VERSION = 2
 
 /** The folder's three names (§4.1). The writer refuses any other. */
 export const STATE_FILE = /^state_[1-9]\d{0,17}_[A-Z0-9._]{1,32}\.json$/
@@ -106,6 +106,9 @@ const Risk = z.strictObject({
 })
 /** A play: its name and its version label — none for the journal's built-in play «Main» (HOUG-1, D-1026), which has no row. */
 const Play = z.strictObject({ name: SetupNameSchema, version: SetupVersionSchema.nullable() })
+const PlanOrder = z.strictObject({
+  status: ExecutorStatusSchema, order_ticket: TicketSchema.nullable(), expires_broker: BrokerTime.nullable(), cancel_price: Price.nullable(), may_be_live: z.boolean(),
+})
 const PlanRow = z.strictObject({
   ref: CardRefSchema, symbol: SymbolSchema, side: DirectionSchema, entry_type: EntryTypeSchema.nullable(), order_type: OrderTypeSchema.nullable(),
   entry: Price.nullable(), stop: Price.nullable(), target: Price.nullable(), lots: Lots.nullable(), risk_pct: Percent.nullable(),
@@ -114,9 +117,10 @@ const PlanRow = z.strictObject({
   play: Play.nullable(),
   origin: z.strictObject({ plan_source: PlanSourceSchema.nullable(), from_signal_broker: BrokerTime.nullable() }),
   written_at: Instant,
-  executor: z.strictObject({
-    status: ExecutorStatusSchema, order_ticket: TicketSchema.nullable(), expires_broker: BrokerTime.nullable(), cancel_price: Price.nullable(), may_be_live: z.boolean(),
-  }).nullable(),
+  executor: PlanOrder.nullable(),
+  // PLAN-PARTS-2 (D-1244): added, none before them changed — `target` is the first half's, `lots` the whole plan's.
+  target2: Price.nullable(),
+  halves: z.array(z.strictObject({ half: z.literal([1, 2]), target: Price.nullable(), lots: Lots.nullable(), executor: PlanOrder.nullable() })).nullable(),
 })
 const PositionRow = z.strictObject({
   ticket: TicketSchema, symbol: LivePositionSchema.shape.symbol, side: DirectionSchema, lots: Lots, entry: Price, stop: Price.nullable(), target: Price.nullable(),

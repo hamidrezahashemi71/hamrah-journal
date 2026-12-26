@@ -51,13 +51,13 @@ export function exampleLook(): LiveFacts {
         entryScaled: 369_240, stopScaled: 369_680, targetScaled: 368_360, lotsHundredths: 25, riskPctBp: 100,
         expiryBrokerTime: brokerSeconds('2026-12-09 15:00:00'), structuralCancelScaled: 370_000, invalidation: null,
         play: { name: 'BLSH-60', version: '1.1' }, planSource: null, fromSignalBrokerTime: null, writtenAtMs: at('2026-12-09T12:58:40+03:30'),
-        executor: { status: 'PLACED', orderTicket: 'ORDER:987654321', expiresBrokerTime: brokerSeconds('2026-12-09 15:00:00'), cancelPriceScaled: 370_000, mayBeLive: true },
+        executor: { status: 'PLACED', orderTicket: 'ORDER:987654321', expiresBrokerTime: brokerSeconds('2026-12-09 15:00:00'), cancelPriceScaled: 370_000, mayBeLive: true }, target2Scaled: null, halves: null,
       },
       {
         ref: 'P-2XW8B', symbol: 'USDJPY', side: 'LONG', entryType: 'BREAKOUT_PULLBACK', orderType: 'STOP', priceScale: 1000,
         entryScaled: 151_234, stopScaled: 150_990, targetScaled: 151_720, lotsHundredths: null, riskPctBp: 50,
         expiryBrokerTime: null, structuralCancelScaled: null, invalidation: { kind: 'M5_CLOSE_BEYOND', levelScaled: 150_990 },
-        play: null, planSource: null, fromSignalBrokerTime: null, writtenAtMs: at('2026-12-09T13:31:12+03:30'), executor: null,
+        play: null, planSource: null, fromSignalBrokerTime: null, writtenAtMs: at('2026-12-09T13:31:12+03:30'), executor: null, target2Scaled: null, halves: null,
       },
     ],
     positions: [{

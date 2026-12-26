@@ -48,6 +48,12 @@ describe('the context pack', () => {
     expect(pack({ export: { ...dayExport, cards: notes } })).toContain('None: no #plan today, so there is no confirmed level')
   })
 
+  /** PLAN-PARTS-2 (D-1244). Red-proof, this file alone: the halves not asked — the first target stood as the plan's only level. */
+  it('says both targets of a two-target plan, each with its lots', () => {
+    const two = { ...plan, target2_price_scaled: 237_500, part1_lots_hundredths: 9, volume_lots_hundredths: 17 }
+    expect(pack({ export: { ...dayExport, cards: [two, ...notes] } })).toContain('- 09:05 XAUUSD LONG: entry 2345.10, stop 2338.05, two targets: first half 0.09 lots at target 2360.00, second half 0.08 lots at target 2375.00\n')
+  })
+
   it('carries the last 10 cards of day.md, and names no image and no package file', () => {
     const text = pack()
     expect(text).toContain(`(${String(PACK_CARDS)} of 13 cards)`)

@@ -111,6 +111,8 @@ function riskOf(risk: RiskFacts, at: (ms: number) => string) {
 }
 
 function planOf(plan: PlanFacts, { clock }: JournalFacts) {
+  const orderOf = (order: PlanFacts['executor']) =>
+    mapOrNull(order, (one) => ({ status: one.status, order_ticket: one.orderTicket, expires_broker: broker(one.expiresBrokerTime), cancel_price: price(one.cancelPriceScaled), may_be_live: one.mayBeLive }))
   const price = (scaled: number | null): string | null => priceOrNull(scaled, plan.priceScale)
   const broker = (time: number | null): string | null => mapOrNull(time, brokerTimeText)
   return {
@@ -120,7 +122,8 @@ function planOf(plan: PlanFacts, { clock }: JournalFacts) {
     invalidation: plan.invalidation === null || plan.priceScale === null ? null : { kind: plan.invalidation.kind, level: formatScaled(plan.invalidation.levelScaled, plan.priceScale) },
     play: plan.play, origin: { plan_source: plan.planSource, from_signal_broker: broker(plan.fromSignalBrokerTime) },
     written_at: instantText(plan.writtenAtMs, clock.localOffsetMinutes),
-    executor: mapOrNull(plan.executor, (one) => ({ status: one.status, order_ticket: one.orderTicket, expires_broker: broker(one.expiresBrokerTime), cancel_price: price(one.cancelPriceScaled), may_be_live: one.mayBeLive })),
+    executor: orderOf(plan.executor), target2: price(plan.target2Scaled),
+    halves: mapOrNull(plan.halves, (halves) => halves.map((one) => ({ half: one.half, target: price(one.targetScaled), lots: mapOrNull(one.lotsHundredths, lots), executor: orderOf(one.executor) }))),
   }
 }
 

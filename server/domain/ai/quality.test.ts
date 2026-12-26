@@ -20,7 +20,7 @@ const SIGNAL: Signal = {
 }
 const PLAN: PlanAtSave = {
   card_id: 'c9b6a3b7-1f4d-4d62-8b2e-6e8e4d1f0b22', written: minute(11, 30), symbol: 'XAUUSD', direction: 'SHORT', price_scale: 1000, entry_scaled: 4_172_000,
-  stop_scaled: 4_176_000, target_scaled: 4_160_000, grade: 'C', entry_type: 'FIRST_TOUCH', family: 'BLSH', invalidation: { rule: 'TRADES_BEYOND', level_scaled: 4_175_000 },
+  stop_scaled: 4_176_000, target_scaled: 4_160_000, target2_scaled: null, grade: 'C', entry_type: 'FIRST_TOUCH', family: 'BLSH', invalidation: { rule: 'TRADES_BEYOND', level_scaled: 4_175_000 },
   at_1r: 'PARTIAL_BREAKEVEN', leg2: 'NONE', exit_by: '19:30', context: 'UP',
 }
 const pack = qualityPack({ day: DAY, proposal: null, signals: [SIGNAL], plans: [PLAN] })
@@ -31,6 +31,11 @@ describe('the pack', () => {
     expect(pack.text).toContain('S1 · XAUUSD buy · signal bar 10:51 · E1 4161.815 · SL 4155.245 · TP 4174.954 · ATR 6.570 · context in force: up · high-impact news within 15 min: unknown')
     expect(pack.text).toContain('P1 · XAUUSD sell · written 11:30 · entry 4172.000 · stop 4176.000 · target 4160.000 · grade C · context in force: up · setup family BLSH · entry type FIRST_TOUCH · invalidation: a trade beyond 4175.000 · at 1R: partial, then break-even · leg 2: none · out by 19:30 his clock')
     expect(pack.text).toContain('No 09:30 proposal was made.')
+  })
+
+  /** PLAN-PARTS-2 (D-1244): a one-target plan's line above is what it was. Red-proof, this file alone: the second target left out. */
+  it('says both targets of a two-target plan', () => {
+    expect(qualityPack({ day: DAY, proposal: null, signals: [], plans: [{ ...PLAN, target2_scaled: 4_150_000 }] }).text).toContain('target 4160.000 (first half) and 4150.000 (second half) · grade C')
   })
 
   it('asks about at most 40, signals first, each in time order', () => {

@@ -31,6 +31,8 @@ export type SuspectTrade = ChaseTrade & TimelineTrade & {
   readonly mt5_position_ticket: string | null
   /** The excursion read's best price while he held (D-475) — null until MetaTrader's deals closed the whole position. */
   readonly mfe_price_scaled: number | null
+  /** Which half of a two-target plan it is, from its own order; null: a one-target plan's, or not known. */
+  readonly order_part: 1 | 2 | null
 }
 
 /** What the trade's plan holds, read by id from any day: its derivation, itself as first saved, and its BRK-2 stamp. */

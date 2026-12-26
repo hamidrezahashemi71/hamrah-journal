@@ -13,6 +13,10 @@ import type { HypoOutcome } from './schemas/missed-facts.ts'
  *   day's end, and neither is a result in R;
  * - **AMBIGUOUS**, or no verdict yet → unknown.
  *
+ * - **TARGET on a two-target plan** → unknown (PLAN-PARTS-2, D-1244): the verdict names the first target only, and what the second
+ *   half did after it was never read. Its R lies between the first half's and the whole plan's, so no figure is given. STOP is −1
+ *   on both halves: the bars reached the stop before either target.
+ *
  * Unknown is null — never 0, never dropped by the caller without being counted. Hundredths, rounded half away from
  * zero, in integers: prices are scaled integers and nothing here is money (no lot, no balance), so a missed plan never
  * carries a dollar figure. Levels not on the sides a plan puts them (LONG stop < entry < target) give none: the verdict
@@ -20,9 +24,12 @@ import type { HypoOutcome } from './schemas/missed-facts.ts'
  */
 const HUNDREDTHS = 100
 
-export function hypoRHundredths(plan: HypoPlan, outcome: HypoOutcome | null): number | null {
+/** The verdict's own levels, and the second target: whether the plan is two halves. */
+export type HypoRPlan = HypoPlan & { readonly target2_price_scaled: number | null }
+
+export function hypoRHundredths(plan: HypoRPlan, outcome: HypoOutcome | null): number | null {
   if (outcome === 'STOP') return ordered(plan) === null ? null : -HUNDREDTHS
-  if (outcome !== 'TARGET') return null
+  if (outcome !== 'TARGET' || plan.target2_price_scaled !== null) return null
   const levels = ordered(plan)
   if (levels === null) return null
   const reward = Math.abs(levels.target - levels.entry)

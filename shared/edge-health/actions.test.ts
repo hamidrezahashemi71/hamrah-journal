@@ -71,6 +71,13 @@ describe('two signals, one trade', () => {
     expect(actions([signal('early', 0), signal('late', 3)], { plans, trades: [trade('t', 5, { from_plan_card_id: 'p' })] })).toEqual({ early: ['LET_PASS', null], late: ['TAKEN', 't'] })
   })
 
+  /** PLAN-PARTS-2 (D-1244). Red-proof, this file alone: only the first of the plan's trades claimed. */
+  it('both trades of a two-target plan are its signal’s: the second half is not given to another signal’s window', () => {
+    const plans = new Map([['s', plan('p', { sent: true })]])
+    const halves = [trade('h1', 4, { from_plan_card_id: 'p' }), trade('h2', 5, { from_plan_card_id: 'p' })]
+    expect(actions([signal('s', 0), signal('next', 2)], { plans, trades: halves })).toEqual({ s: ['TAKEN', 'h1'], next: ['LET_PASS', null] })
+  })
+
   it('a reconciled trade is not matched again by a window', () => {
     expect(actions([signal('a', 0), signal('b', 2)], { reconciled: new Map([['a', 't']]), trades: [trade('t', 4)] })).toEqual({ a: ['TAKEN', 't'], b: ['LET_PASS', null] })
   })

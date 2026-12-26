@@ -19,14 +19,14 @@ const SOURCES: PlanSources = {
 const trade = (more: Partial<SuspectTrade> = {}): SuspectTrade => ({
   id: 'trade-1', mistake_tags: null, from_plan_card_id: 'plan-1', mt5_position_ticket: 'POSITION:7',
   direction: 'LONG', symbol: 'XAUUSD', entry_price_scaled: 417_975, stop_price_scaled: 417_475, target_price_scaled: null,
-  close_stop_scaled: null, close_target_scaled: null, mfe_price_scaled: 417_800, ...more,
+  close_stop_scaled: null, close_target_scaled: null, mfe_price_scaled: 417_800, order_part: null, ...more,
 })
 const STOPPED = { id: 'result-1', occurred_at: '2026-11-03T10:30:00+03:30', exit_reason: 'STOP' as const, exit_why: null }
 const stopped = [STOPPED]
 const byHand = [{ ...STOPPED, exit_reason: 'OTHER' as const }]
 // The plan as first saved and its stamp: 1.5R first touched two minutes after his close by hand, 2.27R reached (EARLY_EXIT's own fixture).
 const followed = {
-  firstSaved: { symbol: 'XAUUSD', direction: 'LONG', entry_scaled: 417_660, stop_scaled: 417_510, target_scaled: 418_000 },
+  firstSaved: { symbol: 'XAUUSD', direction: 'LONG', entry_scaled: 417_660, stop_scaled: 417_510, target_scaled: 418_000, target2_scaled: null },
   stamp: { brk_outcome: 'FOLLOWED', brk_outcome_at: '2026-11-03T10:32:00+03:30', brk_mfe_r_hundredths: 227 },
 } as const
 const widened = [{ level: 'SL' as const, broker_time: '2026-11-03T10:20:00', price_scale: 100, to_scaled: 417_300 }]

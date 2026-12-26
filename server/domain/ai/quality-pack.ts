@@ -26,6 +26,8 @@ export interface PlanAtSave {
   readonly entry_scaled: number | null
   readonly stop_scaled: number | null
   readonly target_scaled: number | null
+  /** The second half's target, of a two-target plan (PLAN-PARTS-2, D-1244). */
+  readonly target2_scaled: number | null
   readonly grade: string | null
   readonly entry_type: string | null
   readonly family: string | null
@@ -81,7 +83,7 @@ function planLine(ref: string, plan: PlanAtSave): string {
   const parts = [
     `${ref} · ${plan.symbol ?? 'no symbol'} ${plan.direction === null ? 'no side' : SIDE[plan.direction]}`,
     `written ${clock(plan.written)}`,
-    `entry ${price(plan.entry_scaled)} · stop ${price(plan.stop_scaled)} · target ${price(plan.target_scaled)}`,
+    `entry ${price(plan.entry_scaled)} · stop ${price(plan.stop_scaled)} · target ${price(plan.target_scaled)}${plan.target2_scaled === null ? '' : ` (first half) and ${price(plan.target2_scaled)} (second half)`}`,
     `grade ${plan.grade ?? 'none'}`,
     `context in force: ${plan.context === null ? 'none called' : CONTEXT[plan.context]}`,
     ...(plan.family === null ? [] : [`setup family ${plan.family}`]),

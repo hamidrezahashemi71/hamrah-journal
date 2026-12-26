@@ -17,6 +17,8 @@ import { ceilDiv } from '../../sp2l/params.ts'
  *    read's MFE, D-475; every fill of his is on that path) is short of the aim's price — so every close of his, a part
  *    or the last, was short of it too (`data-integrity-reviewer`, m1: an average exit could hide a last part taken at
  *    the target).
+ *    **A half of a two-target plan is held to its own target** (PLAN-PARTS-2, D-1244): the second to the second. A half whose own
+ *    target the first save did not hold, or a trade of a two-target plan whose half is not known, is no suspect.
  * 3. **After he was out** — the stamp is FOLLOWED, and its instant (the opening of the first minute price touched 1.5R
  *    from the trigger, D-876) is at least two minutes after the last close: one for the bar's own width, one for the
  *    whole minute two clock readings can differ by (the reviewer's m2). Price never reached the aim while he held and
@@ -49,6 +51,7 @@ export interface FirstSavedPlan {
   readonly entry_scaled: number | null
   readonly stop_scaled: number | null
   readonly target_scaled: number | null
+  readonly target2_scaled: number | null
 }
 
 /** The plan's BRK-2 stamp, as its snapshot holds it. */
@@ -59,7 +62,7 @@ export interface PlanStamp {
 }
 
 export interface EarlyExitInput {
-  readonly trade: { readonly direction: Direction | null; readonly symbol: string | null; readonly mfe_price_scaled: number | null }
+  readonly trade: { readonly direction: Direction | null; readonly symbol: string | null; readonly mfe_price_scaled: number | null; readonly order_part: 1 | 2 | null }
   /** The cards that settle the trade. */
   readonly closes: readonly EarlyExitClose[]
   readonly plan: FirstSavedPlan | null
@@ -85,7 +88,9 @@ export function earlyExitOf({ trade, closes, plan, stamp }: EarlyExitInput, rule
   if (why === null || !MANUAL.includes(why)) return null
 
   const { direction, mfe_price_scaled: best } = trade
-  const { entry_scaled: entry, stop_scaled: stop, target_scaled: target } = plan
+  const { entry_scaled: entry, stop_scaled: stop } = plan
+  if (trade.order_part === 2 ? plan.target2_scaled === null : trade.order_part === null && plan.target2_scaled !== null) return null
+  const target = trade.order_part === 2 ? plan.target2_scaled : plan.target_scaled
   // Another side or symbol than the trade's is not the plan he took: its prices say nothing of his (the reviewer's M1).
   if (direction === null || plan.direction !== direction || trade.symbol === null || plan.symbol !== trade.symbol) return null
   if (entry === null || stop === null || best === null) return null

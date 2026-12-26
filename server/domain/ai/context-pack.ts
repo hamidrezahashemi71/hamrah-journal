@@ -1,4 +1,5 @@
 import { formatMinorForInput } from '../../../shared/money.ts'
+import { halvesText } from '../day-export/parts-text.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { AiGate } from '../../../shared/schemas/ai-thread.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
@@ -60,7 +61,8 @@ const money = (minor: number | null, currency: string): string => (minor === nul
 function levelLine(plan: Card, priceScaleOf: DayExport['priceScaleOf'], missed: ReadonlySet<string> = new Set()): string {
   const scale = priceScaleOf(plan.symbol)
   const price = (scaled: number | null): string => (scaled === null ? '—' : scale === null ? 'unpriced' : formatScaled(scaled, scale))
-  return `- ${plan.occurred_at.slice(11, 16)} ${plan.symbol ?? '?'} ${plan.direction ?? '?'}: entry ${price(plan.entry_price_scaled)}, stop ${price(plan.stop_price_scaled)}, target ${price(plan.target_price_scaled)}${missed.has(plan.id) ? ' (missed)' : ''}`
+  const halves = halvesText(plan, price) // PLAN-PARTS-2 (D-1244): never the first target alone for a plan of two
+  return `- ${plan.occurred_at.slice(11, 16)} ${plan.symbol ?? '?'} ${plan.direction ?? '?'}: entry ${price(plan.entry_price_scaled)}, stop ${price(plan.stop_price_scaled)}, ${halves === null ? `target ${price(plan.target_price_scaled)}` : `two targets: ${halves}`}${missed.has(plan.id) ? ' (missed)' : ''}`
 }
 
 function nowSection(input: ContextPackInput, priceScaleOf: DayExport['priceScaleOf']): string[] {

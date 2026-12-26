@@ -35,7 +35,7 @@ const ROWS: readonly Row[] = [
   { paths: /^symbol\.digits$/, journal: 'a price scale’s decimals: 0–8', holds: [0, 8] },
   { paths: /^symbol\.price_scale$/, journal: 'PriceScaleSchema: 1 to 10^8', holds: [1, 100_000_000] },
   {
-    paths: /^(?!risk\.).*\.(bid|ask|open|high|low|close|entry|stop|target|avg_exit|structural_cancel|level|cancel_price|price)$/,
+    paths: /^(?!risk\.).*\.(bid|ask|open|high|low|close|entry|stop|target|target2|avg_exit|structural_cancel|level|cancel_price|price)$/,
     journal: 'ScaledPriceSchema (any positive safe integer) at any PriceScaleSchema', holds: ['9007199254740991', '90071992.54740991', '0.00000001', '3681.42'],
   },
   { paths: /^(bars\.rows|day\.live_orders|risk\.trades\.(n|max))$/, journal: 'a count', holds: [0, MAX] },

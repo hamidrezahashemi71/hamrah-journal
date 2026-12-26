@@ -7,6 +7,7 @@ import type { Card } from '../../shared/schemas/card.ts'
 import { isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { MAIN_PLAY_NAME, NO_SETUP_ID, type Setup } from '../../shared/schemas/setup.ts'
 import type { PlanFacts, Played } from '../../shared/scan/facts.ts'
+import { hasTwoParts, secondHalfOf } from '../../shared/schemas/plan-parts.ts'
 import type { Db } from '../db/connection.ts'
 import { isPlan } from '../domain/day-review/input.ts'
 import { writtenOffsetOf } from '../plan-lapse/pass.ts'
@@ -37,8 +38,23 @@ export function openPlansOf(db: Db, account: Account, spot: { readonly nowMs: nu
       play: plan.setup_id === null ? null : (plays.get(plan.setup_id) ?? null), planSource: plan.plan_source,
       fromSignalBrokerTime: signalTimes.get(plan.id) ?? null, writtenAtMs: Date.parse(plan.created_at),
       executor: order === null ? null : executorOf(order, priceScale, spot.nowMs),
+      target2Scaled: plan.target2_price_scaled, halves: halvesOf(plan, order, own, priceScale, spot.nowMs),
     }]
   })
+}
+
+/** A two-target plan's halves (PLAN-PARTS-2, D-1244), each with its order of the send `order` is of; a plan sent as one order has none by half. A plan sent as two that has lost its second target since keeps both orders, that half's target unknown. */
+function halvesOf(plan: Card, order: ExecutorOrder | null, own: readonly ExecutorOrder[], priceScale: number | null, nowMs: number): PlanFacts['halves'] {
+  if (!hasTwoParts(plan) && (order === null || order.part === null)) return null
+  const send = order === null ? null : (order.part_of ?? order.id)
+  const orderOf = (half: 1 | 2) => {
+    const sent = own.find((one) => one.part === half && (one.part_of ?? one.id) === send)
+    return sent === undefined ? null : executorOf(sent, priceScale, nowMs)
+  }
+  return [
+    { half: 1, targetScaled: plan.target_price_scaled, lotsHundredths: plan.part1_lots_hundredths, executor: orderOf(1) },
+    { half: 2, targetScaled: plan.target2_price_scaled, lotsHundredths: secondHalfOf(plan), executor: orderOf(2) },
+  ]
 }
 
 /** Each play by its id: its name and version — the built-in «Main» by its name alone (HOUG-1, D-1026). */

@@ -7,6 +7,7 @@ import { DirectionSchema, ScaledPriceSchema, SymbolSchema } from '../../shared/s
 import type { Db } from '../db/connection.ts'
 import { isTrade } from '../domain/day-review/input.ts'
 import { breakoutsOfCards } from '../repository/breakout-snapshots.ts'
+import { partsOfPositions } from '../repository/executor-parts.ts'
 import { firstValuesOfCards, type FirstValues } from '../repository/day-plans.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
@@ -35,8 +36,9 @@ export function suspectsOfDay(db: Db, accountId: string, dayCards: readonly Card
     const first = firsts.get(plan.id)
     return [plan.id, { sources: plan.plan_sources, firstSaved: first === undefined ? null : firstSavedOf(first), stamp: stamps.get(plan.id) ?? null }]
   }))
+  const partOf = partsOfPositions(db, accountId)
   return mistakeSuspects({
-    trades,
+    trades: trades.map((trade) => ({ ...trade, order_part: trade.mt5_position_ticket === null ? null : (partOf.get(trade.mt5_position_ticket) ?? null) })),
     closes: held.settlements,
     plans,
     kHundredths: getGuardSettings(db, accountId).entry_far_atr_hundredths,
@@ -60,5 +62,6 @@ function firstSavedOf(first: FirstValues): FirstSavedPlan {
     entry_scaled: price('entry_price_scaled'),
     stop_scaled: price('stop_price_scaled'),
     target_scaled: price('target_price_scaled'),
+    target2_scaled: price('target2_price_scaled'),
   }
 }

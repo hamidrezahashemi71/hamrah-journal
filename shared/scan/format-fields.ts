@@ -21,11 +21,15 @@ const [LIVE, NOT_CONNECTED, ENDED] = SCAN_STATUSES
 const under = (prefix: string, fields: readonly DocField[]): DocField[] => fields.map(([path, says]) => [`${prefix}.${path}`, says])
 
 const PLAY: readonly DocField[] = [['play', 'the play it is under, or null'], ['play.name', 'the play’s name, as the journal’s plays list holds it'], ['play.version', 'the play’s version label, or null for the journal’s built-in play, which has none']]
+const ORDER: readonly DocField[] = [
+  ['status', 'the order’s state in the journal’s ledger'], ['order_ticket', 'ORDER:<n>, or null'], ['expires_broker', 'a broker time, or null'], ['cancel_price', 'a price, or null'],
+  ['may_be_live', 'true when the order is, or may be, in MetaTrader'],
+]
 const CEILING: readonly DocField[] = [['limit', 'money: the limit'], ['used', 'money: used of it now'], ['room', 'money: left under it if every open position stops out; null while the open risk is unknown']]
 
 export const STATE_FIELDS: readonly DocField[] = [
   ['format', '"hamrah-market-snapshot": what this file is'],
-  ['schema', 'an integer, 1: rises by one on any change of this file’s or bars.csv’s shape'],
+  ['schema', 'an integer, 2: rises by one on any change of this file’s or bars.csv’s shape'],
   ['mode', '"WORK": the journal’s own; the simulator never writes'],
   ['status', oneOf(SCAN_STATUSES)],
   ['status_reason', `null when ${LIVE}; ${oneOf(NOT_CONNECTED_REASONS)} when ${NOT_CONNECTED}; ${oneOf(ENDED_REASONS)} when ${ENDED}`],
@@ -92,14 +96,17 @@ export const STATE_FIELDS: readonly DocField[] = [
   ['plans', 'each open #plan of the account'],
   ...under('plans[]', [
     ['ref', 'its code'], ['symbol', 'its symbol'], ['side', 'LONG or SHORT'], ['entry_type', 'its entry type, or null'], ['order_type', 'MARKET, STOP or LIMIT, or null'],
-    ['entry', 'a price, or null'], ['stop', 'a price, or null'], ['target', 'a price, or null'], ['lots', 'lots with two decimals, or null'],
+    ['entry', 'a price, or null'], ['stop', 'a price, or null'], ['target', 'a price, or null; of a plan with two targets, the first half’s'], ['lots', 'lots with two decimals, or null; of a plan with two targets, both halves together'],
     ['risk_pct', 'a percent with two decimals, or null'], ['expiry_broker', 'a broker time, or null'], ['structural_cancel', 'a price, or null'],
     ['invalidation', 'null, or the rule that ends it'], ['invalidation.kind', 'M5_CLOSE_BEYOND or TRADES_BEYOND'], ['invalidation.level', 'a price'],
     ...PLAY,
     ['origin', 'where it came from'], ['origin.plan_source', 'PENDING_ORDER, OPEN_POSITION, or null'], ['origin.from_signal_broker', 'a broker time: the shadow signal it was made from, or null'],
     ['written_at', 'an instant'],
-    ['executor', 'null, or the order sent from it'], ['executor.status', 'the order’s state in the journal’s ledger'], ['executor.order_ticket', 'ORDER:<n>, or null'],
-    ['executor.expires_broker', 'a broker time, or null'], ['executor.cancel_price', 'a price, or null'], ['executor.may_be_live', 'true when the order is, or may be, in MetaTrader'],
+    ['executor', 'null, or the order sent from it; of a plan with two targets, one of its two orders: read halves'], ...under('executor', ORDER),
+    ['target2', 'a price: the second half’s target; null for a plan with one target'],
+    ['halves', 'null for a plan of one target sent as one order; else its two halves, each its own order in MetaTrader'],
+    ['halves[].half', '1 or 2'], ['halves[].target', 'a price, or null'], ['halves[].lots', 'lots with two decimals, or null'],
+    ['halves[].executor', 'null, or the order sent for this half'], ...under('halves[].executor', ORDER),
   ]),
   ['positions', `each open position MetaTrader reported; null unless ${LIVE}`],
   ...under('positions[]', [

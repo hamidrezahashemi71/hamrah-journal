@@ -55,6 +55,7 @@ export function qualityInput(db: Db, accountId: string, day: string, brokerOffse
       entry_scaled: num(value('entry_price_scaled')),
       stop_scaled: num(value('stop_price_scaled')),
       target_scaled: num(value('target_price_scaled')),
+      target2_scaled: num(value('target2_price_scaled')),
       grade: str(value('grade')),
       entry_type: str(value('entry_type')),
       family: card.plan_sources?.family ?? null,

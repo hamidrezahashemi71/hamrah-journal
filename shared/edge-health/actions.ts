@@ -87,6 +87,8 @@ export function actionsOf(signals: readonly ActionSignal[], facts: ActionFacts, 
   for (const signal of ordered) {
     const plan = facts.plans.get(signal.id)
     const trade = plan === undefined ? undefined : facts.trades.find((one) => one.from_plan_card_id === plan.card_id)
+    // Every trade of the plan is this signal's, the first one named: a two-target plan's second half is no other signal's (D-1244).
+    for (const one of facts.trades) if (plan !== undefined && one.from_plan_card_id === plan.card_id) claimed.add(one.id)
     if (trade !== undefined) take(signal, trade.id)
     else if (plan?.filled === true) take(signal, null)
   }
