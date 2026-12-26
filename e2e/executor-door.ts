@@ -7,13 +7,14 @@ import { Hono } from 'hono'
 
 import { openDb } from '../server/db/connection.ts'
 import { dataPathsOf } from '../server/db/paths.ts'
+import { NoBrokerClock } from '../server/executor/cancel.ts'
 import { createExecFiles } from '../server/executor/exec-files.ts'
 import { createExecutorPass } from '../server/executor/pass.ts'
 import { createExecutorTokenStore } from '../server/executor/token-store.ts'
 import { executorRoutes } from '../server/http/executor-routes.ts'
 import type { JudgedDay } from '../server/live/judged-day.ts'
 import { recordOffset } from '../server/repository/broker-clock-offsets.ts'
-import { listOrdersOfPlan } from '../server/repository/executor-orders.ts'
+import { getExecutorOrder, listOrdersOfPlan } from '../server/repository/executor-orders.ts'
 import { autoRecord } from '../server/live/auto-record.ts'
 import { getAccount } from '../server/repository/accounts.ts'
 import { NO_QUOTES } from '../server/terminal/quote-source.ts'
@@ -36,6 +37,10 @@ import type { ExecutorOrder } from '../shared/schemas/executor-order.ts'
  * The clock is noon on the broker's clock, UTC+3, of `day` — so no run is near a rollover, whatever the hour — **and the page is put
  * on it too**: it judges a cancel's wait and an order's expiry by its own clock, so on the real one both were long over in a run
  * after noon (red at 13:55 Tehran, 2026-12-26, green the same morning).
+ *
+ * **The pass reads the whole journal, and a shard's holds other specs' orders**: `plan-executor.spec.ts` leaves one placed on an
+ * account whose clock was never measured. The server reports that and goes on; so does this door — a report on an order of its
+ * own account, or of any other kind, still fails the test (red in the gate of 2026-12-26, green alone).
  */
 export interface ExecutorDoor {
   /** The request files on disk, in their ids' order. */
@@ -73,6 +78,8 @@ export async function openExecutorDoor(page: Page, { accountId, login, day, root
     db, files: createExecFiles({ folder, override: true }), token, judgedOf: (id: string) => (id === accountId ? judged : null), now: () => now,
     randomBytes: (size: number) => crypto.getRandomValues(new Uint8Array(size)), quotes: NO_QUOTES, terminal: flatTerminal(login),
   }
+  const ofAnotherAccount = (cause: unknown): boolean =>
+    cause instanceof NoBrokerClock && cause.orderIds.every((id) => { const owner = getExecutorOrder(db, id)?.account_id; return owner !== undefined && owner !== accountId })
   await page.clock.setFixedTime(now)
   const app = new Hono().route('/api/executor', executorRoutes(deps))
   await page.route('**/api/executor/**', async (route) => {
@@ -87,7 +94,7 @@ export async function openExecutorDoor(page: Page, { accountId, login, day, root
     orders: (planId) => listOrdersOfPlan(db, planId),
     answers(order, n, ack) {
       fs.writeFileSync(path.join(folder, `ack-${String(login)}-${order.id}-${String(n)}.txt`), formatAck({ ...BLANK, id: order.id, at_broker: `${day}T12:00:05`, ...ack }))
-      createExecutorPass({ ...deps, report: (cause) => { throw cause instanceof Error ? cause : new Error(String(cause)) } }).tick()
+      createExecutorPass({ ...deps, report: (cause) => { if (!ofAnotherAccount(cause)) throw cause instanceof Error ? cause : new Error(String(cause)) } }).tick()
     },
     records(deals) {
       const account = getAccount(db, accountId)
