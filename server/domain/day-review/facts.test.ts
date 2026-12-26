@@ -191,6 +191,15 @@ describe('a day’s facts', () => {
     expect(planOutcome(one, [close('TARGET', 100), close('TARGET', 100)])).toBe('target')
   })
 
+  /** PLAN-PARTS-2: the plan's outcome is the whole plan's — never the first half's while the second runs, nor one target's word for both. */
+  it('reads a two-target plan’s outcome from both its trades', () => {
+    const halves = [{ id: 'one', volume_lots_hundredths: 9 }, { id: 'two', volume_lots_hundredths: 8 }]
+    const close = (settles_card_id: string, exit_reason: Card['exit_reason'], closed_volume_lots_hundredths: number) => ({ settles_card_id, exit_reason, closed_volume_lots_hundredths })
+    expect(planOutcome(halves, [close('one', 'TARGET', 9)])).toBe('open')
+    expect(planOutcome(halves, [close('one', 'TARGET', 9), close('two', 'STOP', 8)])).toBe('mixed')
+    expect(planOutcome(halves, [close('one', 'TARGET', 9), close('two', 'TARGET', 8)])).toBe('target')
+  })
+
   it('place each entry inside or outside his allowed hours by the minute on the card', () => {
     const settings = { allowed_from_minute: 10 * 60, allowed_to_minute: 19 * 60 }
     const { time, trades } = dayFacts(input({

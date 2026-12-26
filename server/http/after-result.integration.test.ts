@@ -167,6 +167,40 @@ describe('trades that closed together (UX-12 item 8)', () => {
     })
   })
 
+  /**
+   * PLAN-PARTS-2 (D-1241): a two-target plan's halves are both leg 1 of one pyramid. Red-proof, this file alone: a position taken
+   * by its ticket alone (`positionKey`) — the first half's close asked while the second was still open.
+   */
+  it('asks once for a two-target plan’s halves, when the second has closed too, and one answer is written to both', async () => {
+    const accountId = await account()
+    const plan = synced(makeCard(accountId, { kind: 'PLAN', symbol: 'XAUUSD', direction: 'LONG', day: DAY, entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 416_000, volume_lots_hundredths: 17, target2_price_scaled: 418_000, part1_lots_hundredths: 9 }))
+    const half = (number: number, lots: number) => trade(accountId, { mt5_ticket: `DEAL:${String(number)}`, pyramid_id: 'DEAL:7401', leg_index: 1, volume_lots_hundredths: lots, from_plan_card_id: plan.id })
+    const [half1, half2] = [half(7401, 9), half(7402, 8)]
+    close(accountId, half1.id, '13:09', 9)
+    expect(asked(await pending(accountId)), 'the second half is still open').toEqual([])
+    const last = close(accountId, half2.id, '13:40', 8)
+    const read = await pending(accountId)
+    expect(asked(read)).toEqual([[last.id, half1.id]])
+    expect(read.results[0]).toMatchObject({ plan_card_id: plan.id, legs: [{ trade_card_id: half1.id }, { trade_card_id: half2.id }] })
+    expect((await send('POST', `/api/cards/${half1.id}/adherence`, { plan_adherence: 'YES', together: [half2.id] })).status).toBe(200)
+    expect(adherenceOf(half1, half2)).toEqual(['YES', 'YES'])
+  })
+
+  /** As it is, named in the queue for his ruling: a half filled after the first has closed is a position of its own. */
+  it('a half that filled after the first had closed is asked at its own close — two results of one plan, which take one answer together', async () => {
+    const accountId = await account()
+    const plan = synced(makeCard(accountId, { kind: 'PLAN', day: DAY }))
+    const half = (number: number) => trade(accountId, { mt5_ticket: `DEAL:${String(number)}`, pyramid_id: `DEAL:${String(number)}`, leg_index: 1, volume_lots_hundredths: 9, from_plan_card_id: plan.id })
+    const half1 = half(7411)
+    const first = close(accountId, half1.id, '13:09', 9)
+    expect(asked(await pending(accountId))).toEqual([[first.id, half1.id]])
+    const half2 = half(7412)
+    const last = close(accountId, half2.id, '13:40', 9)
+    expect(asked(await pending(accountId))).toEqual([[first.id, half1.id], [last.id, half2.id]])
+    expect((await send('POST', `/api/cards/${half1.id}/adherence`, { plan_adherence: 'YES', together: [half2.id] })).status).toBe(200)
+    expect(adherenceOf(half1, half2)).toEqual(['YES', 'YES'])
+  })
+
   it('writes each answer to both legs at once — one revision each — and then asks nothing', async () => {
     const accountId = await account()
     const { leg1, leg2 } = twoTargets(accountId)
