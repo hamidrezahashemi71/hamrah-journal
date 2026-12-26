@@ -6906,7 +6906,7 @@ English is the source (O4). `client/features/plan-executor/locale/` (`halves`). 
 | 1 | `halves.line` | the card's status line, one a half; the folded row's ended mark | First half: … / Second half: … | نیمهٔ اول: … / نیمهٔ دوم: … |
 | 2 | `halves.noEdit` | the card, under a live two-target order, in place of «تغییر شرط‌های لغو» | To change the conditions, cancel the order and send it again. | برای تغییر شرط‌ها، سفارش را لغو و دوباره ارسال کنید. |
 
-## 186. SIZE-CEIL-1 — the four figures of a new plan's ceiling in «قوانین روز» (D-1251) — **PROPOSED** (GATE 4b session 1, 2026-12-26)
+## 186. SIZE-CEIL-1 — the four figures of a new plan's ceiling in «قوانین روز» (D-1251) — **APPROVED** (GATE 4b session 2’s prompt, 2026-12-26), rows 4, 5, 7 and 8 in his wording
 
 English is the source (O4). `client/features/day-rules/locale/` (`ceiling`).
 
@@ -6915,11 +6915,11 @@ English is the source (O4). `client/features/day-rules/locale/` (`ceiling`).
 | 1 | `plan_min_bp.label` | «قوانین روز»: the box’s label | Least risk for a new plan (%) | کمترین ریسک برای پلن تازه (%) |
 | 2 | `plan_min_bp.hint` | its «ⓘ» line | Of the balance at the start of the broker’s day. When the ceiling is below this, there is no new plan. Empty is off. | از موجودی اول روز بروکر. اگر سقف ریسک از این کمتر شود، پلن تازه‌ای در کار نیست. خالی یعنی غیرفعال. |
 | 3 | `plan_min_bp.error` | under it, for a figure it refuses | Enter a percentage from 0.01 to 100.00, like 0.10 — or leave it empty to switch it off. | درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 0.10 — یا برای غیرفعال کردن خالی بگذارید. |
-| 4 | `day_stop_losses.label` | «قوانین روز»: the box’s label | Losing trades that end the day for new plans | تعداد ضررهایی که روز را برای پلن تازه تمام می‌کند |
-| 5 | `day_stop_losses.hint` | its «ⓘ» line | Counted over the broker’s day, on every symbol. The two halves of one plan count once. Empty is off. | در روز بروکر و روی همهٔ نمادها شمرده می‌شود. دو نیمهٔ یک پلن یک ضرر حساب می‌شود. خالی یعنی غیرفعال. |
+| 4 | `day_stop_losses.label` | «قوانین روز»: the box’s label | Losing trades that end the day for new plans | تعداد معامله‌های زیان‌ده که روز را برای پلن تازه تمام می‌کند |
+| 5 | `day_stop_losses.hint` | its «ⓘ» line | Counted over the broker’s day, on every symbol. The two halves of one plan that close together count once (the next box). Empty is off. | در روز بروکر و روی همهٔ نمادها شمرده می‌شود. دو نیمهٔ یک پلن که با هم بسته شوند یک بار حساب می‌شوند (کادر بعد). خالی یعنی غیرفعال. |
 | 6 | `day_stop_losses.error` | under it, for a figure it refuses | Enter a whole number from 1 to 99, like 2 — or leave it empty to switch it off. | یک عدد صحیح بین 1 و 99 وارد کنید، مثلاً 2 — یا برای غیرفعال کردن خالی بگذارید. |
-| 7 | `day_stop_group_seconds.label` | «قوانین روز»: the box’s label | Two losses count as one when they close within (seconds) | دو ضرر با این فاصله یکی حساب می‌شود (ثانیه) |
-| 8 | `day_stop_group_seconds.hint` | its «ⓘ» line | Only for losing trades of one symbol and one direction. 0 counts each one on its own. | فقط برای ضررهای یک نماد و یک جهت. 0 یعنی هر ضرر جدا شمرده می‌شود. |
+| 7 | `day_stop_group_seconds.label` | «قوانین روز»: the box’s label | Two losses count as one when they close within (seconds) | دو معاملهٔ زیان‌ده با این فاصله یکی حساب می‌شود (ثانیه) |
+| 8 | `day_stop_group_seconds.hint` | its «ⓘ» line | Only for losing trades of one symbol and one direction. 0 counts each one on its own. | فقط برای معامله‌های زیان‌ده یک نماد و یک جهت. 0 یعنی هر کدام جدا شمرده می‌شود. |
 | 9 | `day_stop_group_seconds.error` | under it, for a figure it refuses | Enter a whole number from 0 to 3600, like 60. | یک عدد صحیح بین 0 و 3600 وارد کنید، مثلاً 60. |
 | 10 | `week_kill_r_hundredths.label` | «قوانین روز»: the box’s label | Weekly loss that stops a symbol (R) | ضرر هفتگی که نماد را متوقف می‌کند (R) |
 | 11 | `week_kill_r_hundredths.hint` | its «ⓘ» line | When a symbol’s week reaches minus this many R, it takes no new plan until Monday, 00:00 broker. Empty is off. | وقتی هفتهٔ یک نماد به منفی این مقدار R برسد، تا دوشنبه 00:00 بروکر پلن تازه نمی‌گیرد. خالی یعنی غیرفعال. |

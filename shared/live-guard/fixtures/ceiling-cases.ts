@@ -12,13 +12,14 @@ import { deal, facts, position } from '../test-facts.ts'
  * read into the pure ceiling's input here, so the two are judged on one day.
  *
  * Every account: the day's start 10,000.00 unless a case says another; XAUUSD 1.00 % a trade and 1.50 % a day, US500 0.50 %
- * and 1.50 %; the account's day 3.00 %; open risk 2.00 %; the four figures of 0097 at their defaults.
+ * (and SPX500, its other broker's name) and 1.50 %; the account's day 3.00 %; open risk 2.00 %; the four figures of 0097 at their defaults.
  */
 export const CEILING_SOD_MINOR = 1_000_000
 export const CEILING_LIMITS = { daily_loss_max_bp: 300, risk_pct_max_bp: 200, prop_open_risk_max_bp: 200 } as const
 export const CEILING_INSTRUMENTS = {
   XAUUSD: { price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, risk_per_trade_bp: 100, day_loss_max_bp: 150 },
   US500: { price_scale: 100, value_per_unit_minor: 100, lot_step: 1, min_lot: 1, risk_per_trade_bp: 50, day_loss_max_bp: 150 },
+  SPX500: { price_scale: 100, value_per_unit_minor: 1_000, lot_step: 1, min_lot: 1, risk_per_trade_bp: 50, day_loss_max_bp: 150 },
   US30: { price_scale: 10, value_per_unit_minor: 100, lot_step: 1, min_lot: 1, risk_per_trade_bp: null, day_loss_max_bp: null },
 } as const satisfies Record<string, GuardInstrument>
 export type CeilingSymbol = keyof typeof CEILING_INSTRUMENTS
@@ -61,9 +62,13 @@ export interface CeilingCase {
   readonly drawdown?: true
   /** The journal has not read MetaTrader today: its newest day-start row is the day before's. */
   readonly stale?: true
-  /** The account defines US30, with no frame of his. */
-  readonly us30?: true
+  /** What the account defines, when not `CEILING_SYMBOLS`. */
+  readonly symbols?: readonly CeilingSymbol[]
 }
+
+/** What an account defines unless its case says another. */
+export const CEILING_SYMBOLS: readonly CeilingSymbol[] = ['XAUUSD', 'US500']
+export const symbolsOf = (one: CeilingCase): readonly CeilingSymbol[] => one.symbols ?? CEILING_SYMBOLS
 
 export const LOTS_HUNDREDTHS = 100
 const xau = (direction: 'LONG' | 'SHORT', at: string, net_minor: number, r_hundredths: number, more: Partial<CaseTrade> = {}): CaseTrade =>
@@ -95,7 +100,7 @@ export const CEILING_CASES: readonly CeilingCase[] = [
   { id: 'CEIL D3', what: 'a position with no stop: the script counts 0, the journal does not know', trades: [{ symbol: 'XAUUSD', direction: 'LONG', opened: '08:00:00', risk_minor: null, commission_minor: 0 }] },
   { id: 'CEIL D4', what: 'an order SENT and not yet answered: the journal counts it', orders: [{ symbol: 'XAUUSD', direction: 'LONG', status: 'SENT', risk_minor: 18_000 }] },
   {
-    id: 'CEIL D6', what: 'a symbol with no frame of his: the script takes 0.50, the journal none', us30: true,
+    id: 'CEIL D6', what: 'a symbol with no frame of his: the script takes 0.50, the journal none', symbols: ['XAUUSD', 'US500', 'US30'],
     trades: [{ symbol: 'US30', direction: 'LONG', opened: '08:00:00', closed: { at: '09:00:00', net_minor: 1_000, r_hundredths: 20 }, risk_minor: 5_000, commission_minor: 0 }],
   },
   {
@@ -106,11 +111,12 @@ export const CEILING_CASES: readonly CeilingCase[] = [
     id: 'CEIL D8', what: 'a trade closed in part: the script reads it closed, the journal counts what is still open',
     trades: [{ symbol: 'XAUUSD', direction: 'LONG', opened: '08:00:00', closed: { at: '09:00:00', net_minor: 5_000, r_hundredths: 14 }, risk_minor: 36_000, commission_minor: 0, open_hundredths: 50 }],
   },
+  { id: 'CEIL SP', what: 'an account with XAUUSD and SPX500, on a flat day: each frame binds', symbols: ['XAUUSD', 'SPX500'] },
   { id: 'CEIL ST', what: 'a stale day: the journal has not read MetaTrader today', stale: true },
 ]
 
 /** All a case is made of, as one text: the golden keeps its SHA-256, so a changed case needs a new run of the script. */
-export const ceilingCasesText = (): string => JSON.stringify([CEILING_SOD_MINOR, CEILING_LIMITS, CEILING_INSTRUMENTS, LOTS_HUNDREDTHS, CEILING_CASES])
+export const ceilingCasesText = (): string => JSON.stringify([CEILING_SOD_MINOR, CEILING_LIMITS, CEILING_INSTRUMENTS, CEILING_SYMBOLS, LOTS_HUNDREDTHS, CEILING_CASES])
 
 /** The entry and the stop that put `risk_minor` at risk on one lot: what a card and a position hold. */
 export function pricesOf(trade: CaseTrade): { readonly entry_scaled: number; readonly stop_scaled: number | null } {
@@ -153,11 +159,10 @@ export function ceilingInputOf(one: CeilingCase, dayStart: number): CeilingInput
     })
   })
   const { prop_open_risk_max_bp, ...limits } = CEILING_LIMITS
-  const { US30, ...framed } = CEILING_INSTRUMENTS
   const judged = {
     ...facts({
       sod_minor: one.sod_minor ?? CEILING_SOD_MINOR, deals, positions, limits, settings: { prop_open_risk_max_bp },
-      instruments: new Map<string, GuardInstrument>(Object.entries(one.us30 === true ? { ...framed, US30 } : framed)),
+      instruments: new Map<string, GuardInstrument>(symbolsOf(one).map((symbol) => [symbol, CEILING_INSTRUMENTS[symbol]])),
       ...(one.stale === true ? { today: 'unread' as const } : {}),
       // R8 at 3 %: a peak 400.00 above the day's start is past it.
       ...(one.drawdown === true ? { history: { pnl_minor: 0, peak_pnl_minor: 40_000 } } : {}),

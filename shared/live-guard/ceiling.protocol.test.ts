@@ -27,7 +27,7 @@ interface Golden {
 }
 const golden = JSON.parse(readFileSync(new URL('./fixtures/ceiling-day.golden.json', import.meta.url), 'utf8')) as Golden
 const DAY = brokerMidnight(golden.broker_day)
-const SYMBOLS = ['XAUUSD', 'US500', 'US30'] as const
+const SYMBOLS = ['XAUUSD', 'US500', 'SPX500', 'US30'] as const
 
 const LIMITS: Readonly<Record<string, string>> = { 'frame risk': 'FRAME', 'symbol day room': 'SYMBOL_DAY', 'account day room': 'ACCOUNT_DAY', 'open-risk room': 'OPEN_RISK' }
 /** `-1.30` or `1,234.50` as its hundredths: the script prints two places, always. */

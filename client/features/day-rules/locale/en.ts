@@ -42,7 +42,7 @@ const en = {
       },
       day_stop_losses: {
         label: 'Losing trades that end the day for new plans',
-        hint: 'Counted over the broker’s day, on every symbol. The two halves of one plan count once. Empty is off.',
+        hint: 'Counted over the broker’s day, on every symbol. The two halves of one plan that close together count once (the next box). Empty is off.',
         error: 'Enter a whole number from 1 to 99, like 2 — or leave it empty to switch it off.',
       },
       day_stop_group_seconds: {

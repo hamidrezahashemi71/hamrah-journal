@@ -4,8 +4,8 @@ import path from 'node:path'
 import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { brokerDayOfUnix, brokerDayStart, brokerMidnight, brokerNowUnix, DAY_SECONDS, utcOfBrokerUnix } from '../../shared/broker-day.ts'
 import {
-  brokerUnixOf, CEILING_CASES, CEILING_INSTRUMENTS, CEILING_LIMITS, CEILING_SOD_MINOR, LOTS_HUNDREDTHS, pricesOf,
-  type CaseOrder, type CaseTrade, type CeilingCase, type CeilingSymbol,
+  brokerUnixOf, CEILING_CASES, CEILING_INSTRUMENTS, CEILING_LIMITS, CEILING_SOD_MINOR, LOTS_HUNDREDTHS, pricesOf, symbolsOf,
+  type CaseOrder, type CaseTrade, type CeilingCase,
 } from '../../shared/live-guard/fixtures/ceiling-cases.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { openDb, type Db } from '../db/connection.ts'
@@ -39,8 +39,7 @@ export function seedCeilingCase(db: Db, one: CeilingCase, dayStart: number): str
   const { prop_open_risk_max_bp, ...limits } = CEILING_LIMITS
   const { id: accountId } = createAccount(db, makeAccount({ name: one.id, initial_balance_minor: sod, mt5_account_number: login, ...limits }))
   saveGuardSettings(db, accountId, { ...DEFAULT_GUARD_SETTINGS, prop_open_risk_max_bp }, at)
-  for (const symbol of Object.keys(CEILING_INSTRUMENTS) as CeilingSymbol[]) {
-    if (symbol === 'US30' && one.us30 !== true) continue
+  for (const symbol of symbolsOf(one)) {
     defineInstrument(db, { account_id: accountId, symbol, ...CEILING_INSTRUMENTS[symbol], value_source: 'SEEDED', ...NO_EVIDENCE, ...NO_READING, created_at: at, updated_at: at })
   }
   recordOffset(db, { account_id: accountId, login, broker_day: day, offset_minutes: BROKER_OFFSET_MINUTES, measured_at: at })
