@@ -162,9 +162,14 @@ export function dayBudget(facts: GuardFacts, figures: DayFigures | null): DayBud
  * by it, a pyramid's first leg is sized by it. Null when neither limit is set.
  */
 export function perTradeRiskMinor(facts: GuardFacts, figures: DayFigures, drawdown: Drawdown | null, symbol: string | null): number | null {
+  const limitBp = perTradeRiskBp(facts, drawdown, symbol)
+  return limitBp === null ? null : riskBudgetMinor(limitBp, figures.balance_at_day_start_minor)
+}
+
+/** The same limit as a share, R8's halving in it: a new plan's ceiling compares it with its other terms (SIZE-CEIL-1, D-1252). */
+export function perTradeRiskBp(facts: GuardFacts, drawdown: Drawdown | null, symbol: string | null): number | null {
   const limitBp = effectiveRiskBp(symbolRiskBp(facts.instruments, symbol), facts.limits.risk_pct_max_bp)
-  if (limitBp === null) return null
-  return riskBudgetMinor(drawdown?.active === true ? Math.floor(limitBp / 2) : limitBp, figures.balance_at_day_start_minor)
+  return limitBp !== null && drawdown?.active === true ? Math.floor(limitBp / 2) : limitBp
 }
 
 /** What a position's stop would book at a signed distance from its entry: positive is the profit side. */

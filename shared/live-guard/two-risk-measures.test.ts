@@ -44,6 +44,7 @@ const LIVE_READERS: Readonly<Record<string, string>> = {
   'shared/live-guard/r10-r12-pyramid.ts': 'R11 — a leg’s live risk against its formula, stored on no card',
   'shared/live-guard/sizing-status.ts': 'the sizing panel’s figures, carried on the guard’s status',
   'client/features/sizing/sizingAnswer.ts': 'the sizing panel — sizes the next entry from the room, and writes nothing',
+  'shared/live-guard/ceiling.ts': 'the most a new plan may risk (SIZE-CEIL-1, D-1252) — the frame and what is left of the open risk, for the status alone; writes no card',
   'shared/live-guard/prop.ts': 'the prop firm’s limits (PROP-1) — the open risk the budget sums, judged against the firm’s figure, stored on no card',
   'client/features/sizing/ceilingCap.ts': 'the firm’s ceilings (PROP-2) — sizes a leg in each ceiling’s room as the panel does, and writes nothing',
   'shared/executor/send-gates.ts': 'S4–S5 (EXEC-1) — the plan’s risk with its exit cost, as the panel reserves it, against the rooms; writes no card',
