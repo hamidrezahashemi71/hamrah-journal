@@ -1,4 +1,4 @@
-import { pyramidsOf, type PyramidLeg } from './pyramids.ts'
+import { pyramidsOf, type OrderPairs, type PyramidLeg } from './pyramids.ts'
 import type { DayOrderRefusal } from './schemas/day-order.ts'
 import type { DealsSnapshot } from './schemas/deal.ts'
 import type { Ticket } from './schemas/primitives.ts'
@@ -37,9 +37,9 @@ export function tradeStampsOf(snapshot: DealsSnapshot): { readonly broker_time_u
  * earlier leg: numbering the others without it would write a wrong leg on a `#trade`. Unknown, never guessed
  * (`pyramids.ts`).
  */
-export function pyramidsWhereReadable(snapshot: DealsSnapshot): ReadonlyMap<number, PyramidLeg> {
+export function pyramidsWhereReadable(snapshot: DealsSnapshot, pairs?: OrderPairs): ReadonlyMap<number, PyramidLeg> {
   const unreadable = new Set(snapshot.deals_refused.map((refusal) => refusal.symbol))
-  const legs = pyramidsOf(snapshot.deals)
+  const legs = pyramidsOf(snapshot.deals, pairs)
   if (unreadable.size === 0) return legs
   const symbolOf = new Map(snapshot.deals.map((deal) => [deal.position_id, deal.symbol]))
   return new Map([...legs].map(([position, leg]) => [position, unreadable.has(symbolOf.get(position) ?? '') ? { state: 'unknown' } : leg]))

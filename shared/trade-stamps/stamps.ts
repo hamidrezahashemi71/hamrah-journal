@@ -99,8 +99,8 @@ function positionsOf(trades: readonly StampCard[], offsets: readonly Measurement
   for (const trade of trades) groups.set(trade.pyramid_id ?? trade.id, [...(groups.get(trade.pyramid_id ?? trade.id) ?? []), trade])
   return [...groups.values()].flatMap((legs) => {
     const byFill = [...legs].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))
-    // Leg 1 by its mark; a pyramid whose leg 1 was not read is led by its earliest fill. A group is never empty.
-    const first = byFill.find(isFirstLeg) ?? byFill[0]
+    // Leg 1 by the deal that opened the pyramid — a two-target plan's halves are both leg 1 (D-1241) —, else by its mark; a pyramid whose leg 1 was not read is led by its earliest fill. A group is never empty.
+    const first = byFill.find((card) => card.mt5_ticket !== null && card.mt5_ticket === card.pyramid_id) ?? byFill.find(isFirstLeg) ?? byFill[0]
     return first === undefined ? [] : [{ first, firstWall: brokerWall(first, offsets), legs }]
   })
 }

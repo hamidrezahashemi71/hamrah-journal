@@ -34,6 +34,11 @@ describe('the closing result of a position', () => {
     expect(closing([trade('t1', 330)], parts)).toEqual({ r3: 't1' })
   })
 
+  it('names the half that opened the pyramid as the first of a two-target plan’s, whatever their ids (D-1241)', () => {
+    const halves = [trade('t1', 50, { mt5_ticket: 'DEAL:12', pyramid_id: 'DEAL:11', leg_index: 1 }), trade('t2', 50, { mt5_ticket: 'DEAL:11', pyramid_id: 'DEAL:11', leg_index: 1 })]
+    expect(closing(halves, [close('r1', 't2', '2026-11-19T10:00:00+03:30', 50), close('r2', 't1', '2026-11-19T10:20:00+03:30', 50)])).toEqual({ r2: 't2' })
+  })
+
   it('is a close that does not say its volume — it closes the position as far as this knows', () => {
     const parts = [close('r1', 't1', '2026-11-19T10:00:00+03:30', 165), close('r2', 't1', '2026-11-19T10:20:00+03:30', null)]
     expect(closing([trade('t1', 330)], parts)).toEqual({ r2: 't1' })

@@ -8,7 +8,7 @@ import { createAccount } from './accounts.ts'
 import { BY_OWNER } from './card-revisions.ts'
 import { createCard } from './cards.ts'
 import { insertExecutorOrder } from './executor-orders.ts'
-import { listExecutorTicketedPlans } from './executor-parts.ts'
+import { listExecutorTicketedPlans, listOrderPairs } from './executor-parts.ts'
 
 /**
  * **What the ledger lends the day sync for a two-target send** (PLAN-PARTS-2, D-1240): the plan once per half's ticket, of its
@@ -33,6 +33,19 @@ const order = (planId: string, id: string, minute: number, more: Partial<Executo
   last_ack_n: 1, created_at: `2026-10-06T06:${String(minute).padStart(2, '0')}:00.000Z`, updated_at: '2026-10-06T07:00:00.000Z', ...more,
 })
 const lent = () => listExecutorTicketedPlans(temp.db, accountId).map((plan) => [plan.id, plan.mt5_ticket])
+
+describe('the pairs of a login', () => {
+  it('every two-target send of this account on this login, its orders’ numbers as far as they are known — and no other’s', () => {
+    const plan = aPlan()
+    order(plan.id, 'a0000000', 5, { order_ticket: 'ORDER:70' })
+    order(plan.id, 'a0000001', 10, { order_ticket: 'ORDER:71', part: 1 })
+    order(plan.id, 'a0000002', 10, { status: 'SENT', part: 2, part_of: 'a0000001' })
+    order(plan.id, 'b0000001', 20, { login: LOGIN + 1, order_ticket: 'ORDER:71', part: 1 })
+    order(plan.id, 'b0000002', 20, { login: LOGIN + 1, order_ticket: 'ORDER:72', part: 2, part_of: 'b0000001' })
+    expect(listOrderPairs(temp.db, accountId, LOGIN)).toEqual([{ first: { id: 'a0000001', order_ticket: 'ORDER:71' }, second: { id: 'a0000002', order_ticket: null } }])
+    expect(listOrderPairs(temp.db, createAccount(temp.db, makeAccount({ name: 'another' })).id, LOGIN)).toEqual([])
+  })
+})
 
 describe('the tickets a plan is lent', () => {
   it('both halves’, the plan’s own card otherwise as it is', () => {

@@ -1,4 +1,5 @@
 import { DAY_SECONDS } from '../broker-day.ts'
+import type { OrderPairs } from '../pyramids.ts'
 import { sideOfDeal, type BalanceDeal, type Deal } from '../schemas/deal.ts'
 import { closedHistory } from './day-figures.ts'
 import { positionSubject, type ClosedHistory, type GuardFacts } from './facts.ts'
@@ -23,7 +24,7 @@ import { positionSubject, type ClosedHistory, type GuardFacts } from './facts.ts
  * is today's had no money when the day began, and its day is judged from its opening balance (`day-figures.ts`).
  */
 export function splitDay(
-  read: { readonly deals: readonly Deal[]; readonly balance_deals: readonly BalanceDeal[] },
+  read: { readonly deals: readonly Deal[]; readonly balance_deals: readonly BalanceDeal[]; readonly pairs?: OrderPairs },
   dayStartUnix: number,
   openTickets: ReadonlySet<string> = new Set(),
 ): { readonly history: ClosedHistory; readonly today: NonNullable<GuardFacts['today']> } {
@@ -41,6 +42,7 @@ export function splitDay(
         deal.broker_time_unix < dayStartUnix && sideOfDeal(deal.entry) === 'opening' && openTickets.has(positionSubject(deal.position_id))),
       dealsBefore: ordered.filter((deal) => deal.broker_time_unix < dayStartUnix && openSymbols.has(deal.symbol)),
       anythingBefore: ordered.some((deal) => deal.broker_time_unix < dayStartUnix) || read.balance_deals.some((row) => row.broker_time_unix < dayStartUnix),
+      ...(read.pairs === undefined ? {} : { pairs: read.pairs }),
     },
   }
 }

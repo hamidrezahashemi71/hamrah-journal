@@ -25,9 +25,13 @@ export type ClosingCard = Pick<Card, 'id' | 'occurred_at' | 'settles_card_id' | 
 /** The position a trade belongs to: its pyramid's id, else its own ticket — which leg 1 shares — else the card. */
 const positionKey = (trade: ClosingTrade): string => trade.pyramid_id ?? trade.mt5_ticket ?? trade.id
 
-/** Its legs in order, the first leg first: the lowest `leg_index` (a trade outside a pyramid counts as leg 1), then by id. */
+/**
+ * Its legs in order, the first leg first: the lowest `leg_index` (a trade outside a pyramid counts as leg 1), then the one whose
+ * deal opened the pyramid — a two-target plan's halves are both leg 1 (D-1241) —, then by id.
+ */
+const opened = (trade: ClosingTrade): boolean => trade.mt5_ticket !== null && trade.mt5_ticket === trade.pyramid_id
 const inLegOrder = <T extends ClosingTrade>(legs: readonly T[]): T[] =>
-  [...legs].sort((a, b) => (a.leg_index ?? 1) - (b.leg_index ?? 1) || a.id.localeCompare(b.id))
+  [...legs].sort((a, b) => (a.leg_index ?? 1) - (b.leg_index ?? 1) || Number(opened(b)) - Number(opened(a)) || a.id.localeCompare(b.id))
 
 const inTimeOrder = (a: ClosingCard, b: ClosingCard): number => Date.parse(a.occurred_at) - Date.parse(b.occurred_at) || a.id.localeCompare(b.id)
 

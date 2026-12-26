@@ -7,6 +7,8 @@ import type { DayOrder } from '../schemas/day-order.ts'
 import { orderTypesOfRead, type OrderType } from '../schemas/order-type.ts'
 import { sideOfDeal, type Deal } from '../schemas/deal.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
+import { otherHalfWritten } from './renumber.ts'
+import { orderPairsOf, unansweredHalves } from '../order-halves.ts'
 import { pyramidsWhereReadable, readRefusalsOf } from '../refused-deals.ts'
 import { planFillFor } from '../terminal-fill.ts'
 import { tradeFillFor } from '../trade-fill.ts'
@@ -97,8 +99,9 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   const held: HeldDeal[] = []
 
   const executorOrders = new Set(input.executorTickets)
+  const unanswered = unansweredHalves(input.orderPairs ?? [])
   for (const order of byStamp(snapshot.orders, (row) => row.setup_unix)) {
-    if (planKind === null) continue
+    if (planKind === null || unanswered.has(order.comment ?? '')) continue // a half's order is its plan's before the EA's answer is read too (D-1241)
     const pending = PendingTypeSchema.safeParse(order.placed_type)
     if (!pending.success) continue // a market order is an execution, never a plan (R-c, D-313)
     // The executor's order is its plan's (UX-9, D-1013): the newest send's are lent to the plan above; one before it ended before
@@ -161,7 +164,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
    * Which pyramid each position is a leg of, from every deal of the read — never only the day's, so a leg whose
    * pyramid began yesterday is still numbered (5L-B2). Unknown where the read does not hold the pyramid's first leg.
    */
-  const pyramids = pyramidsWhereReadable(snapshot) // unknown beside a deal the connector refused (D-518)
+  const pyramids = pyramidsWhereReadable(snapshot, orderPairsOf(input.orderPairs ?? [], snapshot.orders)) // unknown beside a deal the connector refused (D-518)
   const openedAt = new Map(snapshot.deals.filter((one) => sideOfDeal(one.entry) === 'opening').map((one) => [one.ticket, one.broker_time_unix]))
 
   for (const deal of byStamp(snapshot.deals, (row) => row.broker_time_unix)) {
@@ -206,7 +209,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
           ...orderTypeColumn(orderTypeOfDeal(deal.order)),
         },
         plan: planOf(fill, plans, planOrders), closure: null,
-        add: leg?.state === 'leg' && began !== undefined ? { leg_index: leg.leg_index, began_broker_time: brokerStampIso(began) } : null,
+        add: leg?.state === 'leg' && began !== undefined ? { leg_index: leg.leg_index, began_broker_time: brokerStampIso(began), ...otherHalfWritten(leg, deal.position_id, pyramids, input.ticketed) } : null,
       },
       { twin: twinOf(fill.seed, occurredAt, onDay(handTrades, day)), exact: false },
       deletedHolding(deletedTrades, [fill.mt5_ticket]),

@@ -723,6 +723,70 @@ describe('a #plan beside the entry', () => {
       expect([cardOf(HALF1.ticket), cardOf(HALF2.ticket)].map((trade) => trade.from_plan_card_id)).toEqual([plan.id, plan.id])
     })
 
+    /**
+     * **One leg, from the first look on** (D-1241): both cards at leg 1, both rows at leg 1 with the pair's allowance on the first, and
+     * both cards the plan's setup. The second case is the race: both filled before the journal read either answer, so the
+     * pair is known by the marks the EA wrote on the orders.
+     */
+    it.each([['answered', true], ['not answered yet', false]] as const)('writes both halves as one leg of one pyramid — %s', async (_, read) => {
+      saveGuardSettings(temp.db, accountId, { ...DEFAULT_GUARD_SETTINGS, budget_bp: 200 }, INSTANT)
+      const plan = planned({ volume_lots_hundredths: 10, setup_id: 'SP2L@1.0' })
+      pairSent(plan.id)
+      const guard = guardOn()
+      if (read) {
+        answered('a0000001', 'PLACED', 'ORDER:700000011')
+        answered('a0000002', 'PLACED', 'ORDER:700000012')
+      }
+      await seen(guard, BOTH_IN)
+      if (!read) {
+        answered('a0000001', 'PLACED', 'ORDER:700000011')
+        answered('a0000002', 'PLACED', 'ORDER:700000012')
+        await seen(guard, { ...BOTH_IN, now: nowAt(at(11, 2)) })
+      }
+      const leg1 = { pyramid_id: HALF1.ticket, leg_index: 1, from_plan_card_id: plan.id, setup_id: 'SP2L@1.0' }
+      expect([cardOf(HALF1.ticket), cardOf(HALF2.ticket)]).toEqual([expect.objectContaining(leg1), expect.objectContaining(leg1)])
+      const rows = temp.db.prepare('SELECT position_id, pyramid_id, leg_index, allowed_risk_minor IS NULL AS no_allowance, risk_minor FROM pyramid_legs ORDER BY position_id').all()
+      expect(rows).toEqual([
+        { position_id: 700_000_011, pyramid_id: HALF1.ticket, leg_index: 1, no_allowance: 0, risk_minor: 10_000 },
+        { position_id: 700_000_012, pyramid_id: HALF1.ticket, leg_index: 1, no_allowance: 1, risk_minor: 5_000 },
+      ])
+      expect([...alertsOf('R10'), ...alertsOf('R12')]).toEqual([])
+    })
+
+    /** A preview while the EA's answers are unread: 5 lots are not the plan's 10, so each half looked like a plan of his own. */
+    it('never offers a half’s order as a #plan, though the ledger does not know its number yet', async () => {
+      const plan = planned({ volume_lots_hundredths: 10 })
+      pairSent(plan.id)
+      const { preview } = await app()
+      const waiting = [orderOf(700_000_011, 'a0000001'), orderOf(700_000_012, 'a0000002')].map((order): DayOrder => ({ ...order, state: 'PLACED', done_unix: null, position_id: null }))
+      moment = { deals: [], positions: [], now: nowAt(at(10, 30)), orders: waiting }
+      expect(planRows(await preview())).toEqual([])
+      moment = { ...moment, orders: waiting.map((order) => ({ ...order, comment: 'by hand' })) }
+      expect(planRows(await preview()), 'an order of his own is still offered').toEqual(['ORDER:700000011', 'ORDER:700000012'])
+    })
+
+    /**
+     * Half 2 filled a look later, half 1 out at its target, the broker's day turned, then an add: judged by half 1's row, though
+     * its position is closed and its day is over (data-integrity-reviewer's S1).
+     */
+    it('an add on the next broker day to the half still open is leg 2, with the allowance the pair’s row gives it', async () => {
+      saveGuardSettings(temp.db, accountId, { ...DEFAULT_GUARD_SETTINGS, budget_bp: 200 }, INSTANT)
+      const plan = planned({ volume_lots_hundredths: 10 })
+      pairSent(plan.id)
+      answered('a0000001', 'PLACED', 'ORDER:700000011')
+      answered('a0000002', 'PLACED', 'ORDER:700000012')
+      const guard = guardOn()
+      await seen(guard, { ...BOTH_IN, deals: [HALF1], positions: [halfOpen(700_000_011)] })
+      await seen(guard, { ...BOTH_IN, now: nowAt(at(11, 2)) })
+      const out = deal(700_000_013, 'OUT', at(12), { position_id: 700_000_011, profit_minor: 5_000, commission_minor: -35 })
+      const add = deal(700_000_014, 'IN', at(26), { position_id: 700_000_014, commission_minor: -35 })
+      await seen(guard, { deals: [HALF1, HALF2, out, add], positions: [halfOpen(700_000_012), halfOpen(700_000_014, { opened_broker_time_unix: at(26) })], now: nowAt(at(26, 1)), orders: BOTH_IN.orders ?? [] })
+      const rows = temp.db.prepare('SELECT position_id, leg_index, allowed_risk_minor IS NULL AS no_allowance FROM pyramid_legs ORDER BY position_id').all()
+      expect(rows).toEqual([
+        { position_id: 700_000_011, leg_index: 1, no_allowance: 0 }, { position_id: 700_000_012, leg_index: 1, no_allowance: 1 }, { position_id: 700_000_014, leg_index: 2, no_allowance: 0 },
+      ])
+    })
+
     it('offers no closure of the plan when its only order expired unfilled — the plan stays open to be sent again (M3)', async () => {
       const plan = planned({})
       answered(sent(plan.id, 'a0000001').id, 'PLACED', EARLIER.ticket)

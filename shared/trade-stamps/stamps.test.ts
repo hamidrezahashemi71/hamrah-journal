@@ -46,6 +46,15 @@ describe('plan age (G1)', () => {
     expect(stampOf({ trades: [trade('t1', '2026-10-20T15:27:00')] }, 't1')).toMatchObject({ has_plan: false, plan_age_min: null })
   })
 
+  it('a later leg reads the half that opened the pyramid, filled in one second and listed second (D-1241)', () => {
+    const at = '2026-10-12T20:51:00'
+    const other = trade('t0', at, { from_plan_card_id: 'p2', mt5_ticket: 'DEAL:2', pyramid_id: 'DEAL:1', leg_index: 1 })
+    const opener = trade('t1', at, { from_plan_card_id: 'p1', mt5_ticket: 'DEAL:1', pyramid_id: 'DEAL:1', leg_index: 1 })
+    const add = trade('t3', '2026-10-12T21:00:00', { mt5_ticket: 'DEAL:3', pyramid_id: 'DEAL:1', leg_index: 2 })
+    const both = { trades: [other, opener, add], plans: [plan('p1', '2026-10-12T20:41:00'), plan('p2', '2026-10-12T20:01:00')] }
+    expect(stampOf(both, 't3')).toEqual(stampOf({ ...both, trades: [opener, other, add] }, 't3'))
+  })
+
   it('a later leg with no plan of its own takes leg 1’s plan age; one with its own keeps it', () => {
     const leg1 = trade('t1', '2026-10-12T20:51:00', { from_plan_card_id: 'p1', mt5_ticket: 'DEAL:1', pyramid_id: 'DEAL:1', leg_index: 1 })
     const leg2 = trade('t2', '2026-10-12T21:10:00', { mt5_ticket: 'DEAL:2', pyramid_id: 'DEAL:1', leg_index: 2 })

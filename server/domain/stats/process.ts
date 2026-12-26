@@ -16,7 +16,13 @@ export interface EntryVerdict {
  * is not there cannot be judged.
  */
 export function entryVerdictOf(all: readonly TradeRow[]): (trade: TradeRow) => EntryVerdict {
-  const legOne = new Map(all.flatMap((trade) => (trade.pyramid_id !== null && trade.leg_index === 1 ? [[trade.pyramid_id, trade] as const] : [])))
+  const legOne = new Map<string, TradeRow>()
+  for (const trade of all) {
+    if (trade.pyramid_id === null || trade.leg_index !== 1) continue
+    // A two-target plan's halves are both leg 1 (D-1241): the one that filled first speaks for the leg.
+    const held = legOne.get(trade.pyramid_id)
+    if (held === undefined || Date.parse(trade.occurred_at) < Date.parse(held.occurred_at)) legOne.set(trade.pyramid_id, trade)
+  }
   return (trade) => {
     const isAdd = trade.pyramid_id !== null && trade.leg_index !== null && trade.leg_index > 1
     const judged = isAdd ? legOne.get(trade.pyramid_id ?? '') : trade

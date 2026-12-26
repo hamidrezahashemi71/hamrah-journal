@@ -1,6 +1,6 @@
 import { qHundredths, roomMinor } from './budget.ts'
 import { hasFired, positionSubject } from './facts.ts'
-import { positionIdOf } from './pyramid-view.ts'
+import { legRowOf, positionIdOf } from './pyramid-view.ts'
 import type { GuardRule } from './rule.ts'
 import { atBreakEven } from './sizing-status.ts'
 
@@ -22,6 +22,9 @@ import { atBreakEven } from './sizing-status.ts'
  *   risk is not known — an earlier leg was never recorded — is not judged.
  * - **R12 — a pyramid has more adds than the maximum** (B8, his setting; 2 is three legs). Read off today's opening
  *   deals, so an add that was opened and closed between two ticks still counts. Off when the setting is empty.
+ *
+ * **A two-target plan's two halves are one leg to all three** (PLAN-PARTS-2, D-1241): neither is the other's add, R11 judges them
+ * once on their summed risk (`judged`), and a pair that IS an add is spoken of once, at the half that opened first.
  */
 export const r10AddBeforeBreakEven: GuardRule = {
   id: 'R10',
@@ -33,11 +36,13 @@ export const r10AddBeforeBreakEven: GuardRule = {
     })
     return open.flatMap(({ position, leg }) => {
       if (leg.leg_index < 2 || hasFired(fired, 'R10', position.ticket, 0)) return []
+      // The later half of a pair is the first one's leg: said there while that one is open, and not again after.
+      if (leg.half_of !== undefined && (open.some((one) => positionIdOf(one.position) === leg.half_of) || hasFired(fired, 'R10', positionSubject(leg.half_of), 0))) return []
       const at_risk = open.filter((earlier) => earlier.leg.pyramid_id === leg.pyramid_id && earlier.leg.leg_index < leg.leg_index && !atBreakEven(earlier.position))
       if (at_risk.length === 0) return []
       return [{
         rule: 'R10' as const, level: 2 as const, subject: position.ticket, step: 0,
-        measured: { symbol: position.symbol, volume_lots_hundredths: position.volume_lots_hundredths, leg_index: leg.leg_index, legs_at_risk: at_risk.length },
+        measured: { symbol: position.symbol, volume_lots_hundredths: position.volume_lots_hundredths, leg_index: leg.leg_index, legs_at_risk: new Set(at_risk.map((earlier) => earlier.leg.leg_index)).size },
       }]
     })
   },
@@ -51,15 +56,16 @@ export const r11LegOverFormula: GuardRule = {
     const room_minor = roomMinor(budget)
 
     return pyramids.fresh.flatMap((leg) => {
-      if (leg.allowed_risk_minor === null || leg.risk_minor + leg.exit_minor <= leg.allowed_risk_minor + leg.step_risk_minor) return []
-      if (hasFired(fired, 'R11', leg.position.ticket, 0)) return []
-      const [first] = [...facts.legs, ...pyramids.fresh].filter((one) => one.pyramid_id === leg.pyramid_id && one.leg_index === 1)
+      const { judged } = leg
+      if (judged === null || judged.allowed_risk_minor === null || judged.risk_minor + judged.exit_minor <= judged.allowed_risk_minor + leg.step_risk_minor) return []
+      if (hasFired(fired, 'R11', leg.position.ticket, 0) || (judged.after !== null && hasFired(fired, 'R11', judged.after, 0))) return []
+      const first = legRowOf([...facts.legs, ...pyramids.fresh], leg.pyramid_id, 1)
       const q = first === undefined || first.allowed_risk_minor === null ? null : qHundredths({ r1_minor: first.allowed_risk_minor, room0_minor: first.room_before_minor })
       return [{
         rule: 'R11' as const, level: 2 as const, subject: leg.position.ticket, step: 0,
         measured: {
-          symbol: leg.position.symbol, volume_lots_hundredths: leg.position.volume_lots_hundredths, leg_index: leg.leg_index,
-          risk_minor: leg.risk_minor, exit_cost_minor: leg.exit_minor, allowed_risk_minor: leg.allowed_risk_minor, step_risk_minor: leg.step_risk_minor,
+          symbol: leg.position.symbol, volume_lots_hundredths: judged.volume_lots_hundredths, leg_index: leg.leg_index,
+          risk_minor: judged.risk_minor, exit_cost_minor: judged.exit_minor, allowed_risk_minor: judged.allowed_risk_minor, step_risk_minor: leg.step_risk_minor,
           room_before_minor: leg.room_before_minor,
           ...(budget.budget_minor === null ? {} : { budget_minor: budget.budget_minor }),
           ...(room_minor === null ? {} : { room_minor }),
@@ -81,7 +87,7 @@ export const r12TooManyAdds: GuardRule = {
     return figures.openings.flatMap((deal) => {
       const leg = pyramids.legs.get(deal.position_id)
       const subject = positionSubject(deal.position_id)
-      if (seen.has(deal.position_id) || leg?.state !== 'leg' || leg.leg_index - 1 <= max_adds || hasFired(fired, 'R12', subject, 0)) return []
+      if (seen.has(deal.position_id) || leg?.state !== 'leg' || leg.half_of !== undefined || leg.leg_index - 1 <= max_adds || hasFired(fired, 'R12', subject, 0)) return []
       seen.add(deal.position_id)
       return [{
         rule: 'R12' as const, level: 2 as const, subject, step: 0,

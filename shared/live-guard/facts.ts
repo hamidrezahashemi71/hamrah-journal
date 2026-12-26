@@ -1,5 +1,6 @@
 import type { ContextCall } from '../day-context/alignment.ts'
 import type { AlertLevel, Measured } from '../schemas/alert-event.ts'
+import type { OrderPairs } from '../pyramids.ts'
 import type { BalanceDeal, Deal } from '../schemas/deal.ts'
 import type { MoodRow } from '../day-mood/gate.ts'
 import type { GuardSettings } from '../schemas/guard-settings.ts'
@@ -53,6 +54,8 @@ export interface GuardFacts {
      * account first funded today: it had no money at the broker's midnight, so its day is judged from its opening balance.
      */
     readonly anythingBefore: boolean
+    /** The halves of his two-target sends, as order numbers (D-1241) — read by the pyramids alone. Left out: there are none. */
+    readonly pairs?: OrderPairs
   } | null
   /** The closed P/L before this broker day: its total and the highest it ever stood — null when not read. */
   readonly history: ClosedHistory | null

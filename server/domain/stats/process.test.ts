@@ -42,6 +42,14 @@ describe('Jeff’s 2×2 — process right or broken × money won or lost', () =>
     expect(process.BROKEN_WON.amount.sum).toEqual({ net_minor: 942, r_hundredths: 200, r_n: 1 })
   })
 
+  it('judges an add to a two-target plan’s pair by the half that filled first (D-1241)', () => {
+    const right = { plan_adherence: 'YES', setup_outside: 'N', net: '3.00', pyramid_id: 'DEAL:1' }
+    const process = reportOf([
+      trade(D1, '09:00', { ...right, leg_index: '1', entry_far: 'N' }), trade(D1, '09:01', { ...right, leg_index: '1', entry_far: 'Y' }), trade(D1, '09:20', { ...right, leg_index: '2', entry_far: 'Y' }),
+    ])
+    expect(process.RIGHT_WON.trades.map((one) => one.occurred_at.slice(11, 16))).toEqual(['09:00', '09:20'])
+  })
+
   it('judges a pyramid add by its leg 1’s entry, the add sitting off the level by design (the owner’s ruling D3)', () => {
     const right = { plan_adherence: 'YES', setup_outside: 'N', net: '3.00' }
     const process = reportOf([

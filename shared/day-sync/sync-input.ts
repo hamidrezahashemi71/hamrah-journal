@@ -1,4 +1,5 @@
 import type { Measurement } from '../clock-history.ts'
+import type { LedgerPair } from '../order-halves.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DealsSnapshot } from '../schemas/deal.ts'
 import type { RemovedTicket } from '../schemas/deleted-ticket.ts'
@@ -83,4 +84,6 @@ interface SyncFacts {
    * (M3: the plan stays open to be sent again). Required, so no caller can forget it.
    */
   readonly executorTickets: readonly string[]
+  /** The account's two-target sends on this login, as pairs of orders (D-1241): their two trades are one leg. None, when left out. */
+  readonly orderPairs?: readonly LedgerPair[]
 }

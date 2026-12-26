@@ -1,3 +1,4 @@
+import type { LedgerPair } from '../../shared/order-halves.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
@@ -42,4 +43,16 @@ export function listExecutorTicketedPlans(db: Db, accountId: string): Card[] {
     )
     .all(accountId) as (Record<string, unknown> & { executor_ticket: string })[]
   return rows.map(({ executor_ticket, ...row }) => ({ ...cardOfRow(row), mt5_ticket: executor_ticket }))
+}
+
+/** Every two-target send of this account on this login, as its two orders (D-1241) — numbers are per broker server, so per login. */
+export function listOrderPairs(db: Db, accountId: string, login: number): LedgerPair[] {
+  const rows = db
+    .prepare(
+      `SELECT one.id AS one_id, one.order_ticket AS one_ticket, two.id AS two_id, two.order_ticket AS two_ticket
+         FROM executor_orders AS two JOIN executor_orders AS one ON one.id = two.part_of
+        WHERE two.account_id = ? AND two.login = ? ORDER BY two.id`,
+    )
+    .all(accountId, login) as { one_id: string; one_ticket: string | null; two_id: string; two_ticket: string | null }[]
+  return rows.map((row) => ({ first: { id: row.one_id, order_ticket: row.one_ticket }, second: { id: row.two_id, order_ticket: row.two_ticket } }))
 }

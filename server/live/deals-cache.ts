@@ -1,4 +1,6 @@
 import { readAgrees } from '../../shared/live-guard/read-agrees.ts'
+import { orderPairsOf } from '../../shared/order-halves.ts'
+import type { OrderPairs } from '../../shared/pyramids.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
 import type { LiveSnapshot } from '../../shared/schemas/live.ts'
@@ -6,6 +8,7 @@ import type { Db } from '../db/connection.ts'
 import { historyWindowFor } from '../http/deal-windows.ts'
 import { recordMeasuredClock } from '../http/record-clock.ts'
 import { clockSymbolFor } from '../repository/clock-symbol.ts'
+import { listOrderPairs } from '../repository/executor-parts.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { InstrumentAuto } from '../terminal/instrument-auto.ts'
 import { endsKeyOf, type EndsMark } from './judged-day.ts'
@@ -68,9 +71,12 @@ interface DealsCache {
   readonly seq: number
 }
 
+/** The deals as the guard reads them, with the halves of his two-target sends (D-1241); without `pairs`, there are none. */
+export type PairedDeals = DealsSnapshot & { readonly pairs?: OrderPairs }
+
 /** A deals read, the moment it was asked for, the ends it followed and its number — null exactly when `read` is. */
 export interface DealsRead {
-  readonly read: DealsSnapshot | null
+  readonly read: PairedDeals | null
   readonly atMs: number | null
   readonly ends: string | null
   readonly seq: number | null
@@ -101,7 +107,7 @@ export function createDealsCache(deps: {
   /** The reads in a row that did not answer for this one snapshot (HOTFIX-BASIS-1): the first is read again at once. */
   let disagreed = { key: '', count: 0 }
 
-  return async function dealsFor(account: Account, snapshot: LiveSnapshot, now: Date): Promise<DealsRead> {
+  async function dealsFor(account: Account, snapshot: LiveSnapshot, now: Date): Promise<DealsRead> {
     const key = cacheKey(snapshot)
     const nowMs = now.getTime()
     const kept = cache !== null && cache.key === key ? cache : null
@@ -160,5 +166,13 @@ export function createDealsCache(deps: {
     // confirmed is the clock's symbol from now on (`clock-symbol.ts`), so the next tick reads again and measures it.
     if (deps.instruments !== undefined && (await deps.instruments.look({ account, snapshot: reading.snapshot, now })).confirmed.length > 0) cache = null
     return { read: reading.snapshot, atMs, ends, seq }
+  }
+
+  // The pairs are read at every look, never kept with the deals: an order's number reaches the ledger after its fill can.
+  return async (account: Account, snapshot: LiveSnapshot, now: Date): Promise<DealsRead> => {
+    const found = await dealsFor(account, snapshot, now)
+    if (found.read === null) return found
+    const pairs = orderPairsOf(listOrderPairs(deps.db, account.id, snapshot.account.number), found.read.orders)
+    return pairs.size === 0 ? found : { ...found, read: { ...found.read, pairs } }
   }
 }

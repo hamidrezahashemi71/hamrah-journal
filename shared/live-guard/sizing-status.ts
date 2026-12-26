@@ -112,13 +112,15 @@ export function sizingStatusOf(
       const [first] = open
       const known = !key.startsWith('?')
       const legs = known ? Math.max(0, ...[...pyramids.legs.values()].map((leg) => (leg.state === 'leg' && leg.pyramid_id === key ? leg.leg_index : 0))) : null
+      // Leg numbers, each once: a two-target plan's halves are one leg (D-1241).
+      const at_risk_legs = [...new Set(open.flatMap((position) => {
+        const leg = pyramids.legs.get(positionIdOf(position))
+        return atBreakEven(position) || leg?.state !== 'leg' ? [] : [leg.leg_index]
+      }))].sort((a, b) => a - b)
       return {
         symbol: first?.symbol ?? '', direction: first?.direction ?? 'LONG', legs,
-        at_risk: open.filter((position) => !atBreakEven(position)).length,
-        at_risk_legs: open.flatMap((position) => {
-          const leg = pyramids.legs.get(positionIdOf(position))
-          return atBreakEven(position) || leg?.state !== 'leg' ? [] : [leg.leg_index]
-        }).sort((a, b) => a - b),
+        at_risk: known ? at_risk_legs.length : open.filter((position) => !atBreakEven(position)).length,
+        at_risk_legs,
         earlier: legs === null ? [] : earlierLegs(sized, key, legs + 1),
       }
     }),

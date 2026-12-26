@@ -30,9 +30,13 @@ export function listLegsOfBrokerDay(db: Db, accountId: string, brokerDay: string
   return rows.map((row) => PyramidLegSchema.parse(row))
 }
 
-/** The legs already recorded: this broker day's, and those of the positions still open — one held across midnight. */
+/**
+ * The legs already recorded: this broker day's, and those of the positions still open — one held across midnight. **With the
+ * other half of a leg that is a two-target plan's pair** (D-1241): half 1 closes at its target first, and it is its row that
+ * holds the leg's allowance — without it an add on the next day would be judged by nothing.
+ */
 export function listKnownLegs(db: Db, accountId: string, brokerDay: string, openPositionIds: readonly number[]): PyramidLegRow[] {
-  const rows = [...listLegsOfBrokerDay(db, accountId, brokerDay), ...listLegsOfPositions(db, accountId, openPositionIds)]
+  const rows = [...listLegsOfBrokerDay(db, accountId, brokerDay), ...listLegsOfPositions(db, accountId, openPositionIds), ...listOtherHalves(db, accountId, openPositionIds)]
   return [...new Map(rows.map((row) => [row.position_id, row])).values()]
 }
 
@@ -42,6 +46,16 @@ export function listLegsOfPositions(db: Db, accountId: string, positionIds: read
   const rows: unknown[] = db
     .prepare(`SELECT ${LEG_COLUMNS} FROM pyramid_legs WHERE account_id = ? AND position_id IN (${positionIds.map(() => '?').join(', ')}) ORDER BY position_id`)
     .all(accountId, ...positionIds)
+  return rows.map((row) => PyramidLegSchema.parse(row))
+}
+
+/** The rows that share their pyramid AND their leg number with a row of the given positions: only a pair does. */
+function listOtherHalves(db: Db, accountId: string, positionIds: readonly number[]): PyramidLegRow[] {
+  if (positionIds.length === 0) return []
+  const rows: unknown[] = db
+    .prepare(`SELECT ${LEG_COLUMNS} FROM pyramid_legs WHERE account_id = ? AND (pyramid_id, leg_index) IN
+       (SELECT pyramid_id, leg_index FROM pyramid_legs WHERE account_id = ? AND position_id IN (${positionIds.map(() => '?').join(', ')})) ORDER BY position_id`)
+    .all(accountId, accountId, ...positionIds)
   return rows.map((row) => PyramidLegSchema.parse(row))
 }
 

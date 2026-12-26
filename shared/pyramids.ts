@@ -18,17 +18,26 @@ import type { Deal } from './schemas/deal.ts'
  * and the pyramid has no leg 1 to be named after. Such a position, and every leg that joins it, is `unknown`. So is
  * anything touching a reversal (`INOUT`), which a hedging account never produces. A position that closes here without
  * its opening is taken as closed by its last closing deal in the read.
+ *
+ * **The two halves of a two-target plan are one leg** (PLAN-PARTS-2, D-1241): two positions of one entry and one decision. The half
+ * that opened later takes the earlier one's `pyramid_id` and `leg_index`, and names it (`half_of`); a position added after them is
+ * the next leg. Which two orders are halves the deals cannot say, so it is handed in (`pairs`, from the executor's ledger); each
+ * position's own opening deal names its order. The earlier half is whichever opened first, so its number never changes afterwards.
  */
 export type PyramidLeg =
-  | { readonly state: 'leg'; readonly pyramid_id: string; readonly leg_index: number }
+  | { readonly state: 'leg'; readonly pyramid_id: string; readonly leg_index: number; readonly half_of?: number }
   | { readonly state: 'unknown' }
+
+/** The order of a send's second half → the order of its first, both as MetaTrader numbers them. */
+export type OrderPairs = ReadonlyMap<number, number>
+const NO_PAIRS: OrderPairs = new Map()
 
 interface Seen {
   readonly position_id: number
   readonly symbol: string
   direction: 'LONG' | 'SHORT' | null
   /** Null when the opening deal is not in the read. */
-  opened: { readonly ticket: string; readonly at: number } | null
+  opened: { readonly ticket: string; readonly at: number; readonly order: number } | null
   opened_hundredths: number
   closed_hundredths: number
   /** The stamp of the closing deal that took the last of the volume; null while some is open. */
@@ -53,7 +62,7 @@ function positionsOf(deals: readonly Deal[]): Seen[] {
       seen.reversed = true
     } else if (deal.entry === 'IN') {
       seen.direction ??= OPENED_BY[deal.deal_type]
-      seen.opened ??= { ticket: deal.ticket, at: deal.broker_time_unix }
+      seen.opened ??= { ticket: deal.ticket, at: deal.broker_time_unix, order: deal.order }
       seen.opened_hundredths += deal.volume_lots_hundredths
     } else {
       seen.direction ??= CLOSED_BY[deal.deal_type]
@@ -65,8 +74,11 @@ function positionsOf(deals: readonly Deal[]): Seen[] {
   return [...byId.values()]
 }
 
+const areHalves = (a: Seen, b: Seen, pairs: OrderPairs): boolean =>
+  a.opened !== null && b.opened !== null && (pairs.get(a.opened.order) === b.opened.order || pairs.get(b.opened.order) === a.opened.order)
+
 /** Every position the deals name, by its position id. */
-export function pyramidsOf(deals: readonly Deal[]): ReadonlyMap<number, PyramidLeg> {
+export function pyramidsOf(deals: readonly Deal[], pairs: OrderPairs = NO_PAIRS): ReadonlyMap<number, PyramidLeg> {
   const legs = new Map<number, PyramidLeg>()
   const groups = new Map<string, Seen[]>()
   for (const seen of positionsOf(deals)) {
@@ -81,18 +93,25 @@ export function pyramidsOf(deals: readonly Deal[]): ReadonlyMap<number, PyramidL
     const closedAt = (seen: Seen): number | null => (known(seen) ? seen.closed_at : seen.last_close_at)
     const ordered = [...group].sort((a, b) => openedAt(a) - openedAt(b) || a.position_id - b.position_id)
 
-    let pyramid: { id: string | null; members: Seen[] } | null = null
+    let pyramid: { id: string | null; members: Seen[]; legs: number } | null = null
     for (const seen of ordered) {
       const at = openedAt(seen)
       const joins: boolean = pyramid !== null && pyramid.members.some((member) => {
         const closed = closedAt(member)
         return closed === null || closed > at
       })
-      if (pyramid === null || !joins) pyramid = { id: known(seen) ? seen.opened?.ticket ?? null : null, members: [] }
+      if (pyramid === null || !joins) pyramid = { id: known(seen) ? seen.opened?.ticket ?? null : null, members: [], legs: 0 }
+      const half = pyramid.members.find((member) => areHalves(member, seen, pairs))
       pyramid.members.push(seen)
+      const first = half === undefined ? undefined : legs.get(half.position_id)
+      if (half !== undefined && first?.state === 'leg') {
+        legs.set(seen.position_id, { ...first, half_of: half.position_id })
+        continue
+      }
+      pyramid.legs += 1
       legs.set(seen.position_id, pyramid.id === null || !known(seen)
         ? { state: 'unknown' }
-        : { state: 'leg', pyramid_id: pyramid.id, leg_index: pyramid.members.length })
+        : { state: 'leg', pyramid_id: pyramid.id, leg_index: pyramid.legs })
     }
   }
   return legs
