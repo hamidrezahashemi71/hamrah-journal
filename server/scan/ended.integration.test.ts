@@ -84,7 +84,7 @@ describe('ENDED', () => {
     expect(reported).toEqual([])
     expect(seen).toEqual(['53270668:LIVE', '61000042:LIVE', '53270668:ENDED', '61000042:LIVE'])
     expect(ended()).toEqual({
-      format: 'hamrah-market-snapshot', schema: 2, mode: 'WORK', status: 'ENDED', status_reason: 'OTHER_LOGIN',
+      format: 'hamrah-market-snapshot', schema: 3, mode: 'WORK', status: 'ENDED', status_reason: 'OTHER_LOGIN',
       written_at: '2026-12-09T13:43:05+03:30', written_at_broker: '2026-12-09 12:13:05', clock: null, connection: null,
       account: { login: LOGIN }, symbol: { name: 'XAUUSD' }, quote: null, forming_bar: null, bars: null, day: null, risk: null, plans: null,
       positions: null, trades_today: null, levels: null, signals: null, day_calls: null, news: null,

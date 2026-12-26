@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { CardRefSchema } from '../card-ref/ref.ts'
+import type { Ceiling as Ceiled } from '../live-guard/ceiling.ts'
 import { RULE_IDS } from '../live-guard/facts.ts'
 import { IMPORTANCES } from '../news/calendar.ts'
 import { DayContextSourceSchema, DayContextValueSchema } from '../schemas/day-context.ts'
@@ -33,7 +34,7 @@ import { ProposalLabelSchema, SignalStatusSchema } from '../schemas/signal.ts'
  * The keys keep one order in every status. `schema` rises by one on any change of shape (§4.4), and `FORMAT.md` with it.
  */
 export const SCAN_FORMAT = 'hamrah-market-snapshot'
-export const SCAN_SCHEMA_VERSION = 2
+export const SCAN_SCHEMA_VERSION = 3
 
 /** The folder's three names (§4.1). The writer refuses any other. */
 export const STATE_FILE = /^state_[1-9]\d{0,17}_[A-Z0-9._]{1,32}\.json$/
@@ -50,6 +51,8 @@ const Price = z.string().regex(/^\d{1,16}(?:\.\d{1,8})?$/, 'a price at the symbo
 const Money = z.string().regex(/^-?\d{1,15}\.\d{2}$/, 'money with two decimals')
 const Lots = z.string().regex(/^\d{1,14}\.\d{2}$/, 'lots with two decimals')
 const Percent = z.string().regex(/^\d{1,14}\.\d{2}$/, 'a percent with two decimals')
+/** A percent that may be below zero: how far past its cap a day is. */
+const SignedPercent = z.string().regex(/^-?\d{1,14}\.\d{2}$/, 'a signed percent with two decimals')
 const RMultiple = z.string().regex(/^-?\d{1,14}\.\d{2}$/, 'an R multiple with two decimals')
 /** An instant, with his offset and no fraction, `2026-12-09T13:42:05+03:30`. */
 const Instant = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/, 'an instant with its offset')
@@ -96,6 +99,17 @@ const Day = z.strictObject({
   live_orders: Count,
 })
 const Ceiling = z.strictObject({ limit: Money, used: Money, room: Money.nullable() })
+/** Every word of one of the ceiling's own lists, itself — one added there and not here fails to compile, so no file is ever refused for it. */
+type Words<T extends string | null> = { readonly [K in NonNullable<T>]: K }
+/** The most a new plan on the file's own symbol may risk (SIZE-CEIL-1, D-1258; `live-guard/ceiling.ts`). Figures and enums alone. */
+const SizeCeiling = z.strictObject({
+  state: z.enum({ SIZED: 'SIZED', NO_PLAN: 'NO_PLAN', UNKNOWN: 'UNKNOWN' } as const satisfies Words<Ceiled['state']>),
+  money: Money.nullable(), pct: SignedPercent.nullable(),
+  limit: z.enum({ FRAME: 'FRAME', SYMBOL_DAY: 'SYMBOL_DAY', ACCOUNT_DAY: 'ACCOUNT_DAY', OPEN_RISK: 'OPEN_RISK' } as const satisfies Words<Ceiled['limit']>).nullable(),
+  no_plan: z.enum({ BELOW_MIN: 'BELOW_MIN', DAY_STOP: 'DAY_STOP', WEEK_KILL: 'WEEK_KILL' } as const satisfies Words<Ceiled['no_plan']>).nullable(),
+  unknown: z.enum({ NO_READ: 'NO_READ', NO_FRAME: 'NO_FRAME', CLOSE_WITHOUT_CARD: 'CLOSE_WITHOUT_CARD', OPEN_RISK_UNKNOWN: 'OPEN_RISK_UNKNOWN' } as const satisfies Words<Ceiled['unknown']>).nullable(),
+  week_r: RMultiple.nullable(), day_losses: Count.nullable(),
+})
 const Risk = z.strictObject({
   read_at: Instant, budget: Money.nullable(), used: Money.nullable(), open_risk: Money.nullable(), left: Money.nullable(), halved: z.boolean(),
   lock: z.strictObject({ state: z.enum(['waiting', 'active']), trigger: Money, level: Money }).nullable(),
@@ -103,6 +117,8 @@ const Risk = z.strictObject({
   trades: z.strictObject({ n: Count, max: Count }).nullable(),
   prop: z.strictObject({ daily: Ceiling.nullable(), total: Ceiling.nullable() }).nullable(),
   unavailable: z.array(z.enum(RULE_IDS)),
+  // SIZE-CEIL-1 (D-1258): added, none before it changed.
+  size_ceiling: SizeCeiling.nullable(),
 })
 /** A play: its name and its version label — none for the journal's built-in play «Main» (HOUG-1, D-1026), which has no row. */
 const Play = z.strictObject({ name: SetupNameSchema, version: SetupVersionSchema.nullable() })

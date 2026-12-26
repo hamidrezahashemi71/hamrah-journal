@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import type { BudgetStatus } from '../live-guard/status.ts'
+import type { Ceiling } from '../live-guard/ceiling.ts'
 import type { PropDrawdown } from '../live-guard/prop-drawdown.ts'
 import type { RuleId } from '../live-guard/facts.ts'
 import type { DayContextSource, DayContextValue } from '../schemas/day-context.ts'
@@ -123,7 +124,12 @@ export interface RiskFacts {
   readonly trades: { readonly n: number; readonly max: number } | null
   readonly prop: PropDrawdown | null
   readonly unavailable: readonly RuleId[]
+  /** The file's own symbol's ceiling of a new plan; null when the guard's status names none. */
+  readonly sizeCeiling: SizeCeilingFacts | null
 }
+
+/** `dayLosses`: the day's losing trades, two halves of one as one — null when the day is not wholly known. */
+export type SizeCeilingFacts = Omit<Ceiling, 'symbol'> & { readonly dayLosses: number | null }
 
 export interface JournalFacts {
   readonly writtenAtMs: number

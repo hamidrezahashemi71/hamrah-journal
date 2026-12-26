@@ -93,6 +93,17 @@ export const STATE_FIELDS: readonly DocField[] = [
   ['risk.prop.daily', 'the daily limit; null when off'], ...under('risk.prop.daily', CEILING),
   ['risk.prop.total', 'the total limit; null when off'], ...under('risk.prop.total', CEILING),
   ['risk.unavailable', 'the guard’s rules (R1…) a fact was missing for'],
+  ['risk.size_ceiling', 'the most a new plan on this file’s symbol may risk: the least of the limits below, each a share of `risk.balance_at_day_start`; null when the guard gave none'],
+  ...under('risk.size_ceiling', [
+    ['state', 'SIZED, NO_PLAN (no new plan on this symbol now) or UNKNOWN (it cannot be told: never read it as open)'],
+    ['money', 'money: the ceiling, negative when the day is past a limit; null when not known'],
+    ['pct', 'the same as a percent of `risk.balance_at_day_start`, two decimals, rounded down, signed; null when not known'],
+    ['limit', 'the limit that makes it so, or null: FRAME (the symbol’s risk per trade), SYMBOL_DAY (left of the symbol’s day limit), ACCOUNT_DAY (left of the account’s day limit), OPEN_RISK (left of the open-risk limit, waiting orders counted)'],
+    ['no_plan', 'why there is no new plan, or null: BELOW_MIN (under the least per plan), DAY_STOP (the day’s losing trades reached the account’s number), WEEK_KILL (the symbol’s week reached its loss limit in R)'],
+    ['unknown', 'why it cannot be told, or null: NO_READ (today’s trades not read), NO_FRAME (the symbol has no risk per trade of its own), CLOSE_WITHOUT_CARD (a close of today is on no card yet), OPEN_RISK_UNKNOWN (a position with no stop, or one that cannot be priced)'],
+    ['week_r', 'an R multiple: the symbol’s closed trades since Monday 00:00, broker; null when none has an R, or not known'],
+    ['day_losses', 'an integer: the account’s losing trades today, those of one symbol and side closed within the account’s number of seconds as one; null when not wholly known'],
+  ]),
   ['plans', 'each open #plan of the account, and one sent as two orders for as long as either is live'],
   ...under('plans[]', [
     ['ref', 'its code'], ['symbol', 'its symbol'], ['side', 'LONG or SHORT'], ['entry_type', 'its entry type, or null'], ['order_type', 'MARKET, STOP or LIMIT, or null'],

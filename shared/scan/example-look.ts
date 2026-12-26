@@ -44,6 +44,7 @@ export function exampleLook(): LiveFacts {
         total: { limit_bp: 1200, base_minor: 1_000_000, limit_minor: 120_000, used_minor: 0, room_minor: 107_700, mode: 'static' },
       },
       unavailable: [],
+      sizeCeiling: { state: 'SIZED', money_minor: 5_046, bp: 50, limit: 'FRAME', no_plan: null, unknown: null, week_r_hundredths: 39, dayLosses: 0 },
     },
     plans: [
       {

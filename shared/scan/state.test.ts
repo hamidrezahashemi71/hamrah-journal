@@ -66,6 +66,16 @@ describe('a LIVE state', () => {
     expect([unknown.risk.used, unknown.risk.left]).toEqual([null, null])
   })
 
+  it('says the ceiling of a new plan on its own symbol — its money and percent signed, its reason, and no count it does not know (SIZE-CEIL-1)', () => {
+    expect(composed().risk.size_ceiling).toEqual({ state: 'SIZED', money: '50.46', pct: '0.50', limit: 'FRAME', no_plan: null, unknown: null, week_r: '0.39', day_losses: 0 })
+    const { risk } = exampleLook()
+    const past = { state: 'NO_PLAN', money_minor: -450, bp: -8, limit: 'ACCOUNT_DAY', no_plan: 'BELOW_MIN', unknown: null, week_r_hundredths: -420, dayLosses: 1 } as const
+    expect(composed({ risk: { ...risk, sizeCeiling: past } }).risk.size_ceiling).toEqual({ state: 'NO_PLAN', money: '-4.50', pct: '-0.08', limit: 'ACCOUNT_DAY', no_plan: 'BELOW_MIN', unknown: null, week_r: '-4.20', day_losses: 1 })
+    const unknown = { state: 'UNKNOWN', money_minor: null, bp: null, limit: null, no_plan: null, unknown: 'CLOSE_WITHOUT_CARD', week_r_hundredths: null, dayLosses: null } as const
+    expect(composed({ risk: { ...risk, sizeCeiling: unknown } }).risk.size_ceiling).toEqual({ state: 'UNKNOWN', money: null, pct: null, limit: null, no_plan: null, unknown: 'CLOSE_WITHOUT_CARD', week_r: null, day_losses: null })
+    expect(composed({ risk: { ...risk, sizeCeiling: null } }).risk.size_ceiling).toBeNull()
+  })
+
   it('the forming bar is the state’s alone: bars.csv’s rows and range name only the closed bars on disk', () => {
     const state = composed()
     expect(state.forming_bar).toEqual({ time_broker: '2026-12-09 12:12:00', open: '3681.20', high: '3681.61', low: '3681.05', close: '3681.42' })
@@ -101,7 +111,7 @@ describe('the file’s text', () => {
     const states = [composed(), notConnectedState({ ...exampleLook(), reason: 'UNREADABLE' }), endedState({ writtenAtMs: 0, localOffsetMinutes: 210, brokerOffsetMinutes: null, login: 1, symbol: 'XAUUSD', reason: 'SWITCHED_OFF' })]
     for (const state of states) expect(Object.keys(state), state.status).toEqual([...STATE_KEYS])
     const text = stateJson(composed())
-    expect(text.startsWith('{\n  "format": "hamrah-market-snapshot",\n  "schema": 2,\n  "mode": "WORK",\n  "status": "LIVE",')).toBe(true)
+    expect(text.startsWith('{\n  "format": "hamrah-market-snapshot",\n  "schema": 3,\n  "mode": "WORK",\n  "status": "LIVE",')).toBe(true)
     expect(text.endsWith('}\n') && !text.includes('\r') && text.charCodeAt(0) !== 0xfeff).toBe(true)
   })
 })

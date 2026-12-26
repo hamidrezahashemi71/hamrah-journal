@@ -107,6 +107,10 @@ function riskOf(risk: RiskFacts, at: (ms: number) => string) {
     day_pnl: moneyOrNull(risk.dayPnlMinor), balance_at_day_start: moneyOrNull(risk.balanceAtDayStartMinor), trades: risk.trades,
     prop: mapOrNull(risk.prop, (prop) => ({ daily: ceiling(prop.daily?.ceiling ?? null), total: ceiling(prop.total) })),
     unavailable: [...risk.unavailable],
+    size_ceiling: mapOrNull(risk.sizeCeiling, (one) => ({
+      state: one.state, money: moneyOrNull(one.money_minor), pct: mapOrNull(one.bp, percent), limit: one.limit, no_plan: one.no_plan, unknown: one.unknown,
+      week_r: mapOrNull(one.week_r_hundredths, rMultiple), day_losses: one.dayLosses,
+    })),
   }
 }
 

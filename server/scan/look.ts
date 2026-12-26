@@ -126,7 +126,7 @@ async function writeSymbol(io: ScanIo, target: Target, { account, edge, offsetMi
       return stateJson(notConnectedState({ writtenAtMs, clock, connection, symbol: spot.symbol, bars, ...parts, reason: target.reason }))
     }
     const journal: JournalFacts = { writtenAtMs, clock, connection: { state: 'WATCHING', lastReadAtMs: target.live.atMs }, symbol: spot.symbol, bars, ...parts }
-    return stateJson(liveState({ ...journal, ...liveParts(io, account, target), quote: market?.quote ?? null, forming: market?.forming ?? null }))
+    return stateJson(liveState({ ...journal, ...liveParts(io, account, symbol, target), quote: market?.quote ?? null, forming: market?.forming ?? null }))
   }
 
   // Rewritten only on a connected look: while MetaTrader is away the file on disk stands as it is (§5).
@@ -154,16 +154,23 @@ async function writeSymbol(io: ScanIo, target: Target, { account, edge, offsetMi
 }
 
 /** What only MetaTrader says now: the account and the positions as the guard's own `/live` read them, the risk as it judged. */
-function liveParts(io: ScanIo, account: Account, { status, live }: Extract<Target, { readonly mode: 'live' }>): Pick<LiveFacts, 'account' | 'risk' | 'positions'> {
+function liveParts(io: ScanIo, account: Account, symbol: string, { status, live }: Extract<Target, { readonly mode: 'live' }>): Pick<LiveFacts, 'account' | 'risk' | 'positions'> {
   const read = live.snapshot.account
   return {
     account: { login: read.number, currency: read.currency, type: account.account_type, balanceMinor: read.balance_minor, equityMinor: read.equity_minor, readAtMs: live.atMs },
     risk: {
       readAtMs: Date.parse(status.at), budget: status.budget, dayPnlMinor: status.day_pnl_minor, balanceAtDayStartMinor: status.balance_at_day_start_minor,
-      trades: status.trades, prop: status.prop_drawdown ?? null, unavailable: status.unavailable,
+      trades: status.trades, prop: status.prop_drawdown ?? null, unavailable: status.unavailable, sizeCeiling: sizeCeilingOf(status, symbol),
     },
     positions: positionsOf(io.db, account.id, live.snapshot.positions),
   }
+}
+
+/** The guard's own ceiling for the file's symbol (SIZE-CEIL-1, D-1258). A day not read, or with a close on no card, has no count of losses. */
+function sizeCeilingOf({ ceilings }: Watching, symbol: string): LiveFacts['risk']['sizeCeiling'] {
+  const one = ceilings?.symbols.find((ceiling) => ceiling.symbol === symbol)
+  if (ceilings === undefined || one === undefined) return null
+  return { ...one, dayLosses: one.unknown === 'NO_READ' || ceilings.closes_without_card > 0 ? null : ceilings.day_losses.length }
 }
 
 /** Quote A, the bars, quote B — each read once, in that order; anything but one login's whole answer merges nothing. */

@@ -93,6 +93,26 @@ describe('a look', () => {
     expect(fs.readFileSync(path.join(exportRoot.folder, 'FORMAT.md'))).toEqual(Buffer.from(formatDoc(), 'utf8'))
   })
 
+  // SIZE-CEIL-1 (D-1258). Red-proofs, against this file alone: another symbol's ceiling; a count of losses said while a close has no card.
+  it('carries the guard’s ceiling for its own symbol alone — and no count of losses while a close of the day has no card', async () => {
+    const gold = { symbol: 'XAUUSD', state: 'SIZED', money_minor: 3_000, bp: 50, limit: 'FRAME', no_plan: null, unknown: null, week_r_hundredths: null } as const
+    const other = { ...gold, symbol: 'SPX500', money_minor: 6_000, bp: 100 } as const
+    const ceilings = { day_losses: [{ symbol: 'SPX500', direction: 'LONG', closed_broker: '2026-12-09T10:00:00', net_minor: -900, trades: 1 }], closes_without_card: 0, day_stop_at: null, symbols: [other, gold] } as const
+    // As fresh as the look: a status a minute old is refused before any ceiling is read.
+    const status = (atMs: number, over: object): GuardStatus => ({ ...watching(account, new Date(atMs - 2_000).toISOString()), ...over })
+    const { reported, tick } = rig()
+    const said = (): unknown => (stateIn(exportRoot.folder)?.risk as { size_ceiling: unknown } | undefined)?.size_ceiling
+    await tick(NOW_MS, status(NOW_MS, { ceilings }))
+    expect(said()).toEqual({ state: 'SIZED', money: '30.00', pct: '0.50', limit: 'FRAME', no_plan: null, unknown: null, week_r: null, day_losses: 1 })
+    await tick(NOW_MS + 65_000, status(NOW_MS + 65_000, { ceilings: { ...ceilings, closes_without_card: 1 } }))
+    expect(said()).toMatchObject({ day_losses: null })
+    await tick(NOW_MS + 130_000, status(NOW_MS + 130_000, { ceilings: { ...ceilings, symbols: [other] } }))
+    expect(said()).toBeNull()
+    await tick(NOW_MS + 195_000)
+    expect(said()).toBeNull()
+    expect(reported).toEqual([])
+  })
+
   it('is one a minute: a second tick in the same minute reads nothing', async () => {
     const { quotes, bars, tick } = rig()
     await tick(NOW_MS)
