@@ -86,6 +86,16 @@ describe('a plan’s fill, heard once', () => {
     expect(said[0]?.lines).toHaveLength(2)
   })
 
+  it('a two-target plan’s halves filled in one tick — one window, a line each, one chime (PLAN-PARTS-2, D-1240)', () => {
+    const plan = aPlan()
+    aFill(plan, 'DEAL:360012132', { volume_lots_hundredths: 9 })
+    aFill(plan, 'DEAL:360012133')
+    const { said, hear } = listener()
+    hear()
+    hear(new Date(NOW.getTime() + 5_000))
+    expect(said.map((one) => one.lines)).toEqual([[`14:22 · پر شد · XAUUSD خرید 0.09 · ${plan.ref ?? ''}`, `14:22 · پر شد · XAUUSD خرید 0.08 · ${plan.ref ?? ''}`]])
+  })
+
   it('F-3 / F-4 / F-5: a trade with no plan, a #trade he typed (no deal’s ticket), a deleted one — no sound', () => {
     aFill(null, 'DEAL:360012132')
     aFill(aPlan(), 'POSITION:360012133')

@@ -1,8 +1,6 @@
 import type { Ack } from '../../shared/executor/protocol.ts'
 import { awaitsDayGate, END_GRACE_MS, ExecutorOrderSchema, LIVE_FOR_MS, LIVE_STATUSES, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
-import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
-import { cardOfRow, COLUMNS as CARD_COLUMNS } from './card-columns.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -176,29 +174,6 @@ export function applyAck(db: Db, id: string, n: number, ack: Ack, at: string): b
       position_ticket: ack.status === 'FILLED' && ack.position !== null ? `POSITION:${ack.position}` : null,
     })
   return info.changes === 1
-}
-
-/**
- * **The plans the executor placed an order for, holding that order's ticket** (D-708) — for the day sync's facts
- * (`readSyncFacts`) only. A plan's `mt5_ticket` is written once, at its creation (`NEVER_UPDATED`), so the PLACED answer
- * never writes it; the sync reads the ledger's `ORDER:<n>` here instead, as if the plan held it. So the D-359 paths
- * stay exact and stay one: the fill is recorded from this plan (`planForDeal`) and the order is never proposed again as
- * a #plan of its own. Live plans holding no ticket of their own; the newest placed order of each. The card itself is not
- * changed. An executor order's unfilled end no longer closes its plan (UX-9, M3): `listExecutorTickets` keeps every one
- * of them the plan's own.
- */
-export function listExecutorTicketedPlans(db: Db, accountId: string): Card[] {
-  const rows = db
-    .prepare(
-      `SELECT ${CARD_COLUMNS},
-              (SELECT placed.order_ticket FROM executor_orders AS placed
-                WHERE placed.plan_card_id = cards.id AND placed.order_ticket IS NOT NULL
-                ORDER BY unixepoch(placed.created_at, 'subsec') DESC, placed.id DESC LIMIT 1) AS executor_ticket
-         FROM cards
-        WHERE account_id = ? AND mt5_ticket IS NULL AND ${visible('live')} AND executor_ticket IS NOT NULL`,
-    )
-    .all(accountId) as (Record<string, unknown> & { executor_ticket: string })[]
-  return rows.map(({ executor_ticket, ...row }) => ({ ...cardOfRow(row), mt5_ticket: executor_ticket }))
 }
 
 /**

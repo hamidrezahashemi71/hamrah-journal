@@ -101,7 +101,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     if (planKind === null) continue
     const pending = PendingTypeSchema.safeParse(order.placed_type)
     if (!pending.success) continue // a market order is an execution, never a plan (R-c, D-313)
-    // The executor's order is its plan's (UX-9, D-1013): the newest is lent to the plan above; one before it ended before
+    // The executor's order is its plan's (UX-9, D-1013): the newest send's are lent to the plan above; one before it ended before
     // the plan was sent again. Never a #plan row, never another plan's twin, and an unfilled end never closes it (M3).
     if (executorOrders.has(order.ticket)) {
       if (isToday(order.setup_unix)) synced.push({ ticket: order.ticket, kind: planKind.id })

@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
+import { openedDuringPause } from '../../shared/day-pause/rule.ts'
 import type { Reconciliation } from '../../shared/reconcile/reconcile.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { DayOrder } from '../../shared/schemas/day-order.ts'
@@ -20,6 +21,7 @@ import { insertExecutorOrder } from '../repository/executor-orders.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
+import { listFreshPlanTrades } from '../repository/plan-fills.ts'
 import { listScenarioMembers } from '../repository/scenario-groups.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
@@ -679,6 +681,46 @@ describe('a #plan beside the entry', () => {
       const answer = await preview()
       expect(planRows(answer)).toEqual([])
       expect(closuresOf(answer)).toEqual([])
+    })
+
+    /** Two halves, two orders, two positions a second apart: each #trade finds the one plan by its own order (D-1240). */
+    const HALF1 = deal(700_000_011, 'IN', at(11), { position_id: 700_000_011, commission_minor: -35 })
+    const HALF2 = deal(700_000_012, 'IN', at(11) + 1, { position_id: 700_000_012, commission_minor: -35 })
+    const halfOpen = (number: number, more: Partial<LivePosition> = {}) => open(5, { ticket: `POSITION:${String(number)}`, opened_broker_time_unix: at(11) + (number % 10) - 1, ...more })
+    const orderOf = (number: number, id: string): DayOrder => ({ ...PENDING, ticket: `ORDER:${String(number)}`, position_id: number, volume_lots_hundredths: 5, comment: `H#${id}`, magic: 26_102_201 })
+    const BOTH_IN: Moment = { deals: [HALF1, HALF2], positions: [halfOpen(700_000_011), halfOpen(700_000_012)], now: nowAt(at(11, 1)), orders: [orderOf(700_000_011, 'a0000001'), orderOf(700_000_012, 'a0000002')] }
+    const pairSent = (planId: string): void => {
+      sent(planId, 'a0000001', { part: 1 })
+      sent(planId, 'a0000002', { part: 2, part_of: 'a0000001' })
+    }
+
+    it('links both fills of a two-target send to its plan — so neither was opened by hand in a pause, and both are heard', async () => {
+      const plan = planned({ volume_lots_hundredths: 10 })
+      pairSent(plan.id)
+      answered('a0000001', 'PLACED', 'ORDER:700000011')
+      answered('a0000002', 'PLACED', 'ORDER:700000012')
+      const { preview } = await app()
+      await seen(guardOn(), BOTH_IN)
+      const trades = [cardOf(HALF1.ticket), cardOf(HALF2.ticket)]
+      expect(trades.map((trade) => trade.from_plan_card_id)).toEqual([plan.id, plan.id])
+      const pause = { account_id: accountId, paused_at: '2026-10-06T07:00:00.000Z', ends_at: '2026-10-06T09:00:00.000Z', ended_at: null }
+      expect(trades.map((trade) => openedDuringPause(trade, [pause])), 'the plan’s order, not his hand').toEqual([false, false])
+      expect(trades.map((trade) => openedDuringPause({ ...trade, from_plan_card_id: null }, [pause])), 'the pause covers both').toEqual([true, true])
+      expect(listFreshPlanTrades(temp.db, 0).map((trade) => trade.mt5_ticket)).toEqual([HALF1.ticket, HALF2.ticket])
+      expect(planRows(await preview())).toEqual([])
+    })
+
+    it('links half 2 filled on a later look, its plan no longer open', async () => {
+      const plan = planned({ volume_lots_hundredths: 10 })
+      pairSent(plan.id)
+      answered('a0000001', 'PLACED', 'ORDER:700000011')
+      answered('a0000002', 'PLACED', 'ORDER:700000012')
+      const waiting: DayOrder = { ...orderOf(700_000_012, 'a0000002'), state: 'PLACED', done_unix: null, position_id: null }
+      const guard = guardOn()
+      await seen(guard, { ...BOTH_IN, deals: [HALF1], positions: [halfOpen(700_000_011)], orders: [orderOf(700_000_011, 'a0000001'), waiting] })
+      expect(listOpenPlans(temp.db, accountId)).toEqual([])
+      await seen(guard, { ...BOTH_IN, now: nowAt(at(11, 5)) })
+      expect([cardOf(HALF1.ticket), cardOf(HALF2.ticket)].map((trade) => trade.from_plan_card_id)).toEqual([plan.id, plan.id])
     })
 
     it('offers no closure of the plan when its only order expired unfilled — the plan stays open to be sent again (M3)', async () => {
