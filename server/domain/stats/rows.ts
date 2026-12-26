@@ -91,6 +91,8 @@ export interface PlanRow {
   readonly setup_name: string | null
   readonly setup_version: string | null
   readonly hypo_r_hundredths: number | null
+  /** It has two targets now (PLAN-PARTS-2): its verdict knows its first target alone, so no average holds its R (D-1248). */
+  readonly two_targets: boolean
   readonly analysis_to_plan_s: number | null
   readonly plan_to_send_s: number | null
 }
@@ -211,6 +213,7 @@ export function planRows(tables: readonly Table[]): PlanRow[] {
     setup_name: cell('setup_name'),
     setup_version: cell('setup_version'),
     hypo_r_hundredths: hundredths(cell('hypo_r')),
+    two_targets: cell('part1_lots') !== null, // never `target2`: it is empty too where the account defines no such symbol
     grade: cell('grade'),
     analysis_to_plan_s: integer(cell('analysis_to_plan_s')),
     plan_to_send_s: integer(cell('plan_to_send_s')),

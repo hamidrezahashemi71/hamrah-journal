@@ -16,7 +16,8 @@ import blocks from './StatsBlocks.module.css'
  * **The missed plans per play — hypothetical** (PLAY-1A 1.4, D-994): under the missed block's line, one row per play
  * the missed plans name (its versions under it, as «به تفکیک پلی» draws them), with n, the plans that reached their
  * target and their stop, the win rate over those two, and the mean of the hypothetical R — its interval, how many have
- * an R, «R نامعلوم», «نمونه کم است» under 20, as an expectancy is drawn. **R only**: a missed plan moved no money, so no
+ * an R, «R نامعلوم», «نمونه کم است» under 20, as an expectancy is drawn. Decided and no mean — two-target plans alone, which no
+ * mean holds (D-1248) — is «R نامعلوم», never «none has reached». **R only**: a missed plan moved no money, so no
  * money is shown and no R here stands beside one (R5's named exception). The caption says it is hypothetical and never
  * added to the real trades — it is its own table, in its own block, sharing no row with them.
  */
@@ -66,7 +67,7 @@ function HypoCells({ row }: { row: Omit<HypoVersionRow, 'version'> }) {
       <td className="tabular" data-cell="stop">{row.stop_n}</td>
       <td className="tabular" data-cell="win-rate">{row.win_bp === null ? '—' : formatPct(row.win_bp)}</td>
       <td data-cell="mean-r">
-        {mean === null ? <span className={styles.quiet}>{words.missed.plays.noDecided}</span> : (
+        {mean === null ? <span className={styles.quiet}>{row.target_n + row.stop_n === 0 ? words.missed.plays.noDecided : words.missed.plays.unknownR(row.n)}</span> : (
           <span className={blocks.figures} data-hypo-r>
             <bdi className="tabular" dir="ltr">{signedR(mean)}</bdi>
             {low !== null && high !== null && <span className={styles.quiet}>{words.expectancy.interval(signedR(low), signedR(high))}</span>}

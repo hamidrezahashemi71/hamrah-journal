@@ -93,7 +93,7 @@ export type MainTagRow = z.infer<typeof MainTagRowSchema>
  * **A play's MISSED plans — hypothetical, never a trade's figure** (PLAY-1A 1.4, D-994). Of the missed plans of the range
  * that name the play: n, each GREEN-3 verdict counted (unread = no verdict yet), the win rate target ÷ (target + stop)
  * (null with neither), and the mean of `v_plans_enriched.hypo_r` over the `r_n` that have one — TARGET's planned R:R,
- * STOP's −1 — with the same seeded 95 % interval as an expectancy (`meanInterval`, unchanged). No money: a missed plan
+ * STOP's −1, a two-target plan in no mean (D-1248) — with the same seeded 95 % interval as an expectancy (`meanInterval`, unchanged). No money: a missed plan
  * moved none. Never summed with, or drawn in a row of, the real trades' figures.
  */
 const HypoFigures = {

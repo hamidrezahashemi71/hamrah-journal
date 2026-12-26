@@ -16,6 +16,9 @@ import type { PlanRow } from './rows.ts'
  * `r_n` that have one, ÷ r_n half away from zero, with the 95 % interval of an expectancy — `meanInterval` unchanged, over
  * the plans in the order the dataset gives them (the same journal, the same interval). No money, no row of the real
  * tables, nothing read from a trade. Most missed first; ties by the spelling, never-tagged last.
+ *
+ * **A two-target plan is in no mean** (D-1248; the owner's ruling of 2026-12-26, until MISSED-T2-1): its R is empty once its first
+ * target was reached, so its −1 alone would count the losses and not the wins. It stays in n and its verdict in the counts.
  */
 const VERDICT = { TARGET: 'target_n', STOP: 'stop_n', NEITHER: 'neither_n', AMBIGUOUS: 'ambiguous_n' } as const
 
@@ -42,7 +45,7 @@ function hypoOf(plans: readonly PlanRow[]): Omit<HypoVersionRow, 'version'> | nu
     if (verdict !== null && !Object.hasOwn(VERDICT, verdict)) throw new StatsRefused(`a missed plan's verdict ${verdict} is none of GREEN-3's four`) // data-integrity-reviewer note 10
     counted[verdict === null ? 'unread_n' : VERDICT[verdict as keyof typeof VERDICT]] += 1
   }
-  const known = plans.flatMap((plan) => (plan.hypo_r_hundredths === null ? [] : [plan.hypo_r_hundredths]))
+  const known = plans.flatMap((plan) => (plan.two_targets || plan.hypo_r_hundredths === null ? [] : [plan.hypo_r_hundredths]))
   const sum = known.reduce((total, r) => total + r, 0)
   const interval = meanInterval(known)
   return {

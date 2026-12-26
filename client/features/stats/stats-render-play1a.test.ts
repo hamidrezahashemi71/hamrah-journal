@@ -44,6 +44,9 @@ describe('the missed plans per play — hypothetical, apart', () => {
     const markup = html({ ...REPORT, missed_plays: [undecided as (typeof REPORT.missed_plays)[number]] })
     const row = table(markup).match(/<tr[^>]*data-missed-play="T-3ID"[^>]*>([\s\S]*?)<\/tr>/)?.[1] ?? ''
     expect(cells(row).slice(4)).toEqual(['—', 'none has reached its target or its stop yet'])
+    // Two-target plans alone (D-1248): one reached its target, and no mean holds its R — never «none has reached».
+    const twoTargets = html({ ...REPORT, missed_plays: [{ ...undecided, target_n: 1, unread_n: 1, win_bp: 10_000 } as (typeof REPORT.missed_plays)[number]] })
+    expect(cells(table(twoTargets).match(/<tr[^>]*data-missed-play="T-3ID"[^>]*>([\s\S]*?)<\/tr>/)?.[1] ?? '').slice(4)).toEqual(['100.00%', 'R unknown: 2'])
     expect(block('missed', html({ ...REPORT, missed_plays: [] }))).not.toContain('data-missed-plays')
   })
 })

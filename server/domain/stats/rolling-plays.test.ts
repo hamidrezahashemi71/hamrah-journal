@@ -80,7 +80,8 @@ describe('a play’s name, as the table compares it (data-integrity-reviewer m1)
 
 /**
  * **The missed plans per play — hypothetical** (PLAY-1A 1.4, D-994). Red-proofs, each against this file alone: a NEITHER
- * counted in the R mean as 0; a missed plan of another range counted; the win rate over every verdict, not target + stop.
+ * counted in the R mean as 0; a missed plan of another range counted; the win rate over every verdict, not target + stop. D-1248: a
+ * two-target plan's −1 in the mean; the plan dropped from n; two targets read from `target2`, which an undefined symbol leaves empty.
  */
 describe('missed plans per play', () => {
   const play1 = { setup_name: 'PLAY-1', setup_version: '1' }
@@ -104,6 +105,17 @@ describe('missed plans per play', () => {
     expect(rows[1]).toMatchObject({ win_bp: 0, r_n: 1, r_mean_hundredths: -100, r_low_hundredths: null, versions: [{ version: '0.1', n: 1 }] })
     expect(rows[2]?.versions).toEqual([])
     expect(rows.reduce((total, row) => total + row.n, 0)).toBe(statsOf(tables({ days: [day(D1)], plans }), { account: ACCOUNT, from: D1, to: D1 }).missed.n)
+  })
+
+  it('holds no R of a two-target plan in the mean, its −1 included — the plan and its verdict stay counted (D-1248)', () => {
+    const two = { ...play1, target2: '3380.00', part1_lots: '0.09' }
+    const one = [missed('TARGET', '2.00'), missed('STOP', '-1.00')]
+    const of = (plans: ReturnType<typeof missed>[]) => statsOf(tables({ days: [day(D1)], plans }), { account: ACCOUNT, from: D1, to: D1 }).missed_plays[0]
+    const mixed = of([...one, missed('STOP', '-1.00', two), missed('STOP', '-1.00', { ...two, target2: null }), missed('TARGET', null, two)])
+    expect(mixed).toMatchObject({ n: 5, target_n: 2, stop_n: 3, r_n: 2, r_mean_hundredths: 50, versions: [{ version: '1', n: 5, r_n: 2, r_mean_hundredths: 50 }] })
+    const alone = of(one)
+    expect([mixed?.r_low_hundredths, mixed?.r_high_hundredths]).toEqual([alone?.r_low_hundredths, alone?.r_high_hundredths])
+    expect(of([missed('STOP', '-1.00', two)])).toMatchObject({ n: 1, stop_n: 1, win_bp: 0, r_n: 0, r_mean_hundredths: null })
   })
 
   it('has no win rate and no mean with nothing decided — counted, never a 0', () => {
