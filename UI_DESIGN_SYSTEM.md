@@ -1050,6 +1050,12 @@ Source: `client/features/plan-build/PlanBuildParts.tsx`, `client/features/plan-b
   its %. The percent follows the default while it still reads it (a symbol picked after the form opened, another after a
   reset, a late account) and is his once he types a percent or a size: the label goes. No frame: 1.00 %, never above the
   account's limit, and no label. A saved plan's own percent never moves.
+- **The ceiling of a new plan** (SIZE-CEIL-1, D-1255; `client/features/cards/risk/CeilingLine.tsx`): on today's page a new plan
+  with a symbol opens at the ceiling's lots, and one faint line under them says «سقف: 59.00 USD (1.00%) — قاب نماد», or why
+  there is no new plan, or why it is not known. When the lots on screen risk more, it adds «بیشتر از سقف». Text only,
+  nothing focusable, in the source label's look; never red, because it refuses nothing. A saved plan has no such line.
+- **The day stop's offer** (SIZE-CEIL-1, D-1257; `client/features/day-end/DayStopOffer.tsx`): one quiet line on today's page with
+  one ghost press at its end, «پایان روز؟», which opens the day's-end dialog with its reason picked. No money in it.
 - Don't: a source only in a tooltip; a label on an empty box; a plan figure with neither a source nor «دستی».
 
 ### «تکثیر» — a plan duplicated in one press (PLAN-DUP-1)

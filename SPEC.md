@@ -105,6 +105,14 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > and side before break-even. Not read is ✖, never ✓; every refusal is a silent row of the dialog; a hand-placed order is
 > still alert-only, never touched. «پنل» names the symbol when its own day cap is full.
 >
+> **And a new plan knows the most it may risk** (SIZE-CEIL-1, GATE 4b; D-1251 to D-1259): on a symbol with a frame, the smallest
+> of its risk per trade, what is left of the symbol's day, of the account's day and of the open risk, each of the balance at the
+> start of the broker's day. A new #plan opens at that size and one line under its lots names the limit; or it says there is no
+> new plan (below the least per plan, the day's losing trades, the symbol's week in R), or that the ceiling is not known, never
+> «open». **It refuses nothing**: his own figure stays, the save and the send gates are as they were. When the day's losing trades
+> reach his number, today's page offers «پایان روز», and the end is his press. The scan file carries its symbol's ceiling
+> (schema 3). The four figures of it are the account's settings, in «قوانین روز».
+>
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
 >
