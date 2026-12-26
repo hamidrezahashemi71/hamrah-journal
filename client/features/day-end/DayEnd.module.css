@@ -13,6 +13,17 @@
   color: var(--text-secondary);
 }
 
+/* The day stop's offer (SIZE-CEIL-1): one quiet line on the day page, its press at its end. */
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
 /* What ending does (PAUSE-1 §2.7): one line each, above the reasons — said before he is asked why. */
 .consequences {
   display: flex;

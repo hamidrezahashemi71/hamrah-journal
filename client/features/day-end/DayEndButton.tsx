@@ -46,10 +46,11 @@ export function DayEndButton({ accountId, ended, liveOrders, paused }: {
   )
 }
 
-function DayEndDialog({ accountId, liveOrders, paused, onClose }: { accountId: string; liveOrders: number; paused: boolean; onClose: () => void }) {
+/** `picked`: the reason it opens with — the day stop's offer picks «دو معامله» (SIZE-CEIL-1, D-1257); the square picks none. */
+export function DayEndDialog({ accountId, liveOrders, paused, picked, onClose }: { accountId: string; liveOrders: number; paused: boolean; picked?: DayEndReason | undefined; onClose: () => void }) {
   const words = useWords(DAY_END_WORDS)
   const common = useWords(COMMON_WORDS)
-  const [reason, setReason] = useState<DayEndReason | null>(null)
+  const [reason, setReason] = useState<DayEndReason | null>(picked ?? null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const say = useToast()
@@ -69,7 +70,7 @@ function DayEndDialog({ accountId, liveOrders, paused, onClose }: { accountId: s
   }
   return (
     <Dialog
-      open title={words.title} onClose={onClose} dirty={() => reason !== null || note.trim() !== ''}
+      open title={words.title} onClose={onClose} dirty={() => reason !== (picked ?? null) || note.trim() !== ''}
       footer={<StopPresses ready={reason !== null && !busy} cancel={common.cancel} onCancel={onClose} onSave={() => { void save() }} />}
     >
       <StopConsequences liveOrders={liveOrders} paused={paused} />

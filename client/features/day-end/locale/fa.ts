@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
@@ -15,6 +18,10 @@ const fa: Words<typeof en> = {
     sends: 'تا پایان روز معاملاتی هیچ پلنی فرستاده نمی‌شود.',
     final: 'این کار امروز برگشت ندارد.',
     paused: 'مکث هم با آن تمام می‌شود.',
+  },
+  stop: { // §187, PROPOSED; «معاملهٔ زیان‌ده» is his word
+    reached: (losses: readonly string[]): ReactNode => sentence('توقف روز: ', ltr(String(losses.length)), ' معاملهٔ زیان‌ده (', ...losses.flatMap((loss, at) => (at === 0 ? [ltr(loss)] : ['، ', ltr(loss)])), ')'),
+    ask: 'پایان روز؟',
   },
   title: 'پایان روز',
   intro: 'پایان روز، تصمیم است نه اتفاق. چرا؟',

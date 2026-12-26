@@ -25,6 +25,8 @@ import { DayCards } from './DayCards.tsx'
 import { DayControls } from './DayControls.tsx'
 import { useShutKinds } from '../day-pause/index.ts'
 import { DayLimitNote } from './DayLimitNote.tsx'
+import { DayStopOffer } from '../day-end/index.ts'
+import { todaysStatus, useDayGuard } from '../live-guard/index.ts'
 import { PlanFromCardContext } from '../live-trade/planFromCard.ts'
 import type { FastWayIn } from '../cards/index.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
@@ -152,6 +154,7 @@ export function DayPanel({
   const filter = useCardFilter(accountId, day, dayView.data, openPlanIds)
   // The date row's far end, where today's «آیین پیش‌بازار» line stands (UX-11 item 20, D-1081).
   const [captionEnd, setCaptionEnd] = useState<HTMLDivElement | null>(null)
+  const status = todaysStatus(useDayGuard()) // today's own read — null on any other day
   const shut = useShutKinds(accountId) // a #plan while the day is paused (PAUSE-1, D-1124): the picker's kind shut, with why
 
   return (
@@ -173,6 +176,7 @@ export function DayPanel({
       )}
       {day !== null && <DayCaption day={day} news={news} watch={dayView.data?.watch} endRef={setCaptionEnd} />}{/* the date, and WATCH-1's line under it */}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
+      {day !== null && day === today && <DayStopOffer key={`day-stop/${accountId}/${day}`} accountId={accountId} status={status} />}{/* two losing trades: «پایان روز؟», his press (SIZE-CEIL-1) */}
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
       {day !== null && day === today && <RoutineRow key={`routine/${accountId}/${day}`} lineHost={captionEnd} accountId={accountId} day={day} currency={currency} news={news} prep={dayView.data?.prep} cards={dayView.data?.cards} instruments={instruments} onPlan={onPlan} />}{/* «آیین پیش‌بازار» (SMB7-C): its line at the date row's end, its flow here (D-1081) */}

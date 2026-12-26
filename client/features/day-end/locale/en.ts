@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import type { DayEndReason } from '../../../../shared/schemas/day-end.ts'
 
 /** «پایان روز» (GREEN-3 D, JOURNAL_REVIEW §1 rule 4) — `FARSI_COPY_REVIEW.md` §81; the stop's words §156 (PAUSE-1, APPROVED 2026-12-02). */
@@ -15,6 +17,11 @@ const en = {
     /** Q1 = B (his ruling of 2026-11-25 17:27): the stop is final for the day. */
     final: 'This cannot be undone today.',
     paused: 'The pause ends with it.',
+  },
+  /** SIZE-CEIL-1 (§187): the day stop's line on the day page, and its press — it opens the dialog, never ends the day. */
+  stop: {
+    reached: (losses: readonly string[]): ReactNode => `Day stop: ${String(losses.length)} losing trades (${losses.join(', ')})`,
+    ask: 'End the day?',
   },
   title: 'End the day',
   intro: 'Ending the day is a decision, not something that happens. Why?',
