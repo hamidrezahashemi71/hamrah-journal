@@ -1,8 +1,9 @@
+import { hasPosition } from '../../../../shared/card-kinds/position.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardSeed } from '../kinds/types.ts'
 import { HUNDREDTHS_SCALE, parsePositiveScaled, parseRiskPctBp } from './format.ts'
-import { initialDraft } from './defaultRisk.ts'
-import { applyEdit } from './recompute.ts'
+import { DEFAULT_RISK_PCT_BP, initialDraft, opensAtDefault } from './defaultRisk.ts'
+import { applyEdit, volumeForRecordedRisk } from './recompute.ts'
 import type { Direction, RiskContext, RiskDraft } from './types.ts'
 import type { RiskTexts } from './riskForm.ts'
 
@@ -14,10 +15,12 @@ import type { RiskTexts } from './riskForm.ts'
  */
 
 /** The draft a card opens with — its own figures, a new one at `riskPctBp`; a target is never re-offered from the stop (D-835). */
-function draftFromCard(card: Card | CardSeed | undefined, riskPctBp: number): RiskDraft {
+function draftFromCard(card: Card | CardSeed | undefined, riskPctBp: number | null): RiskDraft {
   const base = initialDraft(card?.direction ?? 'LONG', riskPctBp)
   if (card === undefined) return base
 
+  // A saved position with no percent never had one asked (a plan written under «پلن تازه نه», D-1255): it opens with none, not at 1.00 %.
+  const unasked = 'id' in card && hasPosition(card) ? null : base.riskPctBp
   // `?? null` because a seed carries only some columns, and an absent one is an empty box.
   return {
     ...base,
@@ -25,7 +28,7 @@ function draftFromCard(card: Card | CardSeed | undefined, riskPctBp: number): Ri
     stopScaled: card.stop_price_scaled ?? null,
     targetScaled: card.target_price_scaled ?? null,
     volumeLotsHundredths: card.volume_lots_hundredths ?? null,
-    riskPctBp: card.risk_pct_bp ?? base.riskPctBp,
+    riskPctBp: card.risk_pct_bp ?? unasked,
     riskInputMode: card.risk_input_mode ?? base.riskInputMode,
   }
 }
@@ -42,9 +45,12 @@ function draftFromCard(card: Card | CardSeed | undefined, riskPctBp: number): Ri
  *
  * With no balance yet the percentage cannot be worked out; the month page does not offer the button
  * until the balance has loaded, so that state is not reached from it.
+ *
+ * And one for a new plan whose seed brought prices and no size: at the ceiling it opens with the ceiling's lots (D-1255).
  */
-export function openingDraft(card: Card | CardSeed | undefined, context: RiskContext | null, riskPctBp?: number): RiskDraft {
-  const draft = draftFromCard(card, riskPctBp ?? initialDraft().riskPctBp)
+export function openingDraft(card: Card | CardSeed | undefined, context: RiskContext | null, riskPctBp: number | null = DEFAULT_RISK_PCT_BP): RiskDraft {
+  const draft = draftFromCard(card, riskPctBp)
+  if (opensAtDefault(card) && context !== null && (context.budgetMinor ?? null) !== null) return { ...draft, volumeLotsHundredths: volumeForRecordedRisk(draft, context) }
   const percentageUnrecorded = (card?.risk_pct_bp ?? null) === null
   if (!percentageUnrecorded || draft.volumeLotsHundredths === null || context === null) return draft
   return applyEdit(draft, { field: 'VOLUME', volumeLotsHundredths: draft.volumeLotsHundredths }, context)
@@ -57,16 +63,17 @@ export function openingDraft(card: Card | CardSeed | undefined, context: RiskCon
  * never saw. What was on screen when he closed the tab is what has to come back.
  *
  * `scale` is the **restored symbol's**, handed in by the caller, or null when that symbol is not in the
- * table — and then no price is parsed at all (D-305), rather than read at some other instrument's scale.
+ * table — and then no price is parsed at all (D-305), rather than read at some other instrument's scale. `unasked` — the
+ * draft held no percent because none was asked, which an emptied box's blank text does not say (D-1255).
  */
-export function draftFromTexts(texts: RiskTexts, direction: Direction, scale: number | null): RiskDraft {
+export function draftFromTexts(texts: RiskTexts, direction: Direction, scale: number | null, unasked = false): RiskDraft {
   const base = initialDraft(direction)
 
   return {
     ...base,
     ...pricesFromTexts(texts, scale),
     volumeLotsHundredths: parsePositiveScaled(texts.volume, HUNDREDTHS_SCALE, 'volume'),
-    riskPctBp: parseRiskPctBp(texts.riskPct) ?? base.riskPctBp,
+    riskPctBp: unasked ? null : (parseRiskPctBp(texts.riskPct) ?? base.riskPctBp),
   }
 }
 

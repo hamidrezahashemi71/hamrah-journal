@@ -11,6 +11,7 @@ import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { RISK_WORDS } from '../../risk/locale/index.ts'
 import { PositionFields } from '../../risk/PositionFields.tsx'
 import { RiskGroup, RiskMoneyField, RiskPercentField, RiskRow, VolumeField } from '../../risk/RiskFields.tsx'
+import { CeilingLine } from '../../risk/CeilingLine.tsx'
 import { NoBalance, RiskDefaultNote } from '../../risk/RiskNotices.tsx'
 import { BreakEvenFigure, RiskReadout } from '../../risk/RiskReadout.tsx'
 import { FORM_LEVEL } from '../../validation.ts'
@@ -139,6 +140,7 @@ function PlanRisk({ form, plan, gates, show }: {
         />
       </RiskRow>
       <SourceLabel source={built.labels?.lots ?? null} namer={namer} /><RiskDefaultNote shown={position.riskFromSymbol} />
+      {plan.ceiling !== null && <CeilingLine read={plan.ceiling} riskMinor={position.derived?.riskActualMinor ?? null} currency={currency} />}
       <RiskReadout
         derived={position.derived}
         lots={position.draft.volumeLotsHundredths}

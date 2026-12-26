@@ -7,3 +7,5 @@ export { GuardBox } from './GuardBox.tsx'
 export { GuardWord } from './GuardWord.tsx'
 /** The day panel's one read of the guard — «کارنامهٔ روز» reads today's open positions from it (DAY-STATS-1, D-1158). */
 export { todaysStatus, useDayGuard } from './dayGuard.tsx'
+/** A new plan's ceiling as the guard says it, for the plan form and the sizes the app proposes (SIZE-CEIL-1, D-1255). */
+export { ceilingRead, lotsUnderCeiling, todaysCeiling, type CeilingRead } from './ceilingRead.ts'

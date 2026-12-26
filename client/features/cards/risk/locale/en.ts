@@ -103,6 +103,27 @@ const en = {
     noFloor: 'No R:R floor set on this account.',
     noTarget: 'No target, so no R:R to check.',
   },
+  /** SIZE-CEIL-1 (§187): the ceiling of a new plan, under its lots — the most it may risk, why no plan, or why not known. */
+  ceiling: {
+    sized: (money: string, pct: string, limit: string): ReactNode => `Ceiling: ${money} (${pct}) — ${limit}`,
+    limit: { FRAME: 'the symbol’s frame', SYMBOL_DAY: 'the symbol’s room today', ACCOUNT_DAY: 'the account’s room today', OPEN_RISK: 'the open-risk room' },
+    above: 'above the ceiling',
+    belowMin: (money: string, pct: string, limit: string): ReactNode => `No new plan — the ceiling, ${money} (${pct}), is below your least per plan: ${limit}`,
+    belowMinBare: 'No new plan — the ceiling is below your least per plan',
+    dayStop: (losses: string): ReactNode => `No new plan — the day’s stop (${losses} losing trades)`,
+    weekKill: (symbol: string, r: string): ReactNode => `No new plan — the weekly limit of ${symbol} (${r})`,
+    unknown: (why: string): ReactNode => `Ceiling not known — ${why}`,
+    why: {
+      NO_READ: 'today’s trades were not read from MetaTrader',
+      NO_FRAME: 'this symbol has no risk per trade of its own',
+      CLOSE_WITHOUT_CARD: 'a close of today has no card yet',
+      OPEN_RISK_UNKNOWN: 'an open position has no stop, or cannot be priced',
+      NOT_TODAY: 'it is read on today’s page only',
+      NOT_READ: 'the risk guard has not answered yet',
+      NOT_WATCHING: 'the risk guard is not watching this account now',
+      ABSENT: 'the risk guard gave none for this symbol',
+    },
+  },
   /** PLAN-2 item 1 (§88): «قیمت لحظه‌ای» beside the entry — his press reads MetaTrader's quote once and fills the box. */
   liveEntry: {
     button: 'Live price',

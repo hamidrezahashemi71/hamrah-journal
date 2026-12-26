@@ -1,4 +1,4 @@
-import { volumeForRecordedRisk, type RiskContext, type RiskDraft } from './recompute.ts'
+import { resized, type RiskContext, type RiskDraft } from './recompute.ts'
 
 /**
  * **An entry taken from MetaTrader's quote moves the entry and nothing else** (WRAP-1 item 1, owner 2026-10-14): the
@@ -12,5 +12,6 @@ export function placeEntryKeepingStop(draft: RiskDraft, entryScaled: number | nu
   const stop = draft.stopScaled
   if (stop === null) return placed
   const beyond = entryScaled !== null && (draft.direction === 'LONG' ? entryScaled <= stop : entryScaled >= stop)
-  return { ...placed, volumeLotsHundredths: beyond ? null : volumeForRecordedRisk(placed, context) }
+  // With no percent asked the lots are his own, sized from nothing: they stay (D-1255).
+  return beyond && draft.riskPctBp !== null ? { ...placed, volumeLotsHundredths: null } : resized(placed, context)
 }

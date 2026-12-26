@@ -32,8 +32,11 @@ export interface RiskDraft {
   readonly stopScaled: number | null
   readonly targetScaled: number | null
   readonly volumeLotsHundredths: number | null
-  /** The risk he *asked for*, in basis points: `100` is 1.00%. Stored (§10). */
-  readonly riskPctBp: number
+  /**
+   * The risk he *asked for*, in basis points: `100` is 1.00%. Stored (§10). **Null: none asked** — the ceiling says no new
+   * plan, so the form proposes none (SIZE-CEIL-1, D-1255); never the zero of a box he emptied.
+   */
+  readonly riskPctBp: number | null
   readonly riskInputMode: RiskInputMode
 
 }
@@ -58,6 +61,11 @@ export interface RiskContext {
    * **`null` is "not known yet"**: no volume at all, rather than a moment of an unweighted one.
    */
   readonly weightBp?: number | null | undefined
+  /**
+   * **The ceiling's own money, while the draft still stands at it** (SIZE-CEIL-1, D-1255): the lots are floored from this
+   * and not from the percent, whose basis points of the current balance come to a little less. Absent or null: the percent.
+   */
+  readonly budgetMinor?: number | null | undefined
 }
 
 /**
@@ -74,7 +82,7 @@ export type RiskEdit =
   | { readonly field: 'STOP'; readonly stopScaled: number | null }
   | { readonly field: 'TARGET'; readonly targetScaled: number | null }
   | { readonly field: 'VOLUME'; readonly volumeLotsHundredths: number | null }
-  | { readonly field: 'RISK_PCT'; readonly riskPctBp: number }
+  | { readonly field: 'RISK_PCT'; readonly riskPctBp: number | null }
   | { readonly field: 'RISK_MONEY'; readonly riskMinor: number }
 
 /**

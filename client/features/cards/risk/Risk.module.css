@@ -176,6 +176,14 @@
   color: var(--text-secondary);
 }
 
+/* A new plan's ceiling, under the lots (SIZE-CEIL-1): the source labels' ink, on a line of its own. */
+.ceiling {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
 /* No instruments to price against. Rare enough to be a sentence rather than a design. */
 .unavailable {
   margin: 0;

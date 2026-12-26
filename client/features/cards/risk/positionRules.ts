@@ -5,6 +5,7 @@ import type { CardPayload, CardSeed } from '../kinds/types.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type riskEn from './locale/en.ts'
 import type { PositionForm } from './PositionForm.tsx'
+import { recordedPctBp } from './texts.ts'
 import type { Direction, RiskDraft } from './types.ts'
 import type { RiskTexts } from './riskForm.ts'
 
@@ -117,6 +118,7 @@ export function positionPayload(position: PositionForm): Partial<CardPayload> {
     }
   }
 
+  const riskPctBp = recordedPctBp(draft, position.derived)
   return {
     symbol,
     direction: draft.direction,
@@ -124,8 +126,8 @@ export function positionPayload(position: PositionForm): Partial<CardPayload> {
     stop_price_scaled: draft.stopScaled,
     target_price_scaled: draft.targetScaled,
     volume_lots_hundredths: draft.volumeLotsHundredths,
-    risk_input_mode: draft.riskInputMode,
-    risk_pct_bp: draft.riskPctBp,
+    risk_input_mode: riskPctBp === null ? null : draft.riskInputMode,
+    risk_pct_bp: riskPctBp,
   }
 }
 
@@ -215,10 +217,13 @@ export function riskOfTheSizeSent(payload: Partial<CardPayload>): Partial<CardPa
  *
  * `PlanForm` runs it and `TradeForm` does not: a trade has no risk box — its percentage is derived
  * from the volume he typed (D-083) — so a refusal there would name a field that is not on screen.
+ *
+ * **Not when none was asked** (`riskPctBp` null, D-1255): under «پلن تازه نه» the app itself opened the box empty, null is what
+ * is stored, and the ceiling refuses nothing. A box he empties is a zero in the draft, and refuses as before.
  */
 export const BLANK_RISK_REFUSAL = 'Enter the risk as a percentage — an empty box would be saved as 0%.'
 
 export function blankRiskError(position: PositionForm): Record<string, string> {
-  if (!position.hasPosition || position.texts.riskPct.trim() !== '') return {}
+  if (!position.hasPosition || position.draft.riskPctBp === null || position.texts.riskPct.trim() !== '') return {}
   return { risk_pct_bp: BLANK_RISK_REFUSAL }
 }

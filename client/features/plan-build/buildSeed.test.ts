@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Ceiling } from '../../../shared/live-guard/ceiling.ts'
 import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { PackLevel, PlanBuildFacts } from '../../../shared/plan-build/facts.ts'
@@ -119,5 +120,27 @@ describe('panelLots — the panel’s own answer, at the grade’s weight', () =
   })
   it('sizes nothing for another account’s guard', () => {
     expect(panelLots(inputs({ guard: { ...watching, account_id: '00000000-0000-4000-8000-000000000999' } as GuardStatus }), { ...plan, grade: 'A' })).toBeNull()
+  })
+})
+
+/** SIZE-CEIL-1 (D-1256): the panel's 5.00 lots risk 750.00 here. Red-proof: `panelLots` answering without the ceiling. */
+describe('the panel’s lots under the ceiling of a new plan', () => {
+  const under = (ceiling: Partial<Ceiling>): GuardStatus => ({ ...watching, ceilings: { day_losses: [], closes_without_card: 0, day_stop_at: null, symbols: [{ symbol: 'XAUUSD', state: 'SIZED', money_minor: null, bp: 50, limit: 'FRAME', no_plan: null, unknown: null, week_r_hundredths: null, ...ceiling }] } } as GuardStatus)
+  const built = (ceiling: Partial<Ceiling>) => buildPlanSeed(FACTS, 'SHORT', inputs({ guard: under(ceiling) }), '').seed
+
+  it('stay as they are at the ceiling and below it: the ceiling raises nothing', () => {
+    expect(built({ money_minor: 75_000 }).volume_lots_hundredths).toBe(500)
+    expect(built({ money_minor: 90_000 }).volume_lots_hundredths).toBe(500)
+  })
+
+  it('are left out above it, and with no new plan — the form opens at the ceiling or empty, and no source is claimed', () => {
+    for (const ceiling of [{ money_minor: 74_999 }, { state: 'NO_PLAN', no_plan: 'DAY_STOP', money_minor: 90_000 }] as const) {
+      expect(built(ceiling)).not.toHaveProperty('volume_lots_hundredths')
+      expect(built(ceiling).plan_sources?.lots_hundredths).toBeNull()
+    }
+  })
+
+  it('stay as they are while the ceiling is not known', () => {
+    expect(built({ state: 'UNKNOWN', unknown: 'NO_FRAME' }).volume_lots_hundredths).toBe(500)
   })
 })

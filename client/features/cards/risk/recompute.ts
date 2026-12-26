@@ -51,14 +51,29 @@ function volumeFor(draft: RiskDraft, budgetMinor: number, context: RiskContext):
  * "even the smallest lot risks more than that", which is a sentence about the stop being too wide.
  */
 export function volumeForRecordedRisk(draft: RiskDraft, context: RiskContext): number | null {
-  if (context.balanceMinor === null) return null
-  return volumeFor(draft, riskBudgetMinor(draft.riskPctBp, context.balanceMinor), context)
+  const budgetMinor = recordedBudgetMinor(draft, context)
+  return budgetMinor === null ? null : volumeFor(draft, budgetMinor, context)
+}
+
+/** The money the recorded risk comes to — the ceiling's own while the draft stands at it. Null: no balance, or no risk asked. */
+function recordedBudgetMinor(draft: RiskDraft, context: RiskContext): number | null {
+  if (context.balanceMinor === null || draft.riskPctBp === null) return null
+  return context.budgetMinor ?? riskBudgetMinor(draft.riskPctBp, context.balanceMinor)
+}
+
+/**
+ * After a price moved: the size holds the recorded risk. **With none asked, nothing moves**: a size he typed stays, and what it
+ * risks is worked out where it is shown and saved (`recordedPctBp`) — never written back as a percent to hold. A price is typed
+ * one key at a time: a percent taken from the stop «4» of «4145» would size the next key's lots a hundred times his.
+ */
+export function resized(draft: RiskDraft, context: RiskContext): RiskDraft {
+  if (draft.riskPctBp === null) return draft
+  return { ...draft, volumeLotsHundredths: volumeForRecordedRisk(draft, context) }
 }
 
 /** The first entry: nothing else moves — there is no stop or target to keep a distance of, and none is invented (D-835). */
 function firstEntry(draft: RiskDraft, entryScaled: number, context: RiskContext): RiskDraft {
-  const entered: RiskDraft = { ...draft, entryScaled }
-  return { ...entered, volumeLotsHundredths: volumeForRecordedRisk(entered, context) }
+  return resized({ ...draft, entryScaled }, context)
 }
 
 /** Entry moves; stop and target move with it, keeping their signed distances (§11). */
@@ -67,13 +82,12 @@ function moveWithEntry(draft: RiskDraft, entryScaled: number, context: RiskConte
   const shift = (price: number | null): number | null =>
     price === null ? null : price + (entryScaled - previousEntry)
 
-  const moved: RiskDraft = {
+  return resized({
     ...draft,
     entryScaled,
     stopScaled: shift(draft.stopScaled),
     targetScaled: shift(draft.targetScaled),
-  }
-  return { ...moved, volumeLotsHundredths: volumeForRecordedRisk(moved, context) }
+  }, context)
 }
 
 /**
@@ -103,8 +117,7 @@ export function applyEdit(draft: RiskDraft, edit: RiskEdit, context: RiskContext
      */
     case 'STOP': {
       const next: RiskDraft = { ...draft, stopScaled: edit.stopScaled }
-      if (edit.stopScaled === null || next.entryScaled === null) return next
-      return { ...next, volumeLotsHundredths: volumeForRecordedRisk(next, context) }
+      return edit.stopScaled === null || next.entryScaled === null ? next : resized(next, context)
     }
 
     /** "nothing but R:R — the human is choosing a different reward", and R:R is derived. */
@@ -197,13 +210,14 @@ function refusalFor(draft: RiskDraft, context: RiskContext): RiskRefusal | null 
   if (draft.volumeLotsHundredths !== null) return null
   // Not a refusal. "This trade cannot be taken at this risk" is a claim about the stop, and saying
   // it because the balance has not arrived would be a confident answer to a question not yet asked.
-  if (context.balanceMinor === null || context.weightBp === null) return null
+  const budgetMinor = recordedBudgetMinor(draft, context)
+  if (budgetMinor === null || context.weightBp === null) return null
 
   const sized = sizeForRisk({
     instrument: context.instrument,
     entryScaled: draft.entryScaled,
     stopScaled: draft.stopScaled,
-    riskBudgetMinor: riskBudgetMinor(draft.riskPctBp, context.balanceMinor), weightBp: context.weightBp,
+    riskBudgetMinor: budgetMinor, weightBp: context.weightBp,
   })
   return sized.ok ? null : sized.reason
 }

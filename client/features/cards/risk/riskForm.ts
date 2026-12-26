@@ -9,6 +9,17 @@ export type RiskFieldName = 'entry' | 'stop' | 'target' | 'volume' | 'riskPct' |
 
 export type RiskTexts = Record<RiskFieldName, string>
 
+/**
+ * What a kept draft says of its risk beside the boxes' text (D-1255). `unasked`: no percent was asked, so the box is blank by
+ * right. `proposed`: the size was the app's own, never his, so it comes back at a new plan's default as it is NOW.
+ */
+export interface HeldRisk {
+  readonly unasked: boolean
+  readonly proposed: boolean
+  /** The symbol it was proposed for; null before he picked one. */
+  readonly symbol: string | null
+}
+
 export interface RiskForm {
   readonly draft: RiskDraft
   readonly texts: RiskTexts
@@ -25,9 +36,13 @@ export interface RiskForm {
   /**
    * Put a saved draft's raw text back, without replaying it through the recomputation. `scale` is the
    * **restored symbol's** — the caller's to look up, because the instrument this hook was rendered with
-   * is the one *before* the restore (D-305). Null parses no price.
+   * is the one *before* the restore (D-305). Null parses no price. `held`: what the text alone does not say (D-1255).
    */
-  readonly restore: (texts: Partial<RiskTexts>, direction: Direction, scale: number | null) => void
+  readonly restore: (texts: Partial<RiskTexts>, direction: Direction, scale: number | null, held?: HeldRisk) => void
+  /** The draft still stands at its default: no percent, sum or size on it is his (D-1255). */
+  readonly atDefault: boolean
+  /** To the ceiling as this form reads it now, and following it (D-1256). False, and nothing moved, when it reads none. */
+  readonly toCeiling: () => boolean
   /** Everything empty again — what a change of instrument leaves behind. See `RiskFields`. */
   readonly reset: () => void
   /**

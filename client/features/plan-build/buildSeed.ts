@@ -15,6 +15,7 @@ import type { SetupFamily } from '../../../shared/schemas/plan-sources.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { playSetupOf } from '../../../shared/setups/day-play.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
+import { ceilingRead, lotsUnderCeiling } from '../live-guard/index.ts'
 import { referenceWeights, weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
 import { sizingAnswer } from '../sizing/sizingAnswer.ts'
 
@@ -61,25 +62,38 @@ export function ruleNow(weights: WeightInputs, plan: { readonly symbol: string; 
   return { alignment, grade: gradeByRule(alignment, ready ? newsNear(plan.symbol, weights.newsActive).state : 'unknown') }
 }
 
-/** The panel's lots for this position at this grade — null while the guard does not watch the account, or it sizes nothing. */
-export function panelLots(inputs: BuildInputs, plan: {
+/**
+ * The panel's lots for this position at this grade — null while the guard does not watch the account, or it sizes nothing, or
+ * they pass the ceiling of a new plan (D-1256): the form then opens at the ceiling, or empty when there is no new plan.
+ */
+export function panelLots(inputs: BuildInputs, plan: SizedPlan): number | null {
+  return panelSize(inputs, plan).lots
+}
+
+export interface SizedPlan {
   readonly symbol: string
   readonly direction: 'LONG' | 'SHORT'
   readonly entryScaled: number | null
   readonly stopScaled: number | null
   readonly targetScaled: number | null
   readonly grade: Grade | null
-}): number | null {
+}
+
+/** The same, and whether the panel did size it and the ceiling is what took the lots away. */
+export function panelSize(inputs: BuildInputs, plan: SizedPlan): { readonly lots: number | null; readonly overCeiling: boolean } {
   const guard = inputs.guard
-  if (guard === null || guard.state !== 'watching' || guard.account_id !== inputs.accountId || guard.sizing === null) return null
+  if (guard === null || guard.state !== 'watching' || guard.account_id !== inputs.accountId || guard.sizing === null) return { lots: null, overCeiling: false }
   const weight = weightFor(inputs.weights, { direction: plan.direction, symbol: plan.symbol, drawdown: 'in-limit', grade: plan.grade })
+  const instrument = definitionFor(inputs.instruments, plan.symbol)
   const answer = sizingAnswer({
     budget: guard.budget, sizing: guard.sizing, prop: guard.prop, propDrawdown: guard.prop_drawdown ?? null,
-    symbol: plan.symbol, direction: plan.direction, instrument: definitionFor(inputs.instruments, plan.symbol),
+    symbol: plan.symbol, direction: plan.direction, instrument,
     entryScaled: plan.entryScaled, stopScaled: plan.stopScaled, targetScaled: plan.targetScaled,
     fixedExitPlan: false, setupRrMinHundredths: null, weightBp: weight?.applied_bp ?? null,
   })
-  return answer.size.state === 'sized' ? answer.size.volume_lots_hundredths : null
+  const sized = answer.size.state === 'sized' ? answer.size.volume_lots_hundredths : null
+  const lots = lotsUnderCeiling(ceilingRead(guard, inputs.accountId, plan.symbol), sized, { ...plan, instrument })
+  return { lots, overCeiling: sized !== null && lots === null }
 }
 
 export interface Built {

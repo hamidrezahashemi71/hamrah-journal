@@ -1,6 +1,6 @@
 import { riskBudgetMinor } from '../../../../shared/risk.ts'
 import { formatMoneyOrEmpty, formatScaledOrEmpty, HUNDREDTHS_SCALE } from './format.ts'
-import type { RiskContext, RiskDraft } from './types.ts'
+import type { RiskContext, RiskDerived, RiskDraft } from './types.ts'
 import type { RiskTexts } from './riskForm.ts'
 
 /** The one part of a `RiskContext` the boxes' text needs. */
@@ -42,9 +42,24 @@ export function textsFor(draft: RiskDraft, scale: number | null, balance: Balanc
     stop: price(draft.stopScaled),
     target: price(draft.targetScaled),
     volume: formatScaledOrEmpty(draft.volumeLotsHundredths, HUNDREDTHS_SCALE),
-    riskPct: formatScaledOrEmpty(draft.riskPctBp, HUNDREDTHS_SCALE),
-    riskMoney: formatMoneyOrEmpty(balanceMinor === null ? null : riskBudgetMinor(draft.riskPctBp, balanceMinor)),
+    ...riskTextsOf(draft.riskPctBp, { balanceMinor }),
   }
+}
+
+/** The request, said twice: the percent, and that percent of the balance. */
+export function riskTextsOf(riskPctBp: number | null, { balanceMinor }: Balance): Pick<RiskTexts, 'riskPct' | 'riskMoney'> {
+  return {
+    riskPct: formatScaledOrEmpty(riskPctBp, HUNDREDTHS_SCALE),
+    riskMoney: formatMoneyOrEmpty(balanceMinor === null || riskPctBp === null ? null : riskBudgetMinor(riskPctBp, balanceMinor)),
+  }
+}
+
+/**
+ * **The percent the card records — and the box shows** (D-1255): the one asked for; with none asked, what the lots he typed
+ * really risk, once the prices and the balance say it. One function for the screen and the save, so they cannot disagree.
+ */
+export function recordedPctBp(draft: Pick<RiskDraft, 'riskPctBp'>, derived: Pick<RiskDerived, 'riskActualPctBp'> | null | undefined): number | null {
+  return draft.riskPctBp ?? derived?.riskActualPctBp ?? null
 }
 
 /**

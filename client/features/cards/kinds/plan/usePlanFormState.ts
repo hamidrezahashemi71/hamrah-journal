@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
 import { alternativeShown } from '../../../../../shared/scenarios/standing.ts'
 import { useWords } from '../../../../app/locale/useWords.ts'
-import { useNamer, useOneRTarget, usePlanBuildForm } from '../../../plan-build/index.ts'
+import { useNamer, useNewPlanCeiling, useOneRTarget, usePlanBuildForm } from '../../../plan-build/index.ts'
 import { useCancelBox } from '../../../plan-cancel/index.ts'
 import { PLAY_WORDS } from '../../../plays/index.ts'
 import { setScenario, useScenarios } from '../../../scenarios/index.ts'
@@ -45,7 +45,12 @@ export function usePlanFormState({
   const words = useWords(RISK_WORDS)
   const playWords = useWords(PLAY_WORDS)
 
-  const position = usePositionForm({ card, seed, instruments, balanceMinor, accountRiskBp: thresholds.riskPctMaxBp })
+  const { accountId } = useCardFormSupply()
+  // SIZE-CEIL-1 (D-1255): a new plan opens at the guard's ceiling; an edit keeps its own figures and reads none.
+  const ceilingFor = useNewPlanCeiling(accountId)
+  const ceilingOf = (symbol: string) => { const read = ceilingFor(symbol); return read.said ? read.ceiling : null }
+  const position = usePositionForm({ card, seed, instruments, balanceMinor, accountRiskBp: thresholds.riskPctMaxBp, ceilingOf: card === undefined ? ceilingOf : undefined })
+  const ceiling = card !== undefined || position.symbol === null ? null : ceilingFor(position.symbol)
   // The setup and the scenario (PLAN-1, 0030). Captured once, like every opening value: the draft's fingerprint is
   // measured against it, and the account's groups re-read behind an open form must not move it.
   const scenarios = useScenarios()
@@ -53,7 +58,6 @@ export function usePlanFormState({
   const [extras, setExtras] = useState(openingOfExtras)
   // A plan is advice, before the fact (D-140). Read by the read-out below and by nothing that saves.
   const checks = checksOf(position, thresholds)
-  const { accountId } = useCardFormSupply()
   // PLAN-3 (D-837, D-838): the grade, each figure's source, the entry-far row, and what «ساخت #plan» derived.
   const built = usePlanBuildForm({ card, seed, position, accountId, instruments })
   const oneR = useOneRTarget(position, card) // UX-8 A3: the target follows 1R until he types his own (D-978)
@@ -135,7 +139,7 @@ export function usePlanFormState({
     },
   }
 
-  return { body, setBody, timeframe, setTimeframe, extras, setExtras, errors, check, position, scenarios, checks, accountId, built, oneR, box, two, namer, gateDraft, save }
+  return { body, setBody, timeframe, setTimeframe, extras, setExtras, errors, check, position, ceiling, scenarios, checks, accountId, built, oneR, box, two, namer, gateDraft, save }
 }
 
 export type PlanFormState = ReturnType<typeof usePlanFormState>

@@ -115,6 +115,27 @@ const fa = {
     noFloor: 'برای این حساب حداقل R:R تعیین نشده است.',
     noTarget: 'حد سود ندارد، پس R:R بررسی نمی‌شود.',
   },
+  /** SIZE-CEIL-1 — `FARSI_COPY_REVIEW.md` §187, PROPOSED; «معاملهٔ زیان‌ده» is his word (2026-12-26). */
+  ceiling: {
+    sized: (money: string, pct: string, limit: string): ReactNode => sentence('سقف: ', ltr(money), ' (', ltr(pct), ') — ', limit),
+    limit: { FRAME: 'قاب نماد', SYMBOL_DAY: 'اتاق روز نماد', ACCOUNT_DAY: 'اتاق روز حساب', OPEN_RISK: 'اتاق ریسک باز' },
+    above: 'بیشتر از سقف',
+    belowMin: (money: string, pct: string, limit: string): ReactNode => sentence('پلن تازه نه — سقف ', ltr(money), ' (', ltr(pct), ') زیر کمترین ریسک پلن است: ', limit),
+    belowMinBare: 'پلن تازه نه — سقف زیر کمترین ریسک پلن است',
+    dayStop: (losses: string): ReactNode => sentence('پلن تازه نه — توقف روز (', ltr(losses), ' معاملهٔ زیان‌ده)'),
+    weekKill: (symbol: string, r: string): ReactNode => sentence('پلن تازه نه — سقف هفتگی ', ltr(symbol), ' (', ltr(r), ')'),
+    unknown: (why: string): ReactNode => `سقف معلوم نیست — ${why}`,
+    why: {
+      NO_READ: 'معامله‌های امروز از متاتریدر خوانده نشد',
+      NO_FRAME: 'این نماد ریسک هر معاملهٔ خودش را ندارد',
+      CLOSE_WITHOUT_CARD: 'یک معاملهٔ بسته‌شدهٔ امروز هنوز کارت ندارد',
+      OPEN_RISK_UNKNOWN: 'یک پوزیشن باز حد ضرر ندارد یا قیمت‌گذاری نمی‌شود',
+      NOT_TODAY: 'فقط در صفحهٔ امروز خوانده می‌شود',
+      NOT_READ: 'نگهبان ریسک هنوز پاسخ نداده است',
+      NOT_WATCHING: 'نگهبان ریسک الان این حساب را زیر نظر ندارد',
+      ABSENT: 'نگهبان ریسک برای این نماد سقفی نداده است',
+    },
+  },
   /** The same scales the English refusals pass — `HUNDREDTHS_SCALE`, never a copy of its value. */
   /** PLAN-2 item 1 (§88): «قیمت لحظه‌ای» کنار «قیمت ورود». */
   liveEntry: {

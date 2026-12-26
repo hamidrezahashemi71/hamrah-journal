@@ -7,7 +7,7 @@ import type { CardSeed } from '../kinds/types.ts'
 import { cardHasPosition, shownPosition, valuesOf } from './positionRules.ts'
 import { resolveSymbol } from './symbol.ts'
 import type { Direction } from './types.ts'
-import { riskDefaultOf } from './defaultRisk.ts'
+import { planRiskDefault, riskDefaultOf, type ProposedCeiling } from './defaultRisk.ts'
 import { useRiskDraft, type RiskForm } from './useRiskDraft.ts'
 
 /**
@@ -61,6 +61,9 @@ export interface PositionForm extends RiskForm {
   readonly restoreFromDraft: (values: Record<string, string>) => void
 }
 
+/** A kept draft's `proposed` before he picked a symbol — a blank would read as absent. */
+const NO_SYMBOL = '-'
+
 interface UsePositionFormOptions {
   readonly card: Card | undefined
   /** A new card's starting values (`record.ts`). Ignored when `card` is set. */
@@ -73,6 +76,8 @@ interface UsePositionFormOptions {
   readonly balanceMinor: number | null
   /** The account's own per-trade limit — a new draft's default never above it (RISK-FRAME-1, D-1207). Null: none set, or not loaded. */
   readonly accountRiskBp: number | null
+  /** A new #plan's alone (SIZE-CEIL-1, D-1255): the symbol's ceiling as the guard last said it, null while it says none. */
+  readonly ceilingOf?: ((symbol: string) => ProposedCeiling | null) | undefined
 }
 
 export function usePositionForm({
@@ -81,6 +86,7 @@ export function usePositionForm({
   instruments,
   balanceMinor,
   accountRiskBp,
+  ceilingOf,
 }: UsePositionFormOptions): PositionForm {
   /**
    * What the boxes open with: the saved card, else a seed, else nothing. A seed describes a position
@@ -121,16 +127,22 @@ export function usePositionForm({
    * was never true and that nobody chose.
    */
   const denominatorMinor = card?.balance_at_plan_minor ?? balanceMinor
-  const risk = useRiskDraft({ instrument, balanceMinor: denominatorMinor, card: opening, riskDefault: riskDefaultOf(instrument?.risk_per_trade_bp ?? null, accountRiskBp) })
+  const today = riskDefaultOf(instrument?.risk_per_trade_bp ?? null, accountRiskBp)
+  const riskDefault = ceilingOf === undefined || instrument === null ? today : planRiskDefault(today, ceilingOf(instrument.symbol), instrument.symbol, denominatorMinor)
+  const risk = useRiskDraft({ instrument, balanceMinor: denominatorMinor, card: opening, riskDefault })
 
   // What the boxes show — the draft's own values once there is a position, blanks before (D-120).
   const shown = shownPosition(risk, hasPosition)
 
   // Captured once. Recomputing it each render would make the draft's "has anything been typed?"
   // fingerprint chase the form's own state around (see `CardFormFrame`'s `initialTime`).
-  const [baselineValues] = useState<Record<string, string>>(() => ({
+  // What the boxes' text does not say (`HeldRisk`, D-1255): a blank box alone would restore as one he emptied.
+  const values = {
     ...valuesOf(shown.texts, symbol, shown.direction),
-  }))
+    ...(hasPosition && risk.draft.riskPctBp === null ? { unasked: '1' } : {}),
+    ...(hasPosition && ceilingOf !== undefined && risk.atDefault ? { proposed: symbol ?? NO_SYMBOL } : {}),
+  }
+  const [baselineValues] = useState<Record<string, string>>(values)
 
   return {
     ...risk,
@@ -171,7 +183,7 @@ export function usePositionForm({
     },
     instrument,
     instruments,
-    draftValues: valuesOf(shown.texts, symbol, shown.direction),
+    draftValues: values,
     baselineValues,
     restoreFromDraft: (values) => {
       /**
@@ -186,6 +198,12 @@ export function usePositionForm({
        * alone also answers yes to.
        */
       const restoredSymbol = values.symbol ?? ''
+      // A draft of words alone brings no figure back: the risk stays at its default, for the symbol he picks next (D-1255).
+      if ([restoredSymbol, values.direction, values.entry, values.stop, values.target, values.volume, values.riskPct].every((text) => (text ?? '') === '')) {
+        setIntent('CLEARED')
+        risk.reset()
+        return
+      }
       if (restoredSymbol === '') {
         setIntent('CLEARED')
       } else {
@@ -205,6 +223,7 @@ export function usePositionForm({
         // The restored symbol's scale, not this render's: `instrument` is still the one before the
         // restore, and with two rows it may be none at all (D-305). No row, no price parsed.
         definitionFor(instruments, restoredSymbol)?.price_scale ?? null,
+        { unasked: values.unasked === '1', proposed: values.proposed === (restoredSymbol || NO_SYMBOL), symbol: restoredSymbol === '' ? null : restoredSymbol },
       )
     },
   }

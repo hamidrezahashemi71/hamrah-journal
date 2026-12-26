@@ -9,7 +9,9 @@ import {
   type RiskContext,
   type RiskDraft,
 } from './recompute.ts'
+import { editFor } from './editFor.ts'
 import { placeEntryKeepingStop } from './quoteEntry.ts'
+import { recordedPctBp } from './texts.ts'
 
 /**
  * **One test per row of `PHASE2_PLAN_CARD_SPEC.md` Part 2 §11**, plus its defaults table.
@@ -478,5 +480,46 @@ describe('a weighted size', () => {
 
   it('leaves a card form, which names no weight, at 1.00', () => {
     expect(stopped(CONTEXT).volumeLotsHundredths).toBe(100)
+  })
+})
+
+describe('no percent asked, and the ceiling’s own money (SIZE-CEIL-1, D-1255)', () => {
+  const none = { ...initialDraft('LONG', null), entryScaled: ENTRY, stopScaled: 439_312 }
+
+  it('sizes nothing and refuses nothing while none is asked', () => {
+    const moved = applyEdit(none, { field: 'STOP', stopScaled: 439_212 }, CONTEXT)
+    expect(moved.volumeLotsHundredths).toBeNull()
+    expect(derive(moved, CONTEXT).refusal).toBeNull()
+  })
+
+  it('keeps a size he typed before the prices, and says its percent once they are there', () => {
+    const typed = applyEdit(initialDraft('LONG', null), { field: 'VOLUME', volumeLotsHundredths: 40 }, CONTEXT)
+    const entered = applyEdit(typed, { field: 'ENTRY', entryScaled: ENTRY }, CONTEXT)
+    expect(entered).toMatchObject({ volumeLotsHundredths: 40, riskPctBp: null })
+    // 0.40 lot over 1.00 is 40.00 of 10,000.00 — said and saved, never held.
+    const stopped = applyEdit(entered, { field: 'STOP', stopScaled: 439_312 }, CONTEXT)
+    expect(stopped).toMatchObject({ volumeLotsHundredths: 40, riskPctBp: null })
+    expect(recordedPctBp(stopped, derive(stopped, CONTEXT))).toBe(40)
+  })
+
+  // `data-integrity-reviewer`, 2026-12-27: the stop «4» of «4393.12» made the percent 175,765 bp, and the next keys sized 0.10 lot to 82.91.
+  it('keeps his size through every key of a price, typed one at a time — at a quote beyond the stop too', () => {
+    let draft = applyEdit(initialDraft('LONG', null), { field: 'VOLUME', volumeLotsHundredths: 10 }, CONTEXT)
+    for (const [box, text] of [['entry', '4394.12'], ['stop', '4393.12']] as const) {
+      for (let keys = 1; keys <= text.length; keys += 1) {
+        draft = applyEdit(draft, editFor(box, text.slice(0, keys), XAUUSD.price_scale), CONTEXT)
+        expect(draft, text.slice(0, keys)).toMatchObject({ volumeLotsHundredths: 10, riskPctBp: null })
+      }
+    }
+    expect(recordedPctBp(draft, derive(draft, CONTEXT))).toBe(10)
+    expect(placeEntryKeepingStop(draft, 439_000, CONTEXT)).toMatchObject({ volumeLotsHundredths: 10, riskPctBp: null })
+  })
+
+  it('holds the ceiling’s money as the prices move, and lets it go for a percent he types', () => {
+    const at = { ...CONTEXT, budgetMinor: 5_050 } // 50.50, recorded as 0.50 %
+    const draft = { ...initialDraft('LONG', 50), entryScaled: ENTRY }
+    expect(applyEdit(draft, { field: 'STOP', stopScaled: 439_312 }, at).volumeLotsHundredths).toBe(50)
+    expect(applyEdit(draft, { field: 'STOP', stopScaled: 439_362 }, at).volumeLotsHundredths).toBe(101)
+    expect(applyEdit(draft, { field: 'STOP', stopScaled: 439_362 }, CONTEXT).volumeLotsHundredths).toBe(100)
   })
 })

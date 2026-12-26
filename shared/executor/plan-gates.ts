@@ -64,12 +64,12 @@ function countsPositionsOnly({ judged, plan }: SendFacts): boolean {
   return capped || judged.facts.settings.prop_open_risk_max_bp !== null
 }
 
-/** Down the lot step from the plan's own size, to the first whose risk, as `measure` reads it, is within the cap — never below the minimum lot. */
+/** Down the lot step — counted from zero, as the size and the ceiling count it (`sizeForRisk`; SIZE-CEIL-1) — from the plan's own size, to the first whose risk, as `measure` reads it, is within the cap — never below the minimum lot. */
 function lotsAtCap(facts: SendFacts, capMinor: number, measure: (risk: PlanRisk) => number): number | null {
   const { plan, judged } = facts
   const instrument = plan.symbol === null ? undefined : judged?.facts.instruments.get(plan.symbol)
   if (instrument === undefined || plan.volume_lots_hundredths === null || instrument.lot_step <= 0) return null
-  const top = instrument.min_lot + Math.floor((plan.volume_lots_hundredths - instrument.min_lot) / instrument.lot_step) * instrument.lot_step
+  const top = Math.floor(plan.volume_lots_hundredths / instrument.lot_step) * instrument.lot_step
   for (let lots = top; lots >= instrument.min_lot; lots -= instrument.lot_step) {
     const risk = planRisk({ ...facts, plan: { ...plan, volume_lots_hundredths: lots } })
     if (risk === null || risk === 'unpriced') return null

@@ -10,6 +10,7 @@ import { Button, Field, TextInput } from '../../design/index.ts'
 import { WeightBreakdown } from '../day-context/WeightBreakdown.tsx'
 import { weightFor } from '../day-context/weightInputs.ts'
 import { useDayGuard, watchedSizing } from '../live-guard/dayGuard.tsx'
+import { lotsUnderCeiling, todaysCeiling } from '../live-guard/index.ts'
 import { SIZING_WORDS } from '../sizing/locale/index.ts'
 import { ceilingCapLines } from '../sizing/ceilingCapText.ts'
 import { openRiskCapText } from '../sizing/openRiskCap.ts'
@@ -34,7 +35,8 @@ export function NextAddBlock({ card, symbol, instrument, quote, currency }: {
 }) {
   const words = useWords(LIVE_TRADE_WORDS).next
   const sizingWords = useWords(SIZING_WORDS)
-  const watched = watchedSizing(useDayGuard(), card.account_id)
+  const guard = useDayGuard()
+  const watched = watchedSizing(guard, card.account_id)
   const plan = usePlanFromCard()
   const shut = usePlanBirth(card.account_id) // a new plan while the day is paused (PAUSE-1, D-1124)
   // Prefilled with this leg's own stop when set, as a distance in the price's units (owner's ruling: never points).
@@ -62,8 +64,10 @@ export function NextAddBlock({ card, symbol, instrument, quote, currency }: {
   const { answer } = add
   const money = (minor: number): string => `${formatMinor(minor)} ${currency}`
   const sized = answer.size.state === 'sized' ? answer.size : null
+  // Above the ceiling of a new plan the form opens at the ceiling instead (D-1256): the add's own size is the app's, not his.
+  const own = lotsUnderCeiling(todaysCeiling(guard, card.account_id, symbol), sized?.volume_lots_hundredths ?? null, { instrument, entryScaled: add.entry_scaled, stopScaled: add.stop_scaled })
   const seed = plan === undefined || sized === null || add.entry_scaled === null || add.stop_scaled === null ? null : {
-    symbol, direction, entry_price_scaled: add.entry_scaled, stop_price_scaled: add.stop_scaled, target_price_scaled: null, volume_lots_hundredths: sized.volume_lots_hundredths,
+    symbol, direction, entry_price_scaled: add.entry_scaled, stop_price_scaled: add.stop_scaled, target_price_scaled: null, ...(own === null ? {} : { volume_lots_hundredths: own }),
   }
 
   return (

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { familyOf } from '../../../shared/plan-build/derive.ts'
 import { entryFarOf, type EntryFar } from '../../../shared/plan-build/entry-far.ts'
@@ -19,7 +19,8 @@ import type { PositionForm } from '../cards/risk/PositionForm.tsx'
 import { useWeightInputs } from '../day-context/useWeightInputs.ts'
 import { readGuardSettings } from '../live-guard/api.ts'
 import { readBuildInputs } from './api.ts'
-import { panelLots, ruleNow, sizingInputsOf } from './buildSeed.ts'
+import { panelSize, ruleNow, sizingInputsOf } from './buildSeed.ts'
+import { answerFor, askedNow } from './gradeLots.ts'
 import { PLAN_BUILD_WORDS } from './locale/index.ts'
 import { prepLinkRefused } from './prepLink.ts'
 
@@ -30,11 +31,11 @@ import { prepLinkRefused } from './prepLink.ts'
  * - **The grade** opens as the stored one on an edit, the built one from «ساخت #plan», and on a plan he types the
  *   rule's for its symbol's structure and the news as the sizing panel reads them — until he picks one himself.
  * - **His grade moves the lots** while they are still the panel's (one source, D-837): the panel is asked again at the
- *   new grade's weight. Lots he typed are his and stay.
+ *   new grade's weight. Lots he typed are his and stay; the panel's never pass the ceiling of a new plan (D-1256).
  * - **The derivation and the rules are written once**, on the create: an entry type that makes the plan SP2L writes
  *   SP2L's rules; the stop stays as built and its label says by which type.
  */
-type Position = Pick<PositionForm, 'draft' | 'symbol' | 'direction' | 'setText'>
+type Position = Pick<PositionForm, 'draft' | 'symbol' | 'direction' | 'setText' | 'toCeiling'>
 
 export interface PlanBuildForm {
   readonly grade: Grade | null
@@ -96,15 +97,28 @@ export function usePlanBuildForm({ card, seed, position, accountId, instruments 
     return rulesOf(family, built.structure_scaled, seed?.exit_by_minute ?? null)
   }
 
+  // The form as last drawn: what an answer that took a moment is held against, and written through (`answerFor`).
+  const latest = useRef({ position, grade: chosen ?? null })
+  useEffect(() => { latest.current = { position, grade: chosen ?? null } })
+
   function chooseGrade(next: Grade | null): void {
     setChosen(next)
     const derivedLots = sources?.lots_hundredths ?? null
-    if (built === null || sources === null || card !== undefined || derivedLots === null || draft.volumeLotsHundredths !== derivedLots || symbol === null || direction === null) return
-    void readBuildInputs(accountId).then((inputs) => {
-      const lots = panelLots(sizingInputsOf({ ...inputs, instruments }, seed?.trigger_required === 1), { symbol, direction, entryScaled: draft.entryScaled, stopScaled: draft.stopScaled, targetScaled: draft.targetScaled, grade: next })
+    if (built === null || sources === null || card !== undefined || derivedLots === null || draft.volumeLotsHundredths !== derivedLots) return
+    const asked = askedNow({ position, grade: next })
+    if (asked === null) return
+    void answerFor(asked, readBuildInputs(accountId), () => askedNow(latest.current)).then((inputs) => {
+      if (inputs === null) return // the form moved on: the answer is of a plan no longer on screen
+      const { lots, overCeiling } = panelSize(sizingInputsOf({ ...inputs, instruments }, seed?.trigger_required === 1), asked)
+      if (overCeiling) {
+        // This grade's lots pass the ceiling of a new plan: the ceiling's take their place, and no source is claimed (D-1256).
+        // A page that reads no ceiling itself has none to stand at: the lots stay, never lifted to its own default.
+        if (latest.current.position.toCeiling()) setSources({ ...sources, lots_hundredths: null })
+        return
+      }
       if (lots === null) return
       setSources({ ...sources, lots_hundredths: lots })
-      position.setText('volume', formatScaled(lots, 100))
+      latest.current.position.setText('volume', formatScaled(lots, 100))
     }).catch(() => { /* the panel could not be read: the lots stay as they were, and their label says so */ })
   }
 

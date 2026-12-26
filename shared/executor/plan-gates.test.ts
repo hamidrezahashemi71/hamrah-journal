@@ -102,4 +102,15 @@ describe('the plan form’s rows are the send dialog’s rows', () => {
     expect(planGates(both(PLAN, facts()).form).lots_at_cap_hundredths).toBeNull()
     expect(planGates(both({ ...PLAN, volume_lots_hundredths: 10 }, null).form).lots_at_cap_hundredths).toBeNull()
   })
+
+  it('counts the lot step from zero, as the size and the ceiling do — never from the minimum lot, never below it (SIZE-CEIL-1)', () => {
+    const guard = facts()
+    const gold = guard.instruments.get('XAUUSD')
+    if (gold === undefined) throw new Error('the fixture defines no gold')
+    // Minimum 0.03, step 0.02: a size is 0.04, 0.06, 0.08 … From the minimum it was 0.09, which no size of the app's ever is.
+    const stepped = { ...guard, instruments: new Map(guard.instruments).set('XAUUSD', { ...gold, min_lot: 3, lot_step: 2 }) }
+    expect(planGates(both({ ...PLAN, volume_lots_hundredths: 11 }, stepped).form).lots_at_cap_hundredths).toBe(8)
+    const tight = { ...guard, instruments: new Map(guard.instruments).set('XAUUSD', { ...gold, min_lot: 11, lot_step: 2 }) }
+    expect(planGates(both({ ...PLAN, volume_lots_hundredths: 11 }, tight).form).lots_at_cap_hundredths).toBeNull()
+  })
 })
