@@ -52,7 +52,10 @@ export function dayContextRoutes({ db, now, newId, recheck }: { db: Db; now: () 
   const viewOf = (account: Account, day: string, instant: Date): DayContextsView => {
     const verdict = headerCallVerdict(db, account, day, instant)
     const proposal = getContextProposal(db, account.id, day)
-    return { day, rows: listDayContexts(db, account.id, day), refused: verdict === 'OK' ? null : verdict, proposal, symbols: daySymbolsOf(db, account, day) }
+    return {
+      day, rows: listDayContexts(db, account.id, day), refused: verdict === 'OK' ? null : verdict, proposal,
+      symbols: daySymbolsOf(db, account, day), several_defined: listInstruments(db, account.id).length > 1,
+    }
   }
 
   /** The symbol's latest call of the day — its own, or one from before 0095 that names none (`callsFor`). */

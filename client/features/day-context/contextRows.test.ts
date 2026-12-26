@@ -10,10 +10,12 @@ import { ContextToggle } from './ContextToggle.tsx'
 
 /**
  * **«ساختار روز», one row per symbol of the day** (DAY-SYMBOLS-1, D-1218), as static markup (D-034). A day naming one
- * symbol draws today's row — no symbol cell, no wrapper; a day naming two draws two rows, the label once, each row its
+ * symbol draws one row, no wrapper — with no symbol cell on an account that defines one instrument, naming its symbol on
+ * one that defines more (D-1250); a day naming two draws two rows, the label once, each row its
  * own symbol's call, and the proposal with its «پذیرفتن» and the re-check on the proposal's symbol's row only.
  *
- * Red-proof (plan §8, 9), against this file alone: a one-symbol day drawing the symbol cell.
+ * Red-proofs, against this file alone: a one-instrument account drawing the symbol cell (plan §8, 9); a day of one symbol
+ * on an account with two instruments drawing none (D-1250).
  */
 const DAY = '2026-12-15'
 const ACCOUNT = '2f1a8e0e-a0d6-4ac3-b644-9d4e072fb803'
@@ -25,7 +27,7 @@ const call = (n: number, context: DayContext['context'], symbol: string | null):
   id: `00000000-0000-4000-8000-00000000000${String(n)}`, account_id: ACCOUNT, day: DAY, context, set_at: `${DAY}T10:0${String(n)}:00+03:30`,
   note: '', source: 'OWNER', measured_at: null, symbol,
 })
-const view = (symbols: string[], over: Partial<DayContextsView> = {}): DayContextsView => ({ day: DAY, rows: [], refused: null, proposal: null, symbols, ...over })
+const view = (symbols: string[], over: Partial<DayContextsView> = {}): DayContextsView => ({ day: DAY, rows: [], refused: null, proposal: null, symbols, several_defined: symbols.length > 1, ...over })
 const html = (data: DayContextsView): string => {
   const calls: Resource<DayContextsView | null> = { data, error: null, loading: false, reload: () => undefined }
   return renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' }, createElement(ContextToggle, { accountId: ACCOUNT, day: DAY, calls })))
@@ -34,7 +36,7 @@ const count = (markup: string, part: string): number => markup.split(part).lengt
 /** The markup of the row drawn for `symbol`, up to the next row. */
 const rowOf = (markup: string, symbol: string): string => markup.slice(markup.indexOf(`data-context-symbol="${symbol}"`)).split('data-context-symbol="')[1] ?? ''
 
-describe('a day naming one symbol', () => {
+describe('a day naming one symbol, on an account with one instrument', () => {
   it('draws today’s row: one row, no symbol cell, no wrapper, the group named by the label alone', () => {
     const one = html(view(['XAUUSD'], { proposal: { ...PROPOSAL, symbol: 'XAUUSD' } }))
     expect(count(one, 'data-day-context=')).toBe(1)
@@ -49,6 +51,33 @@ describe('a day naming one symbol', () => {
       expect(count(markup, 'data-day-context=')).toBe(1)
       expect(markup).not.toContain('data-context-symbol')
     }
+  })
+})
+
+describe('a day naming one symbol, on an account that defines more than one instrument (D-1250)', () => {
+  const lone = html(view(['XAUUSD'], { several_defined: true, proposal: { ...PROPOSAL, symbol: 'XAUUSD' }, rows: [call(1, 'DOWN', 'XAUUSD')] }))
+
+  it('draws one row that names its symbol, with no wrapper', () => {
+    expect(count(lone, 'data-day-context=')).toBe(1)
+    expect(count(lone, 'data-context-symbol-cell')).toBe(1)
+    expect(lone).toContain('data-day-context="DOWN" data-context-symbol="XAUUSD"')
+    expect(lone).toContain('aria-label="ساختار روز XAUUSD"')
+    expect(count(lone, '>ساختار روز<')).toBe(1)
+    expect(lone).not.toContain('data-context-rows')
+  })
+
+  it('is the one-instrument account’s row but for the symbol: its cell, its two names and its column', () => {
+    const bare = html(view(['XAUUSD'], { proposal: { ...PROPOSAL, symbol: 'XAUUSD' }, rows: [call(1, 'DOWN', 'XAUUSD')] }))
+    const unnamed = lone
+      .replace(/<bdi[^>]*data-context-symbol-cell[^>]*>XAUUSD<\/bdi>/, '')
+      .replace(' data-context-symbol="XAUUSD"', '')
+      .replace('aria-label="ساختار روز XAUUSD"', 'aria-label="ساختار روز"')
+      .replace(/^(<div class="[^" ]+) [^"]+"/, '$1"')
+    expect(unnamed).toBe(bare)
+  })
+
+  it('draws no symbol cell when the day has no symbol to name', () => {
+    expect(html(view([], { several_defined: true }))).not.toContain('data-context-symbol')
   })
 })
 

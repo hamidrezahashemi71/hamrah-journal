@@ -15,6 +15,11 @@
   font-size: var(--text-sm);
 }
 
+/* A lone row that names its symbol (D-1250): the symbol's own column after the label's. */
+.named {
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+}
+
 .label {
   font-size: var(--text-xs);
   color: var(--text-secondary);
@@ -23,7 +28,7 @@
 /*
  * A day naming more than one symbol (DAY-SYMBOLS-1, D-1218): one row each, stacked in one grid whose five columns every
  * row shares — the label (the first row's only), the symbol, the choices, the status, the proposal — so the choices
- * align to the pixel. A day naming one draws its row alone, as before, and none of this.
+ * align to the pixel. A day naming one draws its row alone, and none of this.
  */
 .rows {
   display: grid;

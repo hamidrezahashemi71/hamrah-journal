@@ -115,5 +115,10 @@ export const DayContextsViewSchema = z.strictObject({
    * that defines no instrument — it takes no call.
    */
   symbols: z.array(SymbolSchema),
+  /**
+   * Whether the account defines more than one instrument (GATE 4b's rider, D-1250): the header's row then names its symbol
+   * on a day of one symbol too. An account with one instrument has nothing to tell apart.
+   */
+  several_defined: z.boolean(),
 })
 export type DayContextsView = z.infer<typeof DayContextsViewSchema>

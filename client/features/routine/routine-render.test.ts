@@ -136,7 +136,7 @@ describe('step 1 — on the day’s symbol', () => {
     id: `55555555-5555-4555-8555-55555555555${String(n)}`, account_id: PROPOSAL.account_id, day: '2026-11-10', context,
     set_at: `2026-11-10T10:0${String(n)}:00+03:30`, note: '', source: 'OWNER', measured_at: null, symbol,
   })
-  const view = (symbols: string[], over: Partial<DayContextsView> = {}): DayContextsView => ({ day: '2026-11-10', rows: [], refused: null, proposal: PROPOSAL, symbols, ...over })
+  const view = (symbols: string[], over: Partial<DayContextsView> = {}): DayContextsView => ({ day: '2026-11-10', rows: [], refused: null, proposal: PROPOSAL, symbols, several_defined: symbols.length > 1, ...over })
 
   it('reads the day’s symbol’s prep card, never the alphabetically first', () => {
     expect(dayStructureOf(view(['XAUUSD', 'US500']), PREPS)).toMatchObject({ symbol: 'XAUUSD', prep: { symbol: 'XAUUSD' }, prepCardId: 'b', proposal: { symbol: 'XAUUSD' } })

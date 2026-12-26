@@ -74,7 +74,7 @@ describe('setting the day\'s context', () => {
   it('refuses a past day, and says so on the read', async () => {
     const id = measuredAccount()
     expect((await routes().request(`/accounts/${id}/days/2026-10-13`, json({ context: 'UP', note: '', source: 'OWNER', symbol: 'XAUUSD' }))).status).toBe(409)
-    expect(await read(id, '2026-10-13')).toEqual({ day: '2026-10-13', rows: [], refused: 'NOT_TODAY', proposal: null, symbols: ['XAUUSD'] })
+    expect(await read(id, '2026-10-13')).toEqual({ day: '2026-10-13', rows: [], refused: 'NOT_TODAY', proposal: null, symbols: ['XAUUSD'], several_defined: true })
   })
 
   it('refuses a call on an account bound to MetaTrader whose clock was never measured — the guard could not read it', async () => {
@@ -207,6 +207,14 @@ describe('the symbol a call is about', () => {
     const id = measuredAccount()
     temp.db.prepare('DELETE FROM instruments WHERE account_id = ?').run(id) // no card names them, so nothing refuses it
     expect(await symbolsOf(id)).toEqual([])
+    expect((await read(id, '2026-10-14')).several_defined).toBe(false)
+  })
+
+  it('says whether the account defines more than one instrument, whatever the day names (D-1250)', async () => {
+    const id = measuredAccount()
+    expect(await read(id, '2026-10-14')).toMatchObject({ symbols: ['XAUUSD'], several_defined: true })
+    temp.db.prepare("DELETE FROM instruments WHERE account_id = ? AND symbol = 'US30'").run(id)
+    expect(await read(id, '2026-10-14')).toMatchObject({ symbols: ['XAUUSD'], several_defined: false })
   })
 })
 

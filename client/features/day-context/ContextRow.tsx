@@ -16,11 +16,12 @@ import styles from './ContextToggle.module.css'
 const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
 
 /**
- * How a symbol's row is drawn (DAY-SYMBOLS-1, D-1218). `single` is the day naming one symbol: the row exactly as before
- * the day had symbols, with no symbol cell. On a day naming more, every row draws its symbol after the label cell, and
- * only the first draws the label: `first-of-many`, then `next-of-many`.
+ * How a symbol's row is drawn (DAY-SYMBOLS-1, D-1218). `single` is the lone row of an account with one instrument: exactly
+ * as before the day had symbols, with no symbol cell. `single-named` is the lone row of an account that defines more: the
+ * same row, naming its symbol (D-1250). On a day naming more than one, every row draws its symbol after the label cell,
+ * and only the first draws the label: `first-of-many`, then `next-of-many`.
  */
-export type ContextRowVariant = 'single' | 'first-of-many' | 'next-of-many'
+export type ContextRowVariant = 'single' | 'single-named' | 'first-of-many' | 'next-of-many'
 
 /**
  * **One symbol's «ساختار روز»** (CTX-1, D-559; per symbol since DAY-SYMBOLS-1, D-1218): صعودی / نزولی / رنج, one press and
@@ -63,7 +64,8 @@ export function ContextRow({ accountId, day, calls, symbol, variant, noInstrumen
   const editable = calls.data !== null && calls.data.refused === null && symbol !== null
   // The proposal, its press and the re-check belong to the row of the symbol whose bars it read; a lone row holds it.
   const proposed = calls.data?.proposal ?? null
-  const ownProposal = variant === 'single' || (proposed !== null && proposed.symbol === symbol) ? proposed : null
+  const lone = variant === 'single' || variant === 'single-named'
+  const ownProposal = lone || (proposed !== null && proposed.symbol === symbol) ? proposed : null
 
   // The 09:30 proposal is a press only while it is the newest reading (UX-12 item 3, D-1093): a re-check adopted after it,
   // or one measured on screen now with its own «پذیرفتن», leaves it the day's reference line.
@@ -121,12 +123,12 @@ export function ContextRow({ accountId, day, calls, symbol, variant, noInstrumen
     if (event.key === 'Escape' && note === '') { event.stopPropagation(); setChoosing(null) }
   }
 
-  const ofMany = variant !== 'single' && symbol !== null
+  const named = variant !== 'single' && symbol !== null
   return (
-    <div className={styles.context} data-day-context={current?.context ?? 'UNSET'} data-context-symbol={ofMany ? symbol : undefined}>
+    <div className={named && lone ? `${styles.context} ${styles.named}` : styles.context} data-day-context={current?.context ?? 'UNSET'} data-context-symbol={named ? symbol : undefined}>
       {variant === 'next-of-many' ? <span className={styles.label} aria-hidden="true" /> : <span className={styles.label}>{words.title}</span>}
-      {ofMany && <bdi dir="ltr" className={styles.symbol} data-context-symbol-cell>{symbol}</bdi>}
-      <div className={styles.choices} role="group" aria-label={ofMany ? words.rowName(symbol) : words.title}>
+      {named && <bdi dir="ltr" className={styles.symbol} data-context-symbol-cell>{symbol}</bdi>}
+      <div className={styles.choices} role="group" aria-label={named ? words.rowName(symbol) : words.title}>
         {CHOICES.map((choice) => (
           <button
             key={choice} type="button" className={`${styles.choice} ${styles[choice]}`}

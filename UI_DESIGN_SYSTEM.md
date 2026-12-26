@@ -1736,8 +1736,9 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   commission «••••» on a row whose later of filing and close day is veiled, its R and prices left in view. Beside the 09:30
   proposal, on a day that takes a call, «بررسی دوبارهٔ ساختار» as the `sync` icon at the ★'s own size; its answer is a row of
   its own only after the press, so the header keeps its height until he asks (UX-10B, D-1019). **«ساختار روز» is one
-  row per symbol of the day** (DAY-SYMBOLS-1, D-1218, D-1219): a day naming one symbol draws its one row exactly as
-  before, with no symbol cell; a day naming more stacks a row for each in one grid whose columns they share (`subgrid`),
+  row per symbol of the day** (DAY-SYMBOLS-1, D-1218, D-1219): a day naming one symbol draws its one row — exactly as
+  before, with no symbol cell, on an account with one instrument; with its symbol's cell on an account that defines more
+  (D-1250); a day naming more stacks a row for each in one grid whose columns they share (`subgrid`),
   so the choices align to the pixel — the label on the first row only, the symbol in its own cell after it (`--text-xs`,
   `--text-secondary`, Latin, `ltr`), and the proposal, its «پذیرفتن» and the re-check on the proposal's symbol's row
   only. «تاریخچهٔ ساختار» then starts each line with its symbol («همهٔ نمادها» for a call from before the symbols), and
