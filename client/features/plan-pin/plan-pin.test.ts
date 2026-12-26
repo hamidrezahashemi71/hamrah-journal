@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -18,7 +21,7 @@ import { guardMayRead, setPanelOpen } from './panelOpen.ts'
 import { fitWindow, panelSizeOf, pipHostOf, PLANS_IN_VIEW, TAB_SIZE, tabSizeOf, type PipHost } from './pip.ts'
 import { PlanPinButton, type PlanPinSource } from './PlanPinButton.tsx'
 import { copyFigure, PlanPanel, type PanelLinesShown, type Pressed } from './PlanPanel.tsx'
-import { panelReadOf, panelRowsOf, type PanelRead } from './rows.ts'
+import { panelReadOf, panelRowsOf, rowCountOf, type PanelRead } from './rows.ts'
 
 /**
  * **The plans panel** (PIN-1, D-1005, D-1006; compact since PANEL-2, D-1132) — pure helpers + static markup (D-034): the
@@ -39,13 +42,15 @@ const TODAY = '2026-11-16'
 const plan = (id: string, over: Partial<Card>): Card => ({
   id: `11111111-1111-4111-8111-00000000000${id}`, account_id: ACCOUNT, kind: 'PLAN', day: TODAY, occurred_at: `${TODAY}T10:4${id}:00+03:30`,
   scenario_label: null, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: null, stop_price_scaled: null, target_price_scaled: null,
-  volume_lots_hundredths: null, mt5_ticket: null, setup_id: null, ...over,
+  volume_lots_hundredths: null, target2_price_scaled: null, part1_lots_hundredths: null, mt5_ticket: null, setup_id: null, ...over,
 }) as Card
 
 /** The 14b brief's own plan: 1.50 lot, gold long from 3358.42, stop 3352.10, target 3371.30. */
 const GOLD_PLAN = plan('1', { entry_price_scaled: 335_842, stop_price_scaled: 335_210, target_price_scaled: 337_130, volume_lots_hundredths: 150, setup_id: 'p1' })
 /** A five-decimal pair, a short, «بدون پلی», his label for an either/or plan. */
 const PAIR_PLAN = plan('2', { symbol: 'EURUSD', direction: 'SHORT', scenario_label: 'Fade A', entry_price_scaled: 116_752, stop_price_scaled: 117_000, target_price_scaled: 116_500, volume_lots_hundredths: 4, setup_id: 'NONE' })
+/** GOLD_PLAN with a second target: 0.80 of its 1.50 at the first, the rest at 3380.00. */
+const TWO_PLAN: Card = { ...GOLD_PLAN, target2_price_scaled: 338_000, part1_lots_hundredths: 80 }
 /** A prep plan before its trigger: symbol, side and lots — no price typed (UX-8 A1). */
 const PREP_PLAN = plan('3', { volume_lots_hundredths: 30, setup_id: 'p1' })
 
@@ -124,6 +129,7 @@ describe('what the panel can say of the page’s two reads', () => {
   })
 })
 
+const COPIED_ENTRY: Pressed = { id: GOLD_PLAN.id, half: null, field: 'entry', outcome: 'copied' }
 const HIDDEN: PanelLinesShown = { shown: false, onShow: () => undefined }
 const SHOWN: PanelLinesShown = { shown: true, onShow: () => undefined }
 
@@ -264,7 +270,7 @@ describe('the panel as drawn — two lines a plan (PANEL-2, his Q1 = A)', () => 
   })
 
   it('ticks the pressed figure only, and says «کپی شد» for a screen reader', () => {
-    const markup = draw(ready([GOLD_PLAN, PAIR_PLAN]), { id: GOLD_PLAN.id, field: 'entry', outcome: 'copied' })
+    const markup = draw(ready([GOLD_PLAN, PAIR_PLAN]), { id: GOLD_PLAN.id, half: null, field: 'entry', outcome: 'copied' })
     const gold = blockOf(markup, GOLD_PLAN.id)
     expect(gold).toMatch(/data-pin-figure="entry"[^>]*data-state="copied"/)
     expect(signOf(gold, 'entry')).toMatch(/^data-pin-sign="copied"><svg/)
@@ -274,7 +280,7 @@ describe('the panel as drawn — two lines a plan (PANEL-2, his Q1 = A)', () => 
   })
 
   it('marks a refused figure with its sign, and the approved sentence under the list', () => {
-    const markup = draw(ready([GOLD_PLAN]), { id: GOLD_PLAN.id, field: 'stop', outcome: 'failed' })
+    const markup = draw(ready([GOLD_PLAN]), { id: GOLD_PLAN.id, half: null, field: 'stop', outcome: 'failed' })
     expect(markup).toMatch(/data-pin-figure="stop"[^>]*data-state="failed"/)
     expect(signOf(markup, 'stop')).toMatch(/^data-pin-sign="failed"><svg/)
     expect(markup).toMatch(new RegExp(`role="alert"[^>]*>${risk.copy.failed}<`))
@@ -289,6 +295,72 @@ describe('the panel as drawn — two lines a plan (PANEL-2, his Q1 = A)', () => 
   it('speaks English in English', () => {
     expect(draw(ready([]), null, 'en')).toContain('>No open plan.<')
     expect(draw(ready([PREP_PLAN]), null, 'en')).toContain('Approximate figures — nothing to copy.')
+  })
+})
+
+/**
+ * **A two-target plan is two rows to copy, one per half** (PLAN-PARTS-2, D-1246): typed by hand from one row it was one order for both
+ * halves at the first target. Red-proofs, this file alone: the plan's total on a half; the first target on both; one row for the
+ * plan; the switches under both halves; a press answered by both; the window asked for by the plans' count.
+ */
+describe('a two-target plan in the panel', () => {
+  const rows = panelRowsOf([TWO_PLAN, PAIR_PLAN], INSTRUMENTS, SETUPS, TODAY, NAME)
+  const halfOf = (markup: string, half: 1 | 2): string => {
+    const start = markup.indexOf(`data-pin-half="${String(half)}"`)
+    return start === -1 ? '' : markup.slice(start, markup.indexOf('</li>', start))
+  }
+
+  it('is two rows: each half’s own lots at its own target, the entry and the stop on both — never the total', () => {
+    expect(rows.map((row) => [row.id, row.half])).toEqual([[TWO_PLAN.id, 1], [TWO_PLAN.id, 2], [PAIR_PLAN.id, null]])
+    expect(rows.map((row) => row.figures.map((figure) => figure.value))).toEqual([
+      ['0.80', '3358.42', '3352.10', '3371.30'], ['0.70', '3358.42', '3352.10', '3380.00'], ['0.04', '1.16752', '1.17000', '1.16500'],
+    ])
+    const markup = draw(ready([TWO_PLAN]))
+    expect(copyValuesIn(markup)).toEqual(['0.80', '3358.42', '3352.10', '3371.30', '0.70', '3358.42', '3352.10', '3380.00'])
+    expect(markup).not.toContain('1.50')
+  })
+
+  it('names each half before its lots, and to a screen reader', () => {
+    for (const [language, first, second] of [['fa', 'نیمهٔ اول', 'نیمهٔ دوم'], ['en', 'First half', 'Second half']] as const) {
+      const markup = draw(ready([TWO_PLAN]), null, language)
+      for (const [half, name] of [[1, first], [2, second]] as const) {
+        const line = firstLineOf(halfOf(markup, half))
+        expect(line.indexOf(name)).toBeGreaterThan(line.indexOf('XAUUSD'))
+        expect(line.indexOf(name)).toBeLessThan(line.indexOf('data-pin-figure="volume"'))
+        expect(halfOf(markup, half)).toContain(` · PLAY-1 v1 · ${name}"`)
+      }
+    }
+  })
+
+  it('answers a press on the half that was pressed alone', () => {
+    const markup = draw(ready([TWO_PLAN]), { id: TWO_PLAN.id, half: 2, field: 'entry', outcome: 'copied' })
+    expect(signOf(halfOf(markup, 1), 'entry')).toBe('data-pin-sign="idle">')
+    expect(signOf(halfOf(markup, 2), 'entry')).toMatch(/^data-pin-sign="copied"><svg/)
+  })
+
+  it('has its chart switches once, under its second half', () => {
+    const slot: ChartLinesSlot = { cardMark: () => null, panelLines: (id) => createElement('span', { 'data-slot-lines': id }) }
+    const markup = renderToStaticMarkup(createElement(LanguageContext, { value: 'en' }, createElement(ChartLinesSlotContext, { value: slot },
+      createElement(PlanPanel, { account: 'Alpari demo', read: ready([TWO_PLAN]), pressed: null, onCopy: () => undefined, lines: SHOWN }))))
+    expect(markup.split('data-slot-lines=').length - 1).toBe(1)
+    expect(halfOf(markup, 2)).toContain('data-slot-lines')
+  })
+
+  it('takes the room of two in the window he opens', () => {
+    expect(rowCountOf([])).toBe(0)
+    expect(rowCountOf([TWO_PLAN, PAIR_PLAN, PREP_PLAN])).toBe(4)
+  })
+})
+
+/**
+ * **A one-target plan's row is unchanged, markup for markup** (PLAN-PARTS-2, D-1246): three plans drawn whole in both languages, one
+ * figure just copied, held to markup taken from the code of `9dc9ca8a`, before the panel knew of halves.
+ */
+describe('a one-target plan in the panel', () => {
+  it('is drawn as it was before a plan could be two rows', () => {
+    const plans = ready([GOLD_PLAN, { ...PAIR_PLAN, mt5_ticket: 'ORDER:9001' }, PREP_PLAN])
+    const drawn = Object.fromEntries((['fa', 'en'] as const).map((language) => [language, draw(plans, COPIED_ENTRY, language).replaceAll(/(_[A-Za-z]+)_[0-9a-f]{6}/g, '$1')]))
+    expect(drawn).toEqual(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'one-target-row.fixture.json'), 'utf8')))
   })
 })
 

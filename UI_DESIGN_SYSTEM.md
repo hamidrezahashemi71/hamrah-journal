@@ -1515,6 +1515,9 @@ Source: `client/features/plan-pin/PlanPinButton.tsx`, `client/features/plan-pin/
       in `--text-faint`, each figure in its `--price-*` ink at `--weight-medium`, `--text-sm`, tabular, one `<bdi dir="ltr"
       role="group">` named by the plan's name and play (no longer drawn); a price the plan lacks is left out, never «—»;
     - an approximate plan: line 2 is its sentence, and it offers nothing — its lots included;
+    - **a two-target plan is two blocks, one per half** (PLAN-PARTS-2, D-1246): «نیمهٔ اول» / «نیمهٔ دوم» before the half's own
+      lots, its own target, the same entry and stop — never the total with the first target. Its chart switches stand once, under
+      the second; the window's height counts two;
     - **under them, while shown, its lines on the chart** (UX-11 item 3, D-1067) — the `chart-lines` module's row through
       its slot (`client/features/plan-lines/PanelLines.tsx`): «چارت», then a switch for the entry, the stop and the target,
       four columns LTR, each named in words, `aria-pressed` while that line is drawn (a `--bg-raised` fill and the primary

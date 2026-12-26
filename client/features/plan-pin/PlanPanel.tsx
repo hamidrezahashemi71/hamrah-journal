@@ -5,7 +5,7 @@ import { writeToClipboard, type ClipboardView, type CopyOutcome } from '../../ap
 import { useWords } from '../../app/locale/useWords.ts'
 import { Icon } from '../../design/icons/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
-import { PLAN_PRICE_WORDS } from '../cards/index.ts'
+import { PLAN_PARTS_WORDS, PLAN_PRICE_WORDS } from '../cards/index.ts'
 import type { CopyField } from '../cards/risk/clipboardValue.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { NoInstrumentLine } from '../terminal/checklist/NoInstrument.tsx'
@@ -18,6 +18,7 @@ import styles from './PlanPanel.module.css'
 /** The figure a press last spoke for, and what became of it — held 1.5 s / 5 s by the caller (CopyFigure's holds). */
 export interface Pressed {
   readonly id: string
+  readonly half: PanelRow['half']
   readonly field: CopyField
   readonly outcome: CopyOutcome
 }
@@ -87,7 +88,7 @@ function PlansBody({ read, pressed, onCopy, linesShown }: { readonly read: Panel
       {read.state === 'ready' && read.rows.length === 0 && <p className={styles.line}>{words.none}</p>}
       {read.state === 'ready' && read.rows.length > 0 && (
         <ul className={styles.list} data-pin-list>
-          {read.rows.map((row) => <Row key={row.id} row={row} pressed={pressed?.id === row.id ? pressed : null} onCopy={onCopy} linesShown={linesShown} />)}
+          {read.rows.map((row) => <Row key={`${row.id}-${String(row.half)}`} row={row} pressed={pressed?.id === row.id && pressed.half === row.half ? pressed : null} onCopy={onCopy} linesShown={linesShown} />)}
         </ul>
       )}
       {pressed?.outcome === 'failed' && <p className={styles.failed} role="alert">{risk.copy.failed}</p>}
@@ -100,12 +101,14 @@ function PlansBody({ read, pressed, onCopy, linesShown }: { readonly read: Panel
  * **One plan, two lines** (PANEL-2, D-1132). The first: when, side, symbol, the lots (a press), « · در متاتریدر» on a plan
  * MetaTrader holds. The second: the pair of the folded card — a price it lacks is left out, never «—» (P1); an approximate
  * plan says so instead and offers nothing, its lots included. The plan's name and play are no longer drawn: they name the
- * prices for a screen reader. Under them, while shown, the `chart-lines` module's switches, through its slot.
+ * prices for a screen reader. Under them, while shown, the `chart-lines` module's switches, through its slot. A half of a
+ * two-target plan says which it is before its lots, and the switches, the plan's own, stand once: under its second half (D-1246).
  */
 function Row({ row, pressed, onCopy, linesShown }: { readonly row: PanelRow; readonly pressed: Pressed | null; readonly onCopy: OnCopy; readonly linesShown: boolean }) {
   const words = useWords(PIN_WORDS)
   const risk = useWords(RISK_WORDS)
   const marks = useWords(PLAN_PRICE_WORDS)
+  const halves = useWords(PLAN_PARTS_WORDS).card.half
   const chartLines = useChartLinesSlot()
   const stateOf = (figure: PanelFigure): CopyOutcome | 'idle' => (pressed?.field === figure.field ? pressed.outcome : 'idle')
   const press = (figure: PanelFigure, mark: string | null): ReactNode =>
@@ -113,16 +116,18 @@ function Row({ row, pressed, onCopy, linesShown }: { readonly row: PanelRow; rea
   const lots = row.figures.find((figure) => figure.field === 'volume')
   const prices = row.figures.filter((figure) => figure.field !== 'volume' && figure.value !== null)
   const side = row.side === null ? null : row.side === 'LONG' ? risk.fields.long : risk.fields.short
+  const half = row.half === null ? null : halves[row.half]
   const first: ReactNode[] = [
     <bdi key="time" dir="ltr" className="tabular" data-pin-time>{row.time}</bdi>,
     side,
     row.symbol === null ? null : <bdi key="symbol" dir="ltr">{row.symbol}</bdi>,
+    half,
     lots === undefined ? null : press(lots, null),
     row.inMt5 ? words.inMt5 : null,
   ]
-  const name = row.play === null ? row.name : `${row.name} · ${row.play.title}`
+  const name = [row.name, row.play?.title, half].filter((part) => part != null).join(' · ')
   return (
-    <li className={styles.row} data-pin-row={row.id} data-pin-approximate={row.approximate ? '' : undefined}>
+    <li className={styles.row} data-pin-row={row.id} data-pin-half={row.half ?? undefined} data-pin-approximate={row.approximate ? '' : undefined}>
       <p className={styles.first} data-pin-meta>{joined(first)}</p>
       {row.approximate ? (
         <p className={styles.note}>{words.approximate}</p>
@@ -131,7 +136,7 @@ function Row({ row, pressed, onCopy, linesShown }: { readonly row: PanelRow; rea
           {prices.map((figure) => (figure.field === 'volume' ? null : press(figure, marks[figure.field])))}
         </bdi>
       )}
-      {linesShown && chartLines?.panelLines(row.id)}
+      {linesShown && row.half !== 1 && chartLines?.panelLines(row.id)}
     </li>
   )
 }

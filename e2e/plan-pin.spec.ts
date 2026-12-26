@@ -179,6 +179,33 @@ test('the panel switches a plan’s lines one by one; the card’s icon reads pa
 })
 
 /**
+ * **A two-target plan is two rows, one per half** (PLAN-PARTS-2, D-1246): in the real window at 320 px, both whole at the height it asks
+ * for; a press on the second half's lots and target copies that half's, never the plan's total or its first target.
+ */
+test('a two-target plan is two rows to copy, whole at the size the window opens at', async ({ page, context }) => {
+  await openADay(page, 'Pin halves')
+  const accountId = accountOnPage(page)
+  const plan = await postCard(page, { ...goldPlan(accountId, todayAndYesterday().today, 439_000, 17), target2_price_scaled: 441_000, part1_lots_hundredths: 9 })
+  await page.evaluate((event) => { window.dispatchEvent(new Event(event)) }, DAY_CHANGED)
+  await expect(page.locator(`[data-card-id="${plan.id}"]`), 'the page has it before the window’s size is asked').toBeVisible()
+  const [panel] = await Promise.all([context.waitForEvent('page'), pinButton(page).click()])
+  await panel.setViewportSize(panelSizeOf(2, 'tabbed'))
+  await expect(rowsOf(panel)).toHaveCount(2)
+  const half = (which: 1 | 2): Locator => panel.locator(`[data-pin-row="${plan.id}"][data-pin-half="${String(which)}"]`)
+  await expect(half(1).locator('[data-pin-meta]')).toContainText('First half')
+  const valuesOf = (which: 1 | 2): Promise<(string | null)[]> => half(which).locator('[data-copy-value]').evaluateAll((all) => all.map((one) => one.getAttribute('data-copy-value')))
+  expect(await valuesOf(1)).toEqual(['0.09', '4400.00', '4390.00', '4404.00'])
+  expect(await valuesOf(2)).toEqual(['0.08', '4400.00', '4390.00', '4410.00'])
+  for (const [field, value] of [['volume', '0.08'], ['target', '4410.00']] as const) {
+    await half(2).locator(`[data-pin-figure="${field}"]`).click()
+    await expect(half(2).locator(`[data-pin-figure="${field}"]`)).toHaveAttribute('data-state', 'copied')
+    await expect(half(1).locator(`[data-pin-figure="${field}"]`), 'the other half says nothing').toHaveAttribute('data-state', 'idle')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value)
+  }
+  expect(await panel.locator('[data-pin-list]').evaluate((list) => [list.scrollHeight - list.clientHeight, document.documentElement.scrollWidth > 320]), 'both rows whole, no sideways scroll').toEqual([0, false])
+})
+
+/**
  * **Four plans in one view, a fifth scrolls** (PANEL-2, D-1132; his ruling of 2026-11-30): at the size the window is asked
  * for with four open plans (`panelSizeOf(4)`, the context's viewport standing in for the window — Chrome's own memory of
  * his size is not seen here), the four compact blocks are whole with nothing scrolling; a fifth makes the list scroll

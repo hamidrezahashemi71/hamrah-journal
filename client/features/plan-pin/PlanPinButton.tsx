@@ -18,7 +18,7 @@ import { readPanelLines, writePanelLines } from './panelLines.ts'
 import { setPanelOpen } from './panelOpen.ts'
 import { panelSizeOf, type PipHost } from './pip.ts'
 import { copyFigure, PlanPanel, type Pressed } from './PlanPanel.tsx'
-import { panelReadOf, type PanelRow } from './rows.ts'
+import { panelReadOf, rowCountOf, type PanelRow } from './rows.ts'
 import styles from './PlanPinButton.module.css'
 
 /** How long a press's outcome stays on its figure — CopyFigure's holds (the owner's 1.5 s, WRAP-1 item 4a). */
@@ -41,7 +41,7 @@ export interface PlanPinSource {
  *
  * - **No host, no button**: a browser without Document Picture-in-Picture, or a framed page (`pipHostOf`) — and none
  *   drawn in a window narrower than the toolbar can hold it (`PlanPinButton.module.css`, measured).
- * - **One press opens it** at the size the open plans' count asks (`panelSizeOf`, PANEL-2: up to four compact plans);
+ * - **One press opens it** at the size the plans' rows ask (`panelSizeOf`, PANEL-2: up to four compact plans);
  *   pressed again (`aria-pressed`), it closes. The window's
  *   own × or Chrome's "back to tab" close it too (`pagehide`), and **leaving the day view closes it** (his Q2): the
  *   panel is this toolbar's, and an account switch inside the day view keeps it, showing the new account's plans.
@@ -82,7 +82,7 @@ export function PlanPinButton({ host, source }: { readonly host: PipHost | null;
       return
     }
     try {
-      const opened = await host?.requestWindow(panelSizeOf(source.openPlans.data?.length ?? 0, tabbed ? 'tabbed' : 'plans'))
+      const opened = await host?.requestWindow(panelSizeOf(rowCountOf(source.openPlans.data ?? []), tabbed ? 'tabbed' : 'plans'))
       if (opened === undefined) return
       adoptDocument(document, opened.document)
       setPip(opened)
@@ -123,7 +123,7 @@ function LivePanel({ source }: { readonly source: PlanPinSource }) {
     const outcome = await copyFigure(view, value)
     if (call !== latest.current) return
     if (outcome === 'failed') view.getSelection()?.selectAllChildren(shown)
-    setPressed({ id: row.id, field, outcome })
+    setPressed({ id: row.id, half: row.half, field, outcome })
     timer.current = window.setTimeout(() => { setPressed(null) }, HOLD_MS[outcome])
   }
 
