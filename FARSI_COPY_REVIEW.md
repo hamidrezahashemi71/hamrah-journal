@@ -6967,3 +6967,36 @@ English is the source (O4). `client/features/scan/locale/` (`doors`) and `client
 | 6 | `doors.refused.NO_FOLDER` | in place of row 5, when there is no folder | There is no folder plan files may be read from now, so it cannot be switched on. | اکنون پوشه‌ای نیست که فایل‌های پلن از آن خوانده شود، پس روشن نمی‌شود. |
 
 `doors.refused.FOLDER`, `loadError` and `saveError` are approved sentences of «تصویر بازار» (§174 row 1, §150 row 19).
+
+## 189. SCAN-2 — «پلن از چت»: the block, the paste and «تمدید…» (D-1264 to D-1268) — **PROPOSED** (GATE 4b session 4, 2026-12-27)
+
+English is the source (O4). The figures, keys and names in the rows are examples; each runs left to right inside its sentence.
+
+**A. Why a block was refused** — `shared/scan/plan-block-refusal.ts`. Before each comes «خط 6: » / “line 6: ”, but for A1.
+
+| # | Code | English | Farsi |
+|---|---|---|---|
+| A1 | `TOO_LONG` | the text is longer than 8 KB | متن از 8 KB بلندتر است |
+| A2 | `SECOND_BLOCK` | a second block starts here — copy one | بلوک دومی از این‌جا شروع می‌شود — فقط یکی را کپی کنید |
+| A3 | `NO_END` | the block has no END | بلوک END ندارد |
+| A4 | `SECOND_END` | a second END | END دو بار آمده است |
+| A5 | `VERSION` | this block is version 3; this journal reads versions 1 and 2 | این بلوک نسخهٔ 3 است؛ این ژورنال نسخه‌های 1 و 2 را می‌خواند |
+| A6 | `NOT_A_PAIR` | not a «key: value» line: good luck | این خط به شکل «key: value» نیست: good luck |
+| A7 | `UNKNOWN_KEY` | risk_pct is not a key of version 2 | risk_pct از کلیدهای نسخهٔ 2 نیست |
+| A8 | `REPEATED` | entry is given twice | entry دو بار آمده است |
+| A9 | `EMPTY` | target has no value | target مقدار ندارد |
+| A10 | `MISSING` | stop is missing | stop نیامده است |
+| A11 | `CHARACTERS` | target holds a character that is not allowed: ۳۶۲۰ | نویسه‌ای در target هست که پذیرفته نیست: ۳۶۲۰ |
+| A12 | `FORM` | target cannot be read: 3,620.00 — expected 3611.00 | target خوانده نمی‌شود: 3,620.00 — باید به شکل 3611.00 باشد |
+| A13 | `WITHOUT` | target_2 without target | target_2 بدون target |
+| A14 | `LOTS_WITH_TWO` | lots with two targets — give lots_1 and lots_2 | lots با دو هدف — lots_1 و lots_2 را بنویسید |
+| A15 | `NO_SYMBOL` | this account does not define the symbol US500 | نماد US500 در این حساب تعریف نشده است |
+| A16 | `DECIMALS` | target has too many decimals: 6950.65 — this symbol has 1 | رقم‌های اعشار target بیش از اندازه است: 6950.65 — این نماد 1 رقم دارد |
+| A17 | `SIZE` | target is not a figure the journal can hold: 0.00 | target عددی نیست که ژورنال بتواند نگه دارد: 0.00 |
+| A18 | `OFF_STEP` | lots is not on this symbol’s lot step (0.10): 0.15 | lots روی گام حجم این نماد (0.10) نیست: 0.15 |
+| A19 | `NO_PLAY` | no play of yours is named Hope | پلی‌ای به نام Hope ندارید |
+| A20 | `PLAY_VERSIONS` | SP2L has more than one version — give play_version | SP2L بیش از یک نسخه دارد — play_version را بنویسید |
+| A21 | `OTHER_LOGIN` | this block is for account 12345678 | این بلوک برای حساب 12345678 است |
+| A22 | `NO_CLOCK` | the broker’s clock is not known now, so its expiry cannot be checked | ساعت بروکر اکنون معلوم نیست، پس انقضای بلوک سنجیده نمی‌شود |
+| A23 | `NOT_TODAY` | its expiry is not on the broker’s today: 2026-12-24 00:00:00 | انقضای بلوک در امروزِ بروکر نیست: 2026-12-24 00:00:00 |
+| A24 | `PASSED` | its expiry has passed: 2026-12-23 10:00:00 | انقضای بلوک گذشته است: 2026-12-23 10:00:00 |
