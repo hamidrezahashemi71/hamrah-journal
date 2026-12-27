@@ -53,13 +53,14 @@ describe('what a new plan’s box opens from (SCAN-2, D-1262)', () => {
 
   it('a block’s levels only while the form is on its symbol: on another, nothing is read at a scale it was not written in', () => {
     const derived = { rule: 'TRADES_BEYOND' as const, level_scaled: 1 }
-    const on = (onItsSymbol: boolean) => openingNow({ card: undefined, from: CARD, onItsSymbol, derived: null })
-    expect(on(true)).toEqual(openingOf(CARD))
-    expect(on(false)).toEqual(NO_OPENING)
-    expect(boxColumns(boxOf(CARD), on(false), 100_000)).toMatchObject({ structural_cancel_price_scaled: null, invalidation_kind: null, invalidation_level_scaled: null })
+    const on = (symbol: string | null) => openingNow({ card: undefined, from: CARD, symbol, seedSymbol: 'XAUUSD', derived: null })
+    expect(on('XAUUSD')).toEqual(openingOf(CARD))
+    expect(on('EURUSD')).toEqual(NO_OPENING)
+    expect(on(null)).toEqual(NO_OPENING) // «—»: no position, so no price of it
+    expect(boxColumns(boxOf(CARD), on('EURUSD'), 100_000)).toMatchObject({ structural_cancel_price_scaled: null, invalidation_kind: null, invalidation_level_scaled: null })
     // An edit keeps its card's figures whatever the symbol, and a plan with no block the derivation's — as before.
-    expect(openingNow({ card: CARD, from: undefined, onItsSymbol: false, derived })).toEqual(openingOf(CARD))
-    expect(openingNow({ card: undefined, from: undefined, onItsSymbol: true, derived })).toEqual({ level_scaled: null, invalidation: derived })
+    expect(openingNow({ card: CARD, from: undefined, symbol: 'EURUSD', seedSymbol: 'XAUUSD', derived })).toEqual(openingOf(CARD))
+    expect(openingNow({ card: undefined, from: undefined, symbol: 'XAUUSD', seedSymbol: 'XAUUSD', derived })).toEqual({ level_scaled: null, invalidation: derived })
   })
 
   it('nothing from any other seed, whatever it holds; the card itself on an edit', () => {

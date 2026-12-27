@@ -74,8 +74,13 @@ export function openedFrom(card: Saved | undefined, seed: (Partial<Saved> & { re
  * block's symbol** — on another, whose prices have another scale, its integers would read as other prices, as the form empties
  * its own three for (data-integrity-reviewer, 2026-12-27) — and the derivation's on any other new plan.
  */
-export function openingNow({ card, from, onItsSymbol, derived }: { readonly card: Saved | undefined; readonly from: Saved | undefined; readonly onItsSymbol: boolean; readonly derived: Derived | null }): Opening {
-  const held = card ?? (onItsSymbol ? from : undefined)
+export function openingNow({ card, from, symbol, seedSymbol, derived }: {
+  readonly card: Saved | undefined; readonly from: Saved | undefined
+  /** The form's symbol now, and the one the seed's figures are written at — null for none. */
+  readonly symbol: string | null; readonly seedSymbol: string | null
+  readonly derived: Derived | null
+}): Opening {
+  const held = card ?? (symbol === seedSymbol ? from : undefined)
   return held === undefined ? { level_scaled: null, invalidation: derived } : openingOf(held)
 }
 

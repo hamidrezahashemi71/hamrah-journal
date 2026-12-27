@@ -48,7 +48,7 @@ export function useCancelBox({ card, seed, scale, accountId, symbol, rules }: {
   const [bid, setBid] = useState<BidRead | null>(null)
   // Never a scaled integer turned into text before the scale is known (data-integrity-reviewer's M-1): the figures stay figures.
   const derived = rules?.invalidation_kind == null || rules.invalidation_level_scaled == null ? null : { rule: rules.invalidation_kind, level_scaled: rules.invalidation_level_scaled }
-  const opening = openingNow({ card, from, onItsSymbol: symbol === (seed?.symbol ?? null), derived })
+  const opening = openingNow({ card, from, symbol, seedSymbol: seed?.symbol ?? null, derived })
   const structure = card === undefined ? (derived?.level_scaled ?? null) : (card.plan_sources?.structure_scaled ?? null)
   const watching = levelText(texts, opening, scale).trim() !== '' && symbol !== null && accountId !== ''
 
