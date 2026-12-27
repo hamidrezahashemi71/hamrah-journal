@@ -30,7 +30,7 @@ const BUILT = {
   body: 'x', day: '2026-12-25', occurred_at: '2026-12-25T17:00:00.000+03:30', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000,
   grade: 'A', invalidation_kind: 'M5_CLOSE_BEYOND', invalidation_level_scaled: 414_000,
 } as const
-const ONCE = { signal_id: '11111111-1111-4111-8111-000000000001', trigger_required: 1, plan_sources: null, at_1r_action: 'BREAKEVEN', leg2_condition: 'NONE', exit_by_minute: 1200 } as const
+const ONCE = { signal_id: '11111111-1111-4111-8111-000000000001', outside: { source: 'PLAN_BLOCK', format_version: 1, block_sha256: 'a1'.repeat(32), seen_at: '2026-12-25T13:30:00.000Z' }, trigger_required: 1, plan_sources: null, at_1r_action: 'BREAKEVEN', leg2_condition: 'NONE', exit_by_minute: 1200 } as const
 
 describe('the retry of a create', () => {
   it('is taken by the strict patch, which refuses the create’s own input — and keeps everything he may edit', () => {

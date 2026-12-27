@@ -19,6 +19,8 @@ import { createCardWithBreakout } from '../repository/card-breakout.ts'
 import { inheritPlanGrade } from '../repository/card-link.ts'
 import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
 import { markNewPlanOnChart } from '../repository/plan-chart.ts'
+import { recordOutsideCard } from '../repository/outside-cards.ts'
+import { takeInboxRow } from '../repository/plan-inbox.ts'
 import { linkSignalPlan } from '../repository/signal-plans.ts'
 import { applyCardReminder } from '../repository/reminders.ts'
 import { assertTriggerRequiredAllowed } from '../repository/plan-trigger.ts'
@@ -56,7 +58,7 @@ const CHANGED = { error: 'this note changed elsewhere since the editor read it �
  * `CardRowSchema`, and this layer holds no rules about them.
  */
 export function createCardNow(
-  db: Db, input: Omit<z.infer<typeof CreateCardInputSchema>, 'reminder'>, at: string, now: () => Date, newId: () => string,
+  db: Db, input: Omit<z.infer<typeof CreateCardInputSchema>, 'reminder' | 'outside'>, at: string, now: () => Date, newId: () => string,
   /** `duplicated` (PLAN-DUP-1, D-1116): the trigger's lock is its source's own, written once at that plan's create, and its link is its source's — neither is judged or made here. */
   made: 'typed' | 'duplicated' = 'typed',
 ): Card {
@@ -93,7 +95,7 @@ export function cardWriteRoutes({ db, now, newId, newPlanOnChart }: { db: Db; no
      * attach's own) leaves no card behind and the form keeps every word. Only a kind the registry offers (400).
      */
     .post('/cards', zValidator('json', CreateCardInputSchema), (c) => {
-      const { reminder, signal_id: signalId, under_card_id: under, ...input } = c.req.valid('json')
+      const { reminder, signal_id: signalId, under_card_id: under, outside, ...input } = c.req.valid('json')
       // A #note's «یادآور» rides in the same request (FIELD-1C, Q4): written with the card in one transaction, or neither.
       if (reminder !== undefined && !offersReminder(input.kind)) return c.json({ error: 'this kind has no reminder' } as const, 400)
       if (under !== undefined && !isMadeUnder(input.kind)) return c.json({ error: 'this kind is not made under another card' } as const, 400)
@@ -106,6 +108,9 @@ export function cardWriteRoutes({ db, now, newId, newPlanOnChart }: { db: Db; no
         const created = newPlanOnChart() ? markNewPlanOnChart(db, made) : made
         // A plan made from a shadow signal keeps it, or nothing is written (UX-11 item 29, D-1052).
         if (signalId !== undefined) linkSignalPlan(db, { signalId, card: created, madeAt: new Date(created.created_at).toISOString() })
+        // A plan born from outside text keeps what the text said of itself, and its file is taken — or nothing is written (SCAN-2, D-1262).
+        if (outside !== undefined) recordOutsideCard(db, created, outside)
+        if (outside?.source === 'PLAN_FILE') takeInboxRow(db, { file: outside.inbox_file, blockSha: outside.block_sha256, card: created })
         applyCardReminder(db, created, reminder, now(), newId)
         // «ثبت معامله» from a graded plan: the trade takes the plan's grade into its revision 0 (PLAN-3, D-837).
         if (created.from_plan_card_id !== null) inheritPlanGrade(db, created.id, created.updated_at, { ...BY_OWNER, join: latestRevisionId(db, created.id) })

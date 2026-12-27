@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { boxColumns, boxDraft, boxFromDraft, boxOf, boxProblems, boxSummary, invalidationOf, levelText, NO_OPENING, openingOf, type BoxTexts } from './box.ts'
+import { boxColumns, boxDraft, boxFromDraft, boxOf, boxProblems, boxSummary, invalidationOf, levelText, NO_OPENING, openedFrom, openingNow, openingOf, type BoxTexts } from './box.ts'
 
 /**
  * **The «لغو ساختاری» box as data** (PLAN-CANCEL-1A, D-1043; no DOM layer, D-034) — the columns a save sends, what refuses
@@ -39,6 +39,33 @@ describe('the columns a save sends', () => {
     expect(boxColumns(EMPTY, opening, SCALE)).toMatchObject({ invalidation_kind: 'TRADES_BEYOND', invalidation_level_scaled: 359_000 })
     expect(invalidationOf({ ...EMPTY, invLevel: '3595.00' }, opening, SCALE)).toEqual({ rule: 'TRADES_BEYOND', level: '3595.00' })
     expect(boxColumns({ ...EMPTY, invLevel: '' }, opening, SCALE)).toMatchObject({ invalidation_kind: null, invalidation_level_scaled: null })
+  })
+})
+
+describe('what a new plan’s box opens from (SCAN-2, D-1262)', () => {
+  it('a block’s own figures — and empty when it names none', () => {
+    const from = openedFrom(undefined, { ...CARD, outside: {} })
+    expect(from).toStrictEqual(CARD)
+    expect(boxColumns(boxOf(from), openingOf(CARD), SCALE)).toEqual(CARD)
+    expect(boxOf(from)).toMatchObject({ level: null, reason: 'why', expiry: '13:00' })
+    expect(boxOf(openedFrom(undefined, { outside: {} }))).toEqual(boxOf(undefined))
+  })
+
+  it('a block’s levels only while the form is on its symbol: on another, nothing is read at a scale it was not written in', () => {
+    const derived = { rule: 'TRADES_BEYOND' as const, level_scaled: 1 }
+    const on = (onItsSymbol: boolean) => openingNow({ card: undefined, from: CARD, onItsSymbol, derived: null })
+    expect(on(true)).toEqual(openingOf(CARD))
+    expect(on(false)).toEqual(NO_OPENING)
+    expect(boxColumns(boxOf(CARD), on(false), 100_000)).toMatchObject({ structural_cancel_price_scaled: null, invalidation_kind: null, invalidation_level_scaled: null })
+    // An edit keeps its card's figures whatever the symbol, and a plan with no block the derivation's — as before.
+    expect(openingNow({ card: CARD, from: undefined, onItsSymbol: false, derived })).toEqual(openingOf(CARD))
+    expect(openingNow({ card: undefined, from: undefined, onItsSymbol: true, derived })).toEqual({ level_scaled: null, invalidation: derived })
+  })
+
+  it('nothing from any other seed, whatever it holds; the card itself on an edit', () => {
+    expect(openedFrom(undefined, CARD)).toBeUndefined()
+    expect(openedFrom(undefined, undefined)).toBeUndefined()
+    expect(openedFrom(CARD, { structural_cancel_reason: 'a seed’s', outside: {} })).toBe(CARD)
   })
 })
 

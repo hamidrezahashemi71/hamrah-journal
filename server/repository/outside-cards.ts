@@ -1,5 +1,9 @@
+import { isClosable } from '../../shared/card-kinds/link.ts'
+import type { CardOutside } from '../../shared/schemas/card-outside.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import { OutsideCardSchema, type OutsideCard } from '../../shared/schemas/outside-card.ts'
 import type { Db } from '../db/connection.ts'
+import { WriteRefused } from './refusals.ts'
 
 /**
  * **All SQL for `outside_cards`** (migration 0098, SCAN-2, D-1261) — the cards born from outside text, one row each, written
@@ -9,6 +13,23 @@ const COLUMNS = 'card_id, source, format_version, scan_id, block_sha256, read_wr
 const VALUES = COLUMNS.split(', ').map((name) => `@${name}`).join(', ')
 
 const rowOf = (row: unknown): OutsideCard => OutsideCardSchema.parse(row)
+
+export class OutsideRefused extends WriteRefused {
+  override name = 'OutsideRefused'
+}
+
+/**
+ * **The plan just created, with what its text said of itself** — inside the create's own transaction, so the card and its
+ * record are written together or not at all (D-1262). A plain INSERT: a card has one record, from its create. The kind is
+ * asked here as well as at the door, so it is not a property of who calls (D-087).
+ */
+export function recordOutsideCard(db: Db, card: Pick<Card, 'id' | 'kind'>, outside: CardOutside): OutsideCard {
+  if (!isClosable(card.kind)) throw new OutsideRefused('only a plan is made from a plan block')
+  const said = Object.fromEntries(Object.entries(outside).filter(([key]) => key !== 'inbox_file')) // the file is `plan_inbox`'s
+  const row = rowOf({ ...said, card_id: card.id })
+  db.prepare(`INSERT INTO outside_cards (${COLUMNS}) VALUES (${VALUES})`).run(row)
+  return row
+}
 
 /** What the card was born from, or null for one written here. */
 export function getOutsideCard(db: Db, cardId: string): OutsideCard | null {

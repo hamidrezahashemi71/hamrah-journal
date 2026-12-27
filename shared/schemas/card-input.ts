@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { CARD_KINDS } from '../card-kinds/index.ts'
 import type { COPY_ORIGIN_COLUMNS } from './card-authorship.ts'
+import { CARD_OUTSIDE, refuseOutsideIn } from './card-outside.ts'
 import { CardRowSchema } from './card.ts'
 import { refuseOtherWritingIn } from './card-text.ts'
 import type { EXCURSION_COLUMNS } from './excursion-facts.ts'
@@ -153,7 +154,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   body: true,
   profit_minor: true,
   loss_minor: true,
-}).extend({ ...CARD_REMINDER, ...CARD_SIGNAL, ...CARD_UNDER }).refine((input) => (input.grade ?? null) === null || CARD_KINDS[input.kind].linkedFrom === null, {
+}).extend({ ...CARD_REMINDER, ...CARD_SIGNAL, ...CARD_UNDER, ...CARD_OUTSIDE }).refine((input) => (input.grade ?? null) === null || CARD_KINDS[input.kind].linkedFrom === null, {
   // A trade's grade is its plan's, copied once at the link (PLAN-3, D-837) — never sent: an outcome is never graded after it.
   path: ['grade'],
   message: 'a card linked to a plan takes its grade from the plan',
@@ -161,6 +162,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   const { entry } = CARD_KINDS[input.kind]
   if (entry !== 'form') ctx.addIssue({ code: 'custom', path: ['kind'], message: entry === 'sync-only' ? 'this kind is written by a sync only' : 'this kind is made by the journal from an edit, never written from a form' })
   refuseOtherWritingIn(input, ctx) // marks or paragraphs on a kind the editor does not write (NOTE-1A)
+  refuseOutsideIn(input, ctx) // a plan block's marker, on a plan alone (SCAN-2)
 })
 
 /**

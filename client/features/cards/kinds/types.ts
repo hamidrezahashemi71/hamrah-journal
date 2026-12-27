@@ -4,6 +4,7 @@ import type { DayLimitCheck } from '../../../../shared/day-limit.ts'
 import type { Thresholds } from '../../../../shared/position-checks.ts'
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
+import type { CardOutsideInput } from '../../../../shared/schemas/card-outside.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardTextInput } from '../../../../shared/schemas/card-autosave.ts'
 import type { UpdateCardInput } from '../../../../shared/schemas/card-input.ts'
@@ -100,7 +101,7 @@ export interface CardViewProps {
  * `kind` is absent because a card does not change kind, and `sort_index` because position is the
  * server's to assign (D-027).
  */
-export type CardPayload = Omit<UpdateCardInput, 'day' | 'kind' | 'occurred_at'> & { readonly signal_id?: string } // a create's only (UX-11 item 29)
+export type CardPayload = Omit<UpdateCardInput, 'day' | 'kind' | 'occurred_at'> & { readonly signal_id?: string; readonly outside?: CardOutsideInput } // a create's only (UX-11 item 29, SCAN-2)
 
 /** A kind's own columns, plus the two every card has. What a form sends. */
 export type CardWriteInput = CardPayload & { day: string; occurred_at: string; expected?: CardTextInput } // the #note editor's save names the text it read (S1)
@@ -136,9 +137,9 @@ export type AttachImages = (cardId: string, revision: number | null) => Promise<
  */
 /**
  * A new card's opening values — and, for a #plan made from a shadow signal, that signal (UX-11 item 29, D-1052): not a
- * column, sent with the create once as its `signal_plans` link.
+ * column, sent with the create once as its `signal_plans` link; `outside`, a plan block's marker, likewise (SCAN-2, D-1262).
  */
-export type CardSeed = Partial<Card> & { readonly signal_id?: string }
+export type CardSeed = Partial<Card> & { readonly signal_id?: string; readonly outside?: CardOutsideInput }
 
 export interface CardFormProps {
   /** The card being edited, or undefined when creating. Seeds every field. */

@@ -1,5 +1,7 @@
+import type { Card } from '../../shared/schemas/card.ts'
 import { PlanInboxRowSchema, type PlanInboxRow } from '../../shared/schemas/plan-inbox.ts'
 import type { Db } from '../db/connection.ts'
+import { WriteRefused } from './refusals.ts'
 
 /**
  * **All SQL for `plan_inbox`** (migration 0098, SCAN-2, D-1261) — one row per file of the plan folder that was read, with what
@@ -9,6 +11,23 @@ const COLUMNS = 'file_name, size_bytes, mtime_ms, block_sha256, state, refusal, 
 const VALUES = COLUMNS.split(', ').map((name) => `@${name}`).join(', ')
 
 const rowOf = (row: unknown): PlanInboxRow => PlanInboxRowSchema.parse(row)
+
+export class InboxRefused extends WriteRefused {
+  override name = 'InboxRefused'
+}
+
+/**
+ * **A ready file, taken by the plan just made from it** — inside the create's own transaction (D-1262). Only a READY row of the
+ * card's own account that still holds this very block: a file read again since, set aside, lapsed or already taken takes no
+ * plan, and the create goes with the refusal.
+ */
+export function takeInboxRow(db: Db, taken: { readonly file: string; readonly blockSha: string; readonly card: Pick<Card, 'id' | 'account_id'> }): PlanInboxRow {
+  const { file, blockSha, card } = taken
+  const row: unknown = db.prepare(`UPDATE plan_inbox SET state = 'TAKEN', card_id = ? WHERE file_name = ? AND account_id = ? AND block_sha256 = ? AND state = 'READY' RETURNING ${COLUMNS}`)
+    .get(card.id, file, card.account_id, blockSha)
+  if (row !== undefined) return rowOf(row)
+  throw new InboxRefused('this plan file is not ready on this account any more — nothing was saved')
+}
 
 /** Every row as a backup holds it — by file name, so two backups of one journal are byte-equal. */
 export function listAllInboxRows(db: Db): PlanInboxRow[] {

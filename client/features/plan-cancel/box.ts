@@ -56,6 +56,29 @@ export function openingOf(card: Saved): Opening {
   return { level_scaled: card.structural_cancel_price_scaled, invalidation: rule === null || level === null ? null : { rule, level_scaled: level } }
 }
 
+/**
+ * **What the box opens from**: the card on an edit; on a new plan made from outside text, the text's own cancel level, expiry
+ * and invalidation (SCAN-2, D-1262) — seeded, so he sees and may change each. **Any other new plan opens as it always did**: a
+ * copy's or a calculator's seed has never filled this box, and does not begin to here.
+ */
+export function openedFrom(card: Saved | undefined, seed: (Partial<Saved> & { readonly symbol?: string | null; readonly outside?: unknown }) | undefined): Saved | undefined {
+  if (card !== undefined || seed?.outside === undefined) return card
+  return {
+    structural_cancel_price_scaled: seed.structural_cancel_price_scaled ?? null, structural_cancel_reason: seed.structural_cancel_reason ?? null,
+    plan_expiry_broker_minute: seed.plan_expiry_broker_minute ?? null, invalidation_kind: seed.invalidation_kind ?? null, invalidation_level_scaled: seed.invalidation_level_scaled ?? null,
+  }
+}
+
+/**
+ * What the untouched parts hold now: the card's figures on an edit, a block's on a new plan **while the form is still on the
+ * block's symbol** — on another, whose prices have another scale, its integers would read as other prices, as the form empties
+ * its own three for (data-integrity-reviewer, 2026-12-27) — and the derivation's on any other new plan.
+ */
+export function openingNow({ card, from, onItsSymbol, derived }: { readonly card: Saved | undefined; readonly from: Saved | undefined; readonly onItsSymbol: boolean; readonly derived: Derived | null }): Opening {
+  const held = card ?? (onItsSymbol ? from : undefined)
+  return held === undefined ? { level_scaled: null, invalidation: derived } : openingOf(held)
+}
+
 /** What the box opens on: every price part untouched; «چرا» and «ساعت انقضا» as the card holds them (text, no scale). */
 export function boxOf(card: Saved | undefined): BoxTexts {
   return {

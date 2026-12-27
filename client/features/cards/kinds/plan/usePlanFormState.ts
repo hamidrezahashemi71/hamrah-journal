@@ -62,7 +62,7 @@ export function usePlanFormState({
   const built = usePlanBuildForm({ card, seed, position, accountId, instruments })
   const oneR = useOneRTarget(position, card) // UX-8 A3: the target follows 1R until he types his own (D-978)
   const [builtBaseline] = useState(built.draftValues)
-  const box = useCancelBox({ card, scale: position.instrument?.price_scale ?? null, accountId, symbol: position.symbol, rules: built.rulesFor(extraColumns(extras).entry_type) }) // «لغو ساختاری» (PLAN-CANCEL-1A)
+  const box = useCancelBox({ card, seed, scale: position.instrument?.price_scale ?? null, accountId, symbol: position.symbol, rules: built.rulesFor(extraColumns(extras).entry_type) }) // «لغو ساختاری» (PLAN-CANCEL-1A)
   const two = useTargetTwo(position, card) // the second target and the halves (PLAN-PARTS-2)
   const namer = useNamer()
   // What S1–S6 are asked about (PLAN-2 item 3, D-765): the rows and the notes read the answer, never the save (D-769).
