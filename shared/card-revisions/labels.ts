@@ -1,7 +1,7 @@
 import { getCardKind, type CardKindId } from '../card-kinds/index.ts'
 import type { RevisionActor } from '../schemas/card-revision.ts'
 import type { ClosureSource } from '../schemas/plan-closure.ts'
-import { PLAN_CLOSURE_FIELD, type TrackedField } from './fields.ts'
+import { PLAN_CLOSURE_FIELD, PLAN_EXTENDED_FIELD, type TrackedField } from './fields.ts'
 
 /**
  * **The names a card's history and `day.md` give its fields, its actors and its image lines** (FIELD-1E, D-606,
@@ -55,7 +55,7 @@ const CLOSURE_VALUE_LABELS: Readonly<Record<ClosureSource | 'MISSED', Label>> = 
 }
 
 /** `PROPOSED` marks a name proposed in §72 — no form or card names that field yet. */
-export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeof PLAN_CLOSURE_FIELD, Label>> = {
+export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeof PLAN_CLOSURE_FIELD | typeof PLAN_EXTENDED_FIELD, Label>> = {
   day: { fa: 'روز', en: 'Day' },
   occurred_at: { fa: 'زمان وقوع', en: 'Happened on' },
   timeframe: { fa: 'تایم‌فریم', en: 'Timeframe' },
@@ -121,6 +121,7 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   invalidation_kind: { fa: 'ابطال بعد از پر شدن', en: 'Invalidation after the fill' },
   invalidation_level_scaled: { fa: 'سطح ابطال', en: 'Invalidation level' },
   [PLAN_CLOSURE_FIELD]: { fa: 'وضعیت پلن', en: 'Plan status' }, // PROPOSED
+  [PLAN_EXTENDED_FIELD]: { fa: 'تمدید (بروکر)', en: 'Extended (broker)' }, // §189 D, PROPOSED
 }
 
 /**

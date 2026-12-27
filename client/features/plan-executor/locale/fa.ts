@@ -4,6 +4,7 @@ import { TURN_UP_WORDS } from '../../../../shared/executor/turn-up-notice.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 import gates from './gates-fa.ts'
+import extend from './extend-fa.ts'
 import settle from './settle-fa.ts'
 
 /**
@@ -43,6 +44,7 @@ const fa: Words<typeof en> = {
   fields: { symbol: 'نماد', side: 'جهت', entry: 'ورود', stop: 'حد ضرر', target: 'حد سود', lots: 'حجم' },
   gates,
   settle,
+  extend,
   // §152 strings 8 and 8b (EXEC-SENT-1): an order that turned up — the desktop window's own sentences, the page's toast and line.
   turnUp: TURN_UP_WORDS.fa,
   status: {

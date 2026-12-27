@@ -1,4 +1,4 @@
-import { PLAN_CLOSURE_FIELD } from '../../shared/card-revisions/fields.ts'
+import { PLAN_CLOSURE_FIELD, PLAN_EXTENDED_FIELD } from '../../shared/card-revisions/fields.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { PlanHandHold } from '../../shared/schemas/plan-hand-hold.ts'
@@ -38,10 +38,10 @@ const OWN: ReadonlySet<unknown> = new Set([...OWN_CLOSURE_SOURCES, 'MISSED'])
 /**
  * **His last «باز کردن دوباره»** — the newest line of the plan's history lifting a closure without evidence (`reopenPlan`
  * writes it with the closure it lifted) or taking «از دست رفت» back (`unmarkMissed`, the same act: he made it open again,
- * knowing the day). Not a column: an undo deletes what it lifts, and the line is the record.
+ * knowing the day). «تمدید…» is the same act on a plan still open (D-1268): its fifteen minutes run from it. Not a column: an undo deletes what it lifts, and the line is the record.
  */
 export function lastReopenOf(db: Db, cardId: string): number | null {
   const reopen = listRevisions(db, cardId).find((revision) =>
-    revision.changes.some((change) => change.field === PLAN_CLOSURE_FIELD && change.to === null && OWN.has(change.from)))
+    revision.changes.some((change) => change.field === PLAN_EXTENDED_FIELD || (change.field === PLAN_CLOSURE_FIELD && change.to === null && OWN.has(change.from))))
   return reopen === undefined ? null : Date.parse(reopen.at)
 }

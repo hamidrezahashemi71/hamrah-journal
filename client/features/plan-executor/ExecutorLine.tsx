@@ -13,6 +13,7 @@ import { kindText, priceWatchOf, watchText } from './conditionText.ts'
 import { orderEndOf } from './dayOrders.ts'
 import { DoubtAnswer } from './DoubtAnswer.tsx'
 import { EditConditionsDialog } from './EditConditionsDialog.tsx'
+import { ExtendPress, type PlanEnd } from './ExtendPress.tsx'
 import { halfText, readText, sendLine, statusText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
@@ -45,8 +46,10 @@ const BEAT_REFRESH_MS = 5_000
  * **A two-target send is two orders, a line each** (PLAN-PARTS-2, D-1239), by the orders' own `part` — so a half refused beside a
  * live one is said, and why, in the refusal's ink. What both share — their time, their price — is said once. «تغییر شرط‌های لغو» is not
  * offered on it: the card says what to do instead (§P4).
+ *
+ * **An order that ended by its time offers «تمدید…»** under it (SCAN-2, D-1268, `ExtendPress`) — `end` is what the list knows of the plan.
  */
-export function ExecutorLine({ plan }: { plan: Card }) {
+export function ExecutorLine({ plan, end }: { plan: Card; end: PlanEnd }) {
   const planId = plan.id
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const { ordersOf, readAt, changed, accountId, enabled } = usePlanExecutor()
@@ -74,6 +77,7 @@ export function ExecutorLine({ plan }: { plan: Card }) {
   return (
     <>
       {send.map((one) => <OrderLine key={one.id} order={one} planId={planId} readAt={readAt} onSaid={changed} missing={(one.status === 'REFUSED' || one.status === 'UNSENT') && isLive(order.status)} />)}
+      {enabled && <ExtendPress plan={plan} orders={sends} end={end} />}
       {twoLive(sends) && <p className={styles.line} role="status" data-executor-two>{words.turnUp.two}</p>}
       {/* How its time is kept, while it may be in MetaTrader (his Q2) — and a price nobody is watching (M3). */}
       {isLive(order.status) && (

@@ -32,7 +32,7 @@ const view = (orders: readonly ExecutorOrder[], enabled = true): PlanExecutorVie
   accountId: 'a', enabled, currency: 'USD', ordersOf: () => orders, readAt: Date.now(), sweepOf: () => null, handHoldOf: () => null, changed: () => undefined, replacing: new Set<string>(), setReplacing: () => undefined,
 })
 const line = (orders: readonly ExecutorOrder[], enabled = true): string => renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' },
-  createElement(PlanExecutorContext.Provider, { value: view(orders, enabled) }, createElement(ExecutorLine, { plan: PLAN }))))
+  createElement(PlanExecutorContext.Provider, { value: view(orders, enabled) }, createElement(ExecutorLine, { plan: PLAN, end: { closure: null, recorded: false, touchedLevel: null } }))))
 
 describe('the line under a placed order', () => {
   it('how its time is kept is the press that changes its conditions — its own words, named in full', () => {
@@ -78,7 +78,7 @@ describe('a two-target send: a line a half, by the orders’ own `part` (PLAN-PA
 
   it('is told from the orders, never from the plan: a plan given a second target after a one-order send keeps its one line and its press', () => {
     const plan = { ...PLAN, target2_price_scaled: 418_000, part1_lots_hundredths: 3 } as unknown as Card
-    const markup = renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' }, createElement(PlanExecutorContext.Provider, { value: view([PLACED]) }, createElement(ExecutorLine, { plan }))))
+    const markup = renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' }, createElement(PlanExecutorContext.Provider, { value: view([PLACED]) }, createElement(ExecutorLine, { plan, end: { closure: null, recorded: false, touchedLevel: null } }))))
     expect(markup).toContain('data-executor-edit')
     expect(markup).not.toContain('نیمهٔ')
     expect(markup).toBe(line([PLACED]))

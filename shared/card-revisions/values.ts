@@ -4,7 +4,7 @@ import { formatScaled } from '../price.ts'
 import type { RevisionValue } from '../schemas/card-revision.ts'
 import type { FlatValue } from '../schemas/live-event.ts'
 import { localDateTime } from '../time.ts'
-import { INSTANT_FIELDS, JSON_FIELDS, PLAN_CLOSURE_FIELD } from './fields.ts'
+import { INSTANT_FIELDS, JSON_FIELDS, PLAN_CLOSURE_FIELD, PLAN_EXTENDED_FIELD } from './fields.ts'
 import { PLAN_OPEN_LABEL, revisionValueLabel, type LabelLanguage } from './labels.ts'
 
 /**
@@ -34,7 +34,7 @@ export function valueText(field: string, value: RevisionValue | FlatValue, conte
     // The invalidation's level is a price too (PLAN-CANCEL-1A: tracked since 0079), though its name says level.
     if (field.endsWith('_price_scaled') || field === 'invalidation_level_scaled') return context.priceScale === null ? String(value) : formatScaled(value, context.priceScale)
     // «ساعت انقضا»: a minute of the broker's day, as the send dialog writes it — HH:MM (0079).
-    if (field === 'plan_expiry_broker_minute') return brokerClockOf(value)
+    if (field === 'plan_expiry_broker_minute' || field === PLAN_EXTENDED_FIELD) return brokerClockOf(value)
     if (field.endsWith('_hundredths')) return formatScaled(value, 100)
     if (field === 'risk_pct_bp') return `${formatScaled(value, 100)}%`
     return String(value)

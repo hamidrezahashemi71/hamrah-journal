@@ -1,6 +1,6 @@
 import { hc } from 'hono/client'
 
-import type { ConditionVerdict } from '../../../shared/executor/cancel-conditions.ts'
+import type { ConditionReason, ConditionVerdict } from '../../../shared/executor/cancel-conditions.ts'
 import type { PlanGateAnswer } from '../../../shared/executor/plan-gates.ts'
 import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
 import type { ChartLevelLines, SendConditions } from '../../../shared/schemas/exec-send.ts'
@@ -65,6 +65,21 @@ export async function sendPlan(planId: string, conditions: SendConditions, chart
   }
   announceDayChanged()
   return { sent: await unwrap<ExecutorOrder>(response) }
+}
+
+/** «تمدید…» (SCAN-2, D-1268): the expired plan opened again with this time; sends nothing. A refusal is an answer (409), and says why. */
+export async function extendPlan(planId: string, until: string): Promise<{ readonly extended: true } | { readonly refused: 'time'; readonly reason: ConditionReason } | { readonly refused: 'deals-unread' | 'other' }> {
+  const response = await executor.plans[':id'].extend.$post({ param: { id: planId }, json: { until } })
+  if (response.status === 409) {
+    const body = (await response.json()) as { readonly refused?: string; readonly reason?: ConditionReason }
+    if (body.refused === 'time' && body.reason !== undefined) return { refused: 'time', reason: body.reason }
+    if (body.refused === 'deals-unread') return { refused: 'deals-unread' }
+    announceDayChanged() // what ended it meanwhile is drawn
+    return { refused: 'other' }
+  }
+  await unwrap<unknown>(response)
+  announceDayChanged()
+  return { extended: true }
 }
 
 export async function readPlanOrders(planId: string): Promise<ExecutorOrder[]> {

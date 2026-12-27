@@ -62,6 +62,9 @@ export type TrackedField = (typeof TRACKED_FIELDS)[number]
  */
 export const PLAN_CLOSURE_FIELD = 'plan_closure'
 
+/** **«تمدید…»** (SCAN-2, D-1268), no column either: the broker minute an expired plan was extended to, on the line that lifted its closure. */
+export const PLAN_EXTENDED_FIELD = 'plan_extended'
+
 /** The columns SQLite holds as JSON text (0023) — compared as values, written into the history as their object or list. */
 export const JSON_FIELDS = ['checklist_answers', 'mistake_tags'] as const satisfies readonly TrackedField[]
 

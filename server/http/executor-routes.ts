@@ -8,14 +8,14 @@ import {
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
 import type { PendingRead } from '../../shared/live-guard/exposure.ts'
 import type { PresentQuote } from '../../shared/quote.ts'
-import { SendBodySchema, SendConditionsSchema, type SendConditions } from '../../shared/schemas/exec-send.ts'
+import { ExtendBodySchema, SendBodySchema, SendConditionsSchema, type SendConditions } from '../../shared/schemas/exec-send.ts'
 import { SettleSaidSchema } from '../../shared/schemas/exec-settle.ts'
 import { PlanDraftSchema } from '../../shared/schemas/plan-draft.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
 import { replaceOrder, replacePreview, type ReplaceWait } from '../executor/replace.ts'
-import { cancelSend, preflight, send, sentNow, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
+import { cancelSend, extend, preflight, send, sentNow, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
@@ -118,6 +118,16 @@ export function executorRoutes(deps: RouteDeps & { readonly files: ExecFiles; re
       if (!('refused' in outcome)) return c.json(outcome, 201)
       if (outcome.refused === 'not-found') return c.json(notFound, 404)
       return outcome.refused === 'bad-input' ? c.json({ error: outcome.detail }, 400) : c.json(outcome, 409)
+    })
+
+    /**
+     * **«تمدید…»** (SCAN-2, D-1268): an expired plan opened again with a new time. The journal alone is written — no order, no
+     * request file; a plan that may not be extended, or a time that will not do, is 409 with why.
+     */
+    .post('/plans/:id/extend', id, zValidator('json', ExtendBodySchema), (c) => {
+      const outcome = extend(deps, c.req.valid('param').id, c.req.valid('json').until)
+      if (!('refused' in outcome)) return c.json(outcome)
+      return outcome.refused === 'not-found' ? c.json(notFound, 404) : c.json(outcome, 409)
     })
 
     .get('/plans/:id/orders', id, (c) => c.json(listOrdersOfPlan(deps.db, c.req.valid('param').id)))

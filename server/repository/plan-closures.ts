@@ -2,10 +2,11 @@ import { isClosable } from '../../shared/card-kinds/link.ts'
 import { reopenRefusal, withdrawalRefusal } from '../../shared/plan-closure.ts'
 import { OWN_CLOSURE_SOURCES, PlanClosureSchema, type BrokerClosure, type OwnClosureSource, type PlanClosure } from '../../shared/schemas/plan-closure.ts'
 import type { Db } from '../db/connection.ts'
-import { PLAN_CLOSURE_FIELD } from '../../shared/card-revisions/fields.ts'
+import { PLAN_CLOSURE_FIELD, PLAN_EXTENDED_FIELD } from '../../shared/card-revisions/fields.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import { appendRevision, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
-import { getCard, WriteRefused } from './cards.ts'
+import { getCard, updateCard, WriteRefused } from './cards.ts'
 
 /**
  * All SQL for `plan_closures` (migration 0015; written from day 23B-5, D-359; widened by 0077) — a plan closed by the
@@ -84,10 +85,7 @@ export function withdrawPlan(db: Db, cardId: string, ids: { id: string; at: stri
 export function closeOwn(db: Db, cardId: string, source: OwnClosureSource, ids: { id: string; at: string; closedAt?: string }, written: WrittenBy): PlanClosure {
   const card = getCard(db, cardId)
   if (card === null) throw new ClosureRefused(`the plan ${cardId} is not in the journal`)
-  const recorded = db
-    .prepare(`SELECT 1 FROM cards WHERE from_plan_card_id = ? AND ${visible('live')}`)
-    .get(cardId) !== undefined
-  const refusal = withdrawalRefusal({ ...card, closed: getClosure(db, cardId) !== null, recorded })
+  const refusal = withdrawalRefusal({ ...card, closed: getClosure(db, cardId) !== null, recorded: isRecorded(db, cardId) })
   if (refusal !== null) throw new ClosureRefused(refusal)
   const row: PlanClosure = {
     id: ids.id, card_id: cardId, source, order_ticket: null, order_state: null, broker_time: null,
@@ -95,6 +93,10 @@ export function closeOwn(db: Db, cardId: string, source: OwnClosureSource, ids: 
   }
   return db.transaction(() => closed(db, insert(db, row), written))()
 }
+
+/** A live trade is recorded from this plan. */
+export const isRecorded = (db: Db, cardId: string): boolean =>
+  db.prepare(`SELECT 1 FROM cards WHERE from_plan_card_id = ? AND ${visible('live')}`).get(cardId) !== undefined
 
 const OWN_SOURCES = OWN_CLOSURE_SOURCES.map((source) => `'${source}'`).join(', ')
 
@@ -106,6 +108,27 @@ export function reopenPlan(db: Db, cardId: string, written: WrittenBy, at: strin
   db.transaction(() => {
     db.prepare(`DELETE FROM plan_closures WHERE card_id = ? AND source IN (${OWN_SOURCES})`).run(cardId)
     appendRevision(db, { cardId, written, at, changes: [{ field: PLAN_CLOSURE_FIELD, from: closure.source, to: null }] })
+  })()
+}
+
+/**
+ * **«تمدید…»** (SCAN-2, D-1268): the closure lifted when one holds it, as `reopenPlan` lifts it, and the plan's «ساعت انقضا» set — one
+ * transaction and one line of its history, which says it was an extension and to when. The line is also what the lapse rule reads as
+ * his last act (`lastReopenOf`), on a plan still open as on a closed one. Whether it may is `extend.ts`'s, judged before.
+ */
+export function extendPlan(db: Db, cardId: string, minute: number, written: { readonly by: 'owner' }, at: string): Card {
+  return db.transaction(() => {
+    const closure = getClosure(db, cardId)
+    if (closure !== null) {
+      const refusal = reopenRefusal(closure)
+      if (refusal !== null) throw new ClosureRefused(refusal)
+      db.prepare(`DELETE FROM plan_closures WHERE card_id = ? AND source IN (${OWN_SOURCES})`).run(cardId)
+    }
+    const lifted = closure === null ? [] : [{ field: PLAN_CLOSURE_FIELD, from: closure.source, to: null }]
+    const join = appendRevision(db, { cardId, written, at, changes: [...lifted, { field: PLAN_EXTENDED_FIELD, from: null, to: minute }] })
+    const card = updateCard(db, cardId, { plan_expiry_broker_minute: minute }, at, { ...written, join })
+    if (card === null) throw new ClosureRefused(`the plan ${cardId} is not in the journal`)
+    return card
   })()
 }
 

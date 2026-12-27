@@ -2,6 +2,7 @@ import { CANCEL_NOTICE_WORDS } from '../../../../shared/executor/cancel-notice.t
 import { REFUSAL_WORDS } from '../../../../shared/executor/refusal-words.ts'
 import { TURN_UP_WORDS } from '../../../../shared/executor/turn-up-notice.ts'
 import gates from './gates-en.ts'
+import extend from './extend-en.ts'
 import settle from './settle-en.ts'
 
 /**
@@ -41,6 +42,7 @@ const words = {
   fields: { symbol: 'symbol', side: 'side', entry: 'entry', stop: 'stop', target: 'target', lots: 'lots' },
   gates,
   settle,
+  extend,
   // §152 strings 8 and 8b (EXEC-SENT-1): an order that turned up — the desktop window's own sentences, the page's toast and line.
   turnUp: TURN_UP_WORDS.en,
   status: {

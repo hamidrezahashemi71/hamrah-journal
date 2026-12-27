@@ -43,6 +43,9 @@ export type ChartLevelLines = z.infer<typeof ChartLevelLinesSchema>
 export const SendBodySchema = z.strictObject({ ...CONDITIONS, chart_lines: ChartLevelLinesSchema.optional() }).refine(oneTime, ONE_TIME)
 export type SendBody = z.infer<typeof SendBodySchema>
 
+/** «تمدید…»: the plan's new time, on the broker's clock (SCAN-2, D-1268). */
+export const ExtendBodySchema = z.strictObject({ until: z.string().regex(BROKER_CLOCK, 'expected HH:MM on the broker’s clock') })
+
 /** The time he chose, as the rules read it. */
 export function timeChoiceOf(conditions: SendConditions): CancelTimeChoice {
   if (conditions.minutes !== undefined) return { by: 'minutes', minutes: Number(conditions.minutes) }

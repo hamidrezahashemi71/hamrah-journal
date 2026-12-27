@@ -49,7 +49,7 @@ const view = (orders: readonly ExecutorOrder[]): PlanExecutorView => ({
 const html = (element: ReactElement, orders: readonly ExecutorOrder[] = [], language: Language = 'fa'): string =>
   renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(PlanExecutorContext.Provider, { value: view(orders) }, element)))
 const textOf = (markup: string): string => markup.replace(/<[^>]+>/g, '')
-const line = (orders: readonly ExecutorOrder[], language: Language = 'fa'): string => html(createElement(ExecutorLine, { plan: PLAN }), orders, language)
+const line = (orders: readonly ExecutorOrder[], language: Language = 'fa'): string => html(createElement(ExecutorLine, { plan: PLAN, end: { closure: null, recorded: false, touchedLevel: null } }), orders, language)
 const answerOf = (look: DoubtLook | null, place: 'line' | 'row' = 'line', language: Language = 'fa'): string =>
   html(createElement(DoubtAnswer, { order: 'wrns80gb', look, place, onSaid: () => undefined }), [], language)
 const THERE = /<button(?=[^>]*data-doubt-there)(?=[^>]*aria-expanded="false")[^>]*>در متاتریدر هست<\/button>/

@@ -7025,3 +7025,19 @@ English is the source (O4). The figures, keys and names in the rows are examples
 | C5 | `said.OPENED` | The block is read — its plan form is open; nothing is saved. | بلوک خوانده شد — فرم پلنش باز است؛ چیزی ذخیره نشده. |
 
 C5 is said only after a paste that opened nothing, in place of its line.
+
+**D. «تمدید…»** — `client/features/plan-executor/locale/extend-*.ts` and `shared/card-revisions/labels.ts`.
+
+| # | Key | Where | English | Farsi |
+|---|---|---|---|---|
+| D1 | `press` | the ended order’s line | Extend… | تمدید… |
+| D2 | `title` | its box | Extend the plan | تمدید پلن |
+| D3 | `until` | the box’s one field | Send again until (broker) | ارسال دوباره تا (بروکر) |
+| D4 | `untilError` | under it | HH:MM on the broker’s clock | ساعت بروکر به شکل HH:MM |
+| D5 | `confirm` | the box’s press | Extend and open the send | تمدید و باز کردن ارسال |
+| D6 | `lapses` | under the field | Closes 15 minutes from now unless it is sent. | اگر ارسال نشود، 15 دقیقه بعد بسته می‌شود. |
+| D7 | `noRoom` | under the field, near the broker’s midnight | The broker’s day has no room left for an order. | در روز بروکر دیگر جایی برای سفارش نمانده است. |
+| D8 | `refused` | in the box | This plan can no longer be extended. | این پلن دیگر تمدید نمی‌شود. |
+| D9 | `dealsUnread` | in the box | Today’s deals have not been read since the order ended. Try again in a moment. | معامله‌های امروز بعد از پایان سفارش هنوز خوانده نشده‌اند. چند لحظه بعد دوباره بزنید. |
+| D10 | `sendByHand` | a toast, when the send dialog did not open | The plan is open again. Send it from its own button on the card. | پلن دوباره باز شد. از دکمهٔ ارسال روی کارت بفرستید. |
+| D11 | `plan_extended` | the card's history | Extended (broker): 12:45 | تمدید (بروکر): 12:45 |
