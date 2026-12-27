@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { BARS_FILE, FORMAT_FILE, STATE_FILE } from '../../shared/scan/schema.ts'
+import { ScanAccountSchema } from '../../shared/schemas/scan-account.ts'
 import { realOf, within } from '../db/e2e-root.ts'
 import { refuseJournalFolder } from '../export/journal-folder.ts'
 
@@ -23,13 +24,16 @@ import { refuseJournalFolder } from '../export/journal-folder.ts'
  * - **Never a delete.** A refused rename leaves the old file, and its `.tmp` is overwritten by the next try.
  */
 export const READ_CAP_BYTES = 256 * 1024
-const FOLDER_NAME = 'scan'
+/** Where the snapshot is written, and where a program leaves «پلن از چت» its files (SCAN-2, D-1263): two folders, one judge. */
+const SNAPSHOT_FOLDER = 'scan'
+export const INBOX_FOLDER = 'plan-inbox'
+type FolderName = typeof SNAPSHOT_FOLDER | typeof INBOX_FOLDER
 
 export class ScanFolderRefused extends Error {}
 
 /** The folder a snapshot is written to, by its name alone — what the switch's line names and his consent records. */
-export function scanFolderOf(exportRoot: string): string {
-  return path.join(path.resolve(exportRoot), FOLDER_NAME)
+export function scanFolderOf(exportRoot: string, name: FolderName = SNAPSHOT_FOLDER): string {
+  return path.join(path.resolve(exportRoot), name)
 }
 
 /**
@@ -37,18 +41,18 @@ export function scanFolderOf(exportRoot: string): string {
  * never written into. Reads the disk (real paths), writes nothing. Whatever the disk answers that is not a yes — a name it
  * cannot hold, a folder it cannot read — is a refusal too, never another error.
  */
-export function judgeFolder(exportRoot: string, journalRoots: readonly string[]): string {
+export function judgeFolder(exportRoot: string, journalRoots: readonly string[], name: FolderName = SNAPSHOT_FOLDER): string {
   try {
-    return judged(exportRoot, journalRoots)
+    return judged(exportRoot, journalRoots, name)
   } catch (cause: unknown) {
     if (cause instanceof ScanFolderRefused) throw cause
     throw new ScanFolderRefused(cause instanceof Error ? cause.message : 'refused: the folder could not be judged')
   }
 }
 
-function judged(exportRoot: string, journalRoots: readonly string[]): string {
+function judged(exportRoot: string, journalRoots: readonly string[], name: FolderName): string {
   const root = path.resolve(exportRoot)
-  const folder = scanFolderOf(root)
+  const folder = scanFolderOf(root, name)
   const [first, ...rest] = journalRoots
   refuseJournalFolder(folder, first, rest)
   if (!within(realOf(folder), realOf(root))) throw new ScanFolderRefused(`refused: ${folder} is not inside ${root} by its real path`)
@@ -57,12 +61,23 @@ function judged(exportRoot: string, journalRoots: readonly string[]): string {
   return folder
 }
 
+/** The folder as it is now — null when it is refused, or its name is one no consent's row could hold (then not looked for on disk). */
+export function folderNowOf(exportRoot: string, journalRoots: readonly string[], name: FolderName = SNAPSHOT_FOLDER): string | null {
+  if (!ScanAccountSchema.shape.consented_folder.safeParse(scanFolderOf(exportRoot, name)).success) return null
+  try {
+    return judgeFolder(exportRoot, journalRoots, name)
+  } catch (cause: unknown) {
+    if (cause instanceof ScanFolderRefused) return null
+    throw cause
+  }
+}
+
 /** The folder, judged — and made, then judged again, when it does not exist yet. */
-export async function readyFolder(exportRoot: string, journalRoots: readonly string[]): Promise<string> {
-  const folder = judgeFolder(exportRoot, journalRoots)
+export async function readyFolder(exportRoot: string, journalRoots: readonly string[], name: FolderName = SNAPSHOT_FOLDER): Promise<string> {
+  const folder = judgeFolder(exportRoot, journalRoots, name)
   if (lstatOrNull(folder) === null) {
     await fs.promises.mkdir(folder, { recursive: true })
-    return judgeFolder(exportRoot, journalRoots)
+    return judgeFolder(exportRoot, journalRoots, name)
   }
   return folder
 }

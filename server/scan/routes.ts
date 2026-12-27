@@ -5,13 +5,12 @@ import { z } from 'zod'
 import { SCAN_CONSENT_VERSION } from '../../shared/scan/consent.ts'
 import { ScanPressSchema, type ScanSwitchView } from '../../shared/scan/switch.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
-import { ScanAccountSchema } from '../../shared/schemas/scan-account.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { getScanAccount, setScanSwitch } from '../repository/scan-accounts.ts'
 import { scanEnabledFor, writableAccount } from './enabled.ts'
-import { judgeFolder, ScanFolderRefused, scanFolderOf } from './files.ts'
+import { folderNowOf } from './files.ts'
 
 /**
  * **The switch of «تصویر بازار», read and pressed** (SCAN-1 commit 4, D-1194; the plan's §10 with the reviewer's MINOR 3)
@@ -27,19 +26,10 @@ import { judgeFolder, ScanFolderRefused, scanFolderOf } from './files.ts'
 export const SCAN_PATH = '/api/scan'
 
 const AccountParam = z.strictObject({ id: IdSchema })
-const RowFolder = ScanAccountSchema.shape.consented_folder
 
 export function scanRoutes({ db, exportRoot, journalRoots, now, sim }: { db: Db; exportRoot: string; journalRoots: readonly string[]; now: () => Date; sim: boolean }) {
   /** The folder as it is now — null when a snapshot may not be written there, or the row could not hold its name. */
-  const folderNow = (): string | null => {
-    if (!RowFolder.safeParse(scanFolderOf(exportRoot)).success) return null // a name the row cannot hold is not looked for on disk
-    try {
-      return judgeFolder(exportRoot, journalRoots)
-    } catch (cause: unknown) {
-      if (cause instanceof ScanFolderRefused) return null
-      throw cause
-    }
-  }
+  const folderNow = (): string | null => folderNowOf(exportRoot, journalRoots)
   /** Written now: the switch's rule, and an account the writer writes for — live, bound to a login, never the simulator's. */
   const writtenFor = (account: Account, folder: string | null): boolean => {
     const login = account.mt5_account_number

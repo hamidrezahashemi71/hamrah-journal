@@ -3,8 +3,10 @@ import path from 'node:path'
 import { manifest } from '../../shared/modules/areas/scan.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import { SCAN_CONSENT_VERSION } from '../../shared/scan/consent.ts'
+import { FILE_CONSENT_VERSION, PASTE_CONSENT_VERSION } from '../../shared/scan/door-consent.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { getPlanDoors } from '../repository/plan-door-accounts.ts'
 import { getScanAccount } from '../repository/scan-accounts.ts'
 
 /**
@@ -20,6 +22,29 @@ export function scanEnabledFor(db: Db, accountId: string, folderNow: string | nu
   if (manifest.entitlement !== null) return false // a module sold on its own: refused until the licence reads it (phase 4)
   const row = getScanAccount(db, accountId)
   return row !== null && row.writes === 1 && row.consent_version === SCAN_CONSENT_VERSION && folderNow !== null && sameFolder(row.consented_folder, folderNow)
+}
+
+/**
+ * **Whether «چسباندن پلن» is open for an account** (SCAN-2, D-1263; the plan's §5.1) — rule 1 for each door on its own: the
+ * entitlement ∧ its switch ∧ its consent at the CURRENT version of its line. Never an archived account nor the practice one.
+ */
+export function pasteEnabledFor(db: Db, accountId: string): boolean {
+  const row = doorsOf(db, accountId)
+  return row !== null && row.pastes === 1 && row.paste_consent_version === PASTE_CONSENT_VERSION
+}
+
+/** **Whether «پوشهٔ پلن آماده» is open for an account** — as the paste's, and to the folder its line named: another reads as off. */
+export function fileDoorEnabledFor(db: Db, accountId: string, folderNow: string | null): boolean {
+  const row = doorsOf(db, accountId)
+  return row !== null && row.files === 1 && row.file_consent_version === FILE_CONSENT_VERSION && row.file_consented_folder !== null
+    && folderNow !== null && sameFolder(row.file_consented_folder, folderNow)
+}
+
+/** The doors of an account that may have one open — null for any other. */
+function doorsOf(db: Db, accountId: string): ReturnType<typeof getPlanDoors> {
+  if (manifest.entitlement !== null) return null // as above: refused until the licence reads it (phase 4)
+  const account = getAccount(db, accountId)
+  return account === null || account.archived_at !== null || account.account_type === 'SIM' ? null : getPlanDoors(db, accountId)
 }
 
 /** Two names of one folder — resolved, and case-blind where the file system is (Windows). */

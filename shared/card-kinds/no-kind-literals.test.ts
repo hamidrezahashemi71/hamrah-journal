@@ -62,6 +62,8 @@ const HOMONYMS: readonly { readonly path: string; readonly text: string; readonl
   { path: 'shared/schemas/chart-level.ts', text: 'NOTE', is: "a chart level's kind (0089, CHART-1): a note drawn on his chart, beside resistance, support and zone" },
   { path: 'shared/scan/schema.ts', text: 'LIVE', is: 'the market snapshot file’s status (SCAN-1): MetaTrader on this login, against NOT_CONNECTED and ENDED' },
   { path: 'shared/scan/state.ts', text: 'LIVE', is: 'the market snapshot file’s status, as the composer writes it' },
+  { path: 'client/features/scan/locale/en.ts', text: 'HAMRAH-PLAN', is: 'the header line of a block copied from the chat (SCAN-2), as his consent line names it' },
+  { path: 'client/features/scan/locale/fa.ts', text: 'HAMRAH-PLAN', is: 'the header line of a block copied from the chat (SCAN-2), as his consent line names it' },
 ]
 const isHomonym = (path: string, text: string): boolean => HOMONYMS.some((one) => one.path === path && one.text === text)
 

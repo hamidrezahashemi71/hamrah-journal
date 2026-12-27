@@ -14,6 +14,8 @@ const en = {
   title: 'Add-ons',
   /** §173 row 5 (SCAN-1, APPROVED 2026-12-15 15:10) — replaced §140's "none can be switched off yet" with the first module. */
   intro: 'Every part of the app: what it contacts outside this computer, the program it needs, and the version the journal sees. Market snapshot is switched on per account in Settings → Account; every other part is part of the core.',
+  /** §188 (SCAN-2, PROPOSED): the title of the snapshot module's other settings block — here, so Settings' search finds it and reaches no module. */
+  planDoors: 'Plans from the chat',
   columns: { area: 'Part', contacts: 'Contacts', needs: 'Needs', seen: 'Version seen' },
   /** Contacts, for a part that reaches no host. */
   nothing: 'Nothing outside this computer',

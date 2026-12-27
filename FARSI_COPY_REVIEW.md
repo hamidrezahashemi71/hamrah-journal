@@ -6952,3 +6952,18 @@ English is the source (O4). `client/features/cards/risk/locale/` (`ceiling`, row
 | 19 | `why.ABSENT` | the reason | the risk guard gave none for this symbol | نگهبان ریسک برای این نماد سقفی نداده است |
 | 20 | `stop.reached` | today’s page, when the day’s losing trades reach his number | Day stop: 2 losing trades (XAUUSD 11:20, SPX500 16:05) | توقف روز: 2 معاملهٔ زیان‌ده (XAUUSD 11:20، SPX500 16:05) |
 | 21 | `stop.ask` | its press, which opens «پایان روز» | End the day? | پایان روز؟ |
+
+## 188. SCAN-2 — «پلن از چت»: the two switches and their consent lines (D-1263) — **PROPOSED** (GATE 4b session 3, 2026-12-27)
+
+English is the source (O4). `client/features/scan/locale/` (`doors`) and `client/features/modules/locale/` (`planDoors`). From SCAN-2_PLAN §10; row 6 is new, and in row 5 the plan's «۵» is the Latin 5 (the figures' rule). **Rows 3 and 5 are consent lines, version 1 each:** a change after he has pressed a switch is a new version, and that switch then reads as off until he presses again. A change of wording now, before the release, is free.
+
+| # | key | where | English | Farsi |
+|---|---|---|---|---|
+| 1 | `planDoors` | Settings → «حساب», the block's title | Plans from the chat | پلن از چت |
+| 2 | `doors.paste` | the first switch | Paste a plan (Ctrl+V) | چسباندن پلن (Ctrl+V) |
+| 3 | `doors.pasteLine` | under it: what he consents to | Ctrl+V on today’s page, with a «HAMRAH-PLAN» block copied, opens a new #plan filled from it. Its lots can only lower the journal’s own sizing. It saves nothing and sends nothing — you check every figure, save, and press Send yourself. Text from outside the journal can be wrong. | با Ctrl+V در صفحهٔ امروز، اگر بلوک «HAMRAH-PLAN» کپی شده باشد، یک #plan تازه از روی آن پر می‌شود. حجمِ بلوک فقط می‌تواند حجمِ خودِ ژورنال را کم کند. هیچ چیزی ذخیره یا ارسال نمی‌شود — هر عدد را خودتان می‌بینید، ذخیره می‌کنید و «ارسال» را خودتان می‌زنید. متنی که از بیرون ژورنال می‌آید ممکن است اشتباه باشد. |
+| 4 | `doors.files` | the second switch | Plan folder | پوشهٔ پلن آماده |
+| 5 | `doors.filesLine` | under it: what he consents to, naming the folder | Every 5 seconds the journal reads plan files a program writes to {folder} for this account’s login, and shows each as a ready row on today’s page. One press saves the plan and opens the send dialog; nothing is sent until you confirm there. Its lots can only lower the journal’s own sizing. Files are never changed or deleted. | ژورنال هر 5 ثانیه فایل‌های پلنی را که برنامه‌ای برای لاگین این حساب در {folder} می‌نویسد می‌خواند و هر کدام را در صفحهٔ امروز به‌صورت یک ردیفِ آماده نشان می‌دهد. یک فشار پلن را ذخیره می‌کند و پنجرهٔ ارسال را باز می‌کند؛ تا آن‌جا تأیید نکنید چیزی ارسال نمی‌شود. حجمِ بلوک فقط می‌تواند حجمِ خودِ ژورنال را کم کند. فایل‌ها هرگز تغییر نمی‌کنند یا پاک نمی‌شوند. |
+| 6 | `doors.refused.NO_FOLDER` | in place of row 5, when there is no folder | There is no folder plan files may be read from now, so it cannot be switched on. | اکنون پوشه‌ای نیست که فایل‌های پلن از آن خوانده شود، پس روشن نمی‌شود. |
+
+`doors.refused.FOLDER`, `loadError` and `saveError` are approved sentences of «تصویر بازار» (§174 row 1, §150 row 19).

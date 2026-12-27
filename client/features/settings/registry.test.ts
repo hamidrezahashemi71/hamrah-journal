@@ -9,6 +9,7 @@ import { SimSettingsSchema } from '../../../shared/sim/engine.ts'
 import { TipSettingsSchema } from '../../../shared/schemas/tip-settings.ts'
 import { PlanChartSettingsSchema } from '../../../shared/schemas/plan-chart-settings.ts'
 import { VoiceSettingsSchema } from '../../../shared/schemas/voice-settings.ts'
+import { PlanDoorSwitchesSchema } from '../../../shared/schemas/plan-doors.ts'
 import { ScanAccountSchema } from '../../../shared/schemas/scan-account.ts'
 import { RiskFrameSchema } from '../../../shared/schemas/risk-frame.ts'
 import { CATEGORY_IDS } from './categories.ts'
@@ -46,6 +47,8 @@ const EXISTING = [
   ...keysOf('voices', VoiceSettingsSchema.shape).filter((setting) => !KEPT_OUTSIDE_SETTINGS.includes(setting)),
   // SCAN-1 (0093, D-1195): his switch. The consent's three fields are the record of an ON press (rule 7), not settings of their own.
   ...keysOf('scan', ScanAccountSchema.pick({ writes: true }).shape),
+  // SCAN-2 (0098, D-1263): the two doors' switches; the consents' fields are the record of an ON press, as above.
+  ...keysOf('plan-doors', PlanDoorSwitchesSchema.shape),
   // RISK-FRAME-1 (0094, D-1207): his frame per symbol, on each instrument row of the account.
   ...keysOf('instrument', RiskFrameSchema.shape),
   ...WITHOUT_A_SCHEMA,

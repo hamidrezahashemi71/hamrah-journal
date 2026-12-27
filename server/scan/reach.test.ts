@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 /**
  * **What the `scan` module can reach — read from its source** (SCAN-1 commit 4, D-1194; the plan's §6 and H7): no delete of
  * any kind, no fetch of its own (the connector's readers only), no SQL of its own (core's repository only, and
- * `setScanSwitch` the one writer it calls), no timer, no `'LIVE'` spelled for a status (the schema's own name is imported,
+ * `setScanSwitch` and `setDoorSwitch` the two writers it calls), no timer, no `'LIVE'` spelled for a status (the schema's own name is imported,
  * finding 5) — and exactly these imports, so a secret store, a picture, the executor's writers, the client or another
  * module is never one edit away. A new import is added here on purpose, or the test says no.
  *
@@ -26,7 +26,7 @@ const ALLOWED = new Set([
   '@hono/zod-validator', 'hono', 'node:fs', 'node:path', 'zod',
   '../../shared/broker-clock.ts', '../../shared/day-context/alignment.ts', '../../shared/day-pause/rule.ts', '../../shared/instrument-definition.ts', '../../shared/live-guard/status.ts',
   '../../shared/market-closed.ts', '../../shared/modules/areas/scan.ts', '../../shared/news/news-alerts.ts', '../../shared/plan-cancel.ts',
-  '../../shared/price.ts', '../../shared/quote.ts', '../../shared/scan/bars-csv.ts', '../../shared/scan/bars.ts', '../../shared/scan/consent.ts',
+  '../../shared/price.ts', '../../shared/quote.ts', '../../shared/scan/bars-csv.ts', '../../shared/scan/bars.ts', '../../shared/scan/consent.ts', '../../shared/scan/door-consent.ts', '../../shared/scan/doors.ts',
   '../../shared/scan/facts.ts', '../../shared/scan/format-doc.ts', '../../shared/scan/schema.ts', '../../shared/scan/state.ts',
   '../../shared/scan/switch.ts', '../../shared/scan/units.ts', '../../shared/schemas/account.ts', '../../shared/schemas/card.ts',
   '../../shared/schemas/executor-order.ts', '../../shared/schemas/live.ts', '../../shared/schemas/plan-parts.ts', '../../shared/schemas/primitives.ts', '../../shared/schemas/scan-account.ts',
@@ -39,7 +39,7 @@ const ALLOWED = new Set([
   '../plan-lapse/pass.ts',
   '../repository/accounts.ts', '../repository/card-refs.ts', '../repository/cards.ts', '../repository/context-proposals.ts', '../repository/day-contexts.ts',
   '../repository/executor-orders.ts', '../repository/instruments.ts', '../repository/latest-symbol.ts', '../repository/open-plans.ts',
-  '../repository/prep.ts', '../repository/scan-accounts.ts', '../repository/setup-history.ts', '../repository/setups.ts',
+  '../repository/plan-door-accounts.ts', '../repository/prep.ts', '../repository/scan-accounts.ts', '../repository/setup-history.ts', '../repository/setups.ts',
   '../repository/signal-plans.ts', '../repository/signals.ts',
   '../sim/instance.ts', '../terminal/bars-source.ts', '../terminal/quote-source.ts',
 ])
@@ -49,8 +49,8 @@ const ALLOWED = new Set([
  * once, in `files.ts`; any other truncate, by a name or a handle, is a delete.
  */
 const OWN_TMP_EMPTIED = 'await handle.truncate(0)'
-/** A repository function it calls is a read — `setScanSwitch`, the switch's own writer, the one exception. */
-const READ_NAME = /^(get|list|is|refsOf|positionRefsOf|accountBoundTo|daySymbolFor|plansOfSignals|setScanSwitch$)/
+/** A repository function it calls is a read — `setScanSwitch` and `setDoorSwitch`, the switches' own writers, the two exceptions. */
+const READ_NAME = /^(get|list|is|refsOf|positionRefsOf|accountBoundTo|daySymbolFor|plansOfSignals|setScanSwitch$|setDoorSwitch$)/
 
 describe('the scan module reaches', () => {
   it('its sources are there to read', () => {
@@ -69,7 +69,7 @@ describe('the scan module reaches', () => {
     }
   }, 60_000)
 
-  it('exactly the imports it was given — and of the repository, reads and the switch’s writer alone', () => {
+  it('exactly the imports it was given — and of the repository, reads and the switches’ writers alone', () => {
     for (const name of sources) {
       for (const { names, from } of importsOf(textOf(name))) {
         if (from.startsWith('./')) continue

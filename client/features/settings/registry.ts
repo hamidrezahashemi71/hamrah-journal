@@ -42,7 +42,7 @@ import { VOICES_WORDS } from './voices/locale/index.ts'
  * `labels` are the words the block shows, for the search box — the same locale entries it renders.
  */
 export const BLOCK_IDS = [
-  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'symbol-risk', 'exec-rules', 'plan-build-rules', 'identity', 'voices', 'scan',
+  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'symbol-risk', 'exec-rules', 'plan-build-rules', 'identity', 'voices', 'scan', 'plan-doors',
   'telegram', 'ai-key', 'executor-token',
   'ai-rules',
   'telegram-rules', 'condition-sound',
@@ -148,6 +148,11 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
   scan: {
     category: 'account', save: 'instant', where: 'journal-window', settings: ['scan.writes'],
     labels: from(MODULES_WORDS, (w) => [w.areas.scan.name]),
+  },
+  // SCAN-2 (0098, D-1263): «پلن از چت»'s two switches — `scan`'s rules, each press its own consent.
+  'plan-doors': {
+    category: 'account', save: 'instant', where: 'journal-window', settings: ['plan-doors.pastes', 'plan-doors.files'],
+    labels: from(MODULES_WORDS, (w) => [w.planDoors]),
   },
   'ai-rules': {
     category: 'chat', save: 'category',

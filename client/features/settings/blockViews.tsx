@@ -16,7 +16,7 @@ import { PropRulesBlock } from '../prop-rules/settings/PropRulesBlock.tsx'
 import { SessionNotesSection } from '../sessions/settings/SessionNotesSection.tsx'
 import { PacksEditor } from '../sim-switch/PacksEditor.tsx'
 import { SimSettings } from '../sim-switch/SimSettings.tsx'
-import { ScanBlock } from '../scan/index.ts'
+import { PlanDoorsBlock, ScanBlock } from '../scan/index.ts'
 import { RulesBanner } from '../survive/RulesBanner.tsx'
 import { TagsSection } from '../tags/settings/TagsSection.tsx'
 import { AiSourcesSection } from './ai-sources/AiSourcesSection.tsx'
@@ -51,6 +51,7 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   voices: { View: VoicesBlock, perAccount: true },
   // The `scan` module's switch, through its door — the client's one counted core→module edge (Q2 = A, D-1195).
   scan: { View: ScanBlock, perAccount: true },
+  'plan-doors': { View: PlanDoorsBlock, perAccount: true }, // through the same door: no second edge
   telegram: { View: TelegramSection, perAccount: false },
   'ai-key': { View: AiKeyBlock, perAccount: false },
   'executor-token': { View: ExecutorTokenBlock, perAccount: true },

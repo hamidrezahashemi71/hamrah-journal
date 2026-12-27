@@ -7,11 +7,12 @@ import type { GuardListener } from '../live/guard-listener.ts'
 import type { Instance } from '../sim/instance.ts'
 import { createOhlcBarsSource } from '../terminal/bars-source.ts'
 import { createQuoteSource } from '../terminal/quote-source.ts'
+import { planDoorRoutes } from './door-routes.ts'
 import { createScanListener } from './listener.ts'
 import { SCAN_PATH, scanRoutes } from './routes.ts'
 
 /**
- * **The `scan` module's one door: «تصویر بازار» mounted** (SCAN-1 commit 4, D-1194) — the only place its routes and its
+ * **The `scan` module's one door: «تصویر بازار» and «پلن از چت»'s switches mounted** (SCAN-1 commit 4, D-1194) — the only place its routes and its
  * listener are registered; the composition (`server/start/journal.ts`) imports this file and no other of the module, and
  * puts the listener among the guard's (`LiveGuardWiring.listeners`) — the server's one core→module edge (Q2 = A).
  *
@@ -36,6 +37,7 @@ export function mountScan({ app, db, dataRoot, exportRoot, connectorUrl, calenda
   // Every journal folder a snapshot is never written into: this one's, the default's, and the one his live checkout serves.
   const journalRoots = [dataRoot, DEFAULT_DATA_ROOT, ...servedJournalRootsHere()]
   app.route(SCAN_PATH, scanRoutes({ db, exportRoot, journalRoots, now: () => new Date(), sim: instance === 'SIM' }))
+  app.route(SCAN_PATH, planDoorRoutes({ db, exportRoot, journalRoots, now: () => new Date(), sim: instance === 'SIM' }))
   const listener = createScanListener({
     db, exportRoot, journalRoots, calendar, sim: instance === 'SIM',
     quotes: createQuoteSource(connectorUrl, undefined, QUOTE_BOUND_MS), bars: createOhlcBarsSource(connectorUrl, undefined, BARS_BOUND_MS),

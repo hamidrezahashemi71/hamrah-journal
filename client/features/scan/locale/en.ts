@@ -24,6 +24,26 @@ const en = {
     FOLDER: 'The folder has changed — the line now names the new one. Read it, then switch on again.',
     NO_FOLDER: 'There is no folder the snapshot may be written to now, so it cannot be switched on.',
   },
+  /**
+   * «پلن از چت»'s two doors (SCAN-2, D-1263) — `FARSI_COPY_REVIEW.md` §188, PROPOSED. **`pasteLine` and `filesLine` are consent
+   * lines, version 1 each**: a change of either's text is a new version of its own (`door-consent.ts`), held by `door-lines.test.ts`.
+   */
+  doors: {
+    paste: 'Paste a plan (Ctrl+V)',
+    pasteLine: (): ReactNode => sentence(
+      ltr('Ctrl+V'), ' on today’s page, with a «', ltr('HAMRAH-PLAN'), '» block copied, opens a new ', ltr('#plan'),
+      ' filled from it. Its lots can only lower the journal’s own sizing. It saves nothing and sends nothing — you check every figure, save, and press Send yourself. Text from outside the journal can be wrong.',
+    ),
+    files: 'Plan folder',
+    filesLine: (folder: string): ReactNode => sentence(
+      'Every 5 seconds the journal reads plan files a program writes to ', ltr(folder),
+      ' for this account’s login, and shows each as a ready row on today’s page. One press saves the plan and opens the send dialog; nothing is sent until you confirm there. Its lots can only lower the journal’s own sizing. Files are never changed or deleted.',
+    ),
+    refused: {
+      FOLDER: 'The folder has changed — the line now names the new one. Read it, then switch on again.',
+      NO_FOLDER: 'There is no folder plan files may be read from now, so it cannot be switched on.',
+    },
+  },
   /** The Settings blocks' own load error, and §150 row 19's save error — both approved. */
   loadError: 'These settings could not be read.',
   saveError: 'The setting was not saved — it is as it was.',

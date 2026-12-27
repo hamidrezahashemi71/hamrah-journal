@@ -45,6 +45,7 @@ const QUIET: Readonly<Record<string, string | undefined>> = {
   'client/features/plan-lines/chartApi.ts#writeLevels': 'his chart levels — their own table and file (CHART-1, D-1133); nothing the day view reads, and «سطوح» reads itself again',
   'client/features/plan-lapse/api.ts#pingLapseHold': 'his screen telling the server a plan is in front of him, every 20 s (UX-11A2, D-1037) — kept in memory, nothing the day view reads',
   'client/features/scan/api.ts#pressScanSwitch': 'one account’s switch of «تصویر بازار» and his consent — its own table (SCAN-1, D-1195); nothing the day view reads, and the block draws the answer itself',
+  'client/features/scan/doors/api.ts#pressPlanDoor': 'one door of «پلن از چت» and his consent — its own table (SCAN-2, D-1263); nothing the day view reads, and the block draws the answer itself',
   'client/features/mt-read/api.ts#askReadNow': '«خواندن دوباره»: asks the guard for a whole read at its next tick (GUARD-READ-1, D-1147) — a count in the guard’s memory, no row; what the read finds comes back on the guard’s own poll, which announces (`guardChangeOf`)',
 }
 
