@@ -17,7 +17,7 @@ const PASTE: Readonly<Record<number, Pin>> = {
   1: { en: '9f4addd7d8c18d153f2cbf48f1ef13fd7da19e872a4be60de5708a56e7f99403', fa: '287708cdaad8ee968133ab622a0b38d0e991af748be0a0471805ac9ab14dd963' },
 }
 const FILES: Readonly<Record<number, Pin>> = {
-  1: { en: '488998b6627c45b38622687ebe4639bc781fddc36ccafa8f8b47b6fcc7a2ae18', fa: 'eec59c46f4d3a5985b4e337ac039c2bb108bdc9d850fe014404e9b28b42f073e' },
+  1: { en: '1fd23ccd6a7c107168d00aad573cdf1e16f14c3ed9cf49d7c049ed18c509a5eb', fa: '6f15d156b7f1b60f9577deff350cd3522aaa3655ce7d04f91d0bf4e9e5c62c96' },
 }
 
 const LINES = {

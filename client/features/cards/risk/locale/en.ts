@@ -111,7 +111,7 @@ const en = {
     belowMin: (money: string, pct: string, limit: string): ReactNode => `No new plan — the ceiling, ${money} (${pct}), is below your least per plan: ${limit}`,
     belowMinBare: 'No new plan — the ceiling is below your least per plan',
     dayStop: (losses: string): ReactNode => `No new plan — the day’s stop (${losses} losing trades)`,
-    weekKill: (symbol: string, r: string): ReactNode => `No new plan — the weekly limit of ${symbol} (${r})`,
+    weekKill: (symbol: string, r: string): ReactNode => `No new plan — the weekly stop of ${symbol} (${r})`,
     unknown: (why: string): ReactNode => `Ceiling not known — ${why}`,
     why: {
       NO_READ: 'today’s trades were not read from MetaTrader',

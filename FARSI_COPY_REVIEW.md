@@ -6925,7 +6925,7 @@ English is the source (O4). `client/features/day-rules/locale/` (`ceiling`).
 | 11 | `week_kill_r_hundredths.hint` | its «ⓘ» line | When a symbol’s week reaches minus this many R, it takes no new plan until Monday, 00:00 broker. Empty is off. | وقتی هفتهٔ یک نماد به منفی این مقدار R برسد، تا دوشنبه 00:00 بروکر پلن تازه نمی‌گیرد. خالی یعنی غیرفعال. |
 | 12 | `week_kill_r_hundredths.error` | under it, for a figure it refuses | Enter a number from 0.01 to 1000.00, like 4.00 — or leave it empty to switch it off. | عددی بین 0.01 و 1000.00 وارد کنید، مثلاً 4.00 — یا برای غیرفعال کردن خالی بگذارید. |
 
-## 187. SIZE-CEIL-1 — the ceiling under a new plan’s lots, and the day stop’s offer (D-1255, D-1257) — **APPROVED** (GATE 4b session 3’s prompt, 2026-12-27), rows 3, 4, 5, 6, 9 and 13 in his wording
+## 187. SIZE-CEIL-1 — the ceiling under a new plan’s lots, and the day stop’s offer (D-1255, D-1257) — **APPROVED** (GATE 4b session 3’s prompt, 2026-12-27), rows 3, 4, 5, 6, 9 and 13 in his wording; row 9’s English “the weekly stop” in session 4’s prompt
 
 English is the source (O4). `client/features/cards/risk/locale/` (`ceiling`, rows 1–19) and `client/features/day-end/locale/` (`stop`, rows 20–21). «معاملهٔ زیان‌ده» is his word (2026-12-26). The figures in the rows are examples.
 
@@ -6939,7 +6939,7 @@ English is the source (O4). `client/features/cards/risk/locale/` (`ceiling`, row
 | 6 | `belowMin` | the line, when the ceiling is under the least per plan | No new plan — the ceiling, 4.00 USD (0.06%), is below your least per plan: the symbol’s room today | پلن تازه نه — سقف 4.00 USD (0.06%) زیر کمترین ریسک پلن است: باقی‌ماندهٔ سقف روز نماد |
 | 7 | `belowMinBare` | the same, when its figure is not given | No new plan — the ceiling is below your least per plan | پلن تازه نه — سقف زیر کمترین ریسک پلن است |
 | 8 | `dayStop` | the line, after the day’s losing trades | No new plan — the day’s stop (2 losing trades) | پلن تازه نه — توقف روز (2 معاملهٔ زیان‌ده) |
-| 9 | `weekKill` | the line, after the symbol’s week | No new plan — the weekly limit of XAUUSD (-4.20R) | پلن تازه نه — توقف هفتگی XAUUSD (-4.20R) |
+| 9 | `weekKill` | the line, after the symbol’s week | No new plan — the weekly stop of XAUUSD (-4.20R) | پلن تازه نه — توقف هفتگی XAUUSD (-4.20R) |
 | 10 | `above` | after row 1, when the lots on screen risk more | above the ceiling | بیشتر از سقف |
 | 11 | `unknown` | the line, before rows 12–19 | Ceiling not known — … | سقف معلوم نیست — … |
 | 12 | `why.NO_READ` | the reason | today’s trades were not read from MetaTrader | معامله‌های امروز از متاتریدر خوانده نشد |
@@ -6953,7 +6953,7 @@ English is the source (O4). `client/features/cards/risk/locale/` (`ceiling`, row
 | 20 | `stop.reached` | today’s page, when the day’s losing trades reach his number | Day stop: 2 losing trades (XAUUSD 11:20, SPX500 16:05) | توقف روز: 2 معاملهٔ زیان‌ده (XAUUSD 11:20، SPX500 16:05) |
 | 21 | `stop.ask` | its press, which opens «پایان روز» | End the day? | پایان روز؟ |
 
-## 188. SCAN-2 — «پلن از چت»: the two switches and their consent lines (D-1263) — **PROPOSED** (GATE 4b session 3, 2026-12-27)
+## 188. SCAN-2 — «پلن از چت»: the two switches and their consent lines (D-1263) — **APPROVED** (GATE 4b session 4’s prompt, 2026-12-27), row 5’s third sentence in his wording
 
 English is the source (O4). `client/features/scan/locale/` (`doors`) and `client/features/modules/locale/` (`planDoors`). From SCAN-2_PLAN §10; row 6 is new, and in row 5 the plan's «۵» is the Latin 5 (the figures' rule). **Rows 3 and 5 are consent lines, version 1 each:** a change after he has pressed a switch is a new version, and that switch then reads as off until he presses again. A change of wording now, before the release, is free.
 
@@ -6963,7 +6963,7 @@ English is the source (O4). `client/features/scan/locale/` (`doors`) and `client
 | 2 | `doors.paste` | the first switch | Paste a plan (Ctrl+V) | چسباندن پلن (Ctrl+V) |
 | 3 | `doors.pasteLine` | under it: what he consents to | Ctrl+V on today’s page, with a «HAMRAH-PLAN» block copied, opens a new #plan filled from it. Its lots can only lower the journal’s own sizing. It saves nothing and sends nothing — you check every figure, save, and press Send yourself. Text from outside the journal can be wrong. | با Ctrl+V در صفحهٔ امروز، اگر بلوک «HAMRAH-PLAN» کپی شده باشد، یک #plan تازه از روی آن پر می‌شود. حجمِ بلوک فقط می‌تواند حجمِ خودِ ژورنال را کم کند. هیچ چیزی ذخیره یا ارسال نمی‌شود — هر عدد را خودتان می‌بینید، ذخیره می‌کنید و «ارسال» را خودتان می‌زنید. متنی که از بیرون ژورنال می‌آید ممکن است اشتباه باشد. |
 | 4 | `doors.files` | the second switch | Plan folder | پوشهٔ پلن آماده |
-| 5 | `doors.filesLine` | under it: what he consents to, naming the folder | Every 5 seconds the journal reads plan files a program writes to {folder} for this account’s login, and shows each as a ready row on today’s page. One press saves the plan and opens the send dialog; nothing is sent until you confirm there. Its lots can only lower the journal’s own sizing. Files are never changed or deleted. | ژورنال هر 5 ثانیه فایل‌های پلنی را که برنامه‌ای برای لاگین این حساب در {folder} می‌نویسد می‌خواند و هر کدام را در صفحهٔ امروز به‌صورت یک ردیفِ آماده نشان می‌دهد. یک فشار پلن را ذخیره می‌کند و پنجرهٔ ارسال را باز می‌کند؛ تا آن‌جا تأیید نکنید چیزی ارسال نمی‌شود. حجمِ بلوک فقط می‌تواند حجمِ خودِ ژورنال را کم کند. فایل‌ها هرگز تغییر نمی‌کنند یا پاک نمی‌شوند. |
+| 5 | `doors.filesLine` | under it: what he consents to, naming the folder | Every 5 seconds the journal reads plan files a program writes to {folder} for this account’s login, and shows each as a ready row on today’s page. One press saves the plan and opens the send dialog; nothing is sent until you confirm there. The file’s lots can only lower the journal’s own sizing. Files are never changed or deleted. | ژورنال هر 5 ثانیه فایل‌های پلنی را که برنامه‌ای برای لاگین این حساب در {folder} می‌نویسد می‌خواند و هر کدام را در صفحهٔ امروز به‌صورت یک ردیفِ آماده نشان می‌دهد. یک فشار پلن را ذخیره می‌کند و پنجرهٔ ارسال را باز می‌کند؛ تا آن‌جا تأیید نکنید چیزی ارسال نمی‌شود. حجمِ فایل فقط می‌تواند حجمِ خودِ ژورنال را کم کند. فایل‌ها هرگز تغییر نمی‌کنند یا پاک نمی‌شوند. |
 | 6 | `doors.refused.NO_FOLDER` | in place of row 5, when there is no folder | There is no folder plan files may be read from now, so it cannot be switched on. | اکنون پوشه‌ای نیست که فایل‌های پلن از آن خوانده شود، پس روشن نمی‌شود. |
 
 `doors.refused.FOLDER`, `loadError` and `saveError` are approved sentences of «تصویر بازار» (§174 row 1, §150 row 19).
