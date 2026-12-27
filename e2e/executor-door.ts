@@ -48,6 +48,8 @@ export interface ExecutorDoor {
   orders(planId: string): ExecutorOrder[]
   /** The EA's next answer to an order, read by the pass. */
   answers(order: Pick<ExecutorOrder, 'id'>, n: number, ack: Partial<Ack> & Pick<Ack, 'status'>): void
+  /** The guard reads the same day again, a second later: a read of the deals made after an order ended (S7's own rule). */
+  readsDealsAgain(): void
   /** MetaTrader's deals of the day, recorded as the guard's tick records them (`autoRecord`) — the tick itself reads no MetaTrader here. */
   records(deals: readonly Deal[]): void
   close(): void
@@ -70,12 +72,13 @@ export async function openExecutorDoor(page: Page, { accountId, login, day, root
   fs.utimesSync(beat, now, now)
   // An empty day with no limit of his: every rule passes, and gold's newest opening paid 1.00 for 0.05 lot.
   const guard = { ...facts({ limits: { daily_loss_max_bp: null, risk_pct_max_bp: null } }), brokerNowUnix: noon, dayStartUnix, contexts: [] }
-  const judged: JudgedDay = {
-    accountId, facts: guard, evaluation: evaluate(guard, []), dealsAtMs: now.getTime(), atMs: now.getTime(),
+  let readAt = now.getTime()
+  const judged: Omit<JudgedDay, 'dealsAtMs'> = {
+    accountId, facts: guard, evaluation: evaluate(guard, []), atMs: now.getTime(),
     deals: [deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: noon - 2 * 86_400 })],
   }
   const deps = {
-    db, files: createExecFiles({ folder, override: true }), token, judgedOf: (id: string) => (id === accountId ? judged : null), now: () => now,
+    db, files: createExecFiles({ folder, override: true }), token, judgedOf: (id: string) => (id === accountId ? { ...judged, dealsAtMs: readAt } : null), now: () => now,
     randomBytes: (size: number) => crypto.getRandomValues(new Uint8Array(size)), quotes: NO_QUOTES, terminal: flatTerminal(login),
   }
   const ofAnotherAccount = (cause: unknown): boolean =>
@@ -96,6 +99,7 @@ export async function openExecutorDoor(page: Page, { accountId, login, day, root
       fs.writeFileSync(path.join(folder, `ack-${String(login)}-${order.id}-${String(n)}.txt`), formatAck({ ...BLANK, id: order.id, at_broker: `${day}T12:00:05`, ...ack }))
       createExecutorPass({ ...deps, report: (cause) => { if (!ofAnotherAccount(cause)) throw cause instanceof Error ? cause : new Error(String(cause)) } }).tick()
     },
+    readsDealsAgain() { readAt += 1_000 },
     records(deals) {
       const account = getAccount(db, accountId)
       if (account === null) throw new Error('no account')
