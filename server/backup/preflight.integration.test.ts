@@ -193,6 +193,11 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_chart_levels_1: 'chart_levels.id — the chart-level loop, one id once',
   // 0093 (SCAN-1). In `journal.json`, pre-flighted by `scanIssues` (backup-scan.ts).
   sqlite_autoindex_scan_accounts_1: 'scan_accounts.account_id, one switch per account — the scan loop',
+  // 0098 (SCAN-2). In `journal.json`, pre-flighted by `planDoorIssues` (backup-plan-doors.ts), which `scanIssues` calls.
+  sqlite_autoindex_plan_door_accounts_1: 'plan_door_accounts.account_id, one row per account — the doors loop',
+  sqlite_autoindex_outside_cards_1: 'outside_cards.card_id, one record per card — the outside loop',
+  sqlite_autoindex_plan_inbox_1: 'plan_inbox.file_name, one row per file — the inbox loop',
+  uq_plan_inbox_block: 'one offered row per (account, block) — the inbox loop',
 }
 
 function uniqueIndexes(): string[] {

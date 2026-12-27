@@ -24,7 +24,7 @@ describe('the module registry', () => {
     expect(Object.fromEntries(MANIFESTS.map((one) => [one.id, one.kind]))).toEqual(Object.fromEntries(AREA_IDS.map((id) => [id, id === 'scan' ? 'module' : 'core'])))
     expect(MANIFESTS.filter((one) => one.entitlement !== null).map((one) => one.id)).toEqual([])
     expect(MANIFESTS.filter((one) => one.consent !== null).map((one) => [one.id, one.consent])).toEqual([['scan', { id: 'scan', version: 1 }]])
-    expect(manifestOf('scan')).toMatchObject({ requires: ['metatrader'], egress: [], secrets: [], tables: ['scan_accounts'], external: [] })
+    expect(manifestOf('scan')).toMatchObject({ requires: ['metatrader'], egress: [], secrets: [], tables: ['scan_accounts', 'plan_door_accounts', 'outside_cards', 'plan_inbox'], external: [] })
   })
 
   it('requires only registered areas, never itself, and has no cycle', () => {

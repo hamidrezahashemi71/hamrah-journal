@@ -80,10 +80,13 @@ describe('migrations', () => {
       'lessons', // 0059
       'mechanical_plays', // 0055
       'news_ignores', // 0032
+      'outside_cards', // 0098
       'plan_chart_lines', // 0081
       'plan_closures', // 0015
       'plan_condition_events', // 0053
+      'plan_door_accounts', // 0098
       'plan_hand_holds', // 0078
+      'plan_inbox', // 0098
       'plan_sweeps', // 0044
       'position_level_moves', // 0034
       'prep_levels', // 0061
@@ -189,6 +192,7 @@ describe('migrations', () => {
       'uq_executor_orders_part_of', // 0096
       'uq_executor_orders_replaces', // 0078
       'uq_level_move', // 0034
+      'uq_plan_inbox_block', // 0098
       'uq_reminder_open_per_card', // 0035
       'uq_reminder_open_per_wait_task', // 0047
       'uq_tags_account_name', // 0036

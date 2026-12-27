@@ -190,7 +190,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
 
   const accountIds = new Set(backup.accounts.map((account) => account.id))
 
-  for (const issue of [...clockMeasurementIssues(backup.broker_clock_offsets ?? [], accountIds), ...scanIssues(backup, accountIds)]) ctx.addIssue({ code: 'custom', ...issue }) // 0015, 0093
+  for (const issue of [...clockMeasurementIssues(backup.broker_clock_offsets ?? [], accountIds), ...scanIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card])))]) ctx.addIssue({ code: 'custom', ...issue }) // 0015, 0093, 0098
 
   for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds, backup.alert_pushes ?? [], backup.alert_voids ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of pyramidFactIssues(backup.pyramid_legs ?? [], backup.profit_lock_days ?? [], accountIds, backup.deleted_card_tickets ?? [])) ctx.addIssue({ code: 'custom', ...issue })

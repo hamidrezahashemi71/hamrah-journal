@@ -11,6 +11,7 @@ import { putBackDayContext } from '../repository/day-contexts.ts'
 import { putBackDayMood } from '../repository/day-moods.ts'
 import { putBackDayEnd } from '../repository/day-ends.ts'
 import { putBackPause } from '../repository/day-pauses.ts'
+import { putBackPlanDoors } from '../repository/plan-door-accounts.ts'
 import { putBackScanAccount } from '../repository/scan-accounts.ts'
 import { putBackLevelMove } from '../repository/level-moves.ts'
 import { putBackSignal } from '../repository/signals.ts'
@@ -57,6 +58,7 @@ export function putBackAccounts(db: Db, journal: Backup, now: Date): readonly Ca
   for (const proposal of journal.context_proposals ?? []) putBackContextProposal(db, proposal) // 0052
   // His market-snapshot switches (0093): the file's own, his consent as it stood. None from an older file — every account off.
   for (const row of journal.scan_accounts ?? []) putBackScanAccount(db, row)
+  for (const row of journal.plan_door_accounts ?? []) putBackPlanDoors(db, row) // 0098: «پلن از چت»'s two doors, likewise
   return putBackSettings(db, journal)
 }
 
