@@ -95,7 +95,7 @@ describe('a folded plan’s prices', () => {
   })
 
   const markup = (card: Partial<Card>, language: Language, instruments: readonly Instrument[] = [{ symbol: 'XAUUSD', price_scale: 100 } as Instrument]): string =>
-    renderToStaticMarkup(createElement(LanguageContext.Provider, { value: language }, createElement(PlanPrices, { card: { symbol: 'XAUUSD', ...PLAN, ...card } as Card, instruments })))
+    renderToStaticMarkup(createElement(LanguageContext.Provider, { value: language }, createElement(PlanPrices, { card: { symbol: 'XAUUSD', ...PLAN, ...card }, instruments })))
 
   it.each([['en', 'Entry 3607.35, Stop 3611.63, Target 3598.80'], ['fa', 'قیمت ورود 3607.35، حد ضرر 3611.63، حد سود 3598.80']] as const)(
     'in %s: one left-to-right run, three marked prices, named by the card’s own captions', (language, name) => {

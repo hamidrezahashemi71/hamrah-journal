@@ -19,6 +19,7 @@ import { asTimeframe, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
 import { openedOnBlock } from './outside/blockLots.ts'
 import { blockDraft } from './outside/outsideForm.ts'
+import { inHisWords } from './outside/refusedCreate.ts'
 import { useBlockLots } from './outside/useBlockLots.ts'
 import { useExpiryMoved } from './outside/useExpiryMoved.ts'
 import { useTargetTwo } from './parts/useTargetTwo.ts'
@@ -133,7 +134,7 @@ export function usePlanFormState({
       await attachImages(cardId, revision)
       const alternative = alternativeToSend(extras, alternativeShown(scenarios.members, card?.id))
       if (alternative !== undefined) await setScenario(cardId, alternative)
-    }),
+    }).catch((cause: unknown) => { throw inHisWords(cause) }), // a plan file's two refusals (SCAN-2, D-1271)
     draftKey,
     draftValues: { body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras), ...built.draftValues, ...oneR.draftValues, ...box.draftValues, ...two.draftValues, ...lots.draftValues, ...blockDraft(seed?.outside) },
     baselineValues: {

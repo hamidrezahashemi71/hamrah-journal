@@ -53,6 +53,9 @@ interface CardFormDialogProps {
   onCancel: () => void
 }
 
+/** The same page's other way to a new card: one row of values handed to it, no dialog (SCAN-2, D-1271). */
+export { CardFormRow } from './CardFormRow.tsx'
+
 export function CardFormDialog({ target, day, onSaved, onCancel }: CardFormDialogProps) {
   const { accountId } = useCardFormSupply()
   const card = target.mode === 'edit' ? target.card : undefined

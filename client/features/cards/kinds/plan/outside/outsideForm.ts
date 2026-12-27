@@ -1,5 +1,5 @@
 import type { CardOutsideInput } from '../../../../../../shared/schemas/card-outside.ts'
-import { brokerDayOfUnix } from '../../../../../../shared/broker-day.ts'
+import { brokerDayOfUnix, brokerMidnight } from '../../../../../../shared/broker-day.ts'
 import { brokerClockOf } from '../../../../../../shared/plan-cancel.ts'
 import type { CardSeed } from '../../types.ts'
 
@@ -26,3 +26,15 @@ export function expiryMoved(seed: CardSeed | undefined, expiryText: string, nowM
   if (expiryDay === null || brokerOffsetSeconds === null || minute === null) return false
   return expiryText.trim() === brokerClockOf(minute) && brokerDayOfUnix(Math.floor(nowMs / 1000) + brokerOffsetSeconds) !== expiryDay
 }
+
+/** **The block's expiry has passed**, the box still saying its minute: the plan may be saved and not sent as it is (his ruling 3; D-1271). A time he typed is his. */
+export function expiryPassed(seed: CardSeed | undefined, expiryText: string, nowMs: number): boolean {
+  const { expiryDay = null, brokerOffsetSeconds = null } = seed?.outsideTerms ?? {}
+  const minute = seed?.plan_expiry_broker_minute ?? null
+  if (expiryDay === null || brokerOffsetSeconds === null || minute === null || expiryText.trim() !== brokerClockOf(minute)) return false
+  return Math.floor(nowMs / 1000) + brokerOffsetSeconds >= brokerMidnight(expiryDay) + minute * 60
+}
+
+/** The read's age now: what it was when the journal first read the text, and the time since. Null when it was never known. */
+export const ageNow = (outside: CardOutsideInput, nowMs: number): number | null =>
+  outside.age_seconds == null ? null : outside.age_seconds + Math.max(0, Math.floor((nowMs - Date.parse(outside.seen_at)) / 1000))

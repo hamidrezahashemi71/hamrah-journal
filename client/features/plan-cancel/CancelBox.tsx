@@ -56,6 +56,22 @@ export function CancelBox({ box, errors, direction }: {
   )
 }
 
+/** **What the box holds, said without the box** (SCAN-2, D-1271) — on a plan's one row: the structural cancel, its reason and the invalidation; the expiry has its own place there. */
+export function CancelBoxLine({ box: { texts, opening, scale }, direction }: { readonly box: Box; readonly direction: Direction | null }) {
+  const words = useWords(PLAN_CANCEL_WORDS)
+  const { level, invalidation } = boxSummary(texts, opening, scale)
+  if (level === null && invalidation === null) return null
+  const { structural_cancel_reason: reason } = boxColumns(texts, opening, scale)
+  return (
+    <div data-plan-cancel-held>
+      <p className={styles.line} dir="auto">
+        {[level === null ? null : words.card.line(level), invalidation === null ? null : words.summary.invalidation[invalidation.rule][direction ?? 'LONG'](invalidation.level)].filter((part) => part !== null).join(' · ')}
+      </p>
+      {reason !== null && <p className={styles.reason} dir="auto">{reason}</p>}
+    </div>
+  )
+}
+
 /**
  * **The «لغو ساختاری» box's three parts, each alone** (FAST-PLAN-1 slides 7–9, D-1229) — the plan form's box draws them together,
  * «پلن سریع» one a slide, over the one state `useCancelBox` holds: the same boxes, the same columns, the same refusals.

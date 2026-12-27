@@ -3,18 +3,28 @@ import { formatScaled } from '../../../../../../shared/price.ts'
 import type { CardOutsideInput } from '../../../../../../shared/schemas/card-outside.ts'
 import { useWords } from '../../../../../app/locale/useWords.ts'
 import { HUNDREDTHS_SCALE } from '../../../risk/format.ts'
+import type { CardSeed } from '../../types.ts'
 import type { LotsSaid } from './blockLots.ts'
 import { OUTSIDE_WORDS } from './locale/index.ts'
 import styles from './Outside.module.css'
+import { ageNow, expiryPassed } from './outsideForm.ts'
+import { useNow } from './useNow.ts'
+
+/** The line at the top of a form a block opened, on a clock that goes on while the form stands open (his ruling 3; D-1271). */
+export function OutsideNotes({ seed, expiryText }: { readonly seed: CardSeed | undefined; readonly expiryText: string }) {
+  const now = useNow()
+  return <OutsideLine outside={seed?.outside} now={now} expired={expiryPassed(seed, expiryText, now)} />
+}
 
 /**
- * **Where a plan form's figures came from, and how old the read behind them was** (SCAN-2, D-1267; R4) — at the top of a form a
- * block opened, until it is saved. An old read is a warning in words and in its colour; it shuts nothing.
+ * **Where a plan form's figures came from, and how old the read behind them is now** (SCAN-2, D-1267; R4) — at the top of a form a
+ * block opened, until it is saved. An old read is a warning in words and in its colour, and so is an expiry that passed while the
+ * form stood open; neither shuts anything.
  */
-export function OutsideLine({ outside }: { readonly outside: CardOutsideInput | undefined }) {
+export function OutsideLine({ outside, now, expired = false }: { readonly outside: CardOutsideInput | undefined; readonly now: number; readonly expired?: boolean }) {
   const words = useWords(OUTSIDE_WORDS)
   if (outside === undefined) return null
-  const age = outside.age_seconds ?? null
+  const age = ageNow(outside, now)
   const minutes = ageMinutes(age)
   const stale = isStale(age)
   return (
@@ -23,6 +33,7 @@ export function OutsideLine({ outside }: { readonly outside: CardOutsideInput | 
       <p dir="auto" data-outside-age={minutes === null ? 'unknown' : stale ? 'stale' : 'fresh'} className={stale ? styles.stale : undefined}>
         {minutes === null ? words.age.unknown : stale ? words.age.stale(String(minutes), String(STALE_AFTER_SECONDS / 60)) : words.age.fresh(String(minutes))}
       </p>
+      {expired && <p dir="auto" className={styles.stale} data-outside-expired>{words.expiryPassed}</p>}
     </div>
   )
 }

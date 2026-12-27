@@ -28,7 +28,7 @@ import { DayLimitNote } from './DayLimitNote.tsx'
 import { DayStopOffer } from '../day-end/index.ts'
 import { todaysStatus, useDayGuard } from '../live-guard/index.ts'
 import { PlanFromCardContext } from '../live-trade/planFromCard.ts'
-import type { FastWayIn } from '../cards/index.ts'
+import type { CardRow, FastWayIn } from '../cards/index.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { useDaySwipe } from './useDaySwipe.ts'
 import { PriceAlerts, PriceAlertsReserved } from '../price-alerts/PriceAlerts.tsx'
@@ -115,6 +115,8 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   onPlan?: ((seed: CardSeed, slot?: string) => void) | undefined
   /** A card made under another of the day's, from that card (UX-12 item 7). */
   onUnder: ComposeUnder
+  /** A new card on one row — a plan ready from the chat (SCAN-2). */
+  Row: CardRow
 }
 
 export function DayPanel({
@@ -144,7 +146,7 @@ export function DayPanel({
   onStepDay,
   news,
   onPlan,
-  onUnder,
+  onUnder, Row,
   ...panel
 }: DayPanelProps) {
   const words = useWords(JOURNAL_WORDS)
@@ -166,7 +168,6 @@ export function DayPanel({
       {day !== null && <DaySideColumn accountId={accountId} day={day} today={today} currency={currency} view={dayView.data} instruments={instruments} folds={folds} filter={filter} clockNotice={clockNotice} />}
       {/* «گفت‌وگو», today's tab only: a floating button and its panel, at every width (UX-7 item 5, D-850). */}
       {day !== null && day === today && <ChatLauncher accountId={accountId} day={day} instruments={instruments} onPlan={onPlan} />}
-      {day !== null && <DayDoors key={`doors/${accountId}`} accountId={accountId} day={day} instruments={instruments} clock={clockNotice.data?.clock ?? null} onPlan={onPlan} />}{/* «پلن از چت»: Ctrl+V, while its switch is on (SCAN-2) */}
       <ClockNotice notice={clockNotice} accountId={accountId} />
       {day !== null && (
         <DayControls
@@ -179,6 +180,7 @@ export function DayPanel({
       {day !== null && <DayCaption day={day} news={news} watch={dayView.data?.watch} endRef={setCaptionEnd} />}{/* the date, and WATCH-1's line under it */}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
       {day !== null && day === today && <DayStopOffer key={`day-stop/${accountId}/${day}`} accountId={accountId} status={status} />}{/* two losing trades: «پایان روز؟», his press (SIZE-CEIL-1) */}
+      {day !== null && <DayDoors key={`doors/${accountId}`} accountId={accountId} day={day} instruments={instruments} clock={clockNotice.data?.clock ?? null} onPlan={onPlan} Row={Row} />}{/* «پلن از چت»: Ctrl+V and today's ready files, each while its switch is on (SCAN-2) */}
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
       {day !== null && day === today && <RoutineRow key={`routine/${accountId}/${day}`} lineHost={captionEnd} accountId={accountId} day={day} currency={currency} news={news} prep={dayView.data?.prep} cards={dayView.data?.cards} instruments={instruments} onPlan={onPlan} />}{/* «آیین پیش‌بازار» (SMB7-C): its line at the date row's end, its flow here (D-1081) */}

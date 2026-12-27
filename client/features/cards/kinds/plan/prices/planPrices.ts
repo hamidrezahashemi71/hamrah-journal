@@ -13,7 +13,7 @@ export interface PlanPrice {
   readonly value: string
 }
 
-type Prices = Pick<Card, 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled' | 'target2_price_scaled'>
+export type Prices = Pick<Card, 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled' | 'target2_price_scaled'>
 
 export function planPricesOf(plan: Prices, priceScale: number | null): PlanPrice[] {
   if (priceScale === null) return []

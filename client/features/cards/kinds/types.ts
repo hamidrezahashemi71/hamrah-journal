@@ -10,6 +10,7 @@ import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardTextInput } from '../../../../shared/schemas/card-autosave.ts'
 import type { UpdateCardInput } from '../../../../shared/schemas/card-input.ts'
 import type { CardFold, CardMarks, KindChip } from '../../../design/index.ts'
+import type { RowSlots } from './rowSlots.ts'
 import type { KindWords } from './words.ts'
 import type { CardSummaryProps } from '../fold/CardSummary.tsx'
 
@@ -205,6 +206,8 @@ export interface CardFormProps {
   onCancel: () => void
 }
 
+export type CardRowUiProps = CardFormProps & { readonly slots: RowSlots }
+
 /** A box a form can open on — named by what it holds, never by which kind's form holds it. */
 export type FieldFocus = 'symbol' | 'direction' | 'entry' | 'stop' | 'target' | 'risk' | 'volume'
 
@@ -227,12 +230,8 @@ export interface Exposure {
  * guard test proves both components are really components.
  */
 export type CardKindUi = CardKindUiCommon & (
-  /** He writes it: the picker, its digit, the form, and an edit. `Slides`: a new card asked one slide at a time, over the same form (FAST-PLAN-1, D-1213). */
-  | { entry: 'form'; Form: (props: CardFormProps) => React.ReactNode; Slides?: (props: CardFormProps) => React.ReactNode }
-  /**
-   * Only a sync writes it (`#balance`, 23B-4): no form, so nothing here could open one — no picker button, no digit, no
-   * edit. Mirrors the shared registry's `entry` (`registry.test.ts`).
-   */
+  /** He writes it: the picker, its digit, the form, and an edit. `Slides`: a new card asked one slide at a time, over the same form (FAST-PLAN-1, D-1213). `Row`: one saved from a row, with no form opened (SCAN-2, D-1271). */
+  | { entry: 'form'; Form: (props: CardFormProps) => React.ReactNode; Slides?: (props: CardFormProps) => React.ReactNode; Row?: (props: CardRowUiProps) => React.ReactNode }
   /** Written by a sync only (23B-4); since 23B-5 its form edits his text and images, never the broker's facts (D-360). */
   | { entry: 'sync-only'; Form: (props: CardFormProps) => React.ReactNode }
   /** Made by the journal from his edit (`#live`, LIVE-1): no picker, no digit; its form edits his text and images only. */

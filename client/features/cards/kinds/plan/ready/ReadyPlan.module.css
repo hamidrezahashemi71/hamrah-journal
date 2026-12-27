@@ -1,0 +1,43 @@
+/* A plan ready from the chat (SCAN-2): a dense block on today's page, read by scanning, its presses at its foot. */
+.ready {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--border-control-hover);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ready p {
+  margin: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
+.title {
+  font-weight: var(--weight-medium);
+}
+
+.facts {
+  color: var(--text-secondary);
+}
+
+/* His chat's own words, line by line. */
+.notes {
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.why {
+  color: var(--caution);
+}
+
+.presses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

@@ -8,21 +8,22 @@ import type { Language } from '../../../../../app/language.ts'
 import { LanguageContext } from '../../../../../app/locale/useWords.ts'
 import type { CardSeed } from '../../types.ts'
 import type { LotsSaid } from './blockLots.ts'
-import { blockDraft, expiryMoved, isDraftOfBlock } from './outsideForm.ts'
+import { ageNow, blockDraft, expiryMoved, expiryPassed, isDraftOfBlock } from './outsideForm.ts'
 import { BlockLotsLine, OutsideLine } from './OutsideLine.tsx'
 
 /** The lines of a plan form a block opened (SCAN-2, D-1267; R3, R4) — static markup (D-034) — and its draft's and its expiry's rules. */
 const outside = (age: number | null): CardOutsideInput => ({
   source: 'PLAN_BLOCK', format_version: 2, block_sha256: 'a'.repeat(64), read_written_broker: age === null ? null : '2026-12-23 09:58:45', age_seconds: age, seen_at: '2026-12-23T08:00:00.000Z',
 })
+const SEEN = Date.parse('2026-12-23T08:00:00.000Z')
 const html = (node: React.ReactElement, language: Language): string => renderToStaticMarkup(createElement(LanguageContext, { value: language }, node))
-const line = (age: number | null, language: Language = 'en'): string => html(createElement(OutsideLine, { outside: outside(age) }), language)
+const line = (age: number | null, language: Language = 'en'): string => html(createElement(OutsideLine, { outside: outside(age), now: SEEN }), language)
 const text = (markup: string): string => markup.replaceAll(/<[^>]+>/g, '')
 
 describe('where the figures came from, and their age', () => {
   it('says the block, and the minutes since the market was read, on any form a block opened — and on no other', () => {
     expect(text(line(125))).toBe('These figures came from the chat’s block — check each one before you save.Built from a market read 2 min ago.')
-    expect(html(createElement(OutsideLine, { outside: undefined }), 'en')).toBe('')
+    expect(html(createElement(OutsideLine, { outside: undefined, now: SEEN }), 'en')).toBe('')
   })
 
   it('warns past five minutes, not at them, in both languages; it shuts nothing', () => {
@@ -38,6 +39,31 @@ describe('where the figures came from, and their age', () => {
     expect(text(line(null))).toContain('The read’s age is not known.')
     expect(line(null)).toContain('data-outside-age="unknown"')
     expect(text(line(null, 'fa'))).toContain('زمان خواندن بازار معلوم نیست.')
+  })
+})
+
+describe('while the form stands open (his ruling 3)', () => {
+  it('the read grows old with it, and says so; a clock set back never makes it younger, and an unknown age stays unknown', () => {
+    expect(ageNow(outside(125), SEEN + 176_000)).toBe(301)
+    expect(html(createElement(OutsideLine, { outside: outside(125), now: SEEN + 176_000 }), 'en')).toContain('data-outside-age="stale"')
+    expect(ageNow(outside(125), SEEN - 60_000)).toBe(125)
+    expect(ageNow(outside(null), SEEN + 176_000)).toBeNull()
+  })
+
+  it('an expiry that passed is said, and shuts nothing', () => {
+    const drawn = html(createElement(OutsideLine, { outside: outside(125), now: SEEN, expired: true }), 'fa')
+    expect(text(drawn)).toContain('زمان انقضای بلوک گذشته است. پلن هنوز ذخیره می‌شود — پیش از ارسال زمان تازه بنویسید.')
+    expect(drawn).not.toMatch(/disabled|<button/)
+    expect(line(125)).not.toContain('data-outside-expired')
+  })
+
+  it('it has passed from its own minute on the broker’s clock, while the box still says it', () => {
+    const seed: CardSeed = { plan_expiry_broker_minute: 620, outsideTerms: { lots: null, expiryDay: '2026-12-23', brokerOffsetSeconds: 7_200 } }
+    const at = (brokerMidnight('2026-12-23') + 620 * 60 - 7_200) * 1000
+    expect(expiryPassed(seed, '10:20', at - 1_000)).toBe(false)
+    expect(expiryPassed(seed, '10:20', at)).toBe(true)
+    expect(expiryPassed(seed, '10:40', at)).toBe(false)
+    expect(expiryPassed(undefined, '10:20', at)).toBe(false)
   })
 })
 

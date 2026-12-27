@@ -16,6 +16,11 @@ export function ltr(text: string): ReactElement {
   return createElement('bdi', { dir: 'ltr' }, text)
 }
 
+/** A whole sentence of either language quoted inside another (a stored refusal), kept in its own direction. */
+export function quoted(text: string): ReactElement {
+  return createElement('bdi', { dir: 'auto' }, text)
+}
+
 /**
  * Words and isolated figures as one sentence. A fragment with the parts as separate children rather than an
  * array, which React would ask to key — and a sentence's parts have no identity to key them by.

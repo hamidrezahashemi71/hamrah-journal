@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 
 import type { DoorId, PlanDoorsView } from '../../../../shared/scan/doors.ts'
 import type { Account } from '../../../../shared/schemas/account.ts'
@@ -7,6 +7,7 @@ import { useResource } from '../../../app/useResource.ts'
 import { useToast } from '../../../design/index.ts'
 import { MODULES_WORDS } from '../../modules/index.ts'
 import { settingsBlockStyles as settings } from '../../settings/index.ts'
+import { InboxStatus } from '../inbox/InboxStatus.tsx'
 import { SCAN_WORDS } from '../locale/index.ts'
 import styles from '../Scan.module.css'
 import { pressPlanDoor, readPlanDoors, type DoorRefusal } from './api.ts'
@@ -64,11 +65,15 @@ function Doors({ accountId }: { accountId: string }) {
     }
   }
 
-  return <PlanDoors view={view} said={said} onPress={(door) => { void press(door) }} />
+  return (
+    <PlanDoors view={view} said={said} onPress={(door) => { void press(door) }}>
+      {view.enabled.files && view.folder !== null && <InboxStatus accountId={accountId} folder={view.folder} login={view.login} />}
+    </PlanDoors>
+  )
 }
 
 /** The two switches themselves — no read of their own, so a static render holds every state (D-034). */
-export function PlanDoors({ view, said, onPress }: { readonly view: PlanDoorsView; readonly said: DoorSaid | null; readonly onPress: (door: DoorId) => void }) {
+export function PlanDoors({ view, said, onPress, children }: { readonly view: PlanDoorsView; readonly said: DoorSaid | null; readonly onPress: (door: DoorId) => void; readonly children?: ReactNode }) {
   const words = useWords(SCAN_WORDS).doors
   const title = useWords(MODULES_WORDS).planDoors
   const lineId = useId()
@@ -92,6 +97,7 @@ export function PlanDoors({ view, said, onPress }: { readonly view: PlanDoorsVie
       {folder === null
         ? <p className={settings.tickHint} id={`${lineId}-files`} data-plan-door-no-folder>{words.refused.NO_FOLDER}</p>
         : <p className={`${settings.tickHint} ${styles.line}`} id={`${lineId}-files`} data-plan-door-line="files">{words.filesLine(folder)}</p>}
+      {children}{/* what became of today's files, while the folder's door is open (D-1271) */}
       {alert}
     </fieldset>
   )

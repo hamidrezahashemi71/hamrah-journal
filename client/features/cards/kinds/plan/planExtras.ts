@@ -43,7 +43,8 @@ export function openingExtras(
     // D-992's "no chip pressed for him"); a card opens on its own — blank stays blank, and asks.
     setup: card !== undefined ? (card.setup_id ?? '') : (seed?.setup_id ?? NO_SETUP_ID),
     label: opening?.scenario_label ?? '',
-    alternativeTo: card === undefined ? (suggested ?? '') : alternativeShown(members, card.id),
+    // A plan from outside text is never offered one: it did not come from the calculator, and its row could not show it (D-1271).
+    alternativeTo: card === undefined ? (seed?.outside === undefined ? (suggested ?? '') : '') : alternativeShown(members, card.id),
     analysis: opening?.analysis_card_id ?? '',
     entryType: opening?.entry_type ?? '',
   }

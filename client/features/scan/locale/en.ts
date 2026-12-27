@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { refusalParts, type BlockRefusal } from '../../../../shared/scan/plan-block-refusal.ts'
-import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import { ltr, quoted, sentence } from '../../../app/locale/isolate.ts'
 import { drawnPart } from './drawnPart.ts'
 
 /**
@@ -55,6 +55,20 @@ const en = {
       OPENED: (): ReactNode => 'The block is read — its plan form is open; nothing is saved.',
     },
     refused: (refusal: BlockRefusal): ReactNode => sentence('The block was not read — ', ...refusalParts(refusal, 'en').map(drawnPart)),
+  },
+  /** The plan folder's ready rows and its line in Settings (SCAN-2, D-1271) — `FARSI_COPY_REVIEW.md` §190, PROPOSED. */
+  inbox: {
+    title: 'Plan ready from the chat',
+    inForm: 'Open in the form',
+    aside: 'Set aside',
+    asideError: 'It was not set aside — press again.',
+    more: (count: string): ReactNode => sentence('and ', ltr(count), ' more'),
+    facts: (play: string, expiry: string | null): ReactNode => sentence(ltr(play), ...(expiry === null ? [' · no expiry'] : [' · expires ', ltr(expiry), ' broker'])),
+    counts: (folder: string, ready: string, taken: string, refused: string): ReactNode => sentence('Folder: ', ltr(folder), ' · today: ', ltr(ready), ' ready, ', ltr(taken), ' taken, ', ltr(refused), ' refused'),
+    newest: (file: string, refusal: string): ReactNode => sentence('Last refused: ', ltr(file), ' — ', quoted(refusal)),
+    tooFull: 'The plan folder holds more than 500 files, so none is read — move the old ones.',
+    noClock: 'The broker’s clock has not been measured today, so no plan file is read yet.',
+    noLogin: 'This account has no MetaTrader login yet, so no plan file can be its own.',
   },
   /** The Settings blocks' own load error, and §150 row 19's save error — both approved. */
   loadError: 'These settings could not be read.',

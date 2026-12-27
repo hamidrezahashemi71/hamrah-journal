@@ -6,10 +6,11 @@ import { localDay } from '../../../../shared/time.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
 import { useToast } from '../../../design/index.ts'
-import { brokerNowOf, isTypingIn, ownsKeys, type CardSeed } from '../../cards/index.ts'
+import { brokerNowOf, isTypingIn, ownsKeys, type CardRow, type CardSeed } from '../../cards/index.ts'
 import { usePlanBirth } from '../../day-pause/index.ts'
 import { useSettingsLists } from '../../settings/index.ts'
 import { readPlanDoors } from '../doors/api.ts'
+import { ReadyRows } from '../inbox/ReadyRows.tsx'
 import { SCAN_WORDS } from '../locale/index.ts'
 import { isPagePaste, pasteAnswer } from './pasteAnswer.ts'
 
@@ -24,15 +25,39 @@ interface DayDoorsProps {
   readonly clock: BrokerClockNow | null
   /** The seeded plan form (`usePlanFromCalculator`); absent while the balance is not read. */
   readonly onPlan: ((seed: CardSeed, slot?: string) => void) | undefined
+  /** A new card on one row, handed down by the page: this module imports no form. */
+  readonly Row: CardRow
 }
 
 /**
- * **«پلن از چت» on a day's page** (SCAN-2, D-1267) — the module's one element there. With the paste switch off, or its consent an
- * older line's, or in the simulator, there is nothing: no listener, and Ctrl+V is what it always was.
+ * **«پلن از چت» on a day's page** (SCAN-2, D-1267, D-1271) — the module's one element there: the paste, and on today's page the plan
+ * folder's ready rows. With a switch off, or its consent an older line's, or in the simulator, its half is nothing: no listener,
+ * no read of the folder, and Ctrl+V is what it always was.
  */
 export function DayDoors(props: DayDoorsProps) {
   const { data } = useResource((signal) => readPlanDoors(props.accountId, signal), [props.accountId])
-  return data?.enabled.pastes === true ? <PlanPaste {...props} login={data.login} /> : null
+  const today = props.day === localDay()
+  return (
+    <>
+      {data?.enabled.pastes === true && <PlanPaste {...props} login={data.login} />}
+      {data?.enabled.files === true && today && <PlanFiles {...props} login={data.login} />}
+    </>
+  )
+}
+
+/** **The plan folder's ready rows** (D-1271) — once the page has what a plan needs: its symbols, its balance and the broker's clock measured today. */
+function PlanFiles({ accountId, day, instruments, clock, onPlan, login, Row }: DayDoorsProps & { readonly login: string | null }) {
+  const paused = usePlanBirth(accountId)
+  const { setups } = useSettingsLists()
+  const now = new Date()
+  const brokerNow = brokerNowOf(now, clock, { on: false, offset: null })
+  if (onPlan === undefined || instruments.length === 0 || setups.length === 0 || brokerNow === null) return null
+  return (
+    <ReadyRows
+      accountId={accountId} day={day} setups={setups} paused={paused} Row={Row} onForm={(seed) => { onPlan(seed, PASTE_SLOT) }}
+      facts={{ instruments, setups, brokerNow, login, seenAt: now.toISOString() }}
+    />
+  )
 }
 
 /** **Ctrl+V on the page reads the clipboard inside that one event, and opens the plan form.** It draws nothing, saves nothing and sends nothing. */

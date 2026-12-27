@@ -1,5 +1,7 @@
 /** The cards' types another feature may name — a form's seed (a new card opened with its boxes filled). */
 export type { CardSeed } from './kinds/types.ts'
+/** A new card on one row, as the page hands it to a module (SCAN-2, D-1271): the type alone, never the form. */
+export type { CardRow, CardRowProps } from './rowForm.ts'
 /** A new draft's percent on a symbol, and its «پیش‌فرض نماد» — the calculator's as the plan form's (RISK-FRAME-1, D-1207). */
 export { riskDefaultOf } from './risk/defaultRisk.ts'
 export { RiskDefaultNote } from './risk/RiskNotices.tsx'

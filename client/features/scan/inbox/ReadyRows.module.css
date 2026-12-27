@@ -1,0 +1,19 @@
+/* The ready files of the plan folder (SCAN-2), one under another on today's page. */
+.rows {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.more,
+.refused p {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.refused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}

@@ -1,3 +1,4 @@
+import type { OutsideTerms } from '../../../../shared/plan-outside/terms.ts'
 import { readPlanBlock } from '../../../../shared/scan/plan-block.ts'
 import { seedOfBlock, type BlockFacts } from '../../../../shared/scan/plan-block-seed.ts'
 import type { BlockRefusal } from '../../../../shared/scan/plan-block-refusal.ts'
@@ -30,9 +31,12 @@ export function pasteAnswer(text: string, { isToday, paused, ready, facts }: {
   if (!ready) return { say: 'NOT_READY' }
   const judged = seedOfBlock(read.block, facts)
   if (!judged.ok) return { say: 'REFUSED', refusal: judged.refusal }
-  const brokerOffsetSeconds = facts.brokerNow === null ? null : facts.brokerNow - Math.floor(Date.parse(facts.seenAt) / 1000)
-  return { say: 'OPEN', seed: { ...judged.seed, outside: judged.outside, outsideTerms: { lots: judged.lots, expiryDay: judged.expiryDay, brokerOffsetSeconds } } }
+  return { say: 'OPEN', seed: { ...judged.seed, outside: judged.outside, outsideTerms: termsOf(judged, facts) } }
 }
+
+/** What the form is told of the block and never sends — a file's as a paste's. */
+export const termsOf = ({ lots, expiryDay }: Pick<OutsideTerms, 'lots' | 'expiryDay'>, { brokerNow, seenAt }: BlockFacts): OutsideTerms =>
+  ({ lots, expiryDay, brokerOffsetSeconds: brokerNow === null ? null : brokerNow - Math.floor(Date.parse(seenAt) / 1000) })
 
 /** Just enough of the page to say whose a paste is. */
 export interface PastePage {

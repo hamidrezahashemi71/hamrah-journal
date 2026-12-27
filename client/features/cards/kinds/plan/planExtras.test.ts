@@ -33,6 +33,11 @@ describe('openingExtras', () => {
     expect(openingExtras(undefined, { symbol: 'XAUUSD' }, [], 'the-plan-before').alternativeTo).toBe('the-plan-before')
   })
 
+  it('a plan from outside text takes no suggestion: a row standing behind the calculator would join two plans unseen (D-1271)', () => {
+    const outside = { source: 'PLAN_BLOCK', format_version: 2, block_sha256: 'a'.repeat(64), seen_at: '2026-12-23T08:00:00.000Z' } as const
+    expect(openingExtras(undefined, { symbol: 'XAUUSD', outside }, [], 'the-plan-before').alternativeTo).toBe('')
+  })
+
   it('opens a seeded plan with the seed’s setup, as a recorded trade opens with its plan’s', () => {
     expect(openingExtras(undefined, { setup_id: 'SP2L@1.0' }, [], null).setup).toBe('SP2L@1.0')
   })

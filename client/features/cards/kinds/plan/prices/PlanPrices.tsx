@@ -5,7 +5,7 @@ import { useWords } from '../../../../../app/locale/useWords.ts'
 import { RISK_WORDS } from '../../../risk/locale/index.ts'
 import { PLAN_PARTS_WORDS } from '../parts/locale/index.ts'
 import { PLAN_PRICE_WORDS } from './locale/index.ts'
-import { planPricesOf } from './planPrices.ts'
+import { planPricesOf, type Prices } from './planPrices.ts'
 import styles from './PlanPrices.module.css'
 
 /**
@@ -14,7 +14,7 @@ import styles from './PlanPrices.module.css'
  * ink, so the colour is never the only carrier (law 1). One left-to-right run in either language (prices are a mirroring
  * exception, law 5), named for a screen reader by the card's own captions. Nothing at all for a plan with no price.
  */
-export function PlanPrices({ card, instruments }: { readonly card: Card; readonly instruments: readonly Instrument[] }) {
+export function PlanPrices({ card, instruments }: { readonly card: Prices & Pick<Card, 'symbol'>; readonly instruments: readonly Instrument[] }) {
   const words = useWords(PLAN_PRICE_WORDS)
   const captions = { ...useWords(RISK_WORDS).position, target2: useWords(PLAN_PARTS_WORDS).form.target2 }
   const prices = planPricesOf(card, definitionFor(instruments, card.symbol)?.price_scale ?? null)

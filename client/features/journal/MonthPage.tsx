@@ -8,7 +8,7 @@ import { ChartLinesSlotContext } from '../../app/chartLinesSlot.ts'
 import { announceDayChanged } from '../../app/dayChanged.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { ScratchCalculator, useCalculatorOpen } from '../calculator/ScratchCalculator.tsx'
-import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
+import { CardFormDialog, CardFormRow, type CardFormTarget } from '../cards/CardFormDialog.tsx'
 import { LapseHold } from '../plan-lapse/useLapseHold.ts'
 import { CardFormSupplyContext, type CardFormSupply } from '../cards/CardFormSupply.ts'
 import { DayRead } from '../cards/DayRead.tsx'
@@ -197,7 +197,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }} onUnder={(kind, parent) => { setComposing({ mode: 'under', kind, parent }) }}
           onRecord={startRecording} onClosureChange={announceDayChanged} onPlan={canRecord ? planFrom.start : undefined}
           onStepDay={day === null ? undefined : (step) => { stepDay(accountId, day, step) }}
-          clockNotice={data.clockNotice}
+          clockNotice={data.clockNotice} Row={CardFormRow}
           // One press per day (23A-2): its preview, then one confirm — and the one place MetaTrader is read from the
           // day (SYNC-1, D-442). Off a day tab it has no day to act on. A link made by its one-time question (D-244)
           // was just written, so the account is re-read rather than asked about again.

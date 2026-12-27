@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { refusalParts, type BlockRefusal } from '../../../../shared/scan/plan-block-refusal.ts'
-import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import { ltr, quoted, sentence } from '../../../app/locale/isolate.ts'
 import { drawnPart } from './drawnPart.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
@@ -48,6 +48,20 @@ const fa: Words<typeof en> = {
       OPENED: (): ReactNode => 'بلوک خوانده شد — فرم پلنش باز است؛ چیزی ذخیره نشده.',
     },
     refused: (refusal: BlockRefusal): ReactNode => sentence('بلوک خوانده نشد — ', ...refusalParts(refusal, 'fa').map(drawnPart)),
+  },
+  // §190 (SCAN-2, D-1271) — PROPOSED.
+  inbox: {
+    title: 'پلن آماده از چت',
+    inForm: 'باز کردن در فرم',
+    aside: 'کنار گذاشتن',
+    asideError: 'کنار گذاشته نشد — دوباره بزنید.',
+    more: (count: string): ReactNode => sentence('و ', ltr(count), ' پلن دیگر'),
+    facts: (play: string, expiry: string | null): ReactNode => sentence(ltr(play), ...(expiry === null ? [' · بدون انقضا'] : [' · انقضا ', ltr(expiry), ' بروکر'])),
+    counts: (folder: string, ready: string, taken: string, refused: string): ReactNode => sentence('پوشه: ', ltr(folder), ' · امروز: ', ltr(ready), ' آماده، ', ltr(taken), ' گرفته‌شده، ', ltr(refused), ' ردشده'),
+    newest: (file: string, refusal: string): ReactNode => sentence('آخرین ردشده: ', ltr(file), ' — ', quoted(refusal)),
+    tooFull: 'پوشهٔ ورودی بیش از 500 فایل دارد — فایل‌های قدیمی را جابه‌جا کنید.',
+    noClock: 'ساعت بروکر امروز هنوز سنجیده نشده، پس هنوز هیچ فایل پلنی خوانده نمی‌شود.',
+    noLogin: 'این حساب هنوز لاگین متاتریدر ندارد، پس هیچ فایل پلنی مال آن نیست.',
   },
   loadError: 'این تنظیمات خوانده نشد.',
   saveError: 'تنظیم ذخیره نشد — همان‌طور که بود ماند.',
