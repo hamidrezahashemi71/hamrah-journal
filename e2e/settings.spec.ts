@@ -128,9 +128,17 @@ test('a setup a card names, changed, is saved as a new version', async ({ page }
   const name = unique(info, 'BV')
   const made = await setupByApi(page, name)
   // The page reads the lists once as it loads: here while no card names the setup, so the count it holds is the stale one.
-  const loaded = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/setups')
+  // Each answer's body is read as it comes: `openDayOf` reloads the page, and the browser may drop a body across a reload.
+  const lists: SetupInUse[][] = []
+  const loaded = page.waitForResponse(async (response) => {
+    if (new URL(response.url()).pathname !== '/api/setups') return false
+    const list = (await response.json().catch(() => null)) as SetupInUse[] | null
+    if (list !== null) lists.push(list)
+    return list !== null
+  })
   await openDayOf(page, made.accountId, made.today)
-  expect(((await (await loaded).json()) as SetupInUse[]).find((setup) => setup.id === made.id)?.cards).toBe(0)
+  await loaded
+  expect(lists[0]?.find((setup) => setup.id === made.id)?.cards).toBe(0)
   const { first } = await tradeUnder(page, made)
 
   // --- A change to its checklist now says, before it is saved, that it will be a new version — and needs a new label.
