@@ -14,6 +14,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { BY_OWNER, listRevisions } from '../repository/card-revisions.ts'
 import { createCard, getCard, updateCard } from '../repository/cards.ts'
+import { deleteCard } from '../repository/deleted-cards.ts'
 import { insertExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { addPlanConditionEvent } from '../repository/plan-condition-events.ts'
 import { closeOwn, getClosure, insertBrokerClosure } from '../repository/plan-closures.ts'
@@ -29,7 +30,7 @@ import type { ExecutorTokenStore } from './token-store.ts'
 /**
  * **«تمدید…» on the server** (SCAN-2, D-1268) — the route over a temp journal. It lifts the closure and sets the time in one
  * transaction with one line of history, and **sends nothing**: no ledger row, and the executor's folder is a thing that throws.
- * Red-proofed against this file alone: a deal of the expired order not looked for; the read not asked to be after its end.
+ * Red-proofed against this file alone: a deal of the expired order not looked for; the read not asked to be after its end; an alternative's fill asked of its trade alone; the plan's own trade not asked for.
  */
 const LOGIN = 96_440
 const NOW = new Date((NOON - 180 * 60) * 1000) // noon on the broker's clock (UTC+3)
@@ -149,13 +150,54 @@ describe('refused, and nothing written', () => {
     expect((await press()).status).toBe(200)
   })
 
-  it('an either/or alternative of it filled, closed or still open: it would come back not taken, and never close by itself', async () => {
-    const other = createCard(temp.db, makeCard(accountId, { ...PLAN, direction: 'SHORT', stop_price_scaled: 416_000, target_price_scaled: 413_000 }), BY_OWNER)
+  const SHORT = { ...PLAN, direction: 'SHORT', stop_price_scaled: 416_000, target_price_scaled: 413_000 } as const
+  /** An either/or alternative of the plan. */
+  const alternative = (more: object = {}): string => {
+    const other = createCard(temp.db, makeCard(accountId, { ...SHORT, ...more }), BY_OWNER)
     setScenario(temp.db, planId, other.id, { newId: () => testId('group'), at: ago(50) })
-    createCard(temp.db, makeCard(accountId, { ...PLAN, kind: 'TRADE', direction: 'SHORT', stop_price_scaled: 416_000, target_price_scaled: 413_000, plan_expiry_broker_minute: null, from_plan_card_id: other.id }), BY_OWNER)
+    return other.id
+  }
+  const tradeOf = (plan: string, more: object = {}): string =>
+    createCard(temp.db, makeCard(accountId, { ...SHORT, kind: 'TRADE', plan_expiry_broker_minute: null, from_plan_card_id: plan, ...more }), BY_OWNER).id
+
+  it('an either/or alternative of it filled, closed or still open: it would come back not taken, and never close by itself', async () => {
+    const other = alternative()
+    expect((await press('12:40')).status).toBe(200) // an alternative still open refuses nothing
+    tradeOf(other)
     await refusedWith('other-filled')
     close('EXPIRED')
     await refusedWith('other-filled')
+  })
+
+  it('an alternative that filled with no live #trade of it: its row says so, its trade in the bin or never recorded', async () => {
+    const other = alternative()
+    expired({ id: 'other001', plan_card_id: other, status: 'FILLED', order_ticket: 'ORDER:9', position_ticket: 'POSITION:9', ended_broker: null })
+    await refusedWith('other-filled')
+    deleteCard(temp.db, tradeOf(other), ago(1))
+    await refusedWith('other-filled')
+  })
+
+  it('an alternative the EA called expired: refused when a deal of the day names it, never for an end not read yet', async () => {
+    const other = alternative()
+    expired({ id: 'other001', plan_card_id: other, order_ticket: 'ORDER:9', updated_at: NOW.toISOString() })
+    expect((await press('12:40')).status).toBe(200)
+    deals = [deal({ entry: 'IN', order: 9, broker_time_unix: NOON - 1_200 })]
+    await refusedWith('other-filled')
+  })
+
+  it('an alternative he placed himself: refused once a deal names its order, or its ticket is a position', async () => {
+    alternative({ mt5_ticket: 'ORDER:9' })
+    expect((await press('12:40')).status).toBe(200)
+    deals = [deal({ entry: 'IN', order: 9, broker_time_unix: NOON - 1_200 })]
+    await refusedWith('other-filled')
+    deals = []
+    alternative({ mt5_ticket: 'POSITION:10' })
+    await refusedWith('other-filled')
+  })
+
+  it('a trade recorded from the plan itself, by hand: no order of the journal names it', async () => {
+    tradeOf(planId, { direction: 'LONG', stop_price_scaled: 414_000, target_price_scaled: 417_000 })
+    await refusedWith('recorded')
   })
 
   it('an order the EA called expired that a deal of the day names (D-718)', async () => {
