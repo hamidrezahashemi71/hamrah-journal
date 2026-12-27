@@ -115,19 +115,19 @@ const fa = {
     noFloor: 'برای این حساب حداقل R:R تعیین نشده است.',
     noTarget: 'حد سود ندارد، پس R:R بررسی نمی‌شود.',
   },
-  /** SIZE-CEIL-1 — `FARSI_COPY_REVIEW.md` §187, PROPOSED; «معاملهٔ زیان‌ده» is his word (2026-12-26). */
+  /** SIZE-CEIL-1 — `FARSI_COPY_REVIEW.md` §187, APPROVED, the rooms, the week’s stop and NO_FRAME in his wording (2026-12-27); «معاملهٔ زیان‌ده» is his word (2026-12-26). */
   ceiling: {
     sized: (money: string, pct: string, limit: string): ReactNode => sentence('سقف: ', ltr(money), ' (', ltr(pct), ') — ', limit),
-    limit: { FRAME: 'قاب نماد', SYMBOL_DAY: 'اتاق روز نماد', ACCOUNT_DAY: 'اتاق روز حساب', OPEN_RISK: 'اتاق ریسک باز' },
+    limit: { FRAME: 'قاب نماد', SYMBOL_DAY: 'باقی‌ماندهٔ سقف روز نماد', ACCOUNT_DAY: 'باقی‌ماندهٔ سقف روز حساب', OPEN_RISK: 'باقی‌ماندهٔ ریسک باز' },
     above: 'بیشتر از سقف',
     belowMin: (money: string, pct: string, limit: string): ReactNode => sentence('پلن تازه نه — سقف ', ltr(money), ' (', ltr(pct), ') زیر کمترین ریسک پلن است: ', limit),
     belowMinBare: 'پلن تازه نه — سقف زیر کمترین ریسک پلن است',
     dayStop: (losses: string): ReactNode => sentence('پلن تازه نه — توقف روز (', ltr(losses), ' معاملهٔ زیان‌ده)'),
-    weekKill: (symbol: string, r: string): ReactNode => sentence('پلن تازه نه — سقف هفتگی ', ltr(symbol), ' (', ltr(r), ')'),
+    weekKill: (symbol: string, r: string): ReactNode => sentence('پلن تازه نه — توقف هفتگی ', ltr(symbol), ' (', ltr(r), ')'),
     unknown: (why: string): ReactNode => `سقف معلوم نیست — ${why}`,
     why: {
       NO_READ: 'معامله‌های امروز از متاتریدر خوانده نشد',
-      NO_FRAME: 'این نماد ریسک هر معاملهٔ خودش را ندارد',
+      NO_FRAME: 'برای این نماد «ریسک هر نماد» تنظیم نشده است',
       CLOSE_WITHOUT_CARD: 'یک معاملهٔ بسته‌شدهٔ امروز هنوز کارت ندارد',
       OPEN_RISK_UNKNOWN: 'یک پوزیشن باز حد ضرر ندارد یا قیمت‌گذاری نمی‌شود',
       NOT_TODAY: 'فقط در صفحهٔ امروز خوانده می‌شود',

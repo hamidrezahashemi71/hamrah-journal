@@ -6925,7 +6925,7 @@ English is the source (O4). `client/features/day-rules/locale/` (`ceiling`).
 | 11 | `week_kill_r_hundredths.hint` | its «ⓘ» line | When a symbol’s week reaches minus this many R, it takes no new plan until Monday, 00:00 broker. Empty is off. | وقتی هفتهٔ یک نماد به منفی این مقدار R برسد، تا دوشنبه 00:00 بروکر پلن تازه نمی‌گیرد. خالی یعنی غیرفعال. |
 | 12 | `week_kill_r_hundredths.error` | under it, for a figure it refuses | Enter a number from 0.01 to 1000.00, like 4.00 — or leave it empty to switch it off. | عددی بین 0.01 و 1000.00 وارد کنید، مثلاً 4.00 — یا برای غیرفعال کردن خالی بگذارید. |
 
-## 187. SIZE-CEIL-1 — the ceiling under a new plan’s lots, and the day stop’s offer (D-1255, D-1257) — **PROPOSED** (GATE 4b session 2, 2026-12-27)
+## 187. SIZE-CEIL-1 — the ceiling under a new plan’s lots, and the day stop’s offer (D-1255, D-1257) — **APPROVED** (GATE 4b session 3’s prompt, 2026-12-27), rows 3, 4, 5, 6, 9 and 13 in his wording
 
 English is the source (O4). `client/features/cards/risk/locale/` (`ceiling`, rows 1–19) and `client/features/day-end/locale/` (`stop`, rows 20–21). «معاملهٔ زیان‌ده» is his word (2026-12-26). The figures in the rows are examples.
 
@@ -6933,17 +6933,17 @@ English is the source (O4). `client/features/cards/risk/locale/` (`ceiling`, row
 |---|---|---|---|---|
 | 1 | `sized` | the plan form, the faint line under the lots | Ceiling: 59.00 USD (1.00%) — the symbol’s frame | سقف: 59.00 USD (1.00%) — قاب نماد |
 | 2 | `limit.FRAME` | the limit in rows 1 and 6 | the symbol’s frame | قاب نماد |
-| 3 | `limit.SYMBOL_DAY` | the same | the symbol’s room today | اتاق روز نماد |
-| 4 | `limit.ACCOUNT_DAY` | the same | the account’s room today | اتاق روز حساب |
-| 5 | `limit.OPEN_RISK` | the same | the open-risk room | اتاق ریسک باز |
-| 6 | `belowMin` | the line, when the ceiling is under the least per plan | No new plan — the ceiling, 4.00 USD (0.06%), is below your least per plan: the symbol’s room today | پلن تازه نه — سقف 4.00 USD (0.06%) زیر کمترین ریسک پلن است: اتاق روز نماد |
+| 3 | `limit.SYMBOL_DAY` | the same | the symbol’s room today | باقی‌ماندهٔ سقف روز نماد |
+| 4 | `limit.ACCOUNT_DAY` | the same | the account’s room today | باقی‌ماندهٔ سقف روز حساب |
+| 5 | `limit.OPEN_RISK` | the same | the open-risk room | باقی‌ماندهٔ ریسک باز |
+| 6 | `belowMin` | the line, when the ceiling is under the least per plan | No new plan — the ceiling, 4.00 USD (0.06%), is below your least per plan: the symbol’s room today | پلن تازه نه — سقف 4.00 USD (0.06%) زیر کمترین ریسک پلن است: باقی‌ماندهٔ سقف روز نماد |
 | 7 | `belowMinBare` | the same, when its figure is not given | No new plan — the ceiling is below your least per plan | پلن تازه نه — سقف زیر کمترین ریسک پلن است |
 | 8 | `dayStop` | the line, after the day’s losing trades | No new plan — the day’s stop (2 losing trades) | پلن تازه نه — توقف روز (2 معاملهٔ زیان‌ده) |
-| 9 | `weekKill` | the line, after the symbol’s week | No new plan — the weekly limit of XAUUSD (-4.20R) | پلن تازه نه — سقف هفتگی XAUUSD (-4.20R) |
+| 9 | `weekKill` | the line, after the symbol’s week | No new plan — the weekly limit of XAUUSD (-4.20R) | پلن تازه نه — توقف هفتگی XAUUSD (-4.20R) |
 | 10 | `above` | after row 1, when the lots on screen risk more | above the ceiling | بیشتر از سقف |
 | 11 | `unknown` | the line, before rows 12–19 | Ceiling not known — … | سقف معلوم نیست — … |
 | 12 | `why.NO_READ` | the reason | today’s trades were not read from MetaTrader | معامله‌های امروز از متاتریدر خوانده نشد |
-| 13 | `why.NO_FRAME` | the reason | this symbol has no risk per trade of its own | این نماد ریسک هر معاملهٔ خودش را ندارد |
+| 13 | `why.NO_FRAME` | the reason | this symbol has no risk per trade of its own | برای این نماد «ریسک هر نماد» تنظیم نشده است |
 | 14 | `why.CLOSE_WITHOUT_CARD` | the reason | a close of today has no card yet | یک معاملهٔ بسته‌شدهٔ امروز هنوز کارت ندارد |
 | 15 | `why.OPEN_RISK_UNKNOWN` | the reason | an open position has no stop, or cannot be priced | یک پوزیشن باز حد ضرر ندارد یا قیمت‌گذاری نمی‌شود |
 | 16 | `why.NOT_TODAY` | the reason, on another day’s page | it is read on today’s page only | فقط در صفحهٔ امروز خوانده می‌شود |

@@ -24,7 +24,7 @@ describe('the line', () => {
   it('names the ceiling, its percent and the limit that makes it so', () => {
     expect(text(said())).toBe('سقف: 30.00 USD (0.50%) — قاب نماد')
     expect(text(said(), null, 'en')).toBe('Ceiling: 30.00 USD (0.50%) — the symbol’s frame')
-    expect((['SYMBOL_DAY', 'ACCOUNT_DAY', 'OPEN_RISK'] as const).map((limit) => text(said({ limit })).split(' — ')[1])).toEqual(['اتاق روز نماد', 'اتاق روز حساب', 'اتاق ریسک باز'])
+    expect((['SYMBOL_DAY', 'ACCOUNT_DAY', 'OPEN_RISK'] as const).map((limit) => text(said({ limit })).split(' — ')[1])).toEqual(['باقی‌ماندهٔ سقف روز نماد', 'باقی‌ماندهٔ سقف روز حساب', 'باقی‌ماندهٔ ریسک باز'])
     expect(html(said())).not.toMatch(/<button|tabindex/)
   })
 
@@ -35,13 +35,14 @@ describe('the line', () => {
   })
 
   it('says why there is no new plan, each figure isolated', () => {
-    expect(text(said({ state: 'NO_PLAN', no_plan: 'BELOW_MIN', money_minor: -450, bp: -8, limit: 'ACCOUNT_DAY' }))).toContain('زیر کمترین ریسک پلن است: اتاق روز حساب')
+    expect(text(said({ state: 'NO_PLAN', no_plan: 'BELOW_MIN', money_minor: -450, bp: -8, limit: 'ACCOUNT_DAY' }))).toContain('زیر کمترین ریسک پلن است: باقی‌ماندهٔ سقف روز حساب')
     expect(html(said({ state: 'NO_PLAN', no_plan: 'BELOW_MIN', money_minor: -450, bp: -8, limit: 'ACCOUNT_DAY' }))).toMatch(/<bdi dir="ltr">[-−]4\.50 USD<\/bdi>/)
     expect(text(said({ state: 'NO_PLAN', no_plan: 'DAY_STOP' }, 2))).toBe('پلن تازه نه — توقف روز (2 معاملهٔ زیان‌ده)')
-    expect(html(said({ state: 'NO_PLAN', no_plan: 'WEEK_KILL', week_r_hundredths: -420 }))).toMatch(/<bdi dir="ltr">XAUUSD<\/bdi> \(<bdi dir="ltr">[-−]4\.20R<\/bdi>\)/)
+    expect(html(said({ state: 'NO_PLAN', no_plan: 'WEEK_KILL', week_r_hundredths: -420 }))).toMatch(/پلن تازه نه — توقف هفتگی <bdi dir="ltr">XAUUSD<\/bdi> \(<bdi dir="ltr">[-−]4\.20R<\/bdi>\)/)
   })
 
   it('says why it is not known, for every reason, in both languages', () => {
+    expect(text(said({ state: 'UNKNOWN', money_minor: null, bp: null, limit: null, unknown: 'NO_FRAME' }))).toBe('سقف معلوم نیست — برای این نماد «ریسک هر نماد» تنظیم نشده است')
     const reads: CeilingRead[] = [
       ...(['NO_READ', 'NO_FRAME', 'CLOSE_WITHOUT_CARD', 'OPEN_RISK_UNKNOWN'] as const).map((unknown) => said({ state: 'UNKNOWN', money_minor: null, bp: null, limit: null, unknown })),
       ...(['NOT_TODAY', 'NOT_READ', 'NOT_WATCHING', 'ABSENT'] as const).map((why): CeilingRead => ({ said: false, why })),
