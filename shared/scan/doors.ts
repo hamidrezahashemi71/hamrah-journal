@@ -28,6 +28,8 @@ export interface PlanDoorsView {
   readonly file_consent_version: number | null
   /** Open now: on, under the current line's consent — and the folder's, to the folder as it is now. What the page draws and obeys. */
   readonly enabled: { readonly pastes: boolean; readonly files: boolean }
+  /** The account's MetaTrader login — a block that names another is refused; null when it has none. */
+  readonly login: string | null
   /** The plan folder as it is named now; null when none may be read. */
   readonly folder: string | null
 }

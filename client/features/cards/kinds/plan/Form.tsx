@@ -18,6 +18,7 @@ import { FORM_LEVEL } from '../../validation.ts'
 import type { CardFormProps } from '../types.ts'
 import { LiveEntry } from './LiveEntry.tsx'
 import { FastPlan } from './fast/FastPlan.tsx'
+import { BlockLotsLine, OutsideLine } from './outside/OutsideLine.tsx'
 import { AddTargetTwo, TargetTwoRow } from './parts/TargetTwo.tsx'
 import { extraColumns } from './planExtras.ts'
 import { PlanExtrasFields } from './PlanExtrasFields.tsx'
@@ -59,6 +60,7 @@ export function PlanForm(props: CardFormProps) {
       {...(errors[FORM_LEVEL] !== undefined ? { formError: errors[FORM_LEVEL] } : {})}
       onCancel={onCancel}
     >
+      {card === undefined && <OutsideLine outside={props.seed?.outside} />}{/* a pasted plan's source and its age (SCAN-2, R4) */}
       {/* "Notes" rather than `BodyField`'s default "Entry" — this form has a price field by that
           name, and the same label twice is an ambiguity a screen reader cannot resolve. */}
       <BodyField
@@ -141,6 +143,7 @@ function PlanRisk({ form, plan, gates, show }: {
       </RiskRow>
       <SourceLabel source={built.labels?.lots ?? null} namer={namer} /><RiskDefaultNote shown={position.riskFromSymbol} />
       {plan.ceiling !== null && <CeilingLine read={plan.ceiling} riskMinor={position.derived?.riskActualMinor ?? null} currency={currency} />}
+      <BlockLotsLine said={plan.blockLots} priceScale={position.instrument?.price_scale ?? null} />
       <RiskReadout
         derived={position.derived}
         lots={position.draft.volumeLotsHundredths}

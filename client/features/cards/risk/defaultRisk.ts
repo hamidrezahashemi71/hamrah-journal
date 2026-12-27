@@ -1,5 +1,6 @@
 import { effectiveRiskBp } from '../../../../shared/schemas/risk-frame.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
+import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Direction, RiskDraft } from './types.ts'
 
 /**
@@ -80,6 +81,15 @@ export function planRiskDefault(today: RiskDefault, ceiling: ProposedCeiling | n
   // Under one basis point there is no percent to record: none, never a stored 0 % nobody chose.
   if (bp < 1) return { bp: null, fromSymbol: false, symbol, ceiling: { budgetMinor: null } }
   return { bp, fromSymbol: false, symbol, ceiling: { budgetMinor: ceiling.money_minor } }
+}
+
+/**
+ * **What a new position starts at, as its form reads it** — the frame's or 1.00 %, and on a new #plan the ceiling's in its place.
+ * The form's own composition, and a pasted block's, whose lots are compared with this size before the form opens (SCAN-2, D-1267).
+ */
+export function newRiskDefault(instrument: Pick<Instrument, 'symbol' | 'risk_per_trade_bp'> | null, accountBp: number | null, ceilingOf: ((symbol: string) => ProposedCeiling | null) | undefined, balanceMinor: number | null): RiskDefault {
+  const today = riskDefaultOf(instrument?.risk_per_trade_bp ?? null, accountBp)
+  return ceilingOf === undefined || instrument === null ? today : planRiskDefault(today, ceilingOf(instrument.symbol), instrument.symbol, balanceMinor)
 }
 
 /** Whether a form opening on this card starts at the default: a new one — never a saved card, nor a seed with its own size or percent. */

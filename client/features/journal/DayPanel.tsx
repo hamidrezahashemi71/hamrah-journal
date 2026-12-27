@@ -32,6 +32,7 @@ import type { FastWayIn } from '../cards/index.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { useDaySwipe } from './useDaySwipe.ts'
 import { PriceAlerts, PriceAlertsReserved } from '../price-alerts/PriceAlerts.tsx'
+import { DayDoors } from '../scan/index.ts'
 import { ChatLauncher } from '../ai-chat/ChatLauncher.tsx'
 import { DaySideColumn } from './DaySideColumn.tsx'
 import { DayTally } from './DayTally.tsx'
@@ -111,7 +112,7 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
    */
   clockNotice: Resource<ClockNoticeAnswer>
   /** «پلن» beside an open #trade's next add (FIELD-1B): the calculator's own path into a seeded #plan. Absent while none can be made. */
-  onPlan?: ((seed: CardSeed) => void) | undefined
+  onPlan?: ((seed: CardSeed, slot?: string) => void) | undefined
   /** A card made under another of the day's, from that card (UX-12 item 7). */
   onUnder: ComposeUnder
 }
@@ -165,6 +166,7 @@ export function DayPanel({
       {day !== null && <DaySideColumn accountId={accountId} day={day} today={today} currency={currency} view={dayView.data} instruments={instruments} folds={folds} filter={filter} clockNotice={clockNotice} />}
       {/* «گفت‌وگو», today's tab only: a floating button and its panel, at every width (UX-7 item 5, D-850). */}
       {day !== null && day === today && <ChatLauncher accountId={accountId} day={day} instruments={instruments} onPlan={onPlan} />}
+      {day !== null && <DayDoors key={`doors/${accountId}`} accountId={accountId} day={day} instruments={instruments} clock={clockNotice.data?.clock ?? null} onPlan={onPlan} />}{/* «پلن از چت»: Ctrl+V, while its switch is on (SCAN-2) */}
       <ClockNotice notice={clockNotice} accountId={accountId} />
       {day !== null && (
         <DayControls

@@ -1,0 +1,23 @@
+/* A plan form a block opened (SCAN-2): where its figures came from, at the top; the lots' three figures, under the lots. */
+.outside {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.outside p {
+  margin: 0;
+}
+
+.stale {
+  color: var(--caution);
+}
+
+/* The ceiling line's own look: it stands beside it. */
+.lots {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}

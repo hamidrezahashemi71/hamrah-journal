@@ -9,6 +9,7 @@ import { LanguageContext } from '../../app/locale/useWords.ts'
 import { DayRulesContext, type DayRulesState } from '../day-rules/dayRules.ts'
 import { PlanOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
 import { DuplicateEntry } from '../plan-duplicate/DuplicateMenuItem.tsx'
+import { pasteAnswer } from '../scan/paste/pasteAnswer.ts'
 import { useFastPlanBirth, useFormBirth, usePlanBirth, useShutKinds } from './birth.tsx'
 
 /**
@@ -101,5 +102,17 @@ describe('«تکثیر»', () => {
     const open = entry(null)
     expect(open).toMatch(/data-duplicate="offered"[^>]*>تکثیر/)
     expect(open).not.toContain('aria-disabled')
+  })
+})
+
+describe('a pasted plan (SCAN-2, D-1267)', () => {
+  const said = (pause: DayPause | null): unknown => {
+    const shut = probe(pause, 'birth')
+    return pasteAnswer('HAMRAH-PLAN 2\nEND', { isToday: true, paused: shut === 'null' ? null : shut, ready: true, facts: { instruments: [], setups: [], brokerNow: null, login: null, seenAt: PAUSE.paused_at } })
+  }
+
+  it('opens no form while paused, and says the pause’s own sentence — read for what it is with none', () => {
+    expect(said(PAUSE)).toEqual({ say: 'PAUSED', line: TIMED })
+    expect(said(null)).toMatchObject({ say: 'REFUSED' })
   })
 })

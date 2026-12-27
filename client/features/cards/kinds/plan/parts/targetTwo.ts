@@ -24,7 +24,8 @@ export interface TargetTwoState {
   readonly part1: string | null
 }
 
-type Saved = Pick<Card, 'symbol' | 'target2_price_scaled' | 'part1_lots_hundredths' | 'volume_lots_hundredths'>
+/** The saved plan's figures — or a pasted block's, which the form opens on as if they were saved (SCAN-2, D-1267). */
+export type Saved = Pick<Card, 'symbol' | 'target2_price_scaled' | 'part1_lots_hundredths' | 'volume_lots_hundredths'>
 
 /** What the form holds beside it, now. */
 export interface PlanNow {
@@ -37,8 +38,9 @@ export interface PlanNow {
   readonly totalLots: number | null
 }
 
-export const openingState = (card: Saved | undefined): TargetTwoState => ({
-  symbol: card?.symbol ?? null, open: card !== undefined && card.target2_price_scaled !== null, target2: null, part1: null,
+/** `oneTarget`: a block's size too small for two halves (SCAN-2) — its second target is held, and closed. */
+export const openingState = (card: Saved | undefined, oneTarget = false): TargetTwoState => ({
+  symbol: card?.symbol ?? null, open: !oneTarget && card !== undefined && card.target2_price_scaled !== null, target2: null, part1: null,
 })
 
 /** «+ هدف دوم», pressed: an empty box on the symbol the form is on, its halves following the total. */

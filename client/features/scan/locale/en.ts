@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 
+import { refusalParts, type BlockRefusal } from '../../../../shared/scan/plan-block-refusal.ts'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import { drawnPart } from './drawnPart.ts'
 
 /**
  * Settings → «حساب» → «تصویر بازار» (SCAN-1 commit 5, D-1195) — `FARSI_COPY_REVIEW.md` §173 rows 2–3, **APPROVED by the owner
@@ -43,6 +45,16 @@ const en = {
       FOLDER: 'The folder has changed — the line now names the new one. Read it, then switch on again.',
       NO_FOLDER: 'There is no folder plan files may be read from now, so it cannot be switched on.',
     },
+  },
+  /** Ctrl+V on a day's page (SCAN-2, D-1267) — `FARSI_COPY_REVIEW.md` §189 C, PROPOSED. A refusal's own sentence is `plan-block-refusal.ts`'s. */
+  paste: {
+    said: {
+      NONE: (): ReactNode => sentence('There is no «', ltr('HAMRAH-PLAN'), '» block on the clipboard'),
+      NOT_TODAY: (): ReactNode => 'A pasted plan is today’s — open today’s page.',
+      NOT_READY: (): ReactNode => 'The page has not read the account’s balance and symbols yet — paste again in a moment.',
+      OPENED: (): ReactNode => 'The block is read — its plan form is open; nothing is saved.',
+    },
+    refused: (refusal: BlockRefusal): ReactNode => sentence('The block was not read — ', ...refusalParts(refusal, 'en').map(drawnPart)),
   },
   /** The Settings blocks' own load error, and §150 row 19's save error — both approved. */
   loadError: 'These settings could not be read.',

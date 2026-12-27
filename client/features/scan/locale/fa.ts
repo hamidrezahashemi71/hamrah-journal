@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 
+import { refusalParts, type BlockRefusal } from '../../../../shared/scan/plan-block-refusal.ts'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import { drawnPart } from './drawnPart.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
@@ -36,6 +38,16 @@ const fa: Words<typeof en> = {
       FOLDER: 'پوشه تغییر کرده — متن حالا پوشهٔ تازه را نام می‌برد. آن را بخوانید و دوباره روشن کنید.',
       NO_FOLDER: 'اکنون پوشه‌ای نیست که فایل‌های پلن از آن خوانده شود، پس روشن نمی‌شود.',
     },
+  },
+  // §189 C (SCAN-2, D-1267) — PROPOSED.
+  paste: {
+    said: {
+      NONE: (): ReactNode => sentence('در کلیپ‌بورد بلوک «', ltr('HAMRAH-PLAN'), '» نیست'),
+      NOT_TODAY: (): ReactNode => 'پلن چسبانده‌شده مال امروز است — صفحهٔ امروز را باز کنید.',
+      NOT_READY: (): ReactNode => 'صفحه هنوز موجودی و نمادهای حساب را نخوانده است — چند لحظهٔ دیگر دوباره بچسبانید.',
+      OPENED: (): ReactNode => 'بلوک خوانده شد — فرم پلنش باز است؛ چیزی ذخیره نشده.',
+    },
+    refused: (refusal: BlockRefusal): ReactNode => sentence('بلوک خوانده نشد — ', ...refusalParts(refusal, 'fa').map(drawnPart)),
   },
   loadError: 'این تنظیمات خوانده نشد.',
   saveError: 'تنظیم ذخیره نشد — همان‌طور که بود ماند.',

@@ -7000,3 +7000,28 @@ English is the source (O4). The figures, keys and names in the rows are examples
 | A22 | `NO_CLOCK` | the broker’s clock is not known now, so its expiry cannot be checked | ساعت بروکر اکنون معلوم نیست، پس انقضای بلوک سنجیده نمی‌شود |
 | A23 | `NOT_TODAY` | its expiry is not on the broker’s today: 2026-12-24 00:00:00 | انقضای بلوک در امروزِ بروکر نیست: 2026-12-24 00:00:00 |
 | A24 | `PASSED` | its expiry has passed: 2026-12-23 10:00:00 | انقضای بلوک گذشته است: 2026-12-23 10:00:00 |
+
+**B. On the plan form a block opened** — `client/features/cards/kinds/plan/outside/locale/`.
+
+| # | Key | Where | English | Farsi |
+|---|---|---|---|---|
+| B1 | `from` | the form's top | These figures came from the chat’s block — check each one before you save. | این عددها از بلوکِ چت آمده‌اند — پیش از ذخیره یکی‌یکی ببینید. |
+| B2 | `age.fresh` | under it | Built from a market read 3 min ago. | از خواندنِ بازارِ 3 دقیقه پیش ساخته شده. |
+| B3 | `age.stale` | in its place, amber, over 5 minutes | Built from a market read 12 min ago — older than 5 min. Check the price against the market before you save. | از خواندنِ بازارِ 12 دقیقه پیش ساخته شده — از 5 دقیقه کهنه‌تر است. پیش از ذخیره قیمت را با بازار بسنجید. |
+| B4 | `age.unknown` | in its place | The read’s age is not known. | سنِ خواندن معلوم نیست. |
+| B5 | `lots.line` | under the ceiling's line | Block 0.10 + 0.10 · journal 0.14 · applied: the journal’s (lower) | بلوک 0.10 + 0.10 · ژورنال 0.14 · اعمال‌شده: ژورنال (کمتر) |
+| B6 | `lots.applied` | B5's last word | the block’s · the journal’s (lower) · yours · none | بلوک · ژورنال (کمتر) · عدد خودتان · هیچ‌کدام |
+| B7 | `lots.oneTarget` | after B5 | Too small for two halves — one target (3602.20 not used) | حجم برای دو نیمه کم است — یک هدف (3602.20 به کار نرفت) |
+| B8 | `expiryMoved` | under «ساعت انقضا», at a save after the broker's midnight | The block’s expiry was for the broker’s day before — write a new time, or empty it. | انقضای بلوک برای روزِ قبلِ بروکر بود — زمان تازه بنویسید یا آن را خالی کنید. |
+
+**C. A paste that opens no form** — a toast; `client/features/scan/locale/` (`paste`). A paused day says its own approved line.
+
+| # | Key | English | Farsi |
+|---|---|---|---|
+| C1 | `said.NONE` | There is no «HAMRAH-PLAN» block on the clipboard | در کلیپ‌بورد بلوک «HAMRAH-PLAN» نیست |
+| C2 | `said.NOT_TODAY` | A pasted plan is today’s — open today’s page. | پلن چسبانده‌شده مال امروز است — صفحهٔ امروز را باز کنید. |
+| C3 | `said.NOT_READY` | The page has not read the account’s balance and symbols yet — paste again in a moment. | صفحه هنوز موجودی و نمادهای حساب را نخوانده است — چند لحظهٔ دیگر دوباره بچسبانید. |
+| C4 | `refused` | The block was not read — line 6: stop is missing | بلوک خوانده نشد — خط 6: stop نیامده است |
+| C5 | `said.OPENED` | The block is read — its plan form is open; nothing is saved. | بلوک خوانده شد — فرم پلنش باز است؛ چیزی ذخیره نشده. |
+
+C5 is said only after a paste that opened nothing, in place of its line.

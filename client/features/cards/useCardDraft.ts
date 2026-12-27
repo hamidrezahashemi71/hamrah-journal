@@ -64,6 +64,9 @@ export function forgetDraft(key: string): void {
   removeItem(key)
 }
 
+/** What a slot holds now, as typed; nothing when it is empty or unreadable — asked before a pasted plan's form opens (SCAN-2, D-1267). */
+export const draftValuesAt = (key: string): Readonly<Record<string, string>> => parseDraft(readItem(key))?.values ?? {}
+
 /**
  * What the form should tell the user about the draft it found.
  *

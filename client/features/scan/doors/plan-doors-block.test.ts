@@ -19,8 +19,8 @@ import { doorPressFor } from './press.ts'
  * Red-proofs, this file alone: a box ticked by the stored switch; the paste's box reading the folder's door.
  */
 const FOLDER = 'C:\\Forex Trading\\journal-exports\\plan-inbox'
-const NEVER: PlanDoorsView = { pastes: false, files: false, paste_consent_version: null, file_consent_version: null, enabled: { pastes: false, files: false }, folder: FOLDER }
-const BOTH: PlanDoorsView = { pastes: true, files: true, paste_consent_version: 1, file_consent_version: 1, enabled: { pastes: true, files: true }, folder: FOLDER }
+const NEVER: PlanDoorsView = { pastes: false, files: false, paste_consent_version: null, file_consent_version: null, enabled: { pastes: false, files: false }, login: '12345678', folder: FOLDER }
+const BOTH: PlanDoorsView = { pastes: true, files: true, paste_consent_version: 1, file_consent_version: 1, enabled: { pastes: true, files: true }, login: '12345678', folder: FOLDER }
 /** Both switches still on, under a line or a folder that is not today's. */
 const ASK_AGAIN: PlanDoorsView = { ...BOTH, enabled: { pastes: false, files: false } }
 const LANGUAGES = ['en', 'fa'] as const

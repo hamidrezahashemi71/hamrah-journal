@@ -33,6 +33,7 @@ export function planDoorRoutes({ db, exportRoot, journalRoots, now, sim }: { db:
       pastes: row?.pastes === 1, files: row?.files === 1,
       paste_consent_version: row?.paste_consent_version ?? null, file_consent_version: row?.file_consent_version ?? null,
       enabled: { pastes: !sim && pasteEnabledFor(db, account.id), files: !sim && fileDoorEnabledFor(db, account.id, folder) },
+      login: account.mt5_account_number === null ? null : String(account.mt5_account_number),
       folder,
     }
   }

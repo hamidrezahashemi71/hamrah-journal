@@ -7,6 +7,7 @@ import { CALCULATOR_WORDS } from '../calculator/locale/index.ts'
 import type { CardFormTarget } from '../cards/CardFormDialog.tsx'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 import { draftKey, draftSlot } from '../cards/draft.ts'
+import { keepsBlockDraft } from '../cards/index.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { forgetDraft } from '../cards/useCardDraft.ts'
 
@@ -39,6 +40,9 @@ import { forgetDraft } from '../cards/useCardDraft.ts'
  * a slot of its own, and each press empties it first: the numbers on screen are this calculation's, never the last
  * one's. What that costs is said plainly: a reload while this form is open does not bring it back, because nothing
  * reopens the calculator it came from.
+ *
+ * **A pasted plan block opens the same way, in a slot of its own** (SCAN-2, D-1267): what that slot holds is kept only when it
+ * is this very block's draft. It is no calculation: no «سناریوی دوم», no toast of the calculator's — its card opens unfolded.
  */
 const CALCULATOR_SLOT = 'calculator'
 
@@ -56,21 +60,24 @@ export function usePlanFromCalculator({ accountId, day, composing, compose, fold
   const words = useWords(CALCULATOR_WORDS)
   const say = useToast()
   const definition = kindFilledFrom('ORDER', 'opening')
-  const fromCalculator = composing?.mode === 'seeded'
+  const seeded = composing?.mode === 'seeded'
+  const fromCalculator = seeded && composing.slot === CALCULATOR_SLOT
 
   return {
     /** Absent when no kind takes a calculation: the calculator then shows no button. */
-    start: definition === null ? undefined : (seed: CardSeed): void => {
-      forgetDraft(draftKey(accountId, day, draftSlot(undefined, definition.id, CALCULATOR_SLOT)))
-      compose({ mode: 'seeded', kind: definition.id, seed, slot: CALCULATOR_SLOT })
+    start: definition === null ? undefined : (seed: CardSeed, slot = CALCULATOR_SLOT): void => {
+      const key = draftKey(accountId, day, draftSlot(undefined, definition.id, slot))
+      if (!keepsBlockDraft(key, seed.outside?.block_sha256)) forgetDraft(key)
+      compose({ mode: 'seeded', kind: definition.id, seed, slot })
     },
     /** Offered to the form as the new plan's alternative — only to a form this button opened. */
     suggested: fromCalculator ? lastPlan : null,
     /** A card was saved: remembered, and said, when it is this button's plan. */
     onSaved: (cardId: string): void => {
+      if (!seeded) return
+      folds?.setFolded(cardId, false)
       if (!fromCalculator) return
       setLastPlan(cardId)
-      folds?.setFolded(cardId, false)
       say({ key: 'calculator-plan', tone: 'success', text: words.planSaved })
     },
     /** The calculator closed: the sitting is over. */

@@ -1,11 +1,10 @@
 import { useState } from 'react'
 
-import type { Card } from '../../../../../../shared/schemas/card.ts'
 import { useWords } from '../../../../../app/locale/useWords.ts'
 import { RISK_WORDS } from '../../../risk/locale/index.ts'
 import type { PositionForm } from '../../../risk/PositionForm.tsx'
 import { PLAN_PARTS_WORDS } from './locale/index.ts'
-import { CLOSED, columnsOf, draftOf, fromDraft, isOpen, openedOn, openingState, problemsOf, shownOf, type PartsColumns, type PartsProblem, type PlanNow } from './targetTwo.ts'
+import { CLOSED, columnsOf, draftOf, fromDraft, isOpen, openedOn, openingState, problemsOf, shownOf, type PartsColumns, type PartsProblem, type PlanNow, type Saved } from './targetTwo.ts'
 
 export interface TargetTwo {
   readonly open: boolean
@@ -19,6 +18,8 @@ export interface TargetTwo {
   readonly remove: () => void
   readonly setTarget2: (text: string) => void
   readonly setPart1: (text: string) => void
+  /** The size's own rule moves it, not he (a pasted block's halves, D-1267): the caret stays, and a target he typed is kept. */
+  readonly hold: (to: { readonly symbol: string | null; readonly open: boolean; readonly part1: string | null }) => void
   readonly draftValues: Record<string, string>
   readonly baselineValues: Record<string, string>
   readonly restore: (values: Readonly<Record<string, string>>) => void
@@ -27,10 +28,10 @@ export interface TargetTwo {
 }
 
 /** **The second target's state on the plan form** (PLAN-PARTS-2, D-1236) — `targetTwo.ts` over the position beside it. */
-export function useTargetTwo(position: PositionForm, card: Card | undefined): TargetTwo {
+export function useTargetTwo(position: PositionForm, card: Saved | undefined, oneTarget = false): TargetTwo {
   const words = useWords(PLAN_PARTS_WORDS).refuse
   const risk = useWords(RISK_WORDS).refuse
-  const [first] = useState(() => openingState(card))
+  const [first] = useState(() => openingState(card, oneTarget))
   const [state, setState] = useState(first)
   const [pressed, setPressed] = useState<TargetTwo['pressed']>(null)
   const now: PlanNow = {
@@ -54,6 +55,7 @@ export function useTargetTwo(position: PositionForm, card: Card | undefined): Ta
     remove: () => { setState(CLOSED); setPressed('remove') },
     setTarget2: (target2) => { setState((was) => ({ ...was, target2 })) },
     setPart1: (part1) => { setState((was) => ({ ...was, part1 })) },
+    hold: (to) => { setState((was) => ({ ...was, ...to })) },
     draftValues: draftOf(state),
     baselineValues: draftOf(first),
     restore: (values) => { setState(fromDraft(values, first)) },

@@ -8,7 +8,7 @@ import { FILE_CONSENT_VERSION, PASTE_CONSENT_VERSION } from '../../shared/scan/d
 import type { PlanDoorsView } from '../../shared/scan/doors.ts'
 import { setAccountArchived } from '../repository/accounts.ts'
 import { getPlanDoors, setDoorSwitch } from '../repository/plan-door-accounts.ts'
-import { makeExportRoot, seedScanAccount } from '../test-support/scan-look.ts'
+import { LOGIN, makeExportRoot, seedScanAccount } from '../test-support/scan-look.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { planDoorRoutes } from './door-routes.ts'
 
@@ -46,7 +46,7 @@ const filesOn = (folder = inbox) => ({ door: 'files', on: true, consent_version:
 describe('GET /api/scan/accounts/:id/doors', () => {
   it('says both off with no consent, and the folder it would name — reading makes nothing', async () => {
     const { id } = seedScanAccount(temp.db)
-    expect(await get(id)).toEqual({ pastes: false, files: false, paste_consent_version: null, file_consent_version: null, enabled: { pastes: false, files: false }, folder: inbox })
+    expect(await get(id)).toEqual({ pastes: false, files: false, paste_consent_version: null, file_consent_version: null, enabled: { pastes: false, files: false }, login: String(LOGIN), folder: inbox })
     expect(getPlanDoors(temp.db, id)).toBeNull()
     expect(fs.existsSync(inbox)).toBe(false)
     expect((await app().request(`/api/scan/accounts/${crypto.randomUUID()}/doors`)).status).toBe(404)

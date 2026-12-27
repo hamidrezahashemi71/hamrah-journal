@@ -31,6 +31,11 @@ export { DELETE_WINDOW_MS } from './deletion/deletionWindow.ts'
 export { default as undoStripStyles } from './deletion/UndoDeleteStrip.module.css'
 /** Ctrl+K by the key's place (SEARCH-1 D7, D-1177) — read where the search page is opened from. */
 export { isSearchChord, SEARCH_CHORD_KEYS } from './keymap.ts'
+/** Whose a key or a paste on the page is — the keyboard map's own two questions; and the broker's clock now, as a new plan reads it (SCAN-2, D-1267). */
+export { isTypingIn, ownsKeys } from './keymap.ts'
+export { brokerNowOf } from './kinds/plan/fast/quickTimes.ts'
+/** Whether a slot holds this very block's own draft — asked before a pasted plan's form opens (SCAN-2, D-1267). */
+export { keepsBlockDraft } from './kinds/plan/outside/keptDraft.ts'
 /** «پلن سریع»'s way in, as the day's page builds it (FAST-PLAN-1, D-1213): the bar's icon, the slides' draft slot, and the account's one symbol. */
 export type { FastWayIn } from './FastWayInButton.tsx'
 export { draftKey, draftSlot, FAST_SLOT } from './draft.ts'

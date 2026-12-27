@@ -7,7 +7,7 @@ import type { CardSeed } from '../kinds/types.ts'
 import { cardHasPosition, shownPosition, valuesOf } from './positionRules.ts'
 import { resolveSymbol } from './symbol.ts'
 import type { Direction } from './types.ts'
-import { planRiskDefault, riskDefaultOf, type ProposedCeiling } from './defaultRisk.ts'
+import { newRiskDefault, type ProposedCeiling, type RiskDefault } from './defaultRisk.ts'
 import { useRiskDraft, type RiskForm } from './useRiskDraft.ts'
 
 /**
@@ -52,6 +52,8 @@ export interface PositionForm extends RiskForm {
    * (and, for a prop account, possible) balance.
    */
   readonly balanceKnown: boolean
+  /** What a new position on this symbol starts at now — a pasted block's lots are held under it (SCAN-2, D-1267). */
+  readonly riskDefault: RiskDefault
   /** The balance the percentage is measured against — the card's frozen one, else the current one. */
   readonly balanceMinor: number | null
   /** The boxes as raw text, for the card draft (D-065). */
@@ -127,8 +129,7 @@ export function usePositionForm({
    * was never true and that nobody chose.
    */
   const denominatorMinor = card?.balance_at_plan_minor ?? balanceMinor
-  const today = riskDefaultOf(instrument?.risk_per_trade_bp ?? null, accountRiskBp)
-  const riskDefault = ceilingOf === undefined || instrument === null ? today : planRiskDefault(today, ceilingOf(instrument.symbol), instrument.symbol, denominatorMinor)
+  const riskDefault = newRiskDefault(instrument, accountRiskBp, ceilingOf, denominatorMinor)
   const risk = useRiskDraft({ instrument, balanceMinor: denominatorMinor, card: opening, riskDefault })
 
   // What the boxes show — the draft's own values once there is a position, blanks before (D-120).
@@ -161,6 +162,7 @@ export function usePositionForm({
     riskFromSymbol: hasPosition && risk.riskFromSymbol,
     balanceKnown: denominatorMinor !== null,
     balanceMinor: denominatorMinor,
+    riskDefault,
     symbol,
     setSymbol: (next) => {
       // "—" is "no position on this card", not "a position with no instrument" — which would be
