@@ -113,6 +113,16 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > reach his number, today's page offers «پایان روز», and the end is his press. The scan file carries its symbol's ceiling
 > (schema 3). The four figures of it are the account's settings, in «قوانین روز».
 >
+> **And a plan the chat wrote can be brought in, by two doors, both off until he opens them** (SCAN-2, GATE 4b; the owner's
+> R1 to R7; D-1260 to D-1272; migration 0098). The chat writes one text block, «HAMRAH-PLAN» (`shared/scan/PLAN_BLOCK.md`), with this
+> account's own symbol names. **The paste:** Ctrl+V on today's page opens the plan form with the block's figures. **The folder:** a
+> file left in `<export root>\plan-inbox` becomes a row on today's page, and its press «ذخیره و ارسال…» saves the plan and opens its
+> send dialog. **Neither sends anything: an order goes only by his confirm in that dialog, through every gate.** A block is read
+> whole or refused with its line; its lots may lower the journal's size and never raise it; an old market read warns and refuses
+> nothing; the folder offers one block once; no file is written, moved or deleted, and the simulator has neither door. And «تمدید…»
+> on a plan MetaTrader ended by its time opens it again with a new time, and sends nothing. **Still out:** a send without his confirm, a
+> symbol alias, a block that sets a risk or a limit, a plan on another day, and a live order's time moved in place (GATE 4c).
+>
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
 >

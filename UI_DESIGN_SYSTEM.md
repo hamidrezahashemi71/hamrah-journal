@@ -1070,6 +1070,19 @@ Source: `client/features/plan-duplicate/DuplicateMenuItem.tsx`
   steps its type and its space down (`[data-nest]`), never what it offers.
 - Don't: a form; a send, or a send dialog, opened by it; an offer decided on the page.
 
+### «پلن از چت» — a plan written outside the journal, on the form and on a row (SCAN-2)
+Source: `client/features/scan/inbox/ReadyRows.tsx`, `client/features/cards/kinds/plan/ready/ReadyPlan.tsx`, `client/features/cards/kinds/plan/outside/OutsideLine.tsx`
+- **On the form a block opened** (D-1267), at its top until it is saved: two small lines, where the figures came from and how old the
+  read behind them is **now**. Over five minutes, or once the block's expiry has passed, the line is in the warning colour, in
+  words; nothing is shut by either. Under the ceiling's line, the three sizes in one line: the block's, the journal's, whose is applied.
+- **The row** (D-1271), on today's page only, over the day's cards, the newest three of the folder and «و N پلن دیگر» under them:
+  the title and the symbol, side and lots; the prices as the folded plan's pair draws them; the play and the expiry on the broker's
+  clock; the two halves when there are two; the structural cancel with its reason, the invalidation and the notes; then
+  the lines the form has. The grade the rules give and the plan's own risk percent are saved and not drawn (the owner's to rule).
+  Three presses at `sm`: «ذخیره و ارسال…» primary, «باز کردن در فرم» secondary, «کنار گذاشتن» ghost. A shut press stays in the Tab order (`aria-disabled`) and its reason is a line of the row, named by `aria-describedby`.
+- **In Settings → «حساب»**, under the folder's switch while it is on: the folder, today's counts and the last refusal, in the hint's look.
+- Don't: a send from the row; a reason only in a tooltip; a count, a badge or a sound for a new file; a row while the switch is off.
+
 ### «تریگر زد» — a prep plan's send waits for its trigger (UX-8 A2)
 Source: `client/features/plan-trigger/TriggerPress.tsx`, `client/features/plan-trigger/trigger.ts`
 - On an open plan made from a prep level and not yet stamped, a secondary `sm` «تریگر زد» stands where «ارسال» would —

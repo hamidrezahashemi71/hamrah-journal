@@ -7041,3 +7041,46 @@ C5 is said only after a paste that opened nothing, in place of its line.
 | D9 | `dealsUnread` | in the box | Today’s deals have not been read since the order ended. Try again in a moment. | معامله‌های امروز بعد از پایان سفارش هنوز خوانده نشده‌اند. چند لحظه بعد دوباره بزنید. |
 | D10 | `sendByHand` | a toast, when the send dialog did not open | The plan is open again. Send it from its own button on the card. | پلن دوباره باز شد. از دکمهٔ ارسال روی کارت بفرستید. |
 | D11 | `plan_extended` | the card's history | Extended (broker): 12:45 | تمدید (بروکر): 12:45 |
+
+## 190. SCAN-2 — «پلن آماده از چت»: the plan folder’s row, its lines and its refusals (D-1270, D-1271) — **PROPOSED**, awaiting the owner
+
+**A. Three more refusals of a block** — `shared/scan/plan-block-refusal.ts`, said as §189 A’s; written on the folder’s last-refused line.
+
+| # | English | Farsi |
+|---|---|---|
+| A1 | not UTF-8 text | فایل متنِ UTF-8 نیست |
+| A2 | holds no HAMRAH-PLAN block | در فایل بلوک «HAMRAH-PLAN» نیست |
+| A3 | left half written (it has no END) | فایل نیمه‌کاره ماند (END ندارد) |
+
+**B. On the plan form and at its save** — `client/features/cards/kinds/plan/outside/locale/`.
+
+| # | English | Farsi |
+|---|---|---|
+| B1 | The block’s expiry has passed. The plan can still be saved — write a new time before you send it. | زمان انقضای بلوک گذشته است. پلن هنوز ذخیره می‌شود — پیش از ارسال زمان تازه بنویسید. |
+| B2 | A plan of this file is already saved, so nothing more was saved — look for its card on the day’s page. | پلنِ این فایل قبلاً ذخیره شده و چیز دیگری ذخیره نشد — کارتش را در صفحهٔ روز ببینید. |
+| B3 | This plan file is no longer ready on this account — nothing was saved. | این فایل پلن دیگر روی این حساب آماده نیست — چیزی ذخیره نشد. |
+
+**C. The ready row on today’s page** — `client/features/scan/locale/` (`inbox`) and `client/features/cards/kinds/plan/ready/locale/`.
+
+| # | English | Farsi |
+|---|---|---|
+| C1 | Plan ready from the chat | پلن آماده از چت |
+| C2 | Save and send… | ذخیره و ارسال… |
+| C3 | Save (where the account does not send from the journal) | ذخیره |
+| C4 | Open in the form | باز کردن در فرم |
+| C5 | Set aside | کنار گذاشتن |
+| C6 | This plan’s expiry has passed. | زمان انقضای این پلن گذشته است. |
+| C7 | It was not set aside — press again. | کنار گذاشته نشد — دوباره بزنید. |
+| C8 | and 2 more | و 2 پلن دیگر |
+| C9 | SP2L · expires 11:30 broker | SP2L · انقضا 11:30 بروکر |
+| C10 | SP2L · no expiry | SP2L · بدون انقضا |
+
+**D. Settings → «حساب», under the folder’s switch** — `client/features/scan/locale/` (`inbox`).
+
+| # | English | Farsi |
+|---|---|---|
+| D1 | Folder: C:\…\plan-inbox · today: 2 ready, 1 taken, 3 refused | پوشه: C:\…\plan-inbox · امروز: 2 آماده، 1 گرفته‌شده، 3 ردشده |
+| D2 | Last refused: plan-20261227-101500-XAUUSD.txt — line 6: stop is missing | آخرین ردشده: plan-20261227-101500-XAUUSD.txt — خط 6: stop نیامده است |
+| D3 | The plan folder holds more than 500 files, so none is read — move the old ones. | پوشهٔ ورودی بیش از 500 فایل دارد — فایل‌های قدیمی را جابه‌جا کنید. |
+| D4 | The broker’s clock has not been measured today, so no plan file is read yet. | ساعت بروکر امروز هنوز سنجیده نشده، پس هنوز هیچ فایل پلنی خوانده نمی‌شود. |
+| D5 | This account has no MetaTrader login yet, so no plan file can be its own. | این حساب هنوز لاگین متاتریدر ندارد، پس هیچ فایل پلنی مال آن نیست. |
