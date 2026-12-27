@@ -3,11 +3,13 @@ import type { Hono } from 'hono'
 import type { Db } from '../db/connection.ts'
 import { DEFAULT_DATA_ROOT, servedJournalRootsHere } from '../db/paths.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
+import { createAppLanguageStore } from '../live/app-language.ts'
 import type { GuardListener } from '../live/guard-listener.ts'
 import type { Instance } from '../sim/instance.ts'
 import { createOhlcBarsSource } from '../terminal/bars-source.ts'
 import { createQuoteSource } from '../terminal/quote-source.ts'
 import { planDoorRoutes } from './door-routes.ts'
+import { inboxRoutes } from './inbox-routes.ts'
 import { createScanListener } from './listener.ts'
 import { SCAN_PATH, scanRoutes } from './routes.ts'
 
@@ -38,9 +40,12 @@ export function mountScan({ app, db, dataRoot, exportRoot, connectorUrl, calenda
   const journalRoots = [dataRoot, DEFAULT_DATA_ROOT, ...servedJournalRootsHere()]
   app.route(SCAN_PATH, scanRoutes({ db, exportRoot, journalRoots, now: () => new Date(), sim: instance === 'SIM' }))
   app.route(SCAN_PATH, planDoorRoutes({ db, exportRoot, journalRoots, now: () => new Date(), sim: instance === 'SIM' }))
+  app.route(SCAN_PATH, inboxRoutes({ db, exportRoot, journalRoots, now: () => new Date(), sim: instance === 'SIM' }))
   const listener = createScanListener({
     db, exportRoot, journalRoots, calendar, sim: instance === 'SIM',
     quotes: createQuoteSource(connectorUrl, undefined, QUOTE_BOUND_MS), bars: createOhlcBarsSource(connectorUrl, undefined, BARS_BOUND_MS),
+    // A store of its own each time: the page's writes go through another, and a store keeps what it first read.
+    language: () => createAppLanguageStore(dataRoot).read(),
     clock: () => Date.now(), report: (cause) => { console.error('scan: a look failed —', cause) }, log: (line) => { console.log(line) },
   })
   return { listener }

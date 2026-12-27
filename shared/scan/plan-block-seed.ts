@@ -59,7 +59,14 @@ export type SeedRead =
 
 /** One refusal ends the reading, from wherever it is found; it never leaves this file. */
 class Refused extends Error {
-  constructor(readonly line: number, readonly why: RefusedWhy) { super(why.why) }
+  readonly line: number
+  readonly why: RefusedWhy
+  // In the body, not as parameter properties: Node runs this file with its types stripped only (`server/http/listen.ts`).
+  constructor(line: number, why: RefusedWhy) {
+    super(why.why)
+    this.line = line
+    this.why = why
+  }
 }
 
 export function seedOfBlock(block: PlanBlock, facts: BlockFacts): SeedRead {
@@ -174,7 +181,15 @@ function markerOf({ version, sha256, values }: PlanBlock, { brokerNow, seenAt }:
     m1_closed_broker: values.m1_closed_broker?.value ?? null,
     m5_closed_broker: values.m5_closed_broker?.value ?? null,
     chat_clock: values.chat_clock?.value ?? null,
-    age_seconds: read === null || brokerNow === null ? null : brokerNow - unixOf(read),
+    age_seconds: ageAt(read, brokerNow),
     seen_at: seenAt,
   }
 }
+
+const ageAt = (read: string | null, brokerNow: number | null): number | null => (read === null || brokerNow === null ? null : brokerNow - unixOf(read))
+
+/** The marker's own age rule, for a file's row, which is written before any plan is made of it (`server/scan/inbox.ts`). */
+export const ageOfBlock = (block: PlanBlock, brokerNow: number): number | null => ageAt(block.values.read_written_broker?.value ?? null, brokerNow)
+
+/** The block's expiry on the broker's clock; null when it names none. */
+export const expiryUnixOf = ({ values }: PlanBlock): number | null => (values.expiry_broker === undefined ? null : unixOf(values.expiry_broker.value))

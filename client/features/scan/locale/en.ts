@@ -46,7 +46,7 @@ const en = {
       NO_FOLDER: 'There is no folder plan files may be read from now, so it cannot be switched on.',
     },
   },
-  /** Ctrl+V on a day's page (SCAN-2, D-1267) — `FARSI_COPY_REVIEW.md` §189 C, PROPOSED. A refusal's own sentence is `plan-block-refusal.ts`'s. */
+  /** Ctrl+V on a day's page (SCAN-2, D-1267) — `FARSI_COPY_REVIEW.md` §189 C, APPROVED 2026-12-27. A refusal's own sentence is `plan-block-refusal.ts`'s. */
   paste: {
     said: {
       NONE: (): ReactNode => sentence('There is no «', ltr('HAMRAH-PLAN'), '» block on the clipboard'),

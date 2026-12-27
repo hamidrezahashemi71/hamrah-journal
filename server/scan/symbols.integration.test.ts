@@ -77,7 +77,7 @@ function rig() {
         return answer.state === 'present' ? { ...answer, snapshot: { ...answer.snapshot, symbol, price_scale: scaleOf(symbol) } } : answer
       }),
     },
-    clock: () => clock.nowMs, report: (cause) => reported.push(cause), log: () => undefined,
+    language: () => 'fa', clock: () => clock.nowMs, report: (cause) => reported.push(cause), log: () => undefined,
   })
   vi.spyOn(fs.promises, 'rename').mockImplementation(async (from, to) => {
     order.push(path.basename(String(to)))

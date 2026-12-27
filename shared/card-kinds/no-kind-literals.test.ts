@@ -63,6 +63,7 @@ const HOMONYMS: readonly { readonly path: string; readonly text: string; readonl
   { path: 'shared/scan/schema.ts', text: 'LIVE', is: 'the market snapshot file’s status (SCAN-1): MetaTrader on this login, against NOT_CONNECTED and ENDED' },
   { path: 'shared/scan/state.ts', text: 'LIVE', is: 'the market snapshot file’s status, as the composer writes it' },
   { path: 'shared/scan/plan-block.ts', text: 'HAMRAH-PLAN', is: 'the same header line, as the reader looks for it' },
+  { path: 'shared/scan/plan-block-refusal.ts', text: 'HAMRAH-PLAN', is: 'the header line a file of the plan folder is refused for not having (SCAN-2, D-1270)' },
   { path: 'client/features/scan/locale/en.ts', text: 'HAMRAH-PLAN', is: 'the header line of a block copied from the chat (SCAN-2), as his consent line names it' },
   { path: 'client/features/scan/locale/fa.ts', text: 'HAMRAH-PLAN', is: 'the header line of a block copied from the chat (SCAN-2), as his consent line names it' },
 ]

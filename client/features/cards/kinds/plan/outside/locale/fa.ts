@@ -4,7 +4,7 @@ import { ltr, sentence } from '../../../../../../app/locale/isolate.ts'
 import type { Words } from '../../../../../../app/locale/words.ts'
 import type en from './en.ts'
 
-/** `FARSI_COPY_REVIEW.md` §189 B — PROPOSED. */
+/** `FARSI_COPY_REVIEW.md` §189 B — APPROVED 2026-12-27; B4 in his own wording. */
 const fa: Words<typeof en> = {
   from: 'این عددها از بلوکِ چت آمده‌اند — پیش از ذخیره یکی‌یکی ببینید.',
   age: {
@@ -12,7 +12,7 @@ const fa: Words<typeof en> = {
     stale: (minutes: string, limit: string): ReactNode => sentence(
       'از خواندنِ بازارِ ', ltr(minutes), ' دقیقه پیش ساخته شده — از ', ltr(limit), ' دقیقه کهنه‌تر است. پیش از ذخیره قیمت را با بازار بسنجید.',
     ),
-    unknown: 'سنِ خواندن معلوم نیست.',
+    unknown: 'زمان خواندن بازار معلوم نیست.',
   },
   lots: {
     line: (block: string, journal: string, which: string): ReactNode => sentence('بلوک ', ltr(block), ' · ژورنال ', ltr(journal), ' · اعمال‌شده: ', which),

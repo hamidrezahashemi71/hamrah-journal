@@ -1,5 +1,5 @@
 /**
- * **«تمدید…» on a plan whose order ended by its time** (SCAN-2, D-1268) — `FARSI_COPY_REVIEW.md` §189 D, PROPOSED: the press, its one
+ * **«تمدید…» on a plan whose order ended by its time** (SCAN-2, D-1268) — `FARSI_COPY_REVIEW.md` §189 D, APPROVED 2026-12-27: the press, its one
  * box, and what the server says when it may not. Its file beside `en.ts`, in `plan-executor`'s table as `extend`.
  */
 const extend = {

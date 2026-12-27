@@ -191,7 +191,7 @@ describe('the snapshot never holds', () => {
     const reported: unknown[] = []
     const listener = createScanListener({
       db: temp.db, exportRoot: exportRoot.root, journalRoots: [temp.dataRoot], quotes: quoteStub(), bars: barsStub(), calendar: { of: () => null }, sim: false,
-      clock: () => NOW_MS, report: (cause) => reported.push(cause), log: () => undefined,
+      language: () => 'fa', clock: () => NOW_MS, report: (cause) => reported.push(cause), log: () => undefined,
     })
     const account = getAccount(temp.db, accountId)
     if (account === null) throw new Error('the seeded account is gone')

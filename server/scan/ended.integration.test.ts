@@ -59,7 +59,7 @@ function rig() {
   const clock = { nowMs: NOW_MS }
   const listener = createScanListener({
     db: temp.db, exportRoot: exportRoot.root, journalRoots: [temp.dataRoot], quotes, bars, calendar: { of: () => null }, sim: false,
-    clock: () => clock.nowMs, report: (cause) => reported.push(cause), log: () => undefined,
+    language: () => 'fa', clock: () => clock.nowMs, report: (cause) => reported.push(cause), log: () => undefined,
   })
   const tick = async (atMs: number, status: GuardStatus = watching(account, new Date(atMs - 2_000).toISOString()), live: LastSnapshot | null = snapshotOf(LOGIN, atMs - 2_000)): Promise<void> => {
     clock.nowMs = atMs

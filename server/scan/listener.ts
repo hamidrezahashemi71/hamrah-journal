@@ -1,4 +1,5 @@
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
+import type { AppLanguage } from '../../shared/schemas/telegram-settings.ts'
 import type { Db } from '../db/connection.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import type { GuardListener, GuardSeen } from '../live/guard-listener.ts'
@@ -7,6 +8,7 @@ import type { OhlcBarsSource } from '../terminal/bars-source.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
 import { endOthers, fillNotEnded, type LookDay } from './ended.ts'
 import { judgeFolder, readyFolder, ScanFolderRefused } from './files.ts'
+import { createInboxReader } from './inbox.ts'
 import { writeTarget, type Target } from './look.ts'
 import { freshMemory, type ScanIo } from './memory.ts'
 import { notWatched } from './window.ts'
@@ -30,6 +32,8 @@ export interface ScanListenerDeps {
   readonly calendar: CalendarSource
   readonly sim: boolean
   readonly clock: () => number
+  /** The app's language, for the plan folder's refusals. */
+  readonly language: () => AppLanguage
   readonly report: (cause: unknown) => void
   readonly log: (line: string) => void
 }
@@ -52,6 +56,7 @@ export function createScanListener(deps: ScanListenerDeps): ScanListener {
     said.add(line)
     deps.log(line)
   }
+  const inbox = createInboxReader({ db: deps.db, exportRoot: deps.exportRoot, journalRoots: deps.journalRoots, sim: deps.sim, language: deps.language, report: deps.report, log: logOnce })
   let filled = false
   let running: Promise<void> | null = null
   let lastWatched: { readonly accountId: string; readonly login: number } | null = null
@@ -102,6 +107,7 @@ export function createScanListener(deps: ScanListenerDeps): ScanListener {
   return {
     afterGuard(now, seen) {
       if (deps.sim || seen.status.state === 'off') return
+      inbox.look(now) // «پلن از چت»'s folder: its own switch, its own look, nothing of MetaTrader's (D-1270)
       const anyOn = listAllScanAccounts(deps.db).some((row) => row.writes === 1)
       if (running !== null) return
       if (filled && memory.notEnded.size === 0 && !anyOn) return
@@ -109,7 +115,7 @@ export function createScanListener(deps: ScanListenerDeps): ScanListener {
         running = null
       })
     },
-    idle: () => running ?? Promise.resolve(),
+    idle: async () => { await Promise.all([running, inbox.idle()]) },
   }
 }
 

@@ -39,7 +39,7 @@ const fa: Words<typeof en> = {
       NO_FOLDER: 'اکنون پوشه‌ای نیست که فایل‌های پلن از آن خوانده شود، پس روشن نمی‌شود.',
     },
   },
-  // §189 C (SCAN-2, D-1267) — PROPOSED.
+  // §189 C (SCAN-2, D-1267) — APPROVED 2026-12-27.
   paste: {
     said: {
       NONE: (): ReactNode => sentence('در کلیپ‌بورد بلوک «', ltr('HAMRAH-PLAN'), '» نیست'),

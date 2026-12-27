@@ -115,22 +115,35 @@ export function plainFileExists(folder: string, name: string): boolean {
  * file looked at, or is longer than the cap. The cap is applied to what the OPENED handle gives, never to a stat's size.
  */
 export async function readCapped(folder: string, name: string): Promise<Buffer | null> {
-  const file = path.join(folder, ownName(name))
+  const read = await readPlain(folder, ownName(name), READ_CAP_BYTES)
+  if (read !== null && read.bytes.length > READ_CAP_BYTES) throw new ScanFolderRefused(`refused: ${name} is larger than ${String(READ_CAP_BYTES)} bytes`)
+  return read?.bytes ?? null
+}
+
+/** A file's bytes with the size and time the OPENED handle gave before they were read. One byte past the cap: it was longer. */
+export interface PlainRead {
+  readonly bytes: Buffer
+  readonly size_bytes: number
+  readonly mtime_ms: number
+}
+
+/** The reading itself, for a name its caller has already judged to be one of its folder's (`ownName`, the plan files' own pattern). */
+export async function readPlain(folder: string, name: string, cap: number): Promise<PlainRead | null> {
+  const file = path.join(folder, name)
   const looked = plainOrAbsent(file)
   if (looked === null) return null
   const handle = await fs.promises.open(file, 'r')
   try {
     const opened = await handle.stat()
     if (!opened.isFile() || opened.ino !== looked.ino || opened.dev !== looked.dev) throw new ScanFolderRefused(`refused: ${name} changed while it was opened`)
-    const buffer = Buffer.alloc(READ_CAP_BYTES + 1)
+    const buffer = Buffer.alloc(cap + 1)
     let length = 0
-    for (;;) {
+    while (length <= cap) {
       const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length)
       if (bytesRead === 0) break
       length += bytesRead
-      if (length > READ_CAP_BYTES) throw new ScanFolderRefused(`refused: ${name} is larger than ${String(READ_CAP_BYTES)} bytes`)
     }
-    return buffer.subarray(0, length)
+    return { bytes: buffer.subarray(0, length), size_bytes: opened.size, mtime_ms: Math.trunc(opened.mtimeMs) }
   } finally {
     await handle.close()
   }

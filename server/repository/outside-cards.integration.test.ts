@@ -4,9 +4,11 @@ import { CreateCardInputSchema } from '../../shared/schemas/card-input.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { PlanInboxRow } from '../../shared/schemas/plan-inbox.ts'
 import { createApp } from '../http/app.ts'
+import { startPause } from '../http/day-pause.ts'
 import { makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
-import { createAccount } from './accounts.ts'
+import { createAccount, getAccount } from './accounts.ts'
+import { recordOffset } from './broker-clock-offsets.ts'
 import { BY_OWNER } from './card-revisions.ts'
 import { createCard } from './cards.ts'
 import { listAllOutsideCards, OutsideRefused, recordOutsideCard } from './outside-cards.ts'
@@ -18,7 +20,7 @@ import { InboxRefused, listAllInboxRows, putBackInboxRow, takeInboxRow } from '.
  * card with no marker is written exactly as it always was, and answers the same.
  *
  * Red-proofs, this file alone: `takeInboxRow` outside the transaction (the plan's red-proof 14); the account or the block left
- * out of its WHERE; the kind not asked; the marker left in the card's own input.
+ * out of its WHERE; a pasted block that leaves its file ready; the kind not asked; the marker left in the card's own input.
  */
 const DAY = '2026-12-27'
 const AT = '2026-12-27T12:00:00+03:30'
@@ -87,19 +89,52 @@ describe('a plan with the marker', () => {
     expect(listAllOutsideCards(temp.db)).toEqual([{ card_id: card.id, source: 'PLAN_FILE', format_version: 2, block_sha256: SHA, seen_at: SEEN, ...CLOCKS }])
   })
 
+  it('from the folder: its age and its first read are the file’s row’s, whatever the page says', async () => {
+    ready()
+    expect((await plan({ outside: { ...FILED, ...CLOCKS, age_seconds: 9, seen_at: AT.replace('12:00:00+03:30', '08:45:00.000Z') } })).status).toBe(201)
+    expect(listAllOutsideCards(temp.db)).toMatchObject([{ age_seconds: 75, seen_at: SEEN }])
+  })
+
+  it('from a file that lapsed while its plan was open in the form: taken all the same (his ruling 3)', async () => {
+    ready({ state: 'LAPSED' })
+    expect((await plan({ outside: FILED })).status).toBe(400) // the row has an age, and this marker no read it was measured from
+    expect((await plan({ outside: { ...FILED, ...CLOCKS } })).status).toBe(201)
+    expect(listAllInboxRows(temp.db)).toMatchObject([{ state: 'TAKEN' }])
+  })
+
+  it('pasted, while the same block is ready in the folder: that file is taken by it — of this account alone', async () => {
+    const row = ready()
+    ready({ file_name: 'plan-20261227-100500-XAUUSD.txt', account_id: other })
+    const card = (await (await plan({ outside: { ...PASTED, ...CLOCKS } })).json()) as Card
+    expect(listAllInboxRows(temp.db)).toMatchObject([{ ...row, state: 'TAKEN', card_id: card.id }, { state: 'READY', card_id: null }])
+  })
+
+  it('from a file a plan was already saved from — its first answer lost: 409, said as such, and nothing more is written', async () => {
+    ready({ age_seconds: null })
+    expect((await plan({ outside: FILED })).status).toBe(201)
+    const before = everything()
+    const again = await plan({ outside: FILED })
+    expect([again.status, await again.json()]).toEqual([409, expect.objectContaining({ refused: 'INBOX_TAKEN' })])
+    expect(everything()).toEqual(before)
+    // A pause begun since does not stand in its place: he would not be told that the plan exists.
+    recordOffset(temp.db, { account_id: accountId, login: 53_196_379, broker_day: DAY, offset_minutes: 120, measured_at: AT })
+    const account = getAccount(temp.db, accountId)
+    expect(account !== null && 'pause' in startPause(temp.db, account, { until: 'resumed' }, new Date(AT), () => crypto.randomUUID())).toBe(true)
+    expect(await (await plan({ outside: FILED })).json()).toMatchObject({ refused: 'INBOX_TAKEN' })
+    expect(await (await plan({ outside: { ...FILED, block_sha256: 'd4'.repeat(32) } })).json()).toMatchObject({ refused: 'PAUSED' })
+  })
+
   it.each([
     ['is not there', () => undefined],
     ['is another account’s', () => { ready({ account_id: other }) }],
     ['holds another block now', () => { ready({ block_sha256: 'd4'.repeat(32) }) }],
     ['was set aside', () => { ready({ state: 'DISMISSED' }) }],
-    ['has lapsed', () => { ready({ state: 'LAPSED' }) }],
-    ['was taken already', () => { ready({ state: 'TAKEN' }) }],
-  ])('from a file that %s: 400, and nothing at all is written', async (_name, arrange) => {
+    ['was taken with another block', () => { ready({ state: 'TAKEN', block_sha256: 'd4'.repeat(32) }) }],
+  ])('from a file that %s: 409, and nothing at all is written', async (_name, arrange) => {
     arrange()
     const before = everything()
     const response = await plan({ outside: FILED })
-    expect(response.status).toBe(400)
-    expect(await response.text()).toContain('not ready')
+    expect([response.status, await response.json()]).toEqual([409, expect.objectContaining({ refused: 'INBOX_GONE' })])
     expect(everything()).toEqual(before)
   })
 
@@ -153,7 +188,7 @@ describe('the marker is refused, with nothing written', () => {
     expect(() => recordOutsideCard(temp.db, note, marker)).toThrow(OutsideRefused)
     recordOutsideCard(temp.db, made, marker)
     expect(() => recordOutsideCard(temp.db, made, marker)).toThrow('UNIQUE')
-    expect(() => { takeInboxRow(temp.db, { file: FILE, blockSha: SHA, card: made }) }).toThrow(InboxRefused)
+    expect(() => { takeInboxRow(temp.db, { blockSha: SHA, card: made }) }).toThrow(InboxRefused)
     expect(listAllOutsideCards(temp.db)).toHaveLength(1)
   })
 })

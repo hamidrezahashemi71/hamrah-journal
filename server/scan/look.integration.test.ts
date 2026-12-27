@@ -54,7 +54,7 @@ function rig({ sim = false }: { sim?: boolean } = {}) {
   const clock = { nowMs: NOW_MS }
   const listener = createScanListener({
     db: temp.db, exportRoot: exportRoot.root, journalRoots: [temp.dataRoot], quotes, bars, calendar: { of: () => null }, sim,
-    clock: () => clock.nowMs, report: (cause) => reported.push(cause), log: () => undefined,
+    language: () => 'fa', clock: () => clock.nowMs, report: (cause) => reported.push(cause), log: () => undefined,
   })
   vi.spyOn(fs.promises, 'rename').mockImplementation(async (from, to) => {
     order.push(path.basename(String(to)))

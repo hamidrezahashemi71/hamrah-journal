@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 /**
  * **What the `scan` module can reach — read from its source** (SCAN-1 commit 4, D-1194; the plan's §6 and H7): no delete of
  * any kind, no fetch of its own (the connector's readers only), no SQL of its own (core's repository only, and
- * `setScanSwitch` and `setDoorSwitch` the two writers it calls), no timer, no `'LIVE'` spelled for a status (the schema's own name is imported,
+ * the switches' two writers and the plan folder's four the only ones it calls), no timer, no `'LIVE'` spelled for a status (the schema's own name is imported,
  * finding 5) — and exactly these imports, so a secret store, a picture, the executor's writers, the client or another
  * module is never one edit away. A new import is added here on purpose, or the test says no.
  *
@@ -24,22 +24,23 @@ const importsOf = (text: string): { names: string[]; from: string }[] =>
 /** Every import of the module from outside it — the whole of what it reaches. */
 const ALLOWED = new Set([
   '@hono/zod-validator', 'hono', 'node:fs', 'node:path', 'zod',
-  '../../shared/broker-clock.ts', '../../shared/day-context/alignment.ts', '../../shared/day-pause/rule.ts', '../../shared/instrument-definition.ts', '../../shared/live-guard/status.ts',
+  '../../shared/broker-clock.ts', '../../shared/broker-day.ts', '../../shared/day-context/alignment.ts', '../../shared/day-pause/rule.ts', '../../shared/instrument-definition.ts', '../../shared/live-guard/status.ts',
   '../../shared/market-closed.ts', '../../shared/modules/areas/scan.ts', '../../shared/news/news-alerts.ts', '../../shared/plan-cancel.ts',
   '../../shared/price.ts', '../../shared/quote.ts', '../../shared/scan/bars-csv.ts', '../../shared/scan/bars.ts', '../../shared/scan/consent.ts', '../../shared/scan/door-consent.ts', '../../shared/scan/doors.ts',
-  '../../shared/scan/facts.ts', '../../shared/scan/format-doc.ts', '../../shared/scan/schema.ts', '../../shared/scan/state.ts',
+  '../../shared/scan/facts.ts', '../../shared/scan/format-doc.ts', '../../shared/scan/inbox.ts', '../../shared/scan/outside-text.ts',
+  '../../shared/scan/plan-block.ts', '../../shared/scan/plan-block-refusal.ts', '../../shared/scan/plan-block-seed.ts', '../../shared/scan/schema.ts', '../../shared/scan/state.ts',
   '../../shared/scan/switch.ts', '../../shared/scan/units.ts', '../../shared/schemas/account.ts', '../../shared/schemas/card.ts',
-  '../../shared/schemas/executor-order.ts', '../../shared/schemas/live.ts', '../../shared/schemas/plan-parts.ts', '../../shared/schemas/primitives.ts', '../../shared/schemas/scan-account.ts',
-  '../../shared/schemas/setup.ts',
+  '../../shared/schemas/executor-order.ts', '../../shared/schemas/live.ts', '../../shared/schemas/plan-inbox.ts', '../../shared/schemas/plan-parts.ts', '../../shared/schemas/primitives.ts', '../../shared/schemas/scan-account.ts',
+  '../../shared/schemas/setup.ts', '../../shared/schemas/telegram-settings.ts',
   '../db/connection.ts', '../db/e2e-root.ts', '../db/paths.ts',
   '../domain/day-export/trade-rows.ts', '../domain/day-review/facts.ts', '../domain/day-review/input.ts',
   '../export/journal-folder.ts',
   '../http/account-broker-day.ts', '../http/day-review-input.ts', '../http/day-rules-today.ts',
-  '../live/calendar-source.ts', '../live/guard-listener.ts', '../live/last-positions.ts', '../live/news-day.ts', '../live/news.ts',
+  '../live/app-language.ts', '../live/calendar-source.ts', '../live/guard-listener.ts', '../live/last-positions.ts', '../live/news-day.ts', '../live/news.ts',
   '../plan-lapse/pass.ts',
   '../repository/accounts.ts', '../repository/card-refs.ts', '../repository/cards.ts', '../repository/context-proposals.ts', '../repository/day-contexts.ts',
   '../repository/executor-orders.ts', '../repository/instruments.ts', '../repository/latest-symbol.ts', '../repository/open-plans.ts',
-  '../repository/plan-door-accounts.ts', '../repository/prep.ts', '../repository/scan-accounts.ts', '../repository/setup-history.ts', '../repository/setups.ts',
+  '../repository/plan-door-accounts.ts', '../repository/plan-inbox.ts', '../repository/prep.ts', '../repository/scan-accounts.ts', '../repository/setup-history.ts', '../repository/setups.ts',
   '../repository/signal-plans.ts', '../repository/signals.ts',
   '../sim/instance.ts', '../terminal/bars-source.ts', '../terminal/quote-source.ts',
 ])
@@ -49,8 +50,8 @@ const ALLOWED = new Set([
  * once, in `files.ts`; any other truncate, by a name or a handle, is a delete.
  */
 const OWN_TMP_EMPTIED = 'await handle.truncate(0)'
-/** A repository function it calls is a read — `setScanSwitch` and `setDoorSwitch`, the switches' own writers, the two exceptions. */
-const READ_NAME = /^(get|list|is|refsOf|positionRefsOf|accountBoundTo|daySymbolFor|plansOfSignals|setScanSwitch$|setDoorSwitch$)/
+/** A repository function it calls is a read, but for the switches' own writers and those of the plan folder's rows (D-1270). */
+const READ_NAME = /^(get|list|is|refsOf|positionRefsOf|accountBoundTo|daySymbolFor|plansOfSignals|setScanSwitch$|setDoorSwitch$|offererOf$|recordInboxRow$|replaceInboxRow$|stampInboxRow$|lapseInboxRow$|dismissInboxRow$)/
 
 describe('the scan module reaches', () => {
   it('its sources are there to read', () => {

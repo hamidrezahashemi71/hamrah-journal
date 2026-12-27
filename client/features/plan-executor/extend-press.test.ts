@@ -35,6 +35,10 @@ const line = (end: PlanEnd = END, orders: readonly ExecutorOrder[] = [EXPIRED], 
 beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-10-12T09:00:00.000Z') }) })
 afterEach(() => { vi.useRealTimers() })
 
+it('says a day with no time left in his own words (§189 D7)', () => {
+  expect(fa.extend.noRoom).toBe('از روز بروکر دیگر زمانی برای سفارش نمانده است.')
+})
+
 describe('«تمدید…» on the order’s line', () => {
   it('is offered on a plan its order’s time ended, closed or still open', () => {
     expect(line()).toContain('data-executor-extend')

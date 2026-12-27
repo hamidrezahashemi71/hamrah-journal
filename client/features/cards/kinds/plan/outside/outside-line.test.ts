@@ -37,6 +37,7 @@ describe('where the figures came from, and their age', () => {
   it('says it is not known when it is not', () => {
     expect(text(line(null))).toContain('The read’s age is not known.')
     expect(line(null)).toContain('data-outside-age="unknown"')
+    expect(text(line(null, 'fa'))).toContain('زمان خواندن بازار معلوم نیست.')
   })
 })
 

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { brokerMidnight } from '../broker-day.ts'
 import { CardOutsideSchema } from '../schemas/card-outside.ts'
 import { readPlanBlock } from './plan-block.ts'
-import { seedOfBlock, type BlockFacts, type SeedRead } from './plan-block-seed.ts'
+import { refusalLine } from './plan-block-refusal.ts'
+import { ageOfBlock, expiryUnixOf, seedOfBlock, type BlockFacts, type SeedRead } from './plan-block-seed.ts'
 
 /**
  * A read block against the journal's facts (SCAN-2, D-1264, D-1266). Red-proofs, against this file alone: the age worked out from
@@ -73,6 +74,10 @@ describe('a block as a plan form’s opening values', () => {
 })
 
 describe('the facts refuse, with the line', () => {
+  it('in his own wording of §189 A18', () => {
+    expect(refusalLine({ line: 6, why: { why: 'OFF_STEP', key: 'lots', text: '0.15', step: '0.10' } }, 'fa')).toBe('خط 6: lots روی گام لات این نماد (0.10) نیست: 0.15')
+  })
+
   it('a symbol the account does not define', () => {
     expect(refused([], {}, ['symbol: US500', ...BASE.slice(1)])).toEqual({ line: 2, why: 'NO_SYMBOL', symbol: 'US500' })
   })
@@ -128,5 +133,15 @@ describe('the age (R4)', () => {
   it('refuses nothing, however old, or ahead of the journal’s clock', () => {
     expect(good(['read_written_broker: 2025-01-01 00:00:00']).ok).toBe(true)
     expect(good(['read_written_broker: 2026-12-23 10:00:30']).outside.age_seconds).toBe(-30)
+  })
+})
+
+describe('what a file’s row is written from', () => {
+  const block = (more: readonly string[]) => { const read = readPlanBlock(['HAMRAH-PLAN 2', ...BASE, ...more, 'END'].join('\n')); if (read.read !== 'WHOLE') throw new Error(read.read); return read.block }
+
+  it('the marker’s own age, and the expiry on the broker’s clock; null where the block says neither', () => {
+    const one = block(['read_written_broker: 2026-12-23 09:58:45', 'expiry_broker: 2026-12-23 11:00:00'])
+    expect([ageOfBlock(one, NOW), expiryUnixOf(one)]).toEqual([75, NOW + 3600])
+    expect([ageOfBlock(block([]), NOW), expiryUnixOf(block([]))]).toEqual([null, null])
   })
 })

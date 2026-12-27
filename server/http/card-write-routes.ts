@@ -20,7 +20,7 @@ import { inheritPlanGrade } from '../repository/card-link.ts'
 import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
 import { markNewPlanOnChart } from '../repository/plan-chart.ts'
 import { recordOutsideCard } from '../repository/outside-cards.ts'
-import { takeInboxRow } from '../repository/plan-inbox.ts'
+import { assertBlockNotTaken, takeInboxRow, takePastedBlock } from '../repository/plan-inbox.ts'
 import { linkSignalPlan } from '../repository/signal-plans.ts'
 import { applyCardReminder } from '../repository/reminders.ts'
 import { assertTriggerRequiredAllowed } from '../repository/plan-trigger.ts'
@@ -103,14 +103,18 @@ export function cardWriteRoutes({ db, now, newId, newPlanOnChart }: { db: Db; no
       const instant = now() // one reading: the card's stamp and the pause it is judged against (PAUSE-1)
       const at = nowIsoWithOffset(instant)
       const create = db.transaction(() => {
+        // A file's plan already saved, its answer lost: said before a pause or any other refusal could stand in its place (D-1270).
+        if (outside?.source === 'PLAN_FILE') assertBlockNotTaken(db, { blockSha: outside.block_sha256, accountId: input.account_id })
         const made = createCardNow(db, input, at, () => instant, newId)
         // A plan's first save, on the chart while the journal's switch is on (UX-11 item 28, D-1051) — every maker alike.
         const created = newPlanOnChart() ? markNewPlanOnChart(db, made) : made
         // A plan made from a shadow signal keeps it, or nothing is written (UX-11 item 29, D-1052).
         if (signalId !== undefined) linkSignalPlan(db, { signalId, card: created, madeAt: new Date(created.created_at).toISOString() })
         // A plan born from outside text keeps what the text said of itself, and its file is taken — or nothing is written (SCAN-2, D-1262).
-        if (outside !== undefined) recordOutsideCard(db, created, outside)
-        if (outside?.source === 'PLAN_FILE') takeInboxRow(db, { file: outside.inbox_file, blockSha: outside.block_sha256, card: created })
+        // The file's age and first read are its row's, never the page's; a pasted block that also waits in the folder is no longer offered (D-1270).
+        const taken = outside?.source === 'PLAN_FILE' ? takeInboxRow(db, { blockSha: outside.block_sha256, card: created }) : null
+        if (outside !== undefined) recordOutsideCard(db, created, taken === null ? outside : { ...outside, age_seconds: taken.age_seconds, seen_at: taken.seen_at })
+        if (outside?.source === 'PLAN_BLOCK') takePastedBlock(db, { blockSha: outside.block_sha256, card: created })
         applyCardReminder(db, created, reminder, now(), newId)
         // «ثبت معامله» from a graded plan: the trade takes the plan's grade into its revision 0 (PLAN-3, D-837).
         if (created.from_plan_card_id !== null) inheritPlanGrade(db, created.id, created.updated_at, { ...BY_OWNER, join: latestRevisionId(db, created.id) })

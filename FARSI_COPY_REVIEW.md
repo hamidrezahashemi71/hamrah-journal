@@ -6968,7 +6968,7 @@ English is the source (O4). `client/features/scan/locale/` (`doors`) and `client
 
 `doors.refused.FOLDER`, `loadError` and `saveError` are approved sentences of «تصویر بازار» (§174 row 1, §150 row 19).
 
-## 189. SCAN-2 — «پلن از چت»: the block, the paste and «تمدید…» (D-1264 to D-1268) — **PROPOSED** (GATE 4b session 4, 2026-12-27)
+## 189. SCAN-2 — «پلن از چت»: the block, the paste and «تمدید…» (D-1264 to D-1268) — **APPROVED** by the owner, 2026-12-27 (GATE 4b session 5's prompt), with A18, B4 and D7 in his own wording
 
 English is the source (O4). The figures, keys and names in the rows are examples; each runs left to right inside its sentence.
 
@@ -6993,7 +6993,7 @@ English is the source (O4). The figures, keys and names in the rows are examples
 | A15 | `NO_SYMBOL` | this account does not define the symbol US500 | نماد US500 در این حساب تعریف نشده است |
 | A16 | `DECIMALS` | target has too many decimals: 6950.65 — this symbol has 1 | رقم‌های اعشار target بیش از اندازه است: 6950.65 — این نماد 1 رقم دارد |
 | A17 | `SIZE` | target is not a figure the journal can hold: 0.00 | target عددی نیست که ژورنال بتواند نگه دارد: 0.00 |
-| A18 | `OFF_STEP` | lots is not on this symbol’s lot step (0.10): 0.15 | lots روی گام حجم این نماد (0.10) نیست: 0.15 |
+| A18 | `OFF_STEP` | lots is not on this symbol’s lot step (0.10): 0.15 | lots روی گام لات این نماد (0.10) نیست: 0.15 |
 | A19 | `NO_PLAY` | no play of yours is named Hope | پلی‌ای به نام Hope ندارید |
 | A20 | `PLAY_VERSIONS` | SP2L has more than one version — give play_version | SP2L بیش از یک نسخه دارد — play_version را بنویسید |
 | A21 | `OTHER_LOGIN` | this block is for account 12345678 | این بلوک برای حساب 12345678 است |
@@ -7008,7 +7008,7 @@ English is the source (O4). The figures, keys and names in the rows are examples
 | B1 | `from` | the form's top | These figures came from the chat’s block — check each one before you save. | این عددها از بلوکِ چت آمده‌اند — پیش از ذخیره یکی‌یکی ببینید. |
 | B2 | `age.fresh` | under it | Built from a market read 3 min ago. | از خواندنِ بازارِ 3 دقیقه پیش ساخته شده. |
 | B3 | `age.stale` | in its place, amber, over 5 minutes | Built from a market read 12 min ago — older than 5 min. Check the price against the market before you save. | از خواندنِ بازارِ 12 دقیقه پیش ساخته شده — از 5 دقیقه کهنه‌تر است. پیش از ذخیره قیمت را با بازار بسنجید. |
-| B4 | `age.unknown` | in its place | The read’s age is not known. | سنِ خواندن معلوم نیست. |
+| B4 | `age.unknown` | in its place | The read’s age is not known. | زمان خواندن بازار معلوم نیست. |
 | B5 | `lots.line` | under the ceiling's line | Block 0.10 + 0.10 · journal 0.14 · applied: the journal’s (lower) | بلوک 0.10 + 0.10 · ژورنال 0.14 · اعمال‌شده: ژورنال (کمتر) |
 | B6 | `lots.applied` | B5's last word | the block’s · the journal’s (lower) · yours · none | بلوک · ژورنال (کمتر) · عدد خودتان · هیچ‌کدام |
 | B7 | `lots.oneTarget` | after B5 | Too small for two halves — one target (3602.20 not used) | حجم برای دو نیمه کم است — یک هدف (3602.20 به کار نرفت) |
@@ -7036,7 +7036,7 @@ C5 is said only after a paste that opened nothing, in place of its line.
 | D4 | `untilError` | under it | HH:MM on the broker’s clock | ساعت بروکر به شکل HH:MM |
 | D5 | `confirm` | the box’s press | Extend and open the send | تمدید و باز کردن ارسال |
 | D6 | `lapses` | under the field | Closes 15 minutes from now unless it is sent. | اگر ارسال نشود، 15 دقیقه بعد بسته می‌شود. |
-| D7 | `noRoom` | under the field, near the broker’s midnight | The broker’s day has no room left for an order. | در روز بروکر دیگر جایی برای سفارش نمانده است. |
+| D7 | `noRoom` | under the field, near the broker’s midnight | The broker’s day has no room left for an order. | از روز بروکر دیگر زمانی برای سفارش نمانده است. |
 | D8 | `refused` | in the box | This plan can no longer be extended. | این پلن دیگر تمدید نمی‌شود. |
 | D9 | `dealsUnread` | in the box | Today’s deals have not been read since the order ended. Try again in a moment. | معامله‌های امروز بعد از پایان سفارش هنوز خوانده نشده‌اند. چند لحظه بعد دوباره بزنید. |
 | D10 | `sendByHand` | a toast, when the send dialog did not open | The plan is open again. Send it from its own button on the card. | پلن دوباره باز شد. از دکمهٔ ارسال روی کارت بفرستید. |

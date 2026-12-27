@@ -10,6 +10,8 @@ import { cutTo, REFUSAL_MAX } from './outside-text.ts'
  */
 export type RefusedWhy =
   | { readonly why: 'TOO_LONG' | 'SECOND_BLOCK' | 'NO_END' | 'SECOND_END' | 'LOTS_WITH_TWO' | 'NO_CLOCK' }
+  // A file of the plan folder alone (`server/scan/inbox-judge.ts`).
+  | { readonly why: 'NOT_TEXT' | 'NO_BLOCK' | 'HALF_WRITTEN' }
   | { readonly why: 'VERSION'; readonly version: string }
   | { readonly why: 'NOT_A_PAIR'; readonly text: string }
   | { readonly why: 'UNKNOWN_KEY'; readonly key: string; readonly version: number }
@@ -47,6 +49,9 @@ const en: Say = (one) => {
     case 'SECOND_END': return ['a second END']
     case 'LOTS_WITH_TWO': return ['lots with two targets — give lots_1 and lots_2']
     case 'NO_CLOCK': return ['the broker’s clock is not known now, so its expiry cannot be checked']
+    case 'NOT_TEXT': return ['the file is not UTF-8 text']
+    case 'NO_BLOCK': return ['the file holds no «', l('HAMRAH-PLAN'), '» block']
+    case 'HALF_WRITTEN': return ['the file was left half written (it has no END)']
     case 'VERSION': return ['this block is version ', l(one.version), '; this journal reads versions 1 and 2']
     case 'NOT_A_PAIR': return ['not a «key: value» line: ', l(one.text)]
     case 'UNKNOWN_KEY': return [l(one.key), ' is not a key of version ', l(String(one.version))]
@@ -76,6 +81,9 @@ const fa: Say = (one) => {
     case 'SECOND_END': return [l('END'), ' دو بار آمده است']
     case 'LOTS_WITH_TWO': return [l('lots'), ' با دو هدف — ', l('lots_1'), ' و ', l('lots_2'), ' را بنویسید']
     case 'NO_CLOCK': return ['ساعت بروکر اکنون معلوم نیست، پس انقضای بلوک سنجیده نمی‌شود']
+    case 'NOT_TEXT': return ['فایل متنِ ', l('UTF-8'), ' نیست']
+    case 'NO_BLOCK': return ['در فایل بلوک «', l('HAMRAH-PLAN'), '» نیست']
+    case 'HALF_WRITTEN': return ['فایل نیمه‌کاره ماند (', l('END'), ' ندارد)']
     case 'VERSION': return ['این بلوک نسخهٔ ', l(one.version), ' است؛ این ژورنال نسخه‌های 1 و 2 را می‌خواند']
     case 'NOT_A_PAIR': return ['این خط به شکل «', l('key: value'), '» نیست: ', l(one.text)]
     case 'UNKNOWN_KEY': return [l(one.key), ' از کلیدهای نسخهٔ ', l(String(one.version)), ' نیست']
@@ -88,7 +96,7 @@ const fa: Say = (one) => {
     case 'NO_SYMBOL': return ['نماد ', l(one.symbol), ' در این حساب تعریف نشده است']
     case 'DECIMALS': return ['رقم‌های اعشار ', l(one.key), ' بیش از اندازه است: ', l(one.text), ' — این نماد ', l(String(one.decimals)), ' رقم دارد']
     case 'SIZE': return [l(one.key), ' عددی نیست که ژورنال بتواند نگه دارد: ', l(one.text)]
-    case 'OFF_STEP': return [l(one.key), ' روی گام حجم این نماد (', l(one.step), ') نیست: ', l(one.text)]
+    case 'OFF_STEP': return [l(one.key), ' روی گام لات این نماد (', l(one.step), ') نیست: ', l(one.text)]
     case 'NO_PLAY': return ['پلی‌ای به نام ', l(one.play), ' ندارید']
     case 'PLAY_VERSIONS': return [l(one.play), ' بیش از یک نسخه دارد — ', l('play_version'), ' را بنویسید']
     case 'OTHER_LOGIN': return ['این بلوک برای حساب ', l(one.login), ' است']

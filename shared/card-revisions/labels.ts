@@ -121,7 +121,7 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   invalidation_kind: { fa: 'ابطال بعد از پر شدن', en: 'Invalidation after the fill' },
   invalidation_level_scaled: { fa: 'سطح ابطال', en: 'Invalidation level' },
   [PLAN_CLOSURE_FIELD]: { fa: 'وضعیت پلن', en: 'Plan status' }, // PROPOSED
-  [PLAN_EXTENDED_FIELD]: { fa: 'تمدید (بروکر)', en: 'Extended (broker)' }, // §189 D, PROPOSED
+  [PLAN_EXTENDED_FIELD]: { fa: 'تمدید (بروکر)', en: 'Extended (broker)' }, // §189 D, APPROVED
 }
 
 /**

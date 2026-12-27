@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
@@ -5,7 +7,9 @@ import type { Account } from '../../shared/schemas/account.ts'
 import { afterGuardOf } from '../live/guard-listener.ts'
 import { rememberingPositions } from '../live/last-positions.ts'
 import { loopTick } from '../live/loop.ts'
+import { getInboxRow } from '../repository/plan-inbox.ts'
 import type { QuoteReading } from '../terminal/quote-source.ts'
+import { blockText, leave, openFileDoor, planFile } from '../test-support/scan-inbox.ts'
 import { barsStub, makeExportRoot, NOW_MS, quoteOf, quoteStub, seedScanAccount, snapshotOf, stateIn, turnOn, watching } from '../test-support/scan-look.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createScanListener, type ScanListener } from './listener.ts'
@@ -43,7 +47,7 @@ const NOW = new Date(NOW_MS)
 function listenerWith(quotes = quoteStub(), reported: unknown[] = []): ScanListener {
   return createScanListener({
     db: temp.db, exportRoot: exportRoot.root, journalRoots: [temp.dataRoot], quotes, bars: barsStub(), calendar: { of: () => null },
-    sim: false, clock: () => NOW_MS, report: (cause) => reported.push(cause), log: () => undefined,
+    sim: false, language: () => 'fa', clock: () => NOW_MS, report: (cause) => reported.push(cause), log: () => undefined,
   })
 }
 
@@ -109,6 +113,21 @@ describe('the snapshot after the guard', () => {
     expect(status.state).toBe('watching')
   })
 
+  it('reads the plan folder beside it, whatever MetaTrader says — and nothing with the guard off (D-1270)', async () => {
+    const inbox = path.join(exportRoot.root, 'plan-inbox')
+    openFileDoor(temp.db, account.id, inbox)
+    const name = leave(inbox, planFile('121000'), blockText(), NOW_MS)
+    const listener = listenerWith()
+    const after = async (status: GuardStatus): Promise<void> => {
+      listener.afterGuard(NOW, { status, live: null })
+      await listener.idle()
+    }
+    await after({ state: 'off' })
+    expect(getInboxRow(temp.db, name)).toBeNull()
+    await after({ state: 'absent', reason: 'terminal' })
+    expect(getInboxRow(temp.db, name)?.state).toBe('READY')
+  })
+
   it('whose look fails later is reported by the listener itself, and the next minute’s look runs', async () => {
     const reported: unknown[] = []
     const quotes = quoteStub()
@@ -117,7 +136,7 @@ describe('the snapshot after the guard', () => {
     let nowMs = NOW_MS
     const listener = createScanListener({
       db: temp.db, exportRoot: exportRoot.root, journalRoots: [temp.dataRoot], quotes: failOnce, bars: barsStub(), calendar: { of: () => null },
-      sim: false, clock: () => nowMs, report: (cause) => reported.push(cause), log: () => undefined,
+      sim: false, language: () => 'fa', clock: () => nowMs, report: (cause) => reported.push(cause), log: () => undefined,
     })
     let guardTicks = 0
     const tick = loopTick({
