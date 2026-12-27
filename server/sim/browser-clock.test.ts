@@ -29,7 +29,14 @@ function page(answer: { status: number; body: string }, realNow: number): { wind
   const context: Record<string, unknown> = {
     window, Date: FixedDate, Proxy, Reflect, JSON, Math, events,
     document: { documentElement: { textContent: '' } },
-    CustomEvent: class { constructor(public type: string, public init: unknown) {} },
+    CustomEvent: class {
+      type: string
+      init: unknown
+      constructor(type: string, init: unknown) {
+        this.type = type
+        this.init = init
+      }
+    },
     XMLHttpRequest: class {
       status = 0
       responseText = ''

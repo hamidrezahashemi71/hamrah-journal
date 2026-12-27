@@ -16,6 +16,9 @@
 
     /* One module semantics, no emit — Vite and node's type stripping do the running. */
     "verbatimModuleSyntax": true,
+    /* Node only strips types: a parameter property, an enum or a namespace would stop the journal from starting,
+       and nothing but a started server saw it (GATE 4b session 5). Here the type check refuses it. */
+    "erasableSyntaxOnly": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,

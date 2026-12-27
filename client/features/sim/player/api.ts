@@ -23,8 +23,10 @@ export async function readPlayer(accountId: string, day: string, signal: AbortSi
 
 /** A switch the simulator did not make, by its reason: `login-held` (an orphaned twin holds the player's login) or another. */
 export class SwitchRefused extends Error {
-  constructor(readonly reason: string) {
+  readonly reason: string
+  constructor(reason: string) {
     super(`the player did not switch: ${reason}`)
+    this.reason = reason
   }
 }
 

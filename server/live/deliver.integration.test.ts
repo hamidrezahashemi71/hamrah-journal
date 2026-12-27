@@ -94,7 +94,13 @@ class FakeRecorder {
   readonly phone: string[] = []
   readonly terminalAlerts: string[] = []
   private readonly done: Set<string>
-  constructor(private readonly login: number = LOGIN, private readonly refuseWith: number = 0, private readonly dieAfter: 'claim' | 'push' | null = null) {
+  private readonly login: number
+  private readonly refuseWith: number
+  private readonly dieAfter: 'claim' | 'push' | null
+  constructor(login: number = LOGIN, refuseWith: number = 0, dieAfter: 'claim' | 'push' | null = null) {
+    this.login = login
+    this.refuseWith = refuseWith
+    this.dieAfter = dieAfter
     fs.mkdirSync(folder, { recursive: true })
     const sent = path.join(folder, sentFileOf(login))
     const text = fs.existsSync(sent) ? fs.readFileSync(sent, 'latin1') : ''
