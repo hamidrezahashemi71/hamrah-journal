@@ -57,7 +57,7 @@ beforeEach(() => {
   clock = PRESS
   key = () => 'plan-filled'
   app = makeApp()
-  lendOwnOrders(temp.db, (planId) => key(planId))
+  lendOwnOrders(temp.db, { key: (planId) => key(planId), alternativeFilled: () => false })
   accountId = createAccount(temp.db, makeAccount({ name: 'Alpari' })).id
   for (const [id, name] of [[FADE, 'FADE'], [TREND, 'TREND'], [OLD, 'OLD']] as const) {
     createSetup(temp.db, id, { name, version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, day_context: null, checklist: [{ item_id: '1', wording: 'one' }] }, at('10:58', '2026-12-02'))

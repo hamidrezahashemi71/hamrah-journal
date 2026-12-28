@@ -26,7 +26,7 @@ import { flatTerminal } from '../test-support/flat-terminal.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { executorRoutes } from './executor-routes.ts'
-import { ownOrdersKeyOf } from './own-orders-door.ts'
+import { alternativeFilledOf, ownOrdersKeyOf } from './own-orders-door.ts'
 
 /**
  * **The executor's reader as core asks it IS the send dialog's S7** (PLAN-DUP-1, D-1116; data-integrity-reviewer's M1) — for every
@@ -143,6 +143,17 @@ describe('the door says S7’s key, whatever it is', () => {
     const [a, b] = [plan({ scenario_group_id: group }), plan({ scenario_group_id: group })]
     order(b.id, { status: 'PLACED', order_ticket: 'ORDER:385816905', last_ack_n: 1 })
     expect(await both(a.id)).toEqual(['sibling-live', 'sibling-live'])
+  })
+
+  it('an alternative that filled, though the plan’s own live order hides it from the key; none filled, no group, no reader (D-1275)', async () => {
+    const group = '00000000-0000-4000-8000-00000000cccc'
+    const [a, b, alone] = [plan({ scenario_group_id: group }), plan({ scenario_group_id: group }), plan()]
+    order(a.id, { status: 'PLACED', order_ticket: 'ORDER:385816906', last_ack_n: 1 })
+    expect([a.id, alone.id].map((id) => alternativeFilledOf(temp.db, id))).toEqual([false, false])
+    order(b.id, { status: 'FILLED', order_ticket: 'ORDER:385816907', position_ticket: 'POSITION:385816907', ended_broker: '2026-10-12T11:40:00', last_ack_n: 2 })
+    expect(await both(a.id)).toEqual(['plan-live', 'plan-live'])
+    expect([a.id, b.id, alone.id].map((id) => alternativeFilledOf(temp.db, id))).toEqual([true, false, false])
+    expect(alternativeFilledOf(temp.db, '00000000-0000-4000-8000-0000000000aa')).toBeNull()
   })
 
   it('a plan that cannot be read — in the bin, or never there — and a journal with no executor: null, never "none"', async () => {

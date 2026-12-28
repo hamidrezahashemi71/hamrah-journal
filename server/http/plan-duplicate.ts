@@ -48,6 +48,8 @@ export interface DuplicateDeps {
   readonly newPlanOnChart: NewPlanOnChart
   /** S7's key on the plan's orders, as the executor's reader says it now; null when it cannot be asked. */
   readonly ownOrdersKey: (planId: string) => string | null
+  /** An alternative of its either/or filled, as the send's S7 reads it; null when it cannot be asked. */
+  readonly alternativeFilled: (planId: string) => boolean | null
 }
 
 /** A duplicate the journal refuses in a sentence — a 400 through `WriteRefused` (D-025). */
@@ -56,7 +58,7 @@ export class DuplicateRefused extends WriteRefused {
 }
 
 /** The plan, its state and whether «تکثیر» is offered on it — null when there is no such card, or its kind has none. */
-function judged({ db, ownOrdersKey }: Pick<DuplicateDeps, 'db' | 'ownOrdersKey'>, id: string): { source: Card; ended: boolean; offer: DuplicateOffer } | null {
+function judged({ db, ownOrdersKey, alternativeFilled }: Pick<DuplicateDeps, 'db' | 'ownOrdersKey' | 'alternativeFilled'>, id: string): { source: Card; ended: boolean; offer: DuplicateOffer } | null {
   const source = cards.getCard(db, id)
   if (source === null || !isDuplicable(source.kind)) return null
   const state = planStateOf({
@@ -66,11 +68,11 @@ function judged({ db, ownOrdersKey }: Pick<DuplicateDeps, 'db' | 'ownOrdersKey'>
   const group = source.scenario_group_id
   const siblingLive = group !== null && listUnendedOrders(db, source.account_id).some(({ plan_card_id: other }) =>
     other !== null && other !== id && cards.getCard(db, other)?.scenario_group_id === group)
-  return { source, ended: state === 'ended', offer: duplicateOffer(state, ownOrdersKey(id), siblingLive) }
+  return { source, ended: state === 'ended', offer: duplicateOffer(state, ownOrdersKey(id), siblingLive || alternativeFilled(id) !== false) }
 }
 
 /** What the card's «…» asks as it opens. */
-export function offerOf(deps: Pick<DuplicateDeps, 'db' | 'ownOrdersKey'>, id: string): DuplicateOffer | null {
+export function offerOf(deps: Pick<DuplicateDeps, 'db' | 'ownOrdersKey' | 'alternativeFilled'>, id: string): DuplicateOffer | null {
   return judged(deps, id)?.offer ?? null
 }
 

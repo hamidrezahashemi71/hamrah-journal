@@ -29,7 +29,7 @@ import { getSetupInUse } from '../repository/setups.ts'
 import { dayFactsOf, freshJudged, mayBeInMetaTrader, ownOrdersOfJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
 import type { DueReads } from './due-reads.ts'
-import { extendWith } from './extend.ts'
+import { askedOfS7 } from './extend.ts'
 import { conditionVerdictOf, heartbeatOf, lifeFactsOf, type BadLevel } from './send-conditions.ts'
 import { withLook } from './settle-facts.ts'
 import { halvesOf, refusedForParts, sendHalves } from './send-parts.ts'
@@ -72,8 +72,8 @@ export { writeCancel } from './cancel.ts'
 export { cancelSend } from './cancel-parts.ts'
 /** His word on a send MetaTrader answered unclearly (EXEC-SENT-1, D-1105): its own file, through the same door. */
 export { settleByOwner } from './settle-owner.ts'
-/** «تمدید…», which sends nothing (D-1268), judged on S7's own reading of the day's deals. */
-export const extend = (deps: ExecutorDeps, planId: string, until: string) => extendWith(ownOrdersOfJudged, deps, planId, until)
+/** «تمدید…» (D-1268) and «تکثیر»'s question (D-1275), which send nothing, judged on S7's own reading of the day's deals. */
+export const { extend, alternativeFilled } = askedOfS7(ownOrdersOfJudged)
 
 export type Refused =
   | { readonly refused: 'not-found' } | { readonly refused: 'not-live' } | { readonly refused: 'bad-input'; readonly detail: string }

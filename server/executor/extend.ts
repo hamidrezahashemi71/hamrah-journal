@@ -30,7 +30,7 @@ export type ExtendRefused =
   | { readonly refused: 'not-found' | 'deals-unread' | 'no-clock' | NotExtendable }
   | { readonly refused: 'time'; readonly reason: ConditionReason }
 
-export function extendWith(ownOrdersIn: OwnOrdersIn, deps: ExtendDeps, planId: string, until: string): Card | ExtendRefused {
+function extendWith(ownOrdersIn: OwnOrdersIn, deps: ExtendDeps, planId: string, until: string): Card | ExtendRefused {
   const { db } = deps
   const plan = getCard(db, planId)
   if (plan === null) return { refused: 'not-found' }
@@ -54,3 +54,16 @@ export function extendWith(ownOrdersIn: OwnOrdersIn, deps: ExtendDeps, planId: s
   if (end === null) return { refused: 'time', reason: row.reason }
   return extendPlan(db, planId, (end - brokerDayStart(end)) / 60, BY_OWNER, nowIsoWithOffset(instant))
 }
+
+/**
+ * **What asks S7's own reading and sends nothing**, bound to it once by the service: «تمدید…», and whether an alternative of the plan
+ * filled, which «تکثیر» asks beside S7's key (D-1275; null: no such plan in the journal).
+ */
+export const askedOfS7 = (ownOrdersIn: OwnOrdersIn) => ({
+  extend: (deps: ExtendDeps, planId: string, until: string) => extendWith(ownOrdersIn, deps, planId, until),
+  alternativeFilled: ({ db, judgedOf }: ExtendDeps, planId: string): boolean | null => {
+    const plan = getCard(db, planId)
+    if (plan === null || plan.deleted_at !== null) return null
+    return standInsOf(ownOrdersIn, db, plan, judgedOf(plan.account_id)).alternative === 'filled'
+  },
+})

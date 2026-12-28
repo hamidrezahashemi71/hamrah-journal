@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 
 import { DuplicateInputSchema } from '../../shared/schemas/plan-duplicate.ts'
 import { refusedBody, UnderRefused } from './attach-under.ts'
-import { ownOrdersKeyOf } from './own-orders-door.ts'
+import { alternativeFilledOf, ownOrdersKeyOf } from './own-orders-door.ts'
 import { duplicatePlan, offerOf, type DuplicateDeps } from './plan-duplicate.ts'
 
 /**
@@ -15,8 +15,8 @@ import { duplicatePlan, offerOf, type DuplicateDeps } from './plan-duplicate.ts'
  */
 const notFound = { error: 'not found' } as const
 
-export function planDuplicateRoutes(deps: Omit<DuplicateDeps, 'ownOrdersKey'>) {
-  const full: DuplicateDeps = { ...deps, ownOrdersKey: (planId) => ownOrdersKeyOf(deps.db, planId) }
+export function planDuplicateRoutes(deps: Omit<DuplicateDeps, 'ownOrdersKey' | 'alternativeFilled'>) {
+  const full: DuplicateDeps = { ...deps, ownOrdersKey: (planId) => ownOrdersKeyOf(deps.db, planId), alternativeFilled: (planId) => alternativeFilledOf(deps.db, planId) }
   return new Hono()
     .get('/cards/:id/duplicate', (c) => {
       const offer = offerOf(full, c.req.param('id'))

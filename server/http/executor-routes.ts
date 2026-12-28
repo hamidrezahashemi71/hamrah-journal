@@ -15,7 +15,7 @@ import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
 import { replaceOrder, replacePreview, type ReplaceWait } from '../executor/replace.ts'
-import { cancelSend, extend, preflight, send, sentNow, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
+import { alternativeFilled, cancelSend, extend, preflight, send, sentNow, settleByOwner, type ExecutorDeps, type PressReads } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
@@ -91,7 +91,7 @@ export function ownOrdersKeyFor(deps: ExecutorDeps, planId: string): string | nu
 }
 
 export function executorRoutes(deps: RouteDeps & { readonly files: ExecFiles; readonly token: ExecutorTokenStore; readonly replaceWait?: ReplaceWait }) {
-  lendOwnOrders(deps.db, (planId) => ownOrdersKeyFor(deps, planId))
+  lendOwnOrders(deps.db, { key: (planId) => ownOrdersKeyFor(deps, planId), alternativeFilled: (planId) => alternativeFilled(deps, planId) })
   return new Hono()
     /** The dialog's read, with his conditions as they stand (UX-10C): every gate, every condition, the numbers. Writes nothing. */
     .get('/plans/:id/preflight', id, zValidator('query', SendConditionsSchema), async (c) => {

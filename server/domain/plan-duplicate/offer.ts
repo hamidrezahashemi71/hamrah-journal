@@ -10,15 +10,15 @@ import type { DuplicateOffer } from '../../../shared/schemas/plan-duplicate.ts'
  * - **a plan that ended without a trade** — only when none of its orders is or may be live: `no-live` (it never had one) or
  *   `resend` (its last one ended, and a deals read since shows no fill);
  * - **any other** — filled, recorded as a trade, or marked «از دست رفت» — is neither, and is not offered;
- * - **and none while an alternative of its either/or has an order that has not ended** — asked of the ledger beside the key: S7
+ * - **and none while an alternative of its either/or has an order that has not ended, or has filled** (D-1275) — asked beside the key: S7
  *   names the group only once the plan's own orders pass, so `plan-live` would hide it, and the duplicate stands outside the
  *   group, where S7 would let it be sent beside the alternative's.
  *
- * S7's later refusals (D-1273, D-1274) are said only over orders of its own that are none or over, so they change no offer.
+ * S7's other later refusals (D-1273, D-1274) are said only over orders of its own that are none or over, so they change no offer.
  */
 export type PlanState = 'open' | 'ended' | 'other'
 
-const OWN_ARE_OVER: readonly string[] = ['no-live', 'resend', 'sibling-filled', 'sibling-unread', 'sibling-by-hand', 'ticketed', 'by-hand']
+const OWN_ARE_OVER: readonly string[] = ['no-live', 'resend', 'sibling-unread', 'sibling-by-hand', 'ticketed', 'by-hand']
 const OPEN_MAY: readonly string[] = [...OWN_ARE_OVER, 'plan-live', 'plan-cancelling', 'plan-waiting']
 const ENDED_MAY = OWN_ARE_OVER
 
@@ -29,9 +29,9 @@ export function planStateOf(facts: { readonly closed: boolean; readonly missed: 
 }
 
 /** `key` null: the executor's reader could not be asked — refused, never read as "none". */
-export function duplicateOffer(state: PlanState, key: string | null, siblingLive: boolean): DuplicateOffer {
+export function duplicateOffer(state: PlanState, key: string | null, siblingStands: boolean): DuplicateOffer {
   if (state === 'other' || key === 'plan-filled') return { offered: false, why: 'state' }
-  if (siblingLive) return { offered: false, why: 'orders' }
+  if (siblingStands) return { offered: false, why: 'orders' }
   const may = state === 'open' ? OPEN_MAY : ENDED_MAY
   return key !== null && may.includes(key) ? { offered: true } : { offered: false, why: 'orders' }
 }

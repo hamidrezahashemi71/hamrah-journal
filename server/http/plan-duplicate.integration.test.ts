@@ -46,6 +46,7 @@ let app: ReturnType<typeof createApp>
 let ids: number
 let clock: () => Date
 let key: string | null
+let filled: boolean | null
 let accountId: string
 
 const DAY = '2026-10-12'
@@ -65,7 +66,8 @@ beforeEach(() => {
     now: () => clock(),
     newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
   })
-  lendOwnOrders(temp.db, () => key)
+  filled = false
+  lendOwnOrders(temp.db, { key: () => key, alternativeFilled: () => filled })
   accountId = createAccount(temp.db, makeAccount({ name: 'Alpari', initial_balance_minor: 2_500_000 })).id
 })
 afterEach(() => { temp.cleanup() })
@@ -361,6 +363,20 @@ describe('offered, and refused, by one judge — the menu’s read and the press
     expect(await refused(() => press(source.id), 409)).toMatchObject({ why: 'orders' })
     // The alternative's own order is not its alternative's: beside it, its own second part is its own matter.
     expect(await ask(other.id)).toEqual({ offered: true })
+  })
+
+  it('an alternative of its either/or filled — whatever its own key, open or ended; not known, the same (D-1275)', async () => {
+    const [open, ended] = [plan(), plan()]
+    closeOwn(temp.db, ended.id, 'EXPIRED', { id: crypto.randomUUID(), at: AT }, BY_OWNER)
+    for (const card of [open, ended]) {
+      for (const one of [true, null]) {
+        filled = one
+        expect(await ask(card.id)).toEqual({ offered: false, why: 'orders' })
+        expect(await refused(() => press(card.id), 409)).toMatchObject({ why: 'orders' })
+      }
+      filled = false
+      expect(await ask(card.id)).toEqual({ offered: true })
+    }
   })
 
   it('one that ended: only when none of its orders is or may be live — nothing written otherwise, no file either', async () => {
