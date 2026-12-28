@@ -48,6 +48,7 @@ async function cardsOf(page: Page, { accountId, day }: Stage): Promise<Card[]> {
 test('a file becomes a row, saved and never sent by the press; sent by his confirm, ended by its time, and extended', async ({ page }, info) => {
   const stage = await staged(page, info, 'Plan folder', 7_400_000)
   const { login, day, door, folder } = stage
+  expect((await page.request.post(`/api/day-context/accounts/${stage.accountId}/days/${day}`, { data: { context: 'UP', note: '', source: 'OWNER', symbol: 'XAUUSD' } })).ok()).toBe(true)
   const text = block(login, day, 'lots: 0.25', `expiry_broker: ${day} 13:30:00`)
   const file = folder.leave(text)
   await folder.look()
@@ -59,6 +60,7 @@ test('a file becomes a row, saved and never sent by the press; sent by his confi
   await expect(row.locator('[data-ready-lots]'), 'the journal’s size, the lower').toHaveText('0.10')
   await expect(row.locator('[data-block-lots="JOURNAL"]')).toContainText(/0\.25.*0\.10/)
   await expect(row).toContainText('13:30')
+  await expect(row.locator('[data-ready-figures]'), 'a buy with the structure; its own risk').toHaveText('Plan grade: A · Risk 1.00%')
   expect(await cardsOf(page, stage), 'a row is no plan').toEqual([])
 
   await row.locator('[data-ready-save]').click()
@@ -68,7 +70,7 @@ test('a file becomes a row, saved and never sent by the press; sent by his confi
   const [plan, ...others] = await cardsOf(page, stage)
   if (plan === undefined) throw new Error('no plan was saved')
   expect(others).toEqual([])
-  expect(plan).toMatchObject({ entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 10, plan_expiry_broker_minute: 810 })
+  expect(plan).toMatchObject({ entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 10, plan_expiry_broker_minute: 810, grade: 'A', risk_pct_bp: 100 })
   await page.keyboard.press('Escape')
   await dialogClosed(page)
   expect([door.requests(), door.orders(plan.id)], 'closed: no file, no order').toEqual([[], []])

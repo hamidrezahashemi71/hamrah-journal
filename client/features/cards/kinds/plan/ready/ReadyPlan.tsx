@@ -6,8 +6,9 @@ import { Button, useToast } from '../../../../../design/index.ts'
 import { localDay, nowIsoWithOffset } from '../../../../../../shared/time.ts'
 import { CancelBoxLine } from '../../../../plan-cancel/index.ts'
 import { CeilingLine } from '../../../risk/CeilingLine.tsx'
-import { formatLots } from '../../../risk/format.ts'
+import { formatLots, formatPct } from '../../../risk/format.ts'
 import { RISK_WORDS } from '../../../risk/locale/index.ts'
+import { positionPayload } from '../../../risk/positionRules.ts'
 import type { RowSlots } from '../../rowSlots.ts'
 import { useCardFormSave } from '../../../useCardFormSave.ts'
 import type { CardSeed } from '../../types.ts'
@@ -38,7 +39,7 @@ export function ReadyPlan({ plan, sends, seed, currency, slots }: {
 }) {
   const words = useWords(READY_WORDS)
   const fast = useWords(FAST_PLAN_WORDS)
-  const fields = useWords(RISK_WORDS).fields
+  const { fields, readout } = useWords(RISK_WORDS)
   const id = useId()
   const say = useToast()
   const now = useNow()
@@ -59,6 +60,9 @@ export function ReadyPlan({ plan, sends, seed, currency, slots }: {
   })
   const scale = position.instrument?.price_scale ?? null
   const lots = position.draft.volumeLotsHundredths
+  // The two columns the save writes, from what it writes them with: the row says no figure of its own.
+  const { grade } = plan.built
+  const { risk_pct_bp: riskBp = null } = positionPayload(position)
   const { target2_price_scaled: second = null, part1_lots_hundredths: first = null } = two.columns()
   /** Its minute passed between two looks at the clock: found by the press itself, which then saves nothing. */
   const [late, setLate] = useState(false)
@@ -77,6 +81,13 @@ export function ReadyPlan({ plan, sends, seed, currency, slots }: {
         instruments={position.instruments}
       />
       <p className={styles.facts}>{slots.facts}</p>
+      {(grade !== null || riskBp !== null) && (
+        <p className={styles.facts} data-ready-figures>
+          {grade !== null && <span data-ready-grade={grade}>{plan.namer.words.grade.line(grade)}</span>}
+          {grade !== null && riskBp !== null && ' · '}
+          {riskBp !== null && <span>{readout.risk} <bdi dir="ltr" data-ready-risk>{formatPct(riskBp)}</bdi></span>}
+        </p>
+      )}
       <CancelBoxLine box={plan.box} direction={position.direction} />
       {plan.body !== '' && <p className={styles.notes} dir="auto" data-ready-notes>{plan.body}</p>}
       <BlockLotsLine said={blockLots} priceScale={scale} />

@@ -1078,7 +1078,8 @@ Source: `client/features/scan/inbox/ReadyRows.tsx`, `client/features/cards/kinds
 - **The row** (D-1271), on today's page only, over the day's cards, the newest three of the folder and «و N پلن دیگر» under them:
   the title and the symbol, side and lots; the prices as the folded plan's pair draws them; the play and the expiry on the broker's
   clock; the two halves when there are two; the structural cancel with its reason, the invalidation and the notes; then
-  the lines the form has. The grade the rules give and the plan's own risk percent are saved and not drawn (the owner's to rule).
+  the lines the form has. Under the play and the expiry, in the same quiet ink, the grade the rules give and the plan's own risk
+  percent, as the save writes them (his ruling of 2026-12-28); a grade not known yet is not drawn.
   Three presses at `sm`: «ذخیره و ارسال…» primary, «باز کردن در فرم» secondary, «کنار گذاشتن» ghost. A shut press stays in the Tab order (`aria-disabled`) and its reason is a line of the row, named by `aria-describedby`.
 - **In Settings → «حساب»**, under the folder's switch while it is on: the folder, today's counts and the last refusal, in the hint's look.
 - Don't: a send from the row; a reason only in a tooltip; a count, a badge or a sound for a new file; a row while the switch is off.

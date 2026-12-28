@@ -20,12 +20,15 @@ import { shutBy } from './shutBy.ts'
  * registry and the plan form's state. Balance 19,900 at 1.00 %: 0.45 lots over a 4.40 stop, by hand. The press itself is
  * `e2e/plan-inbox.spec.ts`'s.
  *
- * Red-proofs, this file alone: the press open under «پلن تازه نه»; open after the expiry; shut for an old read.
+ * Red-proofs, this file alone: the row's percent the ceiling's and not the plan's own; its grade not drawn; the press open under «پلن تازه نه»; open after the expiry; shut for an old read.
  */
-const mocked = vi.hoisted((): { sends: boolean; ceiling: unknown } => ({ sends: true, ceiling: null }))
+const mocked = vi.hoisted((): { sends: boolean; ceiling: unknown; grade: string | null } => ({ sends: true, ceiling: null, grade: null }))
 vi.mock('../../../../../design/Toast.tsx', async (original) => ({ ...(await original<object>()), useToast: () => () => undefined }))
 vi.mock('../../../../plan-executor/usePlanGates.ts', async (original) => ({ ...(await original<object>()), useSendsFromJournal: () => mocked.sends }))
-vi.mock('../../../../plan-build/index.ts', async (original) => ({ ...(await original<object>()), useNewPlanCeiling: () => () => mocked.ceiling }))
+vi.mock('../../../../plan-build/index.ts', async (original) => {
+  const real = await original<{ usePlanBuildForm: (asked: unknown) => object }>()
+  return { ...real, useNewPlanCeiling: () => () => mocked.ceiling, usePlanBuildForm: (asked: unknown) => ({ ...real.usePlanBuildForm(asked), grade: mocked.grade }) }
+})
 
 const NOT_READ: CeilingRead = { said: false, why: 'NOT_READ' }
 const ceiling = (over: object): CeilingRead => ({ said: true, losses: 2, ceiling: { symbol: 'XAUUSD', state: 'SIZED', money_minor: 8_800, bp: 44, limit: 'FRAME', no_plan: null, unknown: null, week_r_hundredths: null, ...over } })
@@ -34,6 +37,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: SEEN + 60_000 })
   mocked.sends = true
   mocked.ceiling = NOT_READ
+  mocked.grade = null
 })
 afterEach(() => { vi.useRealTimers() })
 
@@ -72,6 +76,17 @@ describe('a ready plan’s row', () => {
     const said = text(row(seedOf('structural_cancel: 3620.00', 'structural_cancel_reason: the range is broken', 'invalidation_kind: M5_CLOSE_BEYOND', 'invalidation_level: 3616.00', 'note: the second test of 3611'), {}, 'en'))
     for (const part of ['3620.00', 'the range is broken', 'M5 close above 3616.00', 'the second test of 3611']) expect(said).toContain(part)
     expect(row(seedOf())).not.toMatch(/data-plan-cancel-held|data-ready-notes/)
+  })
+
+  it('says the grade and the plan’s own risk percent it saves: under the ceiling’s when the block’s lots are the lower', () => {
+    mocked.grade = 'B'
+    mocked.ceiling = ceiling({}) // 88.00, 0.44 % of 19,900: 0.20 lots over 4.40
+    const figures = (seed: CardSeed, language: Language = 'en'): string => text(/<p[^>]*data-ready-figures[^>]*>.*?<\/p>/.exec(row(seed, {}, language))?.[0] ?? '').trim()
+    expect(figures(seedOf())).toBe('Plan grade: B · Risk 0.44%')
+    expect(figures(seedOf('lots: 0.10'))).toBe('Plan grade: B · Risk 0.22%') // 44.00
+    expect(figures(seedOf('lots: 0.10'), 'fa')).toBe('درجهٔ پلن: B · ریسک 0.22%')
+    mocked.grade = null // not known yet: said nowhere, never as a grade
+    expect(figures(seedOf('lots: 0.10'))).toBe('Risk 0.22%')
   })
 
   it('has one press, open: «ذخیره و ارسال…» where the account sends from the journal, «ذخیره» where it does not', () => {
