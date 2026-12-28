@@ -3,6 +3,7 @@ import type { OwnOrders } from '../../shared/executor/plan-orders.ts'
 import { alternativesOf } from '../../shared/scenarios/standing.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import type { ScenarioMember } from '../../shared/schemas/scenario.ts'
 import type { Db } from '../db/connection.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
 import { getCard } from '../repository/cards.ts'
@@ -15,19 +16,24 @@ export type OwnOrdersIn = (orders: readonly ExecutorOrder[], judged: JudgedDay |
 
 /**
  * **What may stand in a plan's place in MetaTrader** (D-1273) — one reading for the send (S7) and for «تمدید…» (D-1268, D-1269): an
- * either/or alternative that filled, and his own hand order. Judged on the caller's own judging, never on one read again here.
+ * either/or alternative that filled, and his own hand orders: on it, on an alternative, or already its ticket (D-1274). Judged on the caller's own judging, never on one read again here.
  * With none, a fill the journal itself holds (a #trade, a FILLED row) is still a fill; the deals say nothing.
  */
-export function standInsOf(ownOrdersIn: OwnOrdersIn, db: Db, plan: Pick<Card, 'id' | 'account_id' | 'scenario_group_id'>, judged: JudgedDay | null): StandIns {
+export function standInsOf(ownOrdersIn: OwnOrdersIn, db: Db, plan: Pick<Card, 'id' | 'account_id' | 'scenario_group_id' | 'mt5_ticket'>, judged: JudgedDay | null): StandIns {
+  const others = plan.scenario_group_id === null ? [] : alternativesOf(listScenarioMembers(db, plan.account_id), plan.id)
+  const holds = handHoldsOf(db, [plan.id, ...others.map((other) => other.id)])
+  const isHeld = (id: string): boolean => holds.get(id)?.released_at === null
   return {
-    alternative: plan.scenario_group_id === null ? 'none' : alternativeStandOf(ownOrdersIn, db, plan, judged),
-    held_by_hand: handHoldsOf(db, [plan.id]).get(plan.id)?.released_at === null,
+    alternative: alternativeStandOf(ownOrdersIn, db, others, judged),
+    held_by_hand: isHeld(plan.id),
+    // In every state of it: closed, lapsed or linked since, the hold still says an order of his may be there.
+    alternative_held: others.some((other) => isHeld(other.id)),
+    holds_ticket: plan.mt5_ticket !== null,
   }
 }
 
-function alternativeStandOf(ownOrdersIn: OwnOrdersIn, db: Db, plan: Pick<Card, 'id' | 'account_id'>, judged: JudgedDay | null): AlternativeStand {
-  const stands = alternativesOf(listScenarioMembers(db, plan.account_id), plan.id)
-    .map((other) => (other.state === 'filled' ? 'filled' : standOf(ownOrdersIn, db, other.id, judged)))
+function alternativeStandOf(ownOrdersIn: OwnOrdersIn, db: Db, others: readonly ScenarioMember[], judged: JudgedDay | null): AlternativeStand {
+  const stands = others.map((other) => (other.state === 'filled' ? 'filled' : standOf(ownOrdersIn, db, other.id, judged)))
   return stands.includes('filled') ? 'filled' : stands.includes('unread') ? 'unread' : 'none'
 }
 

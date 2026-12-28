@@ -20,8 +20,9 @@ import { createCard } from '../repository/cards.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
 import { insertExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { saveExecRules } from '../repository/guard-settings.ts'
-import { closeOwn, reopenPlan } from '../repository/plan-closures.ts'
+import { closeOwn, insertBrokerClosure, reopenPlan } from '../repository/plan-closures.ts'
 import { holdByHand, releaseHandHold } from '../repository/plan-hand-holds.ts'
+import { markMissed } from '../repository/plan-missed.ts'
 import { setScenario } from '../repository/scenario-groups.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { flatTerminal } from '../test-support/flat-terminal.ts'
@@ -38,6 +39,8 @@ import { createExecutorTokenStore } from './token-store.ts'
  *
  * Red-proofs, this file alone: a waiting alternative refused; a filled one let through; an end not read yet let through; the hold
  * not read; a released hold still refusing; the deal under an EXPIRED row not read.
+ * And of D-1274: the plan's ticket not read; an alternative's hold not read; a released one still refusing; a hold outside the group
+ * refusing; the hold dropped once its alternative is closed.
  */
 const LOGIN = 96_440
 const NOW = new Date((NOON - 180 * 60) * 1000) // noon on the broker's clock
@@ -149,7 +152,7 @@ describe('an either/or alternative that filled', () => {
     await refusedWith(one, 'sibling-unread')
     tradeOf(filled)
     await refusedWith(one, 'sibling-filled')
-    expect(standInsOf(ownOrdersOfJudged, temp.db, { id: one, account_id: accountId, scenario_group_id: 'any' }, null).alternative).toBe('filled')
+    expect(standInsOf(ownOrdersOfJudged, temp.db, { id: one, account_id: accountId, scenario_group_id: 'any', mt5_ticket: null }, null).alternative).toBe('filled')
   })
 
   it('a two-target plan is refused whole: neither half is written; with nothing in its place both are', async () => {
@@ -213,5 +216,63 @@ describe('«دستی گذاشتم»', () => {
     releaseHandHold(temp.db, two, ago(3))
     holdByHand(temp.db, two, ago(2))
     await refusedWith(two, 'by-hand')
+  })
+
+  it('on an either/or alternative refuses this plan too (D-1274): released, it is sent; held again, refused again', async () => {
+    const [one, two] = [plan(), plan({ ...SHORT })] // the other side: out of S10's way once the first is sent
+    const [other, second] = [alternativeOf(one), alternativeOf(two)]
+    holdByHand(temp.db, other, ago(4))
+    await refusedWith(one, 'sibling-by-hand')
+    releaseHandHold(temp.db, other, ago(3))
+    await sentAs(one)
+    holdByHand(temp.db, second, ago(4))
+    releaseHandHold(temp.db, second, ago(3))
+    holdByHand(temp.db, second, ago(2))
+    await refusedWith(two, 'sibling-by-hand')
+  })
+
+  it('and in every state of that alternative: put aside, lapsed, missed, linked to an order that waits, or that MetaTrader ended', async () => {
+    const [shut, lapsed, missed, linked, ended] = [plan(), plan(), plan(), plan(), plan()]
+    const held = (planId: string, more: Partial<Card> = {}): string => {
+      const other = alternativeOf(planId, more)
+      holdByHand(temp.db, other, ago(20))
+      return other
+    }
+    closeOwn(temp.db, held(shut), 'WITHDRAWN', { id: testId('closure'), at: ago(5) }, BY_OWNER)
+    closeOwn(temp.db, held(lapsed), 'LAPSED', { id: testId('closure'), at: ago(5) }, BY_OWNER)
+    markMissed(temp.db, held(missed), { utc: ago(5), withOffset: ago(5) }, BY_OWNER)
+    held(linked, { mt5_ticket: 'ORDER:21' })
+    const over = held(ended, { mt5_ticket: 'ORDER:22' })
+    insertBrokerClosure(temp.db, { id: testId('closure'), card_id: over, order_ticket: 'ORDER:22', order_state: 'CANCELED', broker_time: '2026-10-12T11:50:00', closed_at: ago(10), created_at: ago(9) }, BY_OWNER)
+    for (const id of [shut, lapsed, missed, linked, ended]) await refusedWith(id, 'sibling-by-hand')
+    releaseHandHold(temp.db, over, ago(1))
+    await sentAs(ended)
+  })
+
+  it('on a plan that is no alternative of it refuses nothing; a two-target plan is refused whole', async () => {
+    const [alone, grouped, parts] = [plan(), plan(), plan(TWO_TARGETS)]
+    holdByHand(temp.db, plan({ ...SHORT }), ago(4)) // linked to none
+    alternativeOf(grouped)
+    holdByHand(temp.db, alternativeOf(parts), ago(4))
+    await refusedWith(parts, 'sibling-by-hand')
+    for (const id of [alone, grouped]) {
+      await sentAs(id)
+      temp.db.prepare("UPDATE executor_orders SET status = 'UNSENT' WHERE plan_card_id = ?").run(id) // out of the next one's way (S10)
+    }
+  })
+})
+
+describe('a plan that holds a MetaTrader ticket itself (D-1274)', () => {
+  it('an order’s or a position’s: refused, held by hand or not, with two targets whole; its unlinked neighbour is sent', async () => {
+    const [order, position, held, parts] = [plan({ mt5_ticket: 'ORDER:31' }), plan({ mt5_ticket: 'POSITION:32' }), plan({ mt5_ticket: 'ORDER:33' }), plan({ ...TWO_TARGETS, mt5_ticket: 'ORDER:34' })]
+    holdByHand(temp.db, held, ago(4))
+    for (const id of [order, position, held, parts]) await refusedWith(id, 'ticketed')
+    await sentAs(plan())
+  })
+
+  it('the journal’s own order on its ledger row is no ticket of the card: ended unfilled, the plan is sent again', async () => {
+    const one = plan()
+    orderOf(one, { order_ticket: 'ORDER:41' })
+    await sentAs(one)
   })
 })

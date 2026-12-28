@@ -7085,7 +7085,7 @@ C5 is said only after a paste that opened nothing, in place of its line.
 | D4 | The broker’s clock has not been measured today, so no plan file is read yet. | ساعت بروکر امروز هنوز سنجیده نشده، پس هنوز هیچ فایل پلنی خوانده نمی‌شود. |
 | D5 | This account has no MetaTrader login yet, so no plan file can be its own. | این حساب هنوز لاگین متاتریدر ندارد، پس هیچ فایل پلنی مال آن نیست. |
 
-## 191. GATE 4c part A — the send’s two refusals (D-1273), and the ready row’s two figures — **PROPOSED**, awaiting the owner
+## 191. GATE 4c part A — the send’s refusals (D-1273, D-1274), and the ready row’s two figures — **A1–A3 and B1 APPROVED by the owner 2026-12-28; A4 and A5 PROPOSED**, awaiting the owner
 
 **A. S7’s row in the send dialog** — `client/features/plan-executor/locale/`.
 
@@ -7094,6 +7094,8 @@ C5 is said only after a paste that opened nothing, in place of its line.
 | A1 | ✖ The other alternative of this scenario has filled | ✖ گزینهٔ دیگر این سناریو پر شده است |
 | A2 | ✖ The other alternative’s order has ended, and MetaTrader’s deals have not been read since — wait a few seconds | ✖ سفارش گزینهٔ دیگر این سناریو تمام شده و معامله‌های متاتریدر هنوز پس از آن خوانده نشده — چند ثانیه صبر کنید |
 | A3 | ✖ This plan is marked «Placed by hand» — an order of your own may be in MetaTrader | ✖ این پلن «دستی گذاشتم» دارد — شاید سفارش خودتان در متاتریدر باشد |
+| A4 | ✖ This plan holds a MetaTrader ticket — an order or a position of its own is there, or was | ✖ این پلن تیکت متاتریدر دارد — سفارش یا پوزیشن خودش آنجا هست یا بوده است |
+| A5 | ✖ The other alternative is marked «Placed by hand» — an order of your own may be in MetaTrader | ✖ گزینهٔ دیگر این سناریو «دستی گذاشتم» دارد — شاید سفارش خودتان در متاتریدر باشد |
 
 **B. The ready row on today’s page** — `client/features/cards/kinds/plan/ready/ReadyPlan.tsx`; two approved words of the plan form and its read-out (§100 and the risk read-out’s), put on one line.
 

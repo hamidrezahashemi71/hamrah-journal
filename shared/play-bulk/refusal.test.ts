@@ -110,7 +110,7 @@ describe('a group that may not move', () => {
 
 describe('what S7’s key says of a plan’s orders', () => {
   it('nothing is or may be in MetaTrader: never sent, sent and over, filled, another scenario’s order', () => {
-    for (const key of ['no-live', 'resend', 'plan-filled', 'sibling-live', 'sibling-filled', 'sibling-unread', 'by-hand']) expect(mayHoldOrder(key), key).toBe(false)
+    for (const key of ['no-live', 'resend', 'plan-filled', 'sibling-live', 'sibling-filled', 'sibling-unread', 'sibling-by-hand', 'ticketed', 'by-hand']) expect(mayHoldOrder(key), key).toBe(false)
   })
 
   it('everything else may be — a live order, one waiting, one unknown, no facts, a key this does not know, no answer at all', () => {

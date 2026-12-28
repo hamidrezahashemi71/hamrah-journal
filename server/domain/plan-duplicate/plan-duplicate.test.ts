@@ -54,12 +54,12 @@ describe('what a duplicate takes', () => {
 
 describe('when it is offered', () => {
   /** Every key S7 can say (`OwnOrdersReason`, and the either/or's own), one it cannot, and no reader at all. */
-  const KEYS = ['no-live', 'resend', 'plan-waiting', 'plan-live', 'plan-cancelling', 'plan-unknown', 'plan-filled', 'no-facts', 'settle-read', 'sibling-live', 'sibling-filled', 'sibling-unread', 'by-hand', 'another', null]
+  const KEYS = ['no-live', 'resend', 'plan-waiting', 'plan-live', 'plan-cancelling', 'plan-unknown', 'plan-filled', 'no-facts', 'settle-read', 'sibling-live', 'sibling-filled', 'sibling-unread', 'sibling-by-hand', 'ticketed', 'by-hand', 'another', null]
   const offered = (state: 'open' | 'ended' | 'other', siblingLive = false): (string | null)[] => KEYS.filter((key) => duplicateOffer(state, key, siblingLive).offered)
 
-  // S7's three of D-1273 are said over orders of its own that are none or over: the offer is what it was before them.
+  // S7's five of D-1273 and D-1274 are said over orders of its own that are none or over: the offer is what it was before them.
   it('on an open plan: beside its order, live or not — never in doubt of it, never beside a live alternative, never once filled', () => {
-    expect(offered('open')).toEqual(['no-live', 'resend', 'plan-waiting', 'plan-live', 'plan-cancelling', 'sibling-filled', 'sibling-unread', 'by-hand'])
+    expect(offered('open')).toEqual(['no-live', 'resend', 'plan-waiting', 'plan-live', 'plan-cancelling', 'sibling-filled', 'sibling-unread', 'sibling-by-hand', 'ticketed', 'by-hand'])
   })
 
   it('on no plan while an alternative of its either/or has an order that has not ended — whatever its own key', () => {
@@ -68,7 +68,7 @@ describe('when it is offered', () => {
   })
 
   it('on one that ended: only when none of its orders is or may be live', () => {
-    expect(offered('ended')).toEqual(['no-live', 'resend', 'sibling-filled', 'sibling-unread', 'by-hand'])
+    expect(offered('ended')).toEqual(['no-live', 'resend', 'sibling-filled', 'sibling-unread', 'sibling-by-hand', 'ticketed', 'by-hand'])
   })
 
   it('on no other plan, whatever its orders', () => {

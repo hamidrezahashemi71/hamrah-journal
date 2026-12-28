@@ -99,6 +99,8 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'sibling-live': return gates.siblingLive
     case 'sibling-filled': return gates.siblingFilled
     case 'sibling-unread': return gates.siblingUnread
+    case 'sibling-by-hand': return gates.siblingByHand
+    case 'ticketed': return gates.ticketed
     case 'by-hand': return gates.byHand
     case 'healthy': return gates.healthy(reason.mode, reason.version)
     case 'guard-stale': return gates.guardStale

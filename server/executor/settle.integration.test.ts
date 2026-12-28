@@ -472,7 +472,9 @@ describe('Z7, Z8, Z16 — a mark that cannot be taken, or no mark to read', () =
     tick()
     expect(row(order.id)).toMatchObject({ status: 'PLACED', order_ticket: `ORDER:${String(TICKET)}` })
 
-    const own = await doubted({ mt5_ticket: 'ORDER:405771899', plan_source: 'PENDING_ORDER' })
+    // The plan's own order, linked to it by a sync while its answer was in doubt: linked after the send, for a ticketed plan is not sent (D-1274).
+    const own = await doubted()
+    temp.db.prepare('UPDATE cards SET mt5_ticket = ?, plan_source = ? WHERE id = ?').run('ORDER:405771899', 'PENDING_ORDER', own.plan_card_id)
     later(4_000)
     read([marked(own.id, { ticket: 'ORDER:405771899' })])
     tick()

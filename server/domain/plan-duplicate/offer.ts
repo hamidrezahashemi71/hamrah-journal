@@ -14,11 +14,11 @@ import type { DuplicateOffer } from '../../../shared/schemas/plan-duplicate.ts'
  *   names the group only once the plan's own orders pass, so `plan-live` would hide it, and the duplicate stands outside the
  *   group, where S7 would let it be sent beside the alternative's.
  *
- * S7's three later refusals (D-1273) are said only over orders of its own that are none or over, so they change no offer.
+ * S7's later refusals (D-1273, D-1274) are said only over orders of its own that are none or over, so they change no offer.
  */
 export type PlanState = 'open' | 'ended' | 'other'
 
-const OWN_ARE_OVER: readonly string[] = ['no-live', 'resend', 'sibling-filled', 'sibling-unread', 'by-hand']
+const OWN_ARE_OVER: readonly string[] = ['no-live', 'resend', 'sibling-filled', 'sibling-unread', 'sibling-by-hand', 'ticketed', 'by-hand']
 const OPEN_MAY: readonly string[] = [...OWN_ARE_OVER, 'plan-live', 'plan-cancelling', 'plan-waiting']
 const ENDED_MAY = OWN_ARE_OVER
 

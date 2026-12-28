@@ -30,12 +30,12 @@ export function refusePasted(card: PastedCard | undefined, accountId: string): B
 }
 
 /**
- * S7's keys that say nothing of a plan is or may be in MetaTrader (`shared/executor/plan-orders.ts`): never sent, sent and over,
+ * S7's keys that say no order of the JOURNAL's for a plan is or may be in MetaTrader (`shared/executor/plan-orders.ts`): never sent, sent and over,
  * filled — and what S7 says only once the plan's own orders are known to be over: another scenario's order, live, filled or not
- * read yet, and «دستی گذاشتم» (D-1273; an order of his own hand is not the journal's, and never held a change of play back). An
- * allow-list: a key this does not know, and no answer at all (no reader, a plan it cannot read), is "may be".
+ * read yet, and what his own hand placed: «دستی گذاشتم» on it or on an alternative, or the ticket its card holds (D-1273, D-1274; such
+ * an order may well be live, but it is not the journal's, and never held a change of play back). An allow-list: a key this does not know, and no answer at all (no reader, a plan it cannot read), is "may be".
  */
-const NOTHING_LIVE: ReadonlySet<string> = new Set(['no-live', 'resend', 'plan-filled', 'sibling-live', 'sibling-filled', 'sibling-unread', 'by-hand'])
+const NOTHING_LIVE: ReadonlySet<string> = new Set(['no-live', 'resend', 'plan-filled', 'sibling-live', 'sibling-filled', 'sibling-unread', 'sibling-by-hand', 'ticketed', 'by-hand'])
 export const mayHoldOrder = (ownOrdersKey: string | null): boolean => ownOrdersKey === null || !NOTHING_LIVE.has(ownOrdersKey)
 
 /** Whether an order of this plan is, or may be, in MetaTrader. */

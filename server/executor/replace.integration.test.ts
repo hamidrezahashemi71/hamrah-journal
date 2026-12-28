@@ -261,6 +261,51 @@ describe('a change of a live order’s conditions', () => {
     expect(requests()).toHaveLength(1)
   })
 
+  it('its plan holding a ticket, or an alternative held by hand: refused at the press — no cancel, the order live; released, it goes through (D-1274)', async () => {
+    const order = await placed()
+    const planId = order.plan_card_id ?? ''
+    const refusedAs = async (): Promise<unknown> => {
+      const response = await app().request(`/api/executor/orders/${order.id}/replace`, { method: 'POST', ...json({ until: '15:00' }) })
+      expect(response.status).toBe(409)
+      expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+      expect(requests()).toHaveLength(1)
+      return ((await response.json()) as { verdict: { rows: { gate: string; reason: unknown }[] } }).verdict.rows.find((row) => row.gate === 'S7')?.reason
+    }
+    const other = createCard(temp.db, makeCard(accountId, { ...PLAN }), BY_OWNER)
+    setScenario(temp.db, planId, other.id, { newId: () => testId('group'), at: INSTANT })
+    holdByHand(temp.db, other.id, NOW.toISOString())
+    expect(await refusedAs()).toEqual({ key: 'sibling-by-hand' })
+    releaseHandHold(temp.db, other.id, NOW.toISOString())
+    const ticket = temp.db.prepare('UPDATE cards SET mt5_ticket = ? WHERE id = ?')
+    ticket.run('ORDER:77', planId)
+    expect(await refusedAs()).toEqual({ key: 'ticketed' })
+    ticket.run(null, planId)
+    expect((await press(order, { until: '15:00' }, removed(order))).body.outcome).toBe('sent')
+  })
+
+  it('a ticket linked to the plan while the change waits: the second half is refused, nothing sent (D-1274)', async () => {
+    const order = await placed()
+    const { status, body } = await press(order, { until: '15:00' }, () => {
+      temp.db.prepare('UPDATE cards SET mt5_ticket = ? WHERE id = ?').run('ORDER:77', order.plan_card_id)
+      removed(order)()
+    })
+    expect(status).toBe(200)
+    if (body.outcome !== 'second-refused') throw new Error(`not refused: ${body.outcome}`)
+    expect(body.verdict.rows.find((row) => row.gate === 'S7')?.reason).toEqual({ key: 'ticketed' })
+    expect(requests(), 'the send and its cancel').toHaveLength(2)
+  })
+
+  it('an alternative held by hand while the change waits: the second half is refused, nothing sent (D-1274)', async () => {
+    const order = await placed()
+    const other = createCard(temp.db, makeCard(accountId, { ...PLAN }), BY_OWNER)
+    setScenario(temp.db, order.plan_card_id ?? '', other.id, { newId: () => testId('group'), at: INSTANT })
+    const { status, body } = await press(order, { until: '15:00' }, () => { holdByHand(temp.db, other.id, NOW.toISOString()); removed(order)() })
+    expect(status).toBe(200)
+    if (body.outcome !== 'second-refused') throw new Error(`not refused: ${body.outcome}`)
+    expect(body.verdict.rows.find((row) => row.gate === 'S7')?.reason).toEqual({ key: 'sibling-by-hand' })
+    expect(requests(), 'the send and its cancel').toHaveLength(2)
+  })
+
   it('«دستی گذاشتم» pressed while the change waits: the second half is refused, nothing sent (D-1273)', async () => {
     const order = await placed()
     const { status, body } = await press(order, { until: '15:00' }, () => { holdByHand(temp.db, order.plan_card_id ?? '', NOW.toISOString()); removed(order)() })

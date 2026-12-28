@@ -59,6 +59,11 @@ describe('a gate row', () => {
     expect(gateText({ key: 'sibling-filled' }, en, money, mood)).toBe('✖ The other alternative of this scenario has filled')
     expect(gateText({ key: 'sibling-unread' }, en, money, mood)).toContain('have not been read since — wait a few seconds')
     expect(gateText({ key: 'by-hand' }, en, money, mood)).toContain('an order of your own may be in MetaTrader')
+    // D-1274, A4 and A5.
+    expect(gateText({ key: 'ticketed' }, fa, money, mood)).toBe('✖ این پلن تیکت متاتریدر دارد — سفارش یا پوزیشن خودش آنجا هست یا بوده است')
+    expect(gateText({ key: 'sibling-by-hand' }, fa, money, mood)).toBe('✖ گزینهٔ دیگر این سناریو «دستی گذاشتم» دارد — شاید سفارش خودتان در متاتریدر باشد')
+    expect(gateText({ key: 'ticketed' }, en, money, mood)).toBe('✖ This plan holds a MetaTrader ticket — an order or a position of its own is there, or was')
+    expect(gateText({ key: 'sibling-by-hand' }, en, money, mood)).toBe('✖ The other alternative is marked «Placed by hand» — an order of your own may be in MetaTrader')
   })
 
   // RISK-FRAME-1 (D-1207), FARSI §177 rows 8–9: a framed symbol's S3 names its two figures — to the stop, and with commissions.

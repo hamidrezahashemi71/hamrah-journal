@@ -91,10 +91,13 @@ const gates = {
   // §152, APPROVED: after a «not placed», until a read after it shows no trace of the order (EXEC-SENT-1).
   settleRead: '✖ The journal reads MetaTrader once more before this plan is sent again — a few seconds',
   siblingLive: '✖ The other alternative of this scenario has a live order',
-  // FARSI_COPY_REVIEW §191 (D-1273) — PROPOSED.
+  // FARSI_COPY_REVIEW §191 A1–A3 (D-1273), APPROVED 2026-12-28.
   siblingFilled: '✖ The other alternative of this scenario has filled',
   siblingUnread: '✖ The other alternative’s order has ended, and MetaTrader’s deals have not been read since — wait a few seconds',
   byHand: '✖ This plan is marked «Placed by hand» — an order of your own may be in MetaTrader',
+  // §191 A4, A5 (D-1274) — PROPOSED.
+  ticketed: '✖ This plan holds a MetaTrader ticket — an order or a position of its own is there, or was',
+  siblingByHand: '✖ The other alternative is marked «Placed by hand» — an order of your own may be in MetaTrader',
   healthy: (mode: string, version: string) => `✓ The executor is running (${mode}, ${version})`,
   guardStale: '✖ The guard is not reading this account',
   heartbeatStale: '✖ The executor is not running in MetaTrader',

@@ -54,7 +54,7 @@ export interface SendPlan {
   readonly setup_rr_min_hundredths: number | null
   /** Its own orders, every one ever sent, judged with no clock (`ownOrdersOf`; UX-9 item 1, D-1013). */
   readonly own_orders: OwnOrders
-  readonly stand_ins: StandIns // a filled alternative, his own hand order: S7 (D-1273)
+  readonly stand_ins: StandIns // a filled alternative, his own hand orders, a ticket: S7 (D-1273, D-1274)
   readonly awaiting_trigger: boolean // made from a prep level, «تریگر زد» not pressed: locked at the send (UX-8 A2, D-978)
 }
 

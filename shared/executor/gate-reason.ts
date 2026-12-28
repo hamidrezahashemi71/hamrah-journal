@@ -48,6 +48,7 @@ export type GateReason =
   | { readonly key: 'hours' } | { readonly key: 'near-rollover' }
   | OwnOrdersReason | { readonly key: 'sibling-live' }
   | { readonly key: 'sibling-filled' } | { readonly key: 'sibling-unread' } | { readonly key: 'by-hand' } // D-1273: said only once the plan's own orders pass
+  | { readonly key: 'sibling-by-hand' } | { readonly key: 'ticketed' } // D-1274: the same
   | { readonly key: 'healthy'; readonly mode: Heartbeat['mode']; readonly version: string }
   | { readonly key: 'guard-stale' } | { readonly key: 'heartbeat-stale' } | { readonly key: 'ea-disabled' } | { readonly key: 'algo-off' } | { readonly key: 'wrong-login'; readonly login: number }
   | { readonly key: 'switch-on' } | { readonly key: 'switch-off' } | { readonly key: 'no-token' } | { readonly key: 'no-login' }

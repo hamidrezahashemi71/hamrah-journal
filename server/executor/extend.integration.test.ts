@@ -157,6 +157,10 @@ describe('refused, and nothing written', () => {
     setScenario(temp.db, planId, other.id, { newId: () => testId('group'), at: ago(50) })
     return other.id
   }
+  it('but «دستی گذاشتم» on an alternative does not stop it: nothing is sent, and the send after it refuses (D-1274)', async () => {
+    holdByHand(temp.db, alternative(), ago(4))
+    expect((await press()).status).toBe(200)
+  })
   const tradeOf = (plan: string, more: object = {}): string =>
     createCard(temp.db, makeCard(accountId, { ...SHORT, kind: 'TRADE', plan_expiry_broker_minute: null, from_plan_card_id: plan, ...more }), BY_OWNER).id
 

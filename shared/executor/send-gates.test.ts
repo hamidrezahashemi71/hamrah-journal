@@ -4,7 +4,7 @@ import { evaluate } from '../live-guard/evaluate.ts'
 import { DAY_START, deal, facts, NOON, position } from '../live-guard/test-facts.ts'
 import type { GuardFacts } from '../live-guard/facts.ts'
 import { expiryOf, redDayGate } from './day-gates.ts'
-import { NO_STAND_INS } from './one-order-gate.ts'
+import { NO_STAND_INS, type StandIns } from './one-order-gate.ts'
 import { NO_ORDERS, ownOrdersOf } from './plan-orders.ts'
 import { sendGates, type GateId, type SendFacts, type SendPlan } from './send-gates.ts'
 
@@ -179,7 +179,7 @@ describe('S7 — one live order', () => {
 
   it('refuses what stands in its place (D-1273), each after what was refused before it; nothing standing, it passes as it did', () => {
     const s7 = (alternative: 'filled' | 'unread' | 'none', held_by_hand: boolean, more: Partial<SendFacts['plan']> = {}, live: SendFacts['live'] = []) =>
-      gate(sendGates(input({ plan: { ...PLAN, scenario_group_id: 'g-1', stand_ins: { alternative, held_by_hand }, ...more }, live })), 'S7')
+      gate(sendGates(input({ plan: { ...PLAN, scenario_group_id: 'g-1', stand_ins: { ...NO_STAND_INS, alternative, held_by_hand }, ...more }, live })), 'S7')
     expect(s7('none', false)).toEqual({ gate: 'S7', pass: true, reason: { key: 'no-live' } })
     expect(s7('none', false, { own_orders: orders('EXPIRED') })).toEqual({ gate: 'S7', pass: true, reason: { key: 'resend', last: 'EXPIRED' } })
     expect(s7('filled', true)).toEqual({ gate: 'S7', pass: false, reason: { key: 'sibling-filled' } })
@@ -187,6 +187,15 @@ describe('S7 — one live order', () => {
     expect(s7('none', true)).toEqual({ gate: 'S7', pass: false, reason: { key: 'by-hand' } })
     expect(s7('filled', true, {}, [{ plan_card_id: 'plan-2', scenario_group_id: 'g-1' }])?.reason.key).toBe('sibling-live')
     expect(s7('filled', true, { own_orders: orders('PLACED') })?.reason.key).toBe('plan-live')
+  })
+
+  it('refuses an alternative held by hand, and a plan that holds a ticket (D-1274), in one fixed order', () => {
+    const ALL: StandIns = { alternative: 'filled', held_by_hand: true, alternative_held: true, holds_ticket: true }
+    const s7 = (stand_ins: StandIns) => gate(sendGates(input({ plan: { ...PLAN, scenario_group_id: 'g-1', stand_ins } })), 'S7')
+    expect(s7({ ...NO_STAND_INS, alternative_held: true })).toEqual({ gate: 'S7', pass: false, reason: { key: 'sibling-by-hand' } })
+    expect(s7({ ...NO_STAND_INS, holds_ticket: true })).toEqual({ gate: 'S7', pass: false, reason: { key: 'ticketed' } })
+    const said = [ALL, { ...ALL, alternative: 'unread' as const }, { ...ALL, alternative: 'none' as const }, { ...ALL, alternative: 'none' as const, alternative_held: false }]
+    expect(said.map((one) => s7(one)?.reason.key)).toEqual(['sibling-filled', 'sibling-unread', 'sibling-by-hand', 'ticketed'])
   })
 })
 
