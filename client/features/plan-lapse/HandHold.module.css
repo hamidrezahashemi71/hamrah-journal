@@ -10,3 +10,8 @@
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
+
+/* Under how a plan ended (D-1276): a line of its own, spaced as the closure line above it. */
+.standing {
+  margin: var(--space-1) 0 0;
+}

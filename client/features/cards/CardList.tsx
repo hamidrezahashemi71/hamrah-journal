@@ -11,7 +11,7 @@ import { DraftMark, LiveEventLines } from '../live-cards/LiveEventLines.tsx'
 import { shortDayLabel } from '../journal/month.ts'
 import { ClosureControl } from '../plan-closure/ClosureControl.tsx'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
-import { HandHold } from '../plan-lapse/HandHold.tsx'
+import { HandHold, StandingHold } from '../plan-lapse/HandHold.tsx'
 import { MissedLine } from '../missed-plan/MissedPlan.tsx'
 import { ExecutorLine, OrderEndMark } from '../plan-executor/ExecutorLine.tsx'
 import { OrderOffer } from '../plan-executor/OrderPrimary.tsx'
@@ -127,7 +127,7 @@ function Rows(props: CardListProps) {
           const inMetaTrader = recordsAs !== null && (planExecutor.ordersOf(card.id).some((one) => isLiveAt(one, Date.now())) || planExecutor.handHoldOf(card.id) !== null || card.mt5_ticket !== null)
           // One half of a two-target send filled and recorded takes its plan off the open list; the other still waits (D-1239).
           const halfWaits = recordsAs === null && planExecutor.ordersOf(card.id).some((one) => one.part !== null && isLiveAt(one, Date.now()))
-          const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine plan={card} end={end} /><CancelNotes plan={card} fired={fired} open={ending === null} /><ConditionLines events={fired} /></>
+          const closure = ending === null && !more ? undefined : <>{ending}{ending !== null && <StandingHold plan={card} />}<SweepNote cardId={card.id} /><ExecutorLine plan={card} end={end} /><CancelNotes plan={card} fired={fired} open={ending === null} /><ConditionLines events={fired} /></>
           const [edits, prep] = [revisionCounts?.[card.id] ?? 0, prepCards?.[card.id]]
           const event = liveEvents?.[card.id]
           const line = nesting?.lineOf(card) ?? null

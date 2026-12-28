@@ -11,6 +11,9 @@ const fa: Words<typeof en> = {
   held: (time: string): ReactNode => sentence('دستی در متاتریدر گذاشته شد · ', time, ' — تا پایان روز معاملاتی باز می‌ماند'),
   release: 'برداشتن',
   releaseName: 'دوباره خودش بسته شود',
+  // FARSI_COPY_REVIEW §191 C1, C2 (D-1276) — PROPOSED.
+  standing: (time: string): ReactNode => sentence('دستی در متاتریدر گذاشته شد · ', time),
+  standingReleaseName: 'این نشان برداشته شود — سفارش خودم دیگر در متاتریدر نیست',
 }
 
 export default fa

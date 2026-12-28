@@ -7085,7 +7085,7 @@ C5 is said only after a paste that opened nothing, in place of its line.
 | D4 | The broker’s clock has not been measured today, so no plan file is read yet. | ساعت بروکر امروز هنوز سنجیده نشده، پس هنوز هیچ فایل پلنی خوانده نمی‌شود. |
 | D5 | This account has no MetaTrader login yet, so no plan file can be its own. | این حساب هنوز لاگین متاتریدر ندارد، پس هیچ فایل پلنی مال آن نیست. |
 
-## 191. GATE 4c part A — the send’s refusals (D-1273, D-1274), and the ready row’s two figures — **A1–A3 and B1 APPROVED by the owner 2026-12-28; A4 and A5 PROPOSED**, awaiting the owner
+## 191. GATE 4c part A — the send’s refusals (D-1273, D-1274), and the ready row’s two figures — **A1–A3 and B1 APPROVED by the owner 2026-12-28; A4, A5, C1 and C2 PROPOSED**, awaiting the owner
 
 **A. S7’s row in the send dialog** — `client/features/plan-executor/locale/`.
 
@@ -7102,3 +7102,10 @@ C5 is said only after a paste that opened nothing, in place of its line.
 | # | English | Farsi |
 |---|---|---|
 | B1 | Plan grade: B · Risk 0.22% | درجهٔ پلن: B · ریسک 0.22% |
+
+**C. «دستی گذاشتم» on a plan that is linked or has ended** (D-1276) — `client/features/plan-lapse/locale/`; C1 is §136's line without «kept open», C2 is the name of its «برداشتن».
+
+| # | English | Farsi |
+|---|---|---|
+| C1 | Placed in MetaTrader by hand · 10:42 | دستی در متاتریدر گذاشته شد · 10:42 |
+| C2 | Take this mark off — my own order is no longer in MetaTrader | این نشان برداشته شود — سفارش خودم دیگر در متاتریدر نیست |

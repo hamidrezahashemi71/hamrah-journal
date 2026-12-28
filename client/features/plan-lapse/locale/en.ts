@@ -15,6 +15,9 @@ const en = {
   held: (time: string): ReactNode => sentence('Placed in MetaTrader by hand · ', time, ' — kept open to the trading day’s end'),
   release: 'Release',
   releaseName: 'Let it close by itself again',
+  /** Linked, or ended with the hold standing (D-1276): the mark alone — FARSI_COPY_REVIEW §191 C1, C2, PROPOSED. */
+  standing: (time: string): ReactNode => sentence('Placed in MetaTrader by hand · ', time),
+  standingReleaseName: 'Take this mark off — my own order is no longer in MetaTrader',
 }
 
 export default en
