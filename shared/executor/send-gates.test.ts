@@ -4,6 +4,7 @@ import { evaluate } from '../live-guard/evaluate.ts'
 import { DAY_START, deal, facts, NOON, position } from '../live-guard/test-facts.ts'
 import type { GuardFacts } from '../live-guard/facts.ts'
 import { expiryOf, redDayGate } from './day-gates.ts'
+import { NO_STAND_INS } from './one-order-gate.ts'
 import { NO_ORDERS, ownOrdersOf } from './plan-orders.ts'
 import { sendGates, type GateId, type SendFacts, type SendPlan } from './send-gates.ts'
 
@@ -17,7 +18,7 @@ import { sendGates, type GateId, type SendFacts, type SendPlan } from './send-ga
 const PLAN: SendPlan = {
   id: 'plan-1', day: '2026-10-12', open: true, symbol: 'XAUUSD', direction: 'LONG',
   entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5,
-  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, awaiting_trigger: false, target2_price_scaled: null, part1_lots_hundredths: null,
+  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, stand_ins: NO_STAND_INS, awaiting_trigger: false, target2_price_scaled: null, part1_lots_hundredths: null,
 }
 
 /** The read's newest XAUUSD opening, two days back: 1.00 for 0.05 lot — the commission the plan's exit cost reserves. */
@@ -174,6 +175,18 @@ describe('S7 — one live order', () => {
     const grouped = input({ plan: { ...PLAN, scenario_group_id: 'g-1', own_orders: orders('EXPIRED') }, live: [{ plan_card_id: 'plan-2', scenario_group_id: 'g-1' }] })
     expect(gate(sendGates(grouped), 'S7')?.reason.key).toBe('sibling-live')
     expect(gate(sendGates(input({ live: [{ plan_card_id: 'plan-3', scenario_group_id: 'g-9' }] })), 'S7')?.pass).toBe(true)
+  })
+
+  it('refuses what stands in its place (D-1273), each after what was refused before it; nothing standing, it passes as it did', () => {
+    const s7 = (alternative: 'filled' | 'unread' | 'none', held_by_hand: boolean, more: Partial<SendFacts['plan']> = {}, live: SendFacts['live'] = []) =>
+      gate(sendGates(input({ plan: { ...PLAN, scenario_group_id: 'g-1', stand_ins: { alternative, held_by_hand }, ...more }, live })), 'S7')
+    expect(s7('none', false)).toEqual({ gate: 'S7', pass: true, reason: { key: 'no-live' } })
+    expect(s7('none', false, { own_orders: orders('EXPIRED') })).toEqual({ gate: 'S7', pass: true, reason: { key: 'resend', last: 'EXPIRED' } })
+    expect(s7('filled', true)).toEqual({ gate: 'S7', pass: false, reason: { key: 'sibling-filled' } })
+    expect(s7('unread', true)).toEqual({ gate: 'S7', pass: false, reason: { key: 'sibling-unread' } })
+    expect(s7('none', true)).toEqual({ gate: 'S7', pass: false, reason: { key: 'by-hand' } })
+    expect(s7('filled', true, {}, [{ plan_card_id: 'plan-2', scenario_group_id: 'g-1' }])?.reason.key).toBe('sibling-live')
+    expect(s7('filled', true, { own_orders: orders('PLACED') })?.reason.key).toBe('plan-live')
   })
 })
 

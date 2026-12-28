@@ -97,6 +97,9 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'plan-unknown': return gates.planUnknown(refusalWordsOf(reason.refusal, reason.retcode, words), readText(reason.look, words))
     case 'plan-filled': return gates.planFilled
     case 'sibling-live': return gates.siblingLive
+    case 'sibling-filled': return gates.siblingFilled
+    case 'sibling-unread': return gates.siblingUnread
+    case 'by-hand': return gates.byHand
     case 'healthy': return gates.healthy(reason.mode, reason.version)
     case 'guard-stale': return gates.guardStale
     case 'heartbeat-stale': return gates.heartbeatStale

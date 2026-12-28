@@ -19,7 +19,9 @@ import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard, updateCard } from '../repository/cards.ts'
 import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { saveExecRules } from '../repository/guard-settings.ts'
-import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { holdByHand, releaseHandHold } from '../repository/plan-hand-holds.ts'
+import { setScenario } from '../repository/scenario-groups.ts'
+import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { pauseFrom } from '../test-support/day-pause.ts'
 import { NO_QUOTES } from '../terminal/quote-source.ts'
@@ -239,6 +241,33 @@ describe('a change of a live order’s conditions', () => {
     expect(((await response.json()) as { conditions: { rows: { reason: { key: string } }[] } }).conditions.rows[0]?.reason.key).toBe('time-before-now')
     expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
     expect(requests()).toHaveLength(1)
+  })
+
+  it('its plan marked «دستی گذاشتم», or an alternative of it filled: refused at the press — no cancel, the order live as it was (D-1273)', async () => {
+    const order = await placed()
+    const planId = order.plan_card_id ?? ''
+    const s7 = async (): Promise<unknown> => {
+      const response = await app().request(`/api/executor/orders/${order.id}/replace`, { method: 'POST', ...json({ until: '15:00' }) })
+      expect(response.status).toBe(409)
+      return ((await response.json()) as { verdict: { rows: { gate: string; reason: unknown }[] } }).verdict.rows.find((row) => row.gate === 'S7')?.reason
+    }
+    holdByHand(temp.db, planId, NOW.toISOString())
+    expect(await s7()).toEqual({ key: 'by-hand' })
+    releaseHandHold(temp.db, planId, NOW.toISOString())
+    const other = createCard(temp.db, makeCard(accountId, { ...PLAN, mt5_ticket: 'POSITION:9' }), BY_OWNER)
+    setScenario(temp.db, planId, other.id, { newId: () => testId('group'), at: INSTANT })
+    expect(await s7()).toEqual({ key: 'sibling-filled' })
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', cancel_id: null })
+    expect(requests()).toHaveLength(1)
+  })
+
+  it('«دستی گذاشتم» pressed while the change waits: the second half is refused, nothing sent (D-1273)', async () => {
+    const order = await placed()
+    const { status, body } = await press(order, { until: '15:00' }, () => { holdByHand(temp.db, order.plan_card_id ?? '', NOW.toISOString()); removed(order)() })
+    expect(status).toBe(200)
+    if (body.outcome !== 'second-refused') throw new Error(`not refused: ${body.outcome}`)
+    expect(body.verdict.rows.find((row) => row.gate === 'S7')?.reason).toEqual({ key: 'by-hand' })
+    expect(requests(), 'the send and its cancel').toHaveLength(2)
   })
 
   it('a time too near for its own wait is refused at the press — nothing written, the order still live (the reviewer’s M1)', async () => {

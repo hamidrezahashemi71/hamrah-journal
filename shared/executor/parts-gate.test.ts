@@ -5,6 +5,7 @@ import type { GuardFacts } from '../live-guard/facts.ts'
 import { deal, facts, NOON } from '../live-guard/test-facts.ts'
 import type { TerminalOrder } from '../schemas/terminal.ts'
 import { planGates } from './plan-gates.ts'
+import { NO_STAND_INS } from './one-order-gate.ts'
 import { NO_ORDERS } from './plan-orders.ts'
 import { sendGates, type GateId, type SendFacts, type SendPlan } from './send-gates.ts'
 
@@ -16,7 +17,7 @@ const PLAN: SendPlan = {
   id: 'plan-1', day: '2026-10-12', open: true, symbol: 'XAUUSD', direction: 'LONG',
   entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 416_000, volume_lots_hundredths: 10,
   target2_price_scaled: 418_000, part1_lots_hundredths: 5,
-  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, awaiting_trigger: false,
+  scenario_group_id: null, setup_rr_min_hundredths: null, own_orders: NO_ORDERS, stand_ins: NO_STAND_INS, awaiting_trigger: false,
 }
 const NOTHING_WAITING: SendFacts['pendings'] = { read: { state: 'read', login: 96_440, orders: [], positions: [] }, unanswered: [], own_tickets: [] }
 const OPENING = deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })

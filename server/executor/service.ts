@@ -36,6 +36,7 @@ import { halvesOf, refusedForParts, sendHalves } from './send-parts.ts'
 import { previewOf, type SendPreview } from './send-preview.ts'
 import { NO_READS, pendingFactsOf, type PressReads } from './press-reads.ts'
 import type { CancelNoticeDoor } from './refused-notice.ts'
+import { standInsOf } from './stand-ins.ts'
 import type { ExecutorTokenStore } from './token-store.ts'
 
 /**
@@ -142,6 +143,7 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant, options }
       // Every order it ever had, no window (UX-9, D-1013); one the day's deals name is filled, whatever its row says (M-B);
       // an end MetaTrader held, trusted only on a deals read made after it (DEALS-1).
       own_orders: withLook(deps, ownOrdersOfJudged(own, judged), own, deps.judgedOf(account.id), instant),
+      stand_ins: standInsOf(ownOrdersOfJudged, deps.db, plan, judged), // on this same judging (D-1273)
       awaiting_trigger: awaitsTrigger(plan), // UX-8 A2: a prep-born plan before «تریگر زد» — S1 locks the send
     },
     live,

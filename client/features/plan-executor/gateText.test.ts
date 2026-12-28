@@ -52,6 +52,15 @@ describe('a gate row', () => {
     expect(gateText({ key: 'algo-off' }, fa, money, mood)).toBe('✖ الگو تریدینگ در متاتریدر خاموش است (Ctrl+E)')
   })
 
+  it('words what stands in the plan’s place (D-1273, FARSI §191)', () => {
+    expect(gateText({ key: 'sibling-filled' }, fa, money, mood)).toBe('✖ گزینهٔ دیگر این سناریو پر شده است')
+    expect(gateText({ key: 'sibling-unread' }, fa, money, mood)).toBe('✖ سفارش گزینهٔ دیگر این سناریو تمام شده و معامله‌های متاتریدر هنوز پس از آن خوانده نشده — چند ثانیه صبر کنید')
+    expect(gateText({ key: 'by-hand' }, fa, money, mood)).toBe('✖ این پلن «دستی گذاشتم» دارد — شاید سفارش خودتان در متاتریدر باشد')
+    expect(gateText({ key: 'sibling-filled' }, en, money, mood)).toBe('✖ The other alternative of this scenario has filled')
+    expect(gateText({ key: 'sibling-unread' }, en, money, mood)).toContain('have not been read since — wait a few seconds')
+    expect(gateText({ key: 'by-hand' }, en, money, mood)).toContain('an order of your own may be in MetaTrader')
+  })
+
   // RISK-FRAME-1 (D-1207), FARSI §177 rows 8–9: a framed symbol's S3 names its two figures — to the stop, and with commissions.
   it('words a framed symbol’s S3 with both of its figures, and the first clause alone where the account has no limit', () => {
     const above: GateReason = { key: 'risk-above-symbol', symbol: 'US500', distance_minor: 6_000, cap_minor: 5_000 }

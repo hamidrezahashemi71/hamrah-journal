@@ -20,6 +20,7 @@ import type en from './locale/en.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
 import styles from './PlanExecutor.module.css'
+import { SETTLE_REFRESH_MS } from './useSettleWatch.ts'
 
 /** How long after his last key the dialog reads his conditions again — the send dialog's own pause. */
 const CONDITIONS_READ_MS = 300
@@ -60,6 +61,7 @@ export function EditConditionsDialog({ plan, order, initial, onClose }: {
   const [draft, setDraft] = useState<ConditionsDraft>(() => initial ?? draftOfOrder(order))
   const [preflight, setPreflight] = useState<Preflight | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [reads, setReads] = useState(0)
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<string | null>(null)
   // The first read at once, then a moment after his last key — the send dialog's rhythm.
@@ -80,7 +82,15 @@ export function EditConditionsDialog({ plan, order, initial, onClose }: {
     }, first.current ? 0 : CONDITIONS_READ_MS)
     first.current = false
     return () => { window.clearTimeout(timer); abort.abort() }
-  }, [order.id, asked, askable, outcome])
+  }, [order.id, asked, askable, outcome, reads])
+
+  // An alternative's end not read yet (S7, D-1273) passes by itself: read again as the send dialog does, until it has.
+  const unread = !busy && outcome === null && preflight?.verdict.rows.find((row) => row.gate === 'S7')?.reason.key === 'sibling-unread'
+  useEffect(() => {
+    if (!unread) return undefined
+    const timer = window.setInterval(() => { setReads((n) => n + 1) }, SETTLE_REFRESH_MS)
+    return () => { window.clearInterval(timer) }
+  }, [unread])
 
   // While the server cancels and sends again, this dialog speaks for the order's cancel; the primary's watch is quiet (EXEC-CANCEL-1).
   useEffect(() => {

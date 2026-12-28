@@ -27,7 +27,7 @@ export interface ExtendFacts {
   readonly closure: ClosureSource | null
   /** A trade is recorded from it. */
   readonly recorded: boolean
-  /** «دستی گذاشتم» stands: an order of his own may be in MetaTrader, and no gate of the send knows of it. */
+  /** «دستی گذاشتم» stands: an order of his own may be in MetaTrader (the send's S7 refuses it too, D-1273). */
   readonly heldByHand: boolean
   /** An either/or alternative of it was filled: it would come back not taken, which the lapse rule never closes. */
   readonly otherFilled: boolean

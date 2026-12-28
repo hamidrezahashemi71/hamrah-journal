@@ -156,12 +156,14 @@ describe('an either/or alternative (Z18, R11)', () => {
     expect((await send(sibling.id)).status).toBe(201)
   })
 
-  it('found, it is its status: PLACED refuses, an end does not', async () => {
+  it('found, it is its status: PLACED refuses, an end does not once a read has followed it (D-1273)', async () => {
     doubt()
     at(120_000)
     expect(settleFound(temp.db, { ...NOT_PLACED, by: 'JOURNAL', at: now.toISOString(), readAt: now.toISOString(), ticket: 'ORDER:405771851', status: 'PLACED', position: null, endedBroker: null })).toBe(true)
     expect(await s7(sibling.id)).toEqual({ key: 'sibling-live' })
     temp.db.prepare("UPDATE executor_orders SET status = 'EXPIRED', ended_broker = '2026-10-12T13:00:00'").run()
+    expect(await s7(sibling.id)).toEqual({ key: 'sibling-unread' }) // the read is of the end's own instant
+    at(125_000)
     expect(await s7(sibling.id)).toEqual({ key: 'no-live' })
   })
 })

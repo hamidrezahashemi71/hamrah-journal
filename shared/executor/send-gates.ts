@@ -5,6 +5,7 @@ import { plannedRrHundredths } from '../risk.ts'
 import type { Direction } from '../schemas/primitives.ts'
 import { budgetRoom, dailyLimitReached, expiryOf, moodGateClosed, outsideHours, revengeUntil, tradesToday, type Judged } from './day-gates.ts'
 import type { GateReason, PlanField, PropRoom } from './gate-reason.ts'
+import { s7Verdict, type StandIns } from './one-order-gate.ts'
 import type { OwnOrders } from './plan-orders.ts'
 import type { Heartbeat } from './protocol.ts'
 import { pendingOpenRisk, symbolDayRefusal, type PendingFacts } from './waiting.ts'
@@ -53,6 +54,7 @@ export interface SendPlan {
   readonly setup_rr_min_hundredths: number | null
   /** Its own orders, every one ever sent, judged with no clock (`ownOrdersOf`; UX-9 item 1, D-1013). */
   readonly own_orders: OwnOrders
+  readonly stand_ins: StandIns // a filled alternative, his own hand order: S7 (D-1273)
   readonly awaiting_trigger: boolean // made from a prep level, «تریگر زد» not pressed: locked at the send (UX-8 A2, D-978)
 }
 
@@ -201,15 +203,10 @@ export function s6(facts: SendFacts, moment: GateMoment = 'send'): GateRow {
   return row('S6', true, { key: 'day-ok' })
 }
 
-/**
- * S7 — at most one live order per plan, none after its fill, and none while an alternative of its either/or group has
- * one (R20's groups). D-713's "one per plan, ever" is narrowed by his ruling (UX-9, D-1013): a plan whose orders all
- * ended unfilled may be sent again (ownOrdersOf); the sync keeps every one of them the plan's own (executorTickets).
- */
-function s7({ plan, live }: SendFacts): GateRow {
-  if (!plan.own_orders.pass) return row('S7', false, plan.own_orders.reason)
-  if (plan.scenario_group_id !== null && live.some((order) => order.scenario_group_id === plan.scenario_group_id)) return row('S7', false, { key: 'sibling-live' })
-  return row('S7', true, plan.own_orders.reason)
+/** S7 — one order for one idea (`one-order-gate.ts`, D-1273). Send-only, as S8–S10. */
+function s7(facts: SendFacts): GateRow {
+  const { pass, reason } = s7Verdict(facts)
+  return row('S7', pass, reason)
 }
 
 function s8({ judged, heartbeat, login }: SendFacts): GateRow {

@@ -133,7 +133,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   }, [card.id, reads, asked, askable])
 
   const s7 = preflight?.verdict.rows.find((row) => row.gate === 'S7')?.reason.key
-  const settling = fixing === null && (s7 === 'plan-unknown' || s7 === 'settle-read')
+  const settling = fixing === null && (s7 === 'plan-unknown' || s7 === 'settle-read' || s7 === 'sibling-unread')
   useEffect(() => {
     if (!settling) return undefined
     const timer = window.setInterval(() => { setReads((n) => n + 1) }, SETTLE_REFRESH_MS)

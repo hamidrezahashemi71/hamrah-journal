@@ -13,11 +13,14 @@ import type { DuplicateOffer } from '../../../shared/schemas/plan-duplicate.ts'
  * - **and none while an alternative of its either/or has an order that has not ended** — asked of the ledger beside the key: S7
  *   names the group only once the plan's own orders pass, so `plan-live` would hide it, and the duplicate stands outside the
  *   group, where S7 would let it be sent beside the alternative's.
+ *
+ * S7's three later refusals (D-1273) are said only over orders of its own that are none or over, so they change no offer.
  */
 export type PlanState = 'open' | 'ended' | 'other'
 
-const OPEN_MAY: readonly string[] = ['no-live', 'resend', 'plan-live', 'plan-cancelling', 'plan-waiting']
-const ENDED_MAY: readonly string[] = ['no-live', 'resend']
+const OWN_ARE_OVER: readonly string[] = ['no-live', 'resend', 'sibling-filled', 'sibling-unread', 'by-hand']
+const OPEN_MAY: readonly string[] = [...OWN_ARE_OVER, 'plan-live', 'plan-cancelling', 'plan-waiting']
+const ENDED_MAY = OWN_ARE_OVER
 
 /** Ended: a closure, whoever wrote it. Other: marked missed, or a live trade recorded from it. A plan of words alone is open. */
 export function planStateOf(facts: { readonly closed: boolean; readonly missed: boolean; readonly recorded: boolean }): PlanState {
