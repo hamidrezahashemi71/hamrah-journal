@@ -81,7 +81,7 @@ describe('the folder’s line in Settings', () => {
   })
 
   it('says why nothing is read: too many files, no clock today, no login — and nothing with the door shut', () => {
-    expect(lines({ ...VIEW, too_full: true, refused: null })[0]).toBe('پوشهٔ ورودی بیش از 500 فایل دارد — فایل‌های قدیمی را جابه‌جا کنید.')
+    expect(lines({ ...VIEW, too_full: true, refused: null })[0]).toBe('پوشهٔ پلن آماده بیش از 500 فایل دارد، پس هیچ فایلی خوانده نمی‌شود — فایل‌های قدیمی را جابه‌جا کنید.')
     expect(lines({ ...VIEW, clock: false, refused: null })).toEqual(['ساعت بروکر امروز هنوز سنجیده نشده، پس هنوز هیچ فایل پلنی خوانده نمی‌شود.'])
     expect(lines(VIEW, null)).toEqual(['این حساب هنوز لاگین متاتریدر ندارد، پس هیچ فایل پلنی مال آن نیست.'])
     expect(lines({ ...VIEW, on: false })).toEqual([])

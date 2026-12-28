@@ -7042,7 +7042,7 @@ C5 is said only after a paste that opened nothing, in place of its line.
 | D10 | `sendByHand` | a toast, when the send dialog did not open | The plan is open again. Send it from its own button on the card. | پلن دوباره باز شد. از دکمهٔ ارسال روی کارت بفرستید. |
 | D11 | `plan_extended` | the card's history | Extended (broker): 12:45 | تمدید (بروکر): 12:45 |
 
-## 190. SCAN-2 — «پلن آماده از چت»: the plan folder’s row, its lines and its refusals (D-1270, D-1271) — **PROPOSED**, awaiting the owner
+## 190. SCAN-2 — «پلن آماده از چت»: the plan folder’s row, its lines and its refusals (D-1270, D-1271) — **APPROVED** by the owner, 2026-12-28 (GATE 4c part A’s prompt), with D3 in his own wording
 
 **A. Three more refusals of a block** — `shared/scan/plan-block-refusal.ts`, said as §189 A’s; written on the folder’s last-refused line.
 
@@ -7081,7 +7081,7 @@ C5 is said only after a paste that opened nothing, in place of its line.
 |---|---|---|
 | D1 | Folder: C:\…\plan-inbox · today: 2 ready, 1 taken, 3 refused | پوشه: C:\…\plan-inbox · امروز: 2 آماده، 1 گرفته‌شده، 3 ردشده |
 | D2 | Last refused: plan-20261227-101500-XAUUSD.txt — line 6: stop is missing | آخرین ردشده: plan-20261227-101500-XAUUSD.txt — خط 6: stop نیامده است |
-| D3 | The plan folder holds more than 500 files, so none is read — move the old ones. | پوشهٔ ورودی بیش از 500 فایل دارد — فایل‌های قدیمی را جابه‌جا کنید. |
+| D3 | The plan folder holds more than 500 files, so none is read — move the old ones. | پوشهٔ پلن آماده بیش از 500 فایل دارد، پس هیچ فایلی خوانده نمی‌شود — فایل‌های قدیمی را جابه‌جا کنید. |
 | D4 | The broker’s clock has not been measured today, so no plan file is read yet. | ساعت بروکر امروز هنوز سنجیده نشده، پس هنوز هیچ فایل پلنی خوانده نمی‌شود. |
 | D5 | This account has no MetaTrader login yet, so no plan file can be its own. | این حساب هنوز لاگین متاتریدر ندارد، پس هیچ فایل پلنی مال آن نیست. |
 

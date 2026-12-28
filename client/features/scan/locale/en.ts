@@ -56,7 +56,7 @@ const en = {
     },
     refused: (refusal: BlockRefusal): ReactNode => sentence('The block was not read — ', ...refusalParts(refusal, 'en').map(drawnPart)),
   },
-  /** The plan folder's ready rows and its line in Settings (SCAN-2, D-1271) — `FARSI_COPY_REVIEW.md` §190, PROPOSED. */
+  /** The plan folder's ready rows and its line in Settings (SCAN-2, D-1271) — `FARSI_COPY_REVIEW.md` §190, APPROVED 2026-12-28. */
   inbox: {
     title: 'Plan ready from the chat',
     inForm: 'Open in the form',
